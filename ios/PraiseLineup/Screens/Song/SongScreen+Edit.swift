@@ -10,6 +10,7 @@ extension SongScreen {
         drawing = false
         if clicking || metronome.isSuspended(for: clickOwner) { metronome.stop(); barShown = false }
         savedNote = nil
+        chordTiming.handle(.dismiss)
         // Edit chart opens on the side this person used last on this device; a person who cannot change the team's chart is on their own.
         edit = ChartEditSession(song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
                                 scope: scope ?? settings.lastEditScope, mayChangeTeam: canEditTeam(master),
@@ -24,6 +25,42 @@ extension SongScreen {
         edit = e
     }
 
+    /// The recording Time from the recording reads the lyrics of: the one this device picked in Listen (the sing-along version does not count).
+    func timingRecording(_ song: Song) -> LRCLib.Recording? {
+        let picks = RememberedRecordings()
+        if let track = picks.track(for: song.id, mode: .recording) { return LRCLib.Recording(title: track.title, artist: track.artist, duration: nil) }
+        if let track = picks.appleTrack(for: song.id, mode: .recording) { return LRCLib.Recording(title: track.title, artist: track.artist, duration: track.duration) }
+        return nil
+    }
+
+    /// Whether Edit chart offers Time from the recording: the switch is on for the open group, the person may change the team's chart, and
+    /// this device picked a recording for the song.
+    func offersTiming(_ song: Song, _ edit: ChartEditSession) -> Bool {
+        edit.allows(.timeChords) && appStatus.isEnabled(ChordTimingRun.switchKey, in: store.state.account?.church?.id) && timingRecording(song) != nil
+    }
+
+    /// Asks LRCLIB for the recording's timed lyrics and sets the draft's beats from them. The fit is made on the draft as it stands when the
+    /// answer arrives, and only if this chart is still being edited.
+    func timeFromRecording(_ song: Song) {
+        guard let recording = timingRecording(song), case .fetch(let start) = chordTiming.handle(.start) else { return }
+        Task {
+            do {
+                let lyrics = try await LRCLib.lyrics(for: recording)
+                guard edit != nil else { return }
+                var result = ChartEditSession.TimingResult.refused
+                withEdit { result = $0.timeChords(from: lyrics) }
+                switch result {
+                case .timed(let chords, let of): chordTiming.handle(.timed(start: start, chords: chords, of: of))
+                case .noMatch, .refused: chordTiming.handle(.failed(start: start, .noMatch))
+                }
+            } catch LRCLib.Failure.noTimedLyrics {
+                chordTiming.handle(.failed(start: start, .noTimedLyrics))
+            } catch {
+                chordTiming.handle(.failed(start: start, .unreachable))
+            }
+        }
+    }
+
     func leave(_ how: EditLeave) {
         guard let edit else { return }
         if edit.hasChanges { leaving = how } else { leaving = how; finishLeaving() }
@@ -32,6 +69,7 @@ extension SongScreen {
     func finishLeaving() {
         let how = leaving
         edit = nil; leaving = nil
+        chordTiming.handle(.dismiss)
         if how == .text { textEditorShown = true }
     }
 
@@ -143,6 +181,7 @@ extension SongScreen {
                     PLButton(title: "Edit as text", variant: .secondary, icon: "type") { leave(.text) }
                     Spacer()
                 }
+                if offersTiming(song, edit) { timingRow(song) }
             }
             HStack(spacing: 2) {
                 EditTool(icon: "undo-2", label: "Undo", enabled: edit.canUndo) { withEdit { $0.undo() } }
@@ -159,6 +198,25 @@ extension SongScreen {
             .padding(.horizontal, 6).padding(.vertical, 5)
             .plGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
+    }
+}
+
+extension SongScreen {
+    /// Time from the recording and what it did, under Versions and Edit as text.
+    func timingRow(_ song: Song) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                PLButton(title: "Time chords from recording", variant: .secondary, icon: "audio-lines") { timeFromRecording(song) }
+                    .disabled(chordTiming.isFetching).accessibilityIdentifier("time-from-recording")
+                Spacer()
+            }
+            if chordTiming.isFetching {
+                Text("Looking up the timed lyrics").plText(.footnote, color: PLColor.textSecondary)
+            } else if let message = chordTiming.message {
+                Text(verbatim: message).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("time-from-recording-message")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

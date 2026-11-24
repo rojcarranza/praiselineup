@@ -127,6 +127,15 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 - **Scopes the app asks for:** `app-remote-control user-read-private`.
 - **The SDK:** `spotify/ios-sdk`, exact version 5.0.1, pinned in the project and in `ios/PraiseLineup.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`. It is the only Swift package the app uses.
 
+## LRCLIB
+
+### LRCLIB (lrclib.net)
+
+- **Dashboard:** none. It is a free, public library of timed lyrics that people post, read with no account, no key and no sign-in ([lrclib.net](https://lrclib.net)).
+- **Used for:** Edit chart's "Time chords from recording" (PLS-706 part 2, behind the `chord-timing` switch). The app sends one `GET https://lrclib.net/api/search?track_name=<title>&artist_name=<artist>` with the title and artist of the recording this device picked in Listen, and nothing else: no account, no song id, no chart. It reads the answer's `syncedLyrics` (LRC text) and fits the chart to it on the phone (`Listen/LRCLib.swift`, `ChordKit/ChordTiming.swift`). Nothing from it is saved except the beats it sets in the chart's own `{x_beats}` lines.
+- **Setup:** none. The app sends `User-Agent: PraiseLineup (iOS)`, as LRCLIB asks every client to say which app it is.
+- **Limits:** the lyrics are posted by its users, so a song may have none, or lyrics of another recording; the app then says so and changes nothing. LRCLIB states no rate limit for reads. **Unverified:** its terms for an app's commercial use; the owner decides before the switch is turned on for everyone. No licence of timed lyrics from Musixmatch was bought.
+
 ## Anonymous usage counts
 
 ### TelemetryDeck
@@ -191,4 +200,5 @@ Route names the app calls are the server's contract. The backend's `openapi.yaml
 - **Worship Lineup**, the church's older web app and its database. The app never reads or changes them ([VISION.md](../VISION.md), [TECH-SPEC.md](TECH-SPEC.md) section 15).
 - **Analytics SDKs, ad networks, crash SDKs.** Crash and hang data come from Apple's MetricKit.
 - **A generated API client or a package for the backend.** `APIClient` is written by hand over URLSession.
+- **Spotify's audio analysis and recordings' sound.** Spotify closed bar and beat analysis to new apps on 27 November 2024 and gives no app a recording's sound, so chord timing reads LRCLIB's timed lyrics instead.
 - **Any music provider's catalogue download.** Songs come from the person's own files, the church's own sheets or the owner's licensed catalog on the backend, which the owner fills by hand in Owner admin.

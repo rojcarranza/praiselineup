@@ -16569,6 +16569,66 @@
           }
         }
       }
+    },
+    "Time chords from recording": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoorden timen met opname"
+          }
+        }
+      }
+    },
+    "Looking up the timed lyrics": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De getimede songtekst wordt opgezocht"
+          }
+        }
+      }
+    },
+    "Timed %lld of %lld chords from the recording. Check them, then Save.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld van %lld akkoorden getimed met de opname. Controleer ze en bewaar dan."
+          }
+        }
+      }
+    },
+    "Could not reach the timed lyrics. Try again when you are online.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De getimede songtekst is niet bereikbaar. Probeer het opnieuw als je online bent."
+          }
+        }
+      }
+    },
+    "No timed lyrics were found for this recording.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er is geen getimede songtekst gevonden voor deze opname."
+          }
+        }
+      }
+    },
+    "The recording's words do not match this chart well enough to time it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De woorden van de opname komen niet genoeg overeen met dit akkoordenblad om het te timen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

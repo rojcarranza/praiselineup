@@ -73,6 +73,15 @@ struct LaunchState {
         UserDefaults.standard.object(forKey: "showStarterSongs") == nil ? nil : UserDefaults.standard.bool(forKey: "showStarterSongs")
     }
 
+    /// `-plSwitchesOn chord-timing+other` turns those feature switches on for a run, whatever the server says. Debug builds only.
+    static var switchedOn: Set<String> {
+        #if DEBUG
+        Set((UserDefaults.standard.string(forKey: "plSwitchesOn") ?? "").split(separator: "+").map(String.init))
+        #else
+        []
+        #endif
+    }
+
     static var resetsStore: Bool { CommandLine.arguments.contains("-plResetStore") }
 
     /// `-plImport /path/one.pdf|/path/folder` reads those song files at launch for the import review (`-plRoute import`);

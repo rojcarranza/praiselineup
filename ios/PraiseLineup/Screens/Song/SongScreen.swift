@@ -40,6 +40,7 @@ struct SongScreen: View {
 
     @Environment(ChurchStore.self) var store
     @Environment(SyncEngine.self) var sync
+    @Environment(AppStatusModel.self) var appStatus
     @Environment(DisplaySettings.self) var settings
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -72,6 +73,8 @@ struct SongScreen: View {
     @State var textEditorShown = false
     /// What the last Save kept, read beside Save until the next change.
     @State var savedNote: String?
+    /// Edit chart's Time from the recording (PLS-706): its answer shows beside the button.
+    @State var chordTiming = ChordTimingRun()
     @State var chartArea: CGSize = .zero
     @State var headerHeight: CGFloat = 0
     @State var layout = ChartLayout(size: 18, pages: [[[]]])

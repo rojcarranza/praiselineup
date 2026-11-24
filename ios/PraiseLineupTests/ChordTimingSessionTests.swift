@@ -1,0 +1,63 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Timing the team's chart from a recording (PLS-706 part 2, the captain's words: "saving to the team chart only from a device allowed to
+/// change it"): Edit chart sets the draft's beats from the recording's timed lyrics only for a person who may change the team's chart, on its For
+/// everyone side, and the button's state moves only through `ChordTimingRun.handle`.
+final class ChordTimingSessionTests: XCTestCase {
+    private var song: Song { Song(id: "faithful", title: "Great Is Thy Faithfulness", artist: "Traditional", key: "D", time: "4/4", bpm: 118, chordPro: ChordTimingTests.chart) }
+    private var lyrics: TimedLyrics { TimedLyrics(lrc: ChordTimingTests.lrc)! }
+
+    func testALeaderTimesTheDraftAndUndoTakesItBack() {
+        var session = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
+        let result = session.timeChords(from: lyrics)
+        guard case .timed(let timed, let chords) = result else { return XCTFail("expected timed, got \(result)") }
+        XCTAssertGreaterThanOrEqual(timed, 3)
+        XCTAssertEqual(chords, 22)
+        XCTAssertTrue(session.songChanged)
+        XCTAssertTrue(session.song.chordPro.contains("{x_beats:"))
+        XCTAssertEqual(session.changeCount, 1, "one step")
+        session.undo()
+        XCTAssertEqual(session.song.chordPro, song.chordPro)
+    }
+
+    func testAPersonWhoMayNotChangeTheTeamsChartChangesNothing() {
+        var member = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: false)
+        XCTAssertEqual(member.timeChords(from: lyrics), .refused)
+        XCTAssertFalse(member.hasChanges)
+        XCTAssertEqual(member.song.chordPro, song.chordPro)
+        XCTAssertFalse(member.allows(.timeChords))
+    }
+
+    func testJustForMeIsNotTheTeamsChart() {
+        var leader = ChartEditSession(song: song, marks: [], scope: .me, mayChangeTeam: true)
+        XCTAssertEqual(leader.timeChords(from: lyrics), .refused)
+        XCTAssertFalse(leader.hasChanges)
+    }
+
+    func testRecordingWordsThatDoNotMatchLeaveTheChartAsItIs() throws {
+        var session = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
+        let other = try XCTUnwrap(TimedLyrics(lrc: "[00:01.00]Completely different words here\n[00:12.00]Nothing the chart says at all"))
+        XCTAssertEqual(session.timeChords(from: other), .noMatch)
+        XCTAssertFalse(session.hasChanges)
+    }
+
+    func testARunMovesOnlyThroughItsEventsAndALateAnswerIsDropped() {
+        var run = ChordTimingRun()
+        XCTAssertEqual(run.handle(.start), .fetch(start: 1))
+        XCTAssertNil(run.handle(.start), "one fetch at a time")
+        run.handle(.dismiss)
+        XCTAssertEqual(run.state, .idle)
+        run.handle(.timed(start: 1, chords: 9, of: 9))
+        XCTAssertEqual(run.state, .idle, "the answer of a start that was dismissed changes nothing")
+        XCTAssertEqual(run.handle(.start), .fetch(start: 3))
+        run.handle(.timed(start: 1, chords: 9, of: 9))
+        XCTAssertEqual(run.state, .fetching, "nor does the answer of an older start")
+        run.handle(.failed(start: 3, .noTimedLyrics))
+        XCTAssertEqual(run.state, .problem(.noTimedLyrics))
+        XCTAssertNotNil(run.message)
+        XCTAssertEqual(run.handle(.start), .fetch(start: 4))
+        run.handle(.timed(start: 4, chords: 7, of: 12))
+        XCTAssertEqual(run.state, .timed(chords: 7, of: 12))
+    }
+}
