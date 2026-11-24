@@ -131,21 +131,9 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertEqual(Set(SampleChurch.bundled.map(\.id)).count, SampleChurch.bundled.count, "no id repeats across the eight retired songs and the library")
     }
 
-<<<<<<< HEAD
-<<<<<<< HEAD
     /// PLS-708's spec: every batch 1 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
     /// printing years, some after the composer died), and its chart opens on words.
     func testEveryBatch1SongNamesATuneOrComposerAndStartsWithItsWords() {
-=======
-    /// PLS-708's spec: every batch 1 song is public domain, names its tune and its composer after "Music: " (no year: the list's years are
-    /// printing years, some after the composer died), and its chart opens on words.
-    func testEveryBatch1SongNamesItsTuneAndStartsWithItsWords() {
->>>>>>> 4b242a29 (fix(ios): correct batch 1 credits, test claims and docs after review)
-=======
-    /// PLS-708's spec: every batch 1 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
-    /// printing years, some after the composer died), and its chart opens on words.
-    func testEveryBatch1SongNamesATuneOrComposerAndStartsWithItsWords() {
->>>>>>> ed9f6528 (fix(ios): reach the last Songbook song, drop impossible words years, say six passes)
         let added = library.filter { batch1.contains($0.id) }
         XCTAssertEqual(added.count, batch1.count)
         for song in added {
@@ -157,25 +145,14 @@ final class StarterLibraryTests: XCTestCase {
             XCTAssertTrue(tune.count >= 4 && !tune.contains("[") && !tune.hasSuffix(")"), "\(song.id): music credit \"\(tune)\" is a tune or composer, with no year")
             let first = song.chart.sections.first?.lines.first
             XCTAssertFalse((first?.lyrics ?? "").trimmingCharacters(in: .whitespaces).isEmpty, "\(song.id): the chart opens on words")
-<<<<<<< HEAD
         }
     }
 
     /// In compound time the tempo counts dotted quarters (`Meter.isCompound`), so a hymn sung at a walking pace sits near 60 there; a
     /// quarter-note value such as 100 would play the click about 1.5 times too fast. 75 is above every sensible hymn tempo in compound time.
-    /// Batch 1 only: the tempo of a song of an earlier batch is its writer's own mark, which the library does not record the unit of.
+    /// Batch 1 only: 75 is a ceiling for hymns. A contemporary song in compound time, such as Where You Lead, is correctly marked above it (93 dotted quarters).
     func testCompoundTimeSongsCountTheirTempoInDottedQuarters() {
         for song in library where batch1.contains(song.id) && Meter(time: song.time).isCompound {
-            XCTAssertLessThanOrEqual(song.bpm, 75, "\(song.id): \(song.time) at \(song.bpm) BPM is set in quarter notes")
-=======
->>>>>>> 4b242a29 (fix(ios): correct batch 1 credits, test claims and docs after review)
-        }
-    }
-
-    /// In compound time the tempo counts dotted quarters (`Meter.isCompound`), so a hymn sung at a walking pace sits near 60 there; a
-    /// quarter-note value such as 100 would play the click about 1.5 times too fast. 75 is above every sensible hymn tempo in compound time.
-    func testCompoundTimeSongsCountTheirTempoInDottedQuarters() {
-        for song in library where Meter(time: song.time).isCompound {
             XCTAssertLessThanOrEqual(song.bpm, 75, "\(song.id): \(song.time) at \(song.bpm) BPM is set in quarter notes")
         }
     }
