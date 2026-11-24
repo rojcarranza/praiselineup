@@ -7,6 +7,14 @@ struct ChordCatchUp: Equatable {
     /// From the click's beat `from` on, the light reads `shift` beats further along the chart. In order of `from`; the last whose `from` has
     /// come applies, so a tap made while an earlier jump waits for its bar replaces it.
     private var jumps: [(from: Int, shift: Int)] = []
+    private var lastClickBeat: Int?
+
+    /// Seen once for each click beat the light reads: when the click's beat goes back (the band switched on after the song's end restarts it from the top),
+    /// the jumps no longer match the click and are dropped.
+    mutating func observe(clickBeat: Int) {
+        if let last = lastClickBeat, clickBeat < last { jumps = [] }
+        lastClickBeat = clickBeat
+    }
 
     /// The chart's beat the light reads when the click is on `clickBeat`.
     func beat(atClickBeat clickBeat: Int) -> Int {
@@ -26,6 +34,6 @@ struct ChordCatchUp: Equatable {
     }
 
     static func == (a: ChordCatchUp, b: ChordCatchUp) -> Bool {
-        a.jumps.count == b.jumps.count && zip(a.jumps, b.jumps).allSatisfy { $0 == $1 }
+        a.lastClickBeat == b.lastClickBeat && a.jumps.count == b.jumps.count && zip(a.jumps, b.jumps).allSatisfy { $0 == $1 }
     }
 }

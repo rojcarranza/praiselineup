@@ -56,4 +56,15 @@ final class ChordCatchUpTests: XCTestCase {
         XCTAssertFalse(catchUp.tap(section: 9, atClickBeat: 1, in: t, beatsPerBar: 4))
         XCTAssertEqual(catchUp, ChordCatchUp())
     }
+
+    func testTheLightReadsThePlainTimelineAgainWhenTheClickGoesBackToTheTop() throws {
+        let t = try timeline()
+        var catchUp = ChordCatchUp()
+        catchUp.observe(clickBeat: 1)
+        catchUp.tap(section: 2, atClickBeat: 1, in: t, beatsPerBar: 4)
+        catchUp.observe(clickBeat: 30)
+        XCTAssertEqual(catchUp.beat(atClickBeat: 30), 42)
+        catchUp.observe(clickBeat: 0)
+        XCTAssertEqual(catchUp.beat(atClickBeat: 5), 5)
+    }
 }

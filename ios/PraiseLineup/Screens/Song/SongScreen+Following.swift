@@ -24,7 +24,9 @@ extension SongScreen {
         guard let timeline, clicking else { lit = nil; return }
         var last: ChordTimeline.Entry?
         while !Task.isCancelled, clicking {
-            let entry = metronome.songBeat(for: clickOwner).flatMap { timeline.entry(atBeat: catchUp.beat(atClickBeat: $0)) }
+            let clickBeat = metronome.songBeat(for: clickOwner)
+            if let clickBeat { catchUp.observe(clickBeat: clickBeat) }
+            let entry = clickBeat.flatMap { timeline.entry(atBeat: catchUp.beat(atClickBeat: $0)) }
             if entry != last {
                 last = entry
                 lit = entry?.anchor
