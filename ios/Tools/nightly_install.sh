@@ -7,7 +7,8 @@
 # a run wait for the next one (PLS-675). launchd does not start a job while the Mac sleeps and runs it once on waking; for a Mac that
 # sleeps, keeping it awake is the captain's step, nothing here does it.
 # Each run's summary is commented on GitHub issue #690 ("Nightly full run results"), where the fleet picks up a failure to fix forward.
-# Set PL_NIGHTLY_ISSUE=<issue number> in the environment of `install` to use another issue.
+# Set PL_NIGHTLY_ISSUE=<issue number> in the environment of `install` to use another issue. The job comments with the gh the shell
+# that runs `install` finds, so run it where `gh` works; status says when the newest run's summary did not reach the issue, and why.
 # The job runs as ProcessType Interactive, the class launchd gives apps. Without the key launchd throttles the job's CPU and I/O
 # when the Mac is busy: on a Mac at a load average of 650 to 960, a 30-second CPU benchmark started as the job was before did on
 # average a third of the work it did started as Interactive (1.7 to 6.5 times less in three runs), and the 19 November 2026 run
@@ -23,10 +24,20 @@ here=$(cd "$(dirname "$0")" && pwd)
 label=com.rojcarranza.praiselineup.nightly
 plist="$HOME/Library/LaunchAgents/$label.plist"
 logs="$HOME/Library/Logs/PraiseLineup"
+nightly_home="$HOME/Library/Application Support/PraiseLineup/nightly"   # the job's folder: the job is given no PL_NIGHTLY_HOME
 
 case ${1:-} in
   install)
     mkdir -p "$logs" "$HOME/Library/LaunchAgents"
+    # launchd gives the job only the PATH written here. On a Mac with gh from nix-darwin it is in /run/current-system/sw/bin, outside
+    # the list below, and the first run there could not comment its summary. So the folder this shell finds gh in goes on the end of
+    # the list: last, so it never changes which git, python3 or xcrun the run uses.
+    job_path=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+    gh=$(command -v gh || true)
+    case $gh in
+      /*) gh_dir=$(dirname "$gh")
+          case ":$job_path:" in *":$gh_dir:"*) ;; *) job_path="$job_path:$gh_dir" ;; esac ;;
+    esac
     cat > "$plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -34,7 +45,7 @@ case ${1:-} in
   <key>Label</key><string>$label</string>
   <key>ProgramArguments</key><array><string>/bin/sh</string><string>$(escape_xml "$here/nightly_ui_tests.sh")</string></array>
   <key>EnvironmentVariables</key><dict>
-    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>PATH</key><string>$(escape_xml "$job_path")</string>
     <key>PL_NIGHTLY_ISSUE</key><string>$(escape_xml "${PL_NIGHTLY_ISSUE:-690}")</string>
   </dict>
   <key>ProcessType</key><string>Interactive</string>
@@ -54,6 +65,9 @@ PLIST
     ;;
   status)
     launchctl print "gui/$(id -u)/$label" 2> /dev/null | grep -E 'state|last exit|run interval|spawn type' || echo "not scheduled"
+    # The newest full run's result, and the reason its summary did not reach the results issue when it did not.
+    if [ -f "$nightly_home/latest/result" ]; then echo "latest run: $(cat "$nightly_home/latest/result")"; fi
+    if [ -f "$nightly_home/latest/not-posted" ]; then cat "$nightly_home/latest/not-posted"; fi
     ;;
   *)
     echo "usage: nightly_install.sh install | uninstall | status" >&2
