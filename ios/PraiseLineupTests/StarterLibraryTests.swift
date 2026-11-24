@@ -100,14 +100,11 @@ final class StarterLibraryTests: XCTestCase {
         }
     }
 
-    /// The three songs their writers put in the public domain carry the starter line and no Creative Commons line, so they are not offered as shared text.
-    func testTheWriterDedicatedPublicDomainSongsAreNotMarkedAsOpenLicence() throws {
-        for id in ["cornerstone-pilato", "where-you-lead", "place-my-trust"] {
-            let song = try XCTUnwrap(library.first { $0.id == id }, id)
-            XCTAssertFalse(song.isOpenLicence, id)
-            XCTAssertEqual(song.credits.count, 2, id)
-            XCTAssertEqual(song.credits[1], "Public domain · Songbook", id)
-        }
+    /// CC BY 4.0 section 3(a)(1)(A) asks to keep the copyright notice the writer supplies, and where practical a link to the source.
+    func testHereIAmKeepsItsWritersCopyrightNoticeAndSourceLink() throws {
+        let credit = try XCTUnwrap(library.first { $0.id == "hopkins-here-i-am" }).credits[1]
+        XCTAssertTrue(credit.contains("© 2002 Keith T Hopkins"))
+        XCTAssertTrue(credit.contains("https://worshipcommons.org/songs/here-i-am-A-wDXmIW9VI/"))
     }
 
     /// CC BY 4.0 is a new licence for the Songbook: its link is recognised, and the song shares as text with the 4.0 credit line.
