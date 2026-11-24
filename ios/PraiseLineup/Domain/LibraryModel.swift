@@ -1,0 +1,55 @@
+import Foundation
+
+/// What Library draws, built once per edit of the store and not once per redraw (PLS-743): the rows each tab holds, the tabs, each tab's
+/// tags and the text a search reads. A search then costs one pass over the rows' text; at 5,000 songs the old redraw rebuilt and parsed all
+/// of it for every letter typed (693 ms a letter, against 22 ms at 400 songs).
+@MainActor
+final class LibraryModel {
+    /// The tabs in order, as `LibraryScreen` shows them: "All", "Mine", a group's id, "Catalog", "Starter", or the church or band tab.
+    let chips: [String]
+    private let all: [LibrarySong]
+    private let rowsByChip: [String: [Int]]
+    private var tagsByChip: [String: [String]] = [:]
+    private lazy var texts: [String] = all.map { Self.searchText(of: $0.song) }
+    private lazy var tagKeys: [Set<String>] = all.map { Set($0.song.tags.map(SongTags.key)) }
+
+    /// `chips` and `rows(for:)` come from the store, which knows which tab holds which song; this holds them.
+    init(songs: [LibrarySong], chips: [String], holds: (String, LibrarySong) -> Bool) {
+        all = songs
+        self.chips = chips
+        var byChip: [String: [Int]] = [:]
+        for chip in chips { byChip[chip] = songs.indices.filter { holds(chip, songs[$0]) } }
+        rowsByChip = byChip
+    }
+
+    /// How many songs the library lists in all.
+    var count: Int { all.count }
+
+    /// The songs the tab holds, before a search and the tags.
+    func songs(in chip: String) -> [LibrarySong] { (rowsByChip[chip] ?? []).map { all[$0] } }
+
+    /// Every tag on the songs of the tab once, in alphabetical order.
+    func tags(in chip: String) -> [String] {
+        if let known = tagsByChip[chip] { return known }
+        let tags = SongTags.all(in: songs(in: chip).map(\.song))
+        tagsByChip[chip] = tags
+        return tags
+    }
+
+    /// The tab's songs that match the search and have every picked tag (picked by `SongTags.key`), in the tab's order.
+    func rows(in chip: String, query: String, picked: Set<String>) -> [LibrarySong] {
+        let indices = rowsByChip[chip] ?? []
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty || !picked.isEmpty else { return indices.map { all[$0] } }
+        let needle = Self.fold(q)
+        let byKey = q.count <= 2 ? KeyNames.normalized(q) : nil
+        return indices.filter { i in
+            (q.isEmpty || texts[i].contains(needle) || all[i].song.key == byKey) && (picked.isEmpty || picked.isSubset(of: tagKeys[i]))
+        }.map { all[$0] }
+    }
+
+    private static func fold(_ text: String) -> String { text.folding(options: .caseInsensitive, locale: .current) }
+
+    /// Title and artist on two lines, so a search of one line never matches across the two.
+    private static func searchText(of song: Song) -> String { fold(song.title + "\n" + song.artist) }
+}

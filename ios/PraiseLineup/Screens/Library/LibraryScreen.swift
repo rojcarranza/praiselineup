@@ -35,17 +35,12 @@ struct LibraryScreen: View {
     /// person's own (PRD screen 10). Playing alone, every song is theirs, so no row needs it.
     private var tagsOwners: Bool { several || store.account?.church != nil }
 
-    /// The Starter chip exists only while Starter songs is on. The Mine chip exists only while the person has a song of their own (PLS-524),
+    /// The tabs, the songs each holds and the search text are built once per edit of the store (`ChurchStore.library`), not on each letter typed.
+    /// The Starter tab exists only while Starter songs is on. The Mine tab exists only while the person has a song of their own (PLS-524),
     /// in one group too: songs kept from playing alone, and a member's own new songs, stay apart from its Church or Band chip (PLS-493).
-    /// The Catalog chip exists only while a church group lists songs of the licensed catalog (PLS-310), which keeps it away while its
+    /// The Catalog tab exists only while a church group lists songs of the licensed catalog (PLS-310), which keeps it away while its
     /// switch is off.
-    private var chips: [String] {
-        let starter = store.showStarterSongs ? ["Starter"] : []
-        let mine = store.hasOwnSongs ? ["Mine"] : []
-        let catalog = (several ? store.librarySongs : store.openLibrarySongs).contains { $0.owner == .catalog } ? ["Catalog"] : []
-        if several { return ["All"] + mine + store.groups.map { $0.id.uuidString } + catalog + starter }
-        return ["All"] + mine + (store.isJustMe ? [] : [store.words.libraryChip]) + catalog + starter
-    }
+    private var chips: [String] { store.library.chips }
 
     private func chipLabel(_ chip: String) -> String {
         switch chip {
@@ -53,30 +48,6 @@ struct LibraryScreen: View {
         case "Starter": "Songbook"
         case "Catalog": String(localized: "Catalog")
         default: UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }.map { _ in store.tagName(of: id) } } ?? chip
-        }
-    }
-
-    /// The songs the chip above them picks, before the search and the tags.
-    private var chipRows: [LibrarySong] {
-        if several {
-            return store.librarySongs.filter { entry in
-                switch filter {
-                case "All": true
-                case "Mine": entry.owner == .mine
-                case "Catalog": entry.owner == .catalog
-                case "Starter": entry.owner == .starter
-                default: entry.groupID?.uuidString == filter
-                }
-            }
-        }
-        return store.openLibrarySongs.filter { entry in
-            switch filter {
-            case "Mine": entry.song.own == true
-            case "Catalog": entry.owner == .catalog
-            case store.words.libraryChip: !entry.song.starter && !entry.song.isCatalog && entry.song.own != true
-            case "Starter" where store.showStarterSongs: entry.song.starter
-            default: true
-            }
         }
     }
 
@@ -101,17 +72,18 @@ struct LibraryScreen: View {
     private var list: some View {
         ScrollView {
             VStack(spacing: PLSpace.s5) {
-                PLSearchField(text: $query, placeholder: "Title, artist or key")
+                PLSearchField(text: $query.timedSearch(), placeholder: "Title, artist or key")
                 // With only All left there is nothing to pick between, so the tabs go.
                 if chips.count > 1 {
                     PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, icon: $0 == "Starter" ? "file-music" : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }, verbatim: $0 == "Mine", rename: $0 == "Mine" ? { showName = true } : nil) }, selection: $filter, compact: true, scrolls: true)
                     if chips.contains("Mine") && store.state.libraryNameHintSeen != true { nameHint }
                 }
-                let chipRows = self.chipRows
-                let tags = SongTags.all(in: chipRows.map(\.song))
+                let library = store.library
+                let chip = library.chips.contains(filter) ? filter : "All"
+                let tags = library.tags(in: chip)
                 if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
                 let picked = SongTagFilter.active(pickedTags, among: tags)
-                let rows = chipRows.filter { Self.matches($0.song, query: query) && SongTags.matches($0.song, picked: picked) }
+                let rows = library.rows(in: chip, query: query, picked: picked)
                 PLLazyListGroup(header: String(localized: "\(rows.count) songs"), inset: false, items: rows) { entry in
                     songRow(entry)
                 } empty: {

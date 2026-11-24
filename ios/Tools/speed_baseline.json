@@ -15,7 +15,7 @@
     "allowedSlowdownPercent": 30
   },
   "Tab switch to Library": {
-    "median": 0.0851,
+    "median": 0.0727,
     "unit": "s",
     "allowedSlowdownPercent": 100
   },
@@ -26,6 +26,26 @@
   },
   "Tab switch to Lineup": {
     "median": 0.0566,
+    "unit": "s",
+    "allowedSlowdownPercent": 100
+  },
+  "Library first open at 2,000 songs": {
+    "median": 0.2631,
+    "unit": "s",
+    "allowedSlowdownPercent": 100
+  },
+  "Library search per letter at 2,000 songs": {
+    "median": 0.074,
+    "unit": "s",
+    "allowedSlowdownPercent": 100
+  },
+  "Library first open at 5,000 songs": {
+    "median": 0.2945,
+    "unit": "s",
+    "allowedSlowdownPercent": 100
+  },
+  "Library search per letter at 5,000 songs": {
+    "median": 0.0719,
     "unit": "s",
     "allowedSlowdownPercent": 100
   }

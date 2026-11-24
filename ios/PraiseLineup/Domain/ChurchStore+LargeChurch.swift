@@ -11,6 +11,8 @@ extension ChurchStore {
             let t = templates[i % templates.count]
             var chord = t.chordPro
             if i % 3 == 0 { chord = "{tag: \(tags[i % tags.count])}\n" + chord }
+            // Every chart its own text, as real songs are: copies of a few charts hid the cost of reading each one (PLS-743).
+            chord += "\n{comment: \(prefix) \(i)}"
             let id = UUID(uuidString: String(format: "%@-0000-4000-8000-%012d", prefix, i)) ?? UUID()
             return Song(id: id.uuidString, title: i < templates.count ? t.title : "\(t.title) (\(i / templates.count + 1))", artist: t.artist, key: t.key,
                         time: t.time, bpm: t.bpm, credits: t.credits, chordPro: chord)

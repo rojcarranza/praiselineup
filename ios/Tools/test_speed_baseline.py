@@ -17,7 +17,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import speed_baseline
 
 OTHERS = {"Peak memory in stage mode": (69126.688, "kB"), "Stage opening": (1.859, "s"), "Tab switch to Library": (0.085, "s"),
-          "Tab switch to Tools": (0.058, "s"), "Tab switch to Lineup": (0.057, "s")}
+          "Tab switch to Tools": (0.058, "s"), "Tab switch to Lineup": (0.057, "s"),
+          "Library first open at 2,000 songs": (0.26, "s"), "Library search per letter at 2,000 songs": (0.07, "s"),
+          "Library first open at 5,000 songs": (0.29, "s"), "Library search per letter at 5,000 songs": (0.07, "s")}
 
 
 def run(launch):

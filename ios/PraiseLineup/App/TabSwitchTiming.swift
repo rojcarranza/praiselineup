@@ -5,7 +5,7 @@ import SwiftUI
 /// Times a tap on the tab bar: from the moment the selection changes until the first frame drawn after it, which is when the new tab is on
 /// screen. The speed test (`PerformanceUITests.testTabSwitches`) reads these intervals with `XCTOSSignpostMetric`; the clock inside the app
 /// leaves out the time the test needs to read the screen. One signpost name per destination, so each switch is its own measurement.
-enum TabSwitchTiming {
+@MainActor enum TabSwitchTiming {
     static let subsystem = "com.rojcarranza.praiselineup.speed"
     static let category = "TabSwitch"
     private static let signposter = OSSignposter(subsystem: subsystem, category: category)
@@ -20,16 +20,34 @@ enum TabSwitchTiming {
         }
     }
 
-    @MainActor static func begin(to section: AppSection) {
-        let name = name(to: section)
-        let id = signposter.makeSignpostID()
-        let interval = signposter.beginInterval(name, id: id)
-        FrameEnd.after { signposter.endInterval(name, interval) }
+    /// The switch under way to each tab: its signpost interval stays open until the tab's content has been built and drawn. Ending it on the
+    /// first frame after the tap read 0.15 ms where Library at 2,000 songs took 242 ms, as the content is built after that frame (PLS-743).
+    private static var open: [AppSection: (state: OSSignpostIntervalState, number: Int)] = [:]
+    private static var switches = 0
+
+    static func begin(to section: AppSection) {
+        if let stale = open[section] { signposter.endInterval(name(to: section), stale.state) }
+        switches += 1
+        let number = switches
+        open[section] = (signposter.beginInterval(name(to: section), id: signposter.makeSignpostID()), number)
+        // A tab that never reports its content leaves the interval open: it ends here, long past the ceiling, so the test fails on it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { MainActor.assumeIsolated { if open[section]?.number == number { end(section) } } }
+    }
+
+    /// The tab's content appeared; its switch ends on the next frame, when it is drawn.
+    static func arrived(at section: AppSection) {
+        guard open[section] != nil else { return }
+        FrameEnd.after { end(section) }
+    }
+
+    private static func end(_ section: AppSection) {
+        guard let interval = open.removeValue(forKey: section) else { return }
+        signposter.endInterval(name(to: section), interval.state)
     }
 }
 
 /// Runs a block on the first display frame after now.
-@MainActor private final class FrameEnd: NSObject {
+@MainActor final class FrameEnd: NSObject {
     private var link: CADisplayLink?
     private var block: (() -> Void)?
     private static var live: Set<FrameEnd> = []
@@ -59,5 +77,28 @@ extension Binding where Value == AppSection {
             if new != wrappedValue { TabSwitchTiming.begin(to: new) }
             wrappedValue = new
         })
+    }
+}
+
+extension Binding where Value == String {
+    /// This binding, starting `LibraryTiming`'s clock as the text is set: before SwiftUI builds the list for it, which an `onChange` is not.
+    @MainActor func timedSearch() -> Binding<String> {
+        Binding(get: { wrappedValue }, set: { new in
+            if new != wrappedValue { LibraryTiming.searched(new) }
+            wrappedValue = new
+        })
+    }
+}
+
+/// Times a letter typed into Library's search: from the change of the text until the second frame drawn after it, when the list has been
+/// built for it and drawn (the first frame comes before SwiftUI builds the view). The nightly Library journeys read these intervals
+/// (`PerformanceUITests.testLibraryAt2000Songs`); an empty search is not timed, as it only brings the list back.
+@MainActor enum LibraryTiming {
+    private static let signposter = OSSignposter(subsystem: TabSwitchTiming.subsystem, category: "Library")
+
+    static func searched(_ query: String) {
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        let interval = signposter.beginInterval("Search", id: signposter.makeSignpostID())
+        FrameEnd.after { FrameEnd.after { signposter.endInterval("Search", interval) } }
     }
 }

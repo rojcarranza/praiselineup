@@ -21,6 +21,10 @@ import sys
 # unit). Memory is steadier than time, so it is held tighter. A tab switch is held to 0.25 s however slow the baseline was saved: at 400 church
 # songs the switches took 0.6 to 1.1 s (PLS-567), and a baseline saved then would have allowed that for good.
 TAB_CEILING = 0.25
+# Library in a church of 2,000 and of 5,000 songs (PLS-743): the first open and one letter typed into the search, each at most as slow as the
+# 400-song church was before the fix (0.3 s the first open, 25 ms a letter; the search is timed to its drawn frame, which reads 70 ms a letter at 5,000 songs now), with room for the Mac's own load.
+LIBRARY_OPEN_CEILING = 0.5
+LIBRARY_SEARCH_CEILING = 0.15
 TRACKED = [
     ("PerformanceUITests/testLaunchTime()", "ApplicationFirstFramePresentationResponsive.duration", "Launch time", 25, None),
     ("PerformanceUITests/testStageModeMemory()", ".physical_peak", "Peak memory in stage mode", 15, None),
@@ -28,6 +32,10 @@ TRACKED = [
     ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToLibrary.duration", "Tab switch to Library", 100, TAB_CEILING),
     ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToTools.duration", "Tab switch to Tools", 100, TAB_CEILING),
     ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToLineup.duration", "Tab switch to Lineup", 100, TAB_CEILING),
+    ("PerformanceUITests/testLibraryAt2000Songs()", "OSSignpost-ToLibrary.duration", "Library first open at 2,000 songs", 100, LIBRARY_OPEN_CEILING),
+    ("PerformanceUITests/testLibraryAt2000Songs()", "OSSignpost-Search.duration", "Library search per letter at 2,000 songs", 100, LIBRARY_SEARCH_CEILING),
+    ("PerformanceUITests/testLibraryAt5000Songs()", "OSSignpost-ToLibrary.duration", "Library first open at 5,000 songs", 100, LIBRARY_OPEN_CEILING),
+    ("PerformanceUITests/testLibraryAt5000Songs()", "OSSignpost-Search.duration", "Library search per letter at 5,000 songs", 100, LIBRARY_SEARCH_CEILING),
 ]
 
 
@@ -68,7 +76,7 @@ def save(results, baseline):
 
 
 def check(result, baseline, status):
-    name = "Speed: launch, memory, stage opening, tab switches"
+    name = "Speed: launch, memory, stage opening, tab switches, Library at 2,000 and 5,000 songs"
     found = measurements(result)
     try:
         with open(baseline) as f:

@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// Song tags (PLS-330): words such as Communion, Christmas or Fast that a person or a leader puts on a song, so the Library and the setlist
 /// editor can show only the songs with those tags when a date is planned. A tag is a `{tag: ...}` line in the chart, ChordPro's own
@@ -45,26 +44,4 @@ enum SongTags {
         church ? String(localized: "Such as Communion, Christmas or Fast. The Library shows songs by tag when you plan.")
                : String(localized: "Such as Opener, Ballad or Fast. The Library shows songs by tag when you plan.")
     }
-}
-
-extension SongTags {
-    /// Charts read for their tags so far. The Library asked for every song's tags on each redraw, which parsed all the charts again (61 ms
-    /// of a 1 s tab switch at 400 songs, PLS-567); a chart is read once and an edited chart is a new string, so it is read again.
-    private static let read = OSAllocatedUnfairLock(initialState: [String: [String]]())
-    private static let readLimit = 4096
-
-    static func tags(inChart chart: String) -> [String] {
-        if let known = read.withLock({ $0[chart] }) { return known }
-        let tags = ChordPro.tags(in: chart)
-        read.withLock { cache in
-            if cache.count >= readLimit { cache.removeAll(keepingCapacity: true) }
-            cache[chart] = tags
-        }
-        return tags
-    }
-}
-
-extension Song {
-    /// The song's tags, from its chart's `{tag: ...}` lines, in the order written.
-    var tags: [String] { SongTags.tags(inChart: chordPro) }
 }
