@@ -16620,12 +16620,12 @@
         }
       }
     },
-    "The recording's words do not match this chart well enough to time it.": {
+    "The recording's words or tempo do not match this chart well enough to time it. Check the song's tempo.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De woorden van de opname komen niet genoeg overeen met dit akkoordenblad om het te timen."
+            "value": "De woorden of het tempo van de opname komen niet genoeg overeen met dit akkoordenblad om het te timen. Controleer het tempo van het nummer."
           }
         }
       }

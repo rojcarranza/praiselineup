@@ -23,6 +23,17 @@ enum SpotifySearch {
         return SpotifyRequests.bearer(c.url!, token: token)
     }
 
+    /// One track by its id, for the length of a pick saved before searches kept it.
+    static func trackRequest(uri: String, token: String) -> URLRequest {
+        SpotifyRequests.bearer(URL(string: "https://api.spotify.com/v1/tracks/\(uri.replacingOccurrences(of: "spotify:track:", with: ""))")!, token: token)
+    }
+
+    /// The length in seconds in a track answer.
+    static func length(from data: Data) -> TimeInterval? {
+        struct Track: Decodable { var duration_ms: Double? }
+        return (try? JSONDecoder().decode(Track.self, from: data))?.duration_ms.map { $0 / 1000 }
+    }
+
     /// The tracks in a search answer, with the performer's names joined, in the order Spotify ranks them.
     static func tracks(from data: Data) -> [SpotifyTrack] {
         struct Answer: Decodable {

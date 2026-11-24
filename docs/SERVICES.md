@@ -117,7 +117,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 
 - **Dashboard:** [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard)
 - **Used for:** the in-app player. A person connects their Spotify account in Settings. The app then plays a recording they picked, through the Spotify iOS SDK's App Remote. It also searches titles with the Web API, and reads the account's Premium status.
-- **Endpoints the app calls:** `https://accounts.spotify.com/authorize`, `https://accounts.spotify.com/api/token`, `https://api.spotify.com/v1/search`, `https://api.spotify.com/v1/me`. The app also opens `https://open.spotify.com` links, and asks iOS whether the Spotify app is installed through the `spotify` query scheme.
+- **Endpoints the app calls:** `https://accounts.spotify.com/authorize`, `https://accounts.spotify.com/api/token`, `https://api.spotify.com/v1/search`, `https://api.spotify.com/v1/me`, and `https://api.spotify.com/v1/tracks/{id}` (the length of a pick, read once for chord timing). The app also opens `https://open.spotify.com` links, and asks iOS whether the Spotify app is installed through the `spotify` query scheme.
 - **Set up from scratch:**
   1. Create an app in the dashboard, with a name and a description of your own.
   2. Add the redirect URI `praiselineup-spotify://callback`. The app uses PKCE, so it needs no client secret.

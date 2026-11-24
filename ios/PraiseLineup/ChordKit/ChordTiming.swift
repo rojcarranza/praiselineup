@@ -19,7 +19,7 @@ enum ChordTiming {
         var chords: Int
         /// The bars before the first sung chord, when the chart's intro rows were stretched to fill them; 0 when it has none.
         var introBars: Int
-        /// The tempo the recording's beats were counted at: the chart's, or one within 10% of it that puts more chords on a bar line or half bar.
+        /// The tempo the recording's beats were counted at: the chart's, or one within 2% of it that puts more lines on a bar line or half bar.
         var tempo: Double
     }
 
@@ -95,7 +95,10 @@ enum ChordTiming {
         let first = known[0]
         let intro = (0..<first).filter { entry in
             guard timeline.entries[entry].replays == nil, let at = line(of: entry), timeline.entries[entry].chord != nil else { return false }
-            return BarRow(sections[at.section].lines[at.line], beatsPerBar: bar) != nil
+            let row = sections[at.section].lines[at.line]
+            // Beats someone typed for an intro row win over the recording's, as they do for a sung line.
+            if BarRow(row, beatsPerBar: bar) != nil, let typed = row.beats, typed.count == row.timedChordCount { return false }
+            return BarRow(row, beatsPerBar: bar) != nil
         }
         if !intro.isEmpty {
             let others = (0..<first).filter { !intro.contains($0) }.map { timeline.entries[$0].beats }.reduce(0, +)
@@ -209,21 +212,23 @@ enum ChordTiming {
     /// How near, in beats, a chord's second must be to a bar line or half bar to count as on it.
     static let closeBeats = 0.5
 
-    /// The best fit of `seconds` (a second per entry; `judging` are the seconds the recording says exactly) to a grid of bars at the chart's `tempo` or one within 10% of it: another tempo has to put
-    /// at least two chords, and a tenth of them, more on the grid, so the chart's own tempo wins unless the recording plainly plays another.
-    /// nil when under 80% of the judged chords end up near the grid, since then the words and the bars do not belong together.
+    /// The best fit of `seconds` (a second per entry; `judging` are the seconds the recording says exactly) to a grid of bars at the chart's `tempo`
+    /// or one within 2% of it: another tempo has to put at least two more of the judged seconds on the grid, so the chart's own tempo wins unless
+    /// the recording plainly plays another. The window stays small because lines about 8 s apart also fit a grid every 12% of tempo (12-beat
+    /// lines at 88 as well as 16-beat lines at 117), and the seconds cannot say which is the band's: a chart further off is refused.
+    /// nil when under 75% of the judged seconds end up near the grid.
     static func fit(_ seconds: [Int: Double], judging: [Double], tempo: Double, bar: Int) -> Fit? {
         let own = grid(seconds, judging: judging, tempo: tempo, bar: bar)
         var best = own
         let margin = max(2, (judging.count + 9) / 10)
-        var candidate = (tempo * 0.9 * 2).rounded(.up) / 2
-        while candidate <= tempo * 1.1 {
+        var candidate = (tempo * 0.98 * 2).rounded(.up) / 2
+        while candidate <= tempo * 1.02 {
             let other = grid(seconds, judging: judging, tempo: candidate, bar: bar)
             let closer = abs(other.tempo - tempo) < abs(best.tempo - tempo)
             if other.onGrid >= own.onGrid + margin, other.onGrid > best.onGrid || (other.onGrid == best.onGrid && closer) { best = other }
             candidate += 0.5
         }
-        return best.onGrid * 5 >= judging.count * 4 ? best : nil
+        return best.onGrid * 4 >= judging.count * 3 ? best : nil
     }
 
     /// The fit at one tempo. The bar lines fall where most of the seconds are within a beat of one; each chord starts on the nearest bar line

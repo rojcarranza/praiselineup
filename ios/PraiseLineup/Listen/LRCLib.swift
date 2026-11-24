@@ -11,7 +11,7 @@ enum LRCLib {
         case noTimedLyrics
     }
 
-    /// The recording the lyrics are wanted for: what the Listen picks hold. `duration` is known only for an Apple Music pick.
+    /// The recording the lyrics are wanted for: what the Listen picks hold. `duration` is the pick's length in seconds, when the pick has one.
     struct Recording: Equatable {
         var title: String
         var artist: String

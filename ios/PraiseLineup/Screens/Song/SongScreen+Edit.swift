@@ -39,12 +39,25 @@ extension SongScreen {
         edit.allows(.timeChords) && appStatus.isEnabled(ChordTimingRun.switchKey, in: store.state.account?.church?.id) && timingRecording(song) != nil
     }
 
+    /// The recording's length: the pick's, or for a Spotify pick saved before picks kept it, read from Spotify once and kept with the pick.
+    /// nil when Spotify is not connected or does not answer: the lookup then goes on without a length.
+    func recordingLength(_ recording: LRCLib.Recording, of song: Song) async -> TimeInterval? {
+        if let length = recording.duration { return length }
+        let picks = RememberedRecordings()
+        guard var track = picks.track(for: song.id, mode: .recording), spotify.isConnected,
+              let token = try? await spotify.validAccessToken(), let length = try? await spotify.length(of: track, token: token) else { return nil }
+        track.duration = length
+        picks.setTrack(track, for: song.id, mode: .recording)
+        return length
+    }
+
     /// Asks LRCLIB for the recording's timed lyrics and sets the draft's beats from them. The fit is made on the draft as it stands when the
     /// answer arrives, and only if this chart is still being edited.
     func timeFromRecording(_ song: Song) {
-        guard let recording = timingRecording(song), case .fetch(let start) = chordTiming.handle(.start) else { return }
+        guard let found = timingRecording(song), case .fetch(let start) = chordTiming.handle(.start) else { return }
         Task {
             do {
+                let recording = LRCLib.Recording(title: found.title, artist: found.artist, duration: await recordingLength(found, of: song))
                 let lyrics = try await LRCLib.lyrics(for: recording)
                 // The run says whether this answer is still wanted before the draft is touched: the chart may have been left and opened again.
                 guard case .fit = chordTiming.handle(.answered(start: start)), edit != nil else { return }

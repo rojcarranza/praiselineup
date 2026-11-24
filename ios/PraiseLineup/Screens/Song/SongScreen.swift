@@ -41,6 +41,7 @@ struct SongScreen: View {
     @Environment(ChurchStore.self) var store
     @Environment(SyncEngine.self) var sync
     @Environment(AppStatusModel.self) var appStatus
+    @Environment(SpotifyAccount.self) var spotify
     @Environment(DisplaySettings.self) var settings
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize

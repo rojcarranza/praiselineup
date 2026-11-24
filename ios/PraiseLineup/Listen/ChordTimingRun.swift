@@ -8,7 +8,7 @@ struct ChordTimingRun: Equatable {
         case unreachable
         /// LRCLIB has no timed lyrics for this recording.
         case noTimedLyrics
-        /// The recording's words match too few of the chart's, or the song has no tempo to fit them to.
+        /// The recording's words match too few of the chart's, or its lines do not fall on bars at the chart's tempo (the song's tempo is off, or it has none).
         case noMatch
     }
 
@@ -80,7 +80,7 @@ struct ChordTimingRun: Equatable {
         case .timed(let chords, let of): String(localized: "Timed \(chords) of \(of) chords from the recording. Check them, then Save.")
         case .problem(.unreachable): String(localized: "Could not reach the timed lyrics. Try again when you are online.")
         case .problem(.noTimedLyrics): String(localized: "No timed lyrics were found for this recording.")
-        case .problem(.noMatch): String(localized: "The recording's words do not match this chart well enough to time it.")
+        case .problem(.noMatch): String(localized: "The recording's words or tempo do not match this chart well enough to time it. Check the song's tempo.")
         }
     }
 }

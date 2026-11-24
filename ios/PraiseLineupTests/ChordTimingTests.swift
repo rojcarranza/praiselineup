@@ -101,17 +101,29 @@ final class ChordTimingTests: XCTestCase {
         XCTAssertEqual(starts.filter { $0 % 2 != 0 }, [])
     }
 
-    /// A chart whose tempo is a few beats off the recording's still lands on the recording's bar lines: 110 BPM against the recording's
-    /// 117 is within 10%, and the lines start where they do at the right tempo. A chart 15% off is refused, not fitted to the wrong grid.
-    func testAChartTempoWithin10PercentOfTheRecordingsIsSearched() throws {
+    /// A chart whose tempo is a little off the recording's still lands on the recording's bar lines: 115 BPM against the recording's 117 is
+    /// within 2%, and the lines start where they do at the right tempo. A chart further off is refused, not fitted to another grid: lines
+    /// 8 s apart also fit 12 beats at 88 BPM, and a fit there would write each 4-bar line as 3 bars. A chart at 90 BPM cannot be refused: 88 is within 2% of it, and a song with 12-beat lines at 88 reads the same.
+    func testAChartTempoWithin2PercentOfTheRecordingsIsSearchedAndFurtherOffIsRefused() throws {
         let song = ChordPro.parse(Self.chart)
         let lyrics = try XCTUnwrap(TimedLyrics(lrc: Self.lrc))
-        let off = try XCTUnwrap(ChordTiming.plan(sections: song.sections, beatsPerBar: 4, tempo: 110, lyrics: lyrics))
-        let t = try timeline(off)
+        let near = try XCTUnwrap(ChordTiming.plan(sections: song.sections, beatsPerBar: 4, tempo: 115, lyrics: lyrics))
+        let t = try timeline(near)
         XCTAssertEqual(start(t, section: 0, line: 2), 32)
         XCTAssertEqual(start(t, section: 1, line: 2), 80)
-        XCTAssertEqual(off.tempo, 117, accuracy: 1.5)
-        XCTAssertNil(ChordTiming.plan(sections: song.sections, beatsPerBar: 4, tempo: 100, lyrics: lyrics))
+        XCTAssertEqual(near.tempo, 117, accuracy: 1.5)
+        for far in [110.0, 100, 80] {
+            XCTAssertNil(ChordTiming.plan(sections: song.sections, beatsPerBar: 4, tempo: far, lyrics: lyrics), "a chart at \(far) BPM")
+        }
+    }
+
+    /// Beats typed on an intro row win over the recording's, as they do on a sung line.
+    func testAnIntroRowWithTypedBeatsKeepsThem() throws {
+        let text = "{start_of_verse: Intro}\n| [D] | [G] |\n{x_beats: 8 8}\n{end_of_verse}\n" + Self.chart
+        let plan = try plan(text)
+        XCTAssertFalse(plan.lines.contains { $0.section == 0 && $0.line == 0 })
+        XCTAssertEqual(plan.introBars, 0)
+        XCTAssertEqual(start(try timeline(plan, of: text), section: 1, line: 0), 16, "the typed 16 beats still play")
     }
 
     /// Beats someone typed for a line win over the recording's: the line is left as it is and the others are timed around it.
