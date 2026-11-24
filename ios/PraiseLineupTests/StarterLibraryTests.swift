@@ -3,9 +3,11 @@ import XCTest
 
 /// Intent (PLS-347, the captain's words "Approve all songs that we can use for free"): the approved starter songs of PLS-341's list
 /// are bundled with chords, in the free version only, with the credit line the Creative Commons songs require; the four songs on
-/// hold and the 32 that are not free stay out.
+/// hold and the 32 that are not free stay out. PLS-724 (the scout's task 5, PLS-708) adds the four openly licensed modern songs: one under CC BY 4.0 and
+/// three that their writers put in the public domain.
 final class StarterLibraryTests: XCTestCase {
-    /// The 85 free everywhere, the 7 free in one version without a hold, and the 13 CC BY 3.0 songs of PLS-341's approved list.
+    /// The 85 free everywhere, the 7 free in one version without a hold, the 13 CC BY 3.0 songs of PLS-341's approved list, and PLS-724's four
+    /// (Here I Am under CC BY 4.0; Christ Is Our Cornerstone, Where You Lead and I Place My Trust in God, public domain by their writers).
     private let approved: [String] = [
         "mighty-fortress", "all-hail", "praise-to-the-lord", "now-thank", "immortal",
         "o-worship", "our-help", "crown-him", "almighty-king", "fairest",
@@ -27,7 +29,8 @@ final class StarterLibraryTests: XCTestCase {
         "jesus-paid", "little-town", "keep-singing", "michael-row", "go-tell",
         "circle", "whole-world", "pilato-home", "pilato-more", "pilato-yours",
         "pilato-risen", "pilato-let-sing", "pilato-praise", "pilato-gracious", "pilato-sing-to-you",
-        "pilato-restore", "pilato-shepherd", "pilato-precious", "pilato-tongues", "pilato-feet"
+        "pilato-restore", "pilato-shepherd", "pilato-precious", "pilato-tongues", "pilato-feet",
+        "hopkins-here-i-am", "cornerstone-pilato", "where-you-lead", "place-my-trust"
     ]
     /// Held (three until 1 January 2027, Thine Be the Glory until its 1930 printing is confirmed) and not free: never bundled.
     private let leftOut: [String] = [
@@ -42,7 +45,7 @@ final class StarterLibraryTests: XCTestCase {
     private var library: [Song] { StarterLibrary.songs }
 
     func testEveryApprovedSongIsBundledOnceAndNoOtherIsAdded() {
-        XCTAssertEqual(approved.count, 105)
+        XCTAssertEqual(approved.count, 109)
         XCTAssertEqual(library.map(\.id).sorted(), approved.sorted())
         XCTAssertEqual(Set(SampleChurch.bundled.map(\.id)).count, SampleChurch.bundled.count, "no id repeats across the eight retired songs and the library")
     }
@@ -80,17 +83,40 @@ final class StarterLibraryTests: XCTestCase {
     /// The writer\'s own title: the library adds a note to "Precious Lord (not Dorsey\'s song)" so it is not mistaken for Dorsey\'s hymn.
     private func writersTitle(_ song: Song) -> String { song.id == "pilato-precious" ? "Precious Lord" : song.title }
 
-    /// CC BY 3.0 asks for the writer, the title, the licence name with its link, and a note that the chart is an adaptation.
+    /// CC BY asks for the writer, the title, the licence name with its link, and a note that the chart is an adaptation. The version
+    /// each song is licensed under is typed here, from its source: Pilato's repository says 3.0, Keith T Hopkins's page says 4.0.
     func testEveryCreativeCommonsSongShowsItsRequiredCreditLine() {
         let open = library.filter(\.isOpenLicence)
-        XCTAssertEqual(open.count, 13)
+        XCTAssertEqual(open.count, 14)
+        let licence = { (version: String) in (name: "CC BY \(version)", link: "https://creativecommons.org/licenses/by/\(version)/") }
         for song in open {
-            XCTAssertTrue(song.id.hasPrefix("pilato-"), song.id)
+            let isHopkins = song.id == "hopkins-here-i-am"
+            XCTAssertTrue(isHopkins || song.id.hasPrefix("pilato-"), song.id)
+            let version = licence(isHopkins ? "4.0" : "3.0")
             XCTAssertEqual(song.credits.count, 3, song.id)
-            XCTAssertTrue(song.credits[0].contains("Pilato"), "\(song.id): writer named")
-            XCTAssertTrue(song.credits[1].contains("“\(writersTitle(song))”") && song.credits[1].contains("CC BY 3.0") && song.credits[1].contains("https://creativecommons.org/licenses/by/3.0/"), "\(song.id): title, licence and link")
+            XCTAssertTrue(song.credits[0].contains(isHopkins ? "Keith T Hopkins" : "Pilato"), "\(song.id): writer named")
+            XCTAssertTrue(song.credits[1].contains("\u{201C}\(writersTitle(song))\u{201D}") && song.credits[1].contains(version.name) && song.credits[1].contains(version.link), "\(song.id): title, licence and link")
             XCTAssertTrue(song.credits[2].hasPrefix("Chart adapted for PraiseLineup"), "\(song.id): adaptation note")
         }
+    }
+
+    /// The three songs their writers put in the public domain carry the starter line and no Creative Commons line, so they are not offered as shared text.
+    func testTheWriterDedicatedPublicDomainSongsAreNotMarkedAsOpenLicence() throws {
+        for id in ["cornerstone-pilato", "where-you-lead", "place-my-trust"] {
+            let song = try XCTUnwrap(library.first { $0.id == id }, id)
+            XCTAssertFalse(song.isOpenLicence, id)
+            XCTAssertEqual(song.credits.count, 2, id)
+            XCTAssertEqual(song.credits[1], "Public domain · Songbook", id)
+        }
+    }
+
+    /// CC BY 4.0 is a new licence for the Songbook: its link is recognised, and the song shares as text with the 4.0 credit line.
+    func testACcBy40SongSharesAsTextWithItsLicenceLine() throws {
+        let song = try XCTUnwrap(library.first { $0.id == "hopkins-here-i-am" })
+        XCTAssertTrue(song.isOpenLicence)
+        XCTAssertTrue(song.sharedText.hasPrefix("Here I Am\nKeith T Hopkins\n"))
+        XCTAssertTrue(song.sharedText.contains("CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/"))
+        XCTAssertFalse(song.sharedText.contains("CC BY 3.0"))
     }
 
     /// The licence forbids locking a song away, so an openly licensed song can be shared as text with its chords and credits.

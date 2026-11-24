@@ -171,7 +171,7 @@ These requirements now describe a group whose kind is church. Bands, Just me and
 **B. Song library**
 
 - Each church has a **private library**. Copyrighted songs never leave it. Each person also has songs of their own, and every other group has its own library (I, L).
-- A **starter library** of 105 public-domain and Creative Commons (CC BY 3.0) songs from an approved list is visible to every user. The eight songs the owner bundled first (five hymns and three traditional folk songs) left it in PLS-445: no list offers them, and a Sunday or setlist that already uses one still plays it (I).
+- A **starter library** of 109 public-domain and Creative Commons (CC BY 3.0 and CC BY 4.0) songs from an approved list is visible to every user. The eight songs the owner bundled first (five hymns and three traditional folk songs) left it in PLS-445: no list offers them, and a Sunday or setlist that already uses one still plays it (I).
 - **Add song**, one button in the Library tab, offers three ways:
   1. Type or paste the song in the chord editor, with a live preview of the chart.
   2. Import song files from the Files app: SongSelect chord-sheet PDFs and ChordPro files (SongSelect Premium exports ChordPro, source 14), one file, several or a whole folder. A review lists the songs before anything is saved, one song per CCLI number (several keys of one song become one song), marks songs already in the library, and names any file the app could not read fully, which is never saved with chords missing.
@@ -321,7 +321,7 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 - On a new install, Just me first asks **What do you play?** (PLS-435): Guitar, Piano or keys, Ukulele, Bass, Drums, Vocals, or Skip. An answer picks the same My part tile Settings shows (PLS-600), so Bass stays Bass, and sets the chord diagrams' instrument for Guitar, Piano or keys and Ukulele; Skip changes nothing; the list has no Song leader. It opens Practice; Back starts nothing. A Just me player who reopens first run from Settings is not asked.
 - **My part** (PLS-583, PLS-600): Settings shows seven icon tiles, Guitar, Piano or keys, Ukulele, Bass, Drums, Vocals and Song leader, with a line saying what the chosen part shows. One tap picks. Guitar, Piano or keys, Ukulele and Bass open the Chords screen (Capo included), Drums the Drums screen, Vocals the Vocals screen. Guitar, Piano or keys and Ukulele also set the chord diagrams' instrument; the chord sheet keeps its own switch and its choice holds until the part is changed again. Song leader is shown only in church groups (or once chosen) and asks what the leader holds, Guitar, Keys, Drums or Voice, and opens that instrument's screen (Guitar and Keys also set the diagrams). A My part saved before the tiles carries over: Chords is Guitar, or Piano or keys or Ukulele by the saved chord diagrams; Drums and Vocals stay. It stays on the device and is not part of the profile.
 - Up to 30 songs of your own on the free tier. The count shows on Practice and in Add song. Starter songs and group songs never count.
-- Songbook: 105 public-domain and Creative Commons licensed songs (the eight bundled first left the list in PLS-445). Traditional folk songs' words get a copyright check before they ship (section 8).
+- Songbook: 109 public-domain and Creative Commons licensed songs (the eight bundled first left the list in PLS-445). Traditional folk songs' words get a copyright check before they ship (section 8).
 - A Just me player keeps their songs when they later start or join a group.
 - Starting a church and joining with an invite work as today, with signing in (Apple or Google) moved from Welcome to the step that starts or joins (screens 3 and 4).
 - Built (piece 1): Welcome has no sign-in; How will you play? offers Just me, With my church team and Join with a code, and the band choice joins it with piece 3. Joining shows the group's name only after sign-in, because the server answers an invite code only to a signed-in person. A returning person signs in with Apple from the Join with a code step. Just me gets Practice (one setlist, the free count, More with Plus) and Groups; the Plus sheet's Buy Plus waits for piece 6 of section 12. Three traditional songs passed the copyright check of their words (section 8) and are bundled for everyone; House of the Rising Sun and When the Saints Go Marching In did not pass and were removed from the starter library.
@@ -631,7 +631,7 @@ The library has three layers, so no member ever pays per song (Inference, built 
 
 | Layer | Holds | Who sees it | Who pays | When |
 |---|---|---|---|---|
-| 1. Songbook (the starter library) | Public-domain hymns with the owner's own chords; traditional folk songs whose words passed a copyright check (I); the owner's church's own songs; songs whose writers gave written permission | Every user | Nobody | v1 |
+| 1. Songbook (the starter library) | Public-domain hymns with the owner's own chords; traditional folk songs whose words passed a copyright check (I); modern songs under an open licence (CC BY 3.0 or 4.0) or put in the public domain by their writers (PLS-724); the owner's church's own songs; songs whose writers gave written permission | Every user | Nobody | v1 |
 | 2. Group library | Songs a church imports from its own SongSelect or PraiseCharts, or a group enters under its own licence or responsibility | That group only | The group, once, to its song provider | v1 for churches; bands with piece 3 |
 | Your own songs | Songs a person adds for themselves | That person only | Nobody; Plus lifts the 30-song limit | Piece 1 |
 | 3. Licensed catalog | Songs licensed from PraiseCharts or publishers | Every church, while the `licensed-catalog` switch is on for it; never a band | The owner | Built behind a switch that is off; waits on a licence deal |
@@ -657,6 +657,8 @@ Rules the app enforces:
 | When the Saints Go Marching In (F) | The 1896 hymn is a different song; the traditional text dates from the early 1900s (source 49) | Not cleared, removed. The earliest printing of the bundled text was not found. |
 
 A removed song can come back only after its words pass this check again, with the bundled version and its earliest printing named in this table.
+
+**Openly licensed modern songs (PLS-724).** Four songs of PLS-708's scouting are bundled. *Here I Am* (Keith T Hopkins, 2002) is CC BY 4.0, as its publisher WorshipCommons records; its credit names the writer, the title, the licence and its link, and says the chart was adapted, like the CC BY 3.0 songs. *Christ Is Our Cornerstone* (John Chandler's 1837 words with C. Michael Pilato's 2022 additions and tune), *Father, Hear the Prayer We Offer (Where You Lead)* (Love Maria Willis's words, Pilato's chorus and tune, 2018) and *I Place My Trust in God* (Dorothy Amstutz and Loren J. Kropf, 2007 to 2010) were put in the public domain by their writers: Pilato marks them so in his own repository, and the Open Hymnal Project recorded Amstutz's and Kropf's confirmation in 2011. They carry the starter line `Public domain · Songbook`. A writer's own dedication is the only source for the three; PLS-347 holds Pilato's written yes for his songs. The scouting's other leads were not added: the CC BY 3.0 tune CARLSBAD for *Sweet Is the Work* is listed on WorshipCommons with lyrics only and no score; the 62 texts by Susan H. Peterson are not public domain (she died in 2004); and the 76 scripture recordings have no scores to chart.
 
 ---
 
@@ -808,7 +810,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 | Q1 | Which scope should v1 have? | A, practice core; backing band in v1.1 |
 | Q2 | "All Christian worship activities" means? | Every worship group in a church (several teams, one library) |
 | Q3 | Who sees "ready" marks? | The leader and the whole team |
-| Q4 | How big is the starter library at launch? | 105 public-domain and CC BY 3.0 songs from an approved list; the eight bundled first by the owner left the list in PLS-445 |
+| Q4 | How big is the starter library at launch? | 109 public-domain, CC BY 3.0 and CC BY 4.0 songs from an approved list; the eight bundled first by the owner left the list in PLS-445 |
 | Q5 | How do Android members join at launch? | Replaced: the web app answer conflicts with "don't touch worship lineup", so Android comes later |
 | Q6 | Minimum age? | 16 and over; younger members after a legal check |
 | Q7 | What does a church get before and after paying? | Replaced in round 3: free for now, no limits |
@@ -869,7 +871,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 
 1. The App Store subtitle carries the search words the name lacks. The PraiseLineup listing is in `docs/app-store/en.txt` and `nl.txt` with name "PraiseLineup: Chord Charts" and subtitle "Setlists and worship charts" (or Dutch equivalent), which carries the search word "setlists" across all user audiences (assumption 25 resolved).
 2. The team's iPhones and iPads can run iOS and iPadOS 27.0, the minimum version (not checked). The app is built with Xcode 27.1, so devices already on 27.2 run it too; raising the minimum to 27.2 is a one-line change once Xcode 27.2 is released.
-3. The owner's estimates: each hymn takes 15 to 30 minutes to chart. The bundled starter library now draws 105 songs from an approved list (PLS-341); the eight originally charted left its list in PLS-445.
+3. The owner's estimates: each hymn takes 15 to 30 minutes to chart. The bundled starter library now draws 109 songs from an approved list (PLS-341, and PLS-724 for the four openly licensed modern songs); the eight originally charted left its list in PLS-445.
 4. Posts never expire; the author or a leader removes them (task PLS-7).
 5. No start date is set; release times count from the day work starts.
 6. Churches have no paywall and no member limit. The only purchase screen is the Plus sheet (screen 34), which a church member sees only if they open it.
