@@ -58,6 +58,14 @@ extension SongScreen {
     /// What the follow task is for: it starts again when the clock or the chart changes.
     struct RecordingFollowKey: Equatable { var timeline: ChordTimeline?; var clock: RecordingClock? }
 
+    /// What the chart follows: the click, the recording while its follow runs, or nothing. A change of source is a new start for the follow, so a
+    /// hold left while the recording played does not carry over to the click.
+    enum FollowSource { case click, recording }
+    func followSource(_ song: Song) -> FollowSource? {
+        if clicking { return .click }
+        return recordingFollowKey(song).timeline != nil ? .recording : nil
+    }
+
     func recordingFollowKey(_ song: Song) -> RecordingFollowKey {
         RecordingFollowKey(timeline: listening(song) && !clicking && clock != nil ? timeline : nil, clock: clock)
     }
@@ -65,14 +73,10 @@ extension SongScreen {
     /// Lights the chord the recording is on, about 30 times a second, from the player's position; clears it when the recording stops or pauses.
     func followRecording(_ song: Song) async {
         guard let timeline, let clock, !clicking else { return }
-        var last: ChordTimeline.Entry?
         while !Task.isCancelled, !clicking, let state = recordingState(song), !state.isPaused {
             let beat = clock.beat(atSecond: state.position(at: Date()))
-            let entry = beat < 0 ? nil : timeline.entry(atBeat: Int(beat))
-            if entry != last {
-                last = entry
-                lit = entry?.anchor
-            }
+            let anchor = beat < 0 ? nil : timeline.entry(atBeat: Int(beat))?.anchor
+            if lit != anchor { lit = anchor }
             try? await Task.sleep(for: .milliseconds(30))
         }
         // A click that started meanwhile owns the light now.

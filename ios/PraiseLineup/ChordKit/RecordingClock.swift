@@ -15,13 +15,11 @@ struct RecordingClock: Equatable {
     private let beatSeconds: Double
 
     /// nil when the recording's words give fewer than three chords a second, when too many of them disagree with the rest about where the
-    /// first bar falls, or when the song has no tempo. `sections` are the chart's own, repeats not folded, as `ChordTiming.plan` reads them.
+    /// first bar falls, or when the song has no tempo. `sections` are the chart's own, repeats not folded, as `ChordTiming.plan` reads them; the
+    /// beats are those of the timeline the song page lights, repeats folded (`anchoredToChart`), so a chord sung in a folded repeat is no anchor.
     init?(sections: [ChartSectionModel], beatsPerBar: Int, tempo: Double, lyrics: TimedLyrics) {
         let bar = max(beatsPerBar, 1)
-        guard tempo > 0 else { return nil }
-        var anchored = sections
-        for i in anchored.indices { anchored[i].origin = i }
-        guard let timeline = ChordTimeline(sections: anchored, beatsPerBar: bar) else { return nil }
+        guard tempo > 0, let timeline = ChordTimeline(sections: sections.anchoredToChart, beatsPerBar: bar) else { return nil }
         let (chartWords, wordOfChord) = ChordTiming.chartWords(of: sections, beatsPerBar: bar)
         let secondOfWord = ChordTiming.trustedSeconds(chart: chartWords, sung: lyrics.words)
         let entryOf = ChordTiming.chordEntries(of: timeline)

@@ -424,7 +424,7 @@ struct SongScreen: View {
         .onChange(of: part) { _, new in follow.send(.song(hasTimeline: timeline != nil, drums: new == .drums)) }
         .onChange(of: bandSource(song, prefs)) { _, _ in bandFollowsChart(song, prefs, drummer: settings.myPart == .drums) }
         .onChange(of: lightOn(prefs), initial: true) { _, on in follow.send(.pill(on)) }
-        .onChange(of: playing || listening(song), initial: true) { _, on in follow.send(.click(on)) }
+        .onChange(of: followSource(song), initial: true) { _, source in follow.send(.click(source != nil)) }
         .onChange(of: drawing) { _, on in follow.send(.drawing(on)) }
         // While the click plays the chord sounding is lit and the chart follows it, from the audio clock, not a timer of the screen's own.
         .task(id: playing ? timeline : nil) { await followClick() }

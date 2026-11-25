@@ -37,6 +37,47 @@ final class RecordingClockTests: XCTestCase {
         XCTAssertNil(RecordingClock(sections: ChordPro.parse(ChordTimingTests.chart).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
     }
 
+    /// A chorus written twice, with beats typed only under the first copy, folds into a repeat of the first: the page's timeline plays the
+    /// chorus at 20 beats both times, so at 60 BPM from 10 s the chorus is beats 0-20, the verse 20-28, the repeat 28-48 and the bridge 48-64.
+    /// The bridge, sung at 58 s, is beat 48, and the chorus's second line in the repeat, sung at 48 s, is beat 28 + 10 = 38.
+    func testAChorusWrittenTwiceCountsItsRepeatAsThePageDoes() throws {
+        let chart = """
+        {tempo: 60}
+        {start_of_chorus: Chorus}
+        [C]Alpha bravo charlie delta
+        {x_beats: 10}
+        [G]Echo foxtrot golf hotel
+        {x_beats: 10}
+        {end_of_chorus}
+        {start_of_verse: Verse}
+        [F]India juliet kilo lima
+        {x_beats: 8}
+        {end_of_verse}
+        {start_of_chorus: Chorus}
+        [C]Alpha bravo charlie delta
+        [G]Echo foxtrot golf hotel
+        {end_of_chorus}
+        {start_of_verse: Bridge}
+        [Am]Mike november oscar papa
+        {x_beats: 8}
+        [F]Quebec romeo sierra tango
+        {x_beats: 8}
+        {end_of_verse}
+        """
+        let lrc = """
+        [00:10.00]Alpha bravo charlie delta
+        [00:20.00]Echo foxtrot golf hotel
+        [00:30.00]India juliet kilo lima
+        [00:38.00]Alpha bravo charlie delta
+        [00:48.00]Echo foxtrot golf hotel
+        [00:58.00]Mike november oscar papa
+        [01:06.00]Quebec romeo sierra tango
+        """
+        let c = try XCTUnwrap(RecordingClock(sections: ChordPro.parse(chart).sections, beatsPerBar: 4, tempo: 60, lyrics: try XCTUnwrap(TimedLyrics(lrc: lrc))))
+        XCTAssertEqual(c.beat(atSecond: 58), 48, accuracy: 0.01)
+        XCTAssertEqual(c.beat(atSecond: 48), 38, accuracy: 0.01)
+    }
+
     private func timeline(_ text: String) throws -> ChordTimeline {
         try XCTUnwrap(ChordTimeline(sections: ChordPro.parse(text).sections.anchoredToChart, beatsPerBar: 4))
     }
