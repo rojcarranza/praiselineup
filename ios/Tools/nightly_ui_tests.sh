@@ -4,7 +4,8 @@
 # A full run of origin/main stops at once, writing nothing, when that commit already has a result file (passed or failed) in runs/*/result:
 # the version was tested. --again runs it anyway (a hand-run option; --here, --ref and --only trials never skip).
 #
-# Builds the app and its UI tests once while it starts a local server, then runs, each on its own clone of a simulator:
+# Builds the app and its UI tests once while it starts a local server, then runs, each on its own clone of a simulator, which the stage
+# shuts down when it ends, so only the clones of the stages running are booted (two at most with the default PL_NIGHTLY_UI_WORKERS):
 #   1. the live sync tests (SyncLiveTests) on an iPhone clone,
 #   2. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's; the local server has no
 #      APNs key, so once C has posted the announcement this script delivers the push C saved to the member's clone (xcrun simctl push),
@@ -297,6 +298,10 @@ new_sim() { # $1 label, $2 base name, $3 device type
   echo "$id" >> "$sims"
   echo "$id"
 }
+# Each stage shuts its clones down when it ends, and cleanup deletes them all. xcodebuild leaves the simulator it tested on booted, and
+# a booted simulator holds gigabytes of the Mac's memory: with every clone left booted until cleanup, five were booted during the speed
+# stage on a 24 GB Mac and its memory reached the warning level (issue #795).
+shut_down() { for s; do [ -n "$s" ] && xcrun simctl shutdown "$s" 2> /dev/null; done; return 0; }
 # Clones a cut-short run left behind: delete those whose run has gone.
 xcrun simctl list devices | sed -n 's/^ *PL-nightly run \([0-9]*\) .*(\([0-9A-F-]*\)) (.*/\1 \2/p' | while read -r pid old; do
   kill -0 "$pid" 2> /dev/null || { xcrun simctl shutdown "$old" 2> /dev/null; xcrun simctl delete "$old"; }
@@ -399,6 +404,8 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
         -only-testing:PraiseLineupUITests/OwnerAdminUITests -only-testing:PraiseLineupUITests/LicensedCatalogUITests
       record "$(lane_name "$1"), local server suites" "$run/ui-$1-server.xcresult" "$run/ui-$1-server.log" 0
     fi
+    # The other UI stage may run on for an hour.
+    shut_down "$2"
   ) &
   lanes="$lanes $!:$1"
 }
@@ -464,8 +471,10 @@ if [ $built -eq 0 ]; then
   if wanted live; then
     if [ -n "$server_url" ]; then
       log "live sync tests on an iPhone 18 Pro"
-      xcb "$run/live-sync.xcresult" "$run/live-sync.log" "$(new_sim live "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:PraiseLineupTests/SyncLiveTests
+      live_sim=$(new_sim live "$phone_base" 'iPhone 18 Pro')
+      xcb "$run/live-sync.xcresult" "$run/live-sync.log" "$live_sim" test-without-building -only-testing:PraiseLineupTests/SyncLiveTests
       record "Live sync tests, iPhone 18 Pro" "$run/live-sync.xcresult" "$run/live-sync.log" -1
+      shut_down "$live_sim"
     else
       printf 'Live sync tests, iPhone 18 Pro\tnot run\t0\t0\t0\tno local server\n' >> "$rows"
     fi
@@ -524,8 +533,11 @@ if [ $built -eq 0 ]; then
     else
       printf 'Two-person phases C and D\tnot run\t0\t0\t0\tan earlier phase failed\n' >> "$rows"
     fi
+    # E runs on the leader's clone alone.
+    shut_down "$member"
     # E deletes the two test accounts even when an earlier phase failed.
     phase E "$leader" "the two test accounts are deleted"
+    shut_down "$leader"
     # The stages after the journey must not run with its settings: PL_SHOTS_DIR would turn on every screenshot harness
     # and per-test picture, and a phase would run instead of skipping. sh keeps an assignment that prefixes a function
     # call, such as the phase's in phase(), exported after the call, so it is unset here too.
@@ -538,10 +550,12 @@ if [ $built -eq 0 ]; then
   # so the Release build uses the scheme PraiseLineupSpeed, which holds the UI tests alone.
   if wanted speed; then
     log "speed on an iPhone 18 Pro"
-    xcb "$run/speed.xcresult" "$run/speed.log" "$(new_sim speed "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests \
+    sim_speed=$(new_sim speed "$phone_base" 'iPhone 18 Pro')
+    xcb "$run/speed.xcresult" "$run/speed.log" "$sim_speed" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests \
       -skip-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs \
       -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs
     speed_status=$status_of_last
+    shut_down "$sim_speed"
     log "tab switches on an iPhone 18 Pro, Release build"
     debug_dd=$dd
     dd="$run/DerivedDataRelease"
@@ -553,6 +567,7 @@ if [ $built -eq 0 ]; then
         -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs
     fi
     tabs_status=$status_of_last
+    shut_down "$sim_tabs"
     dd=$debug_dd
     scheme=PraiseLineup
     if [ $speed_status -ne 0 ]; then status_of_last=$speed_status; else status_of_last=$tabs_status; fi
