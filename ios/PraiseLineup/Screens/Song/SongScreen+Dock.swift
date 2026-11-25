@@ -37,9 +37,9 @@ extension SongScreen {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
             let position = metronome.beatPosition(at: ctx.date)
             PLMetronomeBar(bpm: bpm, teamBpm: song.bpm, time: song.time, playing: clicking, beat: position?.beatInBar ?? -1,
-                           countIn: position?.isCountIn == true, autoScroll: follow.pillShows(prefs.autoScroll),
+                           countIn: position?.isCountIn == true, autoScroll: follow.pillShows(lightOn(prefs)),
                            onToggle: { toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
-                           onAutoScroll: { if follow.tapped { follow.send(.resume) } else { store.update(song.id) { $0.autoScroll.toggle() } } },
+                           onAutoScroll: { if follow.tapped { follow.send(.resume) } else { store.update(song.id) { $0.light = !lightOn(prefs) } } },
                            onSound: { sheet = .sound })
         }
     }

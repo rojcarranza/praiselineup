@@ -21,6 +21,9 @@ struct SongPrefs: Codable, Hashable {
     /// A personal practice tempo; nil means the team tempo.
     var practiceBpm: Int?
     var autoScroll = false
+    /// The person's own choice for the chord light and the follow that goes with it (PLS-706 part 5); nil until they press the pill, so a song with
+    /// timed chords is lit by default and a choice they made stays. `autoScroll` is kept so a pill pressed on before still reads on.
+    var light: Bool?
     /// This person's own marks on the team's chart (PLS-112): chords hidden, struck through or played as another; nil is none.
     var marks: [ChordMark]?
     /// Chords this person added over words of the team's chart (PLS-171); nil is none.
@@ -38,6 +41,10 @@ extension Song {
 }
 
 extension SongPrefs {
+    /// Whether the chord light and the chart's follow are on for a song: the person's choice, else on for a song whose chords all have timing
+    /// (`ChordTimeline.isTimed`), else what Auto-scroll was set to before the choice existed.
+    func lightOn(timed: Bool) -> Bool { light ?? (autoScroll || timed) }
+
     /// Plays the song in `key`, named in the song's mode. The song's own key is kept as none, so the chart follows the team when it changes key.
     mutating func choose(_ key: String, on song: Song) {
         let chosen = KeyNames.inMode(key, of: song.key)

@@ -151,7 +151,7 @@ struct LaunchState {
             if let v = int("size") { p.size = v; p.fit = false }
             if let v = int("columns") { p.columns = v }
             if let v = int("practice") { p.practiceBpm = v }
-            if let v = flag("autoScroll") { p.autoScroll = v }
+            if let v = flag("autoScroll") { p.autoScroll = v; p.light = v }
         }
         // `sharedInk=1` stands in for a server on a lineup song: the sample lineup's entry for this song gets a lineup song id, so a leader can share
         // a drawing on it, and a member (`me=member`) finds Anna's drawing shared on it, so pictures and tests show both sides without a server.
