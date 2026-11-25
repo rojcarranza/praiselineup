@@ -7,8 +7,8 @@
 # a run wait for the next one (PLS-675). launchd does not start a job while the Mac sleeps and runs it once on waking; for a Mac that
 # sleeps, keeping it awake is the captain's step, nothing here does it.
 # Each run's summary is commented on GitHub issue #690 ("Nightly full run results"), where the fleet picks up a failure to fix forward.
-# Set PL_NIGHTLY_ISSUE=<issue number> in the environment of `install` to use another issue. The job comments with the gh the shell
-# that runs `install` finds, so run it where `gh` works; status says when the newest run's summary did not reach the issue, and why.
+# Set PL_NIGHTLY_ISSUE=<issue number> in the environment of `install` to use another issue. The job comments through the gh-axi the shell
+# that runs `install` finds (gh-axi runs gh underneath, so gh must be found too), so run it where `gh-axi` works; status says when the newest run's summary did not reach the issue, and why.
 # The job runs as ProcessType Interactive, the class launchd gives apps. Without the key launchd throttles the job's CPU and I/O
 # when the Mac is busy: on a Mac at a load average of 650 to 960, a 30-second CPU benchmark started as the job was before did on
 # average a third of the work it did started as Interactive (1.7 to 6.5 times less in three runs), and the 19 November 2026 run
@@ -30,14 +30,17 @@ case ${1:-} in
   install)
     mkdir -p "$logs" "$HOME/Library/LaunchAgents"
     # launchd gives the job only the PATH written here. On a Mac with gh from nix-darwin it is in /run/current-system/sw/bin, outside
-    # the list below, and the first run there could not comment its summary. So the folder this shell finds gh in goes on the end of
-    # the list: last, so it never changes which git, python3 or xcrun the run uses.
+    # the list below, and the first run there could not comment its summary. So the folders this shell finds gh-axi and gh in go on
+    # the end of the list, gh-axi's first: last, so they never change which git, python3 or xcrun the run uses. gh stays on the PATH
+    # because gh-axi runs it underneath.
     job_path=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
-    gh=$(command -v gh || true)
-    case $gh in
-      /*) gh_dir=$(dirname "$gh")
-          case ":$job_path:" in *":$gh_dir:"*) ;; *) job_path="$job_path:$gh_dir" ;; esac ;;
-    esac
+    for tool in gh-axi gh; do
+      found=$(command -v "$tool" || true)
+      case $found in
+        /*) tool_dir=$(dirname "$found")
+            case ":$job_path:" in *":$tool_dir:"*) ;; *) job_path="$job_path:$tool_dir" ;; esac ;;
+      esac
+    done
     cat > "$plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

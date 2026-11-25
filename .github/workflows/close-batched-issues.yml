@@ -8,6 +8,11 @@
 # only from the pull request that merges, so this job closes those issues when
 # the note appears.
 #
+# Every GitHub call goes through gh-axi, never plain gh (the project's rule). The job installs the
+# pinned version below from npm; the runner's own gh stays, since gh-axi runs it underneath. gh-axi
+# prints its errors as `error:` and `code:` lines on stdout, not stderr, so each call below shows
+# its output when it fails.
+#
 # It adds no check to any pull request: an issue_comment run belongs to the
 # default branch, and every comment other than the app's note skips the job.
 name: Close issues of batched changes
@@ -29,6 +34,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Install gh-axi
+        env:
+          GH_AXI_VERSION: "0.1.52"
+          # gh-axi's whole dependency tree, pinned too: the job runs it with a token that can write issues.
+          AXI_SDK_VERSION: "0.1.10"
+          TOON_VERSION: "2.1.0"
+        run: |
+          set -euo pipefail
+          npm install --ignore-scripts --prefix "$RUNNER_TEMP/gh-axi" \
+            "gh-axi@$GH_AXI_VERSION" "axi-sdk-js@$AXI_SDK_VERSION" "@toon-format/toon@$TOON_VERSION"
+          echo "$RUNNER_TEMP/gh-axi/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Close the issues this pull request named
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,15 +60,22 @@ jobs:
             exit 0
           fi
           batch=${BASH_REMATCH[1]}
-          merged=$(gh api "repos/$GH_REPO/pulls/$batch" --jq '"\(.merged) \(.base.ref)"')
+          # gh-axi writes its errors to stdout, so a failed call's output is shown before the job stops.
+          call() {
+            local out
+            out=$("$@") || { printf '%s\n' "$out" >&2; return 1; }
+            printf '%s\n' "$out"
+          }
+          merged=$(call gh-axi api "repos/$GH_REPO/pulls/$batch" --jq '"\(.merged) \(.base.ref)"')
           if [[ $merged != "true $DEFAULT_BRANCH" ]]; then
             echo "::warning::#$batch has not merged into $DEFAULT_BRANCH, so no issue is closed."
             exit 0
           fi
+          # gh-axi sends GET unless told otherwise, even with fields, so the GraphQL call names POST.
           # The query's $owner, $name and $number are GraphQL variables, not shell ones.
           # shellcheck disable=SC2016
-          issues=$(gh api graphql \
-            -f query='query($owner: String!, $name: String!, $number: Int!) {
+          issues=$(call gh-axi api POST graphql \
+            --raw-field query='query($owner: String!, $name: String!, $number: Int!) {
               repository(owner: $owner, name: $name) {
                 pullRequest(number: $number) {
                   closingIssuesReferences(first: 50) {
@@ -61,7 +84,7 @@ jobs:
                 }
               }
             }' \
-            -f owner="${GH_REPO%/*}" -f name="${GH_REPO#*/}" -F number="$PR" \
+            --raw-field owner="${GH_REPO%/*}" --raw-field name="${GH_REPO#*/}" --field number="$PR" \
             --jq ".data.repository.pullRequest.closingIssuesReferences.nodes[]
               | select(.state == \"OPEN\" and .repository.nameWithOwner == \"$GH_REPO\")
               | .number")
@@ -70,6 +93,6 @@ jobs:
             exit 0
           fi
           for issue in $issues; do
-            gh issue close "$issue" --reason completed --comment "Fixed by #$batch, which merged the change from #$PR into $DEFAULT_BRANCH. A batch pull request does not carry the closing lines of the pull requests it merges, so the close-batched-issues workflow closed this issue."
+            call gh-axi issue close "$issue" --reason completed --comment "Fixed by #$batch, which merged the change from #$PR into $DEFAULT_BRANCH. A batch pull request does not carry the closing lines of the pull requests it merges, so the close-batched-issues workflow closed this issue."
             echo "Closed #$issue."
           done

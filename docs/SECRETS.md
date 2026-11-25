@@ -39,7 +39,7 @@ The app stores no signing key for the server.
 | Apple signing certificates and private keys | The Mac's login Keychain, created by Xcode's automatic signing | Not in the repository. If the Keychain is lost, Xcode can make new ones after you sign in to the Apple Account again. **Unverified** here what Apple lets you recover. |
 | Apple Account password and two-factor codes | The owner | Never stored in the project. |
 | The `infisical` login | The Infisical command-line tool, after `infisical login` | Local to the Mac. |
-| GitHub sign-in | The owner's SSH key and `gh` sign-in | Local to the Mac. |
+| GitHub sign-in | The owner's SSH key and `gh` sign-in (the one place plain `gh` stays: `gh-axi` reads gh's token) | Local to the Mac. |
 | The no-mistakes review gate's settings | The owner's `~/.no-mistakes` folder | Local to the Mac; not in this repository. |
 
 ## Secrets that belong to the server
