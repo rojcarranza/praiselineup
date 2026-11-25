@@ -12,6 +12,9 @@ struct PraiseLineupApp: App {
     @State private var sync: SyncEngine
     @State private var plus: PlusModel
     @State private var appStatus: AppStatusModel
+    /// The charts opened last, on this device only (PLS-765), and where Library was left.
+    @State private var recentlyOpened = RecentlyOpened()
+    @State private var libraryNav = LibraryNav()
     /// Connect Spotify and the recording playing from it (PLS-64): kept on this device only, never sent to the server.
     @State private var spotify: SpotifyAccount
     @State private var playback: SpotifyPlayback
@@ -114,6 +117,8 @@ struct PraiseLineupApp: App {
                 .environment(sync)
                 .environment(plus)
                 .environment(appStatus)
+                .environment(recentlyOpened)
+                .environment(libraryNav)
                 .environment(push)
                 .environment(calendar)
                 .environment(spotify)

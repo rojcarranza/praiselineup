@@ -37,20 +37,23 @@ struct Song: Identifiable, Hashable, Codable {
     var archived: Bool?
     /// On a song of the licensed catalog: who licensed it and until when (`SongLicence`). nil on every other song.
     var licence: SongLicence?
+    /// When the song was added to its library: stamped on this phone for a new song, and read from the server's `createdAt` when it sends one.
+    /// nil on a song saved before this was kept; Library's Recently added puts those after every dated song.
+    var addedAt: Date?
 
     init(id: String, title: String, artist: String, key: String, time: String, bpm: Int, starter: Bool = false, combined: Bool = false,
          credits: [String] = [], chordPro: String, stageNote: String? = nil, feel: String? = nil, subdivision: String? = nil, countInBars: Int = 1,
-         own: Bool? = nil, changedAt: Date? = nil, groupCopies: [String: String]? = nil, archived: Bool? = nil, licence: SongLicence? = nil) {
+         own: Bool? = nil, changedAt: Date? = nil, groupCopies: [String: String]? = nil, archived: Bool? = nil, licence: SongLicence? = nil, addedAt: Date? = nil) {
         self.id = id; self.title = title; self.artist = artist; self.key = key; self.time = time; self.bpm = bpm
         self.starter = starter; self.combined = combined; self.credits = credits
         self.chordPro = chordPro; tags = ChordPro.tags(in: chordPro)
         self.stageNote = stageNote; self.feel = feel; self.subdivision = subdivision; self.countInBars = countInBars
-        self.own = own; self.changedAt = changedAt; self.groupCopies = groupCopies; self.archived = archived; self.licence = licence
+        self.own = own; self.changedAt = changedAt; self.groupCopies = groupCopies; self.archived = archived; self.licence = licence; self.addedAt = addedAt
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, artist, key, time, bpm, starter, combined, credits, chordPro, stageNote, feel, subdivision, countInBars, own, changedAt,
-             groupCopies, archived, licence
+             groupCopies, archived, licence, addedAt
     }
 
     /// Reads the keys a saved song has; a key a file lacks takes the default the song starts with, as the synthesized reader did.
@@ -64,7 +67,7 @@ struct Song: Identifiable, Hashable, Codable {
                   subdivision: try c.decodeIfPresent(String.self, forKey: .subdivision), countInBars: try c.decodeIfPresent(Int.self, forKey: .countInBars) ?? 1,
                   own: try c.decodeIfPresent(Bool.self, forKey: .own), changedAt: try c.decodeIfPresent(Date.self, forKey: .changedAt),
                   groupCopies: try c.decodeIfPresent([String: String].self, forKey: .groupCopies), archived: try c.decodeIfPresent(Bool.self, forKey: .archived),
-                  licence: try c.decodeIfPresent(SongLicence.self, forKey: .licence))
+                  licence: try c.decodeIfPresent(SongLicence.self, forKey: .licence), addedAt: try c.decodeIfPresent(Date.self, forKey: .addedAt))
     }
 
     var beatsPerBar: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }

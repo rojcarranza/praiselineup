@@ -323,7 +323,14 @@ final class ChurchStore {
         if isNew, hasSeveralGroups, case .group(let id) = addTarget { open(group: id) }
         let mine = newSongIsMine
         if isNew, !canAddNewSong { return false }
-        if isNew { song.own = mine ? true : nil } else { song.own = state.customSongs.first { $0.id == song.id }?.own }
+        if isNew {
+            song.own = mine ? true : nil
+            song.addedAt = Date()
+        } else {
+            let existing = state.customSongs.first { $0.id == song.id }
+            song.own = existing?.own
+            song.addedAt = existing?.addedAt
+        }
         if song.own == true { song.changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
         state.customSongs.removeAll { $0.id == song.id }
         state.customSongs.append(song)

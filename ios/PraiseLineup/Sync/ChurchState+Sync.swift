@@ -183,7 +183,7 @@ extension ChurchState {
                     combined: local?.combined ?? false, credits: credits, chordPro: dto.chordpro,
                     stageNote: dto.stageNote.isEmpty ? nil : dto.stageNote, feel: dto.feel.isEmpty ? nil : dto.feel,
                     subdivision: local?.subdivision, countInBars: dto.countIn ? max(local?.countInBars ?? 1, 1) : 0, archived: dto.archived ? true : nil,
-                    licence: licence)
+                    licence: licence, addedAt: dto.createdAt ?? local?.addedAt)
     }
 
     /// Takes the licensed catalog the server offers this church now. nil means none is offered: the switch is off for the group, the group

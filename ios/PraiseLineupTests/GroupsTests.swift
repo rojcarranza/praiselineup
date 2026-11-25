@@ -354,8 +354,14 @@ final class GroupsTests: XCTestCase {
         store.mutate { $0.account?.church?.role = .leader }
         store.addTarget = .mine
         XCTAssertTrue(store.add(Song(id: "my-wayfaring", title: "Wayfaring Stranger", artist: "Trad", key: "Em", time: "4/4", bpm: 72, chordPro: "[Em]I'm a poor")))
+        let longAgo = Date(timeIntervalSince1970: 1_600_000_000)
+        store.mutate { state in state.customSongs.indices.filter { state.customSongs[$0].id == "my-wayfaring" }.forEach { state.customSongs[$0].addedAt = longAgo } }
+        let copied = Date()
         let copy = try XCTUnwrap(store.copyToGroup("my-wayfaring", group: UUID(uuidString: bandID)!))
         XCTAssertNil(copy.own)
+        // Intent (PLS-765): Song.addedAt is when the song was added to its library, so the group's copy is new to the group today.
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(store.song(copy.id)?.addedAt), copied.addingTimeInterval(-1), "the group's copy is listed first in its Recently added")
+        XCTAssertEqual(store.song("my-wayfaring")?.addedAt, longAgo, "my own song keeps the day I added it")
         XCTAssertEqual(store.librarySongs.first { $0.song.id == copy.id }?.owner, .group("The Wanderers"))
         store.update(copy.id) { _ in }
         var edited = copy; edited.key = "Dm"

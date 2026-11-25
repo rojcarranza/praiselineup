@@ -122,3 +122,73 @@ window.PL = (function () {
   PL.MODES = MODES;
   PL.mode = () => MODES[PL.modeName] || MODES.Church;
 })();
+
+// Library, libraries first (PRD 10): the rest of each library's songs, their tags, and the two shelves the home can show.
+// Every title here is a public-domain hymn or a traditional song; the catalog's are made up for the design.
+(() => {
+  const S = (id, title, artist, key, time, bpm, tags) => ({ id, title, artist, key, time, bpm, tags: tags || [] });
+  PL.libraryExtra = {
+    church: [
+      S('abide', 'Abide with Me', 'Henry F. Lyte', 'E♭', '4/4', 66, ['Evening']),
+      S('creatures', 'All Creatures of Our God and King', 'Francis of Assisi', 'D', '3/4', 88, ['Opening']),
+      S('allhail', "All Hail the Power of Jesus' Name", 'Edward Perronet', 'G', '4/4', 96, ['Opening']),
+      S('fortress', 'A Mighty Fortress Is Our God', 'Martin Luther', 'C', '4/4', 84),
+      S('andcan', 'And Can It Be', 'Charles Wesley', 'G', '4/4', 100, ['Response']),
+      S('risen', 'Christ the Lord Is Risen Today', 'Charles Wesley', 'C', '4/4', 104, ['Easter']),
+      S('crown', 'Crown Him with Many Crowns', 'Matthew Bridges', 'D', '4/4', 92, ['Opening', 'Easter']),
+      S('fairest', 'Fairest Lord Jesus', 'German, 1677', 'E♭', '4/4', 72),
+      S('beauty', 'For the Beauty of the Earth', 'Folliott S. Pierpoint', 'G', '4/4', 100, ['Opening']),
+      S('howfirm', 'How Firm a Foundation', 'Rippon’s Selection, 1787', 'G', '3/4', 96),
+      S('needthee', 'I Need Thee Every Hour', 'Annie S. Hawks', 'G', '4/4', 80, ['Response']),
+      S('surrender', 'I Surrender All', 'Judson W. Van DeVenter', 'D', '4/4', 78, ['Response']),
+      S('paidall', 'Jesus Paid It All', 'Elvina M. Hall', 'D', '4/4', 80, ['Communion']),
+      S('joyful', 'Joyful, Joyful, We Adore Thee', 'Henry van Dyke', 'G', '4/4', 108, ['Opening']),
+      S('justasi', 'Just As I Am', 'Charlotte Elliott', 'D', '3/4', 72, ['Response']),
+      S('leaning', 'Leaning on the Everlasting Arms', 'Elisha A. Hoffman', 'G', '4/4', 104),
+      S('nearer', 'Nearer, My God, to Thee', 'Sarah F. Adams', 'G', '4/4', 70, ['Evening']),
+      S('nothing', 'Nothing but the Blood', 'Robert Lowry', 'G', '4/4', 100, ['Communion']),
+      S('thousand', 'O for a Thousand Tongues to Sing', 'Charles Wesley', 'G', '4/4', 96, ['Opening']),
+      S('worship', 'O Worship the King', 'Robert Grant', 'G', '3/4', 96, ['Opening']),
+      S('praiselord', 'Praise to the Lord, the Almighty', 'Joachim Neander', 'G', '3/4', 104, ['Opening']),
+      S('softly', 'Softly and Tenderly', 'Will L. Thompson', 'F', '4/4', 72, ['Response']),
+      S('fathersworld', "This Is My Father's World", 'Maltbie D. Babcock', 'D', '4/4', 92),
+      S('tisso', '’Tis So Sweet to Trust in Jesus', 'Louisa M. R. Stead', 'G', '4/4', 92),
+      S('friend', 'What a Friend We Have in Jesus', 'Joseph M. Scriven', 'F', '4/4', 84),
+      S('survey', 'When I Survey the Wondrous Cross', 'Isaac Watts', 'F', '4/4', 70, ['Communion', 'Easter']),
+      S('standing', 'Standing on the Promises', 'R. Kelso Carter', 'B♭', '4/4', 112),
+    ],
+    band: [
+      S('circle', 'Will the Circle Be Unbroken', 'Ada R. Habershon', 'G', '4/4', 116, ['Encore']),
+      S('swing', 'Swing Low, Sweet Chariot', 'Traditional', 'D', '4/4', 72, ['Slow']),
+      S('shenandoah', 'Shenandoah', 'Traditional', 'D', '4/4', 66, ['Slow']),
+      S('waterwide', 'The Water Is Wide', 'Traditional', 'G', '4/4', 76, ['Slow']),
+      S('gotell', 'Go Tell It on the Mountain', 'Traditional', 'G', '4/4', 112, ['Set opener']),
+      S('sunny', 'Keep On the Sunny Side', 'Ada Blenkhorn', 'G', '4/4', 120, ['Set opener']),
+      S('wade', 'Wade in the Water', 'Traditional', 'Em', '4/4', 92),
+      S('cripple', 'Cripple Creek', 'Traditional', 'A', '4/4', 140, ['Encore']),
+      S('midnight', 'Midnight Special', 'Traditional', 'G', '4/4', 116),
+    ],
+    mine: [
+      S('barbara', 'Barbara Allen', 'Traditional', 'G', '3/4', 88, ['Practice']),
+      S('salley', 'Down by the Salley Gardens', 'W. B. Yeats', 'D', '3/4', 80),
+      S('skye', 'The Skye Boat Song', 'Harold Boulton', 'G', '6/8', 84, ['Practice']),
+    ],
+    songbook: [
+      S('allcreatures-sb', 'All Creatures of Our God and King', 'Francis of Assisi', 'E♭', '3/4', 88),
+      S('nearer-sb', 'Nearer, My God, to Thee', 'Sarah F. Adams', 'F', '4/4', 70),
+      S('whatafriend-sb', 'What a Friend We Have in Jesus', 'Joseph M. Scriven', 'G', '4/4', 84),
+    ],
+    catalog: [
+      S('cat-morning', 'Morning Psalm', 'E. Hartman', 'D', '4/4', 74),
+      S('cat-steady', 'Steady Hands', 'J. Okafor', 'A', '4/4', 82),
+      S('cat-harbour', 'Harbour Light', 'M. Lindqvist', 'G', '6/8', 68),
+      S('cat-every', 'Every Breath', 'E. Hartman', 'E', '4/4', 70),
+    ],
+  };
+  // Tags on the songs data.js already lists, as a person might give them.
+  PL.songTags = { holy: ['Opening'], fount: ['Response'], vision: ['Response'], well: ['Response', 'Evening'], grace: ['Communion'], riverside: ['Closing'],
+    river: ['Set opener'], rising: ['Slow'], saints: ['Encore'], wayfaring: ['Practice', 'Slow'], scarborough: ['Practice'] };
+  // Library ids with song ids: the charts this person opened last on this device, and the songs added last across their libraries.
+  PL.recentOpened = [['church', 'well'], ['band', 'river'], ['mine', 'wayfaring'], ['songbook', 'doxology'], ['church', 'grace']];
+  PL.recentAdded = [['church', 'standing'], ['band', 'midnight'], ['mine', 'skye'], ['church', 'survey'], ['band', 'cripple']];
+})();
