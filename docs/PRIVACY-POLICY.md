@@ -28,7 +28,7 @@ While you are signed in, we count anonymous usage with TelemetryDeck, a service 
 
 ## Timed lyrics
 
-When a leader asks Edit chart to time a song's chords from its recording, the app sends the title and artist of the recording you picked in Listen to LRCLIB (lrclib.net), a free public library of timed lyrics. It sends nothing else: not your name, account, team or chart. The answer is used on your phone to set the beats of the chords.
+When someone who may change a song asks Edit chart to time its chords from its recording, the app sends the title and artist of the recording you picked in Listen to LRCLIB (lrclib.net), a free public library of timed lyrics. It sends nothing else: not your name, account, team or chart. The answer is used on your phone to set the beats of the chords.
 
 ## Age
 
