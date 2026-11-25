@@ -155,3 +155,7 @@ The app does not link ChordSheetJS or any other GPL code ([TECH-SPEC.md](TECH-SP
 - Entitlements on the App ID and the app: Sign in with Apple, Push Notifications (`aps-environment`), App Groups, Associated Domains, and MusicKit (ticked on the App ID in Apple's portal, not in an entitlements file). Details and set-up: [SERVICES.md](SERVICES.md).
 - Release steps: [RELEASE.md](RELEASE.md) and [RELEASING.md](RELEASING.md). Testing layers: [TECH-SPEC.md](TECH-SPEC.md) section 16.
 - Every change reaches `main` through the no-mistakes gate on the owner's Mac ([CLAUDE.md](../CLAUDE.md)). GitHub runs no checks; its one workflow, `.github/workflows/close-batched-issues.yml`, closes the issues of changes Infinitary merges through a batch pull request.
+
+## Library, libraries first (PLS-765)
+
+Behind the `library-home` switch (`LibraryHome.isOn`: the server switch for a signed-in person, `LibraryHome.releaseEnabled` for a signed-out one), `LibraryScreen` shows `LibraryHomeView` (one search across every library, the libraries, the Recently opened shelf) or `LibraryListView` (one library: its own search, A to Z or Recently added, tags). `ChurchStore.libraryEntries` lists the libraries from `LibraryModel`'s tabs (each group, Mine, Catalog, Songbook). Where Library was left is `LibraryNav`, shared with the iPad sidebar's library rows (`SidebarItem.library`); `RecentlyOpened` keeps the shelf's chart ids on the device in user defaults. Nothing new is stored on the server or synced except the song's `createdAt`, read when the server sends it.

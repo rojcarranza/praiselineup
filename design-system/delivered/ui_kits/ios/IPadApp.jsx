@@ -12,7 +12,19 @@ function IPadDevice({ children, dark }) {
     </div>
   );
 }
-const navFor = M => [['sunday', M.groups.length > 1 ? 'Lineup' : M.tab, M.tabIcon], ['library', 'Library', 'library-big'], ['tools', 'Tools', 'audio-lines']].concat(M.groups.map(g => ['group:' + g, window.PL.GROUPS[g].name, window.PL.GROUPS[g].icon]));
+// Library's libraries sit under it in the sidebar (each group, Mine, the catalog, the Songbook), unless the left panel puts them in the songs column.
+const libsInSidebar = () => (window.PL.ipadLibs || 'Sidebar') === 'Sidebar';
+const navFor = M => [['sunday', M.groups.length > 1 ? 'Lineup' : M.tab, M.tabIcon], ['library', 'Library', 'library-big']]
+  .concat(libsInSidebar() ? window.PLLibraries().map(l => ['lib:' + l.id, l.name, l.icon, l]) : [])
+  .concat([['tools', 'Tools', 'audio-lines']], M.groups.map(g => ['group:' + g, window.PL.GROUPS[g].name, window.PL.GROUPS[g].icon]));
+function LibNavRow({ l, on, onClick }) {
+  return <button type="button" onClick={onClick} style={{ height: 38, display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px 0 22px', border: 0, borderRadius: 10, cursor: 'pointer', textAlign: 'left',
+    background: on ? 'var(--accent)' : 'transparent', color: on ? 'var(--text-on-accent)' : 'var(--text-primary)', font: (on ? 600 : 500) + ' 15px/1 var(--font-sans)' }}>
+    <span style={{ width: 24, height: 24, borderRadius: 7, background: l.tile, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name={l.icon} size={14} /></span>
+    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}</span>
+    <span style={{ font: '500 13px/1 var(--font-sans)', color: on ? 'var(--text-on-accent)' : 'var(--text-tertiary)' }}>{l.songs.length}</span>
+  </button>;
+}
 function IPadApp({ viewAs = 'Leader', announce = true, scheduled = true }) {
   const st = usePraiseState(viewAs, scheduled);
   const [nav, setNav] = React.useState('sunday');
@@ -32,7 +44,7 @@ function IPadApp({ viewAs = 'Leader', announce = true, scheduled = true }) {
   };
   const dark = st.theme === 'Dark';
   const left = k => { const rest = window.PL.mode().groups.filter(x => x !== k); window.PL.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me'); };
-  const split = nav === 'sunday' || nav === 'library';
+  const split = nav === 'sunday' || nav === 'library' || nav.startsWith('lib:');
   const hideCols = split && focus && detail.screen === 'song';
   const col = { width: 372, flexShrink: 0, height: '100%', overflow: 'auto', position: 'relative', borderRight: '0.5px solid var(--separator)', background: 'var(--bg-app)' };
   return (
@@ -40,8 +52,9 @@ function IPadApp({ viewAs = 'Leader', announce = true, scheduled = true }) {
       <aside style={{ width: 236, flexShrink: 0, display: hideCols ? 'none' : 'flex', flexDirection: 'column', gap: 4, padding: '44px 12px 18px', background: 'var(--surface-sunken)', borderRight: '0.5px solid var(--separator)' }}>
         <img className="jb-lockup-light" src="../../assets/logos/praise-lineup-lockup.svg" alt="Praise Lineup" style={{ width: 160, margin: '0 0 18px 6px' }} />
         <img className="jb-lockup-dark" src="../../assets/logos/praise-lineup-lockup-reversed.svg" alt="Praise Lineup" style={{ width: 160, margin: '0 0 18px 6px' }} />
-        {window.PL.mode().groups.length > 0 && null}{navFor(window.PL.mode()).map(([id, l, ic]) => {
+        {window.PL.mode().groups.length > 0 && null}{navFor(window.PL.mode()).map(([id, l, ic, lib]) => {
           const on = nav === id;
+          if (lib) return <LibNavRow key={id} l={lib} on={on} onClick={() => { setNav(id); setTeamTab(null); }} />;
           return <button key={id} type="button" onClick={() => { setNav(id); setTeamTab(null); }} style={{ height: 44, display: 'flex', alignItems: 'center', gap: 12, padding: '0 12px', border: 0, borderRadius: 12, cursor: 'pointer', textAlign: 'left',
             background: on ? 'var(--accent)' : 'transparent', color: on ? 'var(--text-on-accent)' : 'var(--text-primary)', font: (on ? 600 : 500) + ' 16px/1 var(--font-sans)' }}><Icon name={ic} size={20} />{l}{id.startsWith('group:') && <span style={{ marginLeft: 'auto', minWidth: 20, height: 20, borderRadius: 10, background: on ? 'rgba(255,255,255,.25)' : 'var(--danger)', color: '#fff', font: '700 11px/20px var(--font-sans)', textAlign: 'center' }}>2</span>}</button>;
         })}
@@ -54,7 +67,9 @@ function IPadApp({ viewAs = 'Leader', announce = true, scheduled = true }) {
       </aside>
       {split ? <>
         <section style={{ ...col, display: hideCols ? 'none' : 'block' }}>
-          {nav === 'sunday' ? <HomeFor go={go} st={st} announce={announce} /> : <LibraryScreen key={detail.id} go={go} />}
+          {nav === 'sunday' ? <HomeFor go={go} st={st} announce={announce} />
+            : libsInSidebar() ? <LibraryScreen key={nav} go={go} at={nav === 'library' ? 'home' : nav.slice(4)} sidebar onOpen={id => setNav('lib:' + id)} />
+            : <LibraryScreen key="library" go={go} />}
         </section>
         <main style={{ flex: 1, minWidth: 0, position: 'relative', height: '100%', background: 'var(--surface-card)' }}>
           {detail.screen === 'merge'

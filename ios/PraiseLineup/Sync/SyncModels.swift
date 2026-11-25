@@ -54,6 +54,8 @@ struct SongDTO: Codable, Hashable {
     /// Only on a song of the licensed catalog (`GET churches/{id}/catalog-songs`): who the owner licensed it from, and when the licence ends.
     var licensor: String?
     var licensedUntil: Date?
+    /// When the server first saved the song. Servers that do not send it yet leave it nil.
+    var createdAt: Date?
 }
 
 /// One saved version of a song (`GET churches/{id}/songs/{songID}/revisions`): the chart as the server kept it on that save.
