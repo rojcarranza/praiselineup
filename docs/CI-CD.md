@@ -76,7 +76,7 @@ sequenceDiagram
 
 **Facts**
 
-- `close-batched-issues.yml` runs only on a new comment on a pull request. It acts only when the comment's author is the repository owner and the comment starts with `This change merged as part of #`. It then checks that the batch pull request merged into the default branch, reads the change's `closingIssuesReferences`, and closes each open issue. The job installs `gh-axi` 0.1.52 from npm and makes every GitHub call through it (the workflow's own comments and steps; `python3 ios/Tools/test_close_batched_workflow.py` runs the script with a stand-in).
+- `close-batched-issues.yml` runs only on a new comment on a pull request. It acts only when the comment's author is the repository owner and the comment starts with `This change merged as part of #`. It then checks that the batch pull request merged into the default branch, reads the change's `closingIssuesReferences`, and closes each open issue. The job installs `gh-axi` from npm, at the version and dependency versions the workflow pins, and makes every GitHub call through it (the workflow's own comments and steps; `python3 ios/Tools/test_close_batched_workflow.py` runs the script with a stand-in).
 - The workflow's header says the app that ships the project merges several approved changes through one batch pull request, closes each change's own pull request without merging it, and posts that note. (Fact: the workflow header.)
 - The batch pull request does not carry the `Closes #<n>` lines of the pull requests it merges, so the workflow closes those issues. (Fact: the workflow header.)
 - Pull requests are squashed into one commit on `main`. (Fact: `docs/RELEASING.md`, "Branches".)
