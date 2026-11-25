@@ -22,7 +22,8 @@
     { "name": "server", "about": "praiselineup-backend" },
     { "name": "Calendar", "about": "The person's calendar, through EventKit" },
     { "name": "iOS audio", "about": "The system's audio session, shared with other apps" },
-    { "name": "Spotify and Apple Music", "about": "Where a recording plays from" }
+    { "name": "Spotify and Apple Music", "about": "Where a recording plays from" },
+    { "name": "LRCLIB", "about": "A free public library of timed lyrics, asked by title and artist" }
   ],
   "links": [
     { "from": "App shell", "to": "Domain", "why": "shows and changes the church's rows" },
@@ -42,6 +43,7 @@
     { "from": "Notifications", "to": "Calendar", "why": "writes services as events" },
     { "from": "Practice audio", "to": "iOS audio", "why": "claims and releases the audio session" },
     { "from": "Listen", "to": "Spotify and Apple Music", "why": "starts and stops a recording" },
+    { "from": "Listen", "to": "LRCLIB", "why": "asks for the timed lyrics of a picked recording, to time a chart's chords" },
     { "from": "Listen", "to": "Practice audio", "why": "shares the audio session" }
   ],
   "machines": [
@@ -607,6 +609,22 @@
           "why": "the person unticks it, a pull finds it taken off, the date ends or is removed, or the song is forgotten",
           "by": "Sync"
         }
+      ]
+    },
+    {
+      "name": "chord timing run",
+      "in": "Listen",
+      "about": "One go at Edit chart's Time chords: asking LRCLIB for the picked recording's timed lyrics and fitting the chart to them. ChordTimingRun.handle is the one function; the song page runs the fetch it returns and reads the state for the line beside the button.",
+      "states": ["idle", "fetching", "timed", "problem"],
+      "moves": [
+        { "from": "idle", "to": "fetching", "why": "Time chords is tapped", "by": "Song page" },
+        { "from": "timed", "to": "fetching", "why": "Time chords is tapped again", "by": "Song page" },
+        { "from": "problem", "to": "fetching", "why": "Time chords is tapped again", "by": "Song page" },
+        { "from": "fetching", "to": "timed", "why": "LRCLIB answered and the chart's words matched enough chords: the draft's beats are set", "by": "LRCLIB" },
+        { "from": "fetching", "to": "problem", "why": "LRCLIB could not be reached, has no timed lyrics for the recording, its words match too few of the chart's chords, every matched chord already has beats, or the chart's tempo is too far from the recording's to fit", "by": "LRCLIB" },
+        { "from": "fetching", "to": "idle", "why": "Edit chart is left or opened again while the answer is awaited: the late answer is dropped", "by": "Song page" },
+        { "from": "timed", "to": "idle", "why": "Edit chart is left or opened again, or the message has shown for 8 seconds", "by": "Song page" },
+        { "from": "problem", "to": "idle", "why": "Edit chart is left or opened again, or the message has shown for 8 seconds", "by": "Song page" }
       ]
     },
     {

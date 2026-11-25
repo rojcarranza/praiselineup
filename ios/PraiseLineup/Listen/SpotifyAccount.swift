@@ -207,6 +207,13 @@ final class SpotifyAccount {
         return SpotifySearch.tracks(from: data)
     }
 
+    /// The length of a track, with a token from `validAccessToken`; nil when Spotify does not say.
+    func length(of track: SpotifyTrack, token: String) async throws -> TimeInterval? {
+        let (data, status) = try await send(SpotifySearch.trackRequest(uri: track.uri, token: token))
+        guard status == 200 else { return nil }
+        return SpotifySearch.length(from: data)
+    }
+
     /// An access token that is good now, refreshed when the hour is up. Signs the person out when Spotify refuses the refresh (the six months are over).
     func validAccessToken() async throws -> String {
         guard var current = tokens else { throw SpotifyFailure.signedOut }
