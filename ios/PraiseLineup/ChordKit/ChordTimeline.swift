@@ -39,6 +39,12 @@ struct ChordTimeline: Equatable {
     private(set) var entries: [Entry] = []
     /// Where each section the chart draws once begins, in song beats, by its `origin`; a section with no chord or held line has none.
     private(set) var sectionStarts: [Int: Int] = [:]
+    /// Whether the chart holds beats for at least three in four of its chord lines (typed or timed from a recording, or a bar row), the rest being
+    /// guessed from their words (`BeatGuess`): only then does the light match how the song is played, so only then is it on by default (PLS-706
+    /// part 5). Timing from a recording leaves the last chord it times, and any line the recording does not reach, guessed, so "every line" would never hold.
+    var isTimed: Bool { chordLines > 0 && guessedLines * 4 <= chordLines }
+    private var chordLines = 0
+    private var guessedLines = 0
     /// The beats of the whole song.
     var totalBeats: Int { entries.last?.end ?? 0 }
 
@@ -65,6 +71,7 @@ struct ChordTimeline: Equatable {
             for (i, line) in section.lines.enumerated() {
                 let at = InkAnchor(section: section.origin, line: section.lineOffset + i, segment: 0)
                 if let row = BarRow(line, beatsPerBar: bar) {
+                    chordLines += 1
                     var chord = -1
                     // `{x_beats}` under a bar row gives each struck chord its own beats, whatever the bars say; holds after a chord add nothing.
                     let entered = line.beats.flatMap { $0.count == line.timedChordCount ? $0 : nil }
@@ -98,7 +105,10 @@ struct ChordTimeline: Equatable {
                     continue
                 }
                 // Beats entered win; a line with none is guessed from its words (BeatGuess), so every song with chords has a timeline.
-                let beats = line.beats.flatMap { $0.count == chords.count ? $0 : nil } ?? BeatGuess.beats(for: line, beatsPerBar: bar)
+                let entered = line.beats.flatMap { $0.count == chords.count ? $0 : nil }
+                chordLines += 1
+                if entered == nil { guessedLines += 1 }
+                let beats = entered ?? BeatGuess.beats(for: line, beatsPerBar: bar)
                 for (n, segment) in chords.enumerated() {
                     let held = beats[n]
                     entries.append(Entry(anchor: at.segment(segment), start: start, beats: held, chord: line.segments[segment].chord))

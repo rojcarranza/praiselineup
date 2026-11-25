@@ -43,11 +43,7 @@ enum ChordTiming {
         let sung = lyrics.words
         let secondOfWord = trustedSeconds(chart: chartWords, sung: sung)
 
-        // The entries that are a chord of the chart (the first entry of each anchor; later ones with the same anchor are holds).
-        var entryOf: [InkAnchor: Int] = [:]
-        for (i, entry) in timeline.entries.enumerated() where entry.chord != nil && entry.replays == nil {
-            if let anchor = entry.anchor, entryOf[anchor] == nil { entryOf[anchor] = i }
-        }
+        let entryOf = chordEntries(of: timeline)
         var seconds: [Int: Double] = [:]
         for (anchor, word) in wordOfChord {
             if let entry = entryOf[anchor], let second = secondOfWord[word] { seconds[entry] = second }
@@ -140,6 +136,15 @@ enum ChordTiming {
     }
 
     // MARK: Reading the chart
+
+    /// The entries that are a chord of the chart (the first entry of each anchor; later ones with the same anchor are holds).
+    static func chordEntries(of timeline: ChordTimeline) -> [InkAnchor: Int] {
+        var entryOf: [InkAnchor: Int] = [:]
+        for (i, entry) in timeline.entries.enumerated() where entry.chord != nil && entry.replays == nil {
+            if let anchor = entry.anchor, entryOf[anchor] == nil { entryOf[anchor] = i }
+        }
+        return entryOf
+    }
 
     /// The chart's sung words, letters only and lower case, in order, and for each chord of a line that is not a bar row the word it
     /// starts at (a chord inside a word takes that word; a chord after the last word of its line has none).

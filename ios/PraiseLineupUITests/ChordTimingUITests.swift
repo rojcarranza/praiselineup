@@ -35,16 +35,73 @@ final class ChordTimingUITests: UITestCase {
         """
     }
 
+    /// The same song with every chord line's beats typed in, as a chart timed from the recording and saved holds them, and running on to a third verse so
+    /// the demo player's 74 s into the recording falls inside it. The beats are worked out from the recording's timed lyrics at about 108 BPM.
+    private func timedChart(title: String) -> String {
+        """
+        {title: \(title)}
+        {key: B}
+        {time: 4/4}
+        {tempo: 108}
+        {start_of_verse: Intro}
+        [B] [–] [Ema9] [–]
+        {x_beats: 12 12}
+        {end_of_verse}
+        {start_of_verse: Verse 1}
+        Sometimes you've gotta [B]dance
+        {x_beats: 10}
+        Through the darkness, sing through the fire
+        [Ema9]Praise when it don't make sense
+        {x_beats: 6}
+        Sometimes you've gotta [G#m]stare
+        {x_beats: 6}
+        Down the giant, [B/F#]worship from the lion's [Ema9]den
+        {x_beats: 4 6}
+        {end_of_verse}
+        {start_of_verse: Verse 2}
+        Sometimes you've gotta [B]shout it
+        {x_beats: 10}
+        From the mountain, louder in the valley
+        [Ema9]Trusting that He's gonna get you there
+        {x_beats: 6}
+        Sometimes you've gotta [G#m]welcome
+        {x_beats: 6}
+        The wonder, [B/F#]wait for the answer
+        {x_beats: 4}
+        [Ema9]Worship with your hands in the air
+        {x_beats: 8}
+        I'll praise You anywhere
+        {end_of_verse}
+        {start_of_chorus: Chorus}
+        [B]Praise, give Him praise, give Him praise
+        {x_beats: 10}
+        In my highest grace, give Him [Ema9]praise, give Him praise
+        {x_beats: 4}
+        [G#m]In my highest, He is worthy
+        {x_beats: 14}
+        Yes, He is worthy of [B/F#]all of the praise
+        {x_beats: 8}
+        {end_of_chorus}
+        {start_of_verse: Verse 3}
+        Sometimes you've gotta [B]praise in the prison
+        {x_beats: 8}
+        Cry out to heaven
+        [Ema9]Shout it 'til the doors swing wide
+        {x_beats: 8}
+        {end_of_verse}
+        """
+    }
+
     /// `recording` is the pick written into the app's defaults for this chart (a Spotify pick saved with a length); `live` marks a test that
     /// reaches lrclib.net.
     private func launch(tempo: Int, title base: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
-                        switchOn: Bool, live: Bool = true, extra: [String] = []) throws -> XCUIApplication {
+                        switchOn: Bool, live: Bool = true, timed: Bool = false, extra: [String] = []) throws -> XCUIApplication {
         if live { try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request") }
         // Letters added to the title, new for every launch (a repeated run in one process included): a chart this test timed and saved keeps its
         // typed beats, so a later launch of the same song would find them and time nothing. A new title is also a new song id, so each chart has its own pick.
         let title = base + " " + String((0..<6).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
-        try chart(tempo: tempo, title: title).write(to: file, atomically: true, encoding: .utf8)
+        try (timed ? timedChart(title: title) : chart(tempo: tempo, title: title)).write(to: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
         let songID = "cho-" + title.lowercased().filter(\.isLetter)
         let pick = #"{"uri":"spotify:track:placeholder","title":"\#(recording.title)","artist":"\#(recording.artist)","duration":\#(recording.seconds)}"#
@@ -101,6 +158,28 @@ final class ChordTimingUITests: UITestCase {
         shot(app, "timed-again")
         XCTAssertTrue(again.label.contains("already has beats"), again.label)
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
+    }
+
+    /// PLS-706 part 5: on a chart whose chords all have beats, the recording that plays in Listen (the demo player, 74 s into it, moving on)
+    /// lights the chord it is on with nothing switched on, and the strip's Chord light button puts the light out. The timed lyrics come from
+    /// the real lrclib.net.
+    func testTheLightFollowsTheRecordingThatPlaysInListen() throws {
+        let app = try launch(tempo: 108, title: "Praise You Anywhere Follows", switchOn: true, timed: true, extra: ["-plState", "spotify=demo"])
+        let lit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ', playing now'")).firstMatch
+        let appeared = lit.waitForExistence(timeout: 40)
+        if !appeared { shot(app, "no-light") }
+        XCTAssertTrue(appeared, "no chord lit while the recording played on a timed chart")
+        shot(app, "light-follows-recording")
+        let first = lit.label
+        let moved = NSPredicate { _, _ in lit.exists && lit.label != first }
+        wait(for: [expectation(for: moved, evaluatedWith: nil)], timeout: 40)
+        let button = app.buttons["strip-light"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "the strip has no Chord light button")
+        XCTAssertEqual(button.label, "Chord light on")
+        button.tap()
+        XCTAssertTrue(lit.waitForNonExistence(timeout: 5), "a chord stayed lit after the light was switched off")
+        XCTAssertEqual(app.buttons["strip-light"].label, "Chord light off")
+        shot(app, "light-off")
     }
 
     func testAChartFarFromTheRecordingsTempoIsRefusedWithAPlainMessage() throws {

@@ -1,0 +1,81 @@
+import XCTest
+@testable import PraiseLineup
+
+/// The chord light on by itself for a timed chart, and following the recording that plays in Listen (PLS-706 part 5). The recording is the
+/// real LRCLIB answer and chart of `ChordTimingTests`: a steady 118 BPM hymn whose lines start 16 beats apart from 8.88 s.
+final class RecordingClockTests: XCTestCase {
+    private func clock(text: String = ChordTimingTests.chart, lrc: String = ChordTimingTests.lrc) throws -> RecordingClock {
+        let lyrics = try XCTUnwrap(TimedLyrics(lrc: lrc))
+        let plan = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(text).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+        let written = plan.lines.reduce(text) { ChordPro.settingBeats(in: $0, section: $1.section, line: $1.line, to: $1.beats) }
+        return try XCTUnwrap(RecordingClock(sections: ChordPro.parse(written).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+    }
+
+    /// The line at 33.69 s starts on beat 48, the one at 41.85 s on beat 64 (`ChordTimingTests.testTheChordsOfASungLineStartOnTheBarLineItsFirstWordFallsOn`).
+    func testASecondWhereALineStartsIsTheBeatItsChordStarts() throws {
+        let c = try clock()
+        XCTAssertEqual(c.beat(atSecond: 33.69), 48, accuracy: 0.01)
+        XCTAssertEqual(c.beat(atSecond: 41.85), 64, accuracy: 0.01)
+    }
+
+    /// Between the anchors at 25.48 s (beat 32) and 33.69 s (beat 48) the beat moves in a straight line, so 29.585 s is beat 40.
+    func testBetweenTwoLinesTheBeatMovesInAStraightLine() throws {
+        XCTAssertEqual(try clock().beat(atSecond: (25.48 + 33.69) / 2), 40, accuracy: 0.01)
+    }
+
+    /// Before the first line and after the last the song's own tempo goes on: 118 BPM is 0.508 s a beat, so two beats before 8.88 s is beat -2.
+    func testBeforeTheFirstLineAndAfterTheLastTheTempoGoesOn() throws {
+        let c = try clock()
+        XCTAssertEqual(c.beat(atSecond: 8.88 - 2 * 60.0 / 118), -2, accuracy: 0.01)
+        let last = try XCTUnwrap(c.anchors.last)
+        XCTAssertEqual(c.beat(atSecond: last.second + 4 * 60.0 / 118), last.beat + 4, accuracy: 0.01)
+    }
+
+    func testARecordingWithOtherWordsGivesNoClock() throws {
+        let other = (0..<10).map { "[00:\(String(format: "%02d", $0 * 8)).00]Some other song sung here line \($0)" }.joined(separator: "\n")
+        let lyrics = try XCTUnwrap(TimedLyrics(lrc: other))
+        XCTAssertNil(RecordingClock(sections: ChordPro.parse(ChordTimingTests.chart).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+    }
+
+    private func timeline(_ text: String) throws -> ChordTimeline {
+        try XCTUnwrap(ChordTimeline(sections: ChordPro.parse(text).sections.anchoredToChart, beatsPerBar: 4))
+    }
+
+    /// Timing a chart from a recording leaves its last timed chord's line with the guess, so three in four lines with beats is timed.
+    func testAChartWhoseChordLinesMostlyHaveBeatsIsTimed() throws {
+        let three = "{tempo: 100}\n[C]One [G]two\n{x_beats: 4 4}\n[F]Three four\n{x_beats: 8}\n[G]Five six\n{x_beats: 8}\n[C]Seven eight"
+        XCTAssertTrue(try timeline(three).isTimed)
+        XCTAssertFalse(try timeline("{tempo: 100}\n[C]One [G]two\n{x_beats: 4 4}\n[F]Three four\n{x_beats: 8}\n[C]Seven eight").isTimed)
+    }
+
+    func testAChartWhoseChordLinesAllHaveBeatsIsTimed() throws {
+        let timed = try timeline("{tempo: 100}\n[C]One [G]two\n{x_beats: 4 4}\n[F]Three four\n{x_beats: 8}")
+        XCTAssertTrue(timed.isTimed)
+        XCTAssertTrue(try timeline("{start_of_verse: Intro}\n| [C] / / / | [G] / / / |\n{end_of_verse}").isTimed)
+    }
+
+    func testAChordLineWhoseBeatsAreGuessedFromItsWordsIsNotTimed() throws {
+        XCTAssertFalse(try timeline("{tempo: 100}\n[C]One [G]two\n{x_beats: 4 4}\n[F]Three four").isTimed)
+        XCTAssertFalse(try timeline(ChordTimingTests.chart).isTimed)
+    }
+
+    func testTheLightStartsOnForATimedSongAndOffForOthers() {
+        XCTAssertTrue(SongPrefs().lightOn(timed: true))
+        XCTAssertFalse(SongPrefs().lightOn(timed: false))
+    }
+
+    func testAChoiceOfThePersonStaysWhateverTheChart() {
+        var off = SongPrefs(); off.light = false
+        XCTAssertFalse(off.lightOn(timed: true))
+        var on = SongPrefs(); on.light = true
+        XCTAssertTrue(on.lightOn(timed: false))
+    }
+
+    /// A store saved before the choice existed reads Auto-scroll as it was: on stays on, and the plain default off does not turn the light off for a timed song.
+    func testAStoreSavedBeforeTheChoiceKeepsItsAutoScroll() throws {
+        let old = try JSONDecoder().decode(SongPrefs.self, from: JSONEncoder().encode(SongPrefs()))
+        XCTAssertNil(old.light)
+        var scrolled = SongPrefs(); scrolled.autoScroll = true
+        XCTAssertTrue(scrolled.lightOn(timed: false))
+    }
+}

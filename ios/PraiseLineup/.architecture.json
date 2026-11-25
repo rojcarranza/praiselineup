@@ -43,7 +43,7 @@
     { "from": "Notifications", "to": "Calendar", "why": "writes services as events" },
     { "from": "Practice audio", "to": "iOS audio", "why": "claims and releases the audio session" },
     { "from": "Listen", "to": "Spotify and Apple Music", "why": "starts and stops a recording" },
-    { "from": "Listen", "to": "LRCLIB", "why": "asks for the timed lyrics of a picked recording, to time a chart's chords" },
+    { "from": "Listen", "to": "LRCLIB", "why": "asks for the timed lyrics of a picked recording, to time a chart's chords and to light the chord the recording is on" },
     { "from": "Listen", "to": "Practice audio", "why": "shares the audio session" }
   ],
   "machines": [
