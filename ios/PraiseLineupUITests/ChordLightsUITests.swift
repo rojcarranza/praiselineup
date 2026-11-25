@@ -2,8 +2,8 @@ import XCTest
 
 /// Intent (the captain's plan, PRD 6.3 and Q16): while the click plays, the chord being played lights up and the chart follows it, using the
 /// beats per chord the song carries. Amazing Grace (3/4, 72 bpm) comes with beats; the lit chord is read by VoiceOver as "playing now".
-/// The captain's ruling since: the light does not yet match how songs are played, so it shows only while the song's Auto-scroll is on, which
-/// starts off.
+/// The captain's ruling since (PLS-706 part 5): a song whose chords all have beats the chart holds lights by itself, as Amazing Grace does; one
+/// whose beats the app only guesses does not light until the person turns the light on, and a person's own choice stays.
 final class ChordLightsUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
@@ -91,9 +91,9 @@ final class ChordLightsUITests: UITestCase {
         app.terminate()
     }
 
-    /// With Auto-scroll off no chord lights, so a section's name keeps its note tap and the light stays out.
+    /// With the light switched off no chord lights, so a section's name keeps its note tap and the light stays out.
     func testSectionNameTapWithAutoScrollOffMovesNoLight() {
-        let app = launch(state: "playing=1,practice=36")
+        let app = launch(state: "playing=1,practice=36,autoScroll=0")
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
         let verse2 = app.staticTexts["Verse 2"].firstMatch
         XCTAssertTrue(verse2.waitForExistence(timeout: 2))
@@ -107,10 +107,27 @@ final class ChordLightsUITests: UITestCase {
         app.terminate()
     }
 
-    /// The captain's ruling: with Auto-scroll off, as every song starts, no chord lights while the click plays; turning Auto-scroll on lights
-    /// the chord sounding.
-    func testNoChordLightsUntilAutoScrollIsOn() {
+    /// A song whose every chord line has beats lights its chords with nobody turning anything on (PLS-706 part 5).
+    func testATimedSongLightsItsChordsByItself() {
         let app = launch(state: "playing=1,practice=36")
+        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
+        let first = lit(app)
+        XCTAssertTrue(first.waitForExistence(timeout: 12), "a song with beats on every chord line lit no chord by default")
+        XCTAssertTrue(first.label.hasPrefix("chord G, playing now"), first.label)
+        app.terminate()
+    }
+
+    /// A song whose beats are only guessed from its words does not light by default: the guess does not match how the band plays it.
+    func testASongWithGuessedBeatsDoesNotLightByDefault() {
+        let app = launch("song-well", state: "playing=1,practice=36")
+        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
+        XCTAssertFalse(lit(app).waitForExistence(timeout: 14), "a chord lit on a song with guessed beats")
+        app.terminate()
+    }
+
+    /// With the light switched off, as a person can on any song, no chord lights while the click plays; turning it on lights the chord sounding.
+    func testNoChordLightsWhileTheLightIsOffUntilItIsOn() {
+        let app = launch(state: "playing=1,practice=36,autoScroll=0")
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
         // The count-in (5 s) and the first chord's three beats (5 s) pass with nothing lit.
         let appeared = lit(app).waitForExistence(timeout: 12)
@@ -118,7 +135,7 @@ final class ChordLightsUITests: UITestCase {
             try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
             try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("auto-scroll-off.png"))
         }
-        XCTAssertFalse(appeared, "a chord lit while Auto-scroll was off")
+        XCTAssertFalse(appeared, "a chord lit while the light was off")
         // The bar has hidden by now: the dock's Click brings it back, and Auto-scroll on it lights the chord sounding.
         if !app.buttons["Auto-scroll"].exists { app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Click'")).firstMatch.tap() }
         XCTAssertTrue(app.buttons["Auto-scroll"].waitForExistence(timeout: 2), "the metronome bar did not come back")

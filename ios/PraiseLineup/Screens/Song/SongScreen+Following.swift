@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// How the chart follows the song: chord lights on the beat, and time-based auto-scroll.
+/// How the chart follows the song: chord lights on the click's beat or the recording's position, and time-based auto-scroll.
 extension SongScreen {
     // MARK: Click owner
 
@@ -18,6 +18,70 @@ extension SongScreen {
     }
 
     // MARK: Chord lights
+
+    /// Whether the chord light and the follow are on for this song (`SongPrefs.lightOn`).
+    func lightOn(_ prefs: SongPrefs) -> Bool { prefs.lightOn(timed: timeline?.isTimed == true) }
+
+    /// What the recording playing for this song says, only for its own recording version: the sing-along version does not line up with the
+    /// timed lyrics of the recording. The player that plays it is the one the session names.
+    func recordingState(_ song: Song) -> SpotifyPlayerState? {
+        guard recording.phase(for: song.id) == .playing, recording.version(for: song.id) == .recording else { return nil }
+        return recording.service == .spotify ? playback.state : appleMusic.state
+    }
+
+    /// Whether Listen's recording of this song plays, so the chart can follow it.
+    func listening(_ song: Song) -> Bool { recordingState(song).map { !$0.isPaused } ?? false }
+
+    /// What a recording's timed lyrics are fetched for: the recording that plays, on a chart whose chords all have timing, on a group with the
+    /// switch on. Nil when nothing is wanted; the fetch is made again when the recording or the chart changes.
+    struct ClockKey: Equatable { var songID: String; var uri: String; var chart: String; var tempo: Int }
+    func clockWanted(_ song: Song) -> ClockKey? {
+        guard timeline?.isTimed == true, appStatus.isEnabled(ChordTimingRun.switchKey, in: store.state.account?.church?.id),
+              let state = recordingState(song) else { return nil }
+        return ClockKey(songID: song.id, uri: state.uri, chart: song.chordPro + "\(song.beatsPerBar)", tempo: song.bpm)
+    }
+
+    /// Reads the recording's timed lyrics and fits the chart's beats to its seconds. A recording with none, or that does not fit, leaves the light off while it plays.
+    func loadClock(_ song: Song) async {
+        clock = nil
+        guard let wanted = clockWanted(song), let found = timingRecording(song) else { return }
+        let length = recordingState(song)?.duration
+        do {
+            let lyrics = try await LRCLib.lyrics(for: LRCLib.Recording(title: found.title, artist: found.artist, duration: found.duration ?? length))
+            guard !Task.isCancelled, clockWanted(song) == wanted else { return }
+            clock = RecordingClock(sections: song.chart.sections, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics)
+        } catch {
+            clock = nil
+        }
+    }
+
+    /// What the follow task is for: it starts again when the clock or the chart changes.
+    struct RecordingFollowKey: Equatable { var timeline: ChordTimeline?; var clock: RecordingClock? }
+
+    /// What the chart follows: the click, the recording while its follow runs, or nothing. A change of source is a new start for the follow, so a
+    /// hold left while the recording played does not carry over to the click.
+    enum FollowSource { case click, recording }
+    func followSource(_ song: Song) -> FollowSource? {
+        if clicking { return .click }
+        return recordingFollowKey(song).timeline != nil ? .recording : nil
+    }
+
+    func recordingFollowKey(_ song: Song) -> RecordingFollowKey {
+        RecordingFollowKey(timeline: listening(song) && !clicking && clock != nil ? timeline : nil, clock: clock)
+    }
+
+    /// Lights the chord the recording is on, about 30 times a second, from the player's position; clears it when the recording stops or pauses.
+    func followRecording(_ song: Song) async {
+        guard let timeline, let clock, !clicking else { return }
+        while !Task.isCancelled, !clicking, let state = recordingState(song), !state.isPaused {
+            let beat = clock.beat(atSecond: state.position(at: Date()))
+            let anchor = beat < 0 ? nil : timeline.entry(atBeat: Int(beat))?.anchor
+            if lit != anchor { lit = anchor }
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+        // A click that started meanwhile owns the light now.
+        if !clicking { lit = nil }
+    }
 
     /// Lights the chord the click is on, about 30 times a second, and clears it when the click stops or counts in. A change of chord is all the chart hears.
     func followClick() async {
