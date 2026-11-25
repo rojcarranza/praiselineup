@@ -197,7 +197,17 @@ final class ChordTimingUITests: UITestCase {
         emailField.tap(); emailField.typeText(email)
         let passwordField = sheet.secureTextFields.firstMatch
         guard passwordField.waitForExistence(timeout: 10) else { photo("signin-3-no-password-field"); return }
-        passwordField.tap(); passwordField.typeText(password + "\n")
+        // Pasted, not typed: XCTest writes typeText's text into its log, and a password must not reach a log.
+        UIPasteboard.general.string = password
+        passwordField.tap()
+        passwordField.press(forDuration: 1.2)
+        let paste = sheet.menuItems["Paste"]
+        if paste.waitForExistence(timeout: 5) { paste.tap() }
+        let allowPaste = springboard.alerts.buttons["Allow Paste"]
+        if allowPaste.waitForExistence(timeout: 3) { allowPaste.tap() }
+        UIPasteboard.general.string = ""
+        let logIn = sheet.buttons["Log in"]
+        if logIn.waitForExistence(timeout: 5) { logIn.tap() }
         // Facebook and Spotify may each ask to continue or agree; tap what they offer until the app shows it is connected.
         let offers = ["Continue as", "Continue", "Agree", "Allow", "Accept", "Log in"]
         for round in 0..<30 {
