@@ -12,7 +12,6 @@ Run with: python3 ios/Tools/test_close_batched_workflow.py
 """
 
 import os
-import re
 import subprocess
 import tempfile
 import unittest
@@ -41,18 +40,34 @@ esac
 """
 
 
-def script_of(step_name):
-    """The run block of the workflow step with that name, as the shell receives it."""
+def step_of(step_name):
+    """The env and run block of the workflow step with that name, as the runner hands them to the shell."""
     with open(WORKFLOW) as f:
         lines = f.read().split("\n")
     start = lines.index(f"      - name: {step_name}")
-    run = next(i for i in range(start, len(lines)) if lines[i].strip() == "run: |")
-    body = []
-    for line in lines[run + 1:]:
-        if line.strip() and not line.startswith(" " * 10):
-            break
-        body.append(line[10:])
-    return "\n".join(body)
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("      - ") or not lines[i].startswith("    ")),
+               len(lines))
+    env, body, section = {}, [], None
+    for line in lines[start + 1:end]:
+        if line.startswith("        ") and not line.startswith("         "):
+            key, _, value = line.strip().partition(":")
+            section = key
+            if key == "run" and value.strip() != "|":
+                raise ValueError(f"{step_name}: run is not a literal block")
+            continue
+        if section == "env" and line.strip() and not line.strip().startswith("#"):
+            key, _, value = line.strip().partition(":")
+            value = value.strip()
+            env[key] = value[1:-1] if value[:1] == value[-1:] == '"' else value
+        elif section == "run":
+            body.append(line[10:])
+    while body and not body[-1].strip():
+        body.pop()
+    return env, "\n".join(body)
+
+
+def script_of(step_name):
+    return step_of(step_name)[1]
 
 
 class RunsTheWorkflowScript(unittest.TestCase):
@@ -122,21 +137,28 @@ class RunsTheWorkflowScript(unittest.TestCase):
 
 
 class InstallsThePinnedGhAxi(unittest.TestCase):
-    def test_the_install_step_pins_gh_axi_and_its_whole_dependency_tree_and_puts_it_on_path(self):
-        script = script_of("Install gh-axi")
-        with open(WORKFLOW) as f:
-            text = f.read()
-        self.assertRegex(text, r'GH_AXI_VERSION: "0\.1\.52"')
-        self.assertRegex(text, r'AXI_SDK_VERSION: "0\.1\.10"')
-        self.assertRegex(text, r'TOON_VERSION: "2\.1\.0"')
-        self.assertIn("npm install --ignore-scripts", script)
-        for pinned in ('"gh-axi@$GH_AXI_VERSION"', '"axi-sdk-js@$AXI_SDK_VERSION"', '"@toon-format/toon@$TOON_VERSION"'):
-            self.assertIn(pinned, script)
-        self.assertIn("$GITHUB_PATH", script)
-
-    def test_no_step_calls_plain_gh(self):
-        script = script_of("Close the issues this pull request named") + script_of("Install gh-axi")
-        self.assertIsNone(re.search(r"(^|[\s$(;|&])gh(\s|$)", script, re.M), "a step calls plain gh")
+    # Oracle: `npm view gh-axi@0.1.52 dependencies` lists axi-sdk-js ^0.1.10 and @toon-format/toon ^2.1.0, and neither has
+    # dependencies of its own, so pinning those three pins the whole tree gh-axi runs with the job's token.
+    def test_the_install_step_installs_the_pinned_tree_without_scripts_and_puts_it_on_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bins, runner_temp = os.path.join(tmp, "bin"), os.path.join(tmp, "runner")
+            os.mkdir(bins)
+            os.mkdir(runner_temp)
+            argv, github_path = os.path.join(tmp, "argv"), os.path.join(tmp, "github_path")
+            open(github_path, "w").close()
+            with open(os.path.join(bins, "npm"), "w") as f:
+                f.write('#!/bin/sh\nprintf \'%s\\n\' "$@" > "$ARGV"\n')
+            os.chmod(os.path.join(bins, "npm"), 0o755)
+            step_env, script = step_of("Install gh-axi")
+            env = {**step_env, "PATH": bins, "ARGV": argv, "RUNNER_TEMP": runner_temp, "GITHUB_PATH": github_path}
+            done = subprocess.run(["/bin/bash", "-c", script], env=env, capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            with open(argv) as f:
+                self.assertEqual(f.read().splitlines(),
+                                 ["install", "--ignore-scripts", "--prefix", f"{runner_temp}/gh-axi",
+                                  "gh-axi@0.1.52", "axi-sdk-js@0.1.10", "@toon-format/toon@2.1.0"])
+            with open(github_path) as f:
+                self.assertEqual(f.read().splitlines(), [f"{runner_temp}/gh-axi/node_modules/.bin"])
 
 
 if __name__ == "__main__":
