@@ -38,7 +38,7 @@ final class ChordTimingUITests: UITestCase {
     /// `recording` is the pick written into the app's defaults for this chart (a Spotify pick saved with a length); `live` marks a test that
     /// reaches lrclib.net.
     private func launch(tempo: Int, title base: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
-                        switchOn: Bool, live: Bool = true) throws -> XCUIApplication {
+                        switchOn: Bool, live: Bool = true, extra: [String] = []) throws -> XCUIApplication {
         if live { try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request") }
         // Letters added to the title, new for every launch (a repeated run in one process included): a chart this test timed and saved keeps its
         // typed beats, so a later launch of the same song would find them and time nothing. A new title is also a new song id, so each chart has its own pick.
@@ -53,7 +53,7 @@ final class ChordTimingUITests: UITestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", "song-" + songID, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
                                "-spotifyTrack." + songID, "<\(hex)>",
-                               "-plImport", file.path, "-plImportSave"] + (switchOn ? ["-plSwitchesOn", "chord-timing"] : [])
+                               "-plImport", file.path, "-plImportSave"] + (switchOn ? ["-plSwitchesOn", "chord-timing"] : []) + extra
         app.launch()
         return app
     }
@@ -113,6 +113,13 @@ final class ChordTimingUITests: UITestCase {
         shot(app, "far-tempo")
         XCTAssertTrue(message.label.contains("Check the song's tempo"), message.label)
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
+        // The message floats over the chart, so it clears itself about eight seconds after it appears, and Time chords is offered again.
+        sleep(4)
+        XCTAssertTrue(message.exists, "the message cleared before it could be read")
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: message)
+        wait(for: [gone], timeout: 14)
+        shot(app, "far-tempo-cleared")
+        XCTAssertTrue(app.buttons["time-from-recording"].isEnabled, "Time chords is not offered again after the message cleared")
     }
 
     func testTheButtonIsAbsentWhileTheSwitchIsOff() throws {
@@ -121,6 +128,24 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["edit-status"].waitForExistence(timeout: 5))
         shot(app, "switch-off")
         XCTAssertFalse(app.buttons["time-from-recording"].exists, "the button shows with the switch off")
+    }
+
+    /// At the largest text size the three buttons do not fit on one row, so Time chords falls to a row of its own with its whole title,
+    /// inside the screen, and every button stays on the screen and can be tapped. Needs no network and runs in every UI run.
+    func testAtTheLargestTextSizeTimeChordsKeepsItsWholeTitleOnScreen() throws {
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Large", switchOn: true, live: false,
+                             extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openForEveryone(app)
+        let time = app.buttons["time-from-recording"]
+        XCTAssertTrue(time.waitForExistence(timeout: 5), "Edit chart has no Time chords")
+        shot(app, "largest-text")
+        let screen = app.windows.firstMatch.frame
+        for button in [time, app.buttons["Versions"], app.buttons["Edit as text"]] {
+            XCTAssertTrue(button.isHittable, "\(button.label) cannot be tapped")
+            XCTAssertTrue(screen.contains(button.frame), "\(button.label) runs off the screen: \(button.frame)")
+        }
+        XCTAssertEqual(time.label, "Time chords")
+        XCTAssertGreaterThan(time.frame.minY, app.buttons["Versions"].frame.maxY - 1, "Time chords did not fall to a row of its own")
     }
 
     func testASongTheServiceHasNoTimedLyricsForSaysSoAndKeepsTheChart() throws {
