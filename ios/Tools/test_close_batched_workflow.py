@@ -45,8 +45,8 @@ def step_of(step_name):
     with open(WORKFLOW) as f:
         lines = f.read().split("\n")
     start = lines.index(f"      - name: {step_name}")
-    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("      - ") or not lines[i].startswith("    ")),
-               len(lines))
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("      - ")
+                or lines[i].strip() and not lines[i].startswith("    ")), len(lines))
     env, body, section = {}, [], None
     for line in lines[start + 1:end]:
         if line.startswith("        ") and not line.startswith("         "):
