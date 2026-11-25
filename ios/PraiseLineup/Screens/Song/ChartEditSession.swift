@@ -46,6 +46,8 @@ struct ChartEditSession: Equatable {
     enum Edit {
         case mark, addMine, removeMine
         case changeChord, removeChord, addChord, moveChord, editWord, restore
+        /// The beats of the team's chords, set from a recording's timed lyrics (`ChordTiming`).
+        case timeChords
     }
 
     /// Whether this person may save a change to the team's song: a leader, or the one who made the song, and never a starter song.
@@ -92,7 +94,7 @@ struct ChartEditSession: Equatable {
         switch edit {
         case .mark: return scope == .me
         case .addMine, .removeMine: return true
-        case .changeChord, .removeChord, .restore: return scope == .all && mayChangeTeam
+        case .changeChord, .removeChord, .restore, .timeChords: return scope == .all && mayChangeTeam
         case .addChord, .moveChord, .editWord:
             guard scope == .all, mayChangeTeam else { return false }
             guard let word else { return true }
@@ -290,6 +292,37 @@ struct ChartEditSession: Equatable {
         let before = old.segments.compactMap(\.chord), after = new.segments.compactMap(\.chord)
         if before.count != after.count { return true }
         return before != after && before.sorted() == after.sorted()
+    }
+
+    /// What timing the chords from a recording did.
+    enum TimingResult: Equatable {
+        /// The draft's beats were set; `timed` of the song's `chords` got their start from the recording.
+        case timed(chords: Int, of: Int)
+        /// The recording's words match too few of the chart's chords, or the song has no tempo, so the chart is as it was.
+        case noMatch
+        /// Every chord already has beats (a chart timed and saved before, or typed), so there is nothing to time.
+        case alreadyTimed
+        /// This side cannot change the team's chart.
+        case refused
+    }
+
+    /// Sets the beats of the team's chords from the recording's timed lyrics, as one step Undo can take back. Like every change for everyone it
+    /// reaches the team only through Save, and only from a person who may change the team's song.
+    mutating func timeChords(from lyrics: TimedLyrics) -> TimingResult {
+        guard allows(.timeChords) else { return .refused }
+        let song = draft.song
+        let sections = song.chart.sections
+        guard let plan = ChordTiming.plan(sections: sections, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics) else {
+            // No plan because the words do not match, the lines miss the bar grid at the song's tempo, or the matched chords have beats already: planning again with no beats separates the last from the first two.
+            var bare = sections
+            for s in bare.indices { for l in bare[s].lines.indices { bare[s].lines[l].beats = nil } }
+            let timeable = ChordTiming.plan(sections: bare, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics) != nil
+            return timeable ? .alreadyTimed : .noMatch
+        }
+        change { snap in
+            for line in plan.lines { snap.song.chordPro = ChordPro.settingBeats(in: snap.song.chordPro, section: line.section, line: line.line, to: line.beats) }
+        }
+        return .timed(chords: plan.timed, of: plan.chords)
     }
 
     @discardableResult

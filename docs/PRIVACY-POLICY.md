@@ -26,6 +26,10 @@ Your team sees what you add to the team. A note or drawing is private to you unt
 
 While you are signed in, we count anonymous usage with TelemetryDeck, a service that keeps no personal data: which screen was opened, and that practice, stage mode or a published setlist was used. Each count carries a random number made on your device, not linked to your name or account. We never put song titles, post text, names or notes in logs or analytics.
 
+## Timed lyrics
+
+When someone who may change a song asks Edit chart to time its chords from its recording, the app sends the title and artist of the recording you picked in Listen to LRCLIB (lrclib.net), a free public library of timed lyrics. It sends nothing else: not your name, account, team or chart. The answer is used on your phone to set the beats of the chords.
+
 ## Age
 
 You must be 16 or older to start or join a team.

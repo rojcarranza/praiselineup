@@ -145,6 +145,15 @@ final class SpotifyAccountTests: XCTestCase {
         XCTAssertEqual(tracks[0], SpotifyTrack(uri: "spotify:track:id0", title: "Who You Say I Am", artist: "Hillsong Worship, Ben Fielding"))
         XCTAssertEqual(tracks[0].link?.absoluteString, "https://open.spotify.com/track/id0")
         XCTAssertTrue(SpotifySearch.tracks(from: Data("nonsense".utf8)).isEmpty)
+        // Its length rides along, so chord timing can tell one performer's versions of a song apart.
+        let long = SpotifySearch.tracks(from: json(["tracks": ["items": [["uri": "spotify:track:a", "name": "T", "artists": [["name": "A"]], "duration_ms": 271_500]]]]))
+        XCTAssertEqual(long.first?.duration, 271.5)
+        // A pick saved before searches kept the length is read once by its id.
+        let byID = SpotifySearch.trackRequest(uri: "spotify:track:a", token: "T")
+        XCTAssertEqual(byID.url?.absoluteString, "https://api.spotify.com/v1/tracks/a")
+        XCTAssertEqual(byID.value(forHTTPHeaderField: "Authorization"), "Bearer T")
+        XCTAssertEqual(SpotifySearch.length(from: json(["id": "a", "duration_ms": 216_000])), 216)
+        XCTAssertNil(SpotifySearch.length(from: Data("nonsense".utf8)))
     }
 
     // Intent: the pick is remembered per song on this device and plays in the app; a pasted track link plays too; other links only open Spotify.

@@ -1,0 +1,255 @@
+import XCTest
+
+/// Intent (PLS-706 part 2): time each chord from the Listen recording's timed lyrics, behind the `chord-timing` switch, saving to the team's
+/// chart only through Edit chart's For everyone and Save. Drives an imported chart of a real song against the real lrclib.net, so the tests that
+/// reach it run on request: set TEST_RUNNER_PL_LIVE_LRCLIB=1 and nothing else (the recording pick of each chart is passed as a launch argument).
+/// A skip is not a pass. The switch-off test needs no network and runs in every UI run.
+final class ChordTimingUITests: UITestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    private func chart(tempo: Int, title: String) -> String {
+        """
+        {title: \(title)}
+        {key: B}
+        {time: 4/4}
+        {tempo: \(tempo)}
+        {start_of_verse: Intro}
+        [B] [–] [Ema9] [–]
+        {end_of_verse}
+        {start_of_verse: Verse 1}
+        Sometimes you've gotta [B]dance
+        Through the darkness, sing through the fire
+        [Ema9]Praise when it don't make sense
+        Sometimes you've gotta [G#m]stare
+        Down the giant, [B/F#]worship from the lion's [Ema9]den
+        {end_of_verse}
+        {start_of_verse: Verse 2}
+        Sometimes you've gotta [B]shout it
+        From the mountain, louder in the valley
+        [Ema9]Trusting that He's gonna get you there
+        Sometimes you've gotta [G#m]welcome
+        The wonder, [B/F#]wait for the answer
+        [Ema9]Worship with your hands in the air
+        I'll praise You anywhere
+        {end_of_verse}
+        """
+    }
+
+    /// `recording` is the pick written into the app's defaults for this chart (a Spotify pick saved with a length); `live` marks a test that
+    /// reaches lrclib.net.
+    private func launch(tempo: Int, title base: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
+                        switchOn: Bool, live: Bool = true, extra: [String] = []) throws -> XCUIApplication {
+        if live { try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request") }
+        // Letters added to the title, new for every launch (a repeated run in one process included): a chart this test timed and saved keeps its
+        // typed beats, so a later launch of the same song would find them and time nothing. A new title is also a new song id, so each chart has its own pick.
+        let title = base + " " + String((0..<6).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
+        try chart(tempo: tempo, title: title).write(to: file, atomically: true, encoding: .utf8)
+        addTeardownBlock { try? FileManager.default.removeItem(at: file) }
+        let songID = "cho-" + title.lowercased().filter(\.isLetter)
+        let pick = #"{"uri":"spotify:track:placeholder","title":"\#(recording.title)","artist":"\#(recording.artist)","duration":\#(recording.seconds)}"#
+        // A launch argument's value is read as a property list, where <hex> is data: the app finds the pick as it finds one saved from Listen.
+        let hex = Data(pick.utf8).map { String(format: "%02x", $0) }.joined()
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-" + songID, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
+                               "-spotifyTrack." + songID, "<\(hex)>",
+                               "-plImport", file.path, "-plImportSave"] + (switchOn ? ["-plSwitchesOn", "chord-timing"] : []) + extra
+        app.launch()
+        return app
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] else { return }
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+    }
+
+    private func openForEveryone(_ app: XCUIApplication) {
+        let edit = app.buttons["song-edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 20), "the imported chart did not open")
+        edit.tap()
+        let everyone = app.buttons["For everyone"]
+        XCTAssertTrue(everyone.waitForExistence(timeout: 5), "the leader was not offered the team's chart")
+        everyone.tap()
+    }
+
+    func testALeaderTimesTheChartFromTheRecordingAndSavesIt() throws {
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Timed", switchOn: true)
+        openForEveryone(app)
+        XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
+        let time = app.buttons["time-from-recording"]
+        XCTAssertTrue(time.waitForExistence(timeout: 5), "Edit chart has no Time chords")
+        shot(app, "before-timing")
+        time.tap()
+        let message = app.staticTexts["time-from-recording-message"]
+        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
+        shot(app, "after-timing")
+        XCTAssertTrue(message.label.contains("Check them"), "the chart was not timed: \(message.label)")
+        XCTAssertNotEqual(app.staticTexts["edit-status"].label, "No changes")
+        app.buttons["edit-done"].tap()
+        let save = app.alerts.buttons["Save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "Done did not offer Save")
+        save.tap()
+        XCTAssertTrue(app.buttons["song-edit"].waitForExistence(timeout: 10), "Save did not close Edit chart")
+        shot(app, "saved")
+        // Time again on the chart just saved: every chord has beats, and the message does not blame the recording or the tempo.
+        app.buttons["song-edit"].tap()
+        app.buttons["For everyone"].tap()
+        app.buttons["time-from-recording"].tap()
+        let again = app.staticTexts["time-from-recording-message"]
+        XCTAssertTrue(again.waitForExistence(timeout: 30), "no answer to the second press")
+        shot(app, "timed-again")
+        XCTAssertTrue(again.label.contains("already has beats"), again.label)
+        XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
+    }
+
+    func testAChartFarFromTheRecordingsTempoIsRefusedWithAPlainMessage() throws {
+        // 100 BPM against the recording's 108.
+        let app = try launch(tempo: 100, title: "Praise You Anywhere Far", switchOn: true)
+        openForEveryone(app)
+        app.buttons["time-from-recording"].tap()
+        let message = app.staticTexts["time-from-recording-message"]
+        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
+        shot(app, "far-tempo")
+        XCTAssertTrue(message.label.contains("Check the song's tempo"), message.label)
+        XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
+        // The message floats over the chart, so it clears itself about eight seconds after it appears, and Time chords is offered again.
+        sleep(4)
+        XCTAssertTrue(message.exists, "the message cleared before it could be read")
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: message)
+        wait(for: [gone], timeout: 14)
+        shot(app, "far-tempo-cleared")
+        XCTAssertTrue(app.buttons["time-from-recording"].isEnabled, "Time chords is not offered again after the message cleared")
+    }
+
+    func testTheButtonIsAbsentWhileTheSwitchIsOff() throws {
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Off", switchOn: false, live: false)
+        openForEveryone(app)
+        XCTAssertTrue(app.staticTexts["edit-status"].waitForExistence(timeout: 5))
+        shot(app, "switch-off")
+        XCTAssertFalse(app.buttons["time-from-recording"].exists, "the button shows with the switch off")
+    }
+
+    /// At the largest text size the three buttons do not fit on one row, so Time chords falls to a row of its own with its whole title,
+    /// inside the screen, and every button stays on the screen and can be tapped. Needs no network and runs in every UI run.
+    func testAtTheLargestTextSizeTimeChordsKeepsItsWholeTitleOnScreen() throws {
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Large", switchOn: true, live: false,
+                             extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openForEveryone(app)
+        let time = app.buttons["time-from-recording"]
+        XCTAssertTrue(time.waitForExistence(timeout: 5), "Edit chart has no Time chords")
+        shot(app, "largest-text")
+        let screen = app.windows.firstMatch.frame
+        for button in [time, app.buttons["Versions"], app.buttons["Edit as text"]] {
+            XCTAssertTrue(button.isHittable, "\(button.label) cannot be tapped")
+            XCTAssertTrue(screen.contains(button.frame), "\(button.label) runs off the screen: \(button.frame)")
+        }
+        XCTAssertEqual(time.label, "Time chords")
+        XCTAssertGreaterThan(time.frame.minY, app.buttons["Versions"].frame.maxY - 1, "Time chords did not fall to a row of its own")
+    }
+
+    func testASongTheServiceHasNoTimedLyricsForSaysSoAndKeepsTheChart() throws {
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Nothing", recording: ("Zzqx Unsung Hymn", "Nobody", 200), switchOn: true)
+        openForEveryone(app)
+        app.buttons["time-from-recording"].tap()
+        let message = app.staticTexts["time-from-recording-message"]
+        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
+        shot(app, "no-lyrics")
+        XCTAssertTrue(message.label.contains("No timed lyrics were found"), message.label)
+        XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
+    }
+
+    /// Intent (s7): a Spotify pick saved before picks kept their length is timed once Spotify is connected. It asserts only the timed message;
+    /// the run's caller reads the pick back from the app's defaults to see that it gained its length.
+    /// Needs a person to sign in to Spotify in the Simulator (the first launch waits up to thirty minutes for it): run with TEST_RUNNER_PL_LIVE_SPOTIFY=1.
+    func testASavedSpotifyPickWithoutALengthIsTimedWithSpotifyConnected() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_SPOTIFY"] != "1", "PL_LIVE_SPOTIFY is not set; this journey needs a Spotify sign-in typed by a person")
+        let title = "Praise You Anywhere Spotify " + String((0..<6).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
+        try chart(tempo: 109, title: title).write(to: file, atomically: true, encoding: .utf8)
+        addTeardownBlock { try? FileManager.default.removeItem(at: file) }
+        let songID = "cho-" + title.lowercased().filter(\.isLetter)
+        // The pick has no "duration", as a pick saved before lengths were kept.
+        let pick = #"{"uri":"spotify:track:49eWQJW55W758DAqrGwVlg","title":"Praise You Anywhere","artist":"Brandon Lake"}"#
+        let hex = Data(pick.utf8).map { String(format: "%02x", $0) }.joined()
+        let base = ["-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-spotifyTrack." + songID, "<\(hex)>", "-plSwitchesOn", "chord-timing"]
+
+        let first = XCUIApplication()
+        first.launchArguments = base + ["-plRoute", "settings", "-plImport", file.path, "-plImportSave"]
+        first.launch()
+        let connect = first.buttons["spotify-connect"].exists ? first.buttons["spotify-connect"] : first.descendants(matching: .any)["spotify-connect"]
+        if connect.waitForExistence(timeout: 20) { connect.tap() }
+        Self.signIn(first)
+        let signInSeconds: TimeInterval = ProcessInfo.processInfo.environment["PL_SPOTIFY_PASSWORD"] != nil ? 300 : 1800
+        XCTAssertTrue(first.descendants(matching: .any)["spotify-connected"].waitForExistence(timeout: signInSeconds), "Spotify was not signed in within \(Int(signInSeconds)) seconds")
+        first.terminate()
+
+        let app = XCUIApplication()
+        app.launchArguments = base + ["-plRoute", "song-" + songID]
+        app.launch()
+        openForEveryone(app)
+        app.buttons["time-from-recording"].tap()
+        let message = app.staticTexts["time-from-recording-message"]
+        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
+        shot(app, "spotify-length")
+        XCTAssertTrue(message.label.contains("Check them"), "the chart was not timed: \(message.label)")
+        // The pick is under spotifyTrack.<song id> in the app's defaults.
+        print("PL_S7_SONG_ID=\(songID)")
+    }
+
+    /// Answers the system's sign-in question. With PL_SPOTIFY_EMAIL and PL_SPOTIFY_PASSWORD set it signs in through "Continue with Facebook" itself;
+    /// without them a person signs in.
+    /// Each step photographs the page into PL_SHOTS_DIR as signin-<n>.png.
+    private static func signIn(_ app: XCUIApplication) {
+        let env = ProcessInfo.processInfo.environment
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let proceed = springboard.alerts.buttons["Continue"]
+        if proceed.waitForExistence(timeout: 20) { proceed.tap() }
+        let sheet = XCUIApplication(bundleIdentifier: "com.apple.SafariViewService")
+        let dir = env["PL_SHOTS_DIR"]
+        func photo(_ name: String) {
+            guard let dir else { return }
+            try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+            try? sheet.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir + "/\(name).png"))
+            try? sheet.debugDescription.write(toFile: dir + "/\(name).txt", atomically: true, encoding: .utf8)
+        }
+        guard let email = env["PL_SPOTIFY_EMAIL"], let password = env["PL_SPOTIFY_PASSWORD"] else { return }
+        let facebook = sheet.links["Continue with Facebook"]
+        guard facebook.waitForExistence(timeout: 30) else { photo("signin-1-no-facebook"); return }
+        facebook.tap()
+        let emailField = sheet.textFields.firstMatch
+        guard emailField.waitForExistence(timeout: 30) else { photo("signin-2-no-email-field"); return }
+        photo("signin-2-facebook")
+        emailField.tap(); emailField.typeText(email)
+        let passwordField = sheet.secureTextFields.firstMatch
+        guard passwordField.waitForExistence(timeout: 10) else { photo("signin-3-no-password-field"); return }
+        // Pasted, not typed: XCTest writes typeText's text into its log, and a password must not reach a log.
+        UIPasteboard.general.string = password
+        passwordField.tap()
+        passwordField.press(forDuration: 1.2)
+        let paste = sheet.menuItems["Paste"]
+        guard paste.waitForExistence(timeout: 5) else {
+            UIPasteboard.general.string = ""
+            photo("signin-4-no-paste")
+            XCTFail("the Paste item did not appear on the password field")
+            return
+        }
+        paste.tap()
+        let allowPaste = springboard.alerts.buttons["Allow Paste"]
+        if allowPaste.waitForExistence(timeout: 3) { allowPaste.tap() }
+        UIPasteboard.general.string = ""
+        let logIn = sheet.buttons["Log in"]
+        if logIn.waitForExistence(timeout: 5) { logIn.tap() }
+        // Facebook and Spotify may each ask to continue or agree; tap what they offer until the app shows it is connected.
+        let offers = ["Continue as", "Continue", "Agree", "Allow", "Accept", "Log in"]
+        for round in 0..<30 {
+            if app.descendants(matching: .any)["spotify-connected"].exists { return }
+            sleep(5)
+            if round % 3 == 0 { photo("signin-4-round-\(round)") }
+            for offer in offers {
+                let button = sheet.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", offer)).firstMatch
+                if button.exists && button.isHittable { button.tap(); break }
+            }
+        }
+    }
+}

@@ -29,6 +29,7 @@ flowchart LR
   Server -->|"push"| APNs["Apple Push Notification service"]
   App -->|"sign-in"| Auth["Sign in with Apple, Google"]
   App -->|"Listen"| Music["Spotify SDK, Apple Music"]
+  App -->|"timed lyrics, behind a switch"| LRC["LRCLIB"]
   App -->|"anonymous counts"| TD["TelemetryDeck"]
   App -->|"build time"| Infisical["Infisical, dev environment"]
 ```

@@ -10,6 +10,7 @@ extension SongScreen {
         drawing = false
         if clicking || metronome.isSuspended(for: clickOwner) { metronome.stop(); barShown = false }
         savedNote = nil
+        chordTiming.handle(.dismiss)
         // Edit chart opens on the side this person used last on this device; a person who cannot change the team's chart is on their own.
         edit = ChartEditSession(song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
                                 scope: scope ?? settings.lastEditScope, mayChangeTeam: canEditTeam(master),
@@ -24,6 +25,57 @@ extension SongScreen {
         edit = e
     }
 
+    /// The recording Time from the recording reads the lyrics of: the one this device picked in Listen (the sing-along version does not count).
+    func timingRecording(_ song: Song) -> LRCLib.Recording? {
+        let picks = RememberedRecordings()
+        if let track = picks.track(for: song.id, mode: .recording) { return LRCLib.Recording(title: track.title, artist: track.artist, duration: track.duration) }
+        if let track = picks.appleTrack(for: song.id, mode: .recording) { return LRCLib.Recording(title: track.title, artist: track.artist, duration: track.duration) }
+        return nil
+    }
+
+    /// Whether Edit chart offers Time from the recording: the switch is on for the open group, the person may change the team's chart, and
+    /// this device picked a recording for the song.
+    func offersTiming(_ song: Song, _ edit: ChartEditSession) -> Bool {
+        edit.allows(.timeChords) && appStatus.isEnabled(ChordTimingRun.switchKey, in: store.state.account?.church?.id) && timingRecording(song) != nil
+    }
+
+    /// The recording's length: the pick's, or for a Spotify pick saved before picks kept it, read from Spotify once and kept with the pick.
+    /// nil when Spotify is not connected or does not answer: the lookup then goes on without a length.
+    func recordingLength(_ recording: LRCLib.Recording, of song: Song) async -> TimeInterval? {
+        if let length = recording.duration { return length }
+        let picks = RememberedRecordings()
+        guard let track = picks.track(for: song.id, mode: .recording), spotify.isConnected,
+              let token = try? await spotify.validAccessToken(), let length = try? await spotify.length(of: track, token: token) else { return nil }
+        picks.keepLength(length, ofTrack: track.uri, for: song.id)
+        return length
+    }
+
+    /// Asks LRCLIB for the recording's timed lyrics and sets the draft's beats from them. The fit is made on the draft as it stands when the
+    /// answer arrives, and only if this chart is still being edited.
+    func timeFromRecording(_ song: Song) {
+        guard let found = timingRecording(song), case .fetch(let start) = chordTiming.handle(.start) else { return }
+        Task {
+            do {
+                let recording = LRCLib.Recording(title: found.title, artist: found.artist, duration: await recordingLength(found, of: song))
+                let lyrics = try await LRCLib.lyrics(for: recording)
+                // The run says whether this answer is still wanted before the draft is touched: the chart may have been left and opened again.
+                guard case .fit = chordTiming.handle(.answered(start: start)), edit != nil else { return }
+                var result = ChartEditSession.TimingResult.refused
+                withEdit { result = $0.timeChords(from: lyrics) }
+                switch result {
+                case .timed(let chords, let of): chordTiming.handle(.timed(start: start, chords: chords, of: of))
+                case .noMatch: chordTiming.handle(.failed(start: start, .noMatch))
+                case .alreadyTimed: chordTiming.handle(.failed(start: start, .alreadyTimed))
+                case .refused: chordTiming.handle(.dismiss)
+                }
+            } catch LRCLib.Failure.noTimedLyrics {
+                chordTiming.handle(.failed(start: start, .noTimedLyrics))
+            } catch {
+                chordTiming.handle(.failed(start: start, .unreachable))
+            }
+        }
+    }
+
     func leave(_ how: EditLeave) {
         guard let edit else { return }
         if edit.hasChanges { leaving = how } else { leaving = how; finishLeaving() }
@@ -32,6 +84,7 @@ extension SongScreen {
     func finishLeaving() {
         let how = leaving
         edit = nil; leaving = nil
+        chordTiming.handle(.dismiss)
         if how == .text { textEditorShown = true }
     }
 
@@ -138,10 +191,21 @@ extension SongScreen {
     func editBar(_ song: Song, _ edit: ChartEditSession) -> some View {
         VStack(spacing: 8) {
             if edit.scope == .all {
-                HStack(spacing: 8) {
-                    PLButton(title: "Versions", variant: .secondary, icon: "history") { withEdit { $0.send(.openVersions) } }
-                    PLButton(title: "Edit as text", variant: .secondary, icon: "type") { leave(.text) }
-                    Spacer()
+                if offersTiming(song, edit) {
+                    // Time chords joins Versions and Edit as text on one row of small buttons (without their icons
+                    // when those do not fit), and falls to a row of its own under them
+                    // when the three do not fit (large text, a narrow phone).
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { versionsAndTextButtons(.sm); timingButton(song, .sm); Spacer(minLength: 0) }
+                        HStack(spacing: 8) { versionsAndTextButtons(.sm, icons: false); timingButton(song, .sm, icon: false); Spacer(minLength: 0) }
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) { versionsAndTextButtons(); Spacer(minLength: 0) }
+                            timingButton(song)
+                        }
+                    }
+                    timingNote
+                } else {
+                    HStack(spacing: 8) { versionsAndTextButtons(); Spacer() }
                 }
             }
             HStack(spacing: 2) {
@@ -158,6 +222,39 @@ extension SongScreen {
             }
             .padding(.horizontal, 6).padding(.vertical, 5)
             .plGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+    }
+}
+
+extension SongScreen {
+    @ViewBuilder func versionsAndTextButtons(_ size: PLButtonSize = .md, icons: Bool = true) -> some View {
+        PLButton(title: "Versions", variant: .secondary, size: size, icon: icons ? "history" : nil) { withEdit { $0.send(.openVersions) } }
+        PLButton(title: "Edit as text", variant: .secondary, size: size, icon: icons ? "type" : nil) { leave(.text) }
+    }
+
+    /// Time chords from the recording, beside Versions and Edit as text.
+    func timingButton(_ song: Song, _ size: PLButtonSize = .md, icon: Bool = true) -> some View {
+        PLButton(title: "Time chords", variant: .secondary, size: size, icon: icon ? "audio-lines" : nil) { timeFromRecording(song) }
+            .disabled(chordTiming.isFetching).accessibilityIdentifier("time-from-recording")
+    }
+
+    /// What Time chords is doing or did, under the buttons. A result clears itself after a while, as the bar floats over the chart; a newer
+    /// result starts the wait again, and leaving Edit chart ends it.
+    @ViewBuilder var timingNote: some View {
+        if chordTiming.isFetching {
+            Text("Looking up the timed lyrics").plText(.footnote, color: PLColor.textSecondary)
+                .padding(.horizontal, 12).padding(.vertical, 6).plGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let message = chordTiming.message {
+            // A pill of its own: the bar floats over the chart, so bare words would print over the chords under them.
+            Text(verbatim: message).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("time-from-recording-message")
+                .padding(.horizontal, 12).padding(.vertical, 6).plGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .task(id: chordTiming.state) {
+                    try? await Task.sleep(for: .seconds(8))
+                    guard !Task.isCancelled else { return }
+                    chordTiming.handle(.dismiss)
+                }
         }
     }
 }
