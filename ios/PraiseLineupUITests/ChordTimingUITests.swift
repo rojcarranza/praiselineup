@@ -133,4 +133,81 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertTrue(message.label.contains("No timed lyrics were found"), message.label)
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
     }
+
+    /// Intent (s7): a Spotify pick saved before picks kept their length is read from Spotify once, when the person times the chords, and kept with the pick.
+    /// Needs a person to sign in to Spotify in the Simulator (the first launch waits up to thirty minutes for it): run with TEST_RUNNER_PL_LIVE_SPOTIFY=1.
+    func testASavedSpotifyPickWithoutALengthIsReadOnceFromSpotify() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_SPOTIFY"] != "1", "PL_LIVE_SPOTIFY is not set; this journey needs a Spotify sign-in typed by a person")
+        let title = "Praise You Anywhere Spotify " + String((0..<6).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
+        try chart(tempo: 109, title: title).write(to: file, atomically: true, encoding: .utf8)
+        addTeardownBlock { try? FileManager.default.removeItem(at: file) }
+        let songID = "cho-" + title.lowercased().filter(\.isLetter)
+        // The pick has no "duration", as a pick saved before lengths were kept.
+        let pick = #"{"uri":"spotify:track:49eWQJW55W758DAqrGwVlg","title":"Praise You Anywhere","artist":"Brandon Lake"}"#
+        let hex = Data(pick.utf8).map { String(format: "%02x", $0) }.joined()
+        let base = ["-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-spotifyTrack." + songID, "<\(hex)>", "-plSwitchesOn", "chord-timing"]
+
+        let first = XCUIApplication()
+        first.launchArguments = base + ["-plRoute", "settings", "-plImport", file.path, "-plImportSave"]
+        first.launch()
+        let connect = first.buttons["spotify-connect"].exists ? first.buttons["spotify-connect"] : first.descendants(matching: .any)["spotify-connect"]
+        if connect.waitForExistence(timeout: 20) { connect.tap() }
+        Self.signIn(first)
+        XCTAssertTrue(first.descendants(matching: .any)["spotify-connected"].waitForExistence(timeout: ProcessInfo.processInfo.environment["PL_LOOK"] == "1" ? 5 : (ProcessInfo.processInfo.environment["PL_SPOTIFY_PASSWORD"] != nil ? 300 : 1800)), "Spotify was not signed in within thirty minutes")
+        first.terminate()
+
+        let app = XCUIApplication()
+        app.launchArguments = base + ["-plRoute", "song-" + songID]
+        app.launch()
+        openForEveryone(app)
+        app.buttons["time-from-recording"].tap()
+        let message = app.staticTexts["time-from-recording-message"]
+        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
+        shot(app, "spotify-length")
+        XCTAssertTrue(message.label.contains("Check them"), "the chart was not timed: \(message.label)")
+        // The pick is under spotifyTrack.<song id> in the app's defaults: the run's caller reads it back to see the length.
+        print("PL_S7_SONG_ID=\(songID)")
+    }
+
+    /// Answers the system's sign-in question. With PL_SPOTIFY_EMAIL and PL_SPOTIFY_PASSWORD set it signs in through "Continue with Facebook" itself;
+    /// without them a person signs in. With PL_LOOK=1 it only writes what the sign-in page shows to PL_SHOTS_DIR/look-<n>.txt and .png.
+    /// Each step photographs the page into PL_SHOTS_DIR as signin-<n>.png.
+    private static func signIn(_ app: XCUIApplication) {
+        let env = ProcessInfo.processInfo.environment
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let proceed = springboard.alerts.buttons["Continue"]
+        if proceed.waitForExistence(timeout: 20) { proceed.tap() }
+        let sheet = XCUIApplication(bundleIdentifier: "com.apple.SafariViewService")
+        let dir = env["PL_SHOTS_DIR"]
+        func photo(_ name: String) {
+            guard let dir else { return }
+            try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+            try? sheet.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir + "/\(name).png"))
+            try? sheet.debugDescription.write(toFile: dir + "/\(name).txt", atomically: true, encoding: .utf8)
+        }
+        if env["PL_LOOK"] == "1" { for n in 1...3 { sleep(10); photo("look-\(n)") }; return }
+        guard let email = env["PL_SPOTIFY_EMAIL"], let password = env["PL_SPOTIFY_PASSWORD"] else { return }
+        let facebook = sheet.links["Continue with Facebook"]
+        guard facebook.waitForExistence(timeout: 30) else { photo("signin-1-no-facebook"); return }
+        facebook.tap()
+        let emailField = sheet.textFields.firstMatch
+        guard emailField.waitForExistence(timeout: 30) else { photo("signin-2-no-email-field"); return }
+        photo("signin-2-facebook")
+        emailField.tap(); emailField.typeText(email)
+        let passwordField = sheet.secureTextFields.firstMatch
+        guard passwordField.waitForExistence(timeout: 10) else { photo("signin-3-no-password-field"); return }
+        passwordField.tap(); passwordField.typeText(password + "\n")
+        // Facebook and Spotify may each ask to continue or agree; tap what they offer until the app shows it is connected.
+        let offers = ["Continue as", "Continue", "Agree", "Allow", "Accept", "Log in"]
+        for round in 0..<30 {
+            if app.descendants(matching: .any)["spotify-connected"].exists { return }
+            sleep(5)
+            if round % 3 == 0 { photo("signin-4-round-\(round)") }
+            for offer in offers {
+                let button = sheet.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", offer)).firstMatch
+                if button.exists && button.isHittable { button.tap(); break }
+            }
+        }
+    }
 }
