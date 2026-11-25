@@ -134,9 +134,10 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
     }
 
-    /// Intent (s7): a Spotify pick saved before picks kept their length is read from Spotify once, when the person times the chords, and kept with the pick.
+    /// Intent (s7): a Spotify pick saved before picks kept their length is timed once Spotify is connected. It asserts only the timed message;
+    /// the run's caller reads the pick back from the app's defaults to see that it gained its length.
     /// Needs a person to sign in to Spotify in the Simulator (the first launch waits up to thirty minutes for it): run with TEST_RUNNER_PL_LIVE_SPOTIFY=1.
-    func testASavedSpotifyPickWithoutALengthIsReadOnceFromSpotify() throws {
+    func testASavedSpotifyPickWithoutALengthIsTimedWithSpotifyConnected() throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_SPOTIFY"] != "1", "PL_LIVE_SPOTIFY is not set; this journey needs a Spotify sign-in typed by a person")
         let title = "Praise You Anywhere Spotify " + String((0..<6).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
@@ -154,7 +155,8 @@ final class ChordTimingUITests: UITestCase {
         let connect = first.buttons["spotify-connect"].exists ? first.buttons["spotify-connect"] : first.descendants(matching: .any)["spotify-connect"]
         if connect.waitForExistence(timeout: 20) { connect.tap() }
         Self.signIn(first)
-        XCTAssertTrue(first.descendants(matching: .any)["spotify-connected"].waitForExistence(timeout: ProcessInfo.processInfo.environment["PL_LOOK"] == "1" ? 5 : (ProcessInfo.processInfo.environment["PL_SPOTIFY_PASSWORD"] != nil ? 300 : 1800)), "Spotify was not signed in within thirty minutes")
+        let signInSeconds: TimeInterval = ProcessInfo.processInfo.environment["PL_SPOTIFY_PASSWORD"] != nil ? 300 : 1800
+        XCTAssertTrue(first.descendants(matching: .any)["spotify-connected"].waitForExistence(timeout: signInSeconds), "Spotify was not signed in within \(Int(signInSeconds)) seconds")
         first.terminate()
 
         let app = XCUIApplication()
@@ -166,12 +168,12 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
         shot(app, "spotify-length")
         XCTAssertTrue(message.label.contains("Check them"), "the chart was not timed: \(message.label)")
-        // The pick is under spotifyTrack.<song id> in the app's defaults: the run's caller reads it back to see the length.
+        // The pick is under spotifyTrack.<song id> in the app's defaults.
         print("PL_S7_SONG_ID=\(songID)")
     }
 
     /// Answers the system's sign-in question. With PL_SPOTIFY_EMAIL and PL_SPOTIFY_PASSWORD set it signs in through "Continue with Facebook" itself;
-    /// without them a person signs in. With PL_LOOK=1 it only writes what the sign-in page shows to PL_SHOTS_DIR/look-<n>.txt and .png.
+    /// without them a person signs in.
     /// Each step photographs the page into PL_SHOTS_DIR as signin-<n>.png.
     private static func signIn(_ app: XCUIApplication) {
         let env = ProcessInfo.processInfo.environment
@@ -186,7 +188,6 @@ final class ChordTimingUITests: UITestCase {
             try? sheet.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir + "/\(name).png"))
             try? sheet.debugDescription.write(toFile: dir + "/\(name).txt", atomically: true, encoding: .utf8)
         }
-        if env["PL_LOOK"] == "1" { for n in 1...3 { sleep(10); photo("look-\(n)") }; return }
         guard let email = env["PL_SPOTIFY_EMAIL"], let password = env["PL_SPOTIFY_PASSWORD"] else { return }
         let facebook = sheet.links["Continue with Facebook"]
         guard facebook.waitForExistence(timeout: 30) else { photo("signin-1-no-facebook"); return }
@@ -202,7 +203,13 @@ final class ChordTimingUITests: UITestCase {
         passwordField.tap()
         passwordField.press(forDuration: 1.2)
         let paste = sheet.menuItems["Paste"]
-        if paste.waitForExistence(timeout: 5) { paste.tap() }
+        guard paste.waitForExistence(timeout: 5) else {
+            UIPasteboard.general.string = ""
+            photo("signin-4-no-paste")
+            XCTFail("the Paste item did not appear on the password field")
+            return
+        }
+        paste.tap()
         let allowPaste = springboard.alerts.buttons["Allow Paste"]
         if allowPaste.waitForExistence(timeout: 3) { allowPaste.tap() }
         UIPasteboard.general.string = ""
