@@ -311,9 +311,13 @@ struct ChartEditSession: Equatable {
     mutating func timeChords(from lyrics: TimedLyrics) -> TimingResult {
         guard allows(.timeChords) else { return .refused }
         let song = draft.song
-        var leftAsTyped = false
-        guard let plan = ChordTiming.plan(sections: song.chart.sections, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics, leftAsTyped: &leftAsTyped) else {
-            return leftAsTyped ? .alreadyTimed : .noMatch
+        let sections = song.chart.sections
+        guard let plan = ChordTiming.plan(sections: sections, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics) else {
+            // No plan either because the words do not match, or because every matched chord has beats already: planning again with no beats tells which.
+            var bare = sections
+            for s in bare.indices { for l in bare[s].lines.indices { bare[s].lines[l].beats = nil } }
+            let timeable = ChordTiming.plan(sections: bare, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics) != nil
+            return timeable ? .alreadyTimed : .noMatch
         }
         change { snap in
             for line in plan.lines { snap.song.chordPro = ChordPro.settingBeats(in: snap.song.chordPro, section: line.section, line: line.line, to: line.beats) }

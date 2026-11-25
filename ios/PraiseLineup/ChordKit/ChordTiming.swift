@@ -28,16 +28,11 @@ enum ChordTiming {
     /// A run of this many words in a row matching in both texts is what a match has to be part of; a word alone is as likely a coincidence.
     private static let shortestRun = 3
 
-    /// nil when the recording's words match too few of the chart's chords to trust: fewer than three, or under a third of the chart's.
+    /// nil when the recording's words match too few of the chart's chords to trust: fewer than three, or under a third of the chart's. It is also
+    /// nil when the matched chords all have beats already (typed, or timed and saved before): the caller tells that apart by planning again
+    /// on the chart without its beats.
     /// `sections` are the chart's own, repeats not folded, as the editor shows them.
     static func plan(sections: [ChartSectionModel], beatsPerBar: Int, tempo: Double, lyrics: TimedLyrics) -> Plan? {
-        var leftAsTyped = false
-        return plan(sections: sections, beatsPerBar: beatsPerBar, tempo: tempo, lyrics: lyrics, leftAsTyped: &leftAsTyped)
-    }
-
-    /// `leftAsTyped` is set when there was no plan only because the beats of the chords the recording's words matched are already as it would
-    /// set them or were typed (a chart this timing saved before): the recording does match the chart, there is nothing left to time.
-    static func plan(sections: [ChartSectionModel], beatsPerBar: Int, tempo: Double, lyrics: TimedLyrics, leftAsTyped: inout Bool) -> Plan? {
         let bar = max(beatsPerBar, 1)
         guard tempo > 0 else { return nil }
         var anchored = sections
@@ -64,7 +59,7 @@ enum ChordTiming {
             let model = sections[at.section].lines[at.line]
             if let typed = model.beats, typed.count == model.segments.filter({ $0.chord != nil }).count { seconds[entry] = nil }
         }
-        guard seconds.count >= 3 else { leftAsTyped = true; return nil }
+        guard seconds.count >= 3 else { return nil }
 
         // A word in the middle of a line is only guessed, so the grid is judged on the words the recording says exactly: the first of each line.
         let exact = secondOfWord.values.filter { second in lyrics.lines.contains { abs($0.start - second) < 0.001 } }.sorted()
@@ -140,7 +135,7 @@ enum ChordTiming {
         }
         let lines = touched.values.filter { new in sections[new.section].lines[new.line].beats != new.beats }
             .sorted { ($0.section, $0.line) < ($1.section, $1.line) }
-        guard !lines.isEmpty else { leftAsTyped = true; return nil }
+        guard !lines.isEmpty else { return nil }
         return Plan(lines: lines, timed: known.count, chords: entryOf.count, introBars: introBars, tempo: fit.tempo)
     }
 
