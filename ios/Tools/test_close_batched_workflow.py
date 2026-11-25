@@ -60,6 +60,8 @@ def step_of(step_name):
             value = value.strip()
             env[key] = value[1:-1] if value[:1] == value[-1:] == '"' else value
         elif section == "run":
+            if line.strip() and not line.startswith(" " * 10):
+                break  # a less-indented comment between steps is not part of the script
             body.append(line[10:])
     while body and not body[-1].strip():
         body.pop()
@@ -137,8 +139,9 @@ class RunsTheWorkflowScript(unittest.TestCase):
 
 
 class InstallsThePinnedGhAxi(unittest.TestCase):
-    # Oracle: `npm view gh-axi@0.1.52 dependencies` lists axi-sdk-js ^0.1.10 and @toon-format/toon ^2.1.0, and neither has
-    # dependencies of its own, so pinning those three pins the whole tree gh-axi runs with the job's token.
+    # Oracle: `npm view gh-axi@0.1.52 dependencies` lists axi-sdk-js ^0.1.10 and @toon-format/toon ^2.1.0, and
+    # axi-sdk-js's one dependency is @toon-format/toon, which has none, so pinning those three pins the whole tree gh-axi
+    # runs with the job's token.
     def test_the_install_step_installs_the_pinned_tree_without_scripts_and_puts_it_on_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             bins, runner_temp = os.path.join(tmp, "bin"), os.path.join(tmp, "runner")
