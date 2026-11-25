@@ -29,8 +29,8 @@ enum ChordTiming {
     private static let shortestRun = 3
 
     /// nil when the recording's words match too few of the chart's chords to trust: fewer than three, or under a third of the chart's. It is also
-    /// nil when the matched chords all have beats already (typed, or timed and saved before): the caller tells that apart by planning again
-    /// on the chart without its beats.
+    /// nil when fewer than three matched chords are left without beats (typed, or timed and saved before), when the lines miss the bar grid at
+    /// every tempo within 2% of the chart's, and when no line would change: the caller tells these apart by planning again on the chart without its beats.
     /// `sections` are the chart's own, repeats not folded, as the editor shows them.
     static func plan(sections: [ChartSectionModel], beatsPerBar: Int, tempo: Double, lyrics: TimedLyrics) -> Plan? {
         let bar = max(beatsPerBar, 1)

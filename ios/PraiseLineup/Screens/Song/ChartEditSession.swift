@@ -313,7 +313,7 @@ struct ChartEditSession: Equatable {
         let song = draft.song
         let sections = song.chart.sections
         guard let plan = ChordTiming.plan(sections: sections, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics) else {
-            // No plan either because the words do not match, or because every matched chord has beats already: planning again with no beats tells which.
+            // No plan because the words do not match, the lines miss the bar grid at the song's tempo, or the matched chords have beats already: planning again with no beats separates the last from the first two.
             var bare = sections
             for s in bare.indices { for l in bare[s].lines.indices { bare[s].lines[l].beats = nil } }
             let timeable = ChordTiming.plan(sections: bare, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics) != nil
