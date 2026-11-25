@@ -44,12 +44,13 @@ enum LibraryHome {
     /// The songs under each letter in order, # last.
     static func sections(_ sorted: [LibrarySong]) -> [(letter: String, songs: [LibrarySong])] {
         var sections: [(letter: String, songs: [LibrarySong])] = []
+        var others: [LibrarySong] = []
         for song in sorted {
             let letter = letter(of: song.song.title)
-            if sections.last?.letter == letter { sections[sections.count - 1].songs.append(song) } else { sections.append((letter, [song])) }
+            if letter == "#" { others.append(song) }
+            else if sections.last?.letter == letter { sections[sections.count - 1].songs.append(song) } else { sections.append((letter, [song])) }
         }
-        guard let hash = sections.firstIndex(where: { $0.letter == "#" }), hash != sections.count - 1 else { return sections }
-        return sections.filter { $0.letter != "#" } + [sections[hash]]
+        return others.isEmpty ? sections : sections + [("#", others)]
     }
 
     /// Newest first. A song with no date comes after every dated one, the later-listed first, since a new song is listed last.

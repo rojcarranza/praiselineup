@@ -32,6 +32,13 @@ final class LibraryHomeTests: XCTestCase {
         XCTAssertEqual(sections.first { $0.letter == "T" }?.songs.map(\.id), ["4"], "a leading quote does not take a song out of its letter")
     }
 
+    func testEverySongUnderTheNumberGroupStaysInOneSectionWhenTheySortApart() {
+        let songs = [song("1", "10,000 Reasons"), song("2", "Amazing Grace"), song("3", "Святый Боже")]
+        let sections = LibraryHome.sections(aToZ(songs))
+        XCTAssertEqual(sections.map(\.letter), ["A", "#"])
+        XCTAssertEqual(Set(sections.last?.songs.map(\.id) ?? []), ["1", "3"], "a number title and a non-Latin title both stay in A to Z")
+    }
+
     func testAToZOrdersNumbersInTitlesTheWayPeopleRead() {
         let titles = aToZ([song("1", "Psalm 100"), song("2", "Psalm 9"), song("3", "Psalm 23")]).map(\.song.title)
         XCTAssertEqual(titles, ["Psalm 9", "Psalm 23", "Psalm 100"])

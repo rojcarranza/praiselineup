@@ -15,7 +15,7 @@ The line under the mark: **Make a joyful noise.** (Psalm 100:1). The brand itsel
   - `design-system/delivered/`: the design system delivery this system is built from (tokens, components, guidelines, iOS UI kit).
   - `docs/DESIGN-BRIEF.md`, `docs/PRD.md` (sections 6.2, 7, 9: screens 1–34, flows, words per group), `docs/redesign/wireframe.html`, `VISION.md`.
   - `ios/PraiseLineup/DesignSystem/`: the SwiftUI app's tokens (`Tokens/DesignTokens.generated.swift`, generated from the CSS tokens by `ios/Tools/generate_tokens.py`), fonts and components.
-- Uploaded files: the brand book, `tokens.json` (now at the project root), `design-system.json` (now `docs/design-system.json`), 76 icons (now in `assets/icons/`) and the font files (now in `fonts/`).
+- Uploaded files: the brand book, `tokens.json` and `design-system.json` (now at the project root), 76 icons (now in `assets/icons/`) and the font files (now in `fonts/`).
 
 ## Products
 
@@ -63,8 +63,8 @@ The name is the product (praise, and the lineup); the verse is the mission.
 
 ## VISUAL FOUNDATIONS
 
-- **Mood:** native iOS, calm and legible from a music stand. Linen grounds with evergreen ink; volt lime on dark; a little orange only for live moments.
-- **Colour:** Evergreen ramp `--green-50…950`. `--green-700` is the mark ink on light, `--green-600` the interactive accent and the app icon's lines and note, `--green-950` the welcome and dark icon ground. Volt (`--sprout-400`, `--volt`) is the strings of the reversed mark, chords on dark and the stage accent. Shout orange (`--shout-*`, `--live`) only for count-in, recording, now playing; never on the mark. Dawn gold for notes and announcements. Linen neutrals have a faint green cast; Night is green-black, never #000. Group tags: church green, band gold, mine neutral; eight user-picked group looks (`--look-*`). Red only for destructive. Brand aliases: `--brand-green` (= green-600), `--brand-ink` (= green-800), `--brand-cream` (= linen-25), `--brand-string` (= sprout-400).
+- **Mood:** native iOS, calm and legible from a music stand. Light mode has three themes (`tokens/themes.css`): Volt by day (the default; lime-white ground, volt lime fills), Fresh evergreen and Sunrise (cream ground, sun gold fills); volt lime also on dark; a little orange only for live moments.
+- **Colour:** Evergreen ramp `--green-50…950`. `--green-700` is the mark ink on light, `--green-600` the interactive accent and the app icon's lines and note, `--green-950` the welcome and dark icon ground. `--accent-fill` is the fill under a label (main buttons, selected items, row icon tiles) with `--text-on-accent` on it; the light theme sets it, dark mode is volt. Volt (`--sprout-400`, `--volt`) is the strings of the reversed mark, chords on dark and the stage accent. Shout orange (`--shout-*`, `--live`) only for count-in, recording, now playing; never on the mark. Dawn gold for notes and announcements. Linen neutrals have a faint green cast; Night is green-black, never #000. Group tags: church green, band gold, mine neutral; eight user-picked group looks (`--look-*`). Red only for destructive. Brand aliases: `--brand-green` (= green-600), `--brand-ink` (= green-800), `--brand-cream` (= linen-25), `--brand-string` (= sprout-400).
 - **Type:** Display is **Newsreader Medium** (one weight, 500; tracking -0.01em), the same face as the outlined wordmark, and only for the styles `wordmark` and `display-xl` to `display-s`: large titles, song titles and the welcome headline. Bold titles inside components (choice cards, set headers, date rows, prices, big numbers) stay Figtree. UI text is **Figtree** (400/500/600/700) at iOS Dynamic Type sizes. **Newsreader Italic** for scripture (`--type-scripture`) and the tagline (`--type-tagline`). **JetBrains Mono Medium** only for ChordPro and codes. Chords: bold Figtree at 92% of lyric size in `--chord`, above their syllable. In SwiftUI use `Font.custom(name, size:, relativeTo:)` so Dynamic Type still scales.
 - **Spacing:** 2/4/6/8/12/16/20/24/32/40/48/64. Screen margins 16 (iPhone), 24 (iPad). Rows 52. Hit targets 44 minimum, 64 in stage mode.
 - **Corners:** 14 controls, 20 cards and list groups, 28 sheets, capsules for buttons, tab bar and dock. Only chart text areas are square.
@@ -80,8 +80,9 @@ The name is the product (praise, and the lineup); the verse is the mission.
 
 ## ICONOGRAPHY
 
-- The app uses **SF Symbols**. They can't ship on the web, so this system uses the icons of the Praise Lineup export in `assets/icons/` (76 SVGs plus the Lucide licence): **Lucide** 0.460.0 (ISC), 2px rounded outline strokes. **This is a substitution**; in SwiftUI use the matching SF Symbol.
+- The app uses **SF Symbols**. They can't ship on the web, so this system uses the icons of the Praise Lineup export in `assets/icons/` (78 SVGs plus the Lucide licence): **Lucide** 0.460.0 (ISC), 2px rounded outline strokes. **This is a substitution**; in SwiftUI use the matching SF Symbol.
 - **Metronome** comes from Tabler Icons (MIT), `assets/icons/metronome.svg`.
+- **Ukulele** and **Bass** (`assets/icons/ukulele.svg`, `bass.svg`) are drawn for PraiseLineup in the Lucide style; Lucide has no icon for either.
 - Use the `Icon` component. It reads `components/core/iconData.js`, generated from `assets/icons/*.svg`, so it needs no network and tints with `currentColor`. Only those names render. Sizes: 20 in rows/buttons, 23–24 in tab bars, 12–14 in badges.
 - Core set: sun, library-big, audio-lines, users, metronome, guitar, mic-vocal, type, music-2, play/pause, check, hand-heart (pray), book-open (devotion), megaphone, cloud-off, repeat-2, calendar, bell, chevron-left/right, plus, minus, x, ellipsis.
 - No emoji, no unicode glyphs as icons, except real accidentals ♯ ♭ and × for muted strings in chord diagrams.
@@ -90,15 +91,15 @@ The name is the product (praise, and the lineup); the verse is the mission.
 
 ## Index
 
-- `tokens.json`, `docs/design-system.json`: the token source and manifest from the Praise Lineup export; `tokens/colors.css` and `tokens/typography.css` are generated from `tokens.json`
+- `tokens.json`, `design-system.json`: the token source and manifest from the Praise Lineup export; `tokens/colors.css` and `tokens/typography.css` are generated from `tokens.json`
 - `styles.css`: entry point (imports only)
 - `tokens/`: `fonts.css`, `colors.css` (incl. dark), `typography.css`, `spacing.css` (spacing, radii, shadows, motion), `base.css`
 - `fonts/`: Newsreader Medium, Italic, Medium Italic; Figtree Regular, Medium, SemiBold, Bold; JetBrains Mono Medium; OFL texts
-- `assets/logos/`: mark, lockups, wordmark (both inks), app icons; `assets/icons/` (76 SVGs + Lucide licence)
-- `components/Brand*/`, `components/Foundation*/`, `components/ChartType/`: the Brand and foundation cards, as previews. The colour, type and spacing specimens are the Colors, Typography and Spacing views of this system; the old cards are in `archived/`. `guidelines/brand-icons.card.html`: the icon sheet, also shown by the `Icon` preview
-- `components/<group>/`: React primitives with `.jsx`, `.d.ts`, `.prompt.md`; `components/<Name>/`: each component's guidelines (`README.md`) and live `preview.html`; `components/bundle.js`, `components/bundle.css`, `components/index.d.ts`: the bundle, its shared styles and the props
+- `assets/logos/`: mark, lockups, wordmark (both inks), app icons; `assets/icons/` (78 SVGs + Lucide licence)
+- `guidelines/`: foundation cards (Brand, Colors, Type, Spacing)
+- `components/`: React primitives with `.jsx`, `.d.ts`, `.prompt.md` and one card per folder
 - `ui_kits/ios/`: click-through iPhone (`index.html`) and iPad (`ipad.html`); its README maps screens to PRD numbers
-- `assets/notes/SKILL.from-standalone.md` (was `SKILL.md`), `github.md`
+- `thumbnail.html`, `SKILL.md`, `github.md`
 
 ## Components
 
@@ -116,4 +117,3 @@ The 35 components:
 ### Intentional additions (inherited)
 - **Icon**: wrapper for the Lucide stand-in for SF Symbols.
 - **ChordChart / ChordDiagram / KeyPicker / BeatLights / MetronomeBar / ReadyCheck**: product primitives every song screen needs.
-
