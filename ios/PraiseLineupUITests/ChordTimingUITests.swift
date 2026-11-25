@@ -78,7 +78,7 @@ final class ChordTimingUITests: UITestCase {
         openForEveryone(app)
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
         let time = app.buttons["time-from-recording"]
-        XCTAssertTrue(time.waitForExistence(timeout: 5), "Edit chart has no Time chords from recording")
+        XCTAssertTrue(time.waitForExistence(timeout: 5), "Edit chart has no Time chords")
         shot(app, "before-timing")
         time.tap()
         let message = app.staticTexts["time-from-recording-message"]

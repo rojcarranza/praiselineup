@@ -16570,12 +16570,12 @@
         }
       }
     },
-    "Time chords from recording": {
+    "Time chords": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Akkoorden timen met opname"
+            "value": "Akkoorden timen"
           }
         }
       }

@@ -191,12 +191,22 @@ extension SongScreen {
     func editBar(_ song: Song, _ edit: ChartEditSession) -> some View {
         VStack(spacing: 8) {
             if edit.scope == .all {
-                HStack(spacing: 8) {
-                    PLButton(title: "Versions", variant: .secondary, icon: "history") { withEdit { $0.send(.openVersions) } }
-                    PLButton(title: "Edit as text", variant: .secondary, icon: "type") { leave(.text) }
-                    Spacer()
+                if offersTiming(song, edit) {
+                    // Time chords joins Versions and Edit as text on one row of small buttons (without their icons
+                    // when those do not fit), and falls to a row of its own under them
+                    // when the three do not fit (large text, a narrow phone).
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { versionsAndTextButtons(.sm); timingButton(song, .sm); Spacer(minLength: 0) }
+                        HStack(spacing: 8) { versionsAndTextButtons(.sm, icons: false); timingButton(song, .sm, icon: false); Spacer(minLength: 0) }
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) { versionsAndTextButtons(); Spacer(minLength: 0) }
+                            timingButton(song)
+                        }
+                    }
+                    timingNote
+                } else {
+                    HStack(spacing: 8) { versionsAndTextButtons(); Spacer() }
                 }
-                if offersTiming(song, edit) { timingRow(song) }
             }
             HStack(spacing: 2) {
                 EditTool(icon: "undo-2", label: "Undo", enabled: edit.canUndo) { withEdit { $0.undo() } }
@@ -217,24 +227,35 @@ extension SongScreen {
 }
 
 extension SongScreen {
-    /// Time from the recording and what it did, under Versions and Edit as text.
-    func timingRow(_ song: Song) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                PLButton(title: "Time chords from recording", variant: .secondary, icon: "audio-lines") { timeFromRecording(song) }
-                    .disabled(chordTiming.isFetching).accessibilityIdentifier("time-from-recording")
-                Spacer()
-            }
-            if chordTiming.isFetching {
-                Text("Looking up the timed lyrics").plText(.footnote, color: PLColor.textSecondary)
-                    .padding(.horizontal, 12).padding(.vertical, 6).plGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            } else if let message = chordTiming.message {
-                // A pill of its own: the bar floats over the chart, so bare words would print over the chords under them.
-                Text(verbatim: message).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("time-from-recording-message")
-                    .padding(.horizontal, 12).padding(.vertical, 6).plGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
+    @ViewBuilder func versionsAndTextButtons(_ size: PLButtonSize = .md, icons: Bool = true) -> some View {
+        PLButton(title: "Versions", variant: .secondary, size: size, icon: icons ? "history" : nil) { withEdit { $0.send(.openVersions) } }
+        PLButton(title: "Edit as text", variant: .secondary, size: size, icon: icons ? "type" : nil) { leave(.text) }
+    }
+
+    /// Time chords from the recording, beside Versions and Edit as text.
+    func timingButton(_ song: Song, _ size: PLButtonSize = .md, icon: Bool = true) -> some View {
+        PLButton(title: "Time chords", variant: .secondary, size: size, icon: icon ? "audio-lines" : nil) { timeFromRecording(song) }
+            .disabled(chordTiming.isFetching).accessibilityIdentifier("time-from-recording")
+    }
+
+    /// What Time chords is doing or did, under the buttons. A result clears itself after a while, as the bar floats over the chart; a newer
+    /// result starts the wait again, and leaving Edit chart ends it.
+    @ViewBuilder var timingNote: some View {
+        if chordTiming.isFetching {
+            Text("Looking up the timed lyrics").plText(.footnote, color: PLColor.textSecondary)
+                .padding(.horizontal, 12).padding(.vertical, 6).plGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let message = chordTiming.message {
+            // A pill of its own: the bar floats over the chart, so bare words would print over the chords under them.
+            Text(verbatim: message).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("time-from-recording-message")
+                .padding(.horizontal, 12).padding(.vertical, 6).plGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .task(id: chordTiming.state) {
+                    try? await Task.sleep(for: .seconds(8))
+                    guard !Task.isCancelled else { return }
+                    chordTiming.handle(.dismiss)
+                }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

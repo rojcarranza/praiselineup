@@ -614,17 +614,17 @@
     {
       "name": "chord timing run",
       "in": "Listen",
-      "about": "One go at Edit chart's Time chords from recording: asking LRCLIB for the picked recording's timed lyrics and fitting the chart to them. ChordTimingRun.handle is the one function; the song page runs the fetch it returns and reads the state for the line beside the button.",
+      "about": "One go at Edit chart's Time chords: asking LRCLIB for the picked recording's timed lyrics and fitting the chart to them. ChordTimingRun.handle is the one function; the song page runs the fetch it returns and reads the state for the line beside the button.",
       "states": ["idle", "fetching", "timed", "problem"],
       "moves": [
-        { "from": "idle", "to": "fetching", "why": "Time chords from recording is tapped", "by": "Song page" },
-        { "from": "timed", "to": "fetching", "why": "Time chords from recording is tapped again", "by": "Song page" },
-        { "from": "problem", "to": "fetching", "why": "Time chords from recording is tapped again", "by": "Song page" },
+        { "from": "idle", "to": "fetching", "why": "Time chords is tapped", "by": "Song page" },
+        { "from": "timed", "to": "fetching", "why": "Time chords is tapped again", "by": "Song page" },
+        { "from": "problem", "to": "fetching", "why": "Time chords is tapped again", "by": "Song page" },
         { "from": "fetching", "to": "timed", "why": "LRCLIB answered and the chart's words matched enough chords: the draft's beats are set", "by": "LRCLIB" },
         { "from": "fetching", "to": "problem", "why": "LRCLIB could not be reached, has no timed lyrics for the recording, its words match too few of the chart's chords, every matched chord already has beats, or the chart's tempo is too far from the recording's to fit", "by": "LRCLIB" },
         { "from": "fetching", "to": "idle", "why": "Edit chart is left or opened again while the answer is awaited: the late answer is dropped", "by": "Song page" },
-        { "from": "timed", "to": "idle", "why": "Edit chart is left or opened again", "by": "Song page" },
-        { "from": "problem", "to": "idle", "why": "Edit chart is left or opened again", "by": "Song page" }
+        { "from": "timed", "to": "idle", "why": "Edit chart is left or opened again, or the message has shown for 8 seconds", "by": "Song page" },
+        { "from": "problem", "to": "idle", "why": "Edit chart is left or opened again, or the message has shown for 8 seconds", "by": "Song page" }
       ]
     },
     {
