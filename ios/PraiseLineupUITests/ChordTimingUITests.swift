@@ -36,7 +36,9 @@ final class ChordTimingUITests: UITestCase {
     }
 
     /// The same song with every chord line's beats typed in, as a chart timed from the recording and saved holds them, and running on to a third verse so
-    /// the demo player's 74 s into the recording falls inside it. The beats are worked out from the recording's timed lyrics at about 108 BPM.
+    /// the demo player's 74 s into the recording falls inside it. The beats are worked out from the recording's timed lyrics at about 108 BPM. The
+    /// third verse's last chord ends about 10 s after 74 s, about when the timed lyrics arrive, so a chord row of 18 s follows it: the light,
+    /// which goes on at the song's tempo after the last sung line, still has chords to move through however long lrclib.net takes to answer.
     private func timedChart(title: String) -> String {
         """
         {title: \(title)}
@@ -88,6 +90,10 @@ final class ChordTimingUITests: UITestCase {
         Cry out to heaven
         [Ema9]Shout it 'til the doors swing wide
         {x_beats: 8}
+        {end_of_verse}
+        {start_of_verse: Outro}
+        [G#m] [–] [B/F#] [–] [Ema9] [–] [B] [–]
+        {x_beats: 8 8 8 8}
         {end_of_verse}
         """
     }
@@ -169,8 +175,8 @@ final class ChordTimingUITests: UITestCase {
         let appeared = lit.waitForExistence(timeout: 40)
         if !appeared { shot(app, "no-light") }
         XCTAssertTrue(appeared, "no chord lit while the recording played on a timed chart")
-        shot(app, "light-follows-recording")
         let first = lit.label
+        shot(app, "light-follows-recording")
         let moved = NSPredicate { _, _ in lit.exists && lit.label != first }
         wait(for: [expectation(for: moved, evaluatedWith: nil)], timeout: 40)
         let button = app.buttons["strip-light"]
