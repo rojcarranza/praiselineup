@@ -25,7 +25,8 @@ enum SpotifySearch {
 
     /// One track by its id, for the length of a pick saved before searches kept it.
     static func trackRequest(uri: String, token: String) -> URLRequest {
-        SpotifyRequests.bearer(URL(string: "https://api.spotify.com/v1/tracks/\(uri.replacingOccurrences(of: "spotify:track:", with: ""))")!, token: token)
+        let id = uri.replacingOccurrences(of: "spotify:track:", with: "")
+        return SpotifyRequests.bearer(URL(string: "https://api.spotify.com/v1/tracks/\(id)")!, token: token)
     }
 
     /// The length in seconds in a track answer.
