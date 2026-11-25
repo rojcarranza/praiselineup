@@ -401,7 +401,7 @@ struct SongScreen: View {
         .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
         // A recording belongs to the song on screen: Prev, Next or leaving the page stops it. The session decides.
-        .onChange(of: currentID) { _, id in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset); recording.handle(.shown(songID: store.currentSongID(id))); restartClickIfPlaying(song, prefs) }
+        .onChange(of: currentID) { _, id in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset); recording.handle(.shown(songID: store.currentSongID(id))); recentlyOpened.opened(store.currentSongID(id)); restartClickIfPlaying(song, prefs) }
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
         .onAppear { recording.handle(.shown(songID: store.currentSongID(currentID))); applyLaunchState(song, prefs); store.noteSongOpened(inLineup: fromThisSunday); recentlyOpened.opened(store.currentSongID(currentID)) }
