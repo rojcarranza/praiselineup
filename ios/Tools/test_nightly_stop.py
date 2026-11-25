@@ -212,13 +212,23 @@ class StoppedRun(unittest.TestCase):
 # --- Issue #180: the end of a run whose stages all passed ---
 SIMCTL = """#!/bin/sh
 # xcrun with a device list in $PL_DEVICES: simctl clone adds a device and simctl delete removes it, so a test sees the clones left.
+# simctl boot and simctl shutdown keep one file for each booted device in $PL_DEVICES.booted, where two stages booting at once cannot
+# overwrite each other, and simctl list shows those devices as Booted. Each device line ends with a space after its state, as the real
+# simctl list prints it.
 # With PL_SLOW_DELETE set a delete takes two seconds, time for a test to signal the script while its cleanup runs.
 # xcresulttool answers with the summary of a passed journey phase (phase E of a real nightly run).
 [ "$1" = xcresulttool ] && { echo '{"devicesAndConfigurations":[{"device":{"architecture":"arm64","deviceId":"876AC43A-84E6-4AEF-B86F-B8EDAA6011A9","deviceName":"PL-nightly run 67708 leader","modelName":"iPhone 18 Pro","osBuildNumber":"24B8117","osVersion":"27.2","platform":"iOS Simulator"},"expectedFailures":0,"failedTests":0,"passedTests":1,"skippedTests":0,"testPlanConfiguration":{"configurationId":"1","configurationName":"Test Scheme Action"}}],"environmentDescription":"PraiseLineup · Built with macOS 27.2","expectedFailures":0,"failedTests":0,"finishTime":1794195433.144,"passedTests":1,"result":"Passed","runtimeWarnings":[],"skippedTests":0,"startTime":1794195425.926,"statistics":[],"testFailures":[],"title":"Test - PraiseLineup","topInsights":[],"totalTestCount":1}'; exit 0; }
 [ "$1" = simctl ] || exit 0
 case $2 in
-  list) cat "$PL_DEVICES" ;;
-  clone) id=$(uuidgen); echo "    $4 ($id) (Shutdown)" >> "$PL_DEVICES"; echo "$id" ;;
+  list)
+    while IFS= read -r line; do
+      id=$(printf '%s\\n' "$line" | sed -n 's/.* (\\([0-9A-F-]*\\)) (Shutdown) $/\\1/p')
+      [ -n "$id" ] && [ -e "$PL_DEVICES.booted/$id" ] && line="${line% (Shutdown) } (Booted) "
+      printf '%s\\n' "$line"
+    done < "$PL_DEVICES" ;;
+  boot) mkdir -p "$PL_DEVICES.booted"; touch "$PL_DEVICES.booted/$3" ;;
+  shutdown) rm -f "$PL_DEVICES.booted/$3" ;;
+  clone) id=$(uuidgen); echo "    $4 ($id) (Shutdown) " >> "$PL_DEVICES"; echo "$id" ;;
   delete)
     if [ -n "${PL_SLOW_DELETE:-}" ]; then echo "deleting $3" >> "$PL_MARKS"; sleep 2; fi
     grep -vF "($3)" "$PL_DEVICES" > "$PL_DEVICES.new"; mv "$PL_DEVICES.new" "$PL_DEVICES" ;;
@@ -234,7 +244,7 @@ APP_TSAN = ("#!/bin/sh\nprintf '\\t Executed 19 tests, with 0 failures (0 unexpe
             "echo '✔ Test run with 4 tests in 1 suite passed after 0.079 seconds.'\necho '** TEST SUCCEEDED **'\n")
 SERVER_TSAN = ("#!/bin/sh\nprintf '\\t Executed 9 tests, with 0 failures (0 unexpected) in 0.013 (0.017) seconds\\n'\n"
                "echo '✔ Test run with 4 tests in 1 suite passed after 0.079 seconds.'\n")
-DEVICE_BASE = "    PL-gate iPhone 18 Pro (11111111-2222-3333-4444-555555555555) (Shutdown)\n"
+DEVICE_BASE = "    PL-gate iPhone 18 Pro (11111111-2222-3333-4444-555555555555) (Shutdown) \n"
 
 
 class ScratchCheckouts(unittest.TestCase):
@@ -842,6 +852,78 @@ class UIStagesAfterTheJourney(UIStagesSideBySide):
         marks = self.marks_seen()
         self.assertIn("E started", marks)
         self.assertEqual([m for m in marks if " saw " in m], [], "a UI stage ran with the journey's settings")
+        self.assertEqual(status, 0, out)
+
+
+# --- Issue #795: a stage's clones are shut down when the stage ends ---
+# The labels of this run's booted clones (the last word of "PL-nightly run <pid> <label>"), sorted, each followed by a space.
+BOOTED = """$(xcrun-devices simctl list devices | sed -n 's/^ *PL-nightly run [0-9]* \\([a-z]*\\) ([0-9A-F-]*) (Booted) $/\\1/p' | sort | tr '\\n' ' ')"""
+# xcodebuild by stage, read from -resultBundlePath, that notes which of the run's clones are booted as it starts, then boots its
+# destination for a test action and leaves it booted when it ends, as the real one does; a build boots nothing. Every stage passes at
+# once and leaves a result bundle, and journey phase D says the member waits, as the real phase does. The iPhone's UI stage ends once
+# the iPad's has started; the iPad's then waits for the iPhone's clone to be shut down, ten seconds at most, and notes what is booted.
+BOOTING_XCODEBUILD = """#!/bin/sh
+bundle=""; dd=""; udid=""; action=""; prev=""
+for a; do
+  case $prev in
+    -resultBundlePath) bundle=$a ;;
+    -derivedDataPath) dd=$a ;;
+    -destination) udid=${a##*id=} ;;
+  esac
+  case $a in build-for-testing|test-without-building) action=$a ;; esac
+  prev=$a
+done
+stage=$(basename "$bundle" .xcresult)
+echo "$stage started, booted: BOOTED" >> "$PL_MARKS"
+[ "$action" = test-without-building ] && xcrun-devices simctl boot "$udid"
+case $stage in
+  build|speed-tabs-build) mkdir -p "$dd/Build/Products" "$bundle"; echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
+  D) touch "$TEST_RUNNER_PL_JOURNEY_DIR/member-waiting" ;;
+  ui-iphone) i=0; while [ $i -lt 200 ] && ! grep -q '^ui-ipad started' "$PL_MARKS"; do sleep 0.1; i=$((i+1)); done ;;
+  ui-ipad)
+    i=0; while [ $i -lt 200 ] && ! grep -qx 'ui-iphone ended' "$PL_MARKS"; do sleep 0.1; i=$((i+1)); done
+    i=0; while [ $i -lt 100 ] && case "BOOTED" in *iphone*) true ;; *) false ;; esac; do sleep 0.1; i=$((i+1)); done
+    echo "ui-ipad after the iPhone's stage ended, booted: BOOTED" >> "$PL_MARKS" ;;
+esac
+mkdir -p "$bundle"
+echo "$stage ended" >> "$PL_MARKS"
+echo '** TEST EXECUTE SUCCEEDED **'
+""".replace("BOOTED", BOOTED)
+# The app's Thread Sanitizer script, which runs on a simulator copy of its own (gate_unit_tests.sh), notes the run's booted clones too.
+APP_TSAN_NOTING_BOOTED = APP_TSAN.replace("#!/bin/sh\n", f'#!/bin/sh\necho "tsan-app started, booted: {BOOTED}" >> "$PL_MARKS"\n', 1)
+# speed_baseline.py check's row for a passing speed stage; the speed numbers are not what this test reads.
+SPEED_CHECK = ("#!/usr/bin/env python3\nprint('Speed: launch, memory, stage opening, tab switches, Library at 2,000 and 5,000 songs"
+               "\\tpassed\\t10\\t0\\t0\\t')\n")
+
+
+class EachStageShutsItsClonesDown(ScratchCheckouts):
+    """Intent (issue #795): a nightly run keeps booted only the clones of the stages running at that moment, so the 24 GB Mac that runs
+    it holds two booted simulators at most (the journey's leader and member, or the iPhone and iPad UI stages side by side). xcodebuild
+    leaves the simulator it tested on booted, and the run shut its clones down only in its final cleanup: during the speed stage of a
+    scheduled run five were booted (live sync, leader, member, speed, tab switches) and memory reached the warning level."""
+    only = "live journey speed tsan phones ipad"
+    maxDiff = None
+    xcodebuild = BOOTING_XCODEBUILD
+    xcrun = XCRUN_BUNDLES
+    app_files = {"ios/Tools/with_local_server.sh": LOCAL_SERVER, "ios/Tools/tsan_unit_tests.sh": APP_TSAN_NOTING_BOOTED,
+                 "ios/Tools/speed_baseline.py": SPEED_CHECK, "ios/PraiseLineupUITests/TwoDeviceJourney.swift": JOURNEY_SOURCE}
+
+    def booted_at(self):
+        """{what was happening: the labels of the clones booted then}, from the stand-ins' notes."""
+        return {m.split(", booted: ")[0]: m.split(", booted: ")[1].split() for m in self.marks_seen() if ", booted: " in m}
+
+    def test_only_the_running_stages_clones_are_booted(self):
+        status, out = self.finish(self.start(self.env), timeout=180)
+        booted = self.booted_at()
+        # The journey keeps its two clones booted from phase to phase, A and C on the leader's, B and D on the member's; E is the leader's.
+        expected = {"build started": [], "live-sync started": [], "A started": [], "B started": ["leader"], "D started": ["leader", "member"],
+                    "C started": ["leader", "member"], "E started": ["leader"], "speed started": [], "speed-tabs-build started": [],
+                    "speed-tabs started": [], "tsan-app started": []}
+        self.assertEqual({k: booted.get(k) for k in expected}, expected, out)
+        for start in ("ui-iphone started", "ui-ipad started"):
+            self.assertLessEqual(set(booted[start]), {"iphone", "ipad"}, f"a clone of an earlier stage was booted at {start}")
+        self.assertEqual(booted["ui-ipad after the iPhone's stage ended"], ["ipad"],
+                         "the iPhone's UI stage left its clone booted while the iPad's ran on")
         self.assertEqual(status, 0, out)
 
 
