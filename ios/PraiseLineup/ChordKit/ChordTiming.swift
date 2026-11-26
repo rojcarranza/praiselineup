@@ -2,7 +2,9 @@ import Foundation
 
 /// Times a chart's chords from a recording's timed lyrics (PLS-706 part 2). The words of the chart are matched to the words of the timed
 /// lyrics, which gives the second a sung chord starts; a bar grid at the song's tempo is fitted to those seconds, each chord starts on a bar
-/// line, half bar or beat of it, and the beats between one chord's start and the next one's are what the chart keeps (`{x_beats}`).
+/// line, half bar or beat of it, and the beats between one chord's start and the next one's are what the chart keeps (`{x_beats}`). It also
+/// reads the play order from the recording (part 3): intro rows and sections the recording plays again become a `{x_order: ...}` line the chart
+/// is not drawn from (`Plan.order`).
 enum ChordTiming {
     /// The beats to write into the chart: one line's chords, in the order they stand (`ChartLineModel.beats`).
     struct Line: Equatable {
@@ -17,10 +19,25 @@ enum ChordTiming {
         /// How many chords the recording's words gave a start, of the `chords` the chart holds.
         var timed: Int
         var chords: Int
-        /// The bars before the first sung chord, when the chart's intro rows were stretched to fill them; 0 when it has none.
+        /// The bars before the first sung chord that the chart's intro rows fill, stretched or played over; 0 when it has none.
         var introBars: Int
         /// The tempo the recording's beats were counted at: the chart's, or one within 2% of it that puts more lines on a bar line or half bar.
         var tempo: Double
+        /// The sections the recording plays again that the chart does not say so for, in the order they are played.
+        var repeats: [Repeat] = []
+        /// The names of all the chart's sections in the order the recording plays them, repeats written out (`ChordPro.settingOrder`); nil when
+        /// there is no repeat to write.
+        var order: [String]?
+    }
+
+    /// A section played again where the chart has it once: after the chart's section `after`, or the intro row played a few times over.
+    struct Repeat: Equatable {
+        /// The chart's section the repeat stands right after.
+        var after: Int
+        /// The section played again, by its label.
+        var label: String
+        /// How many more times it is played.
+        var count = 1
     }
 
     /// The longest a chord may be held, in bars: a gap longer than this is the recording playing something the chart does not hold, not one chord.
@@ -31,16 +48,45 @@ enum ChordTiming {
     /// nil when the recording's words match too few of the chart's chords to trust: fewer than three, or under a third of the chart's. It is also
     /// nil when fewer than three matched chords are left without beats (typed, or timed and saved before), when the lines miss the bar grid at
     /// every tempo within 2% of the chart's, and when no line would change: the caller tells these apart by planning again on the chart without its beats.
-    /// `sections` are the chart's own, repeats not folded, as the editor shows them.
-    static func plan(sections: [ChartSectionModel], beatsPerBar: Int, tempo: Double, lyrics: TimedLyrics) -> Plan? {
+    /// A plan with no line to change is still a plan when it has a repeat to write. `sections` are the chart's own, repeats not folded, as the editor shows them.
+    /// `existing` is the play order the chart already says: the recording's is then not written over it, and the chart is timed as that order plays it.
+    static func plan(sections: [ChartSectionModel], beatsPerBar: Int, tempo: Double, lyrics: TimedLyrics, order existing: [String]? = nil) -> Plan? {
         let bar = max(beatsPerBar, 1)
         guard tempo > 0 else { return nil }
+        let (chartWords, wordOfChord, wordRanges) = chartWords(of: sections, beatsPerBar: bar)
+        let orderable = existing == nil && isOrderable(sections)
+        let all = orderable ? laterPasses(sections: sections, wordRanges: wordRanges, chart: chartWords, sung: lyrics.words) : []
+        // A section the recording sings again is read once, from its first time. A time that ends up not written as a repeat is read as
+        // sung words again, so it costs the chart's own timing nothing: plan again without it.
+        var dropped = Set<Pass>()
+        while true {
+            let result = attempt(sections: sections, bar: bar, tempo: tempo, lyrics: lyrics, orderable: orderable, existing: existing,
+                                 words: (chartWords, wordOfChord, wordRanges), passes: all.filter { !dropped.contains($0) })
+            if !result.lost.isEmpty { dropped.formUnion(result.lost); continue }
+            if result.plan == nil, dropped.count < all.count { dropped = Set(all); continue }
+            return result.plan
+        }
+    }
+
+    /// Whether the chart's sections can be named in a play order: every section with lines has its own label, with no count on it, and every
+    /// repeat the chart has points at one of them.
+    static func isOrderable(_ sections: [ChartSectionModel]) -> Bool {
+        let own = sections.filter { $0.repeatOf == nil && !$0.lines.isEmpty }
+        let labels = own.compactMap(\.label)
+        guard labels.count == own.count, Set(labels).count == labels.count, labels.allSatisfy({ ChartSectionModel.withoutCount($0) == $0 }) else { return false }
+        return sections.allSatisfy { $0.repeatOf == nil || $0.repeatTarget.map(labels.contains) == true }
+    }
+
+    private static func attempt(sections: [ChartSectionModel], bar: Int, tempo: Double, lyrics: TimedLyrics, orderable: Bool, existing: [String]?,
+                                words: (words: [String], wordOfChord: [InkAnchor: Int], ranges: [Int: Range<Int>]), passes: [Pass]) -> (plan: Plan?, lost: Set<Pass>) {
         var anchored = sections
         for i in anchored.indices { anchored[i].origin = i }
-        guard let timeline = ChordTimeline(sections: anchored, beatsPerBar: bar) else { return nil }
-
-        let (chartWords, wordOfChord) = chartWords(of: sections, beatsPerBar: bar)
-        let sung = lyrics.words
+        guard let timeline = ChordTimeline(sections: anchored.playing(in: existing), beatsPerBar: bar) else { return (nil, []) }
+        let (chartWords, wordOfChord, wordRanges) = words
+        var skipped = Set<Int>()
+        for pass in passes { skipped.formUnion(pass.from..<(pass.from + pass.count)) }
+        let allSung = lyrics.words
+        let sung = allSung.indices.filter { !skipped.contains($0) }.map { allSung[$0] }
         let secondOfWord = trustedSeconds(chart: chartWords, sung: sung)
 
         let entryOf = chordEntries(of: timeline)
@@ -48,21 +94,21 @@ enum ChordTiming {
         for (anchor, word) in wordOfChord {
             if let entry = entryOf[anchor], let second = secondOfWord[word] { seconds[entry] = second }
         }
-        guard seconds.count >= 3, seconds.count * 3 >= entryOf.count else { return nil }
+        guard seconds.count >= 3, seconds.count * 3 >= entryOf.count else { return (nil, []) }
         // Beats someone typed for a line win over the recording's: its chords keep what they play and are not timed.
         for entry in seconds.keys {
             guard let at = timeline.entries[entry].anchor else { continue }
             let model = sections[at.section].lines[at.line]
             if let typed = model.beats, typed.count == model.segments.filter({ $0.chord != nil }).count { seconds[entry] = nil }
         }
-        guard seconds.count >= 3 else { return nil }
+        guard seconds.count >= 3 else { return (nil, []) }
 
         // A word in the middle of a line is only guessed, so the grid is judged on the words the recording says exactly: the first of each line.
         let exact = secondOfWord.values.filter { second in lyrics.lines.contains { abs($0.start - second) < 0.001 } }.sorted()
-        guard let fit = fit(seconds, judging: exact.count >= 3 ? exact : seconds.values.sorted(), tempo: tempo, bar: bar) else { return nil }
+        guard let fit = fit(seconds, judging: exact.count >= 3 ? exact : seconds.values.sorted(), tempo: tempo, bar: bar) else { return (nil, []) }
         let starts = fit.starts
         let known = starts.keys.sorted()
-        guard known.count >= 3 else { return nil }
+        guard known.count >= 3 else { return (nil, []) }
 
         // What each line plays now, so a chord the recording did not time keeps its beats.
         func line(of entry: Int) -> (section: Int, line: Int, segment: Int)? {
@@ -77,19 +123,25 @@ enum ChordTiming {
             return (model.beats.flatMap { $0.count == chords.count ? $0 : nil } ?? BeatGuess.beats(for: model, beatsPerBar: bar))[n]
         }
 
-        var assigned: [Int: Int] = [:]
-        // The beats between two timed chords belong to the first, less what the chords and holds between them play as they are.
-        for (k, entry) in known.enumerated() where k + 1 < known.count {
-            let next = known[k + 1]
-            let range = (entry + 1)..<next
-            guard !timeline.entries[range].contains(where: { $0.replays != nil }) else { continue }
-            let between = timeline.entries[range].map(\.beats).reduce(0, +)
-            let beats = starts[next]! - starts[entry]! - (timeline.entries[entry].beats - own(entry)) - between
-            if beats >= 1, beats <= longestHold * bar { assigned[entry] = beats }
-        }
+        // The section each chord entry is in, and where the chords of the sections after one begin among the entries.
+        func section(of entry: Int) -> Int { line(of: entry)?.section ?? Int.max }
+        func entryIndex(atBeat beat: Int?) -> Int { beat.flatMap { b in timeline.entries.firstIndex { $0.start >= b } } ?? timeline.entries.count }
+        func nextSectionStart(after section: Int) -> Int? { timeline.sectionStarts.filter { $0.key > section }.values.min() }
 
-        // The intro rows have no words to time: they fill the bars before the first sung chord.
-        var introBars = 0
+        // The sections the recording plays again where the chart has them once, with the beat each later time starts on.
+        var again: [Candidate] = []
+        var lost = Set<Pass>()
+        for group in passGroups(passes, in: allSung) {
+            guard let after = placement(of: group, sections: sections, wordRanges: wordRanges, secondOfWord: secondOfWord), let label = sections[group.section].label else {
+                lost.formUnion(group.passes)
+                continue
+            }
+            again.append(Candidate(section: group.section, after: after, count: group.passes.count, beat: fit.beat(of: group.second), label: label, intro: false, passes: group.passes))
+        }
+        again.sort { ($0.after, $0.beat) < ($1.after, $1.beat) }
+
+        // The intro rows have no words to time. The band plays them over and over until the first sung chord, so the row is played as many
+        // times as fills the bars before it; a recording whose intro is no whole number of rows stretches the rows to fill them instead.
         let first = known[0]
         let intro = (0..<first).filter { entry in
             guard timeline.entries[entry].replays == nil, let at = line(of: entry), timeline.entries[entry].chord != nil else { return false }
@@ -98,17 +150,113 @@ enum ChordTiming {
             if BarRow(row, beatsPerBar: bar) != nil, let typed = row.beats, typed.count == row.timedChordCount { return false }
             return BarRow(row, beatsPerBar: bar) != nil
         }
-        if !intro.isEmpty {
+        var introBars = 0
+        var introRoom: Int?
+        var introFallback = 0
+        if !intro.isEmpty, !timeline.entries[0..<first].contains(where: { $0.replays != nil }) {
             let others = (0..<first).filter { !intro.contains($0) }.map { timeline.entries[$0].beats }.reduce(0, +)
             let room = starts[first]! - others
-            let bars = room / bar
-            if room >= intro.count, !timeline.entries[0..<first].contains(where: { $0.replays != nil }) {
-                introBars = bars
-                let each = bars >= intro.count ? bars / intro.count * bar : room / intro.count
-                for (n, entry) in intro.enumerated() {
-                    assigned[entry] = n == intro.count - 1 ? room - each * (intro.count - 1) : each
+            if room >= intro.count {
+                introBars = room / bar
+                let rowSection = section(of: intro[0])
+                let rowLength = timeline.entries[0..<first].map(\.beats).reduce(0, +)
+                // A first sung chord can fall a pickup after the bar line it belongs on, so the bars before it may miss a whole number of rows by a half bar.
+                // The chart's first sung chord then takes the difference, so the chords after it start where the recording has them.
+                let times = rowLength > 0 ? (room + rowLength / 2) / rowLength : 0
+                let shift = room - times * rowLength
+                if orderable, intro.count == first, intro.allSatisfy({ section(of: $0) == rowSection }), rowSection < section(of: first), let label = sections[rowSection].label,
+                   times >= 2, abs(shift) <= bar / 2 {
+                    again.append(Candidate(section: rowSection, after: rowSection, count: times - 1, beat: 0, label: label, intro: true, shift: shift, passes: []))
+                } else {
+                    introRoom = room
                 }
+                introFallback = room
             }
+        }
+
+        let replaysBeforeFirst = timeline.entries[0..<first].contains { $0.replays != nil }
+        func assignments(_ again: [Candidate]) -> [Int: Int] {
+            var assigned: [Int: Int] = [:]
+            for (k, entry) in known.enumerated() {
+                let following = k + 1 < known.count ? known[k + 1] : nil
+                // The last timed chord before a repeat is held up to the beat the recording starts the section again on.
+                if let boundary = again.first(where: { b in !b.intro && section(of: entry) <= b.after && (following.map { section(of: $0) > b.after } ?? true) }) {
+                    let range = (entry + 1)..<max(entryIndex(atBeat: nextSectionStart(after: boundary.after)), entry + 1)
+                    guard !timeline.entries[range].contains(where: { $0.replays != nil }) else { continue }
+                    let between = timeline.entries[range].map(\.beats).reduce(0, +)
+                    let beats = boundary.beat - starts[entry]! - (timeline.entries[entry].beats - own(entry)) - between
+                    if beats >= 1, beats <= longestHold * bar { assigned[entry] = beats }
+                    continue
+                }
+                // The beats between two timed chords belong to the first, less what the chords and holds between them play as they are.
+                guard let next = following else { continue }
+                let range = (entry + 1)..<next
+                guard !timeline.entries[range].contains(where: { $0.replays != nil }) else { continue }
+                let between = timeline.entries[range].map(\.beats).reduce(0, +)
+                let beats = starts[next]! - starts[entry]! - (timeline.entries[entry].beats - own(entry)) - between
+                if beats >= 1, beats <= longestHold * bar { assigned[entry] = beats }
+            }
+            if let played = again.first(where: \.intro) { assigned[first] = (assigned[first] ?? timeline.entries[first].beats) + played.shift }
+            else if replaysBeforeFirst {
+                // The order already plays rows again (the intro, from a first timing) before where the click starts the first timed chord; the recording may start it up to a half bar off that,
+                // as the first timing wrote it, so the chords after it stay where the recording has them. A first chord left under a beat keeps its beats.
+                let shift = starts[first]! - timeline.entries[first].start
+                let beats = (assigned[first] ?? timeline.entries[first].beats) + shift
+                if shift != 0, abs(shift) <= bar / 2, beats >= 1 { assigned[first] = beats }
+            }
+            if let room = introRoom {
+                let bars = room / bar
+                let each = bars >= intro.count ? bars / intro.count * bar : room / intro.count
+                for (n, entry) in intro.enumerated() { assigned[entry] = n == intro.count - 1 ? room - each * (intro.count - 1) : each }
+            }
+            return assigned
+        }
+
+        // The repeats at one place hold when the sections they play again, as long as the chart's beats now make them, follow each other from
+        // where the recording plays the first, and the last ends where the recording sings what follows. A place that does not hold (the band
+        // sings a section a third time, or holds it longer) is left out, and the chords go on as they were timed without it.
+        func holds(_ place: [Candidate], _ assigned: [Int: Int]) -> Bool {
+            if place[0].intro { return true }
+            func final(_ entry: Int) -> Int { assigned[entry] ?? timeline.entries[entry].beats }
+            let after = place[0].after
+            guard let before = known.last(where: { section(of: $0) <= after }), assigned[before] != nil else { return false }
+            var end = place[0].beat
+            for repeated in place {
+                guard abs(repeated.beat - end) <= bar / 2, let begin = timeline.sectionStarts[repeated.section] else { return false }
+                let lo = entryIndex(atBeat: begin), hi = entryIndex(atBeat: nextSectionStart(after: repeated.section))
+                let replay = (lo..<max(hi, lo)).map(final).reduce(0, +) * repeated.count
+                guard replay > 0 else { return false }
+                end = repeated.beat + replay
+            }
+            let stop = entryIndex(atBeat: nextSectionStart(after: after))
+            guard let next = known.first(where: { $0 >= stop }) else { return true }
+            let between = (stop..<next).map(final).reduce(0, +)
+            return abs(starts[next]! - between - end) <= bar / 2
+        }
+        var kept = again
+        var assigned = assignments(kept)
+        while let bad = Dictionary(grouping: kept, by: \.after).sorted(by: { $0.key < $1.key }).first(where: { !holds($0.value, assigned) }) {
+            for candidate in bad.value { lost.formUnion(candidate.passes) }
+            kept.removeAll { $0.after == bad.key }
+            assigned = assignments(kept)
+        }
+        // The first sung chord takes the intro's difference only if it keeps a beat; otherwise the rows are stretched to the bars instead.
+        if let played = kept.firstIndex(where: \.intro), assigned[first, default: 1] < 1 {
+            kept.remove(at: played)
+            introRoom = introFallback
+            assigned = assignments(kept)
+        }
+        if !lost.isEmpty { return (nil, lost) }
+        let repeats = kept.map { Repeat(after: $0.after, label: $0.label, count: $0.count) }
+        var order: [String]?
+        if !repeats.isEmpty {
+            var names: [String] = []
+            for (s, section) in sections.enumerated() {
+                if let target = section.repeatTarget { names += Array(repeating: target, count: section.repeatCount ?? 1) }
+                else if !section.lines.isEmpty, let label = section.label { names.append(label) }
+                for repeated in repeats where repeated.after == s { names += Array(repeating: repeated.label, count: repeated.count) }
+            }
+            order = names
         }
 
         // One line's beats are all its chords', so a line with one timed chord writes the others' as they play now.
@@ -131,8 +279,114 @@ enum ChordTiming {
         }
         let lines = touched.values.filter { new in sections[new.section].lines[new.line].beats != new.beats }
             .sorted { ($0.section, $0.line) < ($1.section, $1.line) }
-        guard !lines.isEmpty else { return nil }
-        return Plan(lines: lines, timed: known.count, chords: entryOf.count, introBars: introBars, tempo: fit.tempo)
+        guard !lines.isEmpty || !repeats.isEmpty else { return (nil, []) }
+        return (Plan(lines: lines, timed: known.count, chords: entryOf.count, introBars: introBars, tempo: fit.tempo, repeats: repeats, order: order), [])
+    }
+
+
+    // MARK: Play order
+
+    /// A repeat the plan may write, before it is checked against the beats the chords end up with.
+    private struct Candidate {
+        /// The section played again, and the section the repeat stands after.
+        var section: Int
+        var after: Int
+        /// How many more times it is played.
+        var count: Int
+        /// The beat the recording starts the first of them on; unused for the intro.
+        var beat: Int
+        var label: String
+        /// The intro row played over until the first sung chord, which is whatever the bars before it take.
+        var intro: Bool
+        /// For the intro: the beats the first sung chord is held more (or less) for, so the chords after it start where the recording has them.
+        var shift = 0
+        /// The later times of the sung words the repeat stands for.
+        var passes: [Pass]
+    }
+
+    /// One later time the recording sings a section's words: `count` sung words from the sung word `from`.
+    struct Pass: Hashable {
+        var section: Int
+        var from: Int
+        var count: Int
+    }
+
+    /// Later times in a row, as one repeat of `count` times starting at `second`.
+    struct PassGroup: Equatable {
+        var section: Int
+        var passes: [Pass]
+        var second: Double
+    }
+
+    /// The fewest words a section needs for its words sung again to be more than a coincidence.
+    private static let shortestSection = 8
+
+    /// The times after its first that the recording sings each section's words again, for a section the chart holds once: it has no later
+    /// repeat of its own, no other section with the same words, and enough words. A time is where three words in a row match the section's
+    /// start and at least 70% of its words are found in order over the stretch that follows.
+    static func laterPasses(sections: [ChartSectionModel], wordRanges: [Int: Range<Int>], chart: [String], sung: [TimedLyrics.Word]) -> [Pass] {
+        let sungText = sung.map(\.text)
+        var out: [Pass] = []
+        for (s, range) in wordRanges.sorted(by: { $0.key < $1.key }) {
+            let words = Array(chart[range])
+            guard words.count >= shortestSection, let label = sections[s].label else { continue }
+            let hasRepeat = sections.contains { $0.repeatTarget == label }
+            // A section sung to nearly the same words (a verse that only changes a few of them) is the chart's own, not this one again.
+            let hasTwin = wordRanges.contains { $0.key != s && stretchEnd(of: words, in: chart, at: $0.value.lowerBound) != nil }
+            guard !hasRepeat, !hasTwin else { continue }
+            var found: [Pass] = []
+            var p = 0
+            while p + shortestRun <= sungText.count {
+                if let end = stretchEnd(of: words, in: sungText, at: p) {
+                    found.append(Pass(section: s, from: p, count: end))
+                    p += end
+                } else {
+                    p += 1
+                }
+            }
+            out += found.dropFirst()
+        }
+        return out
+    }
+
+    /// How many of the words of `text` from `start` the section's `words` take, when three words in a row match the section's start and at least 70% of
+    /// them are found in order over the stretch that follows; nil otherwise.
+    private static func stretchEnd(of words: [String], in text: [String], at start: Int) -> Int? {
+        guard start + shortestRun <= text.count, Array(text[start..<(start + shortestRun)]) == Array(words[0..<shortestRun]) else { return nil }
+        let stretch = Array(text[start..<min(text.count, start + words.count + words.count / 3)])
+        var inserted = Set<Int>(), removed = Set<Int>()
+        for change in stretch.difference(from: words) {
+            switch change {
+            case .insert(let offset, _, _): inserted.insert(offset)
+            case .remove(let offset, _, _): removed.insert(offset)
+            }
+        }
+        guard (words.count - removed.count) * 10 >= words.count * 7, let last = stretch.indices.last(where: { !inserted.contains($0) }) else { return nil }
+        return last + 1
+    }
+
+    /// The passes of a section that follow each other (the next starts within two words of where the last ends) as one repeat.
+    static func passGroups(_ passes: [Pass], in sung: [TimedLyrics.Word]) -> [PassGroup] {
+        var groups: [(passes: [Pass], end: Int)] = []
+        for pass in passes {
+            if let last = groups.last, last.passes[0].section == pass.section, pass.from <= last.end + 2 {
+                groups[groups.count - 1] = (last.passes + [pass], pass.from + pass.count)
+            } else {
+                groups.append(([pass], pass.from + pass.count))
+            }
+        }
+        return groups.map { PassGroup(section: $0.passes[0].section, passes: $0.passes, second: sung[$0.passes[0].from].start) }
+    }
+
+    /// The section a repeat stands after: the last one whose first timed word is sung before the repeat starts.
+    static func placement(of group: PassGroup, sections: [ChartSectionModel], wordRanges: [Int: Range<Int>], secondOfWord: [Int: Double]) -> Int? {
+        var after: Int?
+        for (s, range) in wordRanges.sorted(by: { $0.key < $1.key }) {
+            guard let start = range.compactMap({ secondOfWord[$0] }).min(), start < group.second else { continue }
+            after = s
+        }
+        guard let placed = after, placed >= group.section else { return nil }
+        return placed
     }
 
     // MARK: Reading the chart
@@ -148,10 +402,14 @@ enum ChordTiming {
 
     /// The chart's sung words, letters only and lower case, in order, and for each chord of a line that is not a bar row the word it
     /// starts at (a chord inside a word takes that word; a chord after the last word of its line has none).
-    static func chartWords(of sections: [ChartSectionModel], beatsPerBar: Int) -> (words: [String], wordOfChord: [InkAnchor: Int]) {
+    /// `ranges` holds, for each section with words, the range of them.
+    static func chartWords(of sections: [ChartSectionModel], beatsPerBar: Int) -> (words: [String], wordOfChord: [InkAnchor: Int], ranges: [Int: Range<Int>]) {
         var words: [String] = []
         var wordOfChord: [InkAnchor: Int] = [:]
+        var ranges: [Int: Range<Int>] = [:]
         for (s, section) in sections.enumerated() where section.repeatOf == nil {
+            let firstWord = words.count
+            defer { if words.count > firstWord { ranges[s] = firstWord..<words.count } }
             for (l, line) in section.lines.enumerated() where BarRow(line, beatsPerBar: beatsPerBar) == nil {
                 var waiting: [Int] = []
                 var current = ""
@@ -182,7 +440,7 @@ enum ChordTiming {
                 finish()
             }
         }
-        return (words, wordOfChord)
+        return (words, wordOfChord, ranges)
     }
 
     /// The second each chart word is sung, for the words that are part of a run of matching words between the chart and the recording.
@@ -214,6 +472,15 @@ enum ChordTiming {
         var tempo: Double
         var starts: [Int: Int]
         var onGrid: Int
+        /// Where the first bar line falls, in seconds, and the beats a start is rounded to: what puts a second on the grid.
+        var phase = 0.0
+        var half = 1
+
+        /// The beat on the grid a recording's second falls on.
+        func beat(of second: Double) -> Int {
+            let x = max((second - phase) / (60 / tempo), 0)
+            return Int((x / Double(half)).rounded()) * half
+        }
     }
 
     /// How near, in beats, a chord's second must be to a bar line or half bar to count as on it.
@@ -259,11 +526,11 @@ enum ChordTiming {
             if near > best.count || (near == best.count && spread < best.spread) { best = (near, spread, phase) }
         }
         let half = bar % 2 == 0 && bar >= 4 ? bar / 2 : bar
+        let placed = Fit(tempo: tempo, starts: [:], onGrid: 0, phase: best.phase, half: half)
         var out: [Int: Int] = [:]
         var last = -1
         for entry in seconds.keys.sorted() {
-            let x = max((seconds[entry]! - best.phase) / beatSeconds, 0)
-            let start = Int((x / Double(half)).rounded()) * half
+            let start = placed.beat(of: seconds[entry]!)
             guard start > last else { continue }
             out[entry] = start
             last = start
@@ -272,6 +539,6 @@ enum ChordTiming {
             let x = max((second - best.phase) / beatSeconds, 0)
             return abs(x - (x / Double(half)).rounded() * Double(half)) <= closeBeats
         }.count
-        return Fit(tempo: tempo, starts: out, onGrid: onGrid)
+        return Fit(tempo: tempo, starts: out, onGrid: onGrid, phase: best.phase, half: half)
     }
 }

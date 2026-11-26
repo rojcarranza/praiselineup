@@ -17,8 +17,8 @@ struct ChordTimingRun: Equatable {
     enum State: Equatable {
         case idle
         case fetching
-        /// The chart's beats were set from the recording: this many of its chords got their start from it.
-        case timed(chords: Int, of: Int)
+        /// The chart's beats were set from the recording: this many of its chords got their start from it, and this many sections it plays again were added.
+        case timed(chords: Int, of: Int, repeats: Int)
         case problem(Problem)
     }
 
@@ -27,7 +27,7 @@ struct ChordTimingRun: Equatable {
         /// The lyrics of the start with this number came in; the run says whether they are still wanted.
         case answered(start: Int)
         /// The fit of the start with this number.
-        case timed(start: Int, chords: Int, of: Int)
+        case timed(start: Int, chords: Int, of: Int, repeats: Int)
         case failed(start: Int, Problem)
         /// The chart is left, or the person closes the message.
         case dismiss
@@ -61,9 +61,9 @@ struct ChordTimingRun: Equatable {
         case .answered(let start):
             guard state == .fetching, start == starts else { return nil }
             return .fit
-        case .timed(let start, let chords, let of):
+        case .timed(let start, let chords, let of, let repeats):
             guard state == .fetching, start == starts else { return nil }
-            state = .timed(chords: chords, of: of)
+            state = .timed(chords: chords, of: of, repeats: repeats)
         case .failed(let start, let problem):
             guard state == .fetching, start == starts else { return nil }
             state = .problem(problem)
@@ -79,7 +79,8 @@ struct ChordTimingRun: Equatable {
     var message: String? {
         switch state {
         case .idle, .fetching: nil
-        case .timed(let chords, let of): String(localized: "Timed \(chords) of \(of) chords from the recording. Check them, then Save.")
+        case .timed(let chords, let of, 0): String(localized: "Timed \(chords) of \(of) chords from the recording. Check them, then Save.")
+        case .timed(let chords, let of, let repeats): String(localized: "Timed \(chords) of \(of) chords from the recording and added its play order (repeats: \(repeats)). Check them, then Save.")
         case .problem(.unreachable): String(localized: "Could not reach the timed lyrics. Try again when you are online.")
         case .problem(.noTimedLyrics): String(localized: "No timed lyrics were found for this recording.")
         case .problem(.alreadyTimed): String(localized: "Every chord in this chart already has beats, so there is nothing to time.")

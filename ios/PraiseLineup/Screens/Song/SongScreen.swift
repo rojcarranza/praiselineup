@@ -416,7 +416,8 @@ struct SongScreen: View {
         .onDisappear { if !textEditorShown { recording.handle(.shown(songID: nil)) }; drawing = false; store.endInkSteps(); metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
         .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in
-            timeline = ChordTimeline(sections: song.chart.sections.anchoredToChart, beatsPerBar: song.beatsPerBar)
+            let chart = song.chart
+            timeline = ChordTimeline(sections: chart.sections.anchoredToChart.playing(in: chart.order), beatsPerBar: song.beatsPerBar)
             lit = nil
             catchUp = ChordCatchUp()
             follow.send(.song(hasTimeline: timeline != nil, drums: part == .drums))
