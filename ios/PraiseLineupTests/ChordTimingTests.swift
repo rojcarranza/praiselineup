@@ -260,11 +260,11 @@ final class ChordTimingTests: XCTestCase {
         XCTAssertNil(ChordTiming.plan(sections: ChordPro.parse(Self.chart).sections, beatsPerBar: 4, tempo: 118, lyrics: twice, order: ["Verse 1", "Chorus"])?.order, "a play order the chart already has is not written over")
     }
 
-    /// A section whose label has a count, or one two sections share, cannot be named in a play order: the recording's chorus stays a section sung
+    /// A section whose label has a count, one two sections share, or one holding the ";" a play order splits names on, cannot be named in a play order: the recording's chorus stays a section sung
     /// twice that the chart does not say, and the intro stretches as it did before.
     func testASectionThatCannotBeNamedGetsNoRepeat() throws {
         let twice = try XCTUnwrap(TimedLyrics(lrc: Self.lrcWithTheChorusTwice))
-        for rename in ["Chorus (2x)", "Verse 1"] {
+        for rename in ["Chorus (2x)", "Verse 1", "Chorus; Part A"] {
             let text = Self.chart.replacingOccurrences(of: "{start_of_chorus: Chorus}", with: "{start_of_chorus: \(rename)}")
             XCTAssertEqual(try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(text).sections, beatsPerBar: 4, tempo: 118, lyrics: twice)).repeats, [], rename)
         }

@@ -340,6 +340,10 @@ enum ChordPro {
     /// The order the band plays the sections in, by their names: `{x_order: Intro; Intro; Verse 1; Chorus; Verse 2; Chorus}`. The chart is drawn as
     /// written; only the timeline plays this order, so the click and the band backing both do (`ChartSectionModel` `playing(in:)`). Other apps skip the line.
     static let orderDirective = "x_order"
+    /// The section names an `{x_order}` line's text holds.
+    static func orderNames(_ arg: String) -> [String] {
+        arg.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
     /// Up to 64 bars of 4 beats, so an intro the band holds for many bars fits in one chord's beats.
     static let beatsRange = 1...256
 
@@ -432,7 +436,7 @@ enum ChordPro {
                     continue
                 }
                 if name == orderDirective {
-                    let names = (arg ?? "").split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                    let names = orderNames(arg ?? "")
                     song.order = names.isEmpty ? nil : names
                     continue
                 }

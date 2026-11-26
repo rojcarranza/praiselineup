@@ -68,12 +68,12 @@ enum ChordTiming {
         }
     }
 
-    /// Whether the chart's sections can be named in a play order: every section with lines has its own label, with no count on it, and every
-    /// repeat the chart has points at one of them.
+    /// Whether the chart's sections can be named in a play order: every section with lines has its own label, with no count on it, that an
+    /// `{x_order}` line reads back as the same one name, and every repeat the chart has points at one of them.
     static func isOrderable(_ sections: [ChartSectionModel]) -> Bool {
         let own = sections.filter { $0.repeatOf == nil && !$0.lines.isEmpty }
         let labels = own.compactMap(\.label)
-        guard labels.count == own.count, Set(labels).count == labels.count, labels.allSatisfy({ ChartSectionModel.withoutCount($0) == $0 }) else { return false }
+        guard labels.count == own.count, Set(labels).count == labels.count, labels.allSatisfy({ ChartSectionModel.withoutCount($0) == $0 && ChordPro.orderNames($0) == [$0] }) else { return false }
         return sections.allSatisfy { $0.repeatOf == nil || $0.repeatTarget.map(labels.contains) == true }
     }
 
