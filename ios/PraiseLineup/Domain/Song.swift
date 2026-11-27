@@ -3,7 +3,7 @@ import Foundation
 /// A song as the church keeps it. The chart is ChordPro text (tech spec principle 2); every view is computed from it.
 struct Song: Identifiable, Hashable, Codable {
     var id: String
-    var title: String
+    var title: String { didSet { if GodRule.text(title) != title { title = GodRule.text(title) } } }
     var artist: String
     /// The written key, one of the design's 12 names.
     var key: String
@@ -16,12 +16,12 @@ struct Song: Identifiable, Hashable, Codable {
     /// Writers, copyright line, CCLI lines, printed under the chart.
     var credits: [String] = []
     /// Sections, chords, lyrics and notes in ChordPro. Setting it reads the chart's tags again.
-    var chordPro: String { didSet { tags = ChordPro.tags(in: chordPro) } }
+    var chordPro: String { didSet { if GodRule.chart(chordPro) != chordPro { chordPro = GodRule.chart(chordPro) }; tags = ChordPro.tags(in: chordPro) } }
     /// The song's tags, from its chart's `{tag: ...}` lines in the order written. Kept with the song and read from the chart only when the
     /// chart is set, so a list of 5,000 songs asks each chart for its tags once (PLS-743); never saved, as the chart holds them.
     private(set) var tags: [String] = []
     /// The leader's note for Sunday, shown to drummers and in stage mode.
-    var stageNote: String?
+    var stageNote: String? { didSet { if let note = stageNote, GodRule.text(note) != note { stageNote = GodRule.text(note) } } }
     /// Drummer's feel line and subdivision ("8ths").
     var feel: String?
     var subdivision: String?
@@ -44,10 +44,10 @@ struct Song: Identifiable, Hashable, Codable {
     init(id: String, title: String, artist: String, key: String, time: String, bpm: Int, starter: Bool = false, combined: Bool = false,
          credits: [String] = [], chordPro: String, stageNote: String? = nil, feel: String? = nil, subdivision: String? = nil, countInBars: Int = 1,
          own: Bool? = nil, changedAt: Date? = nil, groupCopies: [String: String]? = nil, archived: Bool? = nil, licence: SongLicence? = nil, addedAt: Date? = nil) {
-        self.id = id; self.title = title; self.artist = artist; self.key = key; self.time = time; self.bpm = bpm
+        self.id = id; self.title = GodRule.text(title); self.artist = artist; self.key = key; self.time = time; self.bpm = bpm
         self.starter = starter; self.combined = combined; self.credits = credits
-        self.chordPro = chordPro; tags = ChordPro.tags(in: chordPro)
-        self.stageNote = stageNote; self.feel = feel; self.subdivision = subdivision; self.countInBars = countInBars
+        self.chordPro = GodRule.chart(chordPro); tags = ChordPro.tags(in: self.chordPro)
+        self.stageNote = stageNote.map(GodRule.text); self.feel = feel; self.subdivision = subdivision; self.countInBars = countInBars
         self.own = own; self.changedAt = changedAt; self.groupCopies = groupCopies; self.archived = archived; self.licence = licence; self.addedAt = addedAt
     }
 

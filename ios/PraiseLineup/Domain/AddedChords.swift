@@ -37,7 +37,7 @@ enum AddedChords {
         for a in added {
             guard out.indices.contains(a.sectionIndex), out[a.sectionIndex].lines.indices.contains(a.lineIndex) else { continue }
             let line = out[a.sectionIndex].lines[a.lineIndex]
-            guard word(at: a.offset, in: line) == a.word else { continue }
+            guard word(at: a.offset, in: line) == GodRule.text(a.word) else { continue }
             out[a.sectionIndex].lines[a.lineIndex].added[a.offset] = a.chord
         }
         return out
@@ -57,7 +57,7 @@ enum AddedChords {
         for a in added {
             guard sections.indices.contains(a.sectionIndex), sections[a.sectionIndex].lines.indices.contains(a.lineIndex) else { continue }
             let free = sections[a.sectionIndex].lines[a.lineIndex].pieces(showingChords: true).filter { piece in
-                piece.chord == nil && piece.text.trimmingCharacters(in: .whitespaces).prefix(wordLimit) == a.word.prefix(wordLimit)
+                piece.chord == nil && piece.text.trimmingCharacters(in: .whitespaces).prefix(wordLimit) == GodRule.text(a.word).prefix(wordLimit)
             }
             guard let near = free.min(by: { abs($0.offset - a.offset) < abs($1.offset - a.offset) }) else { continue }
             var m = a; m.offset = near.offset

@@ -19,6 +19,7 @@
 		AA0000000000000000000704 /* ChordTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000504 /* ChordTimeline.swift */; };
 		AA0000000000000000000705 /* ChordsAboveWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000505 /* ChordsAboveWords.swift */; };
 		AA0000000000000000000706 /* PitchSpelling.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000506 /* PitchSpelling.swift */; };
+		AA0000000000000000009A02 /* GodRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000009A01 /* GodRule.swift */; };
 		AA0000000000000000000707 /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000507 /* Song.swift */; };
 		AA0000000000000000000708 /* SongTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000508 /* SongTags.swift */; };
 		AA0000000000000000000709 /* ChordMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000509 /* ChordMarks.swift */; };
@@ -131,6 +132,7 @@
 		AA0000000000000000000506 /* PitchSpelling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PitchSpelling.swift; path = PraiseLineup/ChordKit/PitchSpelling.swift; sourceTree = "<group>"; };
 		AA0000000000000000000507 /* Song.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Song.swift; path = PraiseLineup/Domain/Song.swift; sourceTree = "<group>"; };
 		AA0000000000000000000508 /* SongTags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SongTags.swift; path = PraiseLineup/Domain/SongTags.swift; sourceTree = "<group>"; };
+		AA0000000000000000009A01 /* GodRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GodRule.swift; path = PraiseLineup/Domain/GodRule.swift; sourceTree = "<group>"; };
 		AA0000000000000000000509 /* ChordMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordMarks.swift; path = PraiseLineup/Domain/ChordMarks.swift; sourceTree = "<group>"; };
 		AA0000000000000000000510 /* CCLINumber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CCLINumber.swift; path = PraiseLineup/Domain/CCLINumber.swift; sourceTree = "<group>"; };
 		AA0000000000000000000511 /* GroupLookTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GroupLookTypes.swift; path = PraiseLineup/Domain/GroupLookTypes.swift; sourceTree = "<group>"; };
@@ -277,6 +279,7 @@
 				AA0000000000000000000507 /* Song.swift */,
 				AA0000000000000000000508 /* SongTags.swift */,
 				AA0000000000000000000509 /* ChordMarks.swift */,
+				AA0000000000000000009A01 /* GodRule.swift */,
 				AA0000000000000000000510 /* CCLINumber.swift */,
 				AA0000000000000000000511 /* GroupLookTypes.swift */,
 				AA0000000000000000000512 /* SongImportText.swift */,
@@ -605,6 +608,7 @@
 				AA0000000000000000000705 /* ChordsAboveWords.swift in Sources */,
 				AA0000000000000000000706 /* PitchSpelling.swift in Sources */,
 				AA0000000000000000000707 /* Song.swift in Sources */,
+				AA0000000000000000009A02 /* GodRule.swift in Sources */,
 				AA0000000000000000000708 /* SongTags.swift in Sources */,
 				AA0000000000000000000709 /* ChordMarks.swift in Sources */,
 				AA0000000000000000000710 /* CCLINumber.swift in Sources */,
