@@ -31,6 +31,22 @@ final class RecordingClockTests: XCTestCase {
         XCTAssertEqual(c.beat(atSecond: last.second + 4 * 60.0 / 118), last.beat + 4, accuracy: 0.01)
     }
 
+    /// A chart timed with an intro the recording plays twice (`ChordTimingTests.testAnIntroRowIsPlayedAgainUntilTheFirstSungChord`) plays the
+    /// two bars of the intro row twice, so the first sung line, at 8.88 s, starts on beat 16 of the page's timeline, not on beat 8 of the
+    /// chart as written. The clock reads the order the page plays, or the light trails the recording by the intro's rows.
+    func testAnIntroThePlayOrderRepeatsCountsItsRowsAgain() throws {
+        let text = "{start_of_verse: Intro}\n| [D] | [G] |\n{end_of_verse}\n" + ChordTimingTests.chart
+        let lyrics = try XCTUnwrap(TimedLyrics(lrc: ChordTimingTests.lrc))
+        let plan = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(text).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+        let order = try XCTUnwrap(plan.order)
+        XCTAssertEqual(order.prefix(2), ["Intro", "Intro"])
+        let beats = plan.lines.reduce(text) { ChordPro.settingBeats(in: $0, section: $1.section, line: $1.line, to: $1.beats) }
+        let song = ChordPro.parse(ChordPro.settingOrder(in: beats, to: order))
+        let clock = try XCTUnwrap(RecordingClock(sections: song.sections, order: song.order, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+        XCTAssertEqual(clock.beat(atSecond: 8.88), 16, accuracy: 0.01)
+        XCTAssertEqual(clock.beat(atSecond: 41.85), 80, accuracy: 0.01)
+    }
+
     func testARecordingWithOtherWordsGivesNoClock() throws {
         let other = (0..<10).map { "[00:\(String(format: "%02d", $0 * 8)).00]Some other song sung here line \($0)" }.joined(separator: "\n")
         let lyrics = try XCTUnwrap(TimedLyrics(lrc: other))
