@@ -49,7 +49,9 @@ enum ChordTiming {
     /// nil when fewer than three matched chords are left without beats (typed, or timed and saved before), when the lines miss the bar grid at
     /// every tempo within 2% of the chart's, and when no line would change: the caller tells these apart by planning again on the chart without its beats.
     /// A plan with no line to change is still a plan when it has an order to write. `sections` are the chart's own, repeats not folded, as the editor shows them.
-    /// `saved` is the play order the chart already says: the recording's is then not written over it, and the chart is timed as that order plays it.
+    /// `saved` is the play order the chart already says: the recording's is then not written over it, and the chart is timed as that order plays it. Where
+    /// it plays a section again after the section the recording sings that section again after, the chord before is held up to where the recording
+    /// starts it, as the first timing held it.
     /// One the chart no longer fits plays nothing (`playing(in:)`), so it counts as none and the recording's order is planned in its place.
     static func plan(sections: [ChartSectionModel], beatsPerBar: Int, tempo: Double, lyrics: TimedLyrics, order saved: [String]? = nil) -> Plan? {
         let bar = max(beatsPerBar, 1)
@@ -69,7 +71,8 @@ enum ChordTiming {
         let (chartWords, wordOfChord, wordRanges) = chartWords(of: played, beatsPerBar: bar)
         let orderable = existing == nil && isOrderable(played)
         let reordered = existing == nil && sequence != Array(sections.indices)
-        let all = orderable ? laterPasses(sections: played, wordRanges: wordRanges, chart: chartWords, sung: lyrics.words) : []
+        // With an order the chart says, the later times are not written: they say where the order's own replays start, as the first timing found them.
+        let all = orderable || existing != nil ? laterPasses(sections: played, wordRanges: wordRanges, chart: chartWords, sung: lyrics.words) : []
         // A section the recording sings again is read once, from its first time. A time that ends up not written as a repeat is read as
         // sung words again, so it costs the chart's own timing nothing: plan again without it.
         var dropped = Set<Pass>()
@@ -149,12 +152,38 @@ enum ChordTiming {
         func entryIndex(atBeat beat: Int?) -> Int { beat.flatMap { b in timeline.entries.firstIndex { $0.start >= b } } ?? timeline.entries.count }
         func nextSectionStart(after section: Int) -> Int? { timeline.sectionStarts.filter { $0.key > section }.values.min() }
 
-        // The sections the recording plays again where the chart has them once, with the beat each later time starts on.
+        // Where the order the chart says plays a section again: the entry each run of replays of one section starts at, that section, and the
+        // section played last before it.
+        var replayRuns: [(entry: Int, section: Int, after: Int)] = []
+        if existing != nil {
+            var after: Int?
+            for (i, entry) in timeline.entries.enumerated() {
+                guard let replay = entry.replays else {
+                    if let s = entry.anchor?.section { after = s }
+                    continue
+                }
+                guard i == 0 || timeline.entries[i - 1].replays?.from != replay.from, let after,
+                      let section = timeline.sectionStarts.first(where: { $0.value == replay.from })?.key else { continue }
+                replayRuns.append((i, section, after))
+            }
+        }
+
+        // The sections the recording plays again where the chart has them once, with the beat each later time starts on. With an order the chart
+        // says, a later time is the start of the order's replay of that section right where the recording sings it (`replayBeat`, by its entry).
         var again: [Candidate] = []
+        var replayBeat: [Int: Int] = [:]
         var lost = Set<Pass>()
         for group in passGroups(passes, in: allSung) {
             guard let after = placement(of: group, sections: sections, wordRanges: wordRanges, secondOfWord: secondOfWord), let label = sections[group.section].label else {
                 lost.formUnion(group.passes)
+                continue
+            }
+            if existing != nil {
+                guard let run = replayRuns.first(where: { $0.section == group.section && $0.after == after && replayBeat[$0.entry] == nil }) else {
+                    lost.formUnion(group.passes)
+                    continue
+                }
+                replayBeat[run.entry] = fit.beat(of: group.second)
                 continue
             }
             again.append(Candidate(section: group.section, after: after, count: group.passes.count, beat: fit.beat(of: group.second), label: label, intro: false, passes: group.passes))
@@ -196,6 +225,12 @@ enum ChordTiming {
         }
 
         let replaysBeforeFirst = timeline.entries[0..<first].contains { $0.replays != nil }
+        // The beats a timed chord is held for to reach `beat`, less what its own line's holds and the entries in `range` after it play as they are; nil
+        // under one beat or over the longest hold.
+        func held(_ entry: Int, until beat: Int, over range: Range<Int>) -> Int? {
+            let beats = beat - starts[entry]! - (timeline.entries[entry].beats - own(entry)) - timeline.entries[range].map(\.beats).reduce(0, +)
+            return beats >= 1 && beats <= longestHold * bar ? beats : nil
+        }
         func assignments(_ again: [Candidate]) -> [Int: Int] {
             var assigned: [Int: Int] = [:]
             for (k, entry) in known.enumerated() {
@@ -204,18 +239,19 @@ enum ChordTiming {
                 if let boundary = again.first(where: { b in !b.intro && section(of: entry) <= b.after && (following.map { section(of: $0) > b.after } ?? true) }) {
                     let range = (entry + 1)..<max(entryIndex(atBeat: nextSectionStart(after: boundary.after)), entry + 1)
                     guard !timeline.entries[range].contains(where: { $0.replays != nil }) else { continue }
-                    let between = timeline.entries[range].map(\.beats).reduce(0, +)
-                    let beats = boundary.beat - starts[entry]! - (timeline.entries[entry].beats - own(entry)) - between
-                    if beats >= 1, beats <= longestHold * bar { assigned[entry] = beats }
+                    if let beats = held(entry, until: boundary.beat, over: range) { assigned[entry] = beats }
+                    continue
+                }
+                let range = (entry + 1)..<(following ?? timeline.entries.count)
+                // A replay of the order the chart says before the next timed chord plays as long as the chart's beats make it, so the chord is held up to
+                // the beat the recording starts it on, as the first timing held it; a replay the recording gives no start leaves the chord as it is.
+                if let replay = range.first(where: { timeline.entries[$0].replays != nil }) {
+                    if let beat = replayBeat[replay], let beats = held(entry, until: beat, over: (entry + 1)..<replay) { assigned[entry] = beats }
                     continue
                 }
                 // The beats between two timed chords belong to the first, less what the chords and holds between them play as they are.
-                guard let next = following else { continue }
-                let range = (entry + 1)..<next
-                guard !timeline.entries[range].contains(where: { $0.replays != nil }) else { continue }
-                let between = timeline.entries[range].map(\.beats).reduce(0, +)
-                let beats = starts[next]! - starts[entry]! - (timeline.entries[entry].beats - own(entry)) - between
-                if beats >= 1, beats <= longestHold * bar { assigned[entry] = beats }
+                guard let next = following, let beats = held(entry, until: starts[next]!, over: range) else { continue }
+                assigned[entry] = beats
             }
             if let played = again.first(where: \.intro) { assigned[first] = (assigned[first] ?? timeline.entries[first].beats) + played.shift }
             else if replaysBeforeFirst {

@@ -342,6 +342,34 @@ final class ChordTimingTests: XCTestCase {
         XCTAssertEqual(t.entries.first { $0.replays != nil }?.start, 208)
     }
 
+    /// PLS-777: a chart timed with a section the recording sings again, after a chord edit takes the beats off the lines before the replay
+    /// (`ChartEditSession.beatsNoLongerFit`), is timed again in the order it has, and those lines come back as the first timing wrote them: the last
+    /// chord is held up to where the recording sings the section again, so the replay starts there. The chorus sung twice at the end starts again
+    /// 144 beats in; sung again after Verse 2, 208 beats in; sung twice before a verse at 122.78 s, 144 beats in, and the verse follows its 80 beats at 224.
+    /// Each edit leaves three chords or more to time, the fewest a plan is made from.
+    func testTimingAgainHoldsTheChordBeforeASectionTheOrderPlaysAgain() throws {
+        let verseAfter = Self.chart + "\n{start_of_verse: Verse 2}\n[D]Pardon for sin and a [A]peace that en[D]dureth\n{end_of_verse}\n"
+        let cases: [(chart: String, lrc: String, section: Int, lines: [Int], replay: Int, verse: (section: Int, start: Int)?)] = [
+            (Self.chart, Self.lrcWithTheChorusTwice, 1, [4], 144, nil),
+            (Self.chart + "\n" + Self.verseTwo, Self.lrcWithVerseTwoAndTheChorusAgain, 2, [2, 3], 208, nil),
+            (verseAfter, Self.lrcWithTheChorusTwice + "\n[02:02.78]Pardon for sin and a peace that endureth", 1, [4], 144, (2, 224)),
+        ]
+        for c in cases {
+            let lyrics = try XCTUnwrap(TimedLyrics(lrc: c.lrc))
+            let first = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(c.chart).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+            let timed = first.lines.filter { $0.section == c.section && c.lines.contains($0.line) }
+            XCTAssertEqual(timed.count, c.lines.count)
+            let edited = c.lines.reduce(written(first, of: c.chart)) { ChordPro.settingBeats(in: $0, section: c.section, line: $1, to: nil) }
+            let song = ChordPro.parse(edited)
+            let again = try XCTUnwrap(ChordTiming.plan(sections: song.sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics, order: song.order), "replay at \(c.replay)")
+            XCTAssertNil(again.order, "the chart keeps the order it has")
+            XCTAssertEqual(again.lines, timed, "the edited lines are timed as the first timing timed them, replay at \(c.replay)")
+            let t = try timeline(again, of: edited)
+            XCTAssertEqual(t.entries.first { $0.replays != nil }?.start, c.replay, "where the recording sings the section again")
+            if let verse = c.verse { XCTAssertEqual(start(t, section: verse.section, line: 0), verse.start, "the verse after the replay") }
+        }
+    }
+
     /// A chart that says the chorus again itself, or holds two sections with the same words, is the band's order already: nothing is added.
     func testAChartThatAlreadySaysTheOrderGetsNoRepeat() throws {
         let twice = try XCTUnwrap(TimedLyrics(lrc: Self.lrcWithTheChorusTwice))
