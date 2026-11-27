@@ -193,17 +193,48 @@ final class MetronomeSoundTests: XCTestCase {
         XCTAssertEqual((0..<6).map { voices(.soft, "6/8", $0) }, [[.kick, .shaker], [.shaker], [.shaker], [.side, .shaker], [.shaker], [.shaker]])
     }
 
-    // Intent: PLS-67 piece 2, "drumstick count-in": a drum beat counts in with sticks on every beat, the first louder; the
-    // click counts in with its own count sound; in 6/8 both sound on every eighth.
-    func testCountIns() {
+    // Intent: the captain's count-in report: every sound counts in a full bar of drumsticks in the song's meter, the first
+    // a little louder. A drum beat steps in eighths so it sticks on the beats; the click steps once a beat; 6/8 sticks every eighth.
+    func testCountInsAreSticksForEverySound() {
         func countIn(_ sound: MetronomeSound, _ time: String, _ tick: Int) -> [Hit] { MetronomePattern(sound: sound, meter: Meter(time: time)).countInHits(tick: tick) }
         XCTAssertEqual(countIn(.drums, "4/4", 0), [Hit(voice: .sticks, gain: 0.7)])
         XCTAssertEqual(countIn(.drums, "4/4", 1), [])
         XCTAssertEqual(countIn(.soft, "4/4", 2), [Hit(voice: .sticks, gain: 0.5)])
         XCTAssertEqual((0..<6).map { countIn(.drums, "6/8", $0).count }, [1, 1, 1, 1, 1, 1])
-        XCTAssertEqual(countIn(.click, "4/4", 3), [Hit(voice: .clickCount, gain: 1)])
+        for (time, beats) in [("4/4", 4), ("3/4", 3), ("2/2", 2), ("6/8", 6)] {
+            let hits = (0..<Meter(time: time).ticksPerBar(for: .click)).map { countIn(.click, time, $0) }
+            XCTAssertEqual(hits.count, beats, time)
+            XCTAssertEqual(hits.map { $0.first?.voice }, Array(repeating: .sticks, count: beats), time)
+            XCTAssertEqual(hits.first?.first?.gain, 0.7, time)
+        }
         XCTAssertEqual(MetronomePattern(sound: .click, meter: Meter(time: "4/4")).hits(tick: 0).map(\.voice), [.clickAccent])
         XCTAssertEqual(MetronomePattern(sound: .click, meter: Meter(time: "4/4")).hits(tick: 1).map(\.voice), [.clickBeat])
+    }
+
+    // Intent: the captain's report, count 1 never sounded. Through the real engine started as the song page starts it,
+    // a tap on the output sees every count-in stick: starting the 20 player nodes took longer than beat 0's head start.
+    @MainActor func testLiveCountInReachesTheOutputInFull() throws {
+        for sound in MetronomeSound.allCases {
+            let engine = AVAudioEngine()
+            let suite = "count-in-live-\(sound.rawValue)"
+            let defaults = UserDefaults(suiteName: suite)!
+            defaults.removePersistentDomain(forName: suite)
+            let metronome = MetronomeEngine(defaults: defaults, engine: engine, managesSession: true)
+            metronome.volume = 0.1
+            _ = engine.mainMixerNode
+            let tap = LiveTap()
+            metronome.start(owner: .song, bpm: 100, time: "4/4", countInBars: 1, sound: sound)
+            XCTAssertTrue(metronome.isPlaying)
+            engine.mainMixerNode.installTap(onBus: 0, bufferSize: 512, format: engine.mainMixerNode.outputFormat(forBus: 0), block: tap.block)
+            RunLoop.main.run(until: Date().addingTimeInterval(2.8))
+            metronome.stop()
+            engine.mainMixerNode.removeTap(onBus: 0)
+            let (samples, rate) = tap.result()
+            // At 100 BPM the sticks fall 0.6 s apart from 0.05-0.2 s after the tap starts and the song's first beat 2.4 s after the first stick,
+            // so the first 2.2 s hold exactly the count-in.
+            let counted = LiveTap.onsets(samples, rate: rate).filter { $0 < 2.2 }
+            XCTAssertEqual(counted.count, 4, "\(sound) counted in \(counted)")
+        }
     }
 
     // Intent: PLS-67 piece 2 "every hit lands within 1 ms over 10 minutes". Rendered through the real engine, the output is
@@ -274,5 +305,31 @@ final class MetronomeSoundTests: XCTestCase {
         for i in 0..<expected.count { worst = max(worst, abs(rig.samples[i] - level * expected[i])) }
         print("\(sound) \(time) at \(bpm): \(hitCount) hits in \(seconds) s, mixer level \(level), largest difference from the schedule \(worst)")
         XCTAssertLessThan(worst, 0.002, "a hit is off its step: largest difference \(worst) over \(hitCount) hits", file: file, line: line)
+    }
+}
+
+private final class LiveTap: @unchecked Sendable {
+    private let lock = NSLock()
+    private var samples: [Float] = []
+    private var rate = 48_000.0
+    var block: AVAudioNodeTapBlock { { [self] buffer, _ in
+        lock.lock(); defer { lock.unlock() }
+        rate = buffer.format.sampleRate
+        samples.append(contentsOf: UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
+    } }
+    func result() -> ([Float], Double) { lock.lock(); defer { lock.unlock() }; return (samples, rate) }
+
+    /// Times in seconds where a hit starts: the first sample over 2% of the peak after 10 ms of quiet.
+    static func onsets(_ samples: [Float], rate: Double) -> [Double] {
+        let threshold = max((samples.map(abs).max() ?? 0) * 0.02, 1e-5)
+        var out: [Double] = []
+        var quiet = Int(rate * 0.01)
+        for (i, x) in samples.enumerated() {
+            if abs(x) > threshold {
+                if quiet >= Int(rate * 0.01) { out.append(Double(i) / rate) }
+                quiet = 0
+            } else { quiet += 1 }
+        }
+        return out
     }
 }

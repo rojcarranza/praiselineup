@@ -93,8 +93,14 @@ final class ClickPlayer {
             let at = AVAudioTime(hostTime: mach_absolute_time() + AVAudioTime.hostTime(forSeconds: Self.syncDelay))
             for node in allNodes { try node.playAudio(at: at) }
         }
+        // Starting every node takes about 10 ms each, longer than the head start, so beat 0 would already be past when
+        // scheduled and the node drops it. Place beat 0 after the clock node's time once all are started.
+        var schedule = schedule
+        if !engine.isInManualRenderingMode, let last = node.lastRenderTime, last.isSampleTimeValid, let playerTime = node.playerTime(forNodeTime: last) {
+            schedule = schedule.starting(noEarlierThan: playerTime.sampleTime + Int64(Self.startDelay * sampleRate))
+        }
         self.schedule = schedule
-        scheduleBeats(until: Int64(Self.lookahead * sampleRate))
+        scheduleBeats(until: schedule.startSampleTime + Int64(Self.lookahead * sampleRate))
     }
 
     /// Schedules every beat not yet scheduled whose time is before `sampleTime`, each at its own explicit time.
