@@ -11,7 +11,7 @@ Answers for App Store Connect's App Privacy section, read from the app's code an
 | Photos or videos: the optional profile photo (PLS-569) | Yes, when a person adds one while signed in | Yes | No | App functionality |
 | User content: songs, setlists, dates, posts, notes | Yes, when signed in or synced to a team | Yes | No | App functionality |
 | Diagnostics: crash data, performance data | Yes | No | No | App functionality |
-| Usage data: product interaction (which screen, that practice, stage mode or a published setlist was used) | Yes, when signed in, once TELEMETRYDECK_APP_ID is set for the release build | No | No | Analytics |
+| Usage data: product interaction (which screen, that practice, stage mode or a published setlist was used) | Yes, when signed in (`release.py upload` writes TELEMETRYDECK_APP_ID into every build it uploads) | No | No | Analytics |
 
 Notes:
 - "Just me" without signing in sends nothing, so it adds no entries.

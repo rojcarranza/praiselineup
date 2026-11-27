@@ -29,9 +29,9 @@ version, CHANGELOG.md, docs/release-notes). Otherwise it refuses. `PL_NIGHTLY_RE
 `upload --override "reason"` builds anyway after a second
 typed "override" from the captain, and writes the reason into the tag's message.
 `upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes.
-Before that yes, `upload` writes the Google and Spotify client ids from Infisical into this working copy (the same writer scripts the
-device installs run), and stops if either cannot be read. After the archive it reads the archived app's Info.plist and uploads nothing
-when either id is empty, removing that archive so the Organizer cannot offer it.
+Before that yes, `upload` writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into this working copy
+(the writer scripts in ios/Tools; the device installs run the first two), and stops if any cannot be read. After the archive it reads
+the archived app's Info.plist and uploads nothing when any id is empty, removing that archive so the Organizer cannot offer it.
 Run the tests with: python3 ios/Tools/test_release.py
 """
 
@@ -78,10 +78,11 @@ ARCHIVE_SCHEME = "PraiseLineup"
 PROJECT = "ios/PraiseLineup.xcodeproj"
 EXPORT_OPTIONS = "ios/ExportOptions.plist"
 ARCHIVES = os.path.expanduser("~/Library/Developer/Xcode/Archives")
-# The client ids only Infisical holds, which a clean clone lacks: each writer puts one into a git-ignored ios/Config/*.local.xcconfig,
-# which the build reads into the app's Info.plist key. A build with an empty id still builds, without the feature named last.
-CLIENT_IDS = (("Google", "ios/Tools/write_google_config.sh", "PLGoogleClientID", "Sign in with Google"),
-              ("Spotify", "ios/Tools/write_spotify_config.sh", "PLSpotifyClientID", "the in-app Spotify player"))
+# The ids only Infisical holds, which a clean clone lacks: each writer puts one into a git-ignored ios/Config/*.local.xcconfig, which
+# the build reads into the app's Info.plist key. A build with an empty id still builds, without the feature named last.
+IDS = (("Google client id", "ios/Tools/write_google_config.sh", "PLGoogleClientID", "Sign in with Google"),
+       ("Spotify client id", "ios/Tools/write_spotify_config.sh", "PLSpotifyClientID", "the in-app Spotify player"),
+       ("TelemetryDeck app id", "ios/Tools/write_telemetrydeck_config.sh", "PLTelemetryDeckAppID", "the anonymous usage signals"))
 ARCHIVED_INFO = "Products/Applications/PraiseLineup.app/Info.plist"
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 # A build number is <upload>.<attempt>: the upload counts every build made for upload since the reset, across versions;
@@ -387,26 +388,31 @@ def nightly_cover(root, home, remotes=()):
     return None
 
 
-def write_client_ids(root):
-    """Write each client id from Infisical into the working copy the archive builds. The writers put the id straight into its file and
-    print only the file's name; when one fails, its last line is Infisical's or the writer's own message, which holds no id."""
-    for name, script, _, _ in CLIENT_IDS:
+def write_ids(root):
+    """Write each id from Infisical into the working copy the archive builds. The writers put the id straight into its file and print
+    only the file's name; when one fails, its last line is Infisical's or the writer's own message, which holds no id."""
+    for name, script, _, _ in IDS:
         done = subprocess.run(["sh", os.path.join(root, script)], cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True)
         if done.returncode != 0:
             said = (done.stderr.strip() or done.stdout.strip() or f"exit {done.returncode}").splitlines()[-1]
-            raise ReleaseError(f"the {name} client id could not be written from Infisical ({said}); nothing was built or uploaded. "
+            raise ReleaseError(f"the {name} could not be written from Infisical ({said}); nothing was built or uploaded. "
                                "Sign in with `infisical login` if it is signed out, or set the key in Infisical if it is empty there "
                                "(docs/SECRETS.md), then run upload again.")
 
 
-def empty_client_ids(archive):
-    """The (Info.plist key, feature) of each client id that is empty or missing in the archived app."""
+def empty_ids(archive):
+    """The (Info.plist key, feature) of each id that is empty or missing in the archived app."""
     try:
         with open(os.path.join(archive, ARCHIVED_INFO), "rb") as f:
             info = plistlib.load(f)
     except (OSError, plistlib.InvalidFileException) as e:
         raise ReleaseError(f"the archive holds no readable app Info.plist ({e}); nothing was uploaded and nothing was tagged")
-    return [(key, feature) for _, _, key, feature in CLIENT_IDS if not str(info.get(key) or "").strip()]
+    return [(key, feature) for _, _, key, feature in IDS if not str(info.get(key) or "").strip()]
+
+
+def listed(words, last):
+    """`a`, `a and b`, `a, b and c`, with `last` ("and" or "or") before the final word."""
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} {last} {words[-1]}"
 
 
 def cmd_upload(root, release, confirm, runner=run, archives=ARCHIVES, nightly_home=NIGHTLY_HOME, override=None,
@@ -428,7 +434,7 @@ def cmd_upload(root, release, confirm, runner=run, archives=ARCHIVES, nightly_ho
         if confirm_override is None or not confirm_override(head[:8], override):
             raise ReleaseError("the override was not confirmed; nothing was built or uploaded")
         tag_message += f"; override by the captain, no passing nightly full run on {head[:8]}: {override}"
-    write_client_ids(root)
+    write_ids(root)
     if not confirm(version, build):
         raise ReleaseError("not confirmed; nothing was built or uploaded")
     day = os.path.join(archives, datetime.date.today().isoformat())
@@ -440,12 +446,13 @@ def cmd_upload(root, release, confirm, runner=run, archives=ARCHIVES, nightly_ho
                           "-destination", "generic/platform=iOS", "-archivePath", archive, "-allowProvisioningUpdates"], root)
         if code != 0:
             raise ReleaseError(f"the archive failed (exit {code}); nothing was uploaded and nothing was tagged")
-        empty = empty_client_ids(archive)
+        empty = empty_ids(archive)
         if empty:
             shutil.rmtree(archive, ignore_errors=True)
-            raise ReleaseError(f"the archived app's {' and '.join(k for k, _ in empty)} {'is' if len(empty) == 1 else 'are'} empty, so it would "
-                               f"ship without {' or '.join(f for _, f in empty)}; nothing was uploaded and nothing was tagged, and the archive "
-                               "was removed. Check ios/Config/*.local.xcconfig and the app's Info.plist keys, then run upload again.")
+            keys, features = [k for k, _ in empty], [f for _, f in empty]
+            raise ReleaseError(f"the archived app's {listed(keys, 'and')} {'is' if len(keys) == 1 else 'are'} empty, so it would ship without "
+                               f"{listed(features, 'or')}; nothing was uploaded and nothing was tagged, and the archive was removed. "
+                               "Check ios/Config/*.local.xcconfig and the app's Info.plist keys, then run upload again.")
         code, out = runner(["xcodebuild", "-exportArchive", "-archivePath", archive, "-exportOptionsPlist", EXPORT_OPTIONS,
                             "-exportPath", work, "-allowProvisioningUpdates"], root)
         if code != 0 or "Upload succeeded" not in out:
