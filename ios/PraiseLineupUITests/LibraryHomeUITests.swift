@@ -3,7 +3,15 @@ import XCTest
 /// Intent (PLS-765, the approved plan from PLS-764): with its switch on, Library opens on the person's libraries with one search across
 /// them; a library opens on its own songs with a way back; a person alone opens on Mine. With PL_SHOTS_DIR set each step is photographed.
 final class LibraryHomeUITests: UITestCase {
-    override func setUpWithError() throws { continueAfterFailure = false }
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        // Landscape keeps the iPad's sidebar on screen, where the libraries sit. Each test turns the iPad upright again: the suites that
+        // run after this one on the same iPad expect it upright, and left on its side it failed the theme, line note and server church suites.
+        if isPad {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        }
+    }
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -12,8 +20,6 @@ final class LibraryHomeUITests: UITestCase {
         app.launchArguments = ["-plRoute", "library", "-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light",
                                "-showStarterSongs", "1", "-plLibraryHome"]
         if let state { app.launchArguments += ["-plState", state] }
-        // Landscape keeps the iPad's sidebar on screen, where the libraries sit.
-        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
         app.launch()
         return app
     }

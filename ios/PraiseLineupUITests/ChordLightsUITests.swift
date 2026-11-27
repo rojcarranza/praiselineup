@@ -68,8 +68,10 @@ final class ChordLightsUITests: UITestCase {
         XCTAssertTrue(lit(app).waitForExistence(timeout: 12), "no chord lit once the count-in ended")
         let verse2 = app.staticTexts["Verse 2"].firstMatch
         XCTAssertTrue(verse2.waitForExistence(timeout: 2), "Verse 2's name is not on the chart")
-        // On an iPhone the chart pages in two columns: Verse 1 on the left, Verse 2 beside it on the right.
-        XCTAssertLessThan(lit(app).frame.maxX, verse2.frame.minX, "the light did not start in Verse 1")
+        // On an iPhone the chart pages in two columns, Verse 2 beside Verse 1 on the right; on an upright iPad the chart's first column
+        // holds Verse 2 under Verse 1. Either way a light in Verse 1 sits before Verse 2's name.
+        let start = lit(app).frame, name = verse2.frame
+        XCTAssertTrue(start.maxX < name.minX || start.maxY <= name.minY, "the light did not start in Verse 1: it is at \(start), Verse 2's name at \(name)")
         verse2.tap()
         let deadline = Date().addingTimeInterval(15)
         var inVerse2 = false
