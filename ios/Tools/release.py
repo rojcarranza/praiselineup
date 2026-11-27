@@ -395,7 +395,8 @@ def write_client_ids(root):
         if done.returncode != 0:
             said = (done.stderr.strip() or done.stdout.strip() or f"exit {done.returncode}").splitlines()[-1]
             raise ReleaseError(f"the {name} client id could not be written from Infisical ({said}); nothing was built or uploaded. "
-                               "Sign in with `infisical login` and run upload again.")
+                               "Sign in with `infisical login` if it is signed out, or set the key in Infisical if it is empty there "
+                               "(docs/SECRETS.md), then run upload again.")
 
 
 def empty_client_ids(archive):
