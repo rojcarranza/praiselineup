@@ -620,7 +620,7 @@
         { "from": "idle", "to": "fetching", "why": "Time chords is tapped", "by": "Song page" },
         { "from": "timed", "to": "fetching", "why": "Time chords is tapped again", "by": "Song page" },
         { "from": "problem", "to": "fetching", "why": "Time chords is tapped again", "by": "Song page" },
-        { "from": "fetching", "to": "timed", "why": "LRCLIB answered and the chart's words matched enough chords: the draft's beats are set, with the recording's play order beside them as an `x_order` line for each section it plays that the chart does not say", "by": "LRCLIB" },
+        { "from": "fetching", "to": "timed", "why": "LRCLIB answered and the chart's words matched enough chords: the draft's beats are set, with the recording's play order beside them as an `x_order` line for each section it plays that the chart does not say, or plays before the place the chart writes it", "by": "LRCLIB" },
         { "from": "fetching", "to": "problem", "why": "LRCLIB could not be reached, has no timed lyrics for the recording, its words match too few of the chart's chords, every matched chord already has beats, or the chart's tempo is too far from the recording's to fit", "by": "LRCLIB" },
         { "from": "fetching", "to": "idle", "why": "Edit chart is left or opened again while the answer is awaited: the late answer is dropped", "by": "Song page" },
         { "from": "timed", "to": "idle", "why": "Edit chart is left or opened again, or the message has shown for 8 seconds", "by": "Song page" },
