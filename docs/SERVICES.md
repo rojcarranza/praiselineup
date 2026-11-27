@@ -136,6 +136,16 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 - **Setup:** none. The app sends `User-Agent: PraiseLineup (iOS)`, as LRCLIB asks every client to say which app it is.
 - **Limits:** the lyrics are posted by its users, so a song may have none, or lyrics of another recording; the app then says so and changes nothing. LRCLIB states no rate limit for reads. **Unverified:** its terms for an app's commercial use; the owner decides before the switch is turned on for everyone. No licence of timed lyrics from Musixmatch was bought.
 
+## ReccoBeats
+
+### ReccoBeats (api.reccobeats.com)
+
+- **Dashboard:** none. A free tempo-by-track service, read with no account, no key and no sign-in ([reccobeats.com](https://reccobeats.com)).
+- **Used for:** a recording's tempo, so a phone can fit a chart to the recording's timed lyrics at the pace the band plays (PLS-767 part 1, behind the `chord-timing` switch). `Listen/RecordingTempo.swift` sends `GET /v1/track/search?searchText=<title>&size=25` with the recording's title, keeps the tracks whose artist and length (within 3 seconds) are the recording's, then `GET /v1/audio-features?ids=<ids>` and reads `tempo`. Only the title and those track ids are sent: no artist, account, team or chart. A song with no artist is not looked up. The lookup is not yet called by the timing code (parts 2 and 3 of the plan wire it in).
+- **Kept on the phone:** per recording (title, first performer, length) in `UserDefaults` (`recordingTempo.v1`), never synced: the tempo, or that none was found, with the time asked. A miss is asked again after a day. A failed call (no connection, an error answer, an unreadable answer) keeps nothing and gives no tempo, so timing stays as built.
+- **Setup:** none. The app sends `User-Agent: PraiseLineup (iOS)`.
+- **Limits:** per its terms as PLS-767's plan read them it is free for commercial use and may stop without notice; its track data comes from Spotify, its tempo from its own analysis. It covered 14 of 21 well-known worship recordings, so a song may have no tempo. **Unverified:** its terms (taken from PLS-767's plan, not re-read here); how many of the church's own songs it covers; its rate limits.
+
 ## Anonymous usage counts
 
 ### TelemetryDeck

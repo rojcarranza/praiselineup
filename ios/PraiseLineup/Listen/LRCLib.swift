@@ -16,6 +16,11 @@ enum LRCLib {
         var title: String
         var artist: String
         var duration: TimeInterval?
+
+        /// Letters only, lower case: how titles and performers are compared.
+        static func plain(_ text: String?) -> String { (text ?? "").lowercased().filter(\.isLetter) }
+        /// The first performer, as Spotify joins a recording's performers with a comma (or an ampersand).
+        var firstPerformer: String { Self.plain(artist.components(separatedBy: CharacterSet(charactersIn: ",&")).first) }
     }
 
     static func request(for recording: Recording) -> URLRequest {
@@ -32,10 +37,10 @@ enum LRCLib {
     static func lyrics(from data: Data, for recording: Recording) -> TimedLyrics? {
         struct Song: Decodable { var trackName: String?; var artistName: String?; var duration: Double?; var syncedLyrics: String? }
         guard let songs = try? JSONDecoder().decode([Song].self, from: data) else { return nil }
-        func plain(_ text: String?) -> String { (text ?? "").lowercased().filter(\.isLetter) }
+        func plain(_ text: String?) -> String { Recording.plain(text) }
         let title = plain(recording.title)
         guard !title.isEmpty else { return nil }
-        let firstArtist = plain(recording.artist.components(separatedBy: CharacterSet(charactersIn: ",&")).first)
+        let firstArtist = recording.firstPerformer
         var best: (score: Double, lyrics: TimedLyrics)?
         for song in songs {
             let name = plain(song.trackName)
