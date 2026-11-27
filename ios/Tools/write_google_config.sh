@@ -3,9 +3,6 @@
 # The id is read from Infisical straight into the git-ignored file; it is never printed or put on a command line.
 set -eu
 cd "$(dirname "$0")/.."
-out=Config/Google.local.xcconfig
-umask 077
-id=$(infisical secrets get GOOGLE_IOS_CLIENT_ID --projectId 4629619f-7f76-42b5-b5e7-b1d139449c3d --env dev --plain --silent)
-[ -n "$id" ] || { echo "GOOGLE_IOS_CLIENT_ID is empty in Infisical" >&2; exit 1; }
-printf 'PL_GOOGLE_CLIENT_ID = %s\n' "$id" > "$out"
-echo "Wrote $out"
+. Tools/infisical_id.sh
+write_id_config GOOGLE_IOS_CLIENT_ID PL_GOOGLE_CLIENT_ID Config/Google.local.xcconfig "a Google iOS client id" \
+	'[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com'

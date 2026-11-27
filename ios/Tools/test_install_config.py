@@ -19,7 +19,9 @@ import unittest
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 IOS = os.path.dirname(TOOLS)
 
-FAKE = {"GOOGLE_IOS_CLIENT_ID": "fake-google-id.apps.example", "SPOTIFY_CLIENT_ID": "fake-spotify-id"}
+# Stand-ins shaped like the real ids (a Google iOS client id, a 32-character Spotify client id), since the writers refuse any other answer.
+FAKE = {"GOOGLE_IOS_CLIENT_ID": "123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com",
+        "SPOTIFY_CLIENT_ID": "0123456789abcdef0123456789abcdef"}
 
 
 def git(*args, cwd):
@@ -65,11 +67,12 @@ class InstallWritesClientIds(unittest.TestCase):
         return os.path.join(self.home, "Library", "Caches", "PraiseLineup-test", "source") if not args else self.work
 
     def check(self, source):
-        for file, key in (("Google.local.xcconfig", "PL_GOOGLE_CLIENT_ID"), ("Spotify.local.xcconfig", "PL_SPOTIFY_CLIENT_ID")):
+        for file, setting, key in (("Google.local.xcconfig", "PL_GOOGLE_CLIENT_ID", "GOOGLE_IOS_CLIENT_ID"),
+                                   ("Spotify.local.xcconfig", "PL_SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_ID")):
             path = os.path.join(source, "ios", "Config", file)
             self.assertTrue(os.path.exists(path), f"{file} was not written into the build")
             with open(path) as f:
-                self.assertTrue(f.read().startswith(f"{key} = fake-"))
+                self.assertEqual(f.read(), f"{setting} = {FAKE[key]}\n")
 
     def test_clean_clone_gets_both_ids(self):
         self.check(self.run_get_code())

@@ -3,9 +3,6 @@
 # The id is read from Infisical straight into the git-ignored file; it is never printed or put on a command line.
 set -eu
 cd "$(dirname "$0")/.."
-out=Config/Spotify.local.xcconfig
-umask 077
-id=$(infisical secrets get SPOTIFY_CLIENT_ID --projectId 4629619f-7f76-42b5-b5e7-b1d139449c3d --env dev --plain --silent)
-[ -n "$id" ] || { echo "SPOTIFY_CLIENT_ID is empty in Infisical" >&2; exit 1; }
-printf 'PL_SPOTIFY_CLIENT_ID = %s\n' "$id" > "$out"
-echo "Wrote $out"
+. Tools/infisical_id.sh
+write_id_config SPOTIFY_CLIENT_ID PL_SPOTIFY_CLIENT_ID Config/Spotify.local.xcconfig "a Spotify client id of 32 hexadecimal characters" \
+	'[0-9a-f]{32}'

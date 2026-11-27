@@ -61,7 +61,7 @@ class Repo:
         self.write(release.PBXPROJ, PBX)
         # The real writers and the real ignore list, so the ids land where the build reads them and leave the working copy clean.
         for rel in ("ios/Tools/write_google_config.sh", "ios/Tools/write_spotify_config.sh", "ios/Tools/write_telemetrydeck_config.sh",
-                    "ios/.gitignore"):
+                    "ios/Tools/infisical_id.sh", "ios/.gitignore"):
             os.makedirs(os.path.dirname(os.path.join(self.root, rel)), exist_ok=True)
             shutil.copy2(os.path.join(os.path.dirname(os.path.dirname(TOOLS)), rel), os.path.join(self.root, rel))
         os.makedirs(os.path.join(self.root, "ios", "Config"), exist_ok=True)
@@ -521,6 +521,42 @@ class ReleaseTests(unittest.TestCase):
                 self.upload(False, lambda v, b: asked.append(v) or True, runner)
             self.assertIn(said, str(raised.exception))
             self.assertIn("nothing was built or uploaded", str(raised.exception))
+            self.assertEqual((asked, calls, self.repo.git("tag")), ([], [], ""), "refused before the yes and the archive")
+
+    # Issue #838: when its session has expired, `infisical secrets get` signs in again first, and the sign-in prints this welcome on
+    # the same output ahead of the value (login.go, Infisical CLI 0.45.15; the account is a stand-in). The writers kept it, so
+    # Google.local.xcconfig held four lines and the account's name, and the real archive stopped with "expected a '='".
+    def test_upload_builds_nothing_when_infisical_prints_more_than_the_id(self):
+        self.ready_repo()
+        welcome = ">>>> Welcome to Infisical! You are now logged in as someone@example.com <<<< \n\nQuick links\n"
+        files = {"GOOGLE_IOS_CLIENT_ID": "Google.local.xcconfig", "SPOTIFY_CLIENT_ID": "Spotify.local.xcconfig",
+                 "TELEMETRYDECK_APP_ID": "TelemetryDeck.local.xcconfig"}
+        for key, answer, said in (
+                ("GOOGLE_IOS_CLIENT_ID", welcome + FAKE_IDS["GOOGLE_IOS_CLIENT_ID"],
+                 "Infisical printed more than the GOOGLE_IOS_CLIENT_ID value, such as its welcome after signing in again, "
+                 "so Config/Google.local.xcconfig was not written"),
+                ("SPOTIFY_CLIENT_ID", welcome + FAKE_IDS["SPOTIFY_CLIENT_ID"],
+                 "Infisical printed more than the SPOTIFY_CLIENT_ID value"),
+                ("TELEMETRYDECK_APP_ID", welcome + FAKE_IDS["TELEMETRYDECK_APP_ID"],
+                 "Infisical printed more than the TELEMETRYDECK_APP_ID value"),
+                ("SPOTIFY_CLIENT_ID", FAKE_IDS["GOOGLE_IOS_CLIENT_ID"],
+                 "SPOTIFY_CLIENT_ID in Infisical is not a Spotify client id of 32 hexadecimal characters, "
+                 "so Config/Spotify.local.xcconfig was not written"),
+                ("TELEMETRYDECK_APP_ID", FAKE_IDS["SPOTIFY_CLIENT_ID"],
+                 "TELEMETRYDECK_APP_ID in Infisical is not a TelemetryDeck app id, which is a UUID")):
+            for name, value in FAKE_IDS.items():
+                with open(os.path.join(self.infisical, name), "w") as f:
+                    f.write((answer if name == key else value) + "\n")
+                with contextlib.suppress(FileNotFoundError):
+                    os.remove(os.path.join(self.root, "ios", "Config", files[name]))
+            asked = []
+            calls, runner = self.fake_xcodebuild()
+            with self.assertRaises(release.ReleaseError, msg=key) as raised:
+                self.upload(False, lambda v, b: asked.append(v) or True, runner)
+            self.assertIn(said, str(raised.exception))
+            for leak in ("someone@example.com", ">>>>", "Quick links", *FAKE_IDS.values()):
+                self.assertNotIn(leak, str(raised.exception))
+            self.assertFalse(os.path.exists(os.path.join(self.root, "ios", "Config", files[key])), key)
             self.assertEqual((asked, calls, self.repo.git("tag")), ([], [], ""), "refused before the yes and the archive")
 
     def test_upload_refuses_an_archive_whose_ids_are_all_empty_like_0_2_1_and_0_2_2(self):

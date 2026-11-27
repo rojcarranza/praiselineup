@@ -180,6 +180,7 @@ The full run (`ios/Tools/nightly_ui_tests.sh`, see `ios/README.md`) needs a Mac 
 
 - **Xcode will not sign:** check that the Apple Account is signed in under Xcode > Settings > Apple Accounts, and that the App IDs and App Group exist (steps 2 and 9).
 - **The build leaves out Google or Spotify:** the writer scripts could not read the id from Infisical. Sign in with `infisical login` if it is signed out, or set `GOOGLE_IOS_CLIENT_ID` or `SPOTIFY_CLIENT_ID` if it is empty there ([SECRETS.md](SECRETS.md)), and run them again. `release.py upload` stops with the same cause instead of leaving them out, and does the same for `TELEMETRYDECK_APP_ID`.
+- **A writer script says Infisical printed more than the value:** Infisical's session had expired, so it signed in again first and printed its welcome on the same output. The writer wrote nothing; run it, or `release.py upload`, again.
 - **The phone does not show up:** [iphone-and-testflight.md](iphone-and-testflight.md) lists the fixes in order.
 - **A nightly summary does not reach the results issue:** `sh ios/Tools/nightly_install.sh status` prints why under the newest run's result. When `gh-axi` is not on PATH, run `install` again from a shell where `gh-axi` works; when gh's sign-in no longer works, run `gh auth login` on that Mac (the one plain `gh` command).
 - **The gate refuses a push:** read which check failed. A secret in a file triggers the secret scan, see [SECRETS.md](SECRETS.md).
