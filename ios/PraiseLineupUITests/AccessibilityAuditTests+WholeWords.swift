@@ -455,4 +455,44 @@ extension AccessibilityAuditTests {
         try assertShowsWhole(["Podiummodus"], in: stageMode, of: app)
         try keep("stage-mode-row")
     }
+
+    /// Issue #812: "At Accessibility XXXL on an iPhone, Edit chart's Versions title keeps whole words and Edit as text does not wrap onto three lines or
+    /// cover the help text under For everyone." Before, the bar over the chart read "Versi / ons" and "Edit / as / text", over the help text, with the
+    /// chord timing switch off and on; on, Time chords joins them, so its words are read too. Each label holds its words whatever the screen shows, so
+    /// the test reads pictures of the buttons, each first moved clear of the bar's Undo row, which would otherwise be in the picture.
+    func testPhoneEditChartButtonsKeepTheirWordsWholeClearOfTheHelpText() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is the iPhone's largest text size")
+        continueAfterFailure = true
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
+        try Self.praiseToTheLord.write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        // An imported song's id is "cho-" and the first 40 letters and digits of its title.
+        let songID = "cho-praisetothelordthealmightythekingofcreat"
+        // Time chords is offered only for a song this device picked a recording for in Listen: a pick as Listen saves it, given as a launch argument,
+        // whose <hex> value the app reads as a property list's data.
+        let pick = Data(#"{"uri":"spotify:track:placeholder","title":"Praise to the Lord, the Almighty","artist":"Choir","duration":200}"#.utf8)
+            .map { String(format: "%02x", $0) }.joined()
+        for timing in [false, true] {
+            let app = launch(route: "song-" + songID, extra: ["-plImport", file.path, "-plImportSave", "-plState", "edit=all",
+                                                              "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+                             + (timing ? ["-plSwitchesOn", "chord-timing", "-spotifyTrack." + songID, "<\(pick)>"] : []))
+            let hint = app.staticTexts["edit-hint"]
+            XCTAssertTrue(hint.waitForExistence(timeout: 15), "Edit chart did not open")
+            XCTAssertTrue(hint.label.hasSuffix("Everyone sees it."), "Edit chart did not open for everyone: \(hint.label)")
+            let undo = app.buttons["Undo"]
+            let buttons = [(app.buttons["Versions"], ["Versions"]), (app.buttons["Edit as text"], ["Edit", "text"])]
+                + (timing ? [(app.buttons["time-from-recording"], ["Time", "chords"])] : [])
+            for (button, words) in buttons {
+                XCTAssertTrue(button.exists, "\(words.joined(separator: " ")) is missing with the switch \(timing ? "on" : "off")")
+                XCTAssertFalse(button.frame.intersects(hint.frame), "\(button.label) covers the help text with the switch \(timing ? "on" : "off")")
+                app.revealAboveTheBar(button, bar: undo)
+                try assertShowsWhole(words, in: button, of: app)
+                if words == ["Edit", "text"] {
+                    let lines = try linesShown(in: button, of: app)
+                    XCTAssertLessThan(lines.count, 3, "Edit as text took three lines with the switch \(timing ? "on" : "off"): \(lines)")
+                }
+            }
+            app.terminate()
+        }
+    }
 }
