@@ -80,8 +80,12 @@ final class LibraryHomeTests: XCTestCase {
         song.addedAt = Date(timeIntervalSince1970: 1_700_000_000)
         let json = try JSONEncoder().encode(song)
         XCTAssertEqual(try JSONDecoder().decode(Song.self, from: json).addedAt, song.addedAt)
-        let old = String(decoding: json, as: UTF8.self).replacingOccurrences(of: #","addedAt":[0-9.]+"#, with: "", options: .regularExpression)
-        XCTAssertNil(try JSONDecoder().decode(Song.self, from: Data(old.utf8)).addedAt)
+        // The key comes out of the parsed object, not the text: JSONEncoder writes the keys in a different order from one encoding to the
+        // next, and a text pattern that expects a comma before the key removes nothing when the key comes first.
+        var saved = try XCTUnwrap(JSONSerialization.jsonObject(with: json) as? [String: Any])
+        XCTAssertNotNil(saved.removeValue(forKey: "addedAt"), "a song with a date is saved with it")
+        let old = try JSONSerialization.data(withJSONObject: saved)
+        XCTAssertNil(try JSONDecoder().decode(Song.self, from: old).addedAt)
 
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-home-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
