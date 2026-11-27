@@ -17,6 +17,12 @@ final class GodRuleTests: XCTestCase {
         XCTAssertEqual(GodRule.chart("[G]Praise go[D]d, [C]god's [D]gods"), "[G]Praise Go[D]d, [C]God's [D]gods")
     }
 
+    func testEachLineIsJudgedOnItsOwnWithWindowsOrOldMacLineBreaks() {
+        let chart = "{title: Our god}\r\n{artist: god bless}\r\n{copyright: god inc}\r{start_of_verse: god verse}\r\n# god\n[G]thank god\r\n"
+        XCTAssertEqual(GodRule.chart(chart), "{title: Our God}\r\n{artist: god bless}\r\n{copyright: god inc}\r{start_of_verse: god verse}\r\n# god\n[G]thank God\r\n")
+        XCTAssertEqual(GodRule.chart("{start_of_verse: Verse 1}\r\n[G]thank god"), "{start_of_verse: Verse 1}\r\n[G]thank God")
+    }
+
     func testChartChangesLyricsTitleSubtitleAndCommentOnly() {
         let chart = """
         {title: Our god}

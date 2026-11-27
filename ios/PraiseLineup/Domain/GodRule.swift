@@ -16,31 +16,36 @@ enum GodRule {
     /// Every other directive, section labels, # lines and links stay as written.
     static func chart(_ chordPro: String) -> String {
         guard chordPro.contains("god") else { return chordPro }
-        let lines = chordPro.split(separator: "\n", omittingEmptySubsequences: false)
-        return lines.map { line -> String in
-            guard line.contains("god") else { return String(line) }
-            var chars = Array(line)
-            let trimmed = line.drop { $0 == " " || $0 == "\t" }
-            if trimmed.hasPrefix("#") { return String(line) }
-            if trimmed.hasPrefix("{") {
-                guard let colon = chars.firstIndex(of: ":"),
-                      textDirectives.contains(String(chars[..<colon].filter { $0 != "{" && $0 != " " && $0 != "\t" }).lowercased()) else { return String(line) }
-                capitalize(&chars, visible: Array((colon + 1)..<chars.count))
-            } else {
-                capitalize(&chars, visible: lyricPositions(chars))
-            }
-            return String(chars)
-        }.joined(separator: "\n")
+        var chars = Array(chordPro)
+        var start = 0
+        while start <= chars.count {
+            let end = chars[start...].firstIndex(where: \.isNewline) ?? chars.count
+            capitalizeLine(&chars, start..<end)
+            start = end + 1
+        }
+        return String(chars)
+    }
+
+    /// One line of a chart, without its line break.
+    private static func capitalizeLine(_ chars: inout [Character], _ line: Range<Int>) {
+        guard let first = chars[line].firstIndex(where: { $0 != " " && $0 != "\t" }), chars[first] != "#" else { return }
+        if chars[first] == "{" {
+            guard let colon = chars[line].firstIndex(of: ":"),
+                  textDirectives.contains(String(chars[first..<colon].filter { $0 != "{" && $0 != " " && $0 != "\t" }).lowercased()) else { return }
+            capitalize(&chars, visible: Array((colon + 1)..<line.upperBound))
+        } else {
+            capitalize(&chars, visible: lyricPositions(chars, line))
+        }
     }
 
     private static let textDirectives: Set<String> = ["title", "t", "subtitle", "st", "comment", "c", "ci", "cb", "comment_italic", "comment_box"]
 
     /// The places of a lyric line that are words: everything outside a closed [chord].
-    private static func lyricPositions(_ chars: [Character]) -> [Int] {
+    private static func lyricPositions(_ chars: [Character], _ line: Range<Int>) -> [Int] {
         var out: [Int] = []
-        var i = 0
-        while i < chars.count {
-            if chars[i] == "[", let close = chars[(i + 1)...].firstIndex(of: "]") { i = close + 1; continue }
+        var i = line.lowerBound
+        while i < line.upperBound {
+            if chars[i] == "[", let close = chars[(i + 1)..<line.upperBound].firstIndex(of: "]") { i = close + 1; continue }
             out.append(i); i += 1
         }
         return out
