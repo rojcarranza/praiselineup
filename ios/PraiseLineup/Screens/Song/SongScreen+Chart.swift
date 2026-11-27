@@ -79,6 +79,7 @@ extension SongScreen {
                             .accessibilityIdentifier("edit-scope")
                     }
                     Text(editHint(edit)).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("edit-hint")
+                    if edit.scope == .all, typeSize.isAccessibilitySize { teamTools(song, edit) }
                     ChartBehindBanner(edit: edit, store: store)
                 }
                 .padding(.top, 6).padding(.bottom, 4)

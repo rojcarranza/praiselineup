@@ -187,26 +187,14 @@ extension SongScreen {
         })
     }
 
-    /// The bar under the chart while editing: Undo, Redo and Revert, what stands unsaved, and Save; editing for everyone, Versions and Edit as text above them.
+    /// The bar under the chart while editing: Undo, Redo and Revert, what stands unsaved, and Save; editing for everyone, Versions, Edit as text
+    /// and Time chords above them, except at the accessibility text sizes, where those three sit under the help text (`teamTools`).
     func editBar(_ song: Song, _ edit: ChartEditSession) -> some View {
         VStack(spacing: 8) {
-            if edit.scope == .all {
-                if offersTiming(song, edit) {
-                    // Time chords joins Versions and Edit as text on one row of small buttons (without their icons
-                    // when those do not fit), and falls to a row of its own under them
-                    // when the three do not fit (large text, a narrow phone).
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) { versionsAndTextButtons(.sm); timingButton(song, .sm); Spacer(minLength: 0) }
-                        HStack(spacing: 8) { versionsAndTextButtons(.sm, icons: false); timingButton(song, .sm, icon: false); Spacer(minLength: 0) }
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) { versionsAndTextButtons(); Spacer(minLength: 0) }
-                            timingButton(song)
-                        }
-                    }
-                    timingNote
-                } else {
-                    HStack(spacing: 8) { versionsAndTextButtons(); Spacer() }
-                }
+            if edit.scope == .all, !typeSize.isAccessibilitySize {
+                let timing = offersTiming(song, edit)
+                teamButtonRow(song, timing: timing)
+                if timing { timingNote }
             }
             HStack(spacing: 2) {
                 EditTool(icon: "undo-2", label: "Undo", enabled: edit.canUndo) { withEdit { $0.undo() } }
@@ -227,6 +215,40 @@ extension SongScreen {
 }
 
 extension SongScreen {
+    /// Versions, Edit as text and, when it is offered, Time chords on one row of the bar, as large as fits: with their icons, then small, then
+    /// without icons; Time chords then falls to a row of its own. Where even that is too wide (a narrow phone at a large text size), each title
+    /// keeps one line and the row shares its width, smaller, as the dock's labels do: squeezed into a row, a title breaks mid-word.
+    @ViewBuilder func teamButtonRow(_ song: Song, timing: Bool) -> some View {
+        ViewThatFits(in: .horizontal) {
+            if !timing { HStack(spacing: 8) { teamButtons(song, timing: false); Spacer(minLength: 0) } }
+            HStack(spacing: 8) { teamButtons(song, .sm, timing: timing); Spacer(minLength: 0) }
+            HStack(spacing: 8) { teamButtons(song, .sm, icons: false, timing: timing); Spacer(minLength: 0) }
+            if timing {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) { versionsAndTextButtons(); Spacer(minLength: 0) }
+                    timingButton(song)
+                }
+            }
+            PLFitRow(spacing: 8, whenTooWide: .shrink) { teamButtons(song, .sm, icons: false, timing: timing) }
+                .lineLimit(1).minimumScaleFactor(0.5)
+        }
+    }
+
+    /// For everyone's buttons at the accessibility text sizes, under the help text, where they scroll with the chart. The bar floats over the
+    /// chart, and at these sizes any row of it covers the help text and squeezes a title mid-word ("Versi / ons"), so they sit here instead.
+    /// Each keeps its title on one line, smaller only where a button is wider than the page.
+    @ViewBuilder func teamTools(_ song: Song, _ edit: ChartEditSession) -> some View {
+        let timing = offersTiming(song, edit)
+        PLFlowLayout(spacing: 8, lineSpacing: 8) { teamButtons(song, .sm, timing: timing) }
+            .lineLimit(1).minimumScaleFactor(0.5)
+        if timing { timingNote }
+    }
+
+    @ViewBuilder func teamButtons(_ song: Song, _ size: PLButtonSize = .md, icons: Bool = true, timing: Bool) -> some View {
+        versionsAndTextButtons(size, icons: icons)
+        if timing { timingButton(song, size, icon: icons) }
+    }
+
     @ViewBuilder func versionsAndTextButtons(_ size: PLButtonSize = .md, icons: Bool = true) -> some View {
         PLButton(title: "Versions", variant: .secondary, size: size, icon: icons ? "history" : nil) { withEdit { $0.send(.openVersions) } }
         PLButton(title: "Edit as text", variant: .secondary, size: size, icon: icons ? "type" : nil) { leave(.text) }
