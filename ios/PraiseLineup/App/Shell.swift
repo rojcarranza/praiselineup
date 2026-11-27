@@ -311,7 +311,8 @@ struct PadSidebar: View {
     @Environment(LeaveGate.self) private var gate
     @Environment(AppStatusModel.self) private var appStatus
     @Environment(LibraryNav.self) private var libraryNav
-    @GestureState private var pressed: SidebarItem? = nil
+    /// The row a finger rests on, washed until it lifts or moves.
+    @State private var pressed: SidebarItem?
 
     /// The group row that is open: the one the sidebar opened, as long as it is still the open group.
     private var openGroup: UUID? { section == .team && group == store.account?.church?.id ? group : nil }
@@ -360,9 +361,11 @@ struct PadSidebar: View {
                     rowLabel(item, selected: current, libraries: libraries)
                         .tag(item).frame(minHeight: PLLayout.hitMin)
                         // The open row is solid in the app tint, drawn here so the name's colour always sits on it, at every text size (PLS-343);
-                        // a pressed, not yet open row gets a wash until the finger lifts.
+                        // a pressed, not yet open row gets a wash until the finger lifts or moves.
                         .listRowBackground(rowFill(item, selected: current))
-                        .simultaneousGesture(DragGesture(minimumDistance: 0).updating($pressed) { _, state, _ in state = item })
+                        .gesture(RowPress { down in
+                            if down { pressed = item } else if pressed == item { pressed = nil }
+                        })
                 }
                 // At accessibility sizes the card scrolls after the sections instead of covering them.
                 if typeSize.isAccessibilitySize {
@@ -407,10 +410,11 @@ struct PadSidebar: View {
         }
     }
 
-    /// A group by name, with its own icon and color, indented beneath Groups.
+    /// A group by name, with its own icon and color, indented beneath Groups. The name keeps its words whole, as a section's does: at
+    /// accessibility XL "The Wanderers" broke as "The / Wanderer / s" (issue #810).
     @ViewBuilder private func groupLabel(_ id: UUID, open: Bool) -> some View {
         let name = store.groups.first { $0.church.id == id }?.church.name ?? ""
-        let title = Text(name).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
+        let title = PLWholeWords(name).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
         let mark = PLGroupMark(look: store.look(of: id), size: 22)
         Group {
             if typeSize >= .accessibility3 {
@@ -456,6 +460,44 @@ struct PadSidebar: View {
         .buttonStyle(PLPressStyle())
         .accessibilityLabel("Settings, \(store.me.name)")
         .accessibilityValue(store.isJustMe ? "Just me" : "\(store.churchName) · \(store.me.roleLabel)")
+    }
+}
+
+/// Tells a sidebar row when a finger rests on it, for its pressed wash. It is a UIKit press that recognizes alongside every other gesture
+/// and leaves the touch to the list, so a drag that starts on a row scrolls the sidebar and a tap still opens the row. SwiftUI's drag
+/// gesture, and its long press, held the touch: the sidebar did not scroll from its rows, which at the accessibility sizes cover it, and
+/// the name card at its foot stayed below the screen (issue #810).
+private struct RowPress: UIGestureRecognizerRepresentable {
+    var onChange: (Bool) -> Void
+    /// How far the finger moves before the press is taken as a scroll: UIKit's own hysteresis before a scroll view pans.
+    private static let slop: CGFloat = 10
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let press = UILongPressGestureRecognizer()
+        press.minimumPressDuration = 0
+        press.cancelsTouchesInView = false
+        press.delegate = context.coordinator
+        return press
+    }
+
+    func handleUIGestureRecognizerAction(_ press: UILongPressGestureRecognizer, context: Context) {
+        let at = press.location(in: press.view)
+        switch press.state {
+        case .began:
+            context.coordinator.start = at
+            onChange(true)
+        case .changed:
+            if hypot(at.x - context.coordinator.start.x, at.y - context.coordinator.start.y) > Self.slop { onChange(false) }
+        default:
+            onChange(false)
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var start = CGPoint.zero
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
 }
 
