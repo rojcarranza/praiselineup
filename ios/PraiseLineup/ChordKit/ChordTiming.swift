@@ -49,10 +49,12 @@ enum ChordTiming {
     /// nil when fewer than three matched chords are left without beats (typed, or timed and saved before), when the lines miss the bar grid at
     /// every tempo within 2% of the chart's, and when no line would change: the caller tells these apart by planning again on the chart without its beats.
     /// A plan with no line to change is still a plan when it has an order to write. `sections` are the chart's own, repeats not folded, as the editor shows them.
-    /// `existing` is the play order the chart already says: the recording's is then not written over it, and the chart is timed as that order plays it.
-    static func plan(sections: [ChartSectionModel], beatsPerBar: Int, tempo: Double, lyrics: TimedLyrics, order existing: [String]? = nil) -> Plan? {
+    /// `saved` is the play order the chart already says: the recording's is then not written over it, and the chart is timed as that order plays it.
+    /// One the chart no longer fits plays nothing (`playing(in:)`), so it counts as none and the recording's order is planned in its place.
+    static func plan(sections: [ChartSectionModel], beatsPerBar: Int, tempo: Double, lyrics: TimedLyrics, order saved: [String]? = nil) -> Plan? {
         let bar = max(beatsPerBar, 1)
         guard tempo > 0 else { return nil }
+        let existing = sections.fitting(saved)
         // The chart is matched to the recording's words in the order its sections are first played, which the order it says gives, or else the
         // order the recording first sings them in: a chart that writes the chorus after both verses is sung verse, chorus, verse. A section sung
         // before the place the chart writes it is timed from that first time, and the plan is made as if the chart were written in that order.
