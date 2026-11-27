@@ -1,4 +1,5 @@
 // Anonymous usage signals (PLS-292). The TelemetryDeck app id is kept in Infisical (TELEMETRYDECK_APP_ID), never committed:
-// put it in TelemetryDeck.local.xcconfig (git-ignored) as `PL_TELEMETRYDECK_APP_ID = <id>`. Without it the app builds and sends no signals.
+// Tools/write_telemetrydeck_config.sh writes it into TelemetryDeck.local.xcconfig (git-ignored). Without that file the app builds and
+// sends no signals.
 PL_TELEMETRYDECK_APP_ID =
 #include? "TelemetryDeck.local.xcconfig"
