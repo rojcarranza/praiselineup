@@ -212,7 +212,7 @@ class StoppedRun(unittest.TestCase):
 # --- Issue #180: the end of a run whose stages all passed ---
 SIMCTL = """#!/bin/sh
 # xcrun with a device list in $PL_DEVICES: simctl clone adds a device and simctl delete removes it, so a test sees the clones left.
-# simctl boot and simctl shutdown keep one file for each booted device in $PL_DEVICES.booted, where two stages booting at once cannot
+# simctl boot (and bootstatus -b) and simctl shutdown keep one file for each booted device in $PL_DEVICES.booted, where two stages booting at once cannot
 # overwrite each other, and simctl list shows those devices as Booted. Each device line ends with a space after its state, as the real
 # simctl list prints it.
 # With PL_SLOW_DELETE set a delete takes two seconds, time for a test to signal the script while its cleanup runs.
@@ -227,6 +227,7 @@ case $2 in
       printf '%s\\n' "$line"
     done < "$PL_DEVICES" ;;
   boot) mkdir -p "$PL_DEVICES.booted"; touch "$PL_DEVICES.booted/$3" ;;
+  bootstatus) [ "$4" = -b ] && { mkdir -p "$PL_DEVICES.booted"; touch "$PL_DEVICES.booted/$3"; } ;;
   shutdown) rm -f "$PL_DEVICES.booted/$3" ;;
   clone) id=$(uuidgen); echo "    $4 ($id) (Shutdown) " >> "$PL_DEVICES"; echo "$id" ;;
   delete)
@@ -279,7 +280,7 @@ class ScratchCheckouts(unittest.TestCase):
                      "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)
         tools = {}
-        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "make_gate_simulator.sh"):
+        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "make_gate_simulator.sh", "settle_simulator.py"):
             with open(os.path.join(TOOLS, n)) as f:
                 tools[f"ios/Tools/{n}"] = f.read()
         tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN
@@ -916,9 +917,10 @@ class EachStageShutsItsClonesDown(ScratchCheckouts):
         status, out = self.finish(self.start(self.env), timeout=180)
         booted = self.booted_at()
         # The journey keeps its two clones booted from phase to phase, A and C on the leader's, B and D on the member's; E is the leader's.
+        # Each speed clone is booted, and settles, before its tests start, and the Release clone only once its build is done.
         expected = {"build started": [], "live-sync started": [], "A started": [], "B started": ["leader"], "D started": ["leader", "member"],
-                    "C started": ["leader", "member"], "E started": ["leader"], "speed started": [], "speed-tabs-build started": [],
-                    "speed-tabs started": [], "tsan-app started": []}
+                    "C started": ["leader", "member"], "E started": ["leader"], "speed started": ["speed"], "speed-tabs-build started": [],
+                    "speed-tabs started": ["speedtabs"], "tsan-app started": []}
         self.assertEqual({k: booted.get(k) for k in expected}, expected, out)
         for start in ("ui-iphone started", "ui-ipad started"):
             self.assertLessEqual(set(booted[start]), {"iphone", "ipad"}, f"a clone of an earlier stage was booted at {start}")

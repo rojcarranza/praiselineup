@@ -11,6 +11,7 @@
 #      APNs key, so once C has posted the announcement this script delivers the push C saved to the member's clone (xcrun simctl push),
 #   3. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
 #      iPhone clone, and the three tab switches in a large church on a Release build (PLS-567), and Library's first open and a letter of search at 2,000 and 5,000 songs (PLS-743), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
+#      Each of its two clones measures only once its own processes are quiet after its first boot (ios/Tools/settle_simulator.py).
 #      --save-speed-baseline runs only this stage and writes that file from the result (commit it), after a change that moves a speed on
 #      purpose. On the Mac that runs the nightly job record it from several runs under its ordinary load instead (ios/README.md, issue #740),
 #   4. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
@@ -363,6 +364,10 @@ xcb() { # $1 xcresult, $2 log, $3 udid, rest: extra xcodebuild arguments; TEST_R
   bounded "$logfile" xcodebuild -project "$proj" -scheme "${scheme:-PraiseLineup}" -derivedDataPath "$dd" -destination "platform=iOS Simulator,id=$udid" \
     -resultBundlePath "$result" "$@"
 }
+settled() { # $1 udid, $2 log name: boots the clone and waits until its own processes are quiet; the run's log gets the helper's last line
+  bounded "$run/$2-settle.log" python3 -I "$here/settle_simulator.py" "$1"
+  log "$(tail -n 1 "$run/$2-settle.log")"
+}
 record() { # $1 name, $2 xcresult, $3 log, $4 expected passed count or 0
   python3 -I "$here/nightly_summary.py" row "$1" "$2" "$3" "$status_of_last" "$4" >> "$rows"
   tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
@@ -548,9 +553,13 @@ if [ $built -eq 0 ]; then
   # A tab switch is measured on a Release build because a Debug one is several times slower than the app a person holds (PLS-567); the other
   # three keep the Debug build their saved medians came from. The unit tests import the app with @testable and cannot build against a Release app,
   # so the Release build uses the scheme PraiseLineupSpeed, which holds the UI tests alone.
+  # Each clone is booted and left until its own processes are quiet before anything is measured on it (settle_simulator.py): a clone
+  # of a never-booted base spends its first minutes indexing its system apps, and on 27 November 2026 the first Library test measured
+  # inside that time took twice as long as on a settled clone and failed the stage.
   if wanted speed; then
     log "speed on an iPhone 18 Pro"
     sim_speed=$(new_sim speed "$phone_base" 'iPhone 18 Pro')
+    settled "$sim_speed" speed
     xcb "$run/speed.xcresult" "$run/speed.log" "$sim_speed" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests \
       -skip-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs \
       -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs
@@ -563,6 +572,7 @@ if [ $built -eq 0 ]; then
     sim_tabs=$(new_sim speedtabs "$phone_base" 'iPhone 18 Pro')
     xcb "$run/speed-tabs-build.xcresult" "$run/speed-tabs-build.log" "$sim_tabs" -configuration Release build-for-testing
     if [ $status_of_last -eq 0 ]; then
+      settled "$sim_tabs" speed-tabs
       xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Release test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches \
         -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs
     fi
