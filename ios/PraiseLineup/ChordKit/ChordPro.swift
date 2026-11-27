@@ -229,19 +229,34 @@ extension Array where Element == ChartSectionModel {
     /// which `ChordTimeline` plays again. Sections keep their `origin`, so ink and the click still find the chart's own lines. The chart as it is
     /// when the order no longer fits it: a name that is no section's, a name two sections share, or a section the order leaves out.
     func playing(in order: [String]?) -> [ChartSectionModel] {
-        guard let order, !order.isEmpty else { return self }
-        let counted = enumerated().filter { $0.element.repeatOf == nil && !$0.element.lines.isEmpty }
-        var index: [String: Int] = [:]
-        for (i, section) in counted {
-            guard let label = section.label, index[label] == nil else { return self }
-            index[label] = i
-        }
-        guard order.allSatisfy({ index[$0] != nil }), index.values.allSatisfy({ i in order.contains { index[$0] == i } }) else { return self }
+        guard let order, let index = places(in: order) else { return self }
         var seen = Set<String>()
         return order.map { name in
             if seen.insert(name).inserted { return self[index[name]!] }
             return ChartSectionModel(repeatOf: name)
         }
+    }
+
+    /// Where each section stands in the chart, in the order the band first plays them: as `order` first names them, then the sections it names
+    /// none of (a repeat the chart writes, a section with no lines) as written. The chart's own order when `order` does not fit it (`playing(in:)`).
+    func firstPlayed(in order: [String]?) -> [Int] {
+        guard let order, let index = places(in: order) else { return [Int](indices) }
+        var seen = Set<String>()
+        let named = order.filter { seen.insert($0).inserted }.map { index[$0]! }
+        return named + indices.filter { !named.contains($0) }
+    }
+
+    /// Where the section of each name in `order` stands; nil when the order does not fit the chart.
+    private func places(in order: [String]) -> [String: Int]? {
+        guard !order.isEmpty else { return nil }
+        let counted = enumerated().filter { $0.element.repeatOf == nil && !$0.element.lines.isEmpty }
+        var index: [String: Int] = [:]
+        for (i, section) in counted {
+            guard let label = section.label, index[label] == nil else { return nil }
+            index[label] = i
+        }
+        guard order.allSatisfy({ index[$0] != nil }), index.values.allSatisfy({ i in order.contains { index[$0] == i } }) else { return nil }
+        return index
     }
 
     /// A labelled section whose lines repeat an earlier section of the same label is shown once: later ones become "Chorus again", which
@@ -337,7 +352,8 @@ enum ChordPro {
     /// The beats of each chord of the chart line before it (`ChordTimeline`): `{x_beats: 4 2 2}`. ChordPro leaves `x_` directives to the app that
     /// wrote them, so other apps skip the line.
     static let beatsDirective = "x_beats"
-    /// The order the band plays the sections in, by their names: `{x_order: Intro; Intro; Verse 1; Chorus; Verse 2; Chorus}`. The chart is drawn as
+    /// The order the band plays the sections in, by their names: `{x_order: Intro; Intro; Verse 1; Chorus; Verse 2; Chorus}`, which may play a
+    /// section before the place the chart writes it (a chart that writes both verses, then the chorus once). The chart is drawn as
     /// written; only the timeline plays this order, so the click and the band backing both do (`ChartSectionModel` `playing(in:)`). Other apps skip the line.
     static let orderDirective = "x_order"
     /// The section names an `{x_order}` line's text holds.
