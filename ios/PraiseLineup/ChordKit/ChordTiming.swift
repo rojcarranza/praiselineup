@@ -3,8 +3,8 @@ import Foundation
 /// Times a chart's chords from a recording's timed lyrics (PLS-706 part 2). The words of the chart are matched to the words of the timed
 /// lyrics, which gives the second a sung chord starts; a bar grid at the song's tempo is fitted to those seconds, each chord starts on a bar
 /// line, half bar or beat of it, and the beats between one chord's start and the next one's are what the chart keeps (`{x_beats}`). It also
-/// reads the play order from the recording (part 3): intro rows and sections the recording plays again become a `{x_order: ...}` line the chart
-/// is not drawn from (`Plan.order`).
+/// reads the play order from the recording (part 3): intro rows, sections the recording plays again and sections it sings before the place the
+/// chart writes them become a `{x_order: ...}` line the chart is not drawn from (`Plan.order`).
 enum ChordTiming {
     /// The beats to write into the chart: one line's chords, in the order they stand (`ChartLineModel.beats`).
     struct Line: Equatable {
@@ -26,7 +26,7 @@ enum ChordTiming {
         /// The sections the recording plays again that the chart does not say so for, in the order they are played.
         var repeats: [Repeat] = []
         /// The names of all the chart's sections in the order the recording plays them, repeats written out (`ChordPro.settingOrder`); nil when
-        /// there is no repeat to write.
+        /// there is no repeat to write and the recording sings the sections in the order the chart writes them.
         var order: [String]?
     }
 
@@ -48,23 +48,41 @@ enum ChordTiming {
     /// nil when the recording's words match too few of the chart's chords to trust: fewer than three, or under a third of the chart's. It is also
     /// nil when fewer than three matched chords are left without beats (typed, or timed and saved before), when the lines miss the bar grid at
     /// every tempo within 2% of the chart's, and when no line would change: the caller tells these apart by planning again on the chart without its beats.
-    /// A plan with no line to change is still a plan when it has a repeat to write. `sections` are the chart's own, repeats not folded, as the editor shows them.
+    /// A plan with no line to change is still a plan when it has an order to write. `sections` are the chart's own, repeats not folded, as the editor shows them.
     /// `existing` is the play order the chart already says: the recording's is then not written over it, and the chart is timed as that order plays it.
     static func plan(sections: [ChartSectionModel], beatsPerBar: Int, tempo: Double, lyrics: TimedLyrics, order existing: [String]? = nil) -> Plan? {
         let bar = max(beatsPerBar, 1)
         guard tempo > 0 else { return nil }
-        let (chartWords, wordOfChord, wordRanges) = chartWords(of: sections, beatsPerBar: bar)
-        let orderable = existing == nil && isOrderable(sections)
-        let all = orderable ? laterPasses(sections: sections, wordRanges: wordRanges, chart: chartWords, sung: lyrics.words) : []
+        // The chart is matched to the recording's words in the order its sections are first played, which the order it says gives, or else the
+        // order the recording first sings them in: a chart that writes the chorus after both verses is sung verse, chorus, verse. A section sung
+        // before the place the chart writes it is timed from that first time, and the plan is made as if the chart were written in that order.
+        let sequence: [Int]
+        if let existing {
+            sequence = sections.firstPlayed(in: existing)
+        } else {
+            let written = chartWords(of: sections, beatsPerBar: bar)
+            sequence = (isOrderable(sections) ? sungOrder(sections: sections, wordRanges: written.ranges, chart: written.words, sung: lyrics.words) : nil) ?? Array(sections.indices)
+        }
+        let played = sequence.map { sections[$0] }
+        let (chartWords, wordOfChord, wordRanges) = chartWords(of: played, beatsPerBar: bar)
+        let orderable = existing == nil && isOrderable(played)
+        let reordered = existing == nil && sequence != Array(sections.indices)
+        let all = orderable ? laterPasses(sections: played, wordRanges: wordRanges, chart: chartWords, sung: lyrics.words) : []
         // A section the recording sings again is read once, from its first time. A time that ends up not written as a repeat is read as
         // sung words again, so it costs the chart's own timing nothing: plan again without it.
         var dropped = Set<Pass>()
         while true {
-            let result = attempt(sections: sections, bar: bar, tempo: tempo, lyrics: lyrics, orderable: orderable, existing: existing,
+            let result = attempt(sections: played, bar: bar, tempo: tempo, lyrics: lyrics, orderable: orderable, reordered: reordered, existing: existing,
                                  words: (chartWords, wordOfChord, wordRanges), passes: all.filter { !dropped.contains($0) })
             if !result.lost.isEmpty { dropped.formUnion(result.lost); continue }
             if result.plan == nil, dropped.count < all.count { dropped = Set(all); continue }
-            return result.plan
+            // The plan's places are in the played order; the chart's lines are where it writes them.
+            return result.plan.map { plan in
+                var plan = plan
+                plan.lines = plan.lines.map { Line(section: sequence[$0.section], line: $0.line, beats: $0.beats) }.sorted { ($0.section, $0.line) < ($1.section, $1.line) }
+                plan.repeats = plan.repeats.map { Repeat(after: sequence[$0.after], label: $0.label, count: $0.count) }
+                return plan
+            }
         }
     }
 
@@ -77,7 +95,8 @@ enum ChordTiming {
         return sections.allSatisfy { $0.repeatOf == nil || $0.repeatTarget.map(labels.contains) == true }
     }
 
-    private static func attempt(sections: [ChartSectionModel], bar: Int, tempo: Double, lyrics: TimedLyrics, orderable: Bool, existing: [String]?,
+    /// `sections` are in the order they are first played, and `reordered` says that is not the order the chart writes them in, so the order is written whatever the repeats.
+    private static func attempt(sections: [ChartSectionModel], bar: Int, tempo: Double, lyrics: TimedLyrics, orderable: Bool, reordered: Bool, existing: [String]?,
                                 words: (words: [String], wordOfChord: [InkAnchor: Int], ranges: [Int: Range<Int>]), passes: [Pass]) -> (plan: Plan?, lost: Set<Pass>) {
         var anchored = sections
         for i in anchored.indices { anchored[i].origin = i }
@@ -249,7 +268,7 @@ enum ChordTiming {
         if !lost.isEmpty { return (nil, lost) }
         let repeats = kept.map { Repeat(after: $0.after, label: $0.label, count: $0.count) }
         var order: [String]?
-        if !repeats.isEmpty {
+        if !repeats.isEmpty || reordered {
             var names: [String] = []
             for (s, section) in sections.enumerated() {
                 if let target = section.repeatTarget { names += Array(repeating: target, count: section.repeatCount ?? 1) }
@@ -279,7 +298,7 @@ enum ChordTiming {
         }
         let lines = touched.values.filter { new in sections[new.section].lines[new.line].beats != new.beats }
             .sorted { ($0.section, $0.line) < ($1.section, $1.line) }
-        guard !lines.isEmpty || !repeats.isEmpty else { return (nil, []) }
+        guard !lines.isEmpty || order != nil else { return (nil, []) }
         return (Plan(lines: lines, timed: known.count, chords: entryOf.count, introBars: introBars, tempo: fit.tempo, repeats: repeats, order: order), [])
     }
 
@@ -332,8 +351,7 @@ enum ChordTiming {
             guard words.count >= shortestSection, let label = sections[s].label else { continue }
             let hasRepeat = sections.contains { $0.repeatTarget == label }
             // A section sung to nearly the same words (a verse that only changes a few of them) is the chart's own, not this one again.
-            let hasTwin = wordRanges.contains { $0.key != s && stretchEnd(of: words, in: chart, at: $0.value.lowerBound) != nil }
-            guard !hasRepeat, !hasTwin else { continue }
+            guard !hasRepeat, !hasTwin(s, wordRanges: wordRanges, chart: chart) else { continue }
             var found: [Pass] = []
             var p = 0
             while p + shortestRun <= sungText.count {
@@ -347,6 +365,41 @@ enum ChordTiming {
             out += found.dropFirst()
         }
         return out
+    }
+
+    /// Whether another section of the chart has nearly the same words as section `s`: three words in a row match its start and 70% of its words follow.
+    private static func hasTwin(_ s: Int, wordRanges: [Int: Range<Int>], chart: [String]) -> Bool {
+        guard let range = wordRanges[s] else { return false }
+        let words = Array(chart[range])
+        return wordRanges.contains { $0.key != s && stretchEnd(of: words, in: chart, at: $0.value.lowerBound) != nil }
+    }
+
+    /// The chart's sections, by their places in the chart, in the order the recording first sings them; nil when that is the order the chart
+    /// writes them in, or when the recording cannot say it. Each section with enough words of its own, and no other section with nearly the same
+    /// words, is found by its first time (as `laterPasses` finds a time); one of them the recording never sings, or two whose first times overlap,
+    /// leaves the order to the chart. A section its words cannot place (rows with no words, a repeat the chart writes, a section too short or
+    /// with a twin) keeps the one it is written before: the sections before the first placed one stay first, the rest are played right before
+    /// the next placed section written after them, and those after the last stay last.
+    static func sungOrder(sections: [ChartSectionModel], wordRanges: [Int: Range<Int>], chart: [String], sung: [TimedLyrics.Word]) -> [Int]? {
+        let sungText = sung.map(\.text)
+        var first: [Int: (from: Int, count: Int)] = [:]
+        for (s, range) in wordRanges {
+            let words = Array(chart[range])
+            guard words.count >= shortestSection, !hasTwin(s, wordRanges: wordRanges, chart: chart) else { continue }
+            guard let found = sungText.indices.lazy.compactMap({ p in stretchEnd(of: words, in: sungText, at: p).map { (p, $0) } }).first else { return nil }
+            first[s] = found
+        }
+        let placed = first.keys.sorted { first[$0]!.from < first[$1]!.from }
+        guard placed != placed.sorted() else { return nil }
+        // A section's first time may run two words into the next one's, as one later time may into another (`passGroups`), and no more.
+        for (a, b) in zip(placed, placed.dropFirst()) where first[b]!.from + 2 < first[a]!.from + first[a]!.count { return nil }
+        let lead = sections.indices.prefix { first[$0] == nil }
+        var before: [Int: [Int]] = [:]
+        var waiting: [Int] = []
+        for s in sections.indices.dropFirst(lead.count) {
+            if first[s] != nil { before[s] = waiting; waiting = [] } else { waiting.append(s) }
+        }
+        return Array(lead) + placed.flatMap { (before[$0] ?? []) + [$0] } + waiting
     }
 
     /// How many of the words of `text` from `start` the section's `words` take, when three words in a row match the section's start and at least 70% of

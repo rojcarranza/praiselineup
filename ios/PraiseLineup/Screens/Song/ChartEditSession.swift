@@ -296,9 +296,9 @@ struct ChartEditSession: Equatable {
 
     /// What timing the chords from a recording did.
     enum TimingResult: Equatable {
-        /// The draft's beats were set; `timed` of the song's `chords` got their start from the recording, and `repeats` sections the recording
-        /// plays again were written into the chart's play order.
-        case timed(chords: Int, of: Int, repeats: Int)
+        /// The draft's beats were set; `timed` of the song's `chords` got their start from the recording, `repeats` sections the recording
+        /// plays again were written into the chart's play order, and `ordered` says a play order was written.
+        case timed(chords: Int, of: Int, repeats: Int, ordered: Bool)
         /// The recording's words match too few of the chart's chords, or the song has no tempo, so the chart is as it was.
         case noMatch
         /// Every chord already has beats (a chart timed and saved before, or typed), so there is nothing to time.
@@ -324,7 +324,7 @@ struct ChartEditSession: Equatable {
             for line in plan.lines { snap.song.chordPro = ChordPro.settingBeats(in: snap.song.chordPro, section: line.section, line: line.line, to: line.beats) }
             if let order = plan.order { snap.song.chordPro = ChordPro.settingOrder(in: snap.song.chordPro, to: order) }
         }
-        return .timed(chords: plan.timed, of: plan.chords, repeats: plan.repeats.count)
+        return .timed(chords: plan.timed, of: plan.chords, repeats: plan.repeats.count, ordered: plan.order != nil)
     }
 
     @discardableResult

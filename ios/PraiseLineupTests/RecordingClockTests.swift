@@ -4,11 +4,12 @@ import XCTest
 /// The chord light on by itself for a timed chart, and following the recording that plays in Listen (PLS-706 part 5). The recording is the
 /// real LRCLIB answer and chart of `ChordTimingTests`: a steady 118 BPM hymn whose lines start 16 beats apart from 8.88 s.
 final class RecordingClockTests: XCTestCase {
-    private func clock(text: String = ChordTimingTests.chart, lrc: String = ChordTimingTests.lrc) throws -> RecordingClock {
-        let lyrics = try XCTUnwrap(TimedLyrics(lrc: lrc))
-        let plan = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(text).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
-        let written = plan.lines.reduce(text) { ChordPro.settingBeats(in: $0, section: $1.section, line: $1.line, to: $1.beats) }
-        return try XCTUnwrap(RecordingClock(sections: ChordPro.parse(written).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+    /// The clock of the chart timed from `lrc`, as Edit chart writes it, while the recording whose timed lyrics are `playing` plays.
+    private func clock(text: String = ChordTimingTests.chart, lrc: String = ChordTimingTests.lrc, playing: String? = nil) throws -> RecordingClock {
+        let plan = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(text).sections, beatsPerBar: 4, tempo: 118, lyrics: try XCTUnwrap(TimedLyrics(lrc: lrc))))
+        let beats = plan.lines.reduce(text) { ChordPro.settingBeats(in: $0, section: $1.section, line: $1.line, to: $1.beats) }
+        let song = ChordPro.parse(plan.order.map { ChordPro.settingOrder(in: beats, to: $0) } ?? beats)
+        return try XCTUnwrap(RecordingClock(sections: song.sections, order: song.order, beatsPerBar: 4, tempo: 118, lyrics: try XCTUnwrap(TimedLyrics(lrc: playing ?? lrc))))
     }
 
     /// The line at 33.69 s starts on beat 48, the one at 41.85 s on beat 64 (`ChordTimingTests.testTheChordsOfASungLineStartOnTheBarLineItsFirstWordFallsOn`).
@@ -45,6 +46,17 @@ final class RecordingClockTests: XCTestCase {
         let clock = try XCTUnwrap(RecordingClock(sections: song.sections, order: song.order, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
         XCTAssertEqual(clock.beat(atSecond: 8.88), 16, accuracy: 0.01)
         XCTAssertEqual(clock.beat(atSecond: 41.85), 80, accuracy: 0.01)
+    }
+
+    /// PLS-775: a chart that writes Verse 2 before the chorus the recording sings first is played in the recording's order
+    /// (`ChordTimingTests.testAVerseWrittenBeforeTheChorusIsPlayedWhereTheRecordingSingsIt`), and the light follows the real recording,
+    /// which drifts a little off the bar grid, in that order: the chorus's lines light their chords when they are sung, its first at 41.85 s
+    /// (beat 64) and its fourth at 58.44 s (beat 96), not over half a second earlier, and Verse 2 lights at 81.99 s (beat 144).
+    func testAChartPlayedInTheRecordingsOrderIsFollowedInThatOrder() throws {
+        let c = try clock(text: ChordTimingTests.versesThenChorus, lrc: ChordTimingTests.lrcWithVerseTwoAndTheChorusAgain, playing: ChordTimingTests.fullLrc)
+        XCTAssertEqual(c.beat(atSecond: 41.85), 64, accuracy: 0.01)
+        XCTAssertEqual(c.beat(atSecond: 58.44), 96, accuracy: 0.01)
+        XCTAssertEqual(c.beat(atSecond: 81.99), 144, accuracy: 0.01)
     }
 
     func testARecordingWithOtherWordsGivesNoClock() throws {

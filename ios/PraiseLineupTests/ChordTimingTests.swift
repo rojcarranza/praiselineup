@@ -74,11 +74,46 @@ final class ChordTimingTests: XCTestCase {
         return try XCTUnwrap(ChordTiming.plan(sections: song.sections, beatsPerBar: 4, tempo: 118, lyrics: try XCTUnwrap(TimedLyrics(lrc: Self.lrc))))
     }
 
-    /// The chart with the plan's beats and play order written into it, as Edit chart does, and the timeline the click then plays.
+    /// The hymn's second verse, as a chart writes it.
+    static let verseTwo = """
+    {start_of_verse: Verse 2}
+    [D]Pardon for sin and a [G]peace that en[D]dureth
+    [D]Thine own dear [A]presence to cheer and to [D]guide
+    [D]Strength for today and [G]bright hope for to[A]morrow
+    [G]Blessings all mine, with ten thousand [D]beside
+    {end_of_verse}
+    """
+
+    /// The recording's verse and chorus, then the second verse and the chorus again. Verse 2's lines are placed 16 beats apart on the bar grid
+    /// from 82.71 s (144 beats in), not at the recording's own times, which drift off it, and the chorus's second time is 73.22 s (144 beats) after
+    /// its first, on the bar line that verse ends on, so the chorus is sung again 208 beats in.
+    static var lrcWithVerseTwoAndTheChorusAgain: String {
+        let sung = lrc.split(separator: "\n").prefix(9).map(String.init)
+        let verseTwo = ["[01:22.71]Pardon for sin and a peace that endureth", "[01:30.85]Thine own dear presence to cheer and to guide",
+                        "[01:38.98]Strength for today and bright hope for tomorrow", "[01:47.12]Blessings all mine, with ten thousand beside"]
+        return (sung + verseTwo + shifted(sung.suffix(5).joined(separator: "\n"), by: 73.22).split(separator: "\n").map(String.init)).joined(separator: "\n")
+    }
+
+    /// The chart with both verses written before the one chorus.
+    static var versesThenChorus: String {
+        chart.replacingOccurrences(of: "{start_of_chorus: Chorus}", with: verseTwo + "\n{start_of_chorus: Chorus}")
+    }
+
+    /// The chart with the chorus written before the verse the recording sings first.
+    static var chorusFirst: String {
+        let verse = chart.range(of: "{start_of_verse: Verse 1}")!.lowerBound, chorus = chart.range(of: "{start_of_chorus: Chorus}")!.lowerBound
+        return chart[..<verse] + chart[chorus...] + "\n" + chart[verse..<chorus]
+    }
+
+    /// The chart with the plan's beats and play order written into it, as Edit chart does.
+    private func written(_ plan: ChordTiming.Plan, of text: String? = nil) -> String {
+        let beats = plan.lines.reduce(text ?? Self.chart) { ChordPro.settingBeats(in: $0, section: $1.section, line: $1.line, to: $1.beats) }
+        return plan.order.map { ChordPro.settingOrder(in: beats, to: $0) } ?? beats
+    }
+
+    /// The timeline the click plays for the chart the plan is written into.
     private func timeline(_ plan: ChordTiming.Plan, of text: String? = nil) throws -> ChordTimeline {
-        var written = plan.lines.reduce(text ?? Self.chart) { ChordPro.settingBeats(in: $0, section: $1.section, line: $1.line, to: $1.beats) }
-        if let order = plan.order { written = ChordPro.settingOrder(in: written, to: order) }
-        let song = ChordPro.parse(written)
+        let song = ChordPro.parse(written(plan, of: text))
         return try XCTUnwrap(ChordTimeline(sections: song.sections.anchoredToChart.playing(in: song.order), beatsPerBar: 4))
     }
 
@@ -224,22 +259,9 @@ final class ChordTimingTests: XCTestCase {
     /// The common shape: the chart writes Verse 1, Chorus, Verse 2, and the recording sings the chorus again after the second verse. The chorus is
     /// 80 beats and starts again 144 beats after its first time, on the bar line the second verse's four 16-beat lines end on: the repeat is placed
     /// after Verse 2, not after the chorus, and Verse 2's last chord is held to that bar line.
-    /// Verse 2's lines are placed 16 beats apart on the bar grid, not at the recording's own times, which drift off it (as the chorus's second time is above).
     func testAChorusSungAgainAfterAnotherSectionIsPlayedAfterThatSection() throws {
-        let chart = Self.chart + """
-
-        {start_of_verse: Verse 2}
-        [D]Pardon for sin and a [G]peace that en[D]dureth
-        [D]Thine own dear [A]presence to cheer and to [D]guide
-        [D]Strength for today and [G]bright hope for to[A]morrow
-        [G]Blessings all mine, with ten thousand [D]beside
-        {end_of_verse}
-        """
-        let sung = Self.lrc.split(separator: "\n").prefix(9).map(String.init)
-        let verseTwo = ["[01:22.71]Pardon for sin and a peace that endureth", "[01:30.85]Thine own dear presence to cheer and to guide",
-                        "[01:38.98]Strength for today and bright hope for tomorrow", "[01:47.12]Blessings all mine, with ten thousand beside"]
-        let again = Self.shifted(sung.suffix(5).joined(separator: "\n"), by: 73.22)
-        let lyrics = try XCTUnwrap(TimedLyrics(lrc: (sung + verseTwo + again.split(separator: "\n").map(String.init)).joined(separator: "\n")))
+        let chart = Self.chart + "\n" + Self.verseTwo
+        let lyrics = try XCTUnwrap(TimedLyrics(lrc: Self.lrcWithVerseTwoAndTheChorusAgain))
         let plan = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(chart).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
         XCTAssertEqual(plan.repeats, [.init(after: 2, label: "Chorus")])
         XCTAssertEqual(plan.order, ["Verse 1", "Chorus", "Verse 2", "Chorus"])
@@ -248,6 +270,76 @@ final class ChordTimingTests: XCTestCase {
         XCTAssertEqual(replay.start, 208, "the chorus is sung again 208 beats in, as the recording has it")
         let last = try XCTUnwrap(t.entries.last { $0.anchor?.section == 2 && $0.replays == nil })
         XCTAssertEqual(last.start + last.beats, 208, "Verse 2's last chord is held to the second chorus's bar line")
+    }
+
+    /// PLS-775, the follow-up the captain chose on the review of the play order above: a chart that writes both verses, then the chorus once, for a
+    /// recording sung Verse 1, Chorus, Verse 2, Chorus, plays the sections in the recording's order and times each where it is sung, as the chart
+    /// written in that order is timed: the chorus from 41.85 s (beat 64), Verse 2 from 82.71 s (beat 144) and the chorus again 208 beats in.
+    func testAVerseWrittenBeforeTheChorusIsPlayedWhereTheRecordingSingsIt() throws {
+        let lyrics = try XCTUnwrap(TimedLyrics(lrc: Self.lrcWithVerseTwoAndTheChorusAgain))
+        let plan = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(Self.versesThenChorus).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+        XCTAssertEqual(plan.order, ["Verse 1", "Chorus", "Verse 2", "Chorus"])
+        XCTAssertEqual(plan.repeats, [.init(after: 1, label: "Chorus")], "the chorus is played again after Verse 2, the chart's second section")
+        let t = try timeline(plan, of: Self.versesThenChorus)
+        XCTAssertEqual(start(t, section: 2, line: 0), 64, "the chorus")
+        XCTAssertEqual(start(t, section: 2, line: 4), 112, "the chorus's last line, at 66.51 s")
+        XCTAssertEqual(start(t, section: 1, line: 0), 144, "Verse 2")
+        XCTAssertEqual(start(t, section: 1, line: 3), 192, "Verse 2's last line, at 107.12 s")
+        XCTAssertEqual(t.entries.first { $0.replays != nil }?.start, 208, "the chorus sung again")
+    }
+
+    /// An intro row with no words before those sections still opens the song, played twice up to the first sung chord.
+    func testAnIntroBeforeSectionsTheRecordingReordersStillOpensTheSong() throws {
+        let text = "{start_of_verse: Intro}\n| [D] | [G] |\n{end_of_verse}\n" + Self.versesThenChorus
+        let lyrics = try XCTUnwrap(TimedLyrics(lrc: Self.lrcWithVerseTwoAndTheChorusAgain))
+        let plan = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(text).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+        XCTAssertEqual(plan.order, ["Intro", "Intro", "Verse 1", "Chorus", "Verse 2", "Chorus"])
+    }
+
+    /// A chart that writes the chorus before the verse the recording sings first plays the verse first: the order is written although no section is
+    /// sung twice, the verse starts the song and the chorus starts at 41.85 s, beat 64.
+    func testAChorusWrittenBeforeTheVerseSungFirstIsPlayedAfterIt() throws {
+        let plan = try plan(Self.chorusFirst)
+        XCTAssertEqual(plan.order, ["Verse 1", "Chorus"])
+        XCTAssertEqual(plan.repeats, [])
+        let t = try timeline(plan, of: Self.chorusFirst)
+        XCTAssertEqual(start(t, section: 1, line: 0), 0, "Verse 1")
+        XCTAssertEqual(start(t, section: 0, line: 0), 64, "the chorus")
+    }
+
+    /// A chart that writes the hymn's three verses before the chorus, for the recording that sings Verse 1, Chorus, Verse 2, Chorus and skips the
+    /// third verse: the recording cannot say where Verse 3 goes, so the chart keeps the order it writes, with no order written, rather than
+    /// playing that verse between Verse 1 and the chorus.
+    func testASectionTheRecordingNeverSingsLeavesTheOrderAsWritten() throws {
+        let verseThree = """
+        {start_of_verse: Verse 3}
+        [D]Summer and winter and [G]springtime and [D]harvest
+        [D]Sun, moon and [A]stars in their courses a[D]bove
+        [D]Join with all nature in [G]manifold [A]witness
+        [G]To Thy great faithfulness, [D]mercy and [A]love
+        {end_of_verse}
+        """
+        let text = Self.versesThenChorus.replacingOccurrences(of: "{start_of_chorus: Chorus}", with: verseThree + "\n{start_of_chorus: Chorus}")
+        let lyrics = try XCTUnwrap(TimedLyrics(lrc: Self.lrcWithVerseTwoAndTheChorusAgain))
+        let plan = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(text).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+        XCTAssertNil(plan.order)
+    }
+
+    /// The reordered chart, after a line of Verse 2 and one of the chorus lose their beats (a chord changed), is timed again in the order it now has:
+    /// the order stays, and the two lines come back where the recording sings them, 58.44 s (beat 96) and 90.85 s (beat 160).
+    func testTimingAgainOnAReorderedChartKeepsItsOrder() throws {
+        let lyrics = try XCTUnwrap(TimedLyrics(lrc: Self.lrcWithVerseTwoAndTheChorusAgain))
+        let first = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(Self.versesThenChorus).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+        var kept = first
+        kept.lines.removeAll { ($0.section, $0.line) == (1, 1) || ($0.section, $0.line) == (2, 3) }
+        let text = written(kept, of: Self.versesThenChorus)
+        let song = ChordPro.parse(text)
+        let again = try XCTUnwrap(ChordTiming.plan(sections: song.sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics, order: song.order))
+        XCTAssertNil(again.order, "the chart keeps the order it has")
+        let t = try timeline(again, of: text)
+        XCTAssertEqual(start(t, section: 2, line: 3), 96, "the chorus's fourth line")
+        XCTAssertEqual(start(t, section: 1, line: 1), 160, "Verse 2's second line")
+        XCTAssertEqual(t.entries.first { $0.replays != nil }?.start, 208)
     }
 
     /// A chart that says the chorus again itself, or holds two sections with the same words, is the band's order already: nothing is added.

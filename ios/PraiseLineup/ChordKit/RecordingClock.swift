@@ -20,12 +20,16 @@ struct RecordingClock: Equatable {
     init?(sections: [ChartSectionModel], order: [String]? = nil, beatsPerBar: Int, tempo: Double, lyrics: TimedLyrics) {
         let bar = max(beatsPerBar, 1)
         guard tempo > 0, let timeline = ChordTimeline(sections: sections.anchoredToChart.playing(in: order), beatsPerBar: bar) else { return nil }
-        let (chartWords, wordOfChord, _) = ChordTiming.chartWords(of: sections, beatsPerBar: bar)
+        // The words are matched in the order the sections are first played, as `ChordTiming.plan` matches them: a chorus the order plays before
+        // the verse written above it is sung there.
+        let sequence = sections.firstPlayed(in: order)
+        let (chartWords, wordOfChord, _) = ChordTiming.chartWords(of: sequence.map { sections[$0] }, beatsPerBar: bar)
         let secondOfWord = ChordTiming.trustedSeconds(chart: chartWords, sung: lyrics.words)
         let entryOf = ChordTiming.chordEntries(of: timeline)
 
         var pairs: [(entry: Int, second: Double, exact: Bool)] = []
-        for (anchor, word) in wordOfChord {
+        for (played, word) in wordOfChord {
+            let anchor = InkAnchor(section: sequence[played.section], line: played.line, segment: played.segment)
             guard let entry = entryOf[anchor], let second = secondOfWord[word] else { continue }
             // A line only says when its first word starts; the words after it are spread over the line and only guessed.
             pairs.append((entry, second, lyrics.lines.contains { abs($0.start - second) < 0.001 }))
