@@ -63,7 +63,7 @@ extension SongScreen {
                 var result = ChartEditSession.TimingResult.refused
                 withEdit { result = $0.timeChords(from: lyrics) }
                 switch result {
-                case .timed(let chords, let of): chordTiming.handle(.timed(start: start, chords: chords, of: of))
+                case .timed(let chords, let of, let repeats): chordTiming.handle(.timed(start: start, chords: chords, of: of, repeats: repeats))
                 case .noMatch: chordTiming.handle(.failed(start: start, .noMatch))
                 case .alreadyTimed: chordTiming.handle(.failed(start: start, .alreadyTimed))
                 case .refused: chordTiming.handle(.dismiss)
