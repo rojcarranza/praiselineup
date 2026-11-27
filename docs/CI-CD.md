@@ -137,7 +137,7 @@ flowchart TD
 **Facts**
 
 - The steps, in order, are `bump`, `changelog`, the notes files, the release commit through the gate, then `upload`. (Fact: `docs/RELEASING.md`, "Each release".)
-- `upload` refuses unless the notes, the change log section and a clean working copy are ready and no tag holds the build number. It asks `Type yes`, archives, uploads, and only after `Upload succeeded` tags the commit and pushes just those tags. (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
+- `upload` refuses unless the notes, the change log section and a clean working copy are ready and no tag holds the build number. It writes the Google and Spotify client ids from Infisical and stops if it cannot, asks `Type yes`, archives, refuses an archive whose app has an empty `PLGoogleClientID` or `PLSpotifyClientID`, uploads, and only after `Upload succeeded` tags the commit and pushes just those tags. (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
 - `upload` builds only a commit that a passed nightly run covers, or a commit on top of one with only release files changed since. The release files are the version in `project.pbxproj`, `CHANGELOG.md` and `docs/release-notes/`. Any product change after the passed commit, a failed run and a missing run all refuse. (Fact: `docs/RELEASING.md`.)
 - The override is typed at a second prompt, before `Type yes`, and the tag's message records it. (Fact: `docs/RELEASING.md`.)
 - `release.py` builds only from `main` or `release/*`. (Fact: `docs/RELEASING.md`.)

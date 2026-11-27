@@ -107,7 +107,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
   2. Configure the OAuth consent screen. While it is in **Testing**, only the test users you list can sign in; add the owner's and the testers' Google accounts.
   3. Create an OAuth client of type **iOS** with the bundle id `com.rojcarranza.praiselineup`.
   4. Copy the client id into Infisical as `GOOGLE_IOS_CLIENT_ID` in the `dev` environment. Never into git (see [SECRETS.md](SECRETS.md)).
-  5. Run `sh ios/Tools/write_google_config.sh` to write it into the git-ignored `ios/Config/Google.local.xcconfig`.
+  5. Run `sh ios/Tools/write_google_config.sh` to write it into the git-ignored `ios/Config/Google.local.xcconfig`. The install scripts and `release.py upload` run it before each build.
 - **Without the id:** the build offers Sign in with Apple only.
 - **Redirect:** Google returns to the client id in reversed form, `com.googleusercontent.apps.<id>:/oauthredirect`. The app's URL scheme follows from the id, so it needs no separate setting.
 
@@ -122,7 +122,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
   1. Create an app in the dashboard, with a name and a description of your own.
   2. Add the redirect URI `praiselineup-spotify://callback`. The app uses PKCE, so it needs no client secret.
   3. Copy the client id into Infisical as `SPOTIFY_CLIENT_ID` in the `dev` environment.
-  4. Run `sh ios/Tools/write_spotify_config.sh`, which writes the git-ignored `ios/Config/Spotify.local.xcconfig`.
+  4. Run `sh ios/Tools/write_spotify_config.sh`, which writes the git-ignored `ios/Config/Spotify.local.xcconfig`. The install scripts and `release.py upload` run it before each build.
 - **Limits:** development mode allows five accounts, and the player needs Spotify Premium ([TECH-SPEC.md](TECH-SPEC.md) section 8; Spotify's quota modes page is in section 23).
 - **Scopes the app asks for:** `app-remote-control user-read-private`.
 - **The SDK:** `spotify/ios-sdk`, exact version 5.0.1, pinned in the project and in `ios/PraiseLineup.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`. It is the only Swift package the app uses.
