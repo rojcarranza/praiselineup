@@ -18,6 +18,7 @@ Where every secret the PraiseLineup app needs is kept, how it reaches a build, a
 
 - The three `.local.xcconfig` files are listed in `ios/.gitignore`. Their committed twins (`Google.xcconfig`, `Spotify.xcconfig`, `TelemetryDeck.xcconfig`) hold empty values and `#include?` the local file, so a clean copy of `main` still builds without them.
 - The install scripts run the two writers before each device build (`ios/Tools/install_common.sh`). If Infisical cannot be read, the build leaves out Google sign-in or the Spotify player and says so. It does not stop.
+- `ios/Tools/release.py upload` runs the same two writers before it archives a TestFlight build, and stops instead: it builds nothing when Infisical cannot give either id, and uploads nothing when the archived app's `PLGoogleClientID` or `PLSpotifyClientID` is empty ([RELEASING.md](RELEASING.md)). The TelemetryDeck id has no writer and is not checked.
 - To rotate one of these ids: create the new id in the provider's dashboard, change the `dev` value in Infisical, run the writer again (or edit the local file for TelemetryDeck), and rebuild.
 
 **Not secrets, so they are not in Infisical:** bundle ids, the team id `GS774V78F4`, the App Group name, the server addresses, the Spotify redirect URI `praiselineup-spotify://callback`, the URL schemes, and the Infisical project id itself. They are written in the project files on purpose.

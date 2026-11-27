@@ -150,7 +150,7 @@ Each should answer its health route. **(unverified)** the health route's path; t
 Follow [iphone-and-testflight.md](iphone-and-testflight.md), part 2, and [RELEASE.md](RELEASE.md):
 
 1. Set up an internal group with automatic distribution, and add yourself.
-2. Merge a release commit from `ios/Tools/release.py bump` first ([RELEASING.md](RELEASING.md)): Xcode no longer numbers the build. Then, after the captain's yes, run `python3 ios/Tools/release.py upload`: it archives, uploads with `ios/ExportOptions.plist` and, only after Xcode reports `Upload succeeded`, creates the build's `v*` tags and pushes them to `origin`. (By hand: archive in Xcode with **Any iOS Device** selected, then **Distribute App > TestFlight & App Store**, with **Manage Version and Build Number** off; then tag with `release.py tag` and push the tags with `git push origin refs/tags/<tag>`.)
+2. Merge a release commit from `ios/Tools/release.py bump` first ([RELEASING.md](RELEASING.md)): Xcode no longer numbers the build. Then, after the captain's yes, run `python3 ios/Tools/release.py upload`: it writes the Google and Spotify client ids from Infisical (sign in with `infisical login` first), archives, refuses the archive if either id is empty in it, uploads with `ios/ExportOptions.plist` and, only after Xcode reports `Upload succeeded`, creates the build's `v*` tags and pushes them to `origin`. (By hand: run `sh ios/Tools/write_google_config.sh` and `sh ios/Tools/write_spotify_config.sh` first, then archive in Xcode with **Any iOS Device** selected, then **Distribute App > TestFlight & App Store**, with **Manage Version and Build Number** off; then tag with `release.py tag` and push the tags with `git push origin refs/tags/<tag>`.)
 3. Check the build shows no **Missing Compliance** notice.
 4. Add an external group when you want other testers. The first build of a version gets a full TestFlight App Review.
 
@@ -179,7 +179,7 @@ The full run (`ios/Tools/nightly_ui_tests.sh`, see `ios/README.md`) needs a Mac 
 ## When a step fails
 
 - **Xcode will not sign:** check that the Apple Account is signed in under Xcode > Settings > Apple Accounts, and that the App IDs and App Group exist (steps 2 and 9).
-- **The build leaves out Google or Spotify:** the writer scripts could not read Infisical. Sign in with `infisical login` and run them again.
+- **The build leaves out Google or Spotify:** the writer scripts could not read the id from Infisical. Sign in with `infisical login` if it is signed out, or set `GOOGLE_IOS_CLIENT_ID` or `SPOTIFY_CLIENT_ID` if it is empty there ([SECRETS.md](SECRETS.md)), and run them again. `release.py upload` stops with the same cause instead of leaving them out.
 - **The phone does not show up:** [iphone-and-testflight.md](iphone-and-testflight.md) lists the fixes in order.
 - **A nightly summary does not reach the results issue:** `sh ios/Tools/nightly_install.sh status` prints why under the newest run's result. When `gh-axi` is not on PATH, run `install` again from a shell where `gh-axi` works; when gh's sign-in no longer works, run `gh auth login` on that Mac (the one plain `gh` command).
 - **The gate refuses a push:** read which check failed. A secret in a file triggers the secret scan, see [SECRETS.md](SECRETS.md).
