@@ -296,8 +296,9 @@ struct ChartEditSession: Equatable {
 
     /// What timing the chords from a recording did.
     enum TimingResult: Equatable {
-        /// The draft's beats were set; `timed` of the song's `chords` got their start from the recording.
-        case timed(chords: Int, of: Int)
+        /// The draft's beats were set; `timed` of the song's `chords` got their start from the recording, and `repeats` sections the recording
+        /// plays again were written into the chart's play order.
+        case timed(chords: Int, of: Int, repeats: Int)
         /// The recording's words match too few of the chart's chords, or the song has no tempo, so the chart is as it was.
         case noMatch
         /// Every chord already has beats (a chart timed and saved before, or typed), so there is nothing to time.
@@ -312,7 +313,7 @@ struct ChartEditSession: Equatable {
         guard allows(.timeChords) else { return .refused }
         let song = draft.song
         let sections = song.chart.sections
-        guard let plan = ChordTiming.plan(sections: sections, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics) else {
+        guard let plan = ChordTiming.plan(sections: sections, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics, order: song.chart.order) else {
             // No plan because the words do not match, the lines miss the bar grid at the song's tempo, or the matched chords have beats already: planning again with no beats separates the last from the first two.
             var bare = sections
             for s in bare.indices { for l in bare[s].lines.indices { bare[s].lines[l].beats = nil } }
@@ -321,8 +322,9 @@ struct ChartEditSession: Equatable {
         }
         change { snap in
             for line in plan.lines { snap.song.chordPro = ChordPro.settingBeats(in: snap.song.chordPro, section: line.section, line: line.line, to: line.beats) }
+            if let order = plan.order { snap.song.chordPro = ChordPro.settingOrder(in: snap.song.chordPro, to: order) }
         }
-        return .timed(chords: plan.timed, of: plan.chords)
+        return .timed(chords: plan.timed, of: plan.chords, repeats: plan.repeats.count)
     }
 
     @discardableResult

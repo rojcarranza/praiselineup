@@ -225,6 +225,25 @@ struct ChartSectionModel: Hashable {
 }
 
 extension Array where Element == ChartSectionModel {
+    /// The sections in the order the band plays them: each section stands where `order` first names it and every later name is a repeat of it,
+    /// which `ChordTimeline` plays again. Sections keep their `origin`, so ink and the click still find the chart's own lines. The chart as it is
+    /// when the order no longer fits it: a name that is no section's, a name two sections share, or a section the order leaves out.
+    func playing(in order: [String]?) -> [ChartSectionModel] {
+        guard let order, !order.isEmpty else { return self }
+        let counted = enumerated().filter { $0.element.repeatOf == nil && !$0.element.lines.isEmpty }
+        var index: [String: Int] = [:]
+        for (i, section) in counted {
+            guard let label = section.label, index[label] == nil else { return self }
+            index[label] = i
+        }
+        guard order.allSatisfy({ index[$0] != nil }), index.values.allSatisfy({ i in order.contains { index[$0] == i } }) else { return self }
+        var seen = Set<String>()
+        return order.map { name in
+            if seen.insert(name).inserted { return self[index[name]!] }
+            return ChartSectionModel(repeatOf: name)
+        }
+    }
+
     /// A labelled section whose lines repeat an earlier section of the same label is shown once: later ones become "Chorus again", which
     /// saves a guitarist a page turn in stage mode.
     var collapsingRepeats: [ChartSectionModel] {
@@ -296,6 +315,8 @@ struct ChordProSong: Hashable {
     /// The song's `{tag: ...}` lines in order, once each (PLS-330).
     var tags: [String] = []
     var sections: [ChartSectionModel] = []
+    /// The section names in the order the band plays them (`{x_order}`); nil when the chart says none.
+    var order: [String]?
 
     var title: String? { meta["title"] }
     var key: String? { meta["key"] }
@@ -316,6 +337,13 @@ enum ChordPro {
     /// The beats of each chord of the chart line before it (`ChordTimeline`): `{x_beats: 4 2 2}`. ChordPro leaves `x_` directives to the app that
     /// wrote them, so other apps skip the line.
     static let beatsDirective = "x_beats"
+    /// The order the band plays the sections in, by their names: `{x_order: Intro; Intro; Verse 1; Chorus; Verse 2; Chorus}`. The chart is drawn as
+    /// written; only the timeline plays this order, so the click and the band backing both do (`ChartSectionModel` `playing(in:)`). Other apps skip the line.
+    static let orderDirective = "x_order"
+    /// The section names an `{x_order}` line's text holds.
+    static func orderNames(_ arg: String) -> [String] {
+        arg.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
     /// Up to 64 bars of 4 beats, so an intro the band holds for many bars fits in one chord's beats.
     static let beatsRange = 1...256
 
@@ -407,6 +435,11 @@ enum ChordPro {
                     if let sung = arg.flatMap(SingerKey.init(directive:)) { song.singerKeys.removeAll { $0.isFor(sung.name) }; song.singerKeys.append(sung) }
                     continue
                 }
+                if name == orderDirective {
+                    let names = orderNames(arg ?? "")
+                    song.order = names.isEmpty ? nil : names
+                    continue
+                }
                 if name == beatsDirective {
                     // The beats go to the line just above; the line keeps them only while they are one per chord.
                     if let beats = parseBeats(arg), var last = current?.lines.last, last.timedChordCount == beats.count {
@@ -490,6 +523,23 @@ enum ChordPro {
         return joining(raws, separators)
     }
 
+    /// `text` with the song's play order set or replaced, and nothing else changed: a new line stands after the header directives at the top
+    /// (title, key, tempo).
+    static func settingOrder(in text: String, to order: [String]) -> String {
+        var (raws, separators) = rawLines(text)
+        let new = "{\(orderDirective): \(order.joined(separator: "; "))}"
+        if let at = raws.firstIndex(where: { directive($0)?.name == orderDirective }) {
+            raws[at] = new
+            return joining(raws, separators)
+        }
+        // After the leading directives, so a title stays the first line.
+        var at = 0
+        while raws.indices.contains(at), let found = directive(raws[at]), metaDirectives[found.name] != nil || found.name == singerKeyDirective || found.name == SongTags.directive { at += 1 }
+        raws.insert(new, at: at)
+        separators.insert(separators.indices.contains(at) ? separators[at] : separators.last ?? "\n", at: min(at, separators.count))
+        return joining(raws, separators)
+    }
+
     /// Writes a song back out as ChordPro, with notes as comments.
     static func write(_ song: ChordProSong) -> String {
         var out: [String] = []
@@ -498,6 +548,7 @@ enum ChordPro {
         }
         out += song.singerKeys.map(\.directive)
         out += song.tags.map { "{\(SongTags.directive): \($0)}" }
+        if let order = song.order { out.append("{\(orderDirective): \(order.joined(separator: "; "))}") }
         if !out.isEmpty { out.append("") }
         for section in song.sections {
             if let again = section.repeatOf { out.append("{chorus: \(again)}"); out.append(""); continue }

@@ -49,7 +49,7 @@ extension SongScreen {
         do {
             let lyrics = try await LRCLib.lyrics(for: LRCLib.Recording(title: found.title, artist: found.artist, duration: found.duration ?? length))
             guard !Task.isCancelled, clockWanted(song) == wanted else { return }
-            clock = RecordingClock(sections: song.chart.sections, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics)
+            clock = RecordingClock(sections: song.chart.sections, order: song.chart.order, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics)
         } catch {
             clock = nil
         }

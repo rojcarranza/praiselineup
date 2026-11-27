@@ -16600,6 +16600,16 @@
         }
       }
     },
+    "Timed %lld of %lld chords from the recording and added its play order (repeats: %lld). Check them, then Save.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld van %lld akkoorden getimed met de opname, met de volgorde van de opname erbij (herhalingen: %lld). Controleer ze en bewaar dan."
+          }
+        }
+      }
+    },
     "Could not reach the timed lyrics. Try again when you are online.": {
       "localizations": {
         "nl": {

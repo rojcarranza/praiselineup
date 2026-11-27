@@ -11,9 +11,10 @@ final class ChordTimingSessionTests: XCTestCase {
     func testALeaderTimesTheDraftAndUndoTakesItBack() {
         var session = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
         let result = session.timeChords(from: lyrics)
-        guard case .timed(let timed, let chords) = result else { return XCTFail("expected timed, got \(result)") }
+        guard case .timed(let timed, let chords, let repeats) = result else { return XCTFail("expected timed, got \(result)") }
         XCTAssertGreaterThanOrEqual(timed, 3)
         XCTAssertEqual(chords, 22)
+        XCTAssertEqual(repeats, 0)
         XCTAssertTrue(session.songChanged)
         XCTAssertTrue(session.song.chordPro.contains("{x_beats:"))
         XCTAssertEqual(session.changeCount, 1, "one step")
@@ -59,11 +60,11 @@ final class ChordTimingSessionTests: XCTestCase {
         XCTAssertNil(run.handle(.start), "one fetch at a time")
         run.handle(.dismiss)
         XCTAssertEqual(run.state, .idle)
-        run.handle(.timed(start: 1, chords: 9, of: 9))
+        run.handle(.timed(start: 1, chords: 9, of: 9, repeats: 0))
         XCTAssertEqual(run.state, .idle, "the answer of a start that was dismissed changes nothing")
         XCTAssertEqual(run.handle(.start), .fetch(start: 3))
         XCTAssertNil(run.handle(.answered(start: 1)), "nor are the lyrics of a start that was dismissed")
-        run.handle(.timed(start: 1, chords: 9, of: 9))
+        run.handle(.timed(start: 1, chords: 9, of: 9, repeats: 0))
         XCTAssertEqual(run.state, .fetching, "nor does the answer of an older start")
         run.handle(.failed(start: 3, .noTimedLyrics))
         XCTAssertEqual(run.state, .problem(.noTimedLyrics))
@@ -71,7 +72,21 @@ final class ChordTimingSessionTests: XCTestCase {
         XCTAssertEqual(run.handle(.start), .fetch(start: 4))
         XCTAssertNil(run.handle(.answered(start: 3)), "the lyrics of an older start are not fitted")
         XCTAssertEqual(run.handle(.answered(start: 4)), .fit)
-        run.handle(.timed(start: 4, chords: 7, of: 12))
-        XCTAssertEqual(run.state, .timed(chords: 7, of: 12))
+        run.handle(.timed(start: 4, chords: 7, of: 12, repeats: 1))
+        XCTAssertEqual(run.state, .timed(chords: 7, of: 12, repeats: 1))
+        XCTAssertEqual(run.message, "Timed 7 of 12 chords from the recording and added its play order (repeats: 1). Check them, then Save.")
+    }
+
+    /// The recording sings the chorus twice: the leader's Time chords writes the play order into the chart as one step, and Undo takes it back with the beats.
+    func testARepeatedChorusIsWrittenIntoTheDraftAsOneStepUndoTakesBack() throws {
+        var session = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
+        let twice = try XCTUnwrap(TimedLyrics(lrc: ChordTimingTests.lrcWithTheChorusTwice))
+        guard case .timed(_, _, let repeats) = session.timeChords(from: twice) else { return XCTFail("the chart was not timed") }
+        XCTAssertEqual(repeats, 1)
+        XCTAssertEqual(session.song.chart.order, ["Verse 1", "Chorus", "Chorus"])
+        XCTAssertEqual(session.song.chart.sections.count, 2, "the chart is drawn as it was")
+        XCTAssertEqual(session.changeCount, 1)
+        session.undo()
+        XCTAssertEqual(session.song.chordPro, song.chordPro)
     }
 }
