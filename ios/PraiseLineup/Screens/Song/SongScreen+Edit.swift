@@ -215,22 +215,20 @@ extension SongScreen {
 }
 
 extension SongScreen {
-    /// Versions, Edit as text and, when it is offered, Time chords on one row of the bar, as large as fits: with their icons, then small, then
-    /// without icons; Time chords then falls to a row of its own. Where even that is too wide (a narrow phone at a large text size), each title
-    /// keeps one line and the row shares its width, smaller, as the dock's labels do: squeezed into a row, a title breaks mid-word.
+    /// Versions and Edit as text on a row of the bar. When Time chords is offered, it joins them on one row of small buttons (without their
+    /// icons when those do not fit), and falls to a row of its own under them when the three do not fit.
     @ViewBuilder func teamButtonRow(_ song: Song, timing: Bool) -> some View {
-        ViewThatFits(in: .horizontal) {
-            if !timing { HStack(spacing: 8) { teamButtons(song, timing: false); Spacer(minLength: 0) } }
-            HStack(spacing: 8) { teamButtons(song, .sm, timing: timing); Spacer(minLength: 0) }
-            HStack(spacing: 8) { teamButtons(song, .sm, icons: false, timing: timing); Spacer(minLength: 0) }
-            if timing {
+        if timing {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { teamButtons(song, .sm, timing: true); Spacer(minLength: 0) }
+                HStack(spacing: 8) { teamButtons(song, .sm, icons: false, timing: true); Spacer(minLength: 0) }
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) { versionsAndTextButtons(); Spacer(minLength: 0) }
                     timingButton(song)
                 }
             }
-            PLFitRow(spacing: 8, whenTooWide: .shrink) { teamButtons(song, .sm, icons: false, timing: timing) }
-                .lineLimit(1).minimumScaleFactor(0.5)
+        } else {
+            HStack(spacing: 8) { versionsAndTextButtons(); Spacer() }
         }
     }
 
