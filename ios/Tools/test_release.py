@@ -11,12 +11,22 @@ Run with: python3 ios/Tools/test_release.py
 import contextlib
 import io
 import os
+import plistlib
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 
 import release
+
+TOOLS = os.path.dirname(os.path.abspath(release.__file__))
+# Stand-in client ids shaped like the real ones (a Google iOS client id, a 32-character Spotify client id); no real id is read.
+FAKE_IDS = {"GOOGLE_IOS_CLIENT_ID": "123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com",
+            "SPOTIFY_CLIENT_ID": "0123456789abcdef0123456789abcdef"}
+# Each local file a writer makes, the build setting it holds and the Info.plist key Xcode fills from it (ios/Config, ios/Info.plist).
+CONFIGS = (("Google.local.xcconfig", "PL_GOOGLE_CLIENT_ID", "PLGoogleClientID"),
+           ("Spotify.local.xcconfig", "PL_SPOTIFY_CLIENT_ID", "PLSpotifyClientID"))
 
 PBX = """\
 \t\t\tbuildSettings = {
@@ -46,6 +56,11 @@ class Repo:
         self.git("config", "user.email", "t@example.com")
         self.git("config", "user.name", "T")
         self.write(release.PBXPROJ, PBX)
+        # The real writers and the real ignore list, so the ids land where the build reads them and leave the working copy clean.
+        for rel in ("ios/Tools/write_google_config.sh", "ios/Tools/write_spotify_config.sh", "ios/.gitignore"):
+            os.makedirs(os.path.dirname(os.path.join(self.root, rel)), exist_ok=True)
+            shutil.copy2(os.path.join(os.path.dirname(os.path.dirname(TOOLS)), rel), os.path.join(self.root, rel))
+        os.makedirs(os.path.join(self.root, "ios", "Config"), exist_ok=True)
         self.commit("chore: start")
 
     def git(self, *a):
@@ -71,6 +86,27 @@ class ReleaseTests(unittest.TestCase):
         self.nightly = nightly.name
         os.makedirs(os.path.join(self.nightly, "runs"))
         self.root = self.repo.root
+        self.infisical = self.fake_infisical(FAKE_IDS)
+
+    def fake_infisical(self, answers):
+        """A stand-in `infisical` first on PATH, so no test reads the real Infisical. It answers `secrets get <KEY>` with the value in
+        `answers` (an empty one too), and fails like a signed-out Infisical for a key it lacks. Returns the folder of its answers."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        known = os.path.join(folder.name, "answers")
+        os.makedirs(known)
+        for key, value in answers.items():
+            with open(os.path.join(known, key), "w") as f:
+                f.write(value + "\n")
+        script = os.path.join(folder.name, "infisical")
+        with open(script, "w") as f:
+            f.write(f'#!/bin/sh\nfor a in "$@"; do [ -f "{known}/$a" ] && exec cat "{known}/$a"; done\n'
+                    'echo "stand-in infisical: not signed in" >&2\nexit 1\n')
+        os.chmod(script, 0o755)
+        old = os.environ["PATH"]
+        os.environ["PATH"] = folder.name + os.pathsep + old
+        self.addCleanup(os.environ.__setitem__, "PATH", old)
+        return known
 
     def test_bump_numbers_builds_upload_dot_attempt_from_the_reset_and_never_goes_back(self):
         # The captain's words (PLS-433): "i want a build like in infinitary it test flight it says 0.15.0(21.1)".
@@ -207,7 +243,9 @@ class ReleaseTests(unittest.TestCase):
         self.repo.git("remote", "add", "origin", origin.name)
         return origin.name
 
-    def fake_xcodebuild(self, archive_code=0, export_code=0, export_out="** EXPORT SUCCEEDED **\nUpload succeeded\n"):
+    def fake_xcodebuild(self, archive_code=0, export_code=0, export_out="** EXPORT SUCCEEDED **\nUpload succeeded\n", left_out=()):
+        """A stand-in xcodebuild. Its archive holds the app's Info.plist filled as Xcode fills it: each client id key takes the value of
+        its ios/Config/*.local.xcconfig, and is empty when the file is missing or the key is in `left_out`, a build that does not read it."""
         calls = []
         archives = tempfile.TemporaryDirectory()
         self.addCleanup(archives.cleanup)
@@ -216,10 +254,25 @@ class ReleaseTests(unittest.TestCase):
         def runner(cmd, cwd):
             calls.append(cmd)
             if "archive" in cmd:
-                os.makedirs(cmd[cmd.index("-archivePath") + 1], exist_ok=True)
+                app = os.path.join(cmd[cmd.index("-archivePath") + 1], "Products", "Applications", "PraiseLineup.app")
+                os.makedirs(app, exist_ok=True)
+                info = {"CFBundleIdentifier": "com.rojcarranza.praiselineup"}
+                for file, setting, key in CONFIGS:
+                    path = os.path.join(cwd, "ios", "Config", file)
+                    value = ""
+                    if key not in left_out and os.path.exists(path):
+                        value = release.read(path).split(f"{setting} = ", 1)[1].strip()
+                    info[key] = value
+                with open(os.path.join(app, "Info.plist"), "wb") as f:
+                    plistlib.dump(info, f, fmt=plistlib.FMT_BINARY)
                 return archive_code, ""
             return export_code, export_out
         return calls, runner
+
+    def archived_ids(self, calls):
+        with open(os.path.join(calls[0][calls[0].index("-archivePath") + 1], release.ARCHIVED_INFO), "rb") as f:
+            info = plistlib.load(f)
+        return {key: info[key] for _, _, key in CONFIGS}
 
     def upload(self, release_too, confirm, runner, **kw):
         kw.setdefault("nightly_home", self.nightly)
@@ -423,6 +476,66 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(release.ReleaseError):  # the same build again is refused before anything is built
             self.upload(False, lambda v, b: True, runner)
         self.assertEqual(len(calls), 2)
+
+    # Issue #814: the 0.2.1 and 0.2.2 TestFlight builds carried empty Google and Spotify client ids, so testers had no Sign in with
+    # Google and no in-app Spotify player. Every build `upload` sends must carry both ids from Infisical, and an archive whose ids are
+    # empty must never be uploaded.
+    def test_upload_writes_both_client_ids_from_infisical_into_the_build(self):
+        self.ready_repo()
+        calls, runner = self.fake_xcodebuild()
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            tags = self.upload(False, lambda v, b: True, runner)
+        self.assertEqual(tags, ["v0.2.0-b1.1"])
+        self.assertEqual(self.archived_ids(calls), {"PLGoogleClientID": FAKE_IDS["GOOGLE_IOS_CLIENT_ID"],
+                                                    "PLSpotifyClientID": FAKE_IDS["SPOTIFY_CLIENT_ID"]})
+        self.assertEqual([c[1] for c in calls], ["archive", "-exportArchive"])
+        for value in FAKE_IDS.values():
+            self.assertNotIn(value, out.getvalue() + err.getvalue(), "an id is never printed")
+        self.assertEqual(self.repo.git("status", "--porcelain"), "", "the written files are git-ignored")
+
+    def test_upload_builds_nothing_when_infisical_cannot_give_an_id(self):
+        self.ready_repo()
+        for key, answer, said in (("GOOGLE_IOS_CLIENT_ID", None, "Google client id could not be written"),
+                                  ("SPOTIFY_CLIENT_ID", None, "Spotify client id could not be written"),
+                                  ("SPOTIFY_CLIENT_ID", "", "SPOTIFY_CLIENT_ID is empty in Infisical")):
+            for name, value in FAKE_IDS.items():
+                with open(os.path.join(self.infisical, name), "w") as f:
+                    f.write(value + "\n")
+            if answer is None:
+                os.remove(os.path.join(self.infisical, key))  # Infisical signed out or without the key
+            else:
+                with open(os.path.join(self.infisical, key), "w") as f:
+                    f.write(answer)
+            asked = []
+            calls, runner = self.fake_xcodebuild()
+            with self.assertRaises(release.ReleaseError, msg=key) as raised:
+                self.upload(False, lambda v, b: asked.append(v) or True, runner)
+            self.assertIn(said, str(raised.exception))
+            self.assertIn("nothing was built or uploaded", str(raised.exception))
+            self.assertEqual((asked, calls, self.repo.git("tag")), ([], [], ""), "refused before the yes and the archive")
+
+    def test_upload_refuses_an_archive_whose_client_ids_are_empty(self):
+        origin = self.ready_repo()
+        calls, runner = self.fake_xcodebuild(left_out=("PLGoogleClientID", "PLSpotifyClientID"))
+        with self.assertRaises(release.ReleaseError) as raised:
+            self.upload(False, lambda v, b: True, runner)
+        self.assertIn("PLGoogleClientID and PLSpotifyClientID are empty", str(raised.exception))
+        self.assertIn("Sign in with Google or the in-app Spotify player", str(raised.exception))
+        self.assertEqual([c[1] for c in calls], ["archive"], "nothing was uploaded")
+        self.assertFalse(os.path.exists(calls[0][calls[0].index("-archivePath") + 1]), "the Organizer cannot offer the archive")
+        self.assertEqual(self.repo.git("tag"), "")
+        self.assertEqual(subprocess.run(["git", "--git-dir", origin, "tag"], capture_output=True, text=True).stdout, "")
+
+    def test_upload_refuses_an_archive_with_one_empty_client_id(self):
+        self.ready_repo()
+        calls, runner = self.fake_xcodebuild(left_out=("PLSpotifyClientID",))
+        with self.assertRaises(release.ReleaseError) as raised:
+            self.upload(False, lambda v, b: True, runner)
+        self.assertIn("PLSpotifyClientID is empty", str(raised.exception))
+        self.assertNotIn("PLGoogleClientID", str(raised.exception))
+        self.assertEqual([c[1] for c in calls], ["archive"])
+        self.assertEqual(self.repo.git("tag"), "")
 
     def test_upload_without_the_captains_yes_builds_nothing(self):
         self.ready_repo()
