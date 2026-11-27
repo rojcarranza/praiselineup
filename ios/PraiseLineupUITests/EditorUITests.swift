@@ -186,15 +186,16 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
-    /// PLS-489 piece 2: with no beats entered the editor shows the beats guessed from the words, a beat for each syllable in whole bars, and a
-    /// tap on a chord corrects the guess.
+    /// PLS-489 piece 2: with no beats entered the editor shows the beats guessed from the words (a beat for each syllable in whole bars, each
+    /// chord starting on a bar line or half way through one), and a tap on a chord corrects the guess.
     func testTheEditorShowsTheGuessedBeatsAndACorrectionReplacesThem() {
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
         editor.tap()
         editor.typeText(Self.amazingGrace)
-        // "A[G]mazing" is three syllables of the first line's eight, which fill three bars of 3/4: G is held four beats.
+        // A guessed chord starts on a bar line or half way through a bar, and a bar of 3/4 has no half: each of the first line's four
+        // chords holds a whole bar, so G is held three beats.
         let chord = element(app, "beats-0.0-0")
         XCTAssertTrue(chord.waitForExistence(timeout: 5), "the beats editor did not show")
         // The keyboard covers the card: drag the page up in small steps until the chord clears it.
@@ -202,7 +203,7 @@ final class EditorUITests: UITestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
         }
         XCTAssertTrue(chord.isHittable, "the beats editor is not reachable")
-        XCTAssertEqual(chord.label, "G, 4 beats", "the editor did not show the guess")
+        XCTAssertEqual(chord.label, "G, 3 beats", "the editor did not show the guess")
         shoot("beats-guess", app)
         chord.tap()
         app.buttons["6 beats"].tap()
