@@ -33,7 +33,7 @@ enum GodRule {
         }.joined(separator: "\n")
     }
 
-    private static let textDirectives: Set<String> = ["title", "t", "subtitle", "st", "comment", "c"]
+    private static let textDirectives: Set<String> = ["title", "t", "subtitle", "st", "comment", "c", "ci", "cb", "comment_italic", "comment_box"]
 
     /// The places of a lyric line that are words: everything outside a closed [chord].
     private static func lyricPositions(_ chars: [Character]) -> [Int] {

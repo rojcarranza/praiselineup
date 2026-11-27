@@ -24,6 +24,10 @@ final class GodRuleTests: XCTestCase {
         {artist: god bless}
         {copyright: god inc}
         {c: sing to god}
+        {ci: sing to god}
+        {cb: god is here}
+        {comment_italic: god is near}
+        {comment_box: god is good}
         {start_of_verse: god verse}
         # god note
         [G]thank god
@@ -35,6 +39,10 @@ final class GodRuleTests: XCTestCase {
         {artist: god bless}
         {copyright: god inc}
         {c: sing to God}
+        {ci: sing to God}
+        {cb: God is here}
+        {comment_italic: God is near}
+        {comment_box: God is good}
         {start_of_verse: god verse}
         # god note
         [G]thank God
