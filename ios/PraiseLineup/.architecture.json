@@ -23,7 +23,8 @@
     { "name": "Calendar", "about": "The person's calendar, through EventKit" },
     { "name": "iOS audio", "about": "The system's audio session, shared with other apps" },
     { "name": "Spotify and Apple Music", "about": "Where a recording plays from" },
-    { "name": "LRCLIB", "about": "A free public library of timed lyrics, asked by title and artist" }
+    { "name": "LRCLIB", "about": "A free public library of timed lyrics, asked by title and artist" },
+    { "name": "ReccoBeats", "about": "A free tempo-by-track service, asked by title" }
   ],
   "links": [
     { "from": "App shell", "to": "Domain", "why": "shows and changes the church's rows" },
@@ -44,6 +45,7 @@
     { "from": "Practice audio", "to": "iOS audio", "why": "claims and releases the audio session" },
     { "from": "Listen", "to": "Spotify and Apple Music", "why": "starts and stops a recording" },
     { "from": "Listen", "to": "LRCLIB", "why": "asks for the timed lyrics of a picked recording, to time a chart's chords and to light the chord the recording is on" },
+    { "from": "Listen", "to": "ReccoBeats", "why": "asks for the tempo of a picked recording by its title, kept on the phone; a failure changes nothing" },
     { "from": "Listen", "to": "Practice audio", "why": "shares the audio session" }
   ],
   "machines": [

@@ -34,6 +34,7 @@ flowchart LR
   Phone -->|"Listen, Spotify SDK and Web API"| Spotify["Spotify"]
   Phone -->|"Listen, MusicKit"| AppleMusic["Apple Music on device"]
   Phone -->|"timed lyrics of a picked recording, behind a switch"| LRCLIB["LRCLIB"]
+  Phone -->|"tempo of a recording by title, behind a switch"| Recco["ReccoBeats"]
   Phone -->|"anonymous counts, signed in only"| TD["TelemetryDeck intake"]
   Phone -->|"crash and hang reports, anonymous"| Server
   Phone -->|"events written to"| EK["EventKit calendar"]
@@ -67,7 +68,7 @@ Folders inside the app target, as built:
 | `ChordDiagrams/` | Guitar and ukulele shapes from chords-db (MIT), bundled as JSON and corrected by `patch_chords.py`; a lookup that shows a fingering only when its notes are the chord's (`ChordShapes.swift`, reading the quality with `ChordKit/ChordQuality.swift`); and a piano keyboard worked out from the same reading. |
 | `PracticeAudio/` | Metronome on the audio clock, tuner (YIN pitch), own-audio player with key and tempo change, stage pad, and the backing band: `BandArranger` and `BandStyle` turn the chart's chords in time into drum hits, bass notes and pad chords, `BandSound` makes the bass and pad in code, and `BandLanes` plays them beside the click's drum lanes in `ClickPlayer` on the same sample clock. |
 | `KeyFinder/` | Key detection from a recording against the chart, in 12 keys. |
-| `Listen/` | Spotify (App Remote SDK, its own sign-in), Apple Music (MusicKit), setlist playlists, new releases of the artists in a group's songs, and LRCLIB's timed lyrics for Edit chart's Time chords (`LRCLib`, `ChordTimingRun`). |
+| `Listen/` | Spotify (App Remote SDK, its own sign-in), Apple Music (MusicKit), setlist playlists, new releases of the artists in a group's songs, and LRCLIB's timed lyrics for Edit chart's Time chords (`LRCLib`, `ChordTimingRun`), and a recording's tempo from ReccoBeats kept on the phone (`RecordingTempo`, not yet used by the timing). |
 | `Import/` | SongSelect PDFs (PDFKit), ChordPro files, pictures of sheets (Vision), document camera scans (VisionKit). One import run at a time is `ImportRun` (`ImportRun.swift`), held by the shell's `ImportRunHost`: Cancel, a Review button while an editor holds typed work, and the add target taken when the run starts. |
 | `Notifications/` | Push registration and mutes, notification settings, reminder song file, calendar sync (EventKit, services and church events). Church events live in `Domain/ChurchEvent.swift` and `ChurchStore+Events.swift` and sync through the same outbox as dates. |
 | `Analytics/` | Four anonymous signals sent to TelemetryDeck, with no SDK. |
