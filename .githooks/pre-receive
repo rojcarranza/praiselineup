@@ -11,7 +11,9 @@
 # request carries it. Every change here closes an issue, so a push that would start a
 # run, and so open or update a pull request, without one is refused before the gate
 # takes it. Deleting a branch opens no pull request and passes, and so does a push of a
-# ref that is not a branch, such as a tag.
+# ref that is not a branch, such as a tag. So does a push that skips the gate's pr step
+# (no-mistakes axi run --skip pr, which sends no-mistakes.skip=pr): the gate opens no pull
+# request then, its sender opens one, and axi run refuses --closes together with --skip pr.
 #
 # scripts/install-gate-guard.sh copies this file into the gate's hooks folder as
 # pre-receive.no-mistakes-user: the gate's own pre-receive hook runs it, with the
@@ -19,12 +21,18 @@
 # the push.
 
 closes=0
+skip_pr=0
 i=0
 while [ "$i" -lt "${GIT_PUSH_OPTION_COUNT:-0}" ]; do
   option=$(printenv "GIT_PUSH_OPTION_$i" || :)
   case "$option" in
     no-mistakes.closes=*)
       [ -n "$(printf '%s' "${option#no-mistakes.closes=}" | tr -d ' \t')" ] && closes=1
+      ;;
+    no-mistakes.skip=*)
+      case ",$(printf '%s' "${option#no-mistakes.skip=}" | tr -d ' \t')," in
+        *,pr,*) skip_pr=1 ;;
+      esac
       ;;
   esac
   i=$((i + 1))
@@ -54,7 +62,7 @@ if [ "$refs" = 0 ]; then
   exit 1
 fi
 
-if [ -z "$branches" ] || [ "$closes" = 1 ]; then
+if [ -z "$branches" ] || [ "$closes" = 1 ] || [ "$skip_pr" = 1 ]; then
   exit 0
 fi
 
@@ -62,9 +70,11 @@ fi
 set -- $branches
 cat >&2 <<EOF
 pre-receive: refusing the push of $*: it names no issue for its pull request to close.
-Name the issue with the push, once for each issue it closes:
-  git push -o no-mistakes.closes=<issue number> no-mistakes $1
-  no-mistakes axi run --intent "..." --closes <issue number>
+Push through the gate without its pull request step, and open the pull request yourself
+with a plain "Closes #<n>" in its text, once for each issue it closes:
+  no-mistakes axi run --intent-file <file> --skip pr
+Or let the gate open it and name each issue with the push:
+  no-mistakes axi run --intent-file <file> --closes <issue number>
 The gate writes each as a plain "Closes #<n>" in the pull request's Issues section,
 which GitHub links. "Closes #<n>" in the intent or a commit message links nothing:
 the gate puts it in code formatting. If no issue describes the problem yet, open one first.
