@@ -162,7 +162,7 @@ extension SongImport {
         // A sheet with no title takes it from the file name.
         let fileTitle = url.deletingPathExtension().lastPathComponent.trimmingCharacters(in: .whitespacesAndNewlines)
         let title = chart.title ?? chart.meta["subtitle"] ?? (fileTitle.isEmpty ? nil : fileTitle)
-        c.title = title
+        c.title = title.map(GodRule.text)
         if chart.title == nil, let title { chart.meta["title"] = title }
         let writers = [chart.meta["artist"], chart.meta["composer"], chart.meta["lyricist"]].compactMap { $0 }
         c.writers = writers
