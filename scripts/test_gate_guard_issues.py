@@ -48,7 +48,7 @@ class IssueLinks(Scratch):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("refusing the push of %s: it names no issue for its pull request to close" % TASK_BRANCH,
                       result.stderr)
-        self.assertIn("git push -o no-mistakes.closes=<issue number> no-mistakes " + TASK_BRANCH, result.stderr)
+        self.assertIn("no-mistakes axi run --intent-file <file> --skip pr", result.stderr)
         self.assertEqual(self.gate_head(), gate_head)
 
     def test_refuses_a_push_that_names_no_issue(self):
@@ -69,6 +69,21 @@ class IssueLinks(Scratch):
                            "-o", "no-mistakes.closes=614", "no-mistakes", TASK_BRANCH)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.gate_head(), fixed)
+
+    def test_takes_a_push_that_skips_the_pr_step(self):
+        # The crew pushes with no-mistakes axi run --skip pr and writes Closes #<n> in its own
+        # pull request's text, so the gate opens none (and axi run refuses --closes beside it).
+        result = self.push("-o", "no-mistakes.skip=pr", "no-mistakes", TASK_BRANCH)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.gate_head(), self.head)
+        fixed = self.commit("fix: answer the review")
+        result = self.push("-o", "no-mistakes.skip=pr,document", "no-mistakes", TASK_BRANCH)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.gate_head(), fixed)
+
+    def test_still_refuses_a_push_that_skips_only_other_steps(self):
+        self.assertRefused(self.push("-o", "no-mistakes.skip=lint", "no-mistakes", TASK_BRANCH), None)
+        self.assertRefused(self.push("-o", "no-mistakes.skip=pr-agent-review", "no-mistakes", TASK_BRANCH), None)
 
     def test_refuses_a_push_whose_refs_never_reach_the_check(self):
         # The gate's own pre-receive asks its daemon to admit the push before it runs this check. If

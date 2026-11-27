@@ -165,7 +165,7 @@ python3 ios/Tools/secret_scan.py
 python3 ios/Tools/test_release.py
 ```
 
-Then push a branch through the gate, naming the issue its pull request closes: `git push -o no-mistakes.closes=<issue number> no-mistakes <branch>`, never straight to `origin`. The gate refuses a push that names no issue.
+Then push a branch through the gate: `no-mistakes axi run --intent-file <file> --skip pr`, never straight to `origin`. The gate opens no pull request; open it yourself with `Closes #<issue number>` in its text. The gate refuses any other push that names no issue.
 
 ## 15. Run the nightly full run on a Mac (optional)
 
