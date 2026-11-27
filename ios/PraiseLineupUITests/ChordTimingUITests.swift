@@ -132,13 +132,10 @@ final class ChordTimingUITests: UITestCase {
 
     /// `recording` is the pick written into the app's defaults for this chart (a Spotify pick saved with a length); `live` marks a test that
     /// reaches lrclib.net.
-    private func launch(tempo: Int, title base: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
+    private func launch(tempo: Int, title: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
                         switchOn: Bool, live: Bool = true, timed: Bool = false, hymn isHymn: Bool = false, chorusFirst: Bool = false, order: String? = nil,
                         extra: [String] = []) throws -> XCUIApplication {
         if live { try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request") }
-        // Letters added to the title, new for every launch (a repeated run in one process included): a chart this test timed and saved keeps its
-        // typed beats, so a later launch of the same song would find them and time nothing. A new title is also a new song id, so each chart has its own pick.
-        let title = base + " " + String((0..<6).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
         try (timed ? timedChart(title: title) : isHymn ? hymn(tempo: tempo, title: title, chorusFirst: chorusFirst, order: order) : chart(tempo: tempo, title: title)).write(to: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
@@ -147,7 +144,9 @@ final class ChordTimingUITests: UITestCase {
         // A launch argument's value is read as a property list, where <hex> is data: the app finds the pick as it finds one saved from Listen.
         let hex = Data(pick.utf8).map { String(format: "%02x", $0) }.joined()
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-" + songID, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
+        // Each launch starts from an empty store: one left by an earlier run keeps a chart this test timed and saved, with its typed beats, so the
+        // song would time nothing, and one left by another suite can make this person a member, who is not offered For everyone.
+        app.launchArguments = ["-plRoute", "song-" + songID, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
                                "-spotifyTrack." + songID, "<\(hex)>",
                                "-plImport", file.path, "-plImportSave"] + (switchOn ? ["-plSwitchesOn", "chord-timing"] : []) + extra
         app.launch()
