@@ -90,6 +90,43 @@ final class ChordTimingSessionTests: XCTestCase {
         XCTAssertEqual(session.song.chordPro, song.chordPro)
     }
 
+    /// PLS-779: the chart's saved order `Verse 1; Chorus` leaves out the intro row added after it was written, so it plays nothing. Time chords writes the
+    /// recording's order over it in the same Undo step, Intro twice, and the chart's text is what timing the chart with no order line gives.
+    func testAPlayOrderTheChartNoLongerFitsIsReplacedByTheRecordings() throws {
+        let intro = ChordTimingTests.chart.replacingOccurrences(of: "{start_of_verse: Verse 1}", with: "{start_of_verse: Intro}\n| [D] | [G] |\n{end_of_verse}\n{start_of_verse: Verse 1}")
+        var none = song, saved = song
+        none.chordPro = intro
+        saved.chordPro = intro.replacingOccurrences(of: "{time: 4/4}\n", with: "{time: 4/4}\n{x_order: Verse 1; Chorus}\n")
+        var session = ChartEditSession(song: saved, marks: [], scope: .all, mayChangeTeam: true)
+        let result = session.timeChords(from: lyrics)
+        guard case .timed(_, _, let repeats, let ordered) = result else { return XCTFail("expected timed, got \(result)") }
+        XCTAssertEqual(repeats, 1)
+        XCTAssertTrue(ordered)
+        XCTAssertEqual(session.song.chart.order, ["Intro", "Intro", "Verse 1", "Chorus"])
+        var fresh = ChartEditSession(song: none, marks: [], scope: .all, mayChangeTeam: true)
+        _ = fresh.timeChords(from: lyrics)
+        XCTAssertEqual(session.song.chordPro, fresh.song.chordPro, "timed and ordered as the chart with no order line")
+        XCTAssertEqual(session.changeCount, 1)
+        session.undo()
+        XCTAssertEqual(session.song.chordPro, saved.chordPro)
+    }
+
+    /// The saved order still names a bridge taken out of the chart, and the recording sings the chart as it is written: there is no order to write, so
+    /// the line that plays nothing goes, and the chart's text is what timing it with no order line gives.
+    func testAPlayOrderTheChartNoLongerFitsGoesWhenTheRecordingSingsTheChartAsWritten() throws {
+        var saved = song
+        saved.chordPro = ChordTimingTests.chart.replacingOccurrences(of: "{time: 4/4}\n", with: "{time: 4/4}\n{x_order: Verse 1; Bridge; Chorus}\n")
+        var session = ChartEditSession(song: saved, marks: [], scope: .all, mayChangeTeam: true)
+        let result = session.timeChords(from: lyrics)
+        guard case .timed(_, _, _, let ordered) = result else { return XCTFail("expected timed, got \(result)") }
+        XCTAssertFalse(ordered)
+        XCTAssertNil(session.song.chart.order)
+        XCTAssertFalse(session.song.chordPro.contains("{x_order"), "the line that plays nothing is still in the chart")
+        var fresh = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
+        _ = fresh.timeChords(from: lyrics)
+        XCTAssertEqual(session.song.chordPro, fresh.song.chordPro, "timed as the chart with no order line")
+    }
+
     /// PLS-775: a chart that writes the chorus before the verse the recording sings first gets the recording's order in one step, is drawn as it is
     /// written, and the message says the play order was added although no section is played twice.
     func testAChartSungInAnotherOrderGetsThatOrderAndTheMessageSaysSo() throws {

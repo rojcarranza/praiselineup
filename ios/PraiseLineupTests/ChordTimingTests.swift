@@ -352,6 +352,21 @@ final class ChordTimingTests: XCTestCase {
         XCTAssertNil(ChordTiming.plan(sections: ChordPro.parse(Self.chart).sections, beatsPerBar: 4, tempo: 118, lyrics: twice, order: ["Verse 1", "Chorus"])?.order, "a play order the chart already has is not written over")
     }
 
+    /// PLS-779: a saved order the chart no longer fits plays nothing, so it counts as none and the recording's order is planned in its place: an intro
+    /// row added after the order `Verse 1; Chorus` was written, which that order leaves out, is played twice again, and a chorus-first chart whose order
+    /// still names a bridge that was taken out gets the verse played first.
+    func testAPlayOrderTheChartNoLongerFitsIsPlannedAsNone() throws {
+        let lyrics = try XCTUnwrap(TimedLyrics(lrc: Self.lrc))
+        let intro = "{start_of_verse: Intro}\n| [D] | [G] |\n{end_of_verse}\n" + Self.chart
+        for (text, saved, order) in [(intro, ["Verse 1", "Chorus"], ["Intro", "Intro", "Verse 1", "Chorus"]),
+                                     (Self.chorusFirst, ["Verse 1", "Bridge", "Chorus"], ["Verse 1", "Chorus"])] {
+            let sections = ChordPro.parse(text).sections
+            let plan = try XCTUnwrap(ChordTiming.plan(sections: sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics, order: saved))
+            XCTAssertEqual(plan.order, order, "saved order \(saved)")
+            XCTAssertEqual(plan, ChordTiming.plan(sections: sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics), "planned as for a chart with no order: \(saved)")
+        }
+    }
+
     /// A section whose label has a count, one two sections share, or one holding the ";" a play order splits names on, cannot be named in a play order: the recording's chorus stays a section sung
     /// twice that the chart does not say, and the intro stretches as it did before.
     func testASectionThatCannotBeNamedGetsNoRepeat() throws {
@@ -446,6 +461,16 @@ final class ChordTimingTests: XCTestCase {
         XCTAssertEqual(ChordPro.settingOrder(in: written, to: ["B"]), "{title: One}\r\n{key: D}\r\n{x_order: B}\r\n[D]one\r\n")
         XCTAssertEqual(ChordPro.parse(ChordPro.write(ChordPro.parse(written))).order, ["A", "B", "A"], "a transposed or rewritten copy keeps the order")
         XCTAssertEqual(ChordPro.settingOrder(in: "[D]one", to: ["A"]), "{x_order: A}\n[D]one")
+    }
+
+    /// Taking the order away (PLS-779) removes its line with that line's end, or the end before it when it is the text's last line, and leaves the
+    /// rest as it was; every order line goes, since the last one is the one read.
+    func testThePlayOrderIsTakenAwayWithItsLine() {
+        XCTAssertEqual(ChordPro.settingOrder(in: "{title: One}\r\n{x_order: A; B}\r\n[D]one\r\n", to: nil), "{title: One}\r\n[D]one\r\n")
+        XCTAssertEqual(ChordPro.settingOrder(in: "[D]one\n{x_order: A}", to: nil), "[D]one")
+        XCTAssertEqual(ChordPro.settingOrder(in: "{x_order: A}", to: nil), "")
+        XCTAssertEqual(ChordPro.settingOrder(in: "{x_order: A}\n[D]one\n{x_order: B}\n", to: nil), "[D]one\n")
+        XCTAssertEqual(ChordPro.settingOrder(in: "{title: One}\n[D]one", to: nil), "{title: One}\n[D]one")
     }
 
     /// The timeline plays the order, for the click and the band: a section the order names again plays as a repeat, and an order that no longer fits the chart (a name that is no

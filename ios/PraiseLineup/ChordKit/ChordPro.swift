@@ -246,6 +246,12 @@ extension Array where Element == ChartSectionModel {
         return named + indices.filter { !named.contains($0) }
     }
 
+    /// `order` when the sections are played in it; nil when there is none or it no longer fits them, as `playing(in:)` ignores it then.
+    func fitting(_ order: [String]?) -> [String]? {
+        guard let order, places(in: order) != nil else { return nil }
+        return order
+    }
+
     /// Where the section of each name in `order` stands; nil when the order does not fit the chart.
     private func places(in order: [String]) -> [String: Int]? {
         guard !order.isEmpty else { return nil }
@@ -539,10 +545,18 @@ enum ChordPro {
         return joining(raws, separators)
     }
 
-    /// `text` with the song's play order set or replaced, and nothing else changed: a new line stands after the header directives at the top
-    /// (title, key, tempo).
-    static func settingOrder(in text: String, to order: [String]) -> String {
+    /// `text` with the song's play order set, replaced or (nil) taken away, and nothing else changed: a new line stands after the header directives
+    /// at the top (title, key, tempo).
+    static func settingOrder(in text: String, to order: [String]?) -> String {
         var (raws, separators) = rawLines(text)
+        guard let order else {
+            // Every order line goes, since the last one is the one read; each takes its own line end, or the one before it when it ends the text.
+            while let at = raws.firstIndex(where: { directive($0)?.name == orderDirective }) {
+                raws.remove(at: at)
+                if separators.indices.contains(at) { separators.remove(at: at) } else if at > 0 { separators.remove(at: at - 1) }
+            }
+            return joining(raws, separators)
+        }
         let new = "{\(orderDirective): \(order.joined(separator: "; "))}"
         if let at = raws.firstIndex(where: { directive($0)?.name == orderDirective }) {
             raws[at] = new

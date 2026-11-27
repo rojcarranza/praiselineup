@@ -98,8 +98,9 @@ final class ChordTimingUITests: UITestCase {
         """
     }
 
-    /// A hymn with an intro row, that starts its verses 4 bars in; `chorusFirst` writes the chorus before the verse the recording sings first.
-    private func hymn(tempo: Int, title: String, chorusFirst: Bool = false) -> String {
+    /// A hymn with an intro row, that starts its verses 4 bars in; `chorusFirst` writes the chorus before the verse the recording sings first, and
+    /// `order` is a play order already saved in the chart.
+    private func hymn(tempo: Int, title: String, chorusFirst: Bool = false, order: String? = nil) -> String {
         let verse = """
         {start_of_verse: Verse 1}
         [D]Great is Thy faith[G]fulness, O God my [D]Father
@@ -122,7 +123,7 @@ final class ChordTimingUITests: UITestCase {
         {key: D}
         {time: 4/4}
         {tempo: \(tempo)}
-        {start_of_verse: Intro}
+        \(order.map { "{x_order: \($0)}\n" } ?? ""){start_of_verse: Intro}
         | [D] | [G] |
         {end_of_verse}
 
@@ -132,13 +133,14 @@ final class ChordTimingUITests: UITestCase {
     /// `recording` is the pick written into the app's defaults for this chart (a Spotify pick saved with a length); `live` marks a test that
     /// reaches lrclib.net.
     private func launch(tempo: Int, title base: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
-                        switchOn: Bool, live: Bool = true, timed: Bool = false, hymn isHymn: Bool = false, chorusFirst: Bool = false, extra: [String] = []) throws -> XCUIApplication {
+                        switchOn: Bool, live: Bool = true, timed: Bool = false, hymn isHymn: Bool = false, chorusFirst: Bool = false, order: String? = nil,
+                        extra: [String] = []) throws -> XCUIApplication {
         if live { try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request") }
         // Letters added to the title, new for every launch (a repeated run in one process included): a chart this test timed and saved keeps its
         // typed beats, so a later launch of the same song would find them and time nothing. A new title is also a new song id, so each chart has its own pick.
         let title = base + " " + String((0..<6).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
-        try (timed ? timedChart(title: title) : isHymn ? hymn(tempo: tempo, title: title, chorusFirst: chorusFirst) : chart(tempo: tempo, title: title)).write(to: file, atomically: true, encoding: .utf8)
+        try (timed ? timedChart(title: title) : isHymn ? hymn(tempo: tempo, title: title, chorusFirst: chorusFirst, order: order) : chart(tempo: tempo, title: title)).write(to: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
         let songID = "cho-" + title.lowercased().filter(\.isLetter)
         let pick = #"{"uri":"spotify:track:placeholder","title":"\#(recording.title)","artist":"\#(recording.artist)","duration":\#(recording.seconds)}"#
@@ -279,6 +281,32 @@ final class ChordTimingUITests: UITestCase {
         let text = editor.value as? String ?? ""
         shot(app, "reorder-text")
         XCTAssertTrue(text.contains("{x_order: Intro; Intro; Verse 1; Chorus}"), "the saved chart does not play the recording's order: \(text.prefix(300))")
+    }
+
+    /// PLS-779: the chorus-first hymn's saved play order `Verse 1; Chorus` leaves out the intro row added after it was written, so the click plays the
+    /// chart as written. Time chords reads the recording's order again and writes it over the old line: Intro twice, then the verse, then the chorus.
+    func testAPlayOrderTheChartNoLongerFitsIsReplacedByTheRecordings() throws {
+        let app = try launch(tempo: 118, title: "Great Is Thy Faithfulness Stale Order", recording: ("Great Is Thy Faithfulness", "Steven Curtis Chapman", 168),
+                             switchOn: true, hymn: true, chorusFirst: true, order: "Verse 1; Chorus")
+        openForEveryone(app)
+        app.buttons["time-from-recording"].tap()
+        let message = app.staticTexts["time-from-recording-message"]
+        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
+        shot(app, "stale-order-timed")
+        XCTAssertTrue(message.label.contains("added its play order"), "the recording's play order was not written: \(message.label)")
+        app.buttons["edit-done"].tap()
+        let save = app.alerts.buttons["Save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "Done did not offer Save")
+        save.tap()
+        XCTAssertTrue(app.buttons["song-edit"].waitForExistence(timeout: 10), "Save did not close Edit chart")
+        app.buttons["song-edit"].tap()
+        app.buttons["Edit as text"].tap()
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Edit as text did not open")
+        let text = editor.value as? String ?? ""
+        shot(app, "stale-order-text")
+        XCTAssertTrue(text.contains("{x_order: Intro; Intro; Verse 1; Chorus}"), "the saved chart does not play the recording's order: \(text.prefix(300))")
+        XCTAssertFalse(text.contains("{x_order: Verse 1; Chorus}"), "the old order is still in the chart")
     }
 
     func testAChartFarFromTheRecordingsTempoIsRefusedWithAPlainMessage() throws {
