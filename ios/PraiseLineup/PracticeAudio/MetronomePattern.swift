@@ -87,15 +87,10 @@ struct MetronomePattern: Equatable {
         }
     }
 
-    /// The count-in: the click's own count sound, or drumsticks on every beat, the first a little louder.
+    /// The count-in: drumsticks on every beat of the bar, the first a little louder, for every sound, so the band hears
+    /// the song's meter counted before the beat starts. The click steps once a beat in simple time, a drum beat twice (eighths).
     func countInHits(tick: Int) -> [Hit] {
-        let compound = meter.isCompound
-        switch sound {
-        case .click:
-            return [Hit(voice: .clickCount, gain: 1)]
-        case .drums, .soft:
-            let onBeat = compound || tick % 2 == 0
-            return onBeat ? [Hit(voice: .sticks, gain: tick == 0 ? 0.7 : 0.5)] : []
-        }
+        let onBeat = meter.isCompound || sound == .click || tick % 2 == 0
+        return onBeat ? [Hit(voice: .sticks, gain: tick == 0 ? 0.7 : 0.5)] : []
     }
 }

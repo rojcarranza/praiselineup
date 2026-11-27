@@ -4,7 +4,7 @@ import Foundation
 /// normalised to a peak of 1 (the new click voices to the peak the `Voice` names), so a hit's loudness is its gain.
 enum DrumKit {
     enum Voice: Int, CaseIterable, Hashable {
-        case clickAccent, clickBeat, clickCount
+        case clickAccent, clickBeat
         case kick, snare, hat
         case side, shaker, sticks
 
@@ -12,7 +12,7 @@ enum DrumKit {
         /// so voices that ring over each other, or sound at the same moment, each get their own.
         var lane: Int {
             switch self {
-            case .clickAccent, .clickBeat, .clickCount: 0
+            case .clickAccent, .clickBeat: 0
             case .kick: 1
             case .snare: 2
             case .hat: 3
@@ -29,7 +29,6 @@ enum DrumKit {
         switch voice {
         case .clickAccent: click(r, frequency: 1650, peak: 1)
         case .clickBeat: click(r, frequency: 1100, peak: 0.9)
-        case .clickCount: click(r, frequency: 1100, peak: 0.55)
         case .kick: kick(r)
         case .snare: snare(r)
         case .hat: hat(r)

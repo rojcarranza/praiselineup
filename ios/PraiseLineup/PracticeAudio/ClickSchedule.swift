@@ -23,6 +23,13 @@ struct ClickSchedule: Equatable {
     var samplesPerBeat: Double { 60 / bpm * sampleRate }
     var countInBeats: Int { countInBars * beatsPerBar }
 
+    /// This schedule with beat 0 moved later when it falls before `sampleTime`; never earlier.
+    func starting(noEarlierThan sampleTime: Int64) -> ClickSchedule {
+        var moved = self
+        moved.startSampleTime = max(startSampleTime, sampleTime)
+        return moved
+    }
+
     /// Beat 0 is the first count-in beat when there is a count-in, else the first song beat.
     func sampleTime(ofBeat index: Int) -> Int64 {
         startSampleTime + Int64((Double(index) * samplesPerBeat).rounded())
