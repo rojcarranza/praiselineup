@@ -473,6 +473,15 @@ final class ChordTimingTests: XCTestCase {
         XCTAssertEqual(ChordPro.settingOrder(in: "{title: One}\n[D]one", to: nil), "{title: One}\n[D]one")
     }
 
+    /// A new order written over a text holding two order lines leaves one, the new one, in the first one's place: the parser reads the last
+    /// order line, so a later one left behind would keep the old order in force.
+    func testANewPlayOrderReplacesEveryOrderLine() {
+        let text = "{title: T}\n{x_order: Verse 1; Chorus}\n{start_of_verse: Verse 1}\nG\n{end_of_verse}\n{x_order: Verse 1; Bridge; Chorus}\n"
+        let written = ChordPro.settingOrder(in: text, to: ["Verse 1", "Verse 1"])
+        XCTAssertEqual(written, "{title: T}\n{x_order: Verse 1; Verse 1}\n{start_of_verse: Verse 1}\nG\n{end_of_verse}\n")
+        XCTAssertEqual(ChordPro.parse(written).order, ["Verse 1", "Verse 1"])
+    }
+
     /// The timeline plays the order, for the click and the band: a section the order names again plays as a repeat, and an order that no longer fits the chart (a name that is no
     /// section's, a section it leaves out) leaves the chart as it is.
     func testAPlayOrderThatNoLongerFitsTheChartIsIgnored() {

@@ -549,19 +549,16 @@ enum ChordPro {
     /// at the top (title, key, tempo).
     static func settingOrder(in text: String, to order: [String]?) -> String {
         var (raws, separators) = rawLines(text)
-        guard let order else {
-            // Every order line goes, since the last one is the one read; each takes its own line end, or the one before it when it ends the text.
-            while let at = raws.firstIndex(where: { directive($0)?.name == orderDirective }) {
-                raws.remove(at: at)
-                if separators.indices.contains(at) { separators.remove(at: at) } else if at > 0 { separators.remove(at: at - 1) }
-            }
-            return joining(raws, separators)
+        let isOrder = { (raw: String) in directive(raw)?.name == orderDirective }
+        let line = order.map { "{\(orderDirective): \($0.joined(separator: "; "))}" }
+        let kept = line == nil ? nil : raws.firstIndex(where: isOrder)
+        if let kept, let line { raws[kept] = line }
+        // Every other order line goes, since the last one is the one read; each takes its own line end, or the one before it when it ends the text.
+        while let at = raws.indices.first(where: { $0 != kept && isOrder(raws[$0]) }) {
+            raws.remove(at: at)
+            if separators.indices.contains(at) { separators.remove(at: at) } else if at > 0 { separators.remove(at: at - 1) }
         }
-        let new = "{\(orderDirective): \(order.joined(separator: "; "))}"
-        if let at = raws.firstIndex(where: { directive($0)?.name == orderDirective }) {
-            raws[at] = new
-            return joining(raws, separators)
-        }
+        guard let new = line, kept == nil else { return joining(raws, separators) }
         // After the leading directives, so a title stays the first line.
         var at = 0
         while raws.indices.contains(at), let found = directive(raws[at]), metaDirectives[found.name] != nil || found.name == singerKeyDirective || found.name == SongTags.directive { at += 1 }
