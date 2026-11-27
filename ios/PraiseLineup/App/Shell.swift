@@ -354,7 +354,10 @@ struct PadSidebar: View {
     var body: some View {
             let libraries = self.libraries
             let current = selected(in: libraries)
-            List(selection: Binding<SidebarItem?>(get: { current }, set: { if let item = $0 { choose(item) } })) {
+            // The getter reads the selection afresh, never `current`: the split view reads it back after a tap sets it, and only when it
+            // reads a new row does it take the detail column back to its first page. A value kept from before the tap reads as no move, and
+            // a Settings page left open would still be there when the person comes back to Settings.
+            List(selection: Binding<SidebarItem?>(get: { selected(in: libraries) }, set: { if let item = $0 { choose(item) } })) {
                 Image(scheme == .dark ? "LogoReversed" : "Logo").resizable().scaledToFit().frame(width: 150)
                     .accessibilityLabel("PraiseLineup").listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.bottom, PLSpace.s4)
                 ForEach(items(libraries), id: \.self) { item in
