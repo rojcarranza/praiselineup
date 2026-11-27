@@ -23,6 +23,45 @@ extension AccessibilityAuditTests {
         }
     }
 
+    /// Issue #810: "At accessibility XL on an iPad, with two or more groups, the sidebar shows each group's name without breaking a word, and the
+    /// profile card at its foot shows the person's name and role whole." Before, the band's row read "The / Wanderer / s", and the card stood
+    /// below the screen: a drag that started on a row did not scroll the sidebar, and at this size the rows cover it. Ruth Jansen, a member of
+    /// New Life Church and The Wanderers, is seeded by `-plState groups=2`. Each label holds its words whatever the screen shows, so the test
+    /// reads pictures of them. Upright, whole names leave the card just room on the screen; on its side the card starts below it whatever the
+    /// names, so a drag on a group's row has to bring it into view. With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), the screen
+    /// is kept as the sidebar opens and with the card in view.
+    func testPadSidebarShowsEachGroupNameAndTheNameCardWhole() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "only the iPad has the sidebar")
+        continueAfterFailure = true
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
+        for (orientation, name) in [(UIDeviceOrientation.portrait, "upright"), (.landscapeLeft, "on-its-side")] {
+            XCUIDevice.shared.orientation = orientation
+            let app = launch(route: "sunday", extra: ["-plState", "groups=2", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
+            let sidebar = app.collectionViews["Sidebar"]
+            XCTAssertTrue(sidebar.staticTexts["Lineup"].firstMatch.waitForExistence(timeout: 10), "Lineup did not open \(name)")
+            func keep(_ step: String) throws {
+                if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("sidebar-\(step)-\(name).png")) }
+            }
+            try keep("groups")
+            for group in ["New Life Church", "The Wanderers"] {
+                try assertShowsWhole(group.split(separator: " ").map(String.init), in: sidebar.staticTexts[group].firstMatch, of: app)
+            }
+            let card = sidebar.buttons["Settings, Ruth Jansen"]
+            let band = sidebar.staticTexts["The Wanderers"].firstMatch
+            // The list makes a row only as it nears the screen: on its side the card is not there until the sidebar scrolls.
+            func cardEnd() -> CGFloat { card.exists ? card.frame.maxY : .infinity }
+            for _ in 0..<4 where cardEnd() > app.frame.maxY {
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: band.frame.midX, dy: band.frame.midY))
+                drag(from: start, by: -min(cardEnd() - app.frame.maxY + 20, band.frame.midY - 60))
+            }
+            XCTAssertLessThanOrEqual(cardEnd(), app.frame.maxY, "a drag on The Wanderers did not bring the name card into view \(name)")
+            try keep("card")
+            try assertShowsWhole(["Ruth", "Jansen", "New", "Life", "Church", "Member"], in: card, of: app)
+            app.terminate()
+        }
+    }
+
     /// PREB-45: "At the largest system text size on an iPhone, the lineup editor's date and Published badge show their words without
     /// breaking one across lines." Each reports its own frame for its text. Draft, the shorter badge in the date's face and size, holds
     /// one line, so it measures one: Published stands as tall as Draft, and the date, whose words need two lines here, stands under three.
