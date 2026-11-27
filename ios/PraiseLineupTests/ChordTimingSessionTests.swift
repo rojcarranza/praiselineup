@@ -90,6 +90,30 @@ final class ChordTimingSessionTests: XCTestCase {
         XCTAssertEqual(session.song.chordPro, song.chordPro)
     }
 
+    /// PLS-777: the leader times the chart from a recording that sings the chorus twice and saves it, then adds a Bm over "Lord," in the chorus's
+    /// last line, which takes that line's beats away, and presses Time chords again: the chart keeps its order, and the chorus is played again 144
+    /// beats in, where the recording sings it, as after the first timing.
+    func testAChordAddedBeforeTheRepeatIsTimedSoTheRepeatStaysWhereTheRecordingSingsIt() throws {
+        let twice = try XCTUnwrap(TimedLyrics(lrc: ChordTimingTests.lrcWithTheChorusTwice))
+        var first = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
+        guard case .timed = first.timeChords(from: twice) else { return XCTFail("the chart was not timed") }
+        var saved = song
+        saved.chordPro = first.song.chordPro
+        var session = ChartEditSession(song: saved, marks: [], scope: .all, mayChangeTeam: true)
+        XCTAssertTrue(session.addChord("Bm", at: ChartWordTarget(anchor: InkAnchor(section: 1, line: 4, segment: 1), offset: 27, text: "Lord, ")))
+        let edited = session.song.chart.sections[1].lines[4]
+        XCTAssertEqual(edited.segments.compactMap(\.chord), ["G", "D", "Bm", "A", "D"])
+        XCTAssertNil(edited.beats, "the chord edit took the line's beats")
+        let result = session.timeChords(from: twice)
+        guard case .timed(_, _, let repeats, let ordered) = result else { return XCTFail("expected timed, got \(result)") }
+        XCTAssertEqual(repeats, 0)
+        XCTAssertFalse(ordered)
+        let chart = session.song.chart
+        XCTAssertEqual(chart.order, ["Verse 1", "Chorus", "Chorus"])
+        let timeline = try XCTUnwrap(ChordTimeline(sections: chart.sections.anchoredToChart.playing(in: chart.order), beatsPerBar: 4))
+        XCTAssertEqual(timeline.entries.first { $0.replays != nil }?.start, 144)
+    }
+
     /// PLS-779: the chart's saved order `Verse 1; Chorus` leaves out the intro row added after it was written, so it plays nothing. Time chords writes the
     /// recording's order over it in the same Undo step, Intro twice, and the chart's text is what timing the chart with no order line gives.
     func testAPlayOrderTheChartNoLongerFitsIsReplacedByTheRecordings() throws {
