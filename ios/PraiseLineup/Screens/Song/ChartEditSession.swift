@@ -320,9 +320,12 @@ struct ChartEditSession: Equatable {
             let timeable = ChordTiming.plan(sections: bare, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics) != nil
             return timeable ? .alreadyTimed : .noMatch
         }
+        // An order the chart no longer fits was planned as none: the recording's order takes its place, and when the recording sings the chart as
+        // written the line goes, so the chart is left as one that never had it.
+        let stale = song.chart.order != nil && sections.fitting(song.chart.order) == nil
         change { snap in
             for line in plan.lines { snap.song.chordPro = ChordPro.settingBeats(in: snap.song.chordPro, section: line.section, line: line.line, to: line.beats) }
-            if let order = plan.order { snap.song.chordPro = ChordPro.settingOrder(in: snap.song.chordPro, to: order) }
+            if plan.order != nil || stale { snap.song.chordPro = ChordPro.settingOrder(in: snap.song.chordPro, to: plan.order) }
         }
         return .timed(chords: plan.timed, of: plan.chords, repeats: plan.repeats.count, ordered: plan.order != nil)
     }
