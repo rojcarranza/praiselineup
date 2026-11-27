@@ -150,7 +150,7 @@ enum ChordMarks {
         func candidates(line: Int) -> [InkAnchor] {
             guard section.lines.indices.contains(line) else { return [] }
             return section.lines[line].segments.enumerated().compactMap { index, seg in
-                guard let chord = seg.chord, sameChord(chord, mark.chord), word(of: seg) == mark.word else { return nil }
+                guard let chord = seg.chord, sameChord(chord, mark.chord), word(of: seg) == GodRule.text(mark.word) else { return nil }
                 let anchor = InkAnchor(section: a.section, line: line, segment: index)
                 return taken.contains(anchor) ? nil : anchor
             }
@@ -166,7 +166,7 @@ enum ChordMarks {
         let a = mark.anchor
         guard sections.indices.contains(a.section), sections[a.section].lines.indices.contains(a.line) else { return nil }
         let segments = sections[a.section].lines[a.line].segments
-        let same = segments.indices.filter { segments[$0].chord != nil && word(of: segments[$0]) == mark.word }
+        let same = segments.indices.filter { segments[$0].chord != nil && word(of: segments[$0]) == GodRule.text(mark.word) }
         return same.min(by: { abs($0 - a.segment) < abs($1 - a.segment) }).flatMap { segments[$0].chord }
     }
 

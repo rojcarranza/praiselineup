@@ -127,7 +127,7 @@ extension SongImport {
         // A sheet that prints no key line has the key of its first chord, as a pasted one does.
         var problems = reading.problems
         if reading.hasChart { problems.removeAll { $0.hasPrefix(ImportProblem.noKeyLine) } }
-        var c = ImportCandidate(url: url, kind: .songSelectPDF, title: reading.title, writers: reading.writers,
+        var c = ImportCandidate(url: url, kind: .songSelectPDF, title: reading.title.map(GodRule.text), writers: reading.writers,
                                 key: reading.writtenKey ?? (reading.hasChart ? reading.firstChordKey : nil),
                                 tempo: reading.tempo, time: reading.time, ccliNumber: reading.ccliNumber,
                                 sectionCount: reading.sections.count, chordCount: reading.chordCount, problems: problems)
