@@ -56,10 +56,12 @@ final class LicensedCatalogUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10))
     }
 
-    /// Pulls the Library down, which runs a full refresh, and waits for it to settle.
-    private func refreshLibrary(_ app: XCUIApplication) {
-        let list = app.scrollViews.firstMatch
-        list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+    /// Leaves the app and comes back, which runs a full refresh, the one that reads the catalog. Not a pull on the Library: after a pull
+    /// whose refresh takes a few seconds, as on a loaded Mac, the list stays low and can later jump back up under a tap, which took the
+    /// Catalog chip's tap in a nightly iPad run. Nothing on screen shows this refresh, so each caller waits for what it brings.
+    private func refreshInFull(_ app: XCUIApplication) {
+        XCUIDevice.shared.press(.home)
+        app.activate()
     }
 
     private func openOwnerAdmin(_ app: XCUIApplication, name: String) {
@@ -155,13 +157,15 @@ final class LicensedCatalogUITests: UITestCase {
 
         // The church's Library lists both under Catalog, each with its licence under the chart.
         openLibrary(app)
-        refreshLibrary(app)
+        refreshInFull(app)
+        let morning = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Morning Light")).firstMatch
+        XCTAssertTrue(morning.waitForExistence(timeout: 30), "the full refresh brings the added song to the Library")
         let chip = app.buttons["Catalog"]
         XCTAssertTrue(chip.waitForExistence(timeout: 30), "the church's Library has a Catalog chip")
         shoot(app, "library-all")
         chip.tap()
         XCTAssertTrue(app.buttons["song-\(riverID.uppercased())"].waitForExistence(timeout: 10), "the Catalog chip lists the catalog songs")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Morning Light")).firstMatch.exists)
+        XCTAssertTrue(morning.exists)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Amazing Grace")).firstMatch.exists, "and only those")
         shoot(app, "library-catalog")
         app.buttons["song-\(riverID.uppercased())"].tap()
@@ -183,10 +187,10 @@ final class LicensedCatalogUITests: UITestCase {
         shoot(app, "owner-catalog-ended")
         app.buttons["Close"].firstMatch.tap()
         openLibrary(app)
-        refreshLibrary(app)
+        refreshInFull(app)
         let river = app.buttons["song-\(riverID.uppercased())"]
         XCTAssertTrue(river.waitForNonExistence(timeout: 30), "the song whose licence ended leaves the Library")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Morning Light")).firstMatch.exists, "the running one stays")
+        XCTAssertTrue(morning.exists, "the running one stays")
         shoot(app, "library-after-end")
     }
 }
