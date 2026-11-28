@@ -100,8 +100,6 @@ struct SongScreen: View {
     @State var lit: InkAnchor?
     /// The light's catch-up after a tap on a section's name (PLS-706 part 4); cleared whenever the click starts over.
     @State var catchUp = ChordCatchUp()
-    /// Where the recording that plays in Listen falls on the chart's beats, once its timed lyrics are in; nil until then and for a song they do not fit.
-    @State var clock: RecordingClock?
     /// While the click plays, its tempo bar (a drummer's full tempo panel) shows over the chart only until 3 s after the count-in or
     /// the last touch on it, so it does not take the song's room (PLS-31). Each touch counts up and starts the 3 s again.
     @State var barShown = false
@@ -230,7 +228,7 @@ struct SongScreen: View {
             } else {
             ListenStrip(song: song, chartKey: song.chartKey(prefs), onOpenListen: { listenOpening = ($0, $1); sheet = .listen }, onPlayInOriginal: {
                 if let original = song.originalKey { store.update(song.id) { $0.choose(original, on: song) } }
-            }, light: clock != nil ? lightOn(prefs) : nil, onLight: { store.update(song.id) { $0.light = !lightOn(prefs) } })
+            })
             if part == .drums && floats {
                 // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
                 drumStrip(song, prefs)
@@ -433,13 +431,10 @@ struct SongScreen: View {
         .onChange(of: part) { _, new in follow.send(.song(hasTimeline: timeline != nil, drums: new == .drums)) }
         .onChange(of: bandSource(song, prefs)) { _, _ in bandFollowsChart(song, prefs, drummer: settings.myPart == .drums) }
         .onChange(of: lightOn(prefs), initial: true) { _, on in follow.send(.pill(on)) }
-        .onChange(of: followSource(song), initial: true) { _, source in follow.send(.click(source != nil)) }
+        .onChange(of: clicking, initial: true) { _, on in follow.send(.click(on)) }
         .onChange(of: drawing) { _, on in follow.send(.drawing(on)) }
         // While the click plays the chord sounding is lit and the chart follows it, from the audio clock, not a timer of the screen's own.
         .task(id: playing ? timeline : nil) { await followClick() }
-        // While Listen's recording plays and its timed lyrics are in, the chord sounding follows the recording's position instead.
-        .task(id: clockWanted(song)) { await loadClock(song) }
-        .task(id: recordingFollowKey(song)) { await followRecording(song) }
         .onChange(of: lit) { _, new in followChordPage(new) }
         .onChange(of: voiceOver) { _, on in
             if on { barShown = true }

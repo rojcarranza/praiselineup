@@ -239,8 +239,12 @@ enum DemoCover {
     var onState: ((SpotifyPlayerState) -> Void)?
     var onConnection: ((Bool) -> Void)?
     func play(uri: String, token: String) {}
-    func pause() {}
-    func resume() {}
+    /// The demo track's state as the player would push it, paused or playing, so the bar's Play and Pause show in demo launches.
+    private func push(paused: Bool) {
+        onState?(SpotifyPlayerState(uri: "spotify:track:demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: paused, readAt: Date()))
+    }
+    func pause() { push(paused: true) }
+    func resume() { push(paused: false) }
     func seek(to seconds: TimeInterval) {}
     func disconnect() {}
     func reconnect(token: String) {}

@@ -59,6 +59,9 @@ final class RecordingSession {
         /// A screen shows this song now (nil: no song is shown). A recording for another song does not go on: a start in flight is
         /// stopped, one that plays is paused and stays this song's, so coming back finds it paused.
         case shown(songID: String?)
+        /// The click track sounds. A streamed recording never sounds under it (Spotify's developer policy III.7, Apple's DPLA 3.3.6(D)): a
+        /// start in flight is stopped and one that plays is paused, as when its song leaves the screen.
+        case clickSounds
     }
 
     /// The song of the latest start, and the player that plays it.
@@ -146,14 +149,27 @@ final class RecordingSession {
             songID = nil; self.service = nil; phase = .idle; keptSecond = nil; keptSecondMoved = false
         case .shown(let shown):
             guard let service, let playing = songID, playing != shown else { break }
-            switch phase {
-            case .starting: stoppers[service]?()
-            case .playing, .linkLost: pausers[service]?()
-            case .idle, .problem: break
-            }
+            quiet(service)
+        case .clickSounds:
+            guard let service else { break }
+            quiet(service)
         }
         return generation
     }
+
+    private func quiet(_ service: RecordingService) {
+        switch phase {
+        case .starting: stoppers[service]?()
+        case .playing, .linkLost: pausers[service]?()
+        case .idle, .problem: break
+        }
+    }
+
+    /// Whether a recording is starting or playing, which the click must not sound with.
+    var isSounding: Bool { phase == .starting || phase == .playing }
+
+    /// Whether a recording is on its way to sounding: the player's paused state still describes what it played before.
+    var isStarting: Bool { phase == .starting }
 
     private var isProblem: Bool { if case .problem = phase { true } else { false } }
 

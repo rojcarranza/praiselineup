@@ -294,6 +294,8 @@
         { "from": "starting", "to": "idle", "why": "another song is shown (recording_leave: pause): the start in flight is stopped", "by": "Stage mode" },
         { "from": "playing", "to": "playing", "why": "another song is shown: the recording pauses and stays its song's (the shown event)", "by": "Song page" },
         { "from": "playing", "to": "playing", "why": "another song is shown: the recording pauses and stays its song's (the shown event)", "by": "Stage mode" },
+        { "from": "starting", "to": "idle", "why": "a click sounds (the clickSounds event; a streamed recording never sounds under it): the start in flight is stopped", "by": "Practice audio" },
+        { "from": "playing", "to": "playing", "why": "a click sounds (the clickSounds event): the recording pauses and stays its song's, and Play picks it up", "by": "Practice audio" },
         { "from": "problem", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
         { "from": "problem", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" }
       ]
@@ -355,7 +357,7 @@
     {
       "name": "chart follow",
       "in": "Song page",
-      "about": "Whether the song chart moves by itself while the click plays, or while the chord light follows the recording playing in Listen, which counts as the click. ChartFollow.send takes every event that decides it.",
+      "about": "Whether the song chart moves by itself while the click plays; a streamed recording never counts as the click. ChartFollow.send takes every event that decides it.",
       "states": ["still", "counting in", "by chord", "by time", "held", "off"],
       "moves": [
         { "from": "still", "to": "counting in", "why": "the click starts and counts in", "by": "Song page" },

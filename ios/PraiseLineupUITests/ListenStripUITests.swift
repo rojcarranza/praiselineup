@@ -49,6 +49,19 @@ final class ListenStripUITests: UITestCase {
         app.terminate()
     }
 
+    /// PLS-786 piece 3 (the captain's light_rules answer): the click track pauses a streamed recording, and the bar offers Play for it.
+    func testTheClickPausesTheRecording() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-plState", "spotify=demo,playing=1"]
+        app.launch()
+        let toggle = app.buttons["strip-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "no bar for the recording")
+        let paused = NSPredicate(format: "label == 'Play'")
+        wait(for: [XCTNSPredicateExpectation(predicate: paused, object: toggle)], timeout: 10)
+        XCTAssertEqual(toggle.label, "Play", "the recording kept playing under the click")
+        app.terminate()
+    }
+
     /// PLS-787: after the link to the Spotify app drops, the bar stays at the second it reached, offers Play and says Spotify may open.
     func testLostLinkBarStaysAndOffersPlay() throws {
         let app = XCUIApplication()
