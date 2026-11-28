@@ -46,7 +46,8 @@ struct FollowedNote: Equatable {
 ///   clear windows after (about 90 ms), a harmonic reading counts as a new pitch; then harmonics fold back to the note again;
 /// - a string that took over that way rings over the one it took over from, and the detector soon reads the two strings' common period, which is
 ///   1/2, 1/3 or 1/4 of the new note: for half a second after the takeover such a reading keeps the new note too, unless another string comes
-///   in (the window grows louder again) or a pluck starts a new note. After that the old string, if it alone rings on, takes over again as any;
+///   in (the window grows louder again) or a pluck starts a new note. After that the old string, if it alone rings on, takes over again after
+///   four steady readings;
 /// - another string takes over only at the next pluck or when four readings in a row steadily name a new pitch;
 /// - a string dying away into the room (readings in less than 14 dB over it) and silence keep the last reading (`isHeld`), so the number neither
 ///   vanishes nor wanders as the string dies away.
