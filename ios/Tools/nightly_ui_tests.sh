@@ -14,17 +14,17 @@
 #      Each of its two clones measures only once its own processes are quiet after its first boot (ios/Tools/settle_simulator.py).
 #      --save-speed-baseline runs only this stage and writes that file from the result (commit it), after a change that moves a speed on
 #      purpose. On the Mac that runs the nightly job record it from several runs under its ordinary load instead (ios/README.md, issue #740),
-#   4. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
-#   5. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
-#   6. the release archive (PLS-813, part 3): ios/Tools/check_archive.py build writes the Google, Spotify and TelemetryDeck ids from Infisical into
+#   4. the release archive (PLS-813, part 3): ios/Tools/check_archive.py build writes the Google, Spotify and TelemetryDeck ids from Infisical into
 #      the checkout, makes an unsigned Release archive of it (CODE_SIGNING_ALLOWED=NO, no certificate) and checks it: the ids are not empty, the
 #      live server address, the privacy manifest, the three extensions, and Payments.releaseEnabled and LibraryHome.releaseEnabled are false.
 #      It stops the night a commit would reach TestFlight without them, not on upload day (0.2.1 and 0.2.2 shipped without the ids).
+#   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
+#   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
 #   7. every UI suite on an iPhone 18 Pro and, at the same time, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
 #      Each stage is one simulator (PL_NIGHTLY_UI_WORKERS, default 1), two in use at once: four did not fit a 24 GB Mac (issue #716).
 # The two UI stages take over an hour each, so they go last and side by side: a slow night cuts them short, never the short stages,
 # which before ran behind them and on 19 November 2026 never ran at all (issue #596).
-# Stages 1, 2 and 6 run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
+# Stages 1, 2 and 7 run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
 # port, a throwaway database), never the shared test server; the UI suites' FirstRunUITests and LineupServerChurchUITests take its address.
 # Nothing is retried: a test that fails once is a failure in the result, and the run never passes -retry-tests-on-failure.
 # A skipped test is counted and shown, never counted as a pass; the journey phases count only when their one test passed.

@@ -22,7 +22,6 @@ import unittest
 import check_archive
 
 TOOLS = os.path.dirname(os.path.abspath(check_archive.__file__))
-REPO = os.path.dirname(os.path.dirname(TOOLS))
 IDS = {"PLGoogleClientID": "123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com",
        "PLSpotifyClientID": "0123456789abcdef0123456789abcdef",
        "PLTelemetryDeckAppID": "0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D"}
@@ -189,12 +188,6 @@ class Build(Fixture):
         self.assertIn("CODE_SIGNING_ALLOWED=NO", seen[0])
         self.assertEqual(seen[0][seen[0].index("-destination") + 1], "generic/platform=iOS")
         self.assertEqual(seen[0][1], "archive")
-
-
-class TheRealSource(unittest.TestCase):
-    def test_this_repository_keeps_both_switches_off_and_the_release_entitlements_live(self):
-        self.assertEqual(check_archive.check_switches(REPO), [])
-        self.assertEqual([p for p in check_archive.check_live_server("/nonexistent.xcarchive", REPO) if "entitlements" in p], [])
 
 
 if __name__ == "__main__":
