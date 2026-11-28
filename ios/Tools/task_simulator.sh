@@ -11,7 +11,8 @@
 #   task_simulator.sh sweep                                    shut down every booted PL-<id> simulator no run is using
 #   task_simulator.sh list                                     list the PL-<id> simulators and their state
 #
-# --task defaults to the id in this working copy's branch (fm/task-<id>). --device is a device type name as
+# --task defaults to the id in this working copy's folder name (Infinitary's <worktrees>/<8 hex digits>), else its branch
+# (fm/task-<id>). --device is a device type name as
 # `xcrun simctl list devicetypes` prints it, default "iPhone 18 Pro". PL_SIM_RUNTIME overrides the runtime (default iOS 27.0).
 # Only PL-<8 hex digits> simulators are touched, so PL-gate, the stock simulators and other names stay as they are.
 #
@@ -19,6 +20,8 @@
 # simulator, PL-run <run id> <type>, and in a run worktree up first deletes the PL-run simulators of runs that have finished.
 # There --task and sweep are refused: a gate run's agent that installs, tests or shuts down on a task's simulator ends that
 # task's app mid-test.
+# Outside a gate run, run and up first delete the simulators of closed tasks (prune_closed_tasks), so no task has to clean up
+# its own: a task's last simulator goes when the next task starts one on this Mac.
 # A simulator a build or test run is using is never shut down or deleted. See CLAUDE.md, "Simulators per task".
 # run boots the simulator only when it starts, so a run that first waits in a line for the Mac's processors and memory, as
 # infinitary-load-axi run ... -- sh ios/Tools/task_simulator.sh run -- xcodebuild ... does, keeps none booted while it waits.
@@ -175,6 +178,24 @@ prune_finished_runs() {
   done
 }
 
+# Deletes the simulators of closed tasks: a PL-<8 hex digits> simulator whose task has no working copy in either of
+# Infinitary's worktrees folders on this Mac, and that no build or test run is using. Changes nothing when neither folder
+# exists, as then a missing working copy says nothing about the task. Other names are never touched.
+prune_closed_tasks() {
+  base="$HOME/Library/Application Support/infinitary"
+  [ -d "$base/worktrees" ] || [ -d "$base/work/worktrees" ] || return 0
+  printf '%s\n' "$list" | awk '
+    /^    PL-[0-9a-f]{8} / && match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) {
+      print substr($0, 8, 8), substr($0, RSTART + 2, RLENGTH - 3) }' | while read -r id old; do
+    [ "$id" != "$task" ] || continue
+    [ ! -d "$base/worktrees/$id" ] || continue
+    [ ! -d "$base/work/worktrees/$id" ] || continue
+    if shut_down "$old" 2> /dev/null && xcrun simctl delete "$old"; then
+      echo "deleted the simulator of closed task $id" >&2
+    fi
+  done
+}
+
 # Creates the simulator named $name, leaving its id in $udid.
 create_named() {
   type_id=$(device_type_id)
@@ -191,6 +212,8 @@ create_named() {
 boot_named() {
   if [ -n "$run_dir" ]; then
     prune_finished_runs
+  elif [ -z "$gate_run" ]; then
+    prune_closed_tasks
   fi
   [ -n "$udid" ] || create_named
   if [ -n "$new" ] || [ "$(state_of "$udid")" != Booted ]; then
@@ -318,10 +341,13 @@ if [ -n "$gate_run" ]; then
   fi
 elif [ "$cmd" = run ] || [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
   if [ -z "$task" ]; then
+    task=$(basename "$root" | sed -n 's#^\([0-9a-f]\{8\}\)$#\1#p')
+  fi
+  if [ -z "$task" ]; then
     task=$(git -C "$here" rev-parse --abbrev-ref HEAD 2>/dev/null | sed -n 's#^fm/task-\([0-9a-f]\{8\}\)$#\1#p')
   fi
   if ! printf '%s\n' "$task" | grep -qE '^[0-9a-f]{8}$'; then
-    echo "pass --task <8-character id>: this working copy's branch is not fm/task-<id>" >&2
+    echo "pass --task <8-character id>: this working copy's folder is not named by a task id and its branch is not fm/task-<id>" >&2
     exit 2
   fi
   name="PL-$task $device"

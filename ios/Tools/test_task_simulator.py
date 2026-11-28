@@ -500,6 +500,83 @@ class GateRunSimulator(ScratchSimulators):
         for untouched in (FINISHED_UDID, LIVE_UDID, TASK_UDID):
             self.assertNotIn(untouched, self.changes())
 
+# Closed tasks' simulators (PLS-836, the captain's ask: leftover simulators of finished tasks must clean up without a task
+# spending effort on it). run and up delete a PL-<id> simulator whose task has no working copy in Infinitary's worktrees
+# folders on this Mac, before they boot. The list is cut from a reading on a Mac that held leftovers.
+
+CLOSED_ID, CLOSED_UDID = "3e38ebf4", "1B1E4D3A-0C5B-4F43-9E0A-7C8A4D3E2A10"
+OPEN_ID, OPEN_UDID = "bfecd984", "2C2F5E4B-1D6C-4A54-8F1B-8D9B5E4F3B21"
+BUSY_ID, BUSY_UDID = "a1b2c3d4", "3D306F5C-2E7D-4B65-9A2C-9EAC6F5A4C32"
+LIST_LEFTOVERS = f"""== Devices ==
+-- iOS 27.0 --
+    iPhone 18 Pro (A925741C-8F0D-47ED-8031-5527B831ECCD) (Shutdown)
+    {NAME} ({UDID}) (Shutdown)
+    PL-{CLOSED_ID} iPhone 18 Pro ({CLOSED_UDID}) (Booted)
+    PL-{OPEN_ID} iPad Pro 11-inch (M5) ({OPEN_UDID}) (Shutdown)
+    PL-{BUSY_ID} iPhone 18 Pro ({BUSY_UDID}) (Shutdown)
+    PL-gate iPhone 18 Pro (834A1AC5-C8C5-4557-BAE7-C074F6A24F18) (Shutdown)
+    PL-nightly iPhone 18 Pro (4E417A6D-3F8E-4C76-8B3D-AFBD7A6B5D43) (Shutdown)
+    PL-run 44279 iPhone 18 Pro (5F528B7E-4A9F-4D87-9C4E-B0CE8B7C6E54) (Shutdown)
+"""
+KEPT = (UDID, OPEN_UDID, BUSY_UDID, "A925741C", "834A1AC5", "4E417A6D", "5F528B7E")
+
+
+class ClosedTaskSimulators(TaskWorkingCopy):
+    def setUp(self):
+        super().setUp()
+        self.worktrees = os.path.join(self.home, "Library", "Application Support", "infinitary", "worktrees")
+        self.reads(LIST_LEFTOVERS)
+
+    def open_task(self, task_id, parent="worktrees"):
+        os.makedirs(os.path.join(self.home, "Library", "Application Support", "infinitary", parent, task_id), exist_ok=True)
+
+    def test_up_deletes_the_simulator_of_a_closed_task_and_keeps_every_other(self):
+        self.open_task(OPEN_ID, "work/worktrees")
+        self.runs([(70001, "xcodebuild", f"xcodebuild -destination id={BUSY_UDID} test")])
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"deleted the simulator of closed task {CLOSED_ID}", result.stderr)
+        changes = self.changes()
+        self.assertIn(f"simctl shutdown {CLOSED_UDID}\nsimctl delete {CLOSED_UDID}\n", changes)
+        for kept in KEPT:
+            self.assertNotIn(f"delete {kept}", changes)
+            self.assertNotIn(f"shutdown {kept}", changes)
+
+    def test_run_deletes_the_simulator_of_a_closed_task_before_the_program_starts(self):
+        self.open_task(OPEN_ID)
+        result = subprocess.run(["sh", self.script, "run", "--task", TASK, "--", "xcodebuild", "x"], env=self.env,
+                                capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        marks = self.changes().splitlines()
+        self.assertLess(marks.index(f"simctl delete {CLOSED_UDID}"), marks.index("xcodebuild x"))
+
+    def test_a_missing_worktrees_folder_changes_nothing(self):
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("simctl delete", self.changes())
+
+    def test_a_list_that_cannot_be_read_deletes_nothing(self):
+        self.open_task(OPEN_ID)
+        self.list_fails()
+        self.assertEqual(self.run_script("up").returncode, 1)
+        self.assertEqual(self.changes(), "")
+
+    def test_down_and_delete_do_not_delete_other_tasks_simulators(self):
+        self.open_task(OPEN_ID)
+        for command in ("down", "delete"):
+            self.run_script(command)
+        self.assertNotIn(f"delete {CLOSED_UDID}", self.changes())
+
+    def test_a_bare_command_finds_the_task_in_the_working_copys_folder_name(self):
+        # The crewmate branches are inf/<words>-<code>, which the script did not read, so a bare command exited 2.
+        tools = os.path.join(self.worktrees, TASK, "ios", "Tools")
+        script = self.copy_scripts(tools)
+        self.open_task(OPEN_ID)
+        self.reads(LIST_BOOTED)
+        result = subprocess.run(["sh", script, "down"], env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.changes(), f"simctl shutdown {UDID}\n")
+
 
 if __name__ == "__main__":
     unittest.main()
