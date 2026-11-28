@@ -44,6 +44,9 @@ struct FollowedNote: Equatable {
 ///   louder again: a string only dies away once it is known, swelling at most about 3 dB as it beats, so a clear window 3.5 dB over the quietest
 ///   one since then is another string coming in (the high E is 3 times the A and 4 times the low E). While windows stay that loud, and for eight
 ///   clear windows after (about 90 ms), a harmonic reading counts as a new pitch; then harmonics fold back to the note again;
+/// - a string that took over that way rings over the one it took over from, and the detector soon reads the two strings' common period, which is
+///   1/2, 1/3 or 1/4 of the new note: such a reading keeps the new note too, until another string comes in (the window grows louder again) or a
+///   pluck starts a new note;
 /// - another string takes over only at the next pluck or when four readings in a row steadily name a new pitch;
 /// - a string dying away into the room (readings in less than 14 dB over it) and silence keep the last reading (`isHeld`), so the number neither
 ///   vanishes nor wanders as the string dies away.
@@ -58,8 +61,9 @@ struct NoteFollower {
         /// The string is known. `recent` are its own fundamental readings (the last five, whose middle is the note's pitch and is shown); `stray`
         /// are readings that match neither that pitch nor a harmonic of it.
         /// `peak` is the loudest clear window since the note began and `trough` the quietest; `arriving` counts down the clear
-        /// windows left after the last one over the trough by `arrivalRatio`, while another string may be coming in over the note.
-        case following(recent: [Double], stray: [Double], peak: Float, trough: Float, arriving: Int)
+        /// windows left after the last one over the trough by `arrivalRatio`, while another string may be coming in over the note. `shared` is set
+        /// when the note took over by coming in over a ringing string, while their common period is still the note's.
+        case following(recent: [Double], stray: [Double], peak: Float, trough: Float, arriving: Int, shared: Bool)
     }
 
     /// Seconds after a pluck before its readings count: the first part of a pluck is sharp and unsteady.
@@ -90,9 +94,9 @@ struct NoteFollower {
         if plucked { state = .settling(since: heard.at, readings: [], kept: shown) }
         let reading = heard.isClear ? heard.frequency : nil
         if let reading { state = after(reading, level: heard.level, at: heard.at) }
-        else if heard.isClear, case .following(let recent, let stray, let peak, let trough, let arriving) = state {
+        else if heard.isClear, case .following(let recent, let stray, let peak, let trough, let arriving, let shared) = state {
             let ring = Self.ring(peak: peak, trough: trough, arriving: arriving, level: heard.level)
-            state = .following(recent: recent, stray: stray, peak: ring.peak, trough: ring.trough, arriving: ring.arriving)
+            state = .following(recent: recent, stray: stray, peak: ring.peak, trough: ring.trough, arriving: ring.arriving, shared: shared && ring.arriving == 0)
         }
         guard let shown else { return nil }
         let evidence: FollowedNote.Evidence
@@ -108,7 +112,7 @@ struct NoteFollower {
         switch state {
         case .idle: nil
         case .settling(_, _, let kept): kept
-        case .following(let recent, _, _, _, _): Self.median(recent)
+        case .following(let recent, _, _, _, _, _): Self.median(recent)
         }
     }
 
@@ -130,23 +134,27 @@ struct NoteFollower {
                 return .settling(since: since, readings: readings, kept: kept)
             }
             let note = explained(middle)
-            return .following(recent: [note], stray: [], peak: level, trough: level, arriving: 0)
-        case .following(let recent, var stray, let known, let quietest, let arrived):
+            return .following(recent: [note], stray: [], peak: level, trough: level, arriving: 0, shared: false)
+        case .following(let recent, var stray, let known, let quietest, let arrived, let wasShared):
             let (peak, trough, arriving) = Self.ring(peak: known, trough: quietest, arriving: arrived, level: level)
+            let shared = wasShared && arriving == 0
             let note = Self.median(recent) ?? frequency
             if Self.cents(frequency, note) < Self.agreeCents {
-                return .following(recent: Array((recent + [frequency]).suffix(5)), stray: [], peak: peak, trough: trough, arriving: arriving)
+                return .following(recent: Array((recent + [frequency]).suffix(5)), stray: [], peak: peak, trough: trough, arriving: arriving, shared: shared)
             }
             if arriving == 0, [2.0, 3.0, 4.0, 1.5].contains(where: { Self.cents(frequency / $0, note) < Self.agreeCents }) {
-                return .following(recent: recent, stray: [], peak: peak, trough: trough, arriving: 0)
+                return .following(recent: recent, stray: [], peak: peak, trough: trough, arriving: 0, shared: shared)
+            }
+            if shared, [2.0, 3.0, 4.0].contains(where: { Self.cents(frequency * $0, note) < Self.agreeCents }) {
+                return .following(recent: recent, stray: [], peak: peak, trough: trough, arriving: 0, shared: true)
             }
             stray = Array((stray + [frequency]).suffix(4))
             // A string dying away reads as noise and its overtones: a new pitch with no pluck must be nearly as loud as the note was.
             guard stray.count == 4, level > peak * Self.takeoverLevel, let middle = Self.median(stray), stray.allSatisfy({ Self.cents($0, middle) < Self.agreeCents }) else {
-                return .following(recent: recent, stray: stray, peak: peak, trough: trough, arriving: arriving)
+                return .following(recent: recent, stray: stray, peak: peak, trough: trough, arriving: arriving, shared: shared)
             }
             let next = explained(middle)
-            return .following(recent: [next], stray: [], peak: level, trough: level, arriving: 0)
+            return .following(recent: [next], stray: [], peak: level, trough: level, arriving: 0, shared: arriving > 0)
         }
     }
 
