@@ -38,11 +38,47 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 1. Run `python3 ios/Tools/release.py upload` after the captain's yes. It archives, uploads and tags the build. (By hand: run `sh ios/Tools/write_google_config.sh`, `sh ios/Tools/write_spotify_config.sh` and `sh ios/Tools/write_telemetrydeck_config.sh` first, since nothing checks the ids on this route; then **Any iOS Device**, **Product > Archive**, then **Distribute App > TestFlight & App Store** in the Organizer, with **Manage Version and Build Number** off; then tag with `release.py tag` and push the tags with `git push origin refs/tags/<tag>`.)
 2. Xcode signs and uploads the build with the number the project holds.
 3. Wait for Apple's processing email. Check the build shows no *Missing Compliance* notice.
-4. Internal group (the owner's church): builds arrive by automatic distribution. Install and run the manual checks from `docs/TECH-SPEC.md` section 16: two accounts in one church; a Bluetooth pedal; a real Sunday.
+4. Internal group (the owner's church): builds arrive by automatic distribution. Install and run the manual checks from `docs/TECH-SPEC.md` section 16, including the device check below.
 5. External group (interview churches): add the build, write *What to Test*, submit for TestFlight App Review. The first build of a version gets a full review.
 6. A TestFlight build stops opening after **90 days**. While testers are active, upload a new build before then.
 
 The church pilot (8 Sundays) runs on the live server, through TestFlight, before the public release.
+
+## Device check on each TestFlight build (about 10 minutes)
+
+Some things only a real device proves: sound and its timing, Spotify and Apple Music really playing, Sign in with Apple and invite links, push through Apple, the camera and microphone, haptics, a Bluetooth pedal and headphones, and real speed, battery and heat. Simulators cover the rest, so this check runs once on each TestFlight build, not before each merge (PLS-835).
+
+**Before you start:** the owner's iPad is paired with this Mac and in Developer Mode, Spotify Premium is signed in on the iPad (the account must be one of the 5 accounts PraiseLineup's Spotify app allows), and Apple Music has a subscription. Only the owner can sign in to these.
+
+**The fleet's part, on this Mac (the iPad replaces its TestFlight app with a test copy that talks to the test server):**
+
+1. Check that the iPad is paired and available: `xcrun devicectl list devices` lists it as `available (paired)`.
+2. Run the stage mode UI test on it, with the iPad's identifier from that list in place of `<ipad-id>`:
+
+   ```sh
+   export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+   xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
+     -destination 'platform=iOS,id=<ipad-id>' -derivedDataPath <temporary folder> \
+     -allowProvisioningUpdates CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" \
+     DEVELOPMENT_TEAM=GS774V78F4 -only-testing:PraiseLineupUITests/StageModeUITests test
+   ```
+
+   The three overrides are needed because the UI test targets are set to ad-hoc signing with no team, which a device refuses; they apply to this run only. The onboarding test (`FirstRunUITests`) needs the local server, so it runs inside `sh ios/Tools/with_local_server.sh ...`. Whether the iPad can reach a server started on this Mac's localhost is not yet verified, so its run on the iPad is not yet part of this check.
+
+**The owner's check, on the TestFlight build.** Run it after the fleet's part: the fleet's test run replaces the TestFlight app with a test copy, so first delete PraiseLineup from the iPad (an install over the test copy keeps its data and sign-in), then open TestFlight and tap **Install** beside PraiseLineup.
+
+1. **Sound and timing:** start the metronome; the click and the count-in come on time.
+2. **Spotify:** open a song's Listen pick, play it, pause, resume and stop from the player bar.
+3. **Apple Music:** the same steps on a song with an Apple Music pick.
+4. **Sign in and invites:** on that fresh install, sign in with Apple, then open an invite link.
+5. **Microphone, camera and haptics:** the tuner asks for the microphone and shows a note when you play; in Library, **Add song** > **Scan a chord sheet** opens the camera, and a scanned page comes in as a song; a tap on a control gives a haptic buzz.
+6. **Bluetooth pedal and headphones:** pair the pedal, press it once, and listen through the headphones.
+7. **Push:** a notification from a published lineup arrives on the iPad.
+8. **Speed, battery and heat:** after about 10 minutes of use the iPad is not hot and the battery has dropped by a normal amount.
+
+Tell the first mate the result of each item. An item that fails is a bug report, not a reason to hold the build without a note.
+
+**If the fleet's part ran after the owner's check, put the TestFlight build back.** Only in that case is the test copy still on the iPad. Only the owner can finish this: open TestFlight on the iPad and tap **Install** beside PraiseLineup.
 
 ## App Store submission
 
