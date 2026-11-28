@@ -7,7 +7,6 @@ import Observation
 struct StringReading: Equatable {
     /// The standard guitar's strings, as the headstock on the Tuner page draws them (the instrument picker changes these later).
     static let names = (0..<6).map { Tuning.guitarStandard.noteName(ofString: $0) }
-    static let octaves = (0..<6).map { Tuning.guitarStandard.octave(ofString: $0) }
     /// Standard tuning at A = 440 Hz, low E to high E.
     static let frequencies = (0..<6).map { Tuning.guitarStandard.frequency(ofString: $0, a4: TunerReference.standard) }
     /// Spoken names for the string buttons.
@@ -128,6 +127,8 @@ final class Tuner {
 
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private var follower: NoteFollower
+    /// Which tap's windows count: one still queued from a tap that was replaced or closed carries the old listener's clock and is dropped.
+    @ObservationIgnored private(set) var tapGeneration = 0
     @ObservationIgnored private var tapSource: (node: AVAudioNode, format: AVAudioFormat)?
     @ObservationIgnored private var hold = InTuneHold()
     @ObservationIgnored private var lastSpoken = Date.distantPast
@@ -164,7 +165,13 @@ final class Tuner {
 
     private func retune() {
         restart()
-        if let source = tapSource, phase == .listening { try? listen(to: source.node, format: source.format) }
+        guard let source = tapSource, phase == .listening else { return }
+        do {
+            try listen(to: source.node, format: source.format)
+        } catch {
+            closeMicrophone()
+            phase = phase.after(.failed)
+        }
     }
 
     /// Asks for the microphone now, then listens. Safe to call again; a second call while listening or asking does nothing. A `stop()`
@@ -227,6 +234,7 @@ final class Tuner {
     }
 
     private func closeMicrophone() {
+        tapGeneration += 1
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         PlaybackSession.shared.stopListening(by: self)
@@ -237,20 +245,21 @@ final class Tuner {
         tapSource = (node, format)
         restart()
         node.removeTap(onBus: 0)
+        tapGeneration += 1
         let listener = WindowListener(sampleRate: format.sampleRate, tuning: tuning, a4: referenceA)
         // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
         try node.__installTap(onBus: 0, bufferSize: AVAudioFrameCount(PitchDetector.windowSize), format: format, error: (),
-                              block: Self.tap(listener: listener, tuner: self))
+                              block: Self.tap(listener: listener, tuner: self, generation: tapGeneration))
     }
 
     /// The tap runs on an audio thread of its own: make the windows there and hand each one's reading to the main actor.
     /// Made outside the main actor, so the closure does not take on its isolation and trap on the audio thread.
-    nonisolated private static func tap(listener: WindowListener, tuner: Tuner) -> AVAudioNodeTapBlock {
+    nonisolated private static func tap(listener: WindowListener, tuner: Tuner, generation: Int) -> AVAudioNodeTapBlock {
         { [weak tuner] buffer, _ in
             guard let channel = buffer.floatChannelData?[0] else { return }
             listener.append(channel, count: Int(buffer.frameLength))
             while let heard = listener.next() {
-                Task { @MainActor [weak tuner] in tuner?.ingest(heard) }
+                Task { @MainActor [weak tuner] in tuner?.ingest(heard, fromTap: generation) }
             }
         }
     }
@@ -281,10 +290,16 @@ final class Tuner {
         restart()
     }
 
+    #if DEBUG
     /// Shows what the note follower makes of one window. `at` times the window for the in-tune hold. A window that finds no pitch counts as
     /// silence here, which unit tests use to feed readings without the microphone.
     func ingest(_ new: PitchReading?, at now: Date = .now) {
         ingest(Heard(frequency: new?.frequency, level: new == nil ? 0 : 0.05, fresh: 0.05, floor: 0.001, at: now.timeIntervalSince1970))
+    }
+    #endif
+
+    func ingest(_ heard: Heard, fromTap generation: Int) {
+        if generation == tapGeneration { ingest(heard) }
     }
 
     func ingest(_ heard: Heard) {

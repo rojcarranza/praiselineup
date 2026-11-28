@@ -4,7 +4,7 @@ import Foundation
 /// What the tuner heard: the fundamental, the nearest note and how far from it in cents.
 struct PitchReading: Equatable {
     /// MIDI note numbers of the guitar's open strings, low E to high E.
-    static let guitarStrings = [40, 45, 50, 55, 59, 64]
+    static let guitarStrings = Tuning.guitarStandard.notes
     static let inTuneCents = 4.0
 
     var frequency: Double

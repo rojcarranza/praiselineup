@@ -27,6 +27,8 @@ final class TunerFixtureTests: XCTestCase {
         var string: Int?
         var cents: Double?
         var isHeld: Bool
+        /// Loud enough over the room for a pitch to be taken (14 dB), as against merely sounding (8 dB).
+        var clear: Bool
     }
 
     static let notes: [Note] = {
@@ -94,7 +96,7 @@ final class TunerFixtureTests: XCTestCase {
             samples[start..<end].withUnsafeBufferPointer { listener.append($0.baseAddress!, count: end - start) }
             while let heard = listener.next() {
                 tuner.ingest(heard)
-                frames.append(Frame(time: heard.at, ringing: heard.level > ringing, string: tuner.target?.string, cents: tuner.target?.cents, isHeld: tuner.isHeld))
+                frames.append(Frame(time: heard.at, ringing: heard.level > ringing, string: tuner.target?.string, cents: tuner.target?.cents, isHeld: tuner.isHeld, clear: heard.isClear))
             }
             start = end
         }
@@ -156,9 +158,10 @@ final class TunerFixtureTests: XCTestCase {
         }
     }
 
-    /// PLS-844 done-when, firm pluck: the first number is the string's pitch, with no error of its own from the pluck's start. It holds on the guitars whose
-    /// pitch holds still after a pluck (instruments 010 and 030); on instrument 015 the string itself glides 20 to 40 cents sharp and back over two seconds,
-    /// so no first number, shown within a blank time of 5%, is within 6 cents of the pitch a second later.
+    /// PLS-844 done-when, firm pluck: the first number is within 6 cents of the pitch a second later. It holds on the guitars whose pitch holds still after
+    /// a pluck (instruments 010 and 030). On instrument 015 the string itself glides 20 to 40 cents sharp and back over two seconds, so no first number
+    /// shown within a blank time of 5% is that close: the captain moved that check to piece 2 (PLS-847), whose fixed number waits for a settled pitch
+    /// while the needle moves at once.
     func testTheFirstNumberIsWithinSixCentsOfTheStringAsecondLaterOnGuitarsThatHoldPitch() throws {
         for note in Self.notes where note.name.hasPrefix("guitar_acoustic_010") || note.name.hasPrefix("guitar_acoustic_030") {
             let frames = Self.play(Self.heard(note.samples, peak: nil)).frames
@@ -217,15 +220,15 @@ final class TunerFixtureTests: XCTestCase {
         }
     }
 
-    /// A person tunes for a long time, plucking the same string again and again: the number must keep coming from fresh readings, as on the first pluck.
-    func testTheNumberKeepsComingFromFreshReadingsWhenAStringIsPluckedAgainForTwentySeconds() throws {
+    /// A person tunes for a long time, plucking the same string again and again: the string must stay clear enough over the room to be read, as on the first pluck.
+    func testEveryRingingWindowStaysClearEnoughToReadWhenAStringIsPluckedAgainForTwentySeconds() throws {
         let note = try XCTUnwrap(Self.notes.first { $0.name == "guitar_acoustic_030-045-100" })
         let again = Array(note.samples.prefix(Int(2.5 * Self.rate)))
         let samples = Self.heard((0..<8).flatMap { _ in again }, peak: 0.0316)
         let frames = Self.play(samples).frames.filter { $0.time > 11 && $0.ringing }
         XCTAssertGreaterThan(frames.count, 300)
-        let fresh = Double(frames.filter { !$0.isHeld }.count) / Double(frames.count)
-        XCTAssertGreaterThan(fresh, 0.95, "ringing windows past ten seconds whose number came from a fresh reading")
+        let readable = Double(frames.filter { $0.clear && !$0.isHeld }.count) / Double(frames.count)
+        XCTAssertGreaterThan(readable, 0.95, "ringing windows past ten seconds clear enough over the room for a reading to be taken")
         XCTAssertTrue(frames.allSatisfy { $0.string == 1 })
     }
 

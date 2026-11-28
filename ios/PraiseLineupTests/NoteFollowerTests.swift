@@ -73,7 +73,9 @@ final class NoteFollowerTests: XCTestCase {
     func testAnotherPitchWithoutAPluckTakesOverOnlyAfterFourSteadyReadings() throws {
         var follower = NoteFollower(strings: strings)
         play(&follower, hz(1), from: 0, count: 20)
-        for i in 0..<3 { _ = window(&follower, hz(4), at: 0.3 + Double(i) * 0.01) }
+        var third: FollowedNote?
+        for i in 0..<3 { third = window(&follower, hz(4), at: 0.3 + Double(i) * 0.01) }
+        XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(third).frequency, hz(1)), 0, accuracy: 1, "the third stray window still shows the A")
         XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(window(&follower, hz(1), at: 0.33)).frequency, hz(1)), 0, accuracy: 1, "three stray readings changed nothing")
         for i in 0..<4 { _ = window(&follower, hz(4), at: 0.4 + Double(i) * 0.01) }
         XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(window(&follower, hz(4), at: 0.45)).frequency, hz(4)), 0, accuracy: 1)

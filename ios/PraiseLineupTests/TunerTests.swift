@@ -120,4 +120,18 @@ final class TunerTests: XCTestCase {
         tuner.useAuto()
         XCTAssertNil(tuner.lockedString)
     }
+
+    /// A window still queued from a tap that was replaced (a new tuning or A4) carries the old listener's clock and must not reach the follower.
+    func testAWindowFromAReplacedTapIsDropped() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        let a = StringReading.frequencies[1]
+        func windows(from tap: Int) {
+            for i in 0..<10 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.011), fromTap: tap) }
+        }
+        windows(from: tuner.tapGeneration + 1)
+        XCTAssertNil(tuner.target, "windows of another tap")
+        windows(from: tuner.tapGeneration)
+        XCTAssertEqual(tuner.target?.string, 1)
+    }
 }
