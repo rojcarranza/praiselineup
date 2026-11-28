@@ -42,7 +42,7 @@ ALLOWED_ENGLISH = {
     "Me", "Great Is Thy Faithfulness", "Thomas Chisholm", "House of the Rising Sun", "Traditional", "Wayfaring Stranger (my version)",
     "Holy, Holy, Holy", "Reginald Heber", "Robert Robinson", "Be Thou My Vision", "Traditional Irish", "Horatio Spafford",
     "It Is Well with My Soul", "John Newton", "Wayfaring Stranger", "Scarborough Fair", "Down to the River to Pray",
-    "Hillsong Worship", "Who You Say I Am", "Living Hope", "Phil Wickham, Brian Johnson", "New Mercies", "Older Songs", "Demo recording", "Linked recording", "Demo backing tracks", "Demo instrumentals",
+    "Hillsong Worship", "Who You Say I Am", "Hillsong UNITED", "Oceans (Where Feet May Fail)", "Living Hope", "Phil Wickham, Brian Johnson", "New Mercies", "Older Songs", "Demo recording", "Linked recording", "Demo backing tracks", "Demo instrumentals",
     "\\(\u2022) (Low Key - E - Performance Backing Track)", "\\(\u2022) (Medium Key - G - Performance Backing Track)", "\\(\u2022) (Instrumental)", "New Life Church", "The Wanderers", "De Kroeg, Utrecht",
     # The note the sample band's rehearsal setlist (`-plState band=1,rehearsalSetlist=1`) gives Be Thou My Vision.
     "Try it in E for Lotte. Brushes all the way through.",

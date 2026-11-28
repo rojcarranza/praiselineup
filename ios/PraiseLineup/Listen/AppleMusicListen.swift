@@ -132,8 +132,11 @@ struct AppleMusicListen: View {
             RecordingRow(title: track.title, artist: track.artist, keyLabel: SingAlongKey.read(track.title)?.label)
             PLButton(title: "Play here", icon: "play", full: true) { picker.send(.playTapped) }.accessibilityIdentifier("listen-play")
             if let message = session.phase(for: song.id).message { Text(message).plText(.footnote, color: PLColor.danger) }
-            HStack(spacing: 10) {
+            PLFlowLayout(alignment: .center, spacing: 10, lineSpacing: 10) {
                 PLButton(title: singAlong ? "Change version" : "Change recording", variant: .secondary, size: .sm) { picker.send(.changeTapped) }.accessibilityIdentifier("listen-change")
+                if let link = track.openURL {
+                    PLButton(title: "Open in Apple Music", variant: .secondary, size: .sm) { openURL(link) }.accessibilityIdentifier("listen-open-apple")
+                }
                 PLButton(title: "Forget", variant: .plain, size: .sm) { picker.send(.forgot) }.accessibilityIdentifier("listen-forget")
             }
         }

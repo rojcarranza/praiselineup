@@ -1,4 +1,5 @@
 import SwiftUI
+import AuthenticationServices
 
 /// Listen: hear the song you practise in your own Spotify and copy how it is played or sung.
 /// A connected account searches the title, picks a recording once (remembered on this device) and plays it here with the chart on screen;
@@ -12,6 +13,7 @@ struct ListenSheet: View {
     var initialMode: RecordingMode = .recording
     var onClose: () -> Void
     @Environment(\.openURL) private var openURL
+    @Environment(\.webAuthenticationSession) private var webAuthentication
     @Environment(ChurchStore.self) private var church
     @Environment(SpotifyAccount.self) private var spotify
     @Environment(SpotifyPlayback.self) private var playback
@@ -61,11 +63,11 @@ struct ListenSheet: View {
                 } else {
                     // Spotify ended its sign-in during a search: Listen says so, and Apple Music's view takes over.
                     if picker.picker.state == .signedOut {
-                        Text("Your Spotify sign-in ended. Connect Spotify again in Settings.").plText(.footnote, color: PLColor.danger)
+                        Text("Your Spotify sign-in ended. Connect Spotify again.").plText(.footnote, color: PLColor.danger)
                             .accessibilityIdentifier("listen-signed-out")
                     }
                     AppleMusicListen(song: song, mode: shownMode, chartKey: chartKey, singerKeys: singerKeys, startsChanging: startsChanging, onClose: onClose)
-                    if !singAlong { anyone }
+                    if !singAlong { anyone } else if picker.picker.state == .signedOut, spotify.isAvailable { connectSpotify }
                 }
             }
             .padding(.top, 4)
@@ -81,6 +83,10 @@ struct ListenSheet: View {
             if spotify.isConnected { picker.send(.versionChanged(version: version, hasSaved: playable)) }
         }
         .onChange(of: picker.picker) { _, _ in reload() }
+        // Connecting here turns the sheet into the connected view, so its search starts as when the sheet opens connected.
+        .onChange(of: spotify.isConnected) { _, connected in
+            if connected { picker.send(.opened(version: shownMode, hasSaved: playable, canSearch: true, changing: startsChanging)) }
+        }
         .onDisappear { picker.stop() }
     }
 
@@ -172,6 +178,12 @@ struct ListenSheet: View {
 
     // MARK: Everyone else: open the Spotify app
 
+    @ViewBuilder private var connectSpotify: some View {
+        PLButton(title: spotify.isConnecting ? "Connecting…" : "Connect Spotify", variant: .secondary, full: true) { Task { await spotify.connect(using: webAuthentication) } }
+            .disabled(spotify.isConnecting).accessibilityIdentifier("listen-connect")
+        if let problem = spotify.problem { Text(problem.message).plText(.footnote, color: PLColor.danger).accessibilityIdentifier("listen-connect-problem") }
+    }
+
     @ViewBuilder private var anyone: some View {
         Text(remembered == nil
              ? "Hear \(song.title) in your own Spotify and copy how it is played or sung."
@@ -180,7 +192,8 @@ struct ListenSheet: View {
         PLButton(title: "Open in Spotify", icon: "play", full: true) { openURL(openTarget) }
             .accessibilityIdentifier("listen-open")
         if spotify.isAvailable {
-            Text("Connect Spotify in Settings to play it inside PraiseLineup, with the chart on screen.").plText(.footnote, color: PLColor.textSecondary)
+            Text("Connect Spotify to play it inside PraiseLineup, with the chart on screen.").plText(.footnote, color: PLColor.textSecondary)
+            connectSpotify
         }
         if let remembered {
             HStack(spacing: 10) {

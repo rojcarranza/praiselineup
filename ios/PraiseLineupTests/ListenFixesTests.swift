@@ -336,6 +336,137 @@ final class ListenFixesTests: XCTestCase {
         XCTAssertFalse(account.isConnecting)
     }
 
+    private func state(_ uri: String, at position: TimeInterval, paused: Bool = false, readAt: Date = Date()) -> SpotifyPlayerState {
+        SpotifyPlayerState(uri: uri, title: "T \(uri)", artist: "A", position: position, duration: 303, isPaused: paused, readAt: readAt)
+    }
+
+    private func linkedAccount() -> SpotifyAccount {
+        SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(tokens: signedInTokens()), transport: { _ in (Data(), 500) })
+    }
+
+    // Intent (review finding): a link lost while the bar shows another track than the pick resumes that track, not the pick at its second.
+    func testPlayAfterALostLinkOnAnotherTrackResumesThatTrack() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = linkedAccount()
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        remote.onState?(state("spotify:track:x", at: 40))
+        remote.onState?(state("spotify:track:other", at: 200, paused: true))
+        remote.onConnection?(false)
+        XCTAssertEqual(playback.session.phase(for: "a"), .linkLost)
+        await playback.resumeAfterLinkLost(account: account)
+        XCTAssertEqual(remote.plays, ["spotify:track:x", "spotify:track:other"])
+    }
+
+    // Intent (PLS-786 piece 1, Premium from the Spotify app): Spotify no longer says Premium in GET /me, so a sign-in without `product` works.
+    func testSignInNeedsNoProductFromTheWebAPI() async {
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(), transport: { r in
+            r.url!.host == "accounts.spotify.com" ? (try! JSONSerialization.data(withJSONObject: ["access_token": "A", "refresh_token": "R", "expires_in": 3600]), 200)
+                : (try! JSONSerialization.data(withJSONObject: ["id": "u1", "display_name": "Roj"]), 200)
+        })
+        await account.connect { url in
+            let state = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
+            return URL(string: "praiselineup-spotify://callback?code=c&state=\(state)")!
+        }
+        XCTAssertTrue(account.isConnected)
+        XCTAssertNil(account.problem)
+    }
+
+    // Intent (PLS-786 piece 1): when the Spotify app says the account cannot choose a track, Play ends with the Premium message and stops.
+    func testAFreeAccountIsRefusedWhenTheSpotifyAppSaysSo() async {
+        let remote = StubRemote(); remote.canPlay = false
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        await playback.play(uri: "spotify:track:x", songID: "a", account: linkedAccount())
+        remote.onConnection?(true)
+        while case .starting = playback.session.phase(for: "a") { await Task.yield() }
+        XCTAssertEqual(playback.session.phase(for: "a"), .problem(.message(SpotifyFailure.notPremium.message)))
+        XCTAssertEqual(remote.disconnects, 1)
+    }
+
+    // Intent (PLS-786 piece 1): a Premium account, or one the Spotify app does not judge, plays on.
+    func testAPremiumAccountIsNotRefused() async {
+        for canPlay in [true, nil] as [Bool?] {
+            let remote = StubRemote(); remote.canPlay = canPlay
+            let playback = SpotifyPlayback(remote: remote, installed: { true })
+            await playback.play(uri: "spotify:track:x", songID: "a", account: linkedAccount())
+            remote.onConnection?(true)
+            for _ in 0..<20 { await Task.yield() }
+            XCTAssertEqual(playback.session.phase(for: "a"), .starting)
+        }
+    }
+
+    // Intent (PLS-786 piece 1, end-of-pick pause): at the pick's end Spotify autoplays its next song; the app pauses it, keeps the pick on the
+    // bar at its start, and Play plays the pick again.
+    func testThePickEndingPausesSpotifyBeforeItsNextSongShows() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = linkedAccount()
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        remote.onState?(state("spotify:track:x", at: 290, readAt: Date().addingTimeInterval(-12)))
+        remote.onState?(state("spotify:track:next", at: 0))
+        XCTAssertEqual(remote.pauses, 1)
+        XCTAssertEqual(playback.state?.uri, "spotify:track:x", "the next song never shows under this chart")
+        XCTAssertEqual(playback.state?.position, 0)
+        XCTAssertTrue(playback.endedPick)
+        XCTAssertFalse(playback.session.movedOn)
+        XCTAssertTrue(playback.session.showsBar(for: "a"))
+        await playback.resumeAfterLinkLost(account: account)
+        XCTAssertEqual(remote.plays, ["spotify:track:x", "spotify:track:x"])
+    }
+
+    // Intent (PLS-786 piece 1, end-of-pick pause): Spotify's Crossfade setting (0 to 12 seconds, in Spotify's Playback settings) starts the
+    // next song up to 12 seconds before the pick ends. That is still the pick's end, not the person moving on.
+    func testThePickEndingUnderTheLongestCrossfadeStillPauses() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        await playback.play(uri: "spotify:track:x", songID: "a", account: linkedAccount())
+        remote.onState?(state("spotify:track:x", at: 291))
+        remote.onState?(state("spotify:track:next", at: 0))
+        XCTAssertEqual(remote.pauses, 1)
+        XCTAssertTrue(playback.endedPick)
+        XCTAssertFalse(playback.session.movedOn)
+        XCTAssertEqual(playback.state?.uri, "spotify:track:x")
+    }
+
+    // Intent (PLS-786 piece 1, end-of-pick pause): once the pick plays again from the Spotify app, a later dropped link is not the ended pick.
+    func testThePickPlayedAgainAfterItsEndIsNoLongerEnded() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = linkedAccount()
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        remote.onState?(state("spotify:track:x", at: 290, readAt: Date().addingTimeInterval(-12)))
+        remote.onState?(state("spotify:track:next", at: 0))
+        XCTAssertTrue(playback.endedPick)
+        remote.onState?(state("spotify:track:x", at: 30))
+        XCTAssertEqual(playback.session.phase(for: "a"), .playing)
+        remote.onConnection?(false)
+        XCTAssertEqual(playback.session.phase(for: "a"), .linkLost)
+        XCTAssertFalse(playback.endedPick, "the link dropped mid-song, so Play picks it up where it was, not at the start")
+    }
+
+    // Intent (PLS-786 piece 1): a track change in the middle of the song is the person's: the bar names it and offers Use for this song or
+    // Back to the pick. Use saves it as the pick; Back plays the pick again.
+    func testAnotherTrackMidSongOffersUseOrBack() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = linkedAccount()
+        let defaults = UserDefaults(suiteName: "moved-on-\(UUID().uuidString)")!
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        remote.onState?(state("spotify:track:x", at: 40))
+        remote.onState?(state("spotify:track:other", at: 3))
+        XCTAssertTrue(playback.session.movedOn)
+        XCTAssertEqual(playback.state?.uri, "spotify:track:other")
+        XCTAssertEqual(remote.pauses, 0, "the person's own choice keeps playing")
+        playback.useMovedOn(songID: "a", mode: .recording, store: RememberedRecordings(defaults: defaults))
+        XCTAssertEqual(RememberedRecordings(defaults: defaults).track(for: "a")?.uri, "spotify:track:other")
+        XCTAssertFalse(playback.session.movedOn)
+        remote.onState?(state("spotify:track:third", at: 2))
+        XCTAssertTrue(playback.session.movedOn, "the saved track is now the pick, so a further change offers the choice again")
+        await playback.backToPick(account: account)
+        XCTAssertEqual(remote.plays, ["spotify:track:x", "spotify:track:other"])
+        XCTAssertFalse(playback.session.movedOn)
+    }
+
     private func signedInTokens() -> SpotifyTokens {
         SpotifyTokens(accessToken: "access", refreshToken: "refresh", expiresAt: .distantFuture, signedInAt: Date(), displayName: "Roj")
     }
@@ -347,10 +478,14 @@ final class ListenFixesTests: XCTestCase {
         var plays: [String] = []
         var cover: UIImage?
         func fetchCover() async -> UIImage? { cover }
+        /// What the Spotify app says about on-demand play (Premium); nil is "does not say".
+        var canPlay: Bool?
+        func canPlayOnDemand() async -> Bool? { canPlay }
+        var pauses = 0
         var seeks: [TimeInterval] = []
         var disconnects = 0
         func play(uri: String, token: String) { plays.append(uri) }
-        func pause() {}
+        func pause() { pauses += 1 }
         func resume() {}
         func seek(to seconds: TimeInterval) { seeks.append(seconds) }
         func disconnect() { disconnects += 1 }
