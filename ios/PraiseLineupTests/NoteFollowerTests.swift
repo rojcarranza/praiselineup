@@ -99,6 +99,21 @@ final class NoteFollowerTests: XCTestCase {
         }
     }
 
+    /// The high E took over a ringing A with no pluck, and then the person mutes the high E while the A rings on. For half a second a reading
+    /// at the A's pitch, a third of the high E's, is taken for the two strings' common period and keeps the high E; after that four steady
+    /// readings of the A take over again, as for any other string.
+    func testAMutedHighEOverARingingAGoesBackToTheAOnceHalfASecondHasPassed() throws {
+        var follower = NoteFollower(strings: strings)
+        ringAndDecay(&follower, 1)
+        var shown: FollowedNote?
+        for (i, level) in [Float(0.016), 0.017, 0.017, 0.017].enumerated() { shown = window(&follower, hz(5), at: 0.3 + Double(i) * 0.01, level: level) }
+        XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(5)), 0, accuracy: 1, "the high E took over at 0.33 s")
+        for i in 0..<45 { shown = window(&follower, hz(1), at: 0.34 + Double(i) * 0.01, level: 0.012) }
+        XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(5)), 0, accuracy: 1, "within half a second of the takeover")
+        for i in 45..<60 { shown = window(&follower, hz(1), at: 0.34 + Double(i) * 0.01, level: 0.012) }
+        XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(1)), 0, accuracy: 1, "the A once half a second has passed")
+    }
+
     func testAnotherPitchWithoutAPluckTakesOverOnlyAfterFourSteadyReadings() throws {
         var follower = NoteFollower(strings: strings)
         play(&follower, hz(1), from: 0, count: 20)

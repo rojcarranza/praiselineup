@@ -255,12 +255,14 @@ final class TunerFixtureTests: XCTestCase {
     }
 
     /// The same high E coming in early, while the A still rings near its peak: the two together are louder than the A ever was, and the screen
-    /// still moves to the high E. With the A this loud the detector soon reads only the two strings' common period, the A's pitch, for the rest
-    /// of the ring, and the screen stays on the high E.
+    /// still moves to the high E. With the A this loud the detector soon reads only the two strings' common period, the A's pitch, and the screen
+    /// stays on the high E for half a second after it took over. (Past that, both strings ringing cannot be told from the A ringing alone.)
     func testAHighEComingInEarlyOverTheAsPeakMovesTheScreenToTheHighE() throws {
         let frames = try highEComesIn(at: 0.3)
         let reached = try XCTUnwrap(frames.firstIndex { $0.time - 1 > 0.3 && $0.string == 5 })
-        XCTAssertTrue(frames[reached...].filter(\.ringing).allSatisfy { $0.string == 5 }, "stays on the high E: " + Self.strip(frames))
+        let halfSecond = frames[reached...].filter { $0.ringing && $0.time < frames[reached].time + 0.5 }
+        XCTAssertGreaterThan(halfSecond.count, 40)
+        XCTAssertTrue(halfSecond.allSatisfy { $0.string == 5 }, "stays on the high E for half a second: " + Self.strip(frames))
     }
 
     /// Plays the A, brings the high E in at `onset` with no pluck showing, checks the screen reaches the high E within 0.3 s, and returns the frames.
