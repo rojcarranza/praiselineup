@@ -86,7 +86,9 @@ final class GroupsUITests: UITestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["Earlier"].waitForExistence(timeout: 8))
         app.swipeUp()
-        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'"))
+        // The person leads only the church. Earlier lists the newest date first, which on a Saturday or a Sunday is the band's past
+        // Friday gig, where they only drum and see no Remove (issue #857).
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-' AND label CONTAINS 'Church'"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 3))
         shoot("remove-before-earlier")
         let id = rows.element(boundBy: 0).identifier

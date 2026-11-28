@@ -282,8 +282,10 @@ final class AccessibilityAuditTests: UITestCase {
                 let app = launch(route: "sunday", extra: ["-plState", "groups=2,earlier=1,events=leader", "-appearance", look]
                                  + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
                 let page = passed ? "passed date page" : "coming date page"
-                let rows = passed ? app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'"))
-                                  : app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS 'Church'"))
+                // The person leads only the church: the band's dates, where they only drum, show no leader's controls. Earlier lists the
+                // newest date first, which on a Saturday or a Sunday is the band's past Friday gig (issue #857).
+                let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS 'Church'",
+                                                            passed ? "earlier-date-" : "lineup-date-"))
                 XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 10), "Lineup did not open")
                 for _ in 0..<6 where !rows.firstMatch.isHittable { app.swipeUp() }
                 XCTAssertTrue(rows.firstMatch.isHittable, "Lineup did not show a \(passed ? "passed" : "coming") New Life Sunday")
