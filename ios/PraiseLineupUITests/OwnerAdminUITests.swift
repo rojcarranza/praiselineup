@@ -59,8 +59,7 @@ final class OwnerAdminUITests: UITestCase {
         let invite = app.buttons["I have an invite code"]
         XCTAssertTrue(invite.waitForExistence(timeout: 15))
         invite.tap()
-        app.buttons["Sign in"].tap()
-        app.buttons["sign-in-apple"].tap()
+        app.signInFromInviteCode()
         return app
     }
 
