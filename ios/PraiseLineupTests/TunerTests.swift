@@ -80,6 +80,20 @@ final class TunerTests: XCTestCase {
         XCTAssertEqual(tuner.target?.cents ?? 0, -20, accuracy: 0.5)
     }
 
+    /// A string 3 cents off read clearly for a fifth of a second, then dying through the band where no reading is taken: its last number is one
+    /// measurement, and half a second of it must not make the string in tune.
+    func testWindowsThatTakeNoReadingDoNotHoldTheLastNumberInTune() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        let a = hz(1, cents: -3)
+        for i in 0..<20 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertEqual(tuner.target?.cents ?? 0, -3, accuracy: 0.5)
+        for i in 20..<90 { tuner.ingest(Heard(frequency: a, level: 0.0015, fresh: 0.0015, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertEqual(tuner.target?.string, 1, "the number is still shown")
+        XCTAssertFalse(tuner.isInTune)
+        XCTAssertEqual(tuner.inTuneCount, 0)
+    }
+
     /// Issue #412: the engine calls the microphone tap on an audio thread of its own, and the tap the Tuner put on the microphone
     /// stopped the app at its first buffer, because it was made on the main actor. Here the Tuner puts its tap on an engine that
     /// renders a synthesised A string (with two overtones, as in `PitchDetectorTests`) in place of the microphone, and the reading

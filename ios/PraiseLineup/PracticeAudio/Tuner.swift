@@ -311,8 +311,8 @@ final class Tuner {
         let target = StringReading(frequency: note.frequency, lockedTo: lockedString, tuning: tuning, a4: referenceA)
         if holdString != target.string { hold.reset(); holdString = target.string }
         let wasInTune = hold.isInTune
-        // A string that has died away says nothing new: half a second of silence must not make the last reading in tune.
-        if !note.isHeld { isInTune = hold.update(cents: target.cents, at: now) }
+        // Only a window that read the string says something new: half a second of a kept number must not make it in tune.
+        if note.isMeasured { isInTune = hold.update(cents: target.cents, at: now) }
         self.target = target
         if isInTune && !wasInTune { tuned.insert(target.string); inTuneCount += 1 }
         if now.timeIntervalSince(lastSpoken) >= 1 {

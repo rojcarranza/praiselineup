@@ -21,6 +21,8 @@ struct FollowedNote: Equatable {
     var frequency: Double
     /// No string sounds now; this is the last note's last reading, kept until the next pluck.
     var isHeld: Bool
+    /// This window read the note's own pitch, so the number is a measurement of now and not one kept from an earlier window.
+    var isMeasured = false
 }
 
 /// Follows one plucked string through its ring (tech spec 8). YIN reads a damped low string as its 3rd harmonic, a flat A as D at 1.5 times its
@@ -29,7 +31,8 @@ struct FollowedNote: Equatable {
 ///   40 ms of the pluck not counted;
 /// - a later reading within 30 cents of the note's current pitch (the middle of its last five readings) moves the note with it, so a peg turned
 ///   while the string rings is followed all the way;
-/// - a later reading at 2, 3, 4 or 1.5 times that pitch is the same string and keeps it, without moving its number;
+/// - a later reading at 2, 3, 4 or 1.5 times that pitch is the same string and keeps it, without moving its number, unless the window is
+///   louder than the one before: then it is another string coming in (the high E is 3 times the A and 4 times the low E) and counts as a new pitch;
 /// - another string takes over only at the next pluck or when four readings in a row steadily name a new pitch;
 /// - a string dying away into the room (readings in less than 14 dB over it) and silence keep the last reading (`isHeld`), so the number neither
 ///   vanishes nor wanders as the string dies away.
@@ -43,8 +46,8 @@ struct NoteFollower {
         case settling(since: TimeInterval, readings: [Double], kept: Double?)
         /// The string is known. `recent` are its own fundamental readings (the last five, whose middle is the note's pitch and is shown); `stray`
         /// are readings that match neither that pitch nor a harmonic of it.
-        /// `peak` is the loudest window since the note began.
-        case following(recent: [Double], stray: [Double], peak: Float)
+        /// `peak` is the loudest window since the note began, and `last` the level of the window before.
+        case following(recent: [Double], stray: [Double], peak: Float, last: Float)
     }
 
     /// Seconds after a pluck before its readings count: the first part of a pluck is sharp and unsteady.
@@ -55,6 +58,8 @@ struct NoteFollower {
     static let takeoverLevel: Float = 0.25
     /// The newest samples must be this many times louder than the window before to count as a pluck.
     static let pluckRatio: Float = 2.5
+    /// A window this many times louder than the one before (about 1 dB) has another string coming in over the note.
+    static let riseRatio: Float = 1.12
 
     private(set) var state = State.idle
     /// Open-string pitches the note may be one of; one string while the person has locked the tuner to it.
@@ -68,16 +73,22 @@ struct NoteFollower {
         let plucked = heard.isSounding && heard.fresh > max(lastFresh * Self.pluckRatio, heard.floor)
         lastFresh = heard.fresh
         if plucked { state = .settling(since: heard.at, readings: [], kept: shown) }
-        if let frequency = heard.frequency, heard.isClear { state = after(frequency, level: heard.level, at: heard.at) }
-        else if case .following(let recent, let stray, let peak) = state { state = .following(recent: recent, stray: stray, peak: max(peak, heard.level)) }
-        return shown.map { FollowedNote(frequency: $0, isHeld: !heard.isSounding) }
+        let reading = heard.isClear ? heard.frequency : nil
+        if let reading { state = after(reading, level: heard.level, at: heard.at) }
+        else if case .following(let recent, let stray, let peak, _) = state {
+            state = .following(recent: recent, stray: stray, peak: max(peak, heard.level), last: heard.level)
+        }
+        guard let shown else { return nil }
+        let measured: Bool
+        if case .following = state, let reading { measured = Self.cents(reading, shown) < Self.agreeCents } else { measured = false }
+        return FollowedNote(frequency: shown, isHeld: !heard.isSounding, isMeasured: measured)
     }
 
     private var shown: Double? {
         switch state {
         case .idle: nil
         case .settling(_, _, let kept): kept
-        case .following(let recent, _, _): Self.median(recent)
+        case .following(let recent, _, _, _): Self.median(recent)
         }
     }
 
@@ -94,23 +105,23 @@ struct NoteFollower {
                 return .settling(since: since, readings: readings, kept: kept)
             }
             let note = explained(middle)
-            return .following(recent: [note], stray: [], peak: level)
-        case .following(let recent, var stray, let known):
+            return .following(recent: [note], stray: [], peak: level, last: level)
+        case .following(let recent, var stray, let known, let last):
             let note = Self.median(recent) ?? frequency
             let peak = max(known, level)
             if Self.cents(frequency, note) < Self.agreeCents {
-                return .following(recent: Array((recent + [frequency]).suffix(5)), stray: [], peak: peak)
+                return .following(recent: Array((recent + [frequency]).suffix(5)), stray: [], peak: peak, last: level)
             }
-            if [2.0, 3.0, 4.0, 1.5].contains(where: { Self.cents(frequency / $0, note) < Self.agreeCents }) {
-                return .following(recent: recent, stray: [], peak: peak)
+            if level <= last * Self.riseRatio, [2.0, 3.0, 4.0, 1.5].contains(where: { Self.cents(frequency / $0, note) < Self.agreeCents }) {
+                return .following(recent: recent, stray: [], peak: peak, last: level)
             }
             stray = Array((stray + [frequency]).suffix(4))
             // A string dying away reads as noise and its overtones: a new pitch with no pluck must be nearly as loud as the note was.
             guard stray.count == 4, level > peak * Self.takeoverLevel, let middle = Self.median(stray), stray.allSatisfy({ Self.cents($0, middle) < Self.agreeCents }) else {
-                return .following(recent: recent, stray: stray, peak: peak)
+                return .following(recent: recent, stray: stray, peak: peak, last: level)
             }
             let next = explained(middle)
-            return .following(recent: [next], stray: [], peak: level)
+            return .following(recent: [next], stray: [], peak: level, last: level)
         }
     }
 
