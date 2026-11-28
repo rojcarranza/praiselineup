@@ -132,4 +132,70 @@ final class ListenStripUITests: UITestCase {
         XCTAssertTrue(app.buttons["Sing-along"].isSelected, "Listen did not open on the Sing-along choice")
         app.terminate()
     }
+
+    // MARK: Song parts (PLS-786 piece 2)
+
+    /// Intent (PLS-786 piece 2, "Spotify and Apple Music should work the same"): behind the listen-parts switch the bar shows a button per part the
+    /// recording sings, on either service, and a tap moves the recording there. `parts=demo` reads the three verses of Amazing Grace's timed lyrics
+    /// at 10, 40 and 70 seconds; the demo players play on from the second they are moved to.
+    private func launchWithParts(_ service: String, switchOn: Bool = true) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "\(service)=demo,parts=demo"]
+            + (switchOn ? ["-plSwitchesOn", "listen-parts"] : [])
+        app.launch()
+        return app
+    }
+
+    private func positionSeconds(_ app: XCUIApplication) -> Int? {
+        // The slider reads "<m> minutes <s> seconds".
+        guard app.sliders["Position"].exists else { return nil }
+        let words = (app.sliders["Position"].value as? String)?.split(separator: " ").compactMap { Int($0) } ?? []
+        return words.count == 2 ? words[0] * 60 + words[1] : nil
+    }
+
+    func testPartButtonsMoveTheRecordingOnBothServices() throws {
+        for service in ["spotify", "appleMusic"] {
+            let app = launchWithParts(service)
+            XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10), "no strip on \(service)")
+            let second = app.buttons["strip-part-1"]
+            XCTAssertTrue(second.waitForExistence(timeout: 10), "no part buttons on \(service)")
+            XCTAssertEqual((0...3).map { app.buttons["strip-part-\($0)"].exists }, [true, true, true, false], "\(service) shows the wrong number of parts")
+            XCTAssertEqual(app.buttons["strip-part-0"].label, "Jump to Verse 1")
+            XCTAssertEqual(second.label, "Jump to Verse 2")
+            XCTAssertTrue(second.frame.height >= 44, "\(service): a part button is smaller than a touch target")
+            if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
+                try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+                try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("strip-parts-\(service).png"))
+            }
+            second.tap()
+            let seconds = expectation(for: NSPredicate { _, _ in (40..<50).contains(self.positionSeconds(app) ?? -1) }, evaluatedWith: nil)
+            wait(for: [seconds], timeout: 10)
+            app.terminate()
+        }
+    }
+
+    /// Intent (the same): a tap on a section's name on the chart moves the recording to that section while it plays.
+    func testTapOnASectionNameMovesTheRecordingOnBothServices() throws {
+        for service in ["spotify", "appleMusic"] {
+            let app = launchWithParts(service)
+            XCTAssertTrue(app.buttons["strip-part-0"].waitForExistence(timeout: 10), "no part buttons on \(service)")
+            let names = app.descendants(matching: .any).matching(identifier: "chart-section-name")
+            // The chart pages its sections, so the first page shows Verse 1 only; the demo recording starts at 74 seconds, well past it.
+            XCTAssertTrue(names.firstMatch.waitForExistence(timeout: 5), "the chart does not show its first section")
+            names.firstMatch.tap()
+            let seconds = expectation(for: NSPredicate { _, _ in (10..<20).contains(self.positionSeconds(app) ?? -1) }, evaluatedWith: nil)
+            wait(for: [seconds], timeout: 10)
+            app.terminate()
+        }
+    }
+
+    /// Intent (the plan's switch rule): with the listen-parts switch off the bar is as it was, only the position bar.
+    func testNoPartButtonsWithTheSwitchOff() throws {
+        let app = launchWithParts("spotify", switchOn: false)
+        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.sliders["Position"].exists)
+        sleep(2)
+        XCTAssertFalse(app.buttons["strip-part-0"].exists, "parts showed with the switch off")
+        app.terminate()
+    }
 }

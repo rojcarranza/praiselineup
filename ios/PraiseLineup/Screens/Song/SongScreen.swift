@@ -100,6 +100,10 @@ struct SongScreen: View {
     @State var lit: InkAnchor?
     /// The light's catch-up after a tap on a section's name (PLS-706 part 4); cleared whenever the click starts over.
     @State var catchUp = ChordCatchUp()
+    /// The parts of the recording that plays (`SongParts`) for its bar's buttons and the chart's section names, and the parts already read, so a bar
+    /// that comes back after a lost link does not ask LRCLIB again.
+    @State var parts: [SongPart] = []
+    @State var partsKept: [PartsKey: [SongPart]] = [:]
     /// While the click plays, its tempo bar (a drummer's full tempo panel) shows over the chart only until 3 s after the count-in or
     /// the last touch on it, so it does not take the song's room (PLS-31). Each touch counts up and starts the 3 s again.
     @State var barShown = false
@@ -228,7 +232,7 @@ struct SongScreen: View {
             } else {
             ListenStrip(song: song, chartKey: song.chartKey(prefs), onOpenListen: { listenOpening = ($0, $1); sheet = .listen }, onPlayInOriginal: {
                 if let original = song.originalKey { store.update(song.id) { $0.choose(original, on: song) } }
-            })
+            }, parts: parts)
             if part == .drums && floats {
                 // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
                 drumStrip(song, prefs)
@@ -435,6 +439,8 @@ struct SongScreen: View {
         .onChange(of: drawing) { _, on in follow.send(.drawing(on)) }
         // While the click plays the chord sounding is lit and the chart follows it, from the audio clock, not a timer of the screen's own.
         .task(id: playing ? timeline : nil) { await followClick() }
+        // The recording's parts, for the bar's buttons: read while a recording plays, with the switch on.
+        .task(id: partsWanted(song)) { await loadParts(song) }
         .onChange(of: lit) { _, new in followChordPage(new) }
         .onChange(of: voiceOver) { _, on in
             if on { barShown = true }
