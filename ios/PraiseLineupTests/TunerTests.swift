@@ -94,6 +94,36 @@ final class TunerTests: XCTestCase {
         XCTAssertEqual(tuner.inTuneCount, 0)
     }
 
+    /// The time a string spends where no reading is taken does not count toward in tune: a string 2 cents off read for 0.3 s, then 2 s through the
+    /// band under the clear line, is not in tune on its next clear reading, only half a second of readings later.
+    func testTimeWithNoReadingDoesNotCountTowardInTune() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        let a = hz(1, cents: -2)
+        for i in 0..<30 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertFalse(tuner.isInTune)
+        for i in 30..<230 { tuner.ingest(Heard(frequency: a, level: 0.0015, fresh: 0.0015, floor: 0.001, at: Double(i) * 0.01)) }
+        for i in 230..<240 { tuner.ingest(Heard(frequency: a, level: 0.003, fresh: 0.003, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertFalse(tuner.isInTune, "a tenth of a second of readings after the gap")
+        for i in 240..<300 { tuner.ingest(Heard(frequency: a, level: 0.003, fresh: 0.003, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertTrue(tuner.isInTune)
+    }
+
+    /// A string damped and plucked again: the readings before the silence do not make the new pluck in tune on its first readings.
+    func testAStringPluckedAgainAfterSilenceStartsItsHalfSecondAgain() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        let a = hz(1, cents: -2)
+        for i in 0..<30 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        for i in 30..<230 { tuner.ingest(Heard(frequency: nil, level: 0.0002, fresh: 0.0002, floor: 0.001, at: Double(i) * 0.01)) }
+        for i in 230..<250 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: i == 230 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertEqual(tuner.target?.string, 1)
+        XCTAssertFalse(tuner.isInTune, "the new pluck's first readings")
+        XCTAssertEqual(tuner.inTuneCount, 0)
+        for i in 250..<310 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertTrue(tuner.isInTune)
+    }
+
     /// Issue #412: the engine calls the microphone tap on an audio thread of its own, and the tap the Tuner put on the microphone
     /// stopped the app at its first buffer, because it was made on the main actor. Here the Tuner puts its tap on an engine that
     /// renders a synthesised A string (with two overtones, as in `PitchDetectorTests`) in place of the microphone, and the reading

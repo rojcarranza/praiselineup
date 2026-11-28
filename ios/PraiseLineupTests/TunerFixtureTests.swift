@@ -232,6 +232,54 @@ final class TunerFixtureTests: XCTestCase {
         XCTAssertTrue(frames.allSatisfy { $0.string == 1 })
     }
 
+    /// A string's partials from `start` seconds: amplitude `1/k` (times `weight(k, t)`), the stiffness of a real string and a 5 ms attack.
+    static func partials(_ hz: Double, from start: Double, seconds: Double, decay: Double, weight: (Int, Double) -> Double = { _, _ in 1 }) -> [Float] {
+        let n = Int(seconds * rate)
+        return (0..<n).map { i in
+            let t = Double(i) / rate - start
+            guard t >= 0 else { return 0 }
+            var v = 0.0
+            for k in 1...6 { v += sin(2 * .pi * Double(k) * hz * sqrt(1 + 1e-4 * Double(k * k)) * t + Double(k)) / Double(k) * weight(k, t) }
+            return Float(v * min(1, t / 0.005) * exp(-t * decay))
+        }
+    }
+
+    /// The captain's two strings ringing: the high E (3 times the A) comes in over an A whose fundamental a phone barely hears, twice as loud as
+    /// the A still rings, so the newest samples grow under 2.5 times and no pluck shows. At the A's own level the detector reads the two strings'
+    /// common period, the A's; here it reads the high E, which only an A dying away could not explain, as the window has grown louder again.
+    /// The screen moves to the high E within 0.3 s and stays there.
+    func testAHighEComingInAsLoudAsARingingAMovesTheScreenToTheHighE() throws {
+        let onset = 1.5
+        let a = Self.partials(StringReading.frequencies[1], from: 0, seconds: 3.5, decay: 0.6) { k, _ in k == 1 ? 0.02 : k == 2 ? 0.14 : 1 }
+        var e = Self.partials(StringReading.frequencies[5], from: onset, seconds: 3.5, decay: 0.6)
+        func rms(_ x: [Float], at t: Double) -> Float { WindowAccumulator.rms(x[Int(t * Self.rate)..<(Int(t * Self.rate) + 2_048)]) }
+        let match = 2 * rms(a, at: onset + 0.1) / rms(e, at: onset + 0.1)
+        e = e.map { $0 * match }
+        let mix = zip(a, e).map { 0.02 * ($0 + $1) }
+        let samples = Self.heard(mix, peak: nil)
+        let listener = WindowListener(sampleRate: Self.rate, tuning: .guitarStandard, a4: 440)
+        var fresh: [(at: Double, fresh: Float)] = []
+        samples.withUnsafeBufferPointer { listener.append($0.baseAddress!, count: samples.count) }
+        while let heard = listener.next() { fresh.append((heard.at - 1, heard.fresh)) }
+        for (before, now) in zip(fresh, fresh.dropFirst()) where now.at > onset - 0.05 && now.at < onset + 0.2 {
+            XCTAssertLessThan(now.fresh, before.fresh * NoteFollower.pluckRatio, "no pluck shows at \(now.at)")
+        }
+        let frames = Self.play(samples).frames
+        XCTAssertEqual(frames.last { $0.time - 1 < onset }?.string, 1, "the A before the E comes in: " + Self.strip(frames))
+        let reached = try XCTUnwrap(frames.firstIndex { $0.time - 1 > onset && $0.string == 5 }, "the high E never shows: " + Self.strip(frames))
+        XCTAssertLessThan(frames[reached].time - 1, onset + 0.3, Self.strip(frames))
+        XCTAssertTrue(frames[reached...].filter(\.ringing).allSatisfy { $0.string == 5 }, "stays on the high E: " + Self.strip(frames))
+    }
+
+    /// A low E whose fundamental dies faster than its 3rd partial: as it decays the detector reads more and more of the 3rd partial (B3's pitch),
+    /// and the window grows quieter all the while, so the screen stays on the low E.
+    func testALowEWhoseThirdPartialOutlastsItsFundamentalStaysTheLowE() throws {
+        let tone = Self.partials(StringReading.frequencies[0], from: 0, seconds: 4, decay: 0.5) { k, t in k == 3 ? 2.5 * min(1, 0.3 + t) : k == 1 ? exp(-1.5 * t) : 1 }
+        let frames = Self.play(Self.heard(tone.map { $0 * 0.02 }, peak: nil)).frames
+        let first = try XCTUnwrap(frames.firstIndex { $0.string != nil })
+        XCTAssertTrue(frames[first...].filter(\.ringing).allSatisfy { $0.string == 0 }, Self.strip(frames))
+    }
+
     func testReferencePitchMovesWhatInTuneIs() throws {
         let note = Self.pluck(108)
         let at440 = try XCTUnwrap(Self.play(note).tuner.target)

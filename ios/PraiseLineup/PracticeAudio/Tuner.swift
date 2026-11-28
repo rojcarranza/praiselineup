@@ -72,6 +72,9 @@ struct InTuneHold: Equatable {
     }
 
     mutating func reset() { isInTune = false; since = nil }
+
+    /// The readings stopped: the half second starts again at the next one, and a string already in tune stays in tune.
+    mutating func interrupt() { since = nil }
 }
 
 /// The tuner (PRD 7.3 screen 16, tech spec 8): a microphone tap on an audio engine, YIN on a window every 512 samples (2,048 samples long, 4,096 for bass),
@@ -311,8 +314,13 @@ final class Tuner {
         let target = StringReading(frequency: note.frequency, lockedTo: lockedString, tuning: tuning, a4: referenceA)
         if holdString != target.string { hold.reset(); holdString = target.string }
         let wasInTune = hold.isInTune
-        // Only a window that read the string says something new: half a second of a kept number must not make it in tune.
-        if note.isMeasured { isInTune = hold.update(cents: target.cents, at: now) }
+        // Only a window that read the string says something new: half a second of a kept number must not make it in tune, and the time where no
+        // reading could be taken does not count toward the half second.
+        switch note.evidence {
+        case .measured: isInTune = hold.update(cents: target.cents, at: now)
+        case .kept: break
+        case .gap: hold.interrupt()
+        }
         self.target = target
         if isInTune && !wasInTune { tuned.insert(target.string); inTuneCount += 1 }
         if now.timeIntervalSince(lastSpoken) >= 1 {

@@ -70,25 +70,31 @@ final class NoteFollowerTests: XCTestCase {
         XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(3)), 0, accuracy: 1)
     }
 
+    /// Plays `string` and lets it die away to half its level, as a string does after its pluck.
+    private func ringAndDecay(_ follower: inout NoteFollower, _ string: Int) {
+        play(&follower, hz(string), from: 0, count: 20)
+        for i in 0..<10 { _ = window(&follower, hz(string), at: 0.2 + Double(i) * 0.01, level: 0.02 * pow(0.5, Float(i + 1) / 10)) }
+    }
+
     /// The high E is 3 times the A and 4 times the low E: plucked softly while one of them still rings, no pluck shows in the newest samples, but the
-    /// window grows louder as the high E comes in, and four steady readings of it take over.
-    func testAnotherStringAtAHarmonicOfTheNoteTakesOverWhenTheWindowGrowsLouder() throws {
+    /// ring grows louder again, which a string dying away never does, and four steady readings of the high E take over.
+    func testAnotherStringAtAHarmonicOfTheNoteTakesOverOnceTheRingGrowsLouderAgain() throws {
         for ringing in [0, 1] {
             var follower = NoteFollower(strings: strings)
-            play(&follower, hz(ringing), from: 0, count: 20)
+            ringAndDecay(&follower, ringing)
             var shown: FollowedNote?
-            for i in 0..<4 { shown = window(&follower, hz(5), at: 0.3 + Double(i) * 0.01, level: 0.02 * pow(1.2, Float(i + 1))) }
+            for (i, level) in [Float(0.013), 0.014, 0.014, 0.014].enumerated() { shown = window(&follower, hz(5), at: 0.3 + Double(i) * 0.01, level: level) }
             XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(5)), 0, accuracy: 1, "the high E over string \(ringing)")
         }
     }
 
-    /// The same readings while the window grows quieter are the ringing string's own overtone, as a damped low E read at 3 or 4 times its pitch is.
-    func testAHarmonicOfTheNoteAsTheWindowGrowsQuieterKeepsTheNote() throws {
+    /// The same readings while the ring keeps dying away are the ringing string's own overtone, as a damped low E read at 3 or 4 times its pitch is.
+    func testAHarmonicOfTheNoteWhileTheRingDiesAwayKeepsTheNote() throws {
         for ringing in [0, 1] {
             var follower = NoteFollower(strings: strings)
-            play(&follower, hz(ringing), from: 0, count: 20)
+            ringAndDecay(&follower, ringing)
             var shown: FollowedNote?
-            for i in 0..<8 { shown = window(&follower, hz(5), at: 0.3 + Double(i) * 0.01, level: 0.02 * pow(0.95, Float(i + 1))) }
+            for i in 0..<8 { shown = window(&follower, hz(5), at: 0.3 + Double(i) * 0.01, level: 0.01 * pow(0.95, Float(i + 1))) }
             XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(ringing)), 0, accuracy: 1, "string \(ringing) keeps its number")
         }
     }
