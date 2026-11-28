@@ -41,10 +41,18 @@ final class LicensedCatalogUITests: UITestCase {
 
     // MARK: The app
 
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
     private func openLibrary(_ app: XCUIApplication) {
-        for _ in 0..<4 where !app.tabBars.buttons["Library"].isHittable { app.navigationBars.buttons.firstMatch.tap() }
-        app.tabBars.buttons["Library"].tap()
-        for _ in 0..<4 where !app.navigationBars["Library"].waitForExistence(timeout: 2) { app.navigationBars.buttons.firstMatch.tap() }
+        if isPad {
+            let row = app.section("Library")
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "the sidebar offers the Library")
+            row.tap()
+        } else {
+            for _ in 0..<4 where !app.tabBars.buttons["Library"].isHittable { app.navigationBars.buttons.firstMatch.tap() }
+            app.tabBars.buttons["Library"].tap()
+            for _ in 0..<4 where !app.navigationBars["Library"].waitForExistence(timeout: 2) { app.navigationBars.buttons.firstMatch.tap() }
+        }
         XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10))
     }
 
@@ -55,13 +63,20 @@ final class LicensedCatalogUITests: UITestCase {
     }
 
     private func openOwnerAdmin(_ app: XCUIApplication, name: String) {
-        for _ in 0..<4 where !app.tabBars.buttons.firstMatch.isHittable { app.navigationBars.buttons.firstMatch.tap() }
-        app.tabBars.buttons.element(boundBy: 0).tap()
-        // The Sunday tab keeps its pages, so Owner admin is still open there when the test comes back to it.
-        if app.navigationBars["Owner admin"].waitForExistence(timeout: 3) { return }
-        let settings = app.buttons["Settings, \(name)"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 30))
-        settings.tap()
+        if isPad {
+            // An iPad's sidebar opens Settings on its first page each time, so Owner admin is never still open there.
+            let settings = app.section("Settings")
+            XCTAssertTrue(settings.waitForExistence(timeout: 30), "the sidebar offers Settings")
+            settings.tap()
+        } else {
+            for _ in 0..<4 where !app.tabBars.buttons.firstMatch.isHittable { app.navigationBars.buttons.firstMatch.tap() }
+            app.tabBars.buttons.element(boundBy: 0).tap()
+            // The Sunday tab keeps its pages, so Owner admin is still open there when the test comes back to it.
+            if app.navigationBars["Owner admin"].waitForExistence(timeout: 3) { return }
+            let settings = app.buttons["Settings, \(name)"]
+            XCTAssertTrue(settings.waitForExistence(timeout: 30))
+            settings.tap()
+        }
         let row = app.buttons["owner-admin"]
         XCTAssertTrue(row.waitForExistence(timeout: 30), "the owner's Settings has the admin row")
         for _ in 0..<8 where !row.isHittable { app.swipeUp() }
@@ -112,8 +127,9 @@ final class LicensedCatalogUITests: UITestCase {
         let invite = app.buttons["I have an invite code"]
         XCTAssertTrue(invite.waitForExistence(timeout: 15))
         invite.tap()
-        app.buttons["Sign in"].tap()
-        app.buttons["sign-in-apple"].tap()
+        app.signInFromInviteCode()
+        // The church's first page comes in after the sign-in sheet goes; until then an iPad shows no sidebar and no button to bring it out.
+        XCTAssertTrue(app.buttons["Settings, \(name)"].waitForExistence(timeout: 30), "the owner is signed in to their church")
 
         // The owner adds a second song from Owner admin, pasting its chart.
         openOwnerAdmin(app, name: name)
@@ -153,7 +169,8 @@ final class LicensedCatalogUITests: UITestCase {
         XCTAssertTrue(credit.waitForExistence(timeout: 10), "the chart says who licensed it and until when")
         scroll(to: credit, in: app)
         shoot(app, "song-credit")
-        app.navigationBars.buttons.firstMatch.tap()
+        // An iPad opens the chart beside the Library, with no page to go back from.
+        if !isPad { app.navigationBars.buttons.firstMatch.tap() }
 
         // The owner ends River of Mercy's licence: it leaves the church's Library.
         openOwnerAdmin(app, name: name)
