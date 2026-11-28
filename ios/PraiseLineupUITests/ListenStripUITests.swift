@@ -6,25 +6,35 @@ import XCTest
 final class ListenStripUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    func testStripSitsAboveTheChartsLastLinesAndPauses() throws {
+    /// The song page with a recording playing, at a text size of the test's own choosing: the simulator's text size would otherwise decide
+    /// what the page shows, such as the cover, which steps aside at accessibility sizes.
+    private func launchPlaying(size: String) -> (XCUIApplication, strip: XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=demo"]
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=demo",
+                               "-UIPreferredContentSizeCategoryName", size]
         app.launch()
         let strip = app.descendants(matching: .any)["listen-strip"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
-        let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"]
-        func shot(_ name: String) {
-            guard let shots else { return }
-            try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
-            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("\(name).png"))
-        }
-        shot("strip")
-        // Every chord of the chart sits above the strip's top edge: the chart fitted into the room the strip left.
-        let chords = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'chord '")).allElementsBoundByIndex
-        XCTAssertFalse(chords.isEmpty)
-        for chord in chords where chord.frame.height > 0 {
-            XCTAssertLessThanOrEqual(chord.frame.maxY, strip.frame.minY + 1, "the strip covers \(chord.label)")
-        }
+        return (app, strip)
+    }
+
+    private func shot(_ name: String, of app: XCUIApplication) {
+        guard let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] else { return }
+        try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("\(name).png"))
+    }
+
+    func testStripSitsAboveTheChartsLastLinesAndPauses() throws {
+        // PLS-832: at the largest text size too, where the chart scrolls, its last lines end above the strip.
+        let (largest, largestStrip) = launchPlaying(size: "UICTContentSizeCategoryAccessibilityXXXL")
+        shot("strip-largest", of: largest)
+        try largest.assertChartClearsTheStrip(largestStrip)
+        shot("strip-largest-end", of: largest)
+        largest.terminate()
+
+        let (app, strip) = launchPlaying(size: "UICTContentSizeCategoryL")
+        shot("strip", of: app)
+        try app.assertChartClearsTheStrip(strip)
         let toggle = app.buttons["strip-toggle"]
         XCTAssertEqual(toggle.label, "Pause")
         XCTAssertTrue(app.buttons["strip-change"].exists)
@@ -33,7 +43,7 @@ final class ListenStripUITests: UITestCase {
         // PLS-787: the same controls as Apple Music's bar, Stop included; Stop ends the recording and takes the bar away.
         let stop = app.buttons["strip-stop"]
         XCTAssertTrue(stop.exists, "no Stop on the bar")
-        shot("strip-spotify")
+        shot("strip-spotify", of: app)
         stop.tap()
         XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForNonExistence(timeout: 10), "the bar stayed after Stop")
         app.terminate()
@@ -48,10 +58,7 @@ final class ListenStripUITests: UITestCase {
         XCTAssertEqual(app.buttons["strip-toggle"].label, "Play")
         XCTAssertTrue(app.descendants(matching: .any)["strip-note"].exists, "no note about Spotify opening")
         XCTAssertTrue(app.buttons["strip-stop"].exists)
-        if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
-            try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
-            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("strip-lost.png"))
-        }
+        shot("strip-lost", of: app)
         app.buttons["strip-stop"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForNonExistence(timeout: 10), "Stop left the bar")
         app.terminate()

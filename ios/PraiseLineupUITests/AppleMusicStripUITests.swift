@@ -7,7 +7,10 @@ final class AppleMusicStripUITests: UITestCase {
 
     func testStripSitsAboveTheChartsLastLinesAndPauses() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo"]
+        // The cover steps aside at accessibility text sizes, so the size is the test's, not the simulator's. ListenStripUITests checks the
+        // chart at the largest size.
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
         app.launch()
         let strip = app.descendants(matching: .any)["listen-strip"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
@@ -18,11 +21,7 @@ final class AppleMusicStripUITests: UITestCase {
             try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("\(name).png"))
         }
         shot("apple-strip")
-        let chords = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'chord '")).allElementsBoundByIndex
-        XCTAssertFalse(chords.isEmpty)
-        for chord in chords where chord.frame.height > 0 {
-            XCTAssertLessThanOrEqual(chord.frame.maxY, strip.frame.minY + 1, "the strip covers \(chord.label)")
-        }
+        try app.assertChartClearsTheStrip(strip)
         XCTAssertEqual(app.buttons["strip-toggle"].label, "Pause")
         XCTAssertTrue(app.buttons["strip-change"].exists)
         // PLS-787: the same controls as Spotify's bar, and the link goes to Apple Music, never to Spotify.
