@@ -61,8 +61,9 @@ struct NoteFollower {
         case settling(since: TimeInterval, readings: [Double], kept: Double?)
         /// The string is known. `recent` are its own fundamental readings (the last five, whose middle is the note's pitch and is shown); `stray`
         /// are readings that match neither that pitch nor a harmonic of it.
-        /// `peak` is the loudest clear window since the note began and `trough` the quietest; `arriving` counts down the clear
-        /// windows left after the last one over the trough by `arrivalRatio`, while another string may be coming in over the note. `sharedUntil` is
+        /// `peak` is the loudest clear window since the note began and `trough` the quietest since the note settled or the last
+        /// arrival ended; `arriving` counts down the clear windows left of an arrival (a window over `arrivalRatio` times the trough), while another
+        /// string may be coming in over the note. `sharedUntil` is
         /// half a second after the note took over by coming in over a ringing string: until then their common period is still the note's.
         case following(recent: [Double], stray: [Double], peak: Float, trough: Float, arriving: Int, sharedUntil: TimeInterval)
     }
@@ -78,8 +79,9 @@ struct NoteFollower {
     /// A clear window this many times louder than the quietest since the note settled (3.5 dB, more than a string's own beating swells) has another
     /// string coming in over the note.
     static let arrivalRatio: Float = 1.5
-    /// Clear windows after the last such window in which a harmonic of the note still counts as a new pitch (about 90 ms).
-    static let arrivalWindows = 8
+    /// Clear windows from the first such window in which a harmonic of the note still counts as a new pitch (about 0.45 s): a string coming in over
+    /// a ringing one takes this long to be read at its own pitch, and a longer arrival reads a string plucked again as another string.
+    static let arrivalWindows = 40
     /// Seconds after a string came in over another in which their common period keeps the new string.
     static let sharedSeconds: TimeInterval = 0.5
 
@@ -120,9 +122,14 @@ struct NoteFollower {
         }
     }
 
-    /// The note's ring after one more clear window at `level`.
+    /// The note's ring after one more clear window at `level`. A window louder than `arrivalRatio` times the quietest since the note settled starts
+    /// the arrival, which then runs its `arrivalWindows` and no longer: when it ends the trough starts again from the level reached, so the swells of
+    /// a string's own beating, or of the same string plucked again, are never measured from the quiet before them and cannot start another arrival.
     private static func ring(peak: Float, trough: Float, arriving: Int, level: Float) -> (peak: Float, trough: Float, arriving: Int) {
-        (max(peak, level), min(trough, level), level > trough * arrivalRatio ? arrivalWindows : max(arriving - 1, 0))
+        if arriving > 0 {
+            return (max(peak, level), arriving == 1 ? level : min(trough, level), arriving - 1)
+        }
+        return (max(peak, level), min(trough, level), level > trough * arrivalRatio ? arrivalWindows : 0)
     }
 
     /// The state after a sounding window that found `frequency`. Sound heard before any pluck (the tuner opened on a ringing string) settles as a

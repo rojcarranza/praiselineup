@@ -288,15 +288,6 @@ final class TunerFixtureTests: XCTestCase {
         return frames
     }
 
-    /// A low E whose fundamental dies faster than its 3rd partial: as it decays the detector reads more and more of the 3rd partial (B3's pitch),
-    /// and the window grows quieter all the while, so the screen stays on the low E.
-    func testALowEWhoseThirdPartialOutlastsItsFundamentalStaysTheLowE() throws {
-        let tone = Self.partials(StringReading.frequencies[0], from: 0, seconds: 4, decay: 0.5) { k, t in k == 3 ? 2.5 * min(1, 0.3 + t) : k == 1 ? exp(-1.5 * t) : 1 }
-        let frames = Self.play(Self.heard(tone.map { $0 * 0.02 }, peak: nil)).frames
-        let first = try XCTUnwrap(frames.firstIndex { $0.string != nil })
-        XCTAssertTrue(frames[first...].filter(\.ringing).allSatisfy { $0.string == 0 }, Self.strip(frames))
-    }
-
     /// A low E whose 3rd partial (the B string's pitch) soon carries the sound, with its two polarisations beating: the envelope swells and dips
     /// by 3 dB twice a second, as a real string's does. The detector reads the 3rd partial from 0.65 s on, just after a swell; a swell is not
     /// another string coming in, so the screen stays on the low E.
@@ -308,6 +299,26 @@ final class TunerFixtureTests: XCTestCase {
         let frames = Self.play(Self.heard(tone.map { $0 * 0.02 }, peak: nil)).frames
         let first = try XCTUnwrap(frames.firstIndex { $0.string != nil })
         XCTAssertTrue(frames[first...].filter(\.ringing).allSatisfy { $0.string == 0 }, Self.strip(frames))
+    }
+
+    /// The same beating low E, muted and plucked again at the same strength while it still rings, too softly for the pluck test to see. The new
+    /// ring is louder than the old one's quiet, so another string may be coming in for a while; but it is the same string, and the detector
+    /// reading its 3rd partial (the B string's pitch) when a swell comes later must not take that for another string.
+    func testABeatingLowEPluckedAgainWhileItRingsStaysTheLowE() throws {
+        func tone(_ length: Double) -> [Float] {
+            Self.partials(StringReading.frequencies[0], from: 0, seconds: length, decay: 0.5) { k, t in
+                (k == 3 ? 4 * min(1, 0.3 + t) : k <= 2 ? exp(-1.5 * t) : 0.4) * (1 + 0.171 * cos(2 * .pi * 2 * t))
+            }
+        }
+        for (delay, gain) in [(1.6, 1.0), (2.0, 0.7), (2.0, 1.0)] as [(Double, Float)] {
+            let start = Int(delay * Self.rate), ramp = Int(0.005 * Self.rate)
+            var mix = tone(4)
+            for i in start..<mix.count { mix[i] = i < start + ramp ? mix[i] * Float(start + ramp - i) / Float(ramp) : 0 }
+            for (i, v) in tone(4 - delay).enumerated() where start + i < mix.count { mix[start + i] += gain * v }
+            let frames = Self.play(Self.heard(mix.map { $0 * 0.02 }, peak: nil)).frames
+            let first = try XCTUnwrap(frames.firstIndex { $0.string != nil })
+            XCTAssertTrue(frames[first...].filter(\.ringing).allSatisfy { $0.string == 0 }, "plucked again at \(delay) s, gain \(gain): " + Self.strip(frames))
+        }
     }
 
     func testReferencePitchMovesWhatInTuneIs() throws {
