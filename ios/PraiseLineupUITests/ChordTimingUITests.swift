@@ -98,15 +98,23 @@ final class ChordTimingUITests: UITestCase {
         """
     }
 
-    /// A hymn with an intro row, that starts its verses 4 bars in; `chorusFirst` writes the chorus before the verse the recording sings first, and
-    /// `order` is a play order already saved in the chart.
-    private func hymn(tempo: Int, title: String, chorusFirst: Bool = false, order: String? = nil) -> String {
+    /// A hymn with an intro row, that starts its verses 4 bars in; `chorusFirst` writes the chorus before the verse the recording sings first,
+    /// `verseTwo` writes the second verse after the chorus, and `order` is a play order already saved in the chart.
+    private func hymn(tempo: Int, title: String, chorusFirst: Bool = false, verseTwo: Bool = false, order: String? = nil) -> String {
         let verse = """
         {start_of_verse: Verse 1}
         [D]Great is Thy faith[G]fulness, O God my [D]Father
         There is no [A]shadow of turning with [D]Thee
         [D]Thou changest not, Thy [G]compassions they [A]fail not
         [D]As Thou hast been [A]Thou for[D]ever will be
+        {end_of_verse}
+        """
+        let secondVerse = """
+        {start_of_verse: Verse 2}
+        [D]Pardon for sin and a [G]peace that en[D]dureth
+        [D]Thine own dear [A]presence to cheer and to [D]guide
+        [D]Strength for today and [G]bright hope for to[A]morrow
+        [G]Blessings all mine, with ten thousand [D]beside
         {end_of_verse}
         """
         let chorus = """
@@ -127,17 +135,17 @@ final class ChordTimingUITests: UITestCase {
         | [D] | [G] |
         {end_of_verse}
 
-        """ + (chorusFirst ? [chorus, verse] : [verse, chorus]).joined(separator: "\n")
+        """ + ((chorusFirst ? [chorus, verse] : [verse, chorus]) + (verseTwo ? [secondVerse] : [])).joined(separator: "\n")
     }
 
     /// `recording` is the pick written into the app's defaults for this chart (a Spotify pick saved with a length); `live` marks a test that
     /// reaches lrclib.net.
     private func launch(tempo: Int, title: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
-                        switchOn: Bool, live: Bool = true, timed: Bool = false, hymn isHymn: Bool = false, chorusFirst: Bool = false, order: String? = nil,
+                        switchOn: Bool, live: Bool = true, timed: Bool = false, hymn isHymn: Bool = false, chorusFirst: Bool = false, verseTwo: Bool = false, order: String? = nil,
                         extra: [String] = []) throws -> XCUIApplication {
         if live { try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request") }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
-        try (timed ? timedChart(title: title) : isHymn ? hymn(tempo: tempo, title: title, chorusFirst: chorusFirst, order: order) : chart(tempo: tempo, title: title)).write(to: file, atomically: true, encoding: .utf8)
+        try (timed ? timedChart(title: title) : isHymn ? hymn(tempo: tempo, title: title, chorusFirst: chorusFirst, verseTwo: verseTwo, order: order) : chart(tempo: tempo, title: title)).write(to: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
         let songID = "cho-" + title.lowercased().filter(\.isLetter)
         let pick = #"{"uri":"spotify:track:placeholder","title":"\#(recording.title)","artist":"\#(recording.artist)","duration":\#(recording.seconds)}"#
@@ -222,8 +230,8 @@ final class ChordTimingUITests: UITestCase {
 
     /// Intent (PLS-706 part 3): the recording's play order is written into the chart as a line other apps skip, and the chart's look does not change.
     /// The hymn's recording starts its first verse 4 bars in, so the intro row is played twice: Time chords adds the order as one step with the
-    /// beats, and Save keeps it in the team's chart. (The recording sings the chorus again after a second verse, but its lines there drift off the
-    /// bar grid, so that repeat is covered by ChordTimingTests.)
+    /// beats, and Save keeps it in the team's chart. (The recording sings the chorus again after a second verse, which this chart does not hold:
+    /// the next test writes that verse.)
     func testARecordingsIntroIsPlayedTwiceWithoutChangingTheChartsLook() throws {
         let app = try launch(tempo: 118, title: "Great Is Thy Faithfulness Order", recording: ("Great Is Thy Faithfulness", "Steven Curtis Chapman", 168), switchOn: true, hymn: true)
         openForEveryone(app)
@@ -249,6 +257,32 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "Edit as text did not open")
         let text = editor.value as? String ?? ""
         XCTAssertTrue(text.contains("{x_order: Intro; Intro; "), "the saved chart has no play order: \(text.prefix(300))")
+    }
+
+    /// PLS-776: the hymn's chart with its second verse written after the chorus. The recording sings that verse a half bar off the bar grid of the
+    /// first verse and the chorus, and Time chords times the chart all the same, writing the recording's order: Intro twice, the verse, the chorus,
+    /// Verse 2 and the chorus again. Save keeps the order in the team's chart.
+    func testAChartWithTheSecondVerseIsTimedInTheRecordingsOrder() throws {
+        let app = try launch(tempo: 118, title: "Great Is Thy Faithfulness Second Verse", recording: ("Great Is Thy Faithfulness", "Steven Curtis Chapman", 168),
+                             switchOn: true, hymn: true, verseTwo: true)
+        openForEveryone(app)
+        app.buttons["time-from-recording"].tap()
+        let message = app.staticTexts["time-from-recording-message"]
+        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
+        shot(app, "second-verse-timed")
+        XCTAssertTrue(message.label.contains("repeats: 2"), "the chart was not timed with the intro and the chorus played again: \(message.label)")
+        app.buttons["edit-done"].tap()
+        let save = app.alerts.buttons["Save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "Done did not offer Save")
+        save.tap()
+        XCTAssertTrue(app.buttons["song-edit"].waitForExistence(timeout: 10), "Save did not close Edit chart")
+        app.buttons["song-edit"].tap()
+        app.buttons["Edit as text"].tap()
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Edit as text did not open")
+        let text = editor.value as? String ?? ""
+        shot(app, "second-verse-text")
+        XCTAssertTrue(text.contains("{x_order: Intro; Intro; Verse 1; Chorus; Verse 2; Chorus}"), "the saved chart does not play the recording's order: \(text.prefix(300))")
     }
 
     /// PLS-775: the hymn's chart writes the chorus before the verse the recording sings first. Time chords writes the recording's order with the
