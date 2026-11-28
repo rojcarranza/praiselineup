@@ -22,6 +22,46 @@ extension SongScreen {
     /// Whether the chord light and the follow are on for this song (`SongPrefs.lightOn`).
     func lightOn(_ prefs: SongPrefs) -> Bool { prefs.lightOn(timed: timeline?.isTimed == true) }
 
+    // MARK: Song parts (PLS-786 piece 2)
+
+    /// What the player that plays reads now, whichever phase the bar is in (a lost link keeps the bar and its state).
+    private func playerState(_ song: Song) -> SpotifyPlayerState? {
+        switch recording.service { case .spotify?: playback.state; case .appleMusic?: appleMusic.state; case nil: nil }
+    }
+
+    /// What the part buttons are made for: the recording's own version playing for this song (the sing-along version's seconds do not line up
+    /// with the recording's lyrics), a chart as it stands, and the switch on. Nil when nothing is wanted.
+    struct PartsKey: Hashable { var songID: String; var uri: String; var chart: String }
+    func partsWanted(_ song: Song) -> PartsKey? {
+        guard appStatus.isEnabled(SongParts.switchKey, in: store.state.account?.church?.id), recording.version(for: song.id) == .recording,
+              recording.showsBar(for: song.id), let state = playerState(song) else { return nil }
+        return PartsKey(songID: song.id, uri: state.uri, chart: ChordTimer.chartHash(of: song))
+    }
+
+    /// The parts of the recording that plays, from its timed lyrics; none when the lyrics are not found or match no section of the chart, so the
+    /// bar keeps only its position bar. A recording already read is not asked for again when its bar returns after a lost link.
+    func loadParts(_ song: Song) async {
+        guard let wanted = partsWanted(song), let state = playerState(song) else { parts = []; return }
+        if let kept = partsKept[wanted] { parts = kept; return }
+        parts = []
+        let found = LRCLib.Recording(title: state.title, artist: state.artist, duration: state.duration)
+        guard let lyrics = try? await SongPartsSource.lyrics(for: found), !Task.isCancelled, partsWanted(song) == wanted else { return }
+        let made = SongParts.parts(sections: song.chart.sections, beatsPerBar: song.beatsPerBar, lyrics: lyrics, order: song.chart.order)
+        partsKept[wanted] = made
+        parts = made
+    }
+
+    /// A tap on a section's name while a recording plays moves it to the first time the recording sings that section; false when it has no part.
+    func jumpToPart(of section: Int) -> Bool {
+        guard let part = parts.first(where: { $0.section == section }) else { return false }
+        switch recording.service {
+        case .spotify?: playback.seek(to: part.second)
+        case .appleMusic?: appleMusic.seek(to: part.second)
+        case nil: return false
+        }
+        return true
+    }
+
     // MARK: Timing by itself (PLS-767 part 3)
 
     /// What this phone is asked to time for the song on screen: the library's chart (a lineup's key or tempo does not time a song twice), with the

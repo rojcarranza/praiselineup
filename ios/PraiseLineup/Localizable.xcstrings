@@ -3610,6 +3610,47 @@
         }
       }
     },
+    "Jump to": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ga naar"
+          }
+        }
+      }
+    },
+    "Jump to %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ga naar %@"
+          }
+        }
+      }
+    },
+    "Play the recording from %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opname vanaf %@ afspelen"
+          }
+        }
+      }
+    },
+    "Part %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deel %lld"
+          }
+        }
+      }
+    },
     "Move the chord light to %@": {
       "extractionState": "manual",
       "localizations": {
