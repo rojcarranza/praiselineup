@@ -17,7 +17,7 @@ enum CalendarPlan {
     /// A service runs an hour and a half (the lineup has no end time).
     static let length: TimeInterval = 90 * 60
 
-    static func entries(services: [Service], me: PersonKey, team: String, now: Date = .now) -> [String: CalendarEntry] {
+    static func entries(services: [Service], me: PersonKey, team: String, now: Date = PLClock.now) -> [String: CalendarEntry] {
         var result: [String: CalendarEntry] = [:]
         for service in services where service.date >= now {
             let roles = service.roles(of: me)
@@ -29,7 +29,7 @@ enum CalendarPlan {
 
     /// One entry per church event that has not ended, titled with its own words and the church's name, ending 90 minutes after it starts when it has no end.
     /// Keyed `event-<id>`, which no date's id can be.
-    static func entries(events: [ChurchEvent], church: String, now: Date = .now) -> [String: CalendarEntry] {
+    static func entries(events: [ChurchEvent], church: String, now: Date = PLClock.now) -> [String: CalendarEntry] {
         var result: [String: CalendarEntry] = [:]
         for event in events where event.end >= now {
             result["event-\(event.id)"] = CalendarEntry(title: "\(event.title) · \(church)", start: event.startsAt, end: event.end, place: event.place.isEmpty ? nil : event.place)
@@ -175,18 +175,18 @@ final class CalendarSync {
 
     /// Brings the calendar in step with this person's church. Only a church on the server counts: without one the schedule the app
     /// shows is the sample church's or a copy kept for signing back in, so nothing is wanted and what was written goes.
-    func refresh(from store: ChurchStore, now: Date = .now) {
+    func refresh(from store: ChurchStore, now: Date = PLClock.now) {
         refresh(groups: store.isSynced ? store.calendarGroups : [], me: store.me.key, now: now)
     }
 
     /// One group's schedule; see `refresh(groups:me:now:)`.
-    func refresh(services: [Service], me: PersonKey, team: String, now: Date = .now) {
+    func refresh(services: [Service], me: PersonKey, team: String, now: Date = PLClock.now) {
         refresh(groups: [CalendarGroup(services: services, team: team)], me: me, now: now)
     }
 
     /// Brings the calendar in step with every group's schedule: new and changed services are written, ones this person no longer
     /// plays (or that were deleted) are removed, past ones are left alone.
-    func refresh(groups: [CalendarGroup], me: PersonKey, now: Date = .now) {
+    func refresh(groups: [CalendarGroup], me: PersonKey, now: Date = PLClock.now) {
         let access = writer.hasAccess
         switch link {
         case .removalOwed:

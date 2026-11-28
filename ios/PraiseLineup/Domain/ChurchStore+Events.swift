@@ -16,7 +16,7 @@ extension ChurchStore {
     }
 
     /// The open church's events that have not ended, for the Schedule and the calendar.
-    func comingChurchEvents(now: Date = .now) -> [ChurchEvent] { churchEvents.filter { $0.end >= now } }
+    func comingChurchEvents(now: Date = PLClock.now) -> [ChurchEvent] { churchEvents.filter { $0.end >= now } }
 
     /// One event by the id a page was opened with, which follows the event to the server's id.
     func churchEvent(_ id: String) -> ChurchEvent? {
@@ -118,7 +118,7 @@ extension ChurchStore {
     }
 
     /// Every church's events that have not ended, soonest first, each with its church, for Lineup. A band has none.
-    func lineupEvents(now: Date = .now) -> [LineupEvent] {
+    func lineupEvents(now: Date = PLClock.now) -> [LineupEvent] {
         var all: [LineupEvent] = []
         for group in groups where group.church.kind == .church {
             let events = group.isOpen ? (hasEvents ? state.sync?.events : nil) : state.parked?[group.id.uuidString]?.sync?.events
@@ -132,7 +132,7 @@ extension ChurchStore {
 extension ChurchStore {
     /// Gives New Life Church two coming events and this person the role the state names. `solo-*` makes a church of its own to open, with no other
     /// group; the others go after `groups=2`, which already holds New Life Church. Sync stays off, as there is no server behind it.
-    func seedChurchEvents(_ seed: String, now: Date = .now) {
+    func seedChurchEvents(_ seed: String, now: Date = PLClock.now) {
         let role: ServerRole = seed.hasSuffix("admin") ? .churchAdmin : seed.hasSuffix("leader") ? .leader : .member
         let calendar = Calendar.current
         func at(_ days: Int, _ hour: Int, _ minute: Int = 0) -> Date {

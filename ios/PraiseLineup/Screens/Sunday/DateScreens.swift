@@ -44,7 +44,7 @@ struct DateFormSheet: View {
     }
 
     /// The coming Friday at half past eight, which a gig usually is, in the current calendar.
-    private static func nextEvening(now: Date = .now) -> Date {
+    private static func nextEvening(now: Date = PLClock.now) -> Date {
         Calendar.current.nextDate(after: now, matching: DateComponents(hour: 20, minute: 30, weekday: 6), matchingPolicy: .nextTime) ?? now.addingTimeInterval(7 * 86400)
     }
 

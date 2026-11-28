@@ -28,7 +28,7 @@ struct AwayDatesSheet: View {
     @State private var last = AwayDatesSheet.today
 
     /// Noon today, so a date picker's day never slips across midnight.
-    private static var today: Date { AwayRange.date(AwayRange.day(.now)) ?? .now }
+    private static var today: Date { AwayRange.date(AwayRange.day(PLClock.now)) ?? PLClock.now }
     /// A range is at most a year: the server keeps no longer one.
     private var latest: Date { AwayRange.dayCalendar.date(byAdding: .day, value: AwayRange.maxDays - 1, to: first) ?? first }
     private var full: Bool { store.myAway.filter { !$0.hasEnded() }.count >= AwayRange.maxRanges }

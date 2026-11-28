@@ -57,7 +57,7 @@ extension ChurchState {
     }
 
     /// A person without the app was renamed, or linked to a member, on this device: every date that named them now names them as the server will.
-    mutating func renameAssignments(from old: PersonKey, to new: PersonKey, onlyComing: Bool = false, now: Date = .now) {
+    mutating func renameAssignments(from old: PersonKey, to new: PersonKey, onlyComing: Bool = false, now: Date = PLClock.now) {
         let today = Calendar.current.startOfDay(for: now)
         for i in (services ?? []).indices where !onlyComing || services![i].date >= today {
             for (role, person) in services![i].assignments where person == old { services![i].assignments[role] = new }
@@ -66,7 +66,7 @@ extension ChurchState {
 
     /// A person was removed: the dates still to start are free again. A date that has started keeps the name, as a past one does, since
     /// the server frees only dates whose start is still ahead; so after this morning's service a removal leaves it as every phone shows it.
-    mutating func clearAssignments(of person: PersonKey, now: Date = .now) {
+    mutating func clearAssignments(of person: PersonKey, now: Date = PLClock.now) {
         for i in (services ?? []).indices where services![i].date >= now {
             services![i].assignments = services![i].assignments.filter { $0.value != person }
         }
@@ -140,7 +140,7 @@ extension ChurchState {
     /// What lists offer: the library without the starter songs while the Starter songs switch is off, and without a catalog song whose
     /// licence has ended since the catalog was last read.
     var listedSongs: [Song] {
-        let now = Date()
+        let now = PLClock.now
         return (showStarterSongs == true ? library : library.filter { !$0.starter })
             .filter { $0.archived != true && $0.licence?.isRunning(at: now) != false }
     }
@@ -386,7 +386,7 @@ extension ChurchState {
     // MARK: Sundays
 
     /// The next Sunday at ten, for a church that has no Sunday on the server yet.
-    static func placeholderService(now: Date = .now, calendar: Calendar = .current) -> Service {
+    static func placeholderService(now: Date = PLClock.now, calendar: Calendar = .current) -> Service {
         let next = calendar.nextDate(after: calendar.startOfDay(for: now).addingTimeInterval(-1), matching: DateComponents(hour: 10, minute: 0, weekday: 1),
                                      matchingPolicy: .nextTime) ?? now
         return Service(id: "s-\(Int(next.timeIntervalSince1970))", date: next)
@@ -395,7 +395,7 @@ extension ChurchState {
     /// The services shown, never none because This Sunday reads the first: the schedule saved from the server from today on, or one
     /// empty Sunday when there is none yet. Without a church it is the sample schedule, or the copy kept for signing back in, which
     /// can be empty.
-    func serviceList(now: Date = .now) -> [Service] {
+    func serviceList(now: Date = PLClock.now) -> [Service] {
         let today = Calendar.current.startOfDay(for: now)
         let shown = isSynced ? (services ?? []).filter { $0.date >= today }.sorted { $0.date < $1.date } : services ?? SampleChurch.schedule
         return shown.isEmpty ? [Self.placeholderService(now: now)] : shown
@@ -413,7 +413,7 @@ extension ChurchState {
     /// Where a date stands for a page that holds its id (PLS-400): the one reader of the renames. `here` is a date on the schedule; `ended`
     /// is one that has passed and left the shown list; `arriving` is a server date this phone has not pulled yet (a push can name one first), so it may still come; `gone` is one that
     /// was removed, or a local date that is no longer on the schedule.
-    func lookup(_ id: String, now: Date = .now) -> DateLookup {
+    func lookup(_ id: String, now: Date = PLClock.now) -> DateLookup {
         let current = currentServiceID(id)
         if let shown = serviceList(now: now).first(where: { $0.id == current }) { return .here(shown) }
         if isSynced, let past = services?.first(where: { $0.id == current }) { return .ended(past) }

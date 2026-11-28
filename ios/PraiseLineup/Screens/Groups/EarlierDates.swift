@@ -63,7 +63,7 @@ struct EarlierDatesScreen: View {
     struct Month { let id: String; let title: String; let dates: [LineupDate] }
 
     /// The dates under one month heading, in the order given.
-    static func months(_ dates: [LineupDate], thisYear: Int = Calendar.current.component(.year, from: .now)) -> [Month] {
+    static func months(_ dates: [LineupDate], thisYear: Int = Calendar.current.component(.year, from: PLClock.now)) -> [Month] {
         let calendar = Calendar.current
         var months: [Month] = []
         for date in dates {

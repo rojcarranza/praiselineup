@@ -93,14 +93,14 @@ extension ChurchStore {
             state.myAway = nil
             state.account = nil
             state.memberName = nil
-            state.clearRows(team: TeamState(posts: SampleTeam.posts(now: .now)))
+            state.clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)))
             state.move(.signedOut)
         }
     }
 
     /// Delete my account: nothing of the church or the person stays on this device.
     func wipe() {
-        mutate { $0 = ChurchState(); $0.membersByAccount = true; $0.team = TeamState(posts: SampleTeam.posts(now: .now)) }
+        mutate { $0 = ChurchState(); $0.membersByAccount = true; $0.team = TeamState(posts: SampleTeam.posts(now: PLClock.now)) }
     }
 
     // MARK: The feed
@@ -152,7 +152,7 @@ extension ChurchStore {
 
     /// Posts as this person. Announcements are the leader's and are pinned.
     @discardableResult
-    func post(_ kind: PostKind, body: String, at now: Date = .now, id: String = "post-\(UUID().uuidString.prefix(8))") -> Post {
+    func post(_ kind: PostKind, body: String, at now: Date = PLClock.now, id: String = "post-\(UUID().uuidString.prefix(8))") -> Post {
         let post = Post(id: id, kind: kind, author: me.name, authorKey: me.key, body: body.trimmingCharacters(in: .whitespacesAndNewlines),
                         createdAt: now, pinned: kind == .announcement)
         updateTeam { $0.posts.append(post) }

@@ -4,7 +4,7 @@ extension ChurchStore {
     /// `large=N` after `groups=2`: a big church for the speed tests (PLS-567). New Life Church gets N songs (copies of the starter charts with their
     /// real ChordPro, a third tagged), a year of past Sundays and half a year ahead, each with five songs and a full band; The Wanderers gets N/3
     /// songs and 40 dates; Ruth gets 25 songs of her own. At 400 that is 559 Library rows. Nothing is random, so every run draws the same church.
-    func seedLargeChurch(songs n: Int, weeksAhead: Int = 26, weeksBack: Int = 52, now: Date = .now) {
+    func seedLargeChurch(songs n: Int, weeksAhead: Int = 26, weeksBack: Int = 52, now: Date = PLClock.now) {
         let templates = SampleChurch.allStarters
         let tags = ["Communion", "Christmas", "Easter", "Fast", "Opener", "Slow", "Response", "Advent", "Baptism"]
         func make(_ i: Int, prefix: String) -> Song {
