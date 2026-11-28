@@ -456,7 +456,7 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in"].tap()
+        app.openSignInSheetFromInviteCode()
         let apple = app.buttons["sign-in-apple"], google = app.buttons["sign-in-google"]
         XCTAssertTrue(google.waitForExistence(timeout: 10), "the sign-in sheet offers Google")
         XCTAssertEqual(apple.label, "Sign in with Apple")
@@ -484,8 +484,7 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in"].tap()
-        app.buttons["sign-in-apple"].tap()
+        app.signInFromInviteCode()
         XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "signed in, Settings shows the leader's church")
         let link = app.buttons["link-google"]
         for _ in 0..<8 where !link.isHittable { app.swipeUp() }
