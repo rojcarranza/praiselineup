@@ -65,7 +65,9 @@ final class SongImportTests: XCTestCase {
         let files = try worshipChordsFiles()
         let store = makeStore()
         let before = store.songs.count
-        let candidates = RealSheets.imported(Self.folder)
+        // Read now, not from RealSheets' copy: the church adds sheets to the folder while the suite runs, and a copy an earlier test
+        // read would not match the files listed just above.
+        let candidates = SongImport.read([Self.folder])
         XCTAssertEqual(candidates.count, files.count)
         let review = SongImport.review(candidates, existing: store.songs)
         // One song per CCLI number the complete SongSelect sheets print, and one for each other chord sheet.
