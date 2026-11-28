@@ -175,6 +175,7 @@ class Build(Fixture):
         self.assertEqual(ran, [])
         self.assertEqual(len(problems), 1)
         self.assertIn("the Google client id could not be written from Infisical (GOOGLE_IOS_CLIENT_ID is empty in Infisical)", problems[0])
+        self.assertNotIn("upload", problems[0])
 
     def test_a_failed_xcodebuild_is_one_problem_and_the_archive_is_not_checked(self):
         self.writers("exit 0\n")

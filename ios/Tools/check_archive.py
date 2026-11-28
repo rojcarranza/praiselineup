@@ -126,7 +126,7 @@ def build(source, archive, derived_data, runner=subprocess.run):
     try:
         release.write_ids(source)
     except release.ReleaseError as e:
-        return [str(e)]
+        return [str(e).split("; nothing was built")[0]]
     shutil.rmtree(archive, ignore_errors=True)
     done = runner(["xcodebuild", "archive", "-project", os.path.join(source, release.PROJECT),
                    "-scheme", release.ARCHIVE_SCHEME, "-destination", "generic/platform=iOS", "-archivePath", archive,
