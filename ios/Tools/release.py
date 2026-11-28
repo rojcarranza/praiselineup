@@ -1,37 +1,41 @@
 #!/usr/bin/env python3
-"""Version, build number, change log, What's New text and release tags for the app (PLS-311 plan A, task 2).
+"""Release tags, build numbers, change log and What's New text for the app (PLS-311 plan A; PLS-813 part 2: release the passed commit itself).
 
-The version lives in one place: MARKETING_VERSION and CURRENT_PROJECT_VERSION in ios/PraiseLineup.xcodeproj/project.pbxproj
-(both targets inherit them). Every release step goes through this script, so a build number is never typed by hand.
+A build is made from a commit the nightly full run passed, never from a release commit on top of it. `upload` makes a clean
+clone of that commit (default: the newest passed commit on origin/main) in a temporary folder, stamps the build number into the
+clone's project file only, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone,
+archives the clone, uploads after the captain's typed yes and tags that exact commit. The version is the one the commit's project
+file holds (MARKETING_VERSION, the version main builds toward); `bump` changes it as an ordinary change through the gate, and a
+release commit no longer exists. The checked-in CURRENT_PROJECT_VERSION is only a floor for the next build number: the real
+number is the highest build tag plus one. What's New text merges ahead of time with the work and is read from origin/main (or
+origin/release/X.Y); the change log is drafted after the upload, from the commits the build holds.
 
-  release.py status                    print the version, the build number and the last release tag
-  release.py bump 1.0.0 [--build U.A]  set the version; the build number defaults to the next upload, written U.1
-  release.py changelog [VERSION]       draft CHANGELOG.md's next section from the commit subjects since the last release tag
+  release.py status                    print the checked-in version, the last release tag, the last build tag and the next build number
+  release.py bump VERSION              set the version main builds toward (the build number is untouched); merge it through the gate
+  release.py changelog VERSION         after an upload: draft CHANGELOG.md's section from the commits the uploaded build holds
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect
-  release.py tag [--release]           check everything, then tag this commit v<VERSION>-b<BUILD>; --release also tags v<VERSION>
-  release.py upload [--release] [--override REASON]
-                                       check everything, ask for the captain's yes, archive, upload to App Store Connect,
-                                       then tag this commit and push the tag(s) to origin (the one step that uploads)
+  release.py upload [--commit SHA] [--version X.Y.Z] [--build U.1] [--release] [--override REASON]
+                                       check everything, ask for the captain's yes, archive a clean clone of SHA, upload to
+                                       App Store Connect, then tag SHA and push the tag(s) to origin (the one step that uploads)
 
 A build number is <upload>.<attempt>, like Infinitary's TestFlight builds (0.15.0 (21.1)): the upload counts every build
 made for TestFlight, from 1 at the reset to 0.2.0, and keeps counting across versions (0.2.0 (1.1), 0.2.0 (2.1), 0.3.0 (3.1)).
 The attempt is always 1. Upload 1 to 9999 and attempt 1 to 99 are the limits App Store Connect takes for CFBundleVersion.
 Builds 1 and 352 stay under 0.1.0, as whole numbers. The upload options in ios/ExportOptions.plist tell Xcode not to change them.
+The next upload number is one above the highest build tag on any branch (and the number the commit's project file holds);
+`--build` takes only a higher `U.1` that no tag holds.
 
-`bump`, `tag` and `upload` run on `main`, or on `release/X.Y` (cut from the newest vX.Y.* tag, only when a released build needs
-a fix that cannot wait; the fix merges to main first, then is copied onto the branch through the gate); on any other branch
-they refuse, and on `release/X.Y` they refuse a version outside X.Y.Z.
-`bump` takes the next upload number from the highest build tag on any branch, and refuses a number a tag already holds.
-Only `upload` pushes, and only tags (.githooks/pre-push lets a push to origin through when every ref is refs/tags/v*).
-`upload` builds only a commit the nightly full run passed (PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>")
-in its folder, and the commit being uploaded must be that commit or sit on top of it with nothing but release files changed (the
-version, the Version row of docs/iphone-and-testflight.md, CHANGELOG.md, docs/release-notes). Otherwise it refuses. `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else the file `remotes` in the nightly folder, lets the `result` of another Mac's nightly run, read over ssh, count too.
-`upload --override "reason"` builds anyway after a second
-typed "override" from the captain, and writes the reason into the tag's message.
+`upload` builds only a commit that is on origin/main, or on origin/release/X.Y for a version X.Y.Z (cut from the newest vX.Y.* tag,
+only when a released build needs a fix that cannot wait; the fix merges to main first), and that the nightly full run passed itself
+(PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>") in its folder. A commit on top of a passed one,
+even with release files only, is not covered. docs/release-notes/<version>/en.txt and nl.txt must already be on that branch's newest
+commit (merged ahead, like any document). The version may not be below the newest version tag, release or build, the commit holds. `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else
+the file `remotes` in the nightly folder, lets the `result` of another Mac's nightly run, read over ssh, count too.
+`upload --override "reason"` builds anyway after a second typed "override" from the captain, and writes the reason into the tag's message.
 `upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes.
-Before that yes, `upload` writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into this working copy
-(the writer scripts in ios/Tools; the device installs run the first two), and stops if any cannot be read. After the archive it reads
-the archived app's Info.plist and uploads nothing when any id is empty, removing that archive so the Organizer cannot offer it.
+Before that yes, `upload` writes the three ids into the clone (the writer scripts in ios/Tools), and stops if any cannot be read.
+After the archive it reads the archived app's Info.plist and uploads nothing when any id is empty, removing that archive so the
+Organizer cannot offer it. The clone is removed when the command ends.
 Run the tests with: python3 ios/Tools/test_release.py
 """
 
@@ -48,14 +52,10 @@ import tempfile
 PBXPROJ = "ios/PraiseLineup.xcodeproj/project.pbxproj"
 CHANGELOG = "CHANGELOG.md"
 NOTES_DIR = "docs/release-notes"
-TESTFLIGHT_GUIDE = "docs/iphone-and-testflight.md"
-# The guide's table line that names the build; every release commit rewrites it by hand, so only that line counts as release content.
-GUIDE_VERSION_ROW = re.compile(r"^\| Version \|.*$", re.MULTILINE)
 LANGUAGES = ("en", "nl")
 NOTES_LIMIT = 4000  # App Store Connect's What's New and TestFlight's What to Test both stop at 4,000 characters.
 RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+\.\d+)$")
-RELEASE_BRANCH = re.compile(r"^release/(\d+\.\d+)$")
 NIGHTLY_HOME = os.environ.get("PL_NIGHTLY_HOME") or os.path.expanduser("~/Library/Application Support/PraiseLineup/nightly")
 # ssh destinations (space separated, such as "ci@build-mac") of other Macs whose nightly run may cover an upload: their `result` files
 # are read over ssh, in the same folder as here. They come from PL_NIGHTLY_REMOTES, which wins when set, else from the `remotes` file
@@ -127,13 +127,20 @@ def root_of(path):
                           cwd=path).stdout.strip()
 
 
-def read_version(root):
-    text = read(os.path.join(root, PBXPROJ))
+def parse_version(text):
     versions = set(re.findall(r"MARKETING_VERSION = ([^;]+);", text))
     builds = set(re.findall(r"CURRENT_PROJECT_VERSION = ([^;]+);", text))
     if len(versions) != 1 or len(builds) != 1:
         raise ReleaseError(f"{PBXPROJ} must hold exactly one version and one build number, found {sorted(versions)} and {sorted(builds)}")
     return versions.pop().strip(), builds.pop().strip()
+
+
+def read_version(root):
+    return parse_version(read(os.path.join(root, PBXPROJ)))
+
+
+def read_version_at(root, commit):
+    return parse_version(git(root, "show", f"{commit}:{PBXPROJ}"))
 
 
 def build_key(build):
@@ -156,13 +163,24 @@ def write_version(root, version, build):
     write(path, with_version(read(path), version, build))
 
 
-def last_release_tag(root):
+def last_release_tag(root, ref="HEAD", skip=None):
+    """The highest vX.Y.Z tag that `ref` holds, leaving out the tag `skip`."""
     tags = []
-    for tag in git(root, "tag", "--merged", "HEAD").split():
+    for tag in git(root, "tag", "--merged", ref).split():
         m = RELEASE_TAG.match(tag)
-        if m:
+        if m and tag != skip:
             tags.append((tuple(int(g) for g in m.groups()), tag))
     return max(tags)[1] if tags else None
+
+
+def newest_version_tag(root, ref):
+    """The highest version that `ref` holds a tag for, release tags and build tags both (v0.2.3 and v0.2.3-b6.1 name 0.2.3)."""
+    found = []
+    for tag in git(root, "tag", "--merged", ref).split():
+        m = RELEASE_TAG.match(tag) or BUILD_TAG.match(tag)
+        if m:
+            found.append((version_key(tag[1:].split("-")[0]), tag))
+    return max(found) if found else None
 
 
 def build_tags(root):
@@ -175,8 +193,8 @@ def build_tags(root):
     return found
 
 
-def commit_subjects(root, since):
-    rng = f"{since}..HEAD" if since else "HEAD"
+def commit_subjects(root, since, until="HEAD"):
+    rng = f"{since}..{until}" if since else until
     return [s for s in git(root, "log", "--format=%s", rng).splitlines() if s]
 
 
@@ -211,10 +229,21 @@ def changelog_has(root, version):
     return os.path.exists(path) and re.search(rf"^## \[{re.escape(version)}\]", read(path), re.M) is not None
 
 
+def uploaded_build_tag(root, version):
+    """The build tag of the newest upload of `version`, such as v0.2.4-b5.1; the change log is drafted from the commit it names."""
+    found = [(build_key(m[2]), tag) for tag in git(root, "tag").split() for m in [BUILD_TAG.match(tag)] if m and m[1] == version and build_key(m[2])]
+    if not found:
+        raise ReleaseError(f"no build of {version} was uploaded and tagged yet; the change log is drafted after the upload")
+    return max(found)[1]
+
+
 def cmd_changelog(root, version, date):
+    """Draft the section for `version` from the commits its uploaded build holds, since the release before it: commits merged after
+    the uploaded commit are not in the build and stay out."""
     if changelog_has(root, version):
         raise ReleaseError(f"{CHANGELOG} already has a section for {version}; edit it by hand")
-    section = render_section(version, date, draft_sections(commit_subjects(root, last_release_tag(root))))
+    built = uploaded_build_tag(root, version)
+    section = render_section(version, date, draft_sections(commit_subjects(root, last_release_tag(root, built, skip=f"v{version}"), built)))
     path = os.path.join(root, CHANGELOG)
     text = read(path) if os.path.exists(path) else HEADER + UNRELEASED + "\n\n"
     if UNRELEASED not in text:
@@ -224,15 +253,20 @@ def cmd_changelog(root, version, date):
     return section
 
 
-def check_notes(root, version):
+def check_notes(root, version, ref=None):
+    """What is wrong with the What's New text of `version`: read from the working copy, or from `ref` (a branch) in git."""
     problems = []
     for lang in LANGUAGES:
         rel = f"{NOTES_DIR}/{version}/{lang}.txt"
-        path = os.path.join(root, rel)
-        if not os.path.exists(path):
+        if ref:
+            shown = subprocess.run(["git", "show", f"{ref}:{rel}"], cwd=root, capture_output=True, text=True)
+            text = shown.stdout.strip() if shown.returncode == 0 else None
+        else:
+            path = os.path.join(root, rel)
+            text = read(path).strip() if os.path.exists(path) else None
+        if text is None:
             problems.append(f"{rel} is missing")
             continue
-        text = read(path).strip()
         if not text:
             problems.append(f"{rel} is empty")
         elif len(text) > NOTES_LIMIT:
@@ -240,76 +274,53 @@ def check_notes(root, version):
     return problems
 
 
-def check_branch(root, version=None):
-    """A version, tag or upload comes from main, or from release/X.Y while a released build needs a fix that cannot wait.
-    On release/X.Y the version must be X.Y.Z; cutting the branch at the newest vX.Y.* tag is the captain's step."""
-    branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").strip()
-    if branch == "main":
-        return branch
-    m = RELEASE_BRANCH.match(branch)
-    if not m:
-        raise ReleaseError(f"releases come from main or release/X.Y only, not {branch!r}")
-    if version is not None and not version.startswith(m[1] + "."):
-        raise ReleaseError(f"{branch} holds only {m[1]}.Z versions, not {version}")
-    return branch
+def holding_branch(root, commit, version):
+    """The branch a build of `version` may come from: origin/main, or origin/release/X.Y for a version X.Y.Z (cut from the newest
+    vX.Y.* tag by the captain, only when a released build needs a fix that cannot wait). Returns the first that holds `commit`."""
+    major_minor = ".".join(version.split(".")[:2])
+    candidates = ["origin/main", f"origin/release/{major_minor}"]
+    for ref in candidates:
+        if subprocess.run(["git", "rev-parse", "--verify", "--quiet", ref], cwd=root, capture_output=True).returncode != 0:
+            continue
+        if subprocess.run(["git", "merge-base", "--is-ancestor", commit, ref], cwd=root, capture_output=True).returncode == 0:
+            return ref
+    raise ReleaseError(f"{commit[:8]} is on neither {' nor '.join(candidates)} (fetch origin first); releases come from main, "
+                       f"or from release/{major_minor} for a fix to a released build; nothing was built or uploaded")
 
 
-def cmd_bump(root, version, build):
-    check_branch(root, version)
-    if not SEMVER.match(version):
-        raise ReleaseError(f"{version!r} is not a version like 1.0.0")
-    current_version, current = read_version(root)
-    if version_key(version) < version_key(current_version):
-        raise ReleaseError(f"{version} is below the current version {current_version}")
-    own = build_key(current)
+def next_build(root, commit, build):
+    """The build number for an upload from `commit`: one upload above the highest build tag on any branch and the number the
+    commit's project file holds; `build` asks for a higher U.1 that no tag holds."""
+    own = build_key(read_version_at(root, commit)[1])
     held = build_tags(root)
     last = max([k for k in (own, max(held) if held else None) if k], default=None)  # a tag on another branch counts too
-    if own is None and version == current_version:
-        raise ReleaseError(f"{version} holds the whole-number build {current}; the dotted builds start under a new version")
     wanted = build if build is not None else f"{last[0] + 1 if last else 1}.1"
     if build_key(wanted) is None or build_key(wanted)[1] != 1:
         raise ReleaseError(f"{wanted!r} is not a build number like 3.1 (upload 1 to 9999, then .1)")
     if build_key(wanted) in held:
         raise ReleaseError(f"build {wanted} is already held by tag {held[build_key(wanted)]}")
     if last and build_key(wanted) <= last:
-        raise ReleaseError(f"build {wanted} does not rise above the current build {current}"
-                           + (f" or the highest build tag {held[max(held)]}" if held and max(held) > (own or (0, 0)) else ""))
-    write_version(root, version, wanted)
-    return version, wanted
+        raise ReleaseError(f"build {wanted} does not rise above the highest build {last[0]}.{last[1]}")
+    return wanted
+
+
+def cmd_bump(root, version):
+    """Set the version main builds toward (MARKETING_VERSION only; build numbers live in tags) in the working copy, to merge as an
+    ordinary change. It refuses a version at or below the newest version tag the working copy holds."""
+    if not SEMVER.match(version):
+        raise ReleaseError(f"{version!r} is not a version like 1.0.0")
+    current, build = read_version(root)
+    newest = newest_version_tag(root, "HEAD")
+    if version == current:
+        raise ReleaseError(f"{PBXPROJ} already holds {version}")
+    if newest and version_key(version) <= newest[0]:
+        raise ReleaseError(f"{version} is not above {newest[1]}, the newest version this branch holds a tag for")
+    write_version(root, version, build)
+    return f"Version {current} -> {version} in {PBXPROJ}; the build number stays {build}."
 
 
 def tag_names(version, build, release):
     return [f"v{version}-b{build}"] + ([f"v{version}"] if release else [])
-
-
-def check_ready(root, release):
-    """Everything a build needs before it is tagged or uploaded; returns (version, build, tags)."""
-    version, build = read_version(root)
-    check_branch(root, version)
-    problems = check_notes(root, version)
-    if not changelog_has(root, version):
-        problems.append(f"{CHANGELOG} has no section for {version}")
-    if git(root, "status", "--porcelain").strip():
-        problems.append("the working copy has uncommitted changes; commit them first so the tag names the build")
-    if build_key(build) is None:
-        problems.append(f"build {build} is not a dotted upload.attempt number; bump to one first")
-    if problems:
-        raise ReleaseError("not ready:\n- " + "\n- ".join(problems))
-    tags = tag_names(version, build, release)
-    existing = [t for t in tags if t in git(root, "tag").split()]
-    if existing:
-        raise ReleaseError(f"tag {existing[0]} already exists; bump the build number first")
-    held = build_tags(root).get(build_key(build))
-    if held:
-        raise ReleaseError(f"build {build} is already held by tag {held}; bump the build number first")
-    return version, build, tags
-
-
-def cmd_tag(root, release):
-    version, build, tags = check_ready(root, release)
-    for tag in tags:
-        git(root, "tag", "-a", tag, "-m", f"PraiseLineup {version} ({build})")
-    return tags
 
 
 def run(cmd, cwd, tee=True):
@@ -324,17 +335,6 @@ def run(cmd, cwd, tee=True):
         if tee:
             sys.stdout.write(line)
     return proc.wait(), "".join(lines)
-
-
-def is_release_change(root, commit, path):
-    """A change a release commit may make on top of a commit the nightly run passed: the version, the change log, the notes."""
-    if path == PBXPROJ:
-        before, after = (git(root, "show", f"{rev}:{PBXPROJ}") for rev in (commit, "HEAD"))
-        return with_version(before, "", "") == with_version(after, "", "")
-    if path == TESTFLIGHT_GUIDE:
-        before, after = (git(root, "show", f"{rev}:{TESTFLIGHT_GUIDE}") for rev in (commit, "HEAD"))
-        return GUIDE_VERSION_ROW.sub("", before) == GUIDE_VERSION_ROW.sub("", after)
-    return path == CHANGELOG or path.startswith(NOTES_DIR + "/")
 
 
 def passed_commit(text):
@@ -378,20 +378,12 @@ def remote_passed_commits(destination):
     return [c for c in map(passed_commit, done.stdout.splitlines()) if c]
 
 
-def nightly_cover(root, home, remotes=()):
-    """The commit of a passing nightly run, here or on one of the `remotes`, that covers HEAD: HEAD itself, or an ancestor with
-    only release files changed since."""
-    passed = nightly_passed_commits(home)
-    for destination in remotes:
-        passed += remote_passed_commits(destination)
-    for commit in reversed(passed):
-        known = subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], cwd=root, capture_output=True)
-        if known.returncode != 0:
-            continue
-        changed = git(root, "diff", "--name-only", f"{commit}..HEAD").split()
-        if all(is_release_change(root, commit, f) for f in changed):
-            return commit
-    return None
+def nightly_cover(commit, home, remotes=()):
+    """True when a passing nightly full run, here or on one of the `remotes`, tested exactly `commit`. A commit on top of a passed
+    one is not covered: the build is the tested commit itself."""
+    if commit in nightly_passed_commits(home):
+        return True
+    return any(commit in remote_passed_commits(destination) for destination in remotes)
 
 
 def infisical_said(output, code):
@@ -437,35 +429,87 @@ def listed(words, last):
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} {last} {words[-1]}"
 
 
-def cmd_upload(root, release, confirm, runner=run, archives=ARCHIVES, nightly_home=NIGHTLY_HOME, override=None,
-               confirm_override=None, nightly_remotes=NIGHTLY_REMOTES):
-    """Archive into Xcode's Archives folder, upload, and only after "Upload succeeded" tag and push.
-    `confirm` is asked once, before anything is built."""
-    version, build, tags = check_ready(root, release)
-    head = git(root, "rev-parse", "HEAD").strip()
-    covered = nightly_cover(root, nightly_home, nightly_remotes)
+def newest_passed_commit(root, home, remotes=()):
+    """The newest commit on origin/main that a passing nightly full run tested itself, or None."""
+    passed = set(nightly_passed_commits(home))
+    for destination in remotes:
+        passed.update(remote_passed_commits(destination))
+    for commit in git(root, "rev-list", "origin/main").split():
+        if commit in passed:
+            return commit
+    return None
+
+
+def clone_at(root, commit, into):
+    """A clean clone of `commit` in `into`, sharing the working copy's objects: nothing of the working copy's own files, branch or
+    uncommitted edits comes with it."""
+    git(root, "clone", "-q", "--shared", "--no-checkout", root, into)
+    git(into, "checkout", "-q", "--detach", commit)
+    if git(into, "status", "--porcelain").strip():
+        raise ReleaseError("the clone is not clean after checkout; nothing was built or uploaded")
+
+
+def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARCHIVES, nightly_home=NIGHTLY_HOME, override=None,
+               confirm_override=None, nightly_remotes=NIGHTLY_REMOTES, build=None):
+    """Archive a clean clone of `commit` into Xcode's Archives folder, upload, and only after "Upload succeeded" tag `commit` and push.
+    `commit` defaults to the newest passed commit on origin/main. The version is the one the commit's project file holds; `version`,
+    when given, must match it. `confirm` is asked once, before anything is built."""
+    if commit is None:
+        commit = newest_passed_commit(root, nightly_home, nightly_remotes)
+        if commit is None:
+            raise ReleaseError("no commit on origin/main has a passing nightly full run (fetch origin first); nothing was built or uploaded")
+    elif subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=root, capture_output=True).returncode != 0:
+        raise ReleaseError(f"{commit} is not a commit of this repository (fetch origin first); nothing was built or uploaded")
+    commit = git(root, "rev-parse", f"{commit}^{{commit}}").strip()
+    held_version = read_version_at(root, commit)[0]
+    if not SEMVER.match(held_version):
+        raise ReleaseError(f"{commit[:8]} holds the version {held_version!r}, which is not like 1.0.0; nothing was built or uploaded")
+    if version is not None and version != held_version:
+        raise ReleaseError(f"{commit[:8]} builds toward {held_version}, not {version}; bump the version through the gate first "
+                           "(release.py bump); nothing was built or uploaded")
+    version = held_version
+    branch = holding_branch(root, commit, version)
+    newest = newest_version_tag(root, commit)
+    if newest and version_key(version) < newest[0]:
+        raise ReleaseError(f"{version} is below {newest[1]}, which {commit[:8]} holds; nothing was built or uploaded")
+    build = next_build(root, commit, build)
+    tags = tag_names(version, build, release)
+    existing = [t for t in tags if t in git(root, "tag").split()]
+    if existing:
+        raise ReleaseError(f"tag {existing[0]} already exists; nothing was built or uploaded")
+    problems = check_notes(root, version, ref=branch)
+    if problems:
+        raise ReleaseError(f"{version} is not ready: its What's New text merges ahead of the release, with the work, and is read from "
+                           f"{branch}:\n- " + "\n- ".join(problems) + "\nNothing was built or uploaded.")
+    subject = git(root, "log", "-1", "--format=%s", commit).strip()
+    label = f"{commit[:8]} {subject}"
     tag_message = f"PraiseLineup {version} ({build}), uploaded"
-    if covered:
-        tag_message += f"; nightly full run passed on {covered[:8]}"
+    if nightly_cover(commit, nightly_home, nightly_remotes):
+        tag_message += f"; nightly full run passed on {commit[:8]}"
     else:
         if not override:
             remotes_hint = f"; also read over ssh from {', '.join(nightly_remotes)}" if nightly_remotes else ""
-            raise ReleaseError(f"no passing nightly full run covers {head[:8]}: nothing was built or uploaded. Build from a commit "
+            raise ReleaseError(f"no passing nightly full run covers {commit[:8]} itself: nothing was built or uploaded. Build the commit "
                                f"the nightly run passed (read its result in {nightly_home}/latest/summary.md{remotes_hint}), or ask the captain "
                                "to allow it and run upload --override \"reason\".")
-        if confirm_override is None or not confirm_override(head[:8], override):
+        if confirm_override is None or not confirm_override(commit[:8], override):
             raise ReleaseError("the override was not confirmed; nothing was built or uploaded")
-        tag_message += f"; override by the captain, no passing nightly full run on {head[:8]}: {override}"
-    write_ids(root)
-    if not confirm(version, build):
-        raise ReleaseError("not confirmed; nothing was built or uploaded")
-    day = os.path.join(archives, datetime.date.today().isoformat())
-    os.makedirs(day, exist_ok=True)
-    archive = os.path.join(day, f"PraiseLineup {version} ({build}).xcarchive")
+        tag_message += f"; override by the captain, no passing nightly full run on {commit[:8]}: {override}"
     work = tempfile.mkdtemp(prefix="praiselineup-upload-")
     try:
+        clone = os.path.join(work, "clone")
+        clone_at(root, commit, clone)
+        write_version(clone, version, build)
+        write_ids(clone)
+        if not confirm(version, build, label):
+            raise ReleaseError("not confirmed; nothing was built or uploaded")
+        day = os.path.join(archives, datetime.date.today().isoformat())
+        os.makedirs(day, exist_ok=True)
+        archive = os.path.join(day, f"PraiseLineup {version} ({build}).xcarchive")
+        export = os.path.join(work, "export")
         code, _ = runner(["xcodebuild", "archive", "-project", PROJECT, "-scheme", ARCHIVE_SCHEME,
-                          "-destination", "generic/platform=iOS", "-archivePath", archive, "-allowProvisioningUpdates"], root)
+                          "-destination", "generic/platform=iOS", "-archivePath", archive,
+                          "-derivedDataPath", os.path.join(work, "derived"), "-allowProvisioningUpdates"], clone)
         if code != 0:
             raise ReleaseError(f"the archive failed (exit {code}); nothing was uploaded and nothing was tagged")
         empty = empty_ids(archive)
@@ -474,16 +518,16 @@ def cmd_upload(root, release, confirm, runner=run, archives=ARCHIVES, nightly_ho
             keys, features = [k for k, _ in empty], [f for _, f in empty]
             raise ReleaseError(f"the archived app's {listed(keys, 'and')} {'is' if len(keys) == 1 else 'are'} empty, so it would ship without "
                                f"{listed(features, 'or')}; nothing was uploaded and nothing was tagged, and the archive was removed. "
-                               "Check ios/Config/*.local.xcconfig and the app's Info.plist keys, then run upload again.")
+                               "Check the clone's ios/Config/*.local.xcconfig and the app's Info.plist keys, then run upload again.")
         code, out = runner(["xcodebuild", "-exportArchive", "-archivePath", archive, "-exportOptionsPlist", EXPORT_OPTIONS,
-                            "-exportPath", work, "-allowProvisioningUpdates"], root)
+                            "-exportPath", export, "-allowProvisioningUpdates"], clone)
         if code != 0 or "Upload succeeded" not in out:
             raise ReleaseError(f"the upload did not report 'Upload succeeded' (exit {code}); nothing was tagged. "
                                "Check App Store Connect before trying again: the build may have arrived.")
     finally:
         shutil.rmtree(work, ignore_errors=True)
     for tag in tags:
-        git(root, "tag", "-a", tag, "-m", tag_message)
+        git(root, "tag", "-a", tag, commit, "-m", tag_message)
     done, err = push_tags(root, tags)
     if not done:
         raise ReleaseError(f"uploaded and tagged {', '.join(tags)}, but the push failed: {err}\n"
@@ -497,9 +541,9 @@ def push_tags(root, tags):
     return done.returncode == 0, done.stderr.strip()
 
 
-def ask_yes(version, build):
+def ask_yes(version, build, commit):
     try:
-        answer = input(f"Upload PraiseLineup {version} ({build}) to App Store Connect from this commit? Type yes: ")
+        answer = input(f"Upload PraiseLineup {version} ({build}) to App Store Connect from a clean clone of {commit}? Type yes: ")
     except EOFError:
         raise ReleaseError("no answer could be read (stdin is closed); nothing was built or uploaded")
     return answer.strip().lower() == "yes"
@@ -519,14 +563,14 @@ def main(argv=None):
     sub.add_parser("status")
     b = sub.add_parser("bump")
     b.add_argument("version")
-    b.add_argument("--build")
     c = sub.add_parser("changelog")
-    c.add_argument("version", nargs="?")
+    c.add_argument("version")
     n = sub.add_parser("notes-check")
     n.add_argument("version", nargs="?")
-    t = sub.add_parser("tag")
-    t.add_argument("--release", action="store_true")
     u = sub.add_parser("upload")
+    u.add_argument("--commit", help="the commit the nightly full run passed (default: the newest passed commit on origin/main)")
+    u.add_argument("--version", help="optional; must be the version the commit's project file holds")
+    u.add_argument("--build", metavar="U.1")
     u.add_argument("--release", action="store_true")
     u.add_argument("--override", metavar="REASON")
     args = p.parse_args(argv)
@@ -534,25 +578,25 @@ def main(argv=None):
     try:
         if args.cmd == "status":
             version, build = read_version(root)
-            print(f"PraiseLineup {version} ({build}); last release tag: {last_release_tag(root) or 'none'}")
+            held = build_tags(root)
+            print(f"PraiseLineup {version} is the version checked in, with {build} as its build-number floor; last release tag: "
+                  f"{last_release_tag(root) or 'none'}; last build tag: {held[max(held)] if held else 'none'}; "
+                  f"next build number: {next_build(root, 'HEAD', None)}")
         elif args.cmd == "bump":
-            version, build = cmd_bump(root, args.version, args.build)
-            print(f"Set version {version}, build {build}.")
+            print(cmd_bump(root, args.version))
+            print("Merge it through the gate like any change; the next upload builds that version.")
         elif args.cmd == "changelog":
-            version = args.version or read_version(root)[0]
-            print(cmd_changelog(root, version, datetime.date.today().isoformat()), end="")
-            print(f"Drafted into {CHANGELOG}. Edit it, then write {NOTES_DIR}/{version}/en.txt and nl.txt.")
+            print(cmd_changelog(root, args.version, datetime.date.today().isoformat()), end="")
+            print(f"Drafted into {CHANGELOG}. Edit it, then merge it through the gate.")
         elif args.cmd == "notes-check":
             version = args.version or read_version(root)[0]
             problems = check_notes(root, version)
             if problems:
                 raise ReleaseError("\n".join(problems))
             print(f"What's New for {version} is ready in {', '.join(LANGUAGES)}.")
-        elif args.cmd == "tag":
-            tags = cmd_tag(root, args.release)
-            print("Tagged " + ", ".join(tags) + ". Push them with: git push origin " + " ".join(f"refs/tags/{t}" for t in tags))
         elif args.cmd == "upload":
-            tags = cmd_upload(root, args.release, ask_yes, override=args.override, confirm_override=ask_override)
+            tags = cmd_upload(root, args.commit, args.version, args.release, ask_yes, override=args.override,
+                              confirm_override=ask_override, build=args.build)
             print("Uploaded, tagged and pushed " + ", ".join(tags) + ".")
     except ReleaseError as e:
         print(e, file=sys.stderr)

@@ -11,8 +11,8 @@ Every statement is marked:
 
 - **No hosted checks.** `.no-mistakes.yaml` sets `no_ci: true`, and GitHub runs no checks on pull requests here. The checks run on the owner's Mac, inside the no-mistakes gate, before the branch is pushed to GitHub. (Fact: `.no-mistakes.yaml`; `docs/TECH-SPEC.md` section 17.)
 - **One GitHub workflow.** `.github/workflows/close-batched-issues.yml` closes the issues named by a change that merged through a batch pull request. It runs on comments, not on pushes. (Fact: the workflow file.)
-- **Releases come from a Mac.** `ios/Tools/release.py` makes the release commit and uploads the build from the owner's Mac. There is no release CI. (Fact: `docs/RELEASE.md`, "What ships, and where".)
-- **A passed nightly run gates the upload.** The full UI run on `main` writes a `result` file, and `release.py upload` refuses to build a commit without a passed result, unless the owner types an override. (Fact: `docs/RELEASING.md`, "Build only from a passed nightly run".)
+- **Releases come from a Mac.** `ios/Tools/release.py` builds a clean clone of a passed commit and uploads it from the owner's Mac; no release commit is made. There is no release CI. (Fact: `docs/RELEASE.md`, "What ships, and where".)
+- **A passed nightly run gates the upload.** The full UI run on `main` writes a `result` file, and `release.py upload` refuses to build a commit that has no passed result of its own, unless the owner types an override. (Fact: `docs/RELEASING.md`, "Build only from a passed nightly run".)
 - **The server has its own gate and deploy scripts.** They live in the backend repository and are described in section 6 below. (Fact: the backend's `.no-mistakes.yaml` and `scripts/`, read in the backend clone; the backend has no `.github` folder.)
 
 ## 1. From a task branch through the gate
@@ -97,7 +97,7 @@ flowchart TD
     ff --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Thread Sanitizer stages, every UI suite on an iPhone and an iPad"]
     stages --> result["result file: passed or failed, with the commit<br/>summary.md in the run folder"]
     result --> notify["macOS notification, a comment on issue 690<br/>with the failing test ids and the commit range,<br/>and a commit status on the tested commit"]
-    result --> upload["release.py upload reads the result<br/>for the commit it builds"]
+    result --> upload["release.py upload --commit reads the result<br/>for the commit it builds"]
 ```
 
 **Facts**
@@ -116,21 +116,21 @@ flowchart TD
 
 - That the nightly runs on rojs-air today, and that rojs-air's `remotes` file is set, were not checked on that Mac.
 
-## 5. Release commit and TestFlight upload
+## 5. Release the passed commit and TestFlight upload
 
 ```mermaid
 flowchart TD
-    bump["release.py bump X.Y.Z<br/>sets version and next upload number"] --> cl["release.py changelog<br/>drafts from feat, fix, perf and breaking commits"]
-    cl --> notes["Write docs/release-notes en.txt and nl.txt<br/>release.py notes-check"]
-    notes --> rc["Release commit chore(release): X.Y.Z (U.1)<br/>through the gate, merged to main"]
-    rc --> passed{"Passed nightly run for this commit,<br/>or for a release-only commit on top of one?"}
+    notes["What's New text merged with the work<br/>docs/release-notes en.txt and nl.txt"] --> pick["Pick a commit the nightly run passed<br/>on origin/main or origin/release/X.Y"]
+    pick --> passed{"Passed nightly run for exactly<br/>this commit?"}
     passed -- "no" --> over{"Owner types override<br/>with a reason?"}
     over -- "no" --> refuse["upload refuses before building"]
-    over -- "yes" --> yes
-    passed -- "yes" --> yes["Owner types yes at the prompt"]
-    yes --> archive["Archive into Xcode Archives"]
+    over -- "yes" --> clone
+    passed -- "yes" --> clone["Clean clone of the commit<br/>version, build number and ids stamped there only"]
+    clone --> yes["Owner types yes at the prompt"]
+    yes --> archive["Archive the clone into Xcode Archives"]
     archive --> send["Upload with ios/ExportOptions.plist"]
-    send --> tag["After Upload succeeded: tag vX.Y.Z-bU.A<br/>push only tags to origin"]
+    send --> tag["After Upload succeeded: tag the passed commit vX.Y.Z-bU.A<br/>push only tags to origin"]
+    tag --> cl["release.py changelog drafts the section<br/>from the uploaded build, merged as a docs change"]
     tag --> processing["Apple processing, then the notice<br/>that the build is ready"]
     processing --> internal["Internal TestFlight group<br/>automatic distribution"]
     internal --> external["External group after<br/>TestFlight App Review"]
@@ -138,17 +138,17 @@ flowchart TD
 
 **Facts**
 
-- The steps, in order, are `bump`, `changelog`, the notes files, the release commit through the gate, then `upload`. (Fact: `docs/RELEASING.md`, "Each release".)
-- `upload` refuses unless the notes, the change log section and a clean working copy are ready and no tag holds the build number. It writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical and stops if it cannot, asks `Type yes`, archives, refuses an archive whose app has an empty `PLGoogleClientID`, `PLSpotifyClientID` or `PLTelemetryDeckAppID`, uploads, and only after `Upload succeeded` tags the commit and pushes just those tags. (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
-- `upload` builds only a commit that a passed nightly run covers, or a commit on top of one with only release files changed since. The release files are the version in `project.pbxproj`, the Version row of `docs/iphone-and-testflight.md`, `CHANGELOG.md` and `docs/release-notes/`. Any product change after the passed commit, a failed run and a missing run all refuse. (Fact: `docs/RELEASING.md`.)
+- The steps, in order, are an optional `bump` (a version-only change through the gate), the notes files merged with the work, `upload` on a passed commit (default: the newest on `origin/main`), then `changelog` after the upload. There is no release commit. (Fact: `docs/RELEASING.md`, "Each release".)
+- `upload` refuses unless the newest `origin/main` (or release branch) holds the notes and no tag holds the version's tag or the build number, and takes the version from the commit's project file. It makes a clean clone of the commit, stamps the version and the next build number into it, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone and stops if it cannot, asks `Type yes`, archives the clone, refuses an archive whose app has an empty `PLGoogleClientID`, `PLSpotifyClientID` or `PLTelemetryDeckAppID`, uploads, and only after `Upload succeeded` tags the passed commit and pushes just those tags. (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
+- `upload` builds only a commit that a passed nightly run tested itself. A commit on top of a passed one is not covered, release files only or not; a failed run and a missing run refuse. (Fact: `docs/RELEASING.md`.)
 - The override is typed at a second prompt, before `Type yes`, and the tag's message records it. (Fact: `docs/RELEASING.md`.)
-- `release.py` builds only from `main` or `release/*`. (Fact: `docs/RELEASING.md`.)
+- `release.py upload` builds only a commit on `origin/main` or `origin/release/X.Y`. (Fact: `docs/RELEASING.md`.)
 - The internal group gets builds by automatic distribution. An external group needs a build added and an App Review, and the first build of a version gets a full review. A TestFlight build stops opening after 90 days. (Fact: `docs/RELEASE.md`, "TestFlight".)
 - The App Store step is separate and comes after TestFlight use. (Fact: `docs/RELEASE.md`, "App Store submission".)
 
 **Inference**
 
-- The commit that carries the release files goes through the gate like any change. The text says so (`docs/RELEASING.md`, step 4). The gate's pre-receive issue rule therefore applies to it too.
+- The change-log draft is the only commit a release now makes, and it goes through the gate like any change (`docs/RELEASING.md`, "Each release", step 4), so the gate's pre-receive issue rule applies to it. Whether `rojs-air` can sign and upload was not checked.
 
 ## 6. Server deploy that gates a release
 
