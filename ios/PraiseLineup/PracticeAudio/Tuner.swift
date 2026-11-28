@@ -110,7 +110,7 @@ final class Tuner {
     private(set) var referenceA: Double
     /// The string the person tapped to tune; nil is Auto.
     private(set) var lockedString: Int?
-    /// What is sounding, against the string being tuned; nil in silence.
+    /// What the last note read, against the string being tuned (kept through silence, see `isHeld`); nil until a first note settles.
     private(set) var target: StringReading?
     /// Held inside the window for half a second (see `InTuneHold`).
     private(set) var isInTune = false
@@ -310,7 +310,7 @@ final class Tuner {
     /// Back to listening for a string: no reading, no hold.
     private func restart() {
         reading = nil; target = nil; isHeld = false
-        follower.reset(strings: lockedString.map { [tuning.frequency(ofString: $0, a4: referenceA)] } ?? Self.frequencies(of: tuning, a4: referenceA))
+        follower = NoteFollower(strings: lockedString.map { [tuning.frequency(ofString: $0, a4: referenceA)] } ?? Self.frequencies(of: tuning, a4: referenceA))
         hold.reset(); holdString = nil; isInTune = false
         lastSpoken = .distantPast; spoken = ""
     }

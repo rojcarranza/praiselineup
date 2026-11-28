@@ -64,9 +64,9 @@ final class TuningsTests: XCTestCase {
         XCTAssertEqual(Tuning.named("bass5.standard")!.windowSize, 4_096)
     }
 
-    func testSearchRangeStopsAMajorThirdOutsideTheStrings() {
+    func testSearchRangeStopsAFifthOutsideTheStrings() {
         let range = Tuning.guitarStandard.searchRange(a4: 440)
-        XCTAssertEqual(range.lowerBound, 82.407 / 1.25, accuracy: 0.01)
-        XCTAssertEqual(range.upperBound, 329.628 * 1.25, accuracy: 0.01)
+        XCTAssertEqual(range.lowerBound, 82.407 / 1.5, accuracy: 0.01)
+        XCTAssertEqual(range.upperBound, 329.628 * 1.5, accuracy: 0.01)
     }
 }

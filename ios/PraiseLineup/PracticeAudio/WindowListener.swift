@@ -61,8 +61,10 @@ final class WindowListener: @unchecked Sendable {
     func next() -> Heard? {
         guard let window = windows.next() else { return nil }
         let level = WindowAccumulator.rms(window)
-        let floor = room.update(level: level)
-        return Heard(frequency: detector.frequency(in: window, floor: floor), level: level,
+        // The detector reads against the floor as it stood: this window teaches the room only when it finds no pitch.
+        let frequency = detector.frequency(in: window, floor: room.floor)
+        let floor = room.update(level: level, pitched: frequency != nil)
+        return Heard(frequency: frequency, level: level,
                      fresh: WindowAccumulator.rms(window.suffix(Tuning.hop)), floor: floor, at: Double(windows.endSample) / sampleRate)
     }
 }

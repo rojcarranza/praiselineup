@@ -18,10 +18,10 @@ struct Tuning: Equatable, Identifiable {
     var lowest: Int { notes.min() ?? 40 }
     var highest: Int { notes.max() ?? 64 }
 
-    /// The detector's search range, a major third either side of the open strings, so a string far out of tune is still heard
+    /// The detector's search range, a fifth either side of the open strings, so a string far out of tune is still heard
     /// but the range holds no pitch beyond the instrument.
     func searchRange(a4: Double) -> ClosedRange<Double> {
-        Self.frequency(midi: lowest, a4: a4) / 1.25 ... Self.frequency(midi: highest, a4: a4) * 1.25
+        Self.frequency(midi: lowest, a4: a4) / 1.5 ... Self.frequency(midi: highest, a4: a4) * 1.5
     }
 
     /// Strings below about 60 Hz (a bass's low E and B) need a window of 4,096 samples to show two periods to YIN.

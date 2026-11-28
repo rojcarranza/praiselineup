@@ -53,6 +53,15 @@ final class NoteFollowerTests: XCTestCase {
         }
     }
 
+    /// Turning a peg while the string rings: the number follows it even once the string is under a quarter of its peak.
+    func testAPegTurnedFiftyCentsWhileTheStringRingsIsFollowedAllTheWay() throws {
+        var follower = NoteFollower(strings: strings)
+        play(&follower, hz(1, cents: -50), from: 0, count: 20)
+        var shown: FollowedNote?
+        for i in 0..<51 { shown = window(&follower, hz(1, cents: -50 + Double(i)), at: 0.3 + Double(i) * 0.01, level: 0.004, fresh: 0.004) }
+        XCTAssertEqual(1_200 * log2(try XCTUnwrap(shown).frequency / hz(1)), 0, accuracy: 3)
+    }
+
     func testAFreshPluckOfAnotherStringTakesOverOnceItSettles() throws {
         var follower = NoteFollower(strings: strings)
         play(&follower, hz(1), from: 0, count: 20)
@@ -104,8 +113,8 @@ final class RoomFloorTests: XCTestCase {
     func testTheFloorSitsEightDecibelsOverAQuietRoom() {
         let room = RoomFloor(windowsPerSecond: perSecond)
         var floor: Float = 0
-        for _ in 0..<Int(perSecond * 3) { floor = room.update(level: 0.0005) }
-        XCTAssertEqual(20 * log10(floor / 0.0005), 8, accuracy: 0.1)
+        for _ in 0..<Int(perSecond * 3) { floor = room.update(level: 0.0002) }
+        XCTAssertEqual(20 * log10(floor / 0.0002), 8, accuracy: 0.1, "a room quieter than the guess pulls the floor down at once")
     }
 
     func testALouderRoomRaisesTheFloorOnlyOnceTheGuessHasAgedOut() {
@@ -126,6 +135,27 @@ final class RoomFloorTests: XCTestCase {
         // 0.02 RMS (-34 dBFS) decaying 6 dB a second for 3 seconds.
         for i in 0..<Int(perSecond * 3) { floor = room.update(level: 0.02 * pow(10, -6 * Float(i) / Float(perSecond) / 20)) }
         XCTAssertLessThan(floor, 0.0021)
+    }
+
+    /// A person tuning plucks again and again: the tail of each string is never the room, however long the session goes on.
+    func testAStringPluckedAgainAndAgainForTwentySecondsIsNeverTakenForTheRoom() {
+        let room = RoomFloor(windowsPerSecond: perSecond)
+        var floor: Float = 0
+        for i in 0..<Int(perSecond * 20) {
+            let sincePluck = Float(i % Int(perSecond * 2.5)) / Float(perSecond)
+            floor = room.update(level: 0.02 * pow(10, -9 * sincePluck / 20), pitched: true)
+        }
+        XCTAssertEqual(floor, RoomFloor.seed * RoomFloor.margin, accuracy: 0.0001)
+    }
+
+    func testTheRoomIsLearnedAgainOnceNoPitchHasBeenFoundForTwoSeconds() {
+        let room = RoomFloor(windowsPerSecond: perSecond)
+        var floor: Float = 0
+        for _ in 0..<Int(perSecond) { floor = room.update(level: 0.02, pitched: true) }
+        for _ in 0..<Int(perSecond * 1.5) { floor = room.update(level: 0.0002, pitched: false) }
+        XCTAssertEqual(floor, RoomFloor.seed * RoomFloor.margin, accuracy: 0.0001, "a second and a half after a pitch is still the string's tail")
+        for _ in 0..<Int(perSecond) { floor = room.update(level: 0.0002, pitched: false) }
+        XCTAssertEqual(floor, 0.0002 * RoomFloor.margin, accuracy: 0.00005)
     }
 
     func testBeforeTheRoomIsKnownTheFloorIsLowEnoughForAPhone() {

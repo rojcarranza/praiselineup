@@ -784,16 +784,14 @@
     {
       "name": "note follower",
       "in": "Practice audio",
-      "about": "Which string the tuner thinks is ringing. NoteFollower.handle is the one function every move goes through; state is private(set). A pluck starts a note, three agreeing readings after its sharp start settle it, harmonics keep it, and another string takes over only at the next pluck or after four steady readings of a new pitch.",
+      "about": "Which string the tuner thinks is ringing. NoteFollower.handle is the one function every move goes through; state is private(set). A pluck starts a note, three agreeing readings (the first 40 ms of the pluck not counted) settle it, a reading near the note's current pitch moves it with a turned peg, harmonics keep it, and another string takes over only at the next pluck or after four steady readings of a new pitch. A new tuning or string is a new follower, which starts idle.",
       "states": ["idle", "settling", "following"],
       "moves": [
         { "from": "idle", "to": "settling", "why": "a pluck, or sound already ringing when the tuner opened", "by": "Practice audio" },
         { "from": "settling", "to": "settling", "why": "a reading is taken in, or a new pluck starts the note again", "by": "Practice audio" },
-        { "from": "settling", "to": "following", "why": "three readings after the pluck's sharp start agree", "by": "Practice audio" },
-        { "from": "following", "to": "following", "why": "a reading of the string or of its harmonic, or four steady readings of a louder new pitch", "by": "Practice audio" },
-        { "from": "following", "to": "settling", "why": "a new pluck: the last reading stays shown until the new note settles", "by": "Practice audio" },
-        { "from": "settling", "to": "idle", "why": "the person picks another tuning or string, or the microphone reopens", "by": "Practice audio" },
-        { "from": "following", "to": "idle", "why": "the person picks another tuning or string, or the microphone reopens", "by": "Practice audio" }
+        { "from": "settling", "to": "following", "why": "three readings agree, the first 40 ms of the pluck not counted", "by": "Practice audio" },
+        { "from": "following", "to": "following", "why": "a reading near the note's pitch moves it, a reading of its harmonic keeps it, or four steady readings of a louder new pitch", "by": "Practice audio" },
+        { "from": "following", "to": "settling", "why": "a new pluck: the last reading stays shown until the new note settles", "by": "Practice audio" }
       ]
     },
     {

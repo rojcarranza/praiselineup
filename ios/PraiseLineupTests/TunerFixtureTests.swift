@@ -181,14 +181,14 @@ final class TunerFixtureTests: XCTestCase {
     // MARK: Other tunings, from synthesised plucks (the public bass and ukulele recordings arrive with the instrument picker).
 
     /// A plucked string: its first six partials with the stiffness of a real string, an attack of 5 ms and a decay, after a second of room.
-    static func pluck(_ hz: Double, seconds: Double = 3, peak: Float = 0.05) -> [Float] {
+    static func pluck(_ hz: Double, seconds: Double = 3, peak: Float = 0.05, lowCut: Double = 1) -> [Float] {
         let n = Int(seconds * rate)
         var out = [Float](repeating: 0, count: n)
         for k in 1...6 {
             let f = Double(k) * hz * sqrt(1 + 1e-4 * Double(k * k))
             for i in 0..<n {
                 let t = Double(i) / rate
-                out[i] += Float(sin(2 * .pi * f * t + Double(k)) / Double(k) * min(1, t / 0.005) * exp(-t * (1.2 + 0.4 * Double(k))))
+                out[i] += Float(sin(2 * .pi * f * t + Double(k)) / Double(k) * (k == 1 ? lowCut : k == 2 ? sqrt(lowCut) : 1) * min(1, t / 0.005) * exp(-t * (1.2 + 0.4 * Double(k))))
             }
         }
         let loudest = out.map(abs).max() ?? 1
@@ -205,6 +205,28 @@ final class TunerFixtureTests: XCTestCase {
                 XCTAssertEqual(target.name, tuning.noteName(ofString: index), "\(tuning.id) string \(index)")
             }
         }
+    }
+
+    /// A phone microphone barely hears a low string's fundamental: here it is 34 dB under the string's upper partials and the second partial 17 dB under.
+    func testALowStringWhoseFundamentalAPhoneBarelyHearsStillReadsItself() throws {
+        for (index, midi) in Tuning.guitarStandard.notes.enumerated() {
+            let hz = Tuning.frequency(midi: midi, a4: 440)
+            let run = Self.play(Self.pluck(hz, lowCut: 0.02))
+            let target = try XCTUnwrap(run.tuner.target, "string \(index)")
+            XCTAssertEqual(target.string, index, "string \(index): " + Self.strip(run.frames))
+        }
+    }
+
+    /// A person tunes for a long time, plucking the same string again and again: the number must keep coming from fresh readings, as on the first pluck.
+    func testTheNumberKeepsComingFromFreshReadingsWhenAStringIsPluckedAgainForTwentySeconds() throws {
+        let note = try XCTUnwrap(Self.notes.first { $0.name == "guitar_acoustic_030-045-100" })
+        let again = Array(note.samples.prefix(Int(2.5 * Self.rate)))
+        let samples = Self.heard((0..<8).flatMap { _ in again }, peak: 0.0316)
+        let frames = Self.play(samples).frames.filter { $0.time > 11 && $0.ringing }
+        XCTAssertGreaterThan(frames.count, 300)
+        let fresh = Double(frames.filter { !$0.isHeld }.count) / Double(frames.count)
+        XCTAssertGreaterThan(fresh, 0.95, "ringing windows past ten seconds whose number came from a fresh reading")
+        XCTAssertTrue(frames.allSatisfy { $0.string == 1 })
     }
 
     func testReferencePitchMovesWhatInTuneIs() throws {
