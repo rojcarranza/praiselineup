@@ -83,7 +83,7 @@ final class NoteFollowerTests: XCTestCase {
             var follower = NoteFollower(strings: strings)
             ringAndDecay(&follower, ringing)
             var shown: FollowedNote?
-            for (i, level) in [Float(0.013), 0.014, 0.014, 0.014].enumerated() { shown = window(&follower, hz(5), at: 0.3 + Double(i) * 0.01, level: level) }
+            for (i, level) in [Float(0.016), 0.017, 0.017, 0.017].enumerated() { shown = window(&follower, hz(5), at: 0.3 + Double(i) * 0.01, level: level) }
             XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(5)), 0, accuracy: 1, "the high E over string \(ringing)")
         }
     }

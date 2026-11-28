@@ -280,6 +280,19 @@ final class TunerFixtureTests: XCTestCase {
         XCTAssertTrue(frames[first...].filter(\.ringing).allSatisfy { $0.string == 0 }, Self.strip(frames))
     }
 
+    /// A low E whose 3rd partial (the B string's pitch) soon carries the sound, with its two polarisations beating: the envelope swells and dips
+    /// by 3 dB twice a second, as a real string's does. The detector reads the 3rd partial from 0.65 s on, just after a swell; a swell is not
+    /// another string coming in, so the screen stays on the low E.
+    func testALowEWhoseEnvelopeBeatsByThreeDecibelsStaysTheLowE() throws {
+        let beat = 0.171
+        let tone = Self.partials(StringReading.frequencies[0], from: 0, seconds: 4, decay: 0.5) { k, t in
+            (k == 3 ? 4 * min(1, 0.3 + t) : k <= 2 ? exp(-1.5 * t) : 0.4) * (1 + beat * cos(2 * .pi * 2 * t))
+        }
+        let frames = Self.play(Self.heard(tone.map { $0 * 0.02 }, peak: nil)).frames
+        let first = try XCTUnwrap(frames.firstIndex { $0.string != nil })
+        XCTAssertTrue(frames[first...].filter(\.ringing).allSatisfy { $0.string == 0 }, Self.strip(frames))
+    }
+
     func testReferencePitchMovesWhatInTuneIs() throws {
         let note = Self.pluck(108)
         let at440 = try XCTUnwrap(Self.play(note).tuner.target)
