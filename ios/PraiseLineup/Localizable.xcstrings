@@ -2102,12 +2102,52 @@
         }
       }
     },
-    "Connect Spotify in Settings to play it inside PraiseLineup, with the chart on screen.": {
+    "Connect Spotify to play it inside PraiseLineup, with the chart on screen.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koppel Spotify in Instellingen om het in PraiseLineup af te spelen, met het akkoordenblad in beeld."
+            "value": "Koppel Spotify om het in PraiseLineup af te spelen, met het akkoordenblad in beeld."
+          }
+        }
+      }
+    },
+    "Spotify moved to another song.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify is naar een ander nummer gegaan."
+          }
+        }
+      }
+    },
+    "The recording ended. Press Play to hear it again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De opname is afgelopen. Druk op Speel om hem opnieuw te horen."
+          }
+        }
+      }
+    },
+    "Use for this song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruik voor dit lied"
+          }
+        }
+      }
+    },
+    "Back to the pick": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terug naar de keuze"
           }
         }
       }
@@ -10089,12 +10129,12 @@
         }
       }
     },
-    "Your Spotify sign-in ended. Connect Spotify again in Settings.": {
+    "Your Spotify sign-in ended. Connect Spotify again.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je Spotify-aanmelding is verlopen. Verbind Spotify opnieuw in Instellingen."
+            "value": "Je Spotify-aanmelding is verlopen. Verbind Spotify opnieuw."
           }
         }
       }

@@ -62,7 +62,11 @@ bin="$(cd "$backend" && swift build --product Run --show-bin-path)/Run"
 
 # A free port, asked of the system, so two runs never share one. --env staging is the one that has the test-only sign-in.
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-DATABASE_URL="postgres://pl:pl@localhost:55432/$db" "$bin" serve --env staging --hostname 127.0.0.1 --port "$port" > "$log" 2>&1 &
+# OwnerAdminUITests and LicensedCatalogUITests sign in as the owner: TEST_RUNNER_PL_OWNER_ID, when set, is the id the server treats as the owner
+# (the test sign-in stores "test:<id>"), and the command still gets it for the tests.
+owner_env=""
+[ -z "${TEST_RUNNER_PL_OWNER_ID:-}" ] || owner_env="OWNER_APPLE_USER_ID=test:$TEST_RUNNER_PL_OWNER_ID"
+env ${owner_env:+"$owner_env"} DATABASE_URL="postgres://pl:pl@localhost:55432/$db" "$bin" serve --env staging --hostname 127.0.0.1 --port "$port" > "$log" 2>&1 &
 pid=$!
 url="http://127.0.0.1:$port"
 tries=0

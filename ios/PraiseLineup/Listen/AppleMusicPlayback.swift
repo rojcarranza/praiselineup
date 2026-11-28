@@ -9,6 +9,9 @@ struct AppleMusicTrack: Codable, Equatable, Identifiable {
     var title: String
     var artist: String
     var duration: TimeInterval
+
+    /// The song's catalog address, which opens it in the Music app.
+    var openURL: URL? { URL(string: "https://music.apple.com/song/\(id)") }
 }
 
 /// What this person can do with Apple Music in the app.

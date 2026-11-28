@@ -321,4 +321,23 @@ final class RecordingSessionTests: XCTestCase {
         XCTAssertEqual(session.control(for: "a", choice: choice, paused: true)?.label, .playAgain)
         XCTAssertNil(session.control(for: "b", choice: nil, paused: true))
     }
+
+    // Intent (PLS-786 piece 1): moved on is set only while a recording plays, and every start, stop, failure and lost link clears it.
+    func testMovedOnIsSetOnlyWhilePlayingAndEveryEndClearsIt() {
+        let session = RecordingSession()
+        session.handle(.movedOn(.spotify))
+        XCTAssertFalse(session.movedOn, "nothing plays")
+        for end: RecordingSession.Event in [.stopped(.spotify), .linkLost(.spotify), .start(songID: "b", service: .spotify)] {
+            session.handle(.start(songID: "a", service: .spotify)); session.handle(.playing(.spotify))
+            session.handle(.movedOn(.appleMusic))
+            XCTAssertFalse(session.movedOn, "another player's word is not heard")
+            session.handle(.movedOn(.spotify))
+            XCTAssertTrue(session.movedOn)
+            session.handle(end)
+            XCTAssertFalse(session.movedOn)
+        }
+        session.handle(.start(songID: "a", service: .spotify)); session.handle(.playing(.spotify)); session.handle(.movedOn(.spotify))
+        session.handle(.movedOnSettled(.spotify))
+        XCTAssertFalse(session.movedOn)
+    }
 }

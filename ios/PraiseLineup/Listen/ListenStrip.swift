@@ -1,4 +1,5 @@
 import SwiftUI
+import AuthenticationServices
 
 /// The strip that floats above the dock while a recording plays: cover art, track, play or pause, Stop, position, Change recording, and Open in the app that plays it. Spotify and Apple Music get the same controls.
 struct ListenStrip: View {
@@ -24,6 +25,11 @@ struct ListenStrip: View {
     private var mode: RecordingMode { session.version(for: song.id) ?? .recording }
     private let store = RememberedRecordings()
 
+    private struct MovedOn {
+        var use: () -> Void
+        var back: () -> Void
+    }
+
     /// What plays for this song: the Spotify app's recording or Apple Music's, with the controls that reach it.
     private struct Now {
         var state: SpotifyPlayerState
@@ -39,6 +45,8 @@ struct ListenStrip: View {
         var note: LocalizedStringKey?
         /// Play does nothing while the recording is being brought back.
         var waiting = false
+        /// Spotify plays another track than the pick: Use for this song keeps it, Back to the pick plays the pick again.
+        var moved: MovedOn?
     }
 
     /// What plays for this song, only while the session says its bar shows (the recording plays, its link was lost, or Play is bringing it
@@ -49,13 +57,18 @@ struct ListenStrip: View {
         switch session.service {
         case .spotify?:
             guard let state = playback.state else { return nil }
+            let note: LocalizedStringKey?
+            if session.movedOn { note = "Spotify moved to another song." }
+            else if phase == .linkLost { note = playback.endedPick ? "The recording ended. Press Play to hear it again." : "Press Play to pick up where you paused. Spotify may open for a moment." }
+            else if phase == .starting { note = "Opening Spotify for a moment to start it." }
+            else { note = nil }
+            var moved: MovedOn?
+            if session.movedOn { moved = MovedOn(use: { playback.useMovedOn(songID: song.id, mode: mode) }, back: { Task { await playback.backToPick(account: spotify) } }) }
             return Now(state: state,
                        toggle: { if phase == .linkLost { Task { await playback.resumeAfterLinkLost(account: spotify) } } else if phase == .playing { playback.toggle() } },
                        seek: { playback.seek(to: $0) }, stop: playback.stop, cover: playback.cover, openLink: SpotifyListen.parse(state.uri), openLabel: "Open in Spotify",
                        showsSpotifyMark: true,
-                       note: phase == .linkLost ? "Press Play to pick up where you paused. Spotify may open for a moment."
-                           : phase == .starting ? "Opening Spotify for a moment to start it." : nil,
-                       waiting: phase == .starting)
+                       note: note, waiting: phase == .starting, moved: moved)
         case .appleMusic?:
             guard let state = apple.state else { return nil }
             return Now(state: state, toggle: apple.toggle, seek: { apple.seek(to: $0) }, stop: apple.stop, cover: apple.cover,
@@ -129,6 +142,10 @@ struct ListenStrip: View {
                 }
                 PLFlowLayout(alignment: .center, spacing: 14, lineSpacing: 0) {
                     // The other version plays from the beginning: the two recordings do not line up.
+                    if let moved = now.moved {
+                        Button("Use for this song", action: moved.use).accessibilityIdentifier("strip-use")
+                        Button("Back to the pick", action: moved.back).accessibilityIdentifier("strip-back")
+                    }
                     Button(mode == .singAlong ? "With vocals" : "Sing along") { switchVersion() }.accessibilityIdentifier("strip-switch")
                     Button(mode == .singAlong ? "Change sing-along" : "Change recording") { onOpenListen(mode, true) }.accessibilityIdentifier("strip-change")
                     // By the tonic: a minor song's recording key saved as "G" is the Gm its chart already plays in.
@@ -306,6 +323,15 @@ struct AppleMusicSettingsGroup: View {
     }
 }
 
+extension SpotifyAccount {
+    /// The same sign-in from Settings and from Listen: Spotify's sheet over the app.
+    func connect(using session: WebAuthenticationSession) async {
+        await connect { url in
+            try await session.authenticate(using: url, callback: .customScheme(SpotifyRequests.callbackScheme), additionalHeaderFields: [:])
+        }
+    }
+}
+
 /// Settings: Connect Spotify (device only), who is connected, Disconnect and the month to sign in again.
 struct SpotifySettingsGroup: View {
     @Environment(SpotifyAccount.self) private var spotify
@@ -331,10 +357,6 @@ struct SpotifySettingsGroup: View {
     }
 
     private func connect() {
-        Task {
-            await spotify.connect { url in
-                try await webAuthentication.authenticate(using: url, callback: .customScheme(SpotifyRequests.callbackScheme), additionalHeaderFields: [:])
-            }
-        }
+        Task { await spotify.connect(using: webAuthentication) }
     }
 }

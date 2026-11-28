@@ -147,8 +147,11 @@ backend_work=""
 backend_repo=${PL_BACKEND_DIR:-$HOME/Dev/github.com/rojcarranza/praiselineup-backend}
 spid=""
 server_url=""
-# Stops the local server, which drops its database as it goes.
+side_pids=""   # the slow proxy and the share page's server, which live as long as the local server
+# Stops the local server, which drops its database as it goes, and the two small servers beside it.
 stop_server() {
+  for p in $side_pids; do kill "$p" 2> /dev/null; wait "$p" 2> /dev/null; done
+  side_pids=""
   [ -n "$spid" ] || return 0
   touch "$run/server.stop"
   wait "$spid" 2> /dev/null
@@ -432,8 +435,19 @@ lane_name() { case $1 in iphone) echo "UI suites, iPhone 18 Pro" ;; *) echo "UI 
 ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
   log "$(lane_name "$1"): started"
   (
-    # lane_rows stops a lane with a TERM when the run is stopped: its xcodebuild and its watchdog end with it.
-    trap '[ -n "$xpid" ] && killtree "$xpid"; [ -n "$wd" ] && killtree "$wd"; exit 1' HUP TERM
+    # lane_rows stops a lane with a TERM when the run is stopped: its xcodebuild, its watchdog and its slow proxy end with it.
+    proxy_pid=""
+    trap '[ -n "$xpid" ] && killtree "$xpid"; [ -n "$wd" ] && killtree "$wd"; [ -n "$proxy_pid" ] && kill "$proxy_pid" 2> /dev/null; exit 1' HUP TERM
+    # The eight slow-connection tests of LineupServerChurchUITests need slow_proxy.py in front of the server, with a rules file they write
+    # their holds to. Each stage has its own, so a hold one stage's test sets never delays the other's requests; with no rule the proxy
+    # forwards every request unchanged, so the suite's other tests run through it too.
+    if [ -n "$server_url" ]; then
+      proxy_port=$(free_port)
+      : > "$run/slow-rules-$1.txt"
+      python3 -I "$here/slow_proxy.py" "$proxy_port" "${server_url##*:}" "$run/slow-rules-$1.txt" "$run/slow-proxy-$1.log" > /dev/null 2>&1 &
+      proxy_pid=$!
+      export TEST_RUNNER_PL_LINEUP_SERVER="http://127.0.0.1:$proxy_port" TEST_RUNNER_PL_SLOW_RULES="$run/slow-rules-$1.txt"
+    fi
     # The UI stages run last and nothing waits for them, so they have no stage limit of their own and stop only at the run's
     # deadline. On 20 November 2026 both were stopped at 9000 seconds, the iPhone's after 184 and the iPad's after 171 of 227
     # tests, and the run ended 3 hours 17 minutes after it started, with more than 2 hours 40 minutes of its 6 hours unused.
@@ -456,6 +470,7 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
         -only-testing:PraiseLineupUITests/OwnerAdminUITests -only-testing:PraiseLineupUITests/LicensedCatalogUITests
       record "$(lane_name "$1"), local server suites" "$run/ui-$1-server.xcresult" "$run/ui-$1-server.log" 0
     fi
+    [ -z "$proxy_pid" ] || kill "$proxy_pid" 2> /dev/null
     # The other UI stage may run on for an hour.
     shut_down "$2"
   ) &
@@ -490,6 +505,8 @@ need_server=""
 for st in phones ipad live journey; do wanted $st && need_server=1; done
 if [ -n "$need_server" ]; then
   log "starting the local server"
+  # OwnerAdminUITests and LicensedCatalogUITests need the server to treat this id as its owner (with_local_server.sh reads it).
+  export TEST_RUNNER_PL_OWNER_ID="nightly-owner-$$-$(date +%s)"
   sh "$here/with_local_server.sh" sh -c 'echo "$TEST_RUNNER_PL_SYNC_SERVER" > "$1"; while [ ! -e "$2" ]; do sleep 2; done' sh "$run/server.url" "$run/server.stop" \
     > "$run/server.log" 2>&1 &
   spid=$!
@@ -510,6 +527,13 @@ elif [ -n "$spid" ]; then
     export TEST_RUNNER_PL_SYNC_SERVER="$server_url" TEST_RUNNER_PL_FIRSTRUN_SERVER="$server_url" TEST_RUNNER_PL_LINEUP_SERVER="$server_url" \
       TEST_RUNNER_PL_JOURNEY_SERVER="$server_url"
     log "local server $server_url"
+    # slow_proxy.py for the slow-connection tests is started per UI stage (ui_lane): the two stages run side by side against this one server.
+    free_port() { python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])'; }
+    # ShareFromSafariUITests shares the saved chord page, which a web server of this run serves (as with_share_page.sh does).
+    share_port=$(free_port)
+    python3 -I -m http.server "$share_port" --bind 127.0.0.1 --directory "${work:-$repo}/ios/PraiseLineupTests/Fixtures" > /dev/null 2>&1 &
+    side_pids="$side_pids $!"
+    export TEST_RUNNER_PL_SHARE_PAGE_URL="http://127.0.0.1:$share_port/chord-page-amazing-grace.html"
   else
     server_url=""
     printf 'Local server\tfailed\t0\t0\t0\tit did not start, so the live sync, first-run, lineup-server and two-person tests did not run; see server.log\n' >> "$rows"

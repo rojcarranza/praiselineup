@@ -91,6 +91,8 @@ final class AppleMusicStripUITests: UITestCase {
         XCTAssertTrue(app.buttons["listen-play"].waitForExistence(timeout: 5), "the saved sing-along version is not offered")
         XCTAssertTrue(app.buttons["listen-forget"].exists)
         XCTAssertTrue(app.buttons["listen-change"].exists)
+        // PLS-786 piece 1: Apple Music's saved pick offers Open in Apple Music beside Change, as Spotify's offers Open in Spotify.
+        XCTAssertEqual(app.buttons["listen-open-apple"].label, "Open in Apple Music")
         shot(app, "sheet-saved")
         app.buttons["listen-forget"].tap()
         XCTAssertTrue(results.firstMatch.waitForExistence(timeout: 10), "Forget did not bring the versions back")
