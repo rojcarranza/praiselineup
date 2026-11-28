@@ -28,7 +28,7 @@ While you are signed in, we count anonymous usage with TelemetryDeck, a service 
 
 ## Timed lyrics
 
-When a song is on your screen or on the next lineup, the app finds its recording: the one you picked in Listen, else the one a Spotify or Apple Music link on the lineup names, else the one ReccoBeats (reccobeats.com), a free service that lists each recording's tempo, finds by the song's title and artist. It sends the title and artist of that recording to LRCLIB (lrclib.net), a free public library of timed lyrics, and the title to ReccoBeats; for a Spotify link it sends the link's Spotify track number to ReccoBeats. It sends nothing else: not your name, account, team or chart. The answers are used and kept on your device only, to time the chords of the song and to light the chord being played.
+When a song is on your screen or on the next lineup, the app finds its recording: the one you picked in Listen, else the one a Spotify or Apple Music link on the lineup names, else the one by the song's artist that ReccoBeats (reccobeats.com), a free service that lists each recording's tempo, finds by the song's title. It sends the title and artist of that recording to LRCLIB (lrclib.net), a free public library of timed lyrics, and the title to ReccoBeats; for a Spotify link it sends the link's Spotify track number to ReccoBeats. It sends nothing else: not your name, account, team or chart, and chord timing never records or analyses the sound of a recording, only reads the tempo ReccoBeats lists for it. Like any web service, LRCLIB and ReccoBeats see your device's network address when asked. The answers are used and kept on your device only, to time the chords of the song and to light the chord being played.
 
 ## Age
 
