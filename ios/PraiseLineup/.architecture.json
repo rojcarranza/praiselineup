@@ -33,7 +33,8 @@
     { "from": "App shell", "to": "Account", "why": "knows who is signed in" },
     { "from": "Song page", "to": "Domain", "why": "reads and saves a song" },
     { "from": "Song page", "to": "Practice audio", "why": "starts the click" },
-    { "from": "Song page", "to": "Listen", "why": "plays a recording" },
+    { "from": "Song page", "to": "Listen", "why": "plays a recording; has the song on screen timed" },
+    { "from": "App shell", "to": "Listen", "why": "has the next lineup's songs timed ahead" },
     { "from": "Stage mode", "to": "Domain", "why": "reads the set's songs" },
     { "from": "Stage mode", "to": "Practice audio", "why": "plays the click" },
     { "from": "Import", "to": "Domain", "why": "saves the songs it read" },
@@ -44,8 +45,8 @@
     { "from": "Notifications", "to": "Calendar", "why": "writes services as events" },
     { "from": "Practice audio", "to": "iOS audio", "why": "claims and releases the audio session" },
     { "from": "Listen", "to": "Spotify and Apple Music", "why": "starts and stops a recording" },
-    { "from": "Listen", "to": "LRCLIB", "why": "asks for the timed lyrics of a picked recording, to time a chart's chords and to light the chord the recording is on" },
-    { "from": "Listen", "to": "ReccoBeats", "why": "asks for the tempo of a picked recording by its title, kept on the phone; a failure changes nothing" },
+    { "from": "Listen", "to": "LRCLIB", "why": "timed lyrics, to time chords and light them" },
+    { "from": "Listen", "to": "ReccoBeats", "why": "a picked recording's tempo; a failure keeps a day only" },
     { "from": "Listen", "to": "Practice audio", "why": "shares the audio session" }
   ],
   "machines": [
@@ -614,19 +615,19 @@
       ]
     },
     {
-      "name": "chord timing run",
+      "name": "chord timing",
       "in": "Listen",
-      "about": "One go at Edit chart's Time chords: asking LRCLIB for the picked recording's timed lyrics and fitting the chart to them. ChordTimingRun.handle is the one function; the song page runs the fetch it returns and reads the state for the line beside the button.",
-      "states": ["idle", "fetching", "timed", "problem"],
+      "about": "Which songs this phone times from their recordings, one at a time: a song on the screen before one on the next lineup, each answered once per chart, recording and method version. ChordTimingMachine.handle is the one function; ChordTimer runs the lookups it asks for, keeps the answers on the phone only and tells the song page what a song came to.",
+      "states": ["waiting", "running", "timed", "not timed", "unreachable"],
       "moves": [
-        { "from": "idle", "to": "fetching", "why": "Time chords is tapped", "by": "Song page" },
-        { "from": "timed", "to": "fetching", "why": "Time chords is tapped again", "by": "Song page" },
-        { "from": "problem", "to": "fetching", "why": "Time chords is tapped again", "by": "Song page" },
-        { "from": "fetching", "to": "timed", "why": "LRCLIB answered and the chart's words matched enough chords: the draft's beats are set, with the recording's play order beside them as an `x_order` line for each section it plays that the chart does not say, or plays before the place the chart writes it", "by": "LRCLIB" },
-        { "from": "fetching", "to": "problem", "why": "LRCLIB could not be reached, has no timed lyrics for the recording, its words match too few of the chart's chords, every matched chord already has beats, or the chart's tempo is too far from the recording's to fit", "by": "LRCLIB" },
-        { "from": "fetching", "to": "idle", "why": "Edit chart is left or opened again while the answer is awaited: the late answer is dropped", "by": "Song page" },
-        { "from": "timed", "to": "idle", "why": "Edit chart is left or opened again, or the message has shown for 8 seconds", "by": "Song page" },
-        { "from": "problem", "to": "idle", "why": "Edit chart is left or opened again, or the message has shown for 8 seconds", "by": "Song page" }
+        { "from": "waiting", "to": "running", "why": "nothing else runs: the song on the screen goes first, then the earliest wanted", "by": "Song page" },
+        { "from": "unreachable", "to": "waiting", "why": "the song is shown again: it asks again", "by": "Song page" },
+        { "from": "unreachable", "to": "waiting", "why": "the song is on the next lineup and the app comes to the front: it asks again", "by": "App shell" },
+        { "from": "running", "to": "timed", "why": "the timed lyrics came in and the chart's words matched enough chords at the recording's tempo, or at its own tempo when ReccoBeats could not be read, which is kept for a day only: the beats and play order are kept on the phone", "by": "LRCLIB" },
+        { "from": "running", "to": "not timed", "why": "the lyrics site has no timed lyrics (the tempo may still be far from the chart's), the words or tempo do not match, every chord already has beats, or the chart's tempo is too far from the recording's: the song is left as built", "by": "LRCLIB" },
+        { "from": "running", "to": "unreachable", "why": "the lyrics site could not be reached: nothing is kept", "by": "LRCLIB" },
+        { "from": "waiting", "to": "timed", "why": "this phone already kept the answer for this chart and recording", "by": "Song page" },
+        { "from": "waiting", "to": "not timed", "why": "this phone already kept a not-timed answer for this chart and recording, from the last day", "by": "Song page" }
       ]
     },
     {

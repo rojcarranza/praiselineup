@@ -7,7 +7,7 @@ import Foundation
 /// chart writes them become a `{x_order: ...}` line the chart is not drawn from (`Plan.order`).
 enum ChordTiming {
     /// The beats to write into the chart: one line's chords, in the order they stand (`ChartLineModel.beats`).
-    struct Line: Equatable {
+    struct Line: Equatable, Codable {
         var section: Int
         var line: Int
         var beats: [Int]

@@ -458,7 +458,7 @@ extension AccessibilityAuditTests {
 
     /// Issue #812: "At Accessibility XXXL on an iPhone, Edit chart's Versions title keeps whole words and Edit as text does not wrap onto three lines or
     /// cover the help text under For everyone." Before, the bar over the chart read "Versi / ons" and "Edit / as / text", over the help text, with the
-    /// chord timing switch off and on; on, Time chords joins them, so its words are read too. Each label holds its words whatever the screen shows, so
+    /// chord timing switch off and on; the switch adds no button to them (PLS-767). Each label holds its words whatever the screen shows, so
     /// the test reads pictures of the buttons, each first moved clear of the bar, which would otherwise be in the picture.
     func testPhoneEditChartButtonsKeepTheirWordsWholeClearOfTheHelpText() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is the iPhone's largest text size")
@@ -468,8 +468,8 @@ extension AccessibilityAuditTests {
         defer { try? FileManager.default.removeItem(at: file) }
         // An imported song's id is "cho-" and the first 40 letters and digits of its title.
         let songID = "cho-praisetothelordthealmightythekingofcreat"
-        // Time chords is offered only for a song this device picked a recording for in Listen: a pick as Listen saves it, given as a launch argument,
-        // whose <hex> value the app reads as a property list's data.
+        // With the switch on and a recording picked in Listen the song is timed by itself, which adds no button: a pick as Listen saves it, given as a
+        // launch argument, whose <hex> value the app reads as a property list's data.
         let pick = Data(#"{"uri":"spotify:track:placeholder","title":"Praise to the Lord, the Almighty","artist":"Choir","duration":200}"#.utf8)
             .map { String(format: "%02x", $0) }.joined()
         for timing in [false, true] {
@@ -480,7 +480,6 @@ extension AccessibilityAuditTests {
             XCTAssertTrue(hint.waitForExistence(timeout: 15), "Edit chart did not open")
             XCTAssertTrue(hint.label.hasSuffix("Everyone sees it."), "Edit chart did not open for everyone: \(hint.label)")
             let buttons = [(app.buttons["Versions"], ["Versions"]), (app.buttons["Edit as text"], ["Edit", "text"])]
-                + (timing ? [(app.buttons["time-from-recording"], ["Time", "chords"])] : [])
             for (button, words) in buttons {
                 XCTAssertTrue(button.exists, "\(words.joined(separator: " ")) is missing with the switch \(timing ? "on" : "off")")
                 XCTAssertFalse(button.frame.intersects(hint.frame), "\(button.label) covers the help text with the switch \(timing ? "on" : "off")")

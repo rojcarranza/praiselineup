@@ -33,6 +33,7 @@ struct RootView: View {
     @Environment(AppStatusModel.self) private var appStatus
     @Environment(PushModel.self) private var push
     @Environment(CalendarSync.self) private var calendar
+    @Environment(ChordTimer.self) private var chordTimer
     @Environment(\.scenePhase) private var scenePhase
     @State private var section: AppSection = LaunchRoute.current.section
     @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
@@ -86,6 +87,12 @@ struct RootView: View {
         }
         .background(PLColor.bgApp)
         .overlay { ImportRunOverlay() }
+        .overlay(alignment: .topLeading) {
+            if LaunchState.timingReadout {
+                Color.clear.frame(width: 2, height: 2).accessibilityElement()
+                    .accessibilityIdentifier("chord-timing-readout").accessibilityLabel("settled:" + chordTimer.settledAnswers.joined(separator: ",") + "|charts:" + chordTimer.settledCharts.joined(separator: ","))
+            }
+        }
         .onChange(of: section, initial: true) { _, section in reportScreen(section) }
         // The review arrives on the Library stack only when nothing holds the person back; otherwise Review waits on the overlay.
         .onChange(of: sizeClass, initial: true) { _, _ in
@@ -171,6 +178,8 @@ struct RootView: View {
             await appStatus.refresh()
             await sync.run()
         }
+        // Each phone times the next lineup's songs ahead of time, so a song is already timed when it is opened, even with no connection.
+        .task(id: lineupTimingWanted) { await timeLineupAhead() }
         // Signing in or out changes what the server says about the app and whether this account is the owner.
         .onChange(of: account.isSignedIn) { _, _ in Task { await appStatus.refresh() } }
         // Plus: what the App Store holds, a refund that arrived while away, and the own songs in step with the server.
@@ -289,6 +298,23 @@ struct RootView: View {
     private func leave(to next: AppSection, changesGroup: Bool = false, opensPage: Bool = false, _ proceed: @escaping () -> Void) {
         guard opensPage || (sizeClass != .compact && (next != section || changesGroup)) else { proceed(); return }
         leaveGate.request(proceed)
+    }
+
+    /// The songs of the next lineup that have a recording picked, and the charts they have, while the switch is on and the app is open.
+    private var lineupTimingWanted: [String]? {
+        guard scenePhase == .active, appStatus.isEnabled(ChordTimingMachine.switchKey, in: store.state.account?.church?.id) else { return nil }
+        return store.stageSongs(on: store.thisSunday.id).compactMap { store.song($0.id) }.compactMap { song in
+            TimingPick.current(for: song.id).map { ChordTimer.key(for: song, pick: $0).chart + song.id + $0.id }
+        }
+    }
+
+    private func timeLineupAhead() async {
+        guard lineupTimingWanted != nil else { return }
+        for song in store.stageSongs(on: store.thisSunday.id).compactMap({ store.song($0.id) }) {
+            let pick = await TimingPick.resolved(for: song.id, spotify: spotify)
+            guard !Task.isCancelled else { return }
+            chordTimer.want(song, pick: pick, priority: .ahead)
+        }
     }
 
     /// The launch route `stage` opens stage mode on the song `-plState stageSong=` names.

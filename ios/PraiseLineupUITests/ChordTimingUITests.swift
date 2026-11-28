@@ -1,12 +1,14 @@
 import XCTest
 
-/// Intent (PLS-706 part 2): time each chord from the Listen recording's timed lyrics, behind the `chord-timing` switch, saving to the team's
-/// chart only through Edit chart's For everyone and Save. Drives an imported chart of a real song against the real lrclib.net, so the tests that
-/// reach it run on request: set TEST_RUNNER_PL_LIVE_LRCLIB=1 and nothing else (the recording pick of each chart is passed as a launch argument).
-/// A skip is not a pass. The switch-off test needs no network and runs in every UI run.
+/// Intent (PLS-767 part 3): each phone times a song by itself from the Listen recording's timed lyrics and the recording's tempo, behind the
+/// `chord-timing` switch, with no button and nothing written into the team's chart. Drives an imported chart of a real song against the real
+/// lrclib.net and reccobeats.com, so the tests that reach them run on request: set TEST_RUNNER_PL_LIVE_LRCLIB=1 and nothing else (the recording
+/// pick of each chart is passed as a launch argument). A skip is not a pass. The test with no Time chords button needs no network and runs in every UI run.
 final class ChordTimingUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
+    /// The chart as a person writes it with no beats, its lines broken where the recording's timed lyrics break them, so the phone's own timing can
+    /// reach three in four of its chord lines: a line split differently from the recording's is left guessed, and the light stays off.
     private func chart(tempo: Int, title: String) -> String {
         """
         {title: \(title)}
@@ -17,20 +19,34 @@ final class ChordTimingUITests: UITestCase {
         [B] [–] [Ema9] [–]
         {end_of_verse}
         {start_of_verse: Verse 1}
-        Sometimes you've gotta [B]dance
-        Through the darkness, sing through the fire
+        Sometimes you've gotta [B]dance through the darkness
+        Sing through the fire
         [Ema9]Praise when it don't make sense
-        Sometimes you've gotta [G#m]stare
-        Down the giant, [B/F#]worship from the lion's [Ema9]den
+        Sometimes you've gotta [G#m]stare down the giant
+        [B/F#]Worship from the lion's [Ema9]den
         {end_of_verse}
         {start_of_verse: Verse 2}
-        Sometimes you've gotta [B]shout it
-        From the mountain, louder in the valley
+        Sometimes you've gotta [B]shout it from the mountain
+        Louder in the valley
         [Ema9]Trusting that He's gonna get you there
-        Sometimes you've gotta [G#m]welcome
-        The wonder, [B/F#]wait for the answer
+        Sometimes you've gotta [G#m]welcome the wonder
+        [B/F#]Wait for the answer
         [Ema9]Worship with your hands in the air
         I'll praise You anywhere
+        {end_of_verse}
+        {start_of_chorus: Chorus}
+        [B]Praise, give Him praise, give Him praise
+        In my highest grace, give Him [Ema9]praise, give Him praise
+        [G#m]In my highest, He is worthy
+        Yes, He is worthy of [B/F#]all of the praise
+        {end_of_chorus}
+        {start_of_verse: Verse 3}
+        Sometimes you've gotta [B]praise in the prison
+        Cry out to heaven
+        [Ema9]Shout it 'til the doors swing wide
+        {end_of_verse}
+        {start_of_verse: Outro}
+        [G#m] [–] [B/F#] [–] [Ema9] [–] [B] [–]
         {end_of_verse}
         """
     }
@@ -98,67 +114,103 @@ final class ChordTimingUITests: UITestCase {
         """
     }
 
-    /// A hymn with an intro row, that starts its verses 4 bars in; `chorusFirst` writes the chorus before the verse the recording sings first,
-    /// `verseTwo` writes the second verse after the chorus, and `order` is a play order already saved in the chart.
-    private func hymn(tempo: Int, title: String, chorusFirst: Bool = false, verseTwo: Bool = false, order: String? = nil) -> String {
-        let verse = """
-        {start_of_verse: Verse 1}
-        [D]Great is Thy faith[G]fulness, O God my [D]Father
-        There is no [A]shadow of turning with [D]Thee
-        [D]Thou changest not, Thy [G]compassions they [A]fail not
-        [D]As Thou hast been [A]Thou for[D]ever will be
-        {end_of_verse}
-        """
-        let secondVerse = """
-        {start_of_verse: Verse 2}
-        [D]Pardon for sin and a [G]peace that en[D]dureth
-        [D]Thine own dear [A]presence to cheer and to [D]guide
-        [D]Strength for today and [G]bright hope for to[A]morrow
-        [G]Blessings all mine, with ten thousand [D]beside
-        {end_of_verse}
-        """
-        let chorus = """
-        {start_of_chorus: Chorus}
-        [G]Great is Thy faithfulness
-        [D]Great is Thy faithfulness
-        [A]Morning by morning new [D]mercies I see
-        [G]All I have needed Thy [D]hand hath pro[A]vided
-        [G]Great is Thy faith[D]fulness, Lord, un[A]to [D]me
-        {end_of_chorus}
-        """
-        return """
-        {title: \(title)}
-        {key: D}
-        {time: 4/4}
-        {tempo: \(tempo)}
-        \(order.map { "{x_order: \($0)}\n" } ?? ""){start_of_verse: Intro}
-        | [D] | [G] |
-        {end_of_verse}
-
-        """ + ((chorusFirst ? [chorus, verse] : [verse, chorus]) + (verseTwo ? [secondVerse] : [])).joined(separator: "\n")
-    }
-
     /// `recording` is the pick written into the app's defaults for this chart (a Spotify pick saved with a length); `live` marks a test that
     /// reaches lrclib.net.
     private func launch(tempo: Int, title: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
-                        switchOn: Bool, live: Bool = true, timed: Bool = false, hymn isHymn: Bool = false, chorusFirst: Bool = false, verseTwo: Bool = false, order: String? = nil,
-                        extra: [String] = []) throws -> XCUIApplication {
+                        switchOn: Bool, live: Bool = true, timed: Bool = false, route: Bool = true, extra: [String] = []) throws -> XCUIApplication {
         if live { try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request") }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
-        try (timed ? timedChart(title: title) : isHymn ? hymn(tempo: tempo, title: title, chorusFirst: chorusFirst, verseTwo: verseTwo, order: order) : chart(tempo: tempo, title: title)).write(to: file, atomically: true, encoding: .utf8)
+        try (timed ? timedChart(title: title) : chart(tempo: tempo, title: title)).write(to: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
         let songID = "cho-" + title.lowercased().filter(\.isLetter)
         let pick = #"{"uri":"spotify:track:placeholder","title":"\#(recording.title)","artist":"\#(recording.artist)","duration":\#(recording.seconds)}"#
         // A launch argument's value is read as a property list, where <hex> is data: the app finds the pick as it finds one saved from Listen.
         let hex = Data(pick.utf8).map { String(format: "%02x", $0) }.joined()
         let app = XCUIApplication()
-        // Each launch starts from an empty store: one left by an earlier run keeps a chart this test timed and saved, with its typed beats, so the
+        // Each launch starts from an empty store: one left by an earlier run keeps a chart this test saved with typed beats, so the
         // song would time nothing, and one left by another suite can make this person a member, who is not offered For everyone.
-        app.launchArguments = ["-plRoute", "song-" + songID, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
+        app.launchArguments = (route ? ["-plRoute", "song-" + songID] : []) + ["-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
                                "-spotifyTrack." + songID, "<\(hex)>",
                                "-plImport", file.path, "-plImportSave"] + (switchOn ? ["-plSwitchesOn", "chord-timing"] : []) + extra
         app.launch()
         return app
+    }
+
+    /// PLS-767 part 3, ahead of time: with this Sunday's lineup holding an imported chart whose recording was picked, the app times it without the
+    /// song being opened. The readout (a debug-build element) names what each song's timing came to; a not-timed answer fails the test, and the
+    /// song's page is never opened. Real lrclib.net and reccobeats.com.
+    func testTheNextLineupsSongIsTimedWithoutBeingOpened() throws {
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Ahead", switchOn: true, route: false, extra: ["-plRoute", "sunday", "-plImportLineup", "-plTimingReadout"])
+        let readout = app.otherElements["chord-timing-readout"]
+        XCTAssertTrue(readout.waitForExistence(timeout: 20), "the debug readout is missing")
+        let timed = NSPredicate(format: "label CONTAINS 'cho-praiseyouanywhereahead=timed'")
+        let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: timed, object: readout)], timeout: 60)
+        print("TIMING-READOUT:", readout.label)
+        XCTAssertEqual(result, .completed, "the lineup's song was not timed ahead: \(readout.label)")
+        XCTAssertFalse(app.buttons["song-edit"].exists, "the lineup's song was opened")
+    }
+
+    /// Waits until the debug readout's label satisfies `predicate`, and returns the label (what it said last when the wait ran out).
+    private func waitForReadout(_ app: XCUIApplication, timeout: TimeInterval = 60, _ predicate: @escaping (String) -> Bool) -> (String, Bool) {
+        let readout = app.otherElements["chord-timing-readout"]
+        guard readout.waitForExistence(timeout: 20) else { return ("", false) }
+        let met = NSPredicate { _, _ in predicate(readout.label) }
+        let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: met, object: nil)], timeout: timeout)
+        return (readout.label, result == .completed)
+    }
+
+    /// PLS-767 part 3, offline (scenario offline-uses-store): a launch that kept a song's timing, started again with both services failing as with no
+    /// network, still has the song timed: the phone's own store answers and nothing is asked. Real lrclib.net and reccobeats.com on the first launch.
+    func testASongTimedEarlierIsTimedFromThePhonesStoreWithNoNetwork() throws {
+        let store = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: store) }
+        let lineup = ["-plRoute", "sunday", "-plImportLineup", "-plTimingReadout", "-plTimingStore", store.path]
+        let first = try launch(tempo: 109, title: "Praise You Anywhere Offline", switchOn: true, route: false, extra: lineup)
+        let (online, timedOnline) = waitForReadout(first) { $0.contains("cho-praiseyouanywhereoffline=timed") }
+        XCTAssertTrue(timedOnline, "the song was not timed with the services reachable: \(online)")
+        first.terminate()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.path), "the phone kept nothing")
+        let second = try launch(tempo: 109, title: "Praise You Anywhere Offline", switchOn: true, route: false, extra: lineup + ["-plTimingServices", "offline"])
+        let (offline, timedOffline) = waitForReadout(second, timeout: 30) { $0.contains("cho-praiseyouanywhereoffline=timed") }
+        print("TIMING-READOUT-OFFLINE:", offline)
+        XCTAssertTrue(timedOffline, "the song was not timed from the phone's store with no network: \(offline)")
+        XCTAssertFalse(second.buttons["song-edit"].exists, "the song was opened")
+    }
+
+    /// PLS-767 part 3 (scenario edit-times-again): a leader changes the team's chart in Edit chart and saves; the phone times the song again for the
+    /// chart as it is now, which the readout shows as another chart and a timed answer. Real lrclib.net and reccobeats.com.
+    func testAChartChangedAndSavedIsTimedAgain() throws {
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Edited", switchOn: true, extra: ["-plTimingReadout"])
+        let (before, timed) = waitForReadout(app) { $0.contains("cho-praiseyouanywhereedited=timed") }
+        XCTAssertTrue(timed, "the song was not timed when it showed: \(before)")
+        let chartsBefore = before.components(separatedBy: "|charts:").last ?? ""
+        openForEveryone(app)
+        let chord = app.staticTexts["chord G♯m"].firstMatch
+        XCTAssertTrue(chord.waitForExistence(timeout: 5), "no G♯m on the chart")
+        chord.tap()
+        XCTAssertTrue(app.buttons["Remove chord"].waitForExistence(timeout: 5), "the chord menu did not open")
+        app.buttons["Remove chord"].tap()
+        app.buttons["Save"].firstMatch.tap()
+        XCTAssertEqual(app.staticTexts["edit-status"].label, "Saved as version 1")
+        app.buttons["edit-done"].tap()
+        let (after, timedAgain) = waitForReadout(app) { $0.contains("cho-praiseyouanywhereedited=timed") && !$0.hasSuffix(chartsBefore) }
+        print("TIMING-READOUT-EDITED:", after)
+        XCTAssertTrue(timedAgain, "the song was not timed again after its chart changed: \(after)")
+    }
+
+    /// PLS-767 part 1 (scenario tempo-failure-changes-nothing): with the tempo service failing, the song is still timed, at its own tempo, its light
+    /// follows the recording, and Edit chart reports no far tempo and no change to the chart. Real lrclib.net; the tempo call fails by launch argument.
+    func testAFailingTempoServiceStillTimesTheChartAndChangesNothing() throws {
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Tempoless", switchOn: true, extra: ["-plState", "spotify=demo", "-plTimingReadout", "-plTimingServices", "tempoFails"])
+        let (label, timed) = waitForReadout(app) { $0.contains("cho-praiseyouanywheretempoless=timed") }
+        XCTAssertTrue(timed, "the song was not timed with the tempo service failing: \(label)")
+        let lit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ', playing now'")).firstMatch
+        XCTAssertTrue(lit.waitForExistence(timeout: 60), "no chord lit on a chart timed at its own tempo")
+        shot(app, "tempo-failure-light")
+        openForEveryone(app)
+        XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
+        XCTAssertFalse(app.staticTexts["far-tempo-message"].exists, "a far-tempo note shows with no tempo")
+        shot(app, "tempo-failure-edit")
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
@@ -174,36 +226,6 @@ final class ChordTimingUITests: UITestCase {
         let everyone = app.buttons["For everyone"]
         XCTAssertTrue(everyone.waitForExistence(timeout: 5), "the leader was not offered the team's chart")
         everyone.tap()
-    }
-
-    func testALeaderTimesTheChartFromTheRecordingAndSavesIt() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Timed", switchOn: true)
-        openForEveryone(app)
-        XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
-        let time = app.buttons["time-from-recording"]
-        XCTAssertTrue(time.waitForExistence(timeout: 5), "Edit chart has no Time chords")
-        shot(app, "before-timing")
-        time.tap()
-        let message = app.staticTexts["time-from-recording-message"]
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
-        shot(app, "after-timing")
-        XCTAssertTrue(message.label.contains("Check them"), "the chart was not timed: \(message.label)")
-        XCTAssertNotEqual(app.staticTexts["edit-status"].label, "No changes")
-        app.buttons["edit-done"].tap()
-        let save = app.alerts.buttons["Save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "Done did not offer Save")
-        save.tap()
-        XCTAssertTrue(app.buttons["song-edit"].waitForExistence(timeout: 10), "Save did not close Edit chart")
-        shot(app, "saved")
-        // Time again on the chart just saved: every chord has beats, and the message does not blame the recording or the tempo.
-        app.buttons["song-edit"].tap()
-        app.buttons["For everyone"].tap()
-        app.buttons["time-from-recording"].tap()
-        let again = app.staticTexts["time-from-recording-message"]
-        XCTAssertTrue(again.waitForExistence(timeout: 30), "no answer to the second press")
-        shot(app, "timed-again")
-        XCTAssertTrue(again.label.contains("already has beats"), again.label)
-        XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
     }
 
     /// PLS-706 part 5: on a chart whose chords all have beats, the recording that plays in Listen (the demo player, 74 s into it, moving on)
@@ -228,203 +250,66 @@ final class ChordTimingUITests: UITestCase {
         shot(app, "light-off")
     }
 
-    /// Intent (PLS-706 part 3): the recording's play order is written into the chart as a line other apps skip, and the chart's look does not change.
-    /// The hymn's recording starts its first verse 4 bars in, so the intro row is played twice: Time chords adds the order as one step with the
-    /// beats, and Save keeps it in the team's chart. (The recording sings the chorus again after a second verse, which this chart does not hold:
-    /// the next test writes that verse.)
-    func testARecordingsIntroIsPlayedTwiceWithoutChangingTheChartsLook() throws {
-        let app = try launch(tempo: 118, title: "Great Is Thy Faithfulness Order", recording: ("Great Is Thy Faithfulness", "Steven Curtis Chapman", 168), switchOn: true, hymn: true)
-        openForEveryone(app)
-        let repeats = app.descendants(matching: .any).matching(identifier: "chart-repeat")
-        XCTAssertEqual(repeats.count, 0, "the chart starts with no again line")
-        app.buttons["time-from-recording"].tap()
-        let message = app.staticTexts["time-from-recording-message"]
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
-        shot(app, "order-timed")
-        XCTAssertTrue(message.label.contains("repeats: 1"), "the play order was not written: \(message.label)")
-        XCTAssertEqual(repeats.count, 0, "the play order drew an again line into the chart")
-        app.buttons["edit-done"].tap()
-        let save = app.alerts.buttons["Save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "Done did not offer Save")
-        save.tap()
-        XCTAssertTrue(app.buttons["song-edit"].waitForExistence(timeout: 10), "Save did not close Edit chart")
-        shot(app, "order-saved")
-        XCTAssertEqual(repeats.count, 0, "the saved chart shows an again line")
-        // The saved chart text holds the order line, so the click and the band play the intro twice.
-        app.buttons["song-edit"].tap()
-        app.buttons["Edit as text"].tap()
-        let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Edit as text did not open")
-        let text = editor.value as? String ?? ""
-        XCTAssertTrue(text.contains("{x_order: Intro; Intro; "), "the saved chart has no play order: \(text.prefix(300))")
+    /// PLS-767 part 3: a chart with no beats typed in and a recording picked in Listen times itself. The demo player plays 74 s into the recording,
+    /// and the chord light follows it with nothing typed, saved or tapped: the phone looked up the timed lyrics and the recording's tempo when the song showed.
+    func testASongWithNoBeatsTypedIsTimedByItselfAndItsLightFollowsTheRecording() throws {
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Itself", switchOn: true, extra: ["-plState", "spotify=demo"])
+        let lit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ', playing now'")).firstMatch
+        let appeared = lit.waitForExistence(timeout: 60)
+        if !appeared { shot(app, "no-light-itself") }
+        XCTAssertTrue(appeared, "no chord lit while the recording played on a chart the phone should have timed by itself")
+        shot(app, "light-follows-by-itself")
+        XCTAssertFalse(app.buttons["time-from-recording"].exists, "Time chords is still offered")
     }
 
-    /// PLS-776: the hymn's chart with its second verse written after the chorus. The recording sings that verse a half bar off the bar grid of the
-    /// first verse and the chorus, and Time chords times the chart all the same, writing the recording's order: Intro twice, the verse, the chorus,
-    /// Verse 2 and the chorus again. Save keeps the order in the team's chart.
-    func testAChartWithTheSecondVerseIsTimedInTheRecordingsOrder() throws {
-        let app = try launch(tempo: 118, title: "Great Is Thy Faithfulness Second Verse", recording: ("Great Is Thy Faithfulness", "Steven Curtis Chapman", 168),
-                             switchOn: true, hymn: true, verseTwo: true)
+    /// PLS-767 parts 2 and 3: a chart 100 BPM against the recording's 108 is within a quarter of it, so it is timed at the recording's tempo (its
+    /// light follows the recording) and no far-tempo note shows.
+    func testAChartNearTheRecordingsTempoIsTimedByItselfAtTheRecordingsTempo() throws {
+        let app = try launch(tempo: 100, title: "Praise You Anywhere Near", switchOn: true, extra: ["-plState", "spotify=demo"])
+        let lit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ', playing now'")).firstMatch
+        XCTAssertTrue(lit.waitForExistence(timeout: 60), "a chart near the recording's tempo was not timed")
         openForEveryone(app)
-        app.buttons["time-from-recording"].tap()
-        let message = app.staticTexts["time-from-recording-message"]
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
-        shot(app, "second-verse-timed")
-        XCTAssertTrue(message.label.contains("repeats: 2"), "the chart was not timed with the intro and the chorus played again: \(message.label)")
-        app.buttons["edit-done"].tap()
-        let save = app.alerts.buttons["Save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "Done did not offer Save")
-        save.tap()
-        XCTAssertTrue(app.buttons["song-edit"].waitForExistence(timeout: 10), "Save did not close Edit chart")
-        app.buttons["song-edit"].tap()
-        app.buttons["Edit as text"].tap()
-        let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Edit as text did not open")
-        let text = editor.value as? String ?? ""
-        shot(app, "second-verse-text")
-        XCTAssertTrue(text.contains("{x_order: Intro; Intro; Verse 1; Chorus; Verse 2; Chorus}"), "the saved chart does not play the recording's order: \(text.prefix(300))")
-    }
-
-    /// PLS-775: the hymn's chart writes the chorus before the verse the recording sings first. Time chords writes the recording's order with the
-    /// beats, Intro twice, then the verse, then the chorus, so the click and the band play the verse first, and the chart is still drawn chorus first.
-    func testAChartWrittenInAnotherOrderIsPlayedInTheRecordingsOrder() throws {
-        let app = try launch(tempo: 118, title: "Great Is Thy Faithfulness Chorus First", recording: ("Great Is Thy Faithfulness", "Steven Curtis Chapman", 168),
-                             switchOn: true, hymn: true, chorusFirst: true)
-        openForEveryone(app)
-        let names = app.descendants(matching: .any).matching(identifier: "chart-section-name")
-        XCTAssertTrue(names.firstMatch.waitForExistence(timeout: 10), "the chart shows no section names")
-        shot(app, "reorder-before")
-        app.buttons["time-from-recording"].tap()
-        let message = app.staticTexts["time-from-recording-message"]
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
-        shot(app, "reorder-timed")
-        XCTAssertTrue(message.label.contains("added its play order"), "the play order was not written: \(message.label)")
-        XCTAssertEqual(names.allElementsBoundByIndex.map(\.label), ["Intro", "Chorus", "Verse 1"], "the chart is drawn as it is written")
-        app.buttons["edit-done"].tap()
-        let save = app.alerts.buttons["Save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "Done did not offer Save")
-        save.tap()
-        XCTAssertTrue(app.buttons["song-edit"].waitForExistence(timeout: 10), "Save did not close Edit chart")
-        shot(app, "reorder-saved")
-        XCTAssertEqual(names.allElementsBoundByIndex.map(\.label), ["Intro", "Chorus", "Verse 1"], "the saved chart is drawn as it is written")
-        app.buttons["song-edit"].tap()
-        app.buttons["Edit as text"].tap()
-        let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Edit as text did not open")
-        let text = editor.value as? String ?? ""
-        shot(app, "reorder-text")
-        XCTAssertTrue(text.contains("{x_order: Intro; Intro; Verse 1; Chorus}"), "the saved chart does not play the recording's order: \(text.prefix(300))")
-    }
-
-    /// PLS-779: the chorus-first hymn's saved play order `Verse 1; Chorus` leaves out the intro row added after it was written, so the click plays the
-    /// chart as written. Time chords reads the recording's order again and writes it over the old line: Intro twice, then the verse, then the chorus.
-    func testAPlayOrderTheChartNoLongerFitsIsReplacedByTheRecordings() throws {
-        let app = try launch(tempo: 118, title: "Great Is Thy Faithfulness Stale Order", recording: ("Great Is Thy Faithfulness", "Steven Curtis Chapman", 168),
-                             switchOn: true, hymn: true, chorusFirst: true, order: "Verse 1; Chorus")
-        openForEveryone(app)
-        app.buttons["time-from-recording"].tap()
-        let message = app.staticTexts["time-from-recording-message"]
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
-        shot(app, "stale-order-timed")
-        XCTAssertTrue(message.label.contains("added its play order"), "the recording's play order was not written: \(message.label)")
-        app.buttons["edit-done"].tap()
-        let save = app.alerts.buttons["Save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "Done did not offer Save")
-        save.tap()
-        XCTAssertTrue(app.buttons["song-edit"].waitForExistence(timeout: 10), "Save did not close Edit chart")
-        app.buttons["song-edit"].tap()
-        app.buttons["Edit as text"].tap()
-        let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Edit as text did not open")
-        let text = editor.value as? String ?? ""
-        shot(app, "stale-order-text")
-        XCTAssertTrue(text.contains("{x_order: Intro; Intro; Verse 1; Chorus}"), "the saved chart does not play the recording's order: \(text.prefix(300))")
-        XCTAssertFalse(text.contains("{x_order: Verse 1; Chorus}"), "the old order is still in the chart")
-    }
-
-    /// PLS-767 part 2: a chart 100 BPM against the recording's 108 (the tempo ReccoBeats gives it) is within a quarter of it, so it is timed at the
-    /// recording's tempo, not refused, and no far-tempo note shows.
-    func testAChartNearTheRecordingsTempoIsTimedAtTheRecordingsTempo() throws {
-        let app = try launch(tempo: 100, title: "Praise You Anywhere Near", switchOn: true)
-        openForEveryone(app)
-        app.buttons["time-from-recording"].tap()
-        let message = app.staticTexts["time-from-recording-message"]
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
         shot(app, "near-tempo")
-        XCTAssertTrue(message.label.contains("Check them"), "the chart was not timed at the recording's tempo: \(message.label)")
-        XCTAssertNotEqual(app.staticTexts["edit-status"].label, "No changes")
         XCTAssertFalse(app.staticTexts["far-tempo-message"].exists, "a near chart shows the far-tempo note")
     }
 
-    /// PLS-767 part 2: a chart 150 BPM against the recording's 108 is more than a quarter from 54, 108 and 216, so Edit chart shows both tempos
-    /// before anything is tapped, Time chords leaves the chart untimed with the same two tempos, and the standing note comes back once the answer clears.
-    func testAChartFarFromTheRecordingsTempoShowsBothTempos() throws {
-        let app = try launch(tempo: 150, title: "Praise You Anywhere Far", switchOn: true)
+    /// The captain's far_tempo answer (PLS-767): a chart 150 BPM against the recording's 108 is more than a quarter from 54, 108 and 216, so the
+    /// song is left unlit and Edit chart tells a person who may change the chart both tempos.
+    func testAChartFarFromTheRecordingsTempoStaysUnlitAndShowsBothTempos() throws {
+        let app = try launch(tempo: 150, title: "Praise You Anywhere Far", switchOn: true, extra: ["-plState", "spotify=demo"])
         openForEveryone(app)
         let far = app.staticTexts["far-tempo-message"]
-        XCTAssertTrue(far.waitForExistence(timeout: 30), "Edit chart does not say the chart's tempo is far from the recording's")
+        XCTAssertTrue(far.waitForExistence(timeout: 60), "Edit chart does not say the chart's tempo is far from the recording's")
         shot(app, "far-tempo-standing")
         XCTAssertTrue(far.label.contains("150 BPM") && far.label.contains("about 108 BPM"), far.label)
-        app.buttons["time-from-recording"].tap()
-        let message = app.staticTexts["time-from-recording-message"]
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
-        shot(app, "far-tempo")
-        XCTAssertTrue(message.label.contains("150 BPM") && message.label.contains("about 108 BPM"), message.label)
+        XCTAssertFalse(app.buttons["time-from-recording"].exists, "Time chords is still offered")
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
-        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: message)
-        wait(for: [gone], timeout: 14)
-        XCTAssertTrue(app.buttons["time-from-recording"].isEnabled, "Time chords is not offered again after the answer cleared")
-        XCTAssertTrue(far.waitForExistence(timeout: 5), "the standing far-tempo note did not come back after the answer cleared")
-        shot(app, "far-tempo-cleared")
+        let lit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ', playing now'")).firstMatch
+        XCTAssertFalse(lit.exists, "a chord is lit on a chart that was not timed")
     }
 
-    func testTheButtonIsAbsentWhileTheSwitchIsOff() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Off", switchOn: false, live: false)
-        openForEveryone(app)
-        XCTAssertTrue(app.staticTexts["edit-status"].waitForExistence(timeout: 5))
-        shot(app, "switch-off")
-        XCTAssertFalse(app.buttons["time-from-recording"].exists, "the button shows with the switch off")
-    }
-
-    /// At the largest text size the three buttons do not fit on one row, so Time chords falls to a row of its own with its whole title,
-    /// inside the screen, and every button stays on the screen and can be tapped. There they sit under the help text and scroll with the
-    /// chart, so the page is first moved until Time chords, the lowest, stands above the bar. Needs no network and runs in every UI run.
-    func testAtTheLargestTextSizeTimeChordsKeepsItsWholeTitleOnScreen() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Large", switchOn: true, live: false,
-                             extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        openForEveryone(app)
-        let time = app.buttons["time-from-recording"]
-        XCTAssertTrue(time.waitForExistence(timeout: 5), "Edit chart has no Time chords")
-        app.revealAboveTheBar(time)
-        shot(app, "largest-text")
-        let screen = app.windows.firstMatch.frame
-        for button in [time, app.buttons["Versions"], app.buttons["Edit as text"]] {
-            XCTAssertTrue(button.isHittable, "\(button.label) cannot be tapped")
-            XCTAssertTrue(screen.contains(button.frame), "\(button.label) runs off the screen: \(button.frame)")
+    /// PLS-767: Edit chart has no Time chords button, with the switch on or off, as every phone times a song by itself. Needs no network.
+    func testEditChartHasNoTimeChordsButton() throws {
+        for on in [false, true] {
+            let app = try launch(tempo: 109, title: "Praise You Anywhere Off \(on)", switchOn: on, live: false)
+            openForEveryone(app)
+            XCTAssertTrue(app.staticTexts["edit-status"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Edit as text"].exists, "Versions and Edit as text are gone with the switch \(on ? "on" : "off")")
+            shot(app, "no-button-\(on ? "on" : "off")")
+            XCTAssertFalse(app.buttons["time-from-recording"].exists, "the button shows with the switch \(on ? "on" : "off")")
+            app.terminate()
         }
-        XCTAssertEqual(time.label, "Time chords")
-        XCTAssertGreaterThan(time.frame.minY, app.buttons["Versions"].frame.maxY - 1, "Time chords did not fall to a row of its own")
     }
 
-    func testASongTheServiceHasNoTimedLyricsForSaysSoAndKeepsTheChart() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Nothing", recording: ("Zzqx Unsung Hymn", "Nobody", 200), switchOn: true)
-        openForEveryone(app)
-        app.buttons["time-from-recording"].tap()
-        let message = app.staticTexts["time-from-recording-message"]
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
-        shot(app, "no-lyrics")
-        XCTAssertTrue(message.label.contains("No timed lyrics were found"), message.label)
-        XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
-    }
-
-    /// Intent (s7): a Spotify pick saved before picks kept their length is timed once Spotify is connected. It asserts only the timed message;
-    /// the run's caller reads the pick back from the app's defaults to see that it gained its length.
+    /// Intent (s7): a Spotify pick saved before picks kept their length is looked up with its length once Spotify is connected. The chart's tempo is
+    /// far from the recording's, so the far-tempo note proves the phone found the recording's tempo; the run's caller reads the pick back from the
+    /// app's defaults to see that it gained its length.
     /// Needs a person to sign in to Spotify in the Simulator (the first launch waits up to thirty minutes for it): run with TEST_RUNNER_PL_LIVE_SPOTIFY=1.
     func testASavedSpotifyPickWithoutALengthIsTimedWithSpotifyConnected() throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_SPOTIFY"] != "1", "PL_LIVE_SPOTIFY is not set; this journey needs a Spotify sign-in typed by a person")
         let title = "Praise You Anywhere Spotify " + String((0..<6).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
-        try chart(tempo: 109, title: title).write(to: file, atomically: true, encoding: .utf8)
+        try chart(tempo: 150, title: title).write(to: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
         let songID = "cho-" + title.lowercased().filter(\.isLetter)
         // The pick has no "duration", as a pick saved before lengths were kept.
@@ -446,11 +331,9 @@ final class ChordTimingUITests: UITestCase {
         app.launchArguments = base + ["-plRoute", "song-" + songID]
         app.launch()
         openForEveryone(app)
-        app.buttons["time-from-recording"].tap()
-        let message = app.staticTexts["time-from-recording-message"]
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
+        let far = app.staticTexts["far-tempo-message"]
+        XCTAssertTrue(far.waitForExistence(timeout: 60), "the phone found no tempo for the recording")
         shot(app, "spotify-length")
-        XCTAssertTrue(message.label.contains("Check them"), "the chart was not timed: \(message.label)")
         // The pick is under spotifyTrack.<song id> in the app's defaults.
         print("PL_S7_SONG_ID=\(songID)")
     }

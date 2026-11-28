@@ -67,79 +67,86 @@ final class RecordingTempoTests: XCTestCase {
         XCTAssertThrowsError(try RecordingTempo.tempo(from: Data("not json".utf8), preferring: ids))
     }
 
-    private func lookup(_ store: RecordingTempo.Store, now: Date = Date(), status: Int = 200, calls: inout Int, features: Data? = nil) async -> Double? {
+    private func lookup(_ store: RecordingTempo.Store, now: Date = Date(), status: Int = 200, calls: inout Int, features: Data? = nil) async throws -> Double? {
         var count = 0
         let answer = features ?? self.features
-        let result = await RecordingTempo.tempo(for: recording, store: store, now: now) { request in
+        defer { calls += count }
+        return try await RecordingTempo.lookup(for: recording, store: store, now: now) { request in
             count += 1
             return (request.url?.path.hasSuffix("search") == true ? self.search : answer, self.response(status))
         }
-        calls += count
-        return result
     }
 
-    func testALookupGivesTheTempoAndKeepsItSoTheNextOneAsksNothing() async {
+    func testALookupGivesTheTempoAndKeepsItSoTheNextOneAsksNothing() async throws {
         let (store, _) = store()
         var calls = 0
-        let first = await lookup(store, calls: &calls)
+        let first = try await lookup(store, calls: &calls)
         XCTAssertEqual(first, 107.977)
         XCTAssertEqual(calls, 2)
-        let again = await lookup(store, calls: &calls)
+        let again = try await lookup(store, calls: &calls)
         XCTAssertEqual(again, 107.977)
         XCTAssertEqual(calls, 2)
     }
 
-    func testAMissIsAskedAgainOnlyAfterADay() async {
+    /// A miss is an answer (nil, kept for a day); a failure is not (it throws, below).
+    func testAMissIsAskedAgainOnlyAfterADay() async throws {
         let (store, _) = store()
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         var calls = 0
         let none = Data("{\"content\":[]}".utf8)
-        let first = await lookup(store, now: start, calls: &calls, features: none)
+        let first = try await lookup(store, now: start, calls: &calls, features: none)
         XCTAssertNil(first)
         XCTAssertEqual(calls, 2)
-        _ = await lookup(store, now: start.addingTimeInterval(23 * 3600), calls: &calls, features: none)
+        _ = try await lookup(store, now: start.addingTimeInterval(23 * 3600), calls: &calls, features: none)
         XCTAssertEqual(calls, 2)
-        let later = await lookup(store, now: start.addingTimeInterval(25 * 3600), calls: &calls)
+        let later = try await lookup(store, now: start.addingTimeInterval(25 * 3600), calls: &calls)
         XCTAssertEqual(later, 107.977)
         XCTAssertEqual(calls, 4)
     }
 
-    func testAFailedCallGivesNoTempoAndChangesNothing() async {
+    private func failure(_ body: () async throws -> Double?) async -> Bool {
+        do { _ = try await body(); return false } catch { return true }
+    }
+
+    /// PLS-767 part 1, "a failure must change nothing": every kind of failure throws, so the timer can tell it from a miss, and keeps nothing.
+    func testAFailedCallThrowsAndKeepsNothing() async {
         let (store, _) = store()
         var calls = 0
-        let refused = await lookup(store, status: 503, calls: &calls)
-        XCTAssertNil(refused)
-        let offline = await RecordingTempo.tempo(for: recording, store: store) { _ in throw URLError(.notConnectedToInternet) }
-        XCTAssertNil(offline)
+        let refusedFails = await failure { try await lookup(store, status: 503, calls: &calls) }
+        XCTAssertTrue(refusedFails, "an error answer")
+        let offlineFails = await failure { try await RecordingTempo.lookup(for: recording, store: store) { _ in throw URLError(.notConnectedToInternet) } }
+        XCTAssertTrue(offlineFails, "no connection")
         // The second answer fails: the first's search must not be kept as a miss.
-        let half = await RecordingTempo.tempo(for: recording, store: store) { request in
-            if request.url?.path.hasSuffix("search") == true { return (self.search, self.response()) }
-            throw URLError(.timedOut)
+        let halfFails = await failure {
+            try await RecordingTempo.lookup(for: recording, store: store) { request in
+                if request.url?.path.hasSuffix("search") == true { return (self.search, self.response()) }
+                throw URLError(.timedOut)
+            }
         }
-        XCTAssertNil(half)
+        XCTAssertTrue(halfFails)
         XCTAssertNil(store.entry(for: recording))
-        let unreadable = await lookup(store, calls: &calls, features: Data("<html>".utf8))
-        XCTAssertNil(unreadable)
+        let unreadableFeatures = await failure { try await lookup(store, calls: &calls, features: Data("<html>".utf8)) }
+        XCTAssertTrue(unreadableFeatures)
         XCTAssertNil(store.entry(for: recording), "an unreadable features answer is not a miss")
-        let unreadableSearch = await RecordingTempo.tempo(for: recording, store: store) { _ in (Data("<html>".utf8), self.response()) }
-        XCTAssertNil(unreadableSearch)
+        let unreadableSearch = await failure { try await RecordingTempo.lookup(for: recording, store: store) { _ in (Data("<html>".utf8), self.response()) } }
+        XCTAssertTrue(unreadableSearch)
         XCTAssertNil(store.entry(for: recording), "an unreadable search answer is not a miss")
     }
 
-    func testASongWithNoArtistSendsNothingAndKeepsNothing() async {
+    func testASongWithNoArtistSendsNothingKeepsNothingAndIsNotAFailure() async throws {
         let (store, _) = store()
         let noArtist = RecordingTempo.Recording(title: "Praise You Anywhere", artist: "", duration: 215.7)
         var sent = 0
-        let result = await RecordingTempo.tempo(for: noArtist, store: store) { _ in sent += 1; return (self.search, self.response()) }
+        let result = try await RecordingTempo.lookup(for: noArtist, store: store) { _ in sent += 1; return (self.search, self.response()) }
         XCTAssertNil(result)
         XCTAssertEqual(sent, 0)
         XCTAssertNil(store.entry(for: noArtist))
     }
 
-    func testTheKeptTempoSurvivesANewStoreOnTheSamePhone() async {
+    func testTheKeptTempoSurvivesANewStoreOnTheSamePhone() async throws {
         let (store, defaults) = store()
         var calls = 0
-        _ = await lookup(store, calls: &calls)
+        _ = try await lookup(store, calls: &calls)
         XCTAssertEqual(RecordingTempo.Store(defaults: defaults).entry(for: recording)?.tempo, 107.977)
     }
 
@@ -154,7 +161,7 @@ final class RecordingTempoTests: XCTestCase {
             headers.append(request.allHTTPHeaderFields ?? [:])
             return try await URLSession.shared.data(for: request)
         }
-        let first = await RecordingTempo.tempo(for: recording, store: store, send: live)
+        let first = try await RecordingTempo.lookup(for: recording, store: store, send: live)
         print("LIVE-RECCOBEATS requests:", urls)
         print("LIVE-RECCOBEATS tempo:", String(describing: first), "fit:", first.map(RecordingTempo.fitBPM) as Any)
         let tempo = try XCTUnwrap(first, "the live service gave no tempo")
@@ -165,7 +172,7 @@ final class RecordingTempoTests: XCTestCase {
         XCTAssertTrue(urls[1].hasPrefix("https://api.reccobeats.com/v1/audio-features?ids="), urls[1])
         XCTAssertFalse(urls.joined().lowercased().contains("lake"), "the artist is not sent")
         XCTAssertTrue(headers.allSatisfy { $0["Authorization"] == nil && $0["Cookie"] == nil })
-        let again = await RecordingTempo.tempo(for: recording, store: store, send: live)
+        let again = try await RecordingTempo.lookup(for: recording, store: store, send: live)
         XCTAssertEqual(again, tempo)
         XCTAssertEqual(urls.count, 2, "the kept tempo is used")
         XCTAssertEqual(store.entry(for: recording)?.tempo, tempo)

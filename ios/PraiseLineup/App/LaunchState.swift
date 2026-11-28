@@ -82,12 +82,49 @@ struct LaunchState {
         #endif
     }
 
+    /// `-plTimingReadout` shows what each song's timing came to, as an accessibility element, for the UI test of timing ahead. Debug builds only.
+    static var timingReadout: Bool {
+        #if DEBUG
+        CommandLine.arguments.contains("-plTimingReadout")
+        #else
+        false
+        #endif
+    }
+
+    /// `-plTimingStore /path/file.json` keeps this run's timings in that file, even with `-plResetStore`, so a second launch with the same file meets what
+    /// the first one kept. Debug builds only.
+    static var timingStoreFile: URL? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "plTimingStore").map { URL(fileURLWithPath: $0) }
+        #else
+        nil
+        #endif
+    }
+
+    /// `-plTimingServices offline|tempoFails` makes the timing's lookups fail for a run: both services (the phone has no network), or the tempo
+    /// service alone. Debug builds only.
+    static var timingServices: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "plTimingServices")
+        #else
+        nil
+        #endif
+    }
+
     static var resetsStore: Bool { CommandLine.arguments.contains("-plResetStore") }
 
     /// `-plImport /path/one.pdf|/path/folder` reads those song files at launch for the import review (`-plRoute import`);
     /// with `-plImportSave` they are saved straight away, for pictures and tests of imported charts.
     static var importURLs: [URL] {
         (UserDefaults.standard.string(forKey: "plImport") ?? "").split(separator: "|").map { URL(fileURLWithPath: String($0)) }
+    }
+    /// `-plImportLineup`, with `-plImportSave`, makes the saved songs this Sunday's whole lineup. Debug builds only.
+    static var importsIntoLineup: Bool {
+        #if DEBUG
+        CommandLine.arguments.contains("-plImportLineup")
+        #else
+        false
+        #endif
     }
     static var importSaves: Bool { CommandLine.arguments.contains("-plImportSave") }
 

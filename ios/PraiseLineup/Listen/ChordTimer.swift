@@ -1,0 +1,214 @@
+import CryptoKit
+import Foundation
+
+/// What this phone kept of its timings, per song, in one file in its caches: never synced, never part of the team's chart, and worked out again
+/// by the phone when the file is gone. One entry is kept for a song (its newest key), so an edited chart or a new recording replaces the old one.
+struct ChordTimingStore {
+    struct Entry: Codable, Equatable {
+        var key: ChordTimingMachine.Key
+        var outcome: ChordTimingMachine.Outcome
+        var at: Date
+        /// Reached while the tempo service could not be read, so the chart was timed at its own tempo: kept for a day, like a not-timed answer.
+        var withoutTempo: Bool?
+    }
+
+    /// A chart that was not timed is looked at again after this long (seconds): its lyrics may have been added, or the service was changing.
+    static let retryAfter: TimeInterval = 24 * 60 * 60
+
+    let file: URL?
+
+    init(file: URL?) { self.file = file }
+
+    static var standard: ChordTimingStore {
+        ChordTimingStore(file: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("ChordTimings.json"))
+    }
+
+    private func all() -> [String: Entry] {
+        guard let file, let data = try? Data(contentsOf: file), let entries = try? JSONDecoder().decode([String: Entry].self, from: data) else { return [:] }
+        return entries
+    }
+
+    /// What was kept for exactly this key. A timing is kept for good; a chart that was not timed, or timed without the tempo, for a day.
+    func outcome(for key: ChordTimingMachine.Key, now: Date = Date()) -> ChordTimingMachine.Outcome? {
+        guard let entry = all()[key.songID], entry.key == key else { return nil }
+        var expires = entry.withoutTempo == true
+        if case .notTimed = entry.outcome { expires = true }
+        if expires, now.timeIntervalSince(entry.at) >= Self.retryAfter { return nil }
+        return entry.outcome
+    }
+
+    func keep(_ outcome: ChordTimingMachine.Outcome, for key: ChordTimingMachine.Key, now: Date = Date(), withoutTempo: Bool = false) {
+        guard let file else { return }
+        var entries = all()
+        entries[key.songID] = Entry(key: key, outcome: outcome, at: now, withoutTempo: withoutTempo ? true : nil)
+        if let data = try? JSONEncoder().encode(entries) { try? data.write(to: file, options: .atomic) }
+    }
+}
+
+/// The recording a song is timed from: the one this device picked in Listen (the sing-along version does not line up with the timed lyrics).
+struct TimingPick: Equatable {
+    var recording: LRCLib.Recording
+    /// Names the pick, so another recording of the song is timed again.
+    var id: String
+
+    static func current(for songID: String, picks: RememberedRecordings = RememberedRecordings()) -> TimingPick? {
+        if let track = picks.track(for: songID, mode: .recording) {
+            return TimingPick(recording: LRCLib.Recording(title: track.title, artist: track.artist, duration: track.duration), id: track.uri)
+        }
+        if let track = picks.appleTrack(for: songID, mode: .recording) {
+            return TimingPick(recording: LRCLib.Recording(title: track.title, artist: track.artist, duration: track.duration), id: "apple:" + track.id)
+        }
+        return nil
+    }
+
+    /// The pick with its recording's length, which tells one recording of a title from another: the pick's own, or for a Spotify pick saved before
+    /// picks kept it, read from Spotify once and kept with the pick. Without Spotify's answer the pick goes on with no length.
+    @MainActor static func resolved(for songID: String, spotify: SpotifyAccount) async -> TimingPick? {
+        guard var pick = current(for: songID) else { return nil }
+        if pick.recording.duration == nil {
+            let picks = RememberedRecordings()
+            if let track = picks.track(for: songID, mode: .recording), spotify.isConnected,
+               let token = try? await spotify.validAccessToken(), let length = try? await spotify.length(of: track, token: token) {
+                picks.keepLength(length, ofTrack: track.uri, for: songID)
+                pick.recording.duration = length
+            }
+        }
+        return pick
+    }
+}
+
+/// Times each song by itself: when it shows, and ahead of time for the next lineup (PLS-767 part 3). `ChordTimingMachine` decides what runs; this
+/// runs it, reads and keeps the answers on the phone, and tells the song page what a song came to.
+@MainActor @Observable
+final class ChordTimer {
+    typealias Outcome = ChordTimingMachine.Outcome
+
+    private(set) var machine = ChordTimingMachine()
+    @ObservationIgnored private let store: ChordTimingStore
+    @ObservationIgnored private let lyrics: (LRCLib.Recording) async throws -> TimedLyrics
+    @ObservationIgnored private let tempo: (LRCLib.Recording) async throws -> Double?
+    @ObservationIgnored private let now: () -> Date
+
+    private struct Request {
+        var chordPro: String
+        var beatsPerBar: Int
+        var bpm: Int
+        var recording: LRCLib.Recording
+    }
+    @ObservationIgnored private var requests: [ChordTimingMachine.Key: Request] = [:]
+
+    /// `lyrics` and `tempo` are the two services, so a test hands them answers.
+    init(store: ChordTimingStore = .standard,
+         lyrics: @escaping (LRCLib.Recording) async throws -> TimedLyrics = { try await LRCLib.lyrics(for: $0) },
+         tempo: @escaping (LRCLib.Recording) async throws -> Double? = { try await RecordingTempo.lookup(for: $0) },
+         now: @escaping () -> Date = Date.init) {
+        self.store = store
+        self.lyrics = lyrics
+        self.tempo = tempo
+        self.now = now
+    }
+
+    static func chartHash(of song: Song) -> String {
+        let digest = SHA256.hash(data: Data("\(song.chordPro)\n\(song.beatsPerBar)\n\(song.bpm)".utf8))
+        return digest.prefix(8).map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func key(for song: Song, pick: TimingPick) -> ChordTimingMachine.Key {
+        ChordTimingMachine.Key(songID: song.id, chart: chartHash(of: song), recording: pick.id)
+    }
+
+    /// The song, as the library holds it, is wanted: from the phone's own store when it holds the answer, otherwise by asking the services.
+    func want(_ song: Song, pick: TimingPick?, priority: ChordTimingMachine.Priority) {
+        guard let pick, !LRCLib.Recording.plain(pick.recording.title).isEmpty else { return }
+        let key = Self.key(for: song, pick: pick)
+        requests[key] = Request(chordPro: song.chordPro, beatsPerBar: song.beatsPerBar, bpm: song.bpm, recording: pick.recording)
+        let effect: ChordTimingMachine.Effect?
+        if machine.phase(of: key) == nil, let kept = store.outcome(for: key, now: now()) {
+            effect = machine.handle(.loaded(key, kept))
+        } else {
+            effect = machine.handle(.want(key, priority))
+        }
+        if case .run(let first)? = effect { start(first) }
+    }
+
+    /// What the newest timing wanted for this song came to, when it is for the chart as it stands now; nil while it is being worked out.
+    func outcome(for song: Song) -> Outcome? { machine.outcome(forSong: song.id, chart: Self.chartHash(of: song)) }
+
+    /// `chordPro` as the timing of `song` (the library's version of it) reads it: the beats the phone worked out written in, for the song page's
+    /// timeline and the recording's clock. A chart with no timing is returned as it is.
+    func timed(_ chordPro: String, for song: Song) -> String {
+        if case .timed(let timing)? = outcome(for: song) { return timing.apply(to: chordPro) }
+        return chordPro
+    }
+
+    /// The machine hands over one run at a time; the next starts when this one answers.
+    private func start(_ first: ChordTimingMachine.Key) {
+        Task {
+            var next: ChordTimingMachine.Key? = first
+            while let key = next { next = await run(key) }
+        }
+    }
+
+    private func run(_ key: ChordTimingMachine.Key) async -> ChordTimingMachine.Key? {
+        guard let request = requests[key] else { return follow(machine.handle(.failed(key))) }
+        let outcome: Outcome
+        // A failed tempo lookup times the chart at its own tempo, as without the service, and keeps that for a day only, so the phone has the timing
+        // offline and looks the tempo up again later: a chart far from the recording is not left timed at the wrong pace for good.
+        var tempoFailed = false
+        let found: TimedLyrics?
+        do {
+            found = try await lyrics(request.recording)
+        } catch LRCLib.Failure.noTimedLyrics {
+            found = nil
+        } catch {
+            // Nothing is kept: the song is timed as it is, and asked again when it is next shown or on the next lineup.
+            return follow(machine.handle(.failed(key)))
+        }
+        var recordingTempo: Double?
+        do { recordingTempo = try await tempo(request.recording) } catch { tempoFailed = true }
+        if let found {
+            outcome = ChordFit.outcome(chordPro: request.chordPro, beatsPerBar: request.beatsPerBar, chartTempo: request.bpm, lyrics: found, recordingTempo: recordingTempo)
+        } else if case .far(let chart, let recording) = RecordingPace.choose(chart: request.bpm, recording: recordingTempo) {
+            // No timed lyrics, yet the far tempo still shows people who may change the chart both tempos.
+            outcome = .notTimed(.farTempo(chart: chart, recording: recording))
+        } else {
+            outcome = .notTimed(.noTimedLyrics)
+        }
+        store.keep(outcome, for: key, now: now(), withoutTempo: tempoFailed)
+        return follow(machine.handle(.finished(key, outcome)))
+    }
+
+    private func follow(_ effect: ChordTimingMachine.Effect?) -> ChordTimingMachine.Key? {
+        if case .run(let key)? = effect { return key }
+        return nil
+    }
+
+    /// What each song's newest timing came to, sorted, as `song=timed` or `song=not-timed:noMatch`: what the debug readout shows, so a UI test sees
+    /// whether a song was timed, not only answered, before it is opened.
+    var settledAnswers: [String] {
+        machine.state.latest.compactMap { id, key -> String? in
+            guard case .settled(let outcome)? = machine.state.phases[key] else { return nil }
+            switch outcome {
+            case .timed: return "\(id)=timed"
+            case .notTimed(let reason):
+                let name = String(describing: reason).prefix { $0 != "(" }
+                return "\(id)=not-timed:\(name)"
+            }
+        }.sorted()
+    }
+
+    /// The chart each song's newest timing was made for, sorted, as `song=<chart hash>`: the debug readout shows it so a UI test sees a song timed again after its chart changed.
+    var settledCharts: [String] {
+        machine.state.latest.compactMap { id, key in
+            guard case .settled(_)? = machine.state.phases[key] else { return nil }
+            return "\(id)=\(key.chart)"
+        }.sorted()
+    }
+
+    /// Waits until nothing runs or waits, for a test.
+    func settled() async {
+        while machine.state.phases.values.contains(where: { if case .waiting = $0 { true } else { $0 == .running } }) {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+    }
+}
