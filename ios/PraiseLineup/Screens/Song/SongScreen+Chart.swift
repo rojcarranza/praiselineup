@@ -123,9 +123,13 @@ extension SongScreen {
                             onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing,
                             // The chord sounding lights only while the light is on: by default for a song whose chords all have timing, never for one the app only guesses.
                             lit: edit == nil && lightOn(prefs) ? lit : nil,
-                            onSectionTap: edit == nil && lightOn(prefs) && clicking && timeline != nil ? { catchUpLight(to: $0, song) } : nil)
+                            onSectionTap: edit == nil && lightFollowsClick(prefs) ? { catchUpLight(to: $0, song) } : nil,
+                            partSections: Set(parts.map(\.section)), onPartTap: edit == nil ? { _ = jumpToPart(of: $0) } : nil)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
+
+    /// Whether a tap on a section's name catches the light up to it: the click plays and its light is on.
+    func lightFollowsClick(_ prefs: SongPrefs) -> Bool { lightOn(prefs) && clicking && timeline != nil }
 
     func readyRow(_ song: Song) -> some View {
         HStack {
