@@ -208,6 +208,8 @@ final class AppleMusicPlayback {
     func showDemo(songID: String) {
         access = .ready
         session.showDemo(songID: songID, service: .appleMusic)
+        // `current` is what `refresh()` rebuilds the state from: without it a seek in the demo would clear the strip.
+        current = AppleMusicTrack(id: "demo", title: "Who You Say I Am", artist: "Hillsong Worship", duration: 303)
         state = SpotifyPlayerState(uri: "demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
         cover = DemoCover.image
         openLink = URL(string: "https://music.apple.com/")
@@ -230,10 +232,11 @@ final class AppleMusicPlayback {
     func play(_ track: AppleMusicTrack) async throws {}
     func pause() {}
     func resume() {}
-    func seek(to seconds: TimeInterval) {}
+    /// The demo recording plays on from the second it is moved to, so a test sees where a button took the bar.
+    func seek(to seconds: TimeInterval) { position = seconds; isPlaying = true }
     func stop() {}
-    var position: TimeInterval { 0 }
-    var isPlaying: Bool { false }
+    private(set) var position: TimeInterval = 0
+    private(set) var isPlaying = false
     var onChange: (() -> Void)?
 }
 

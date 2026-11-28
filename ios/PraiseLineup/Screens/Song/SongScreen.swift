@@ -102,6 +102,10 @@ struct SongScreen: View {
     @State var catchUp = ChordCatchUp()
     /// Where the recording that plays in Listen falls on the chart's beats, once its timed lyrics are in; nil until then and for a song they do not fit.
     @State var clock: RecordingClock?
+    /// The parts of the recording that plays (`SongParts`) for its bar's buttons and the chart's section names, and the parts already read, so a bar
+    /// that comes back after a lost link does not ask LRCLIB again.
+    @State var parts: [SongPart] = []
+    @State var partsKept: [PartsKey: [SongPart]] = [:]
     /// While the click plays, its tempo bar (a drummer's full tempo panel) shows over the chart only until 3 s after the count-in or
     /// the last touch on it, so it does not take the song's room (PLS-31). Each touch counts up and starts the 3 s again.
     @State var barShown = false
@@ -230,7 +234,7 @@ struct SongScreen: View {
             } else {
             ListenStrip(song: song, chartKey: song.chartKey(prefs), onOpenListen: { listenOpening = ($0, $1); sheet = .listen }, onPlayInOriginal: {
                 if let original = song.originalKey { store.update(song.id) { $0.choose(original, on: song) } }
-            }, light: clock != nil ? lightOn(prefs) : nil, onLight: { store.update(song.id) { $0.light = !lightOn(prefs) } })
+            }, light: clock != nil ? lightOn(prefs) : nil, onLight: { store.update(song.id) { $0.light = !lightOn(prefs) } }, parts: parts)
             if part == .drums && floats {
                 // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
                 drumStrip(song, prefs)
@@ -440,6 +444,8 @@ struct SongScreen: View {
         // While Listen's recording plays and its timed lyrics are in, the chord sounding follows the recording's position instead.
         .task(id: clockWanted(song)) { await loadClock(song) }
         .task(id: recordingFollowKey(song)) { await followRecording(song) }
+        // The recording's parts, for the bar's buttons: read while a recording plays, with the switch on.
+        .task(id: partsWanted(song)) { await loadParts(song) }
         .onChange(of: lit) { _, new in followChordPage(new) }
         .onChange(of: voiceOver) { _, on in
             if on { barShown = true }

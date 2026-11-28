@@ -241,7 +241,10 @@ enum DemoCover {
     func play(uri: String, token: String) {}
     func pause() {}
     func resume() {}
-    func seek(to seconds: TimeInterval) {}
+    /// The demo recording plays on from the second it is moved to, so a test sees where a button took the bar.
+    func seek(to seconds: TimeInterval) {
+        onState?(SpotifyPlayerState(uri: "spotify:track:demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: seconds, duration: 303, isPaused: false, readAt: Date()))
+    }
     func disconnect() {}
     func reconnect(token: String) {}
     func handle(url: URL) -> Bool { false }

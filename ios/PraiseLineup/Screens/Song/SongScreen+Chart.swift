@@ -123,8 +123,21 @@ extension SongScreen {
                             onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing,
                             // The chord sounding lights only while the light is on: by default for a song whose chords all have timing, never for one the app only guesses.
                             lit: edit == nil && lightOn(prefs) ? lit : nil,
-                            onSectionTap: edit == nil && lightOn(prefs) && clicking && timeline != nil ? { catchUpLight(to: $0, song) } : nil)
+                            onSectionTap: sectionTap(song, prefs), sectionTapMovesRecording: !lightFollowsClick(prefs))
             .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    /// Whether a tap on a section's name catches the light up to it: the click plays and its light is on.
+    func lightFollowsClick(_ prefs: SongPrefs) -> Bool { lightOn(prefs) && clicking && timeline != nil }
+
+    /// What a tap on a section's name does: while the click's light follows, it catches the light up; otherwise, while a recording plays with
+    /// its parts read, it moves the recording to the first time it sings that section (a section it never sings opens its note, as before).
+    func sectionTap(_ song: Song, _ prefs: SongPrefs) -> ((Int) -> Void)? {
+        guard edit == nil else { return nil }
+        if lightFollowsClick(prefs) { return { catchUpLight(to: $0, song) } }
+        guard !parts.isEmpty else { return nil }
+        let notes = prefs.showNotes && !drawing
+        return { section in if !jumpToPart(of: section), notes { sheet = .note(section: section, line: LineNote.heading) } }
     }
 
     func readyRow(_ song: Song) -> some View {

@@ -13,6 +13,9 @@ struct ListenStrip: View {
     /// Whether the chord light follows this recording: nil when it cannot (the chart is not timed, or the recording's timed lyrics are not in).
     var light: Bool?
     var onLight: () -> Void = {}
+    /// The parts the recording sings, in the order it sings them (`SongParts`): empty with the listen-parts switch off, for a recording with no
+    /// timed lyrics, and for the sing-along version. Each is a button that moves the recording there, on either service.
+    var parts: [SongPart] = []
     @Environment(SpotifyAccount.self) private var spotify
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(AppleMusicPlayback.self) private var apple
@@ -112,6 +115,21 @@ struct ListenStrip: View {
                     }
                     .accessibilityLabel("Position").accessibilityValue("\(Int(position / 60)) minutes \(Int(position) % 60) seconds")
                 }
+                if !parts.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Jump to").plText(.overline, color: PLColor.textSecondary).accessibilityHidden(true)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(parts) { part in
+                                    Button(part.name) { now.seek(part.second) }
+                                        .buttonStyle(StripPartButtonStyle())
+                                        .accessibilityLabel("Jump to \(part.name)").accessibilityIdentifier("strip-part-\(part.id)")
+                                }
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 PLFlowLayout(alignment: .center, spacing: 14, lineSpacing: 0) {
                     // The other version plays from the beginning: the two recordings do not line up.
                     Button(mode == .singAlong ? "With vocals" : "Sing along") { switchVersion() }.accessibilityIdentifier("strip-switch")
@@ -179,6 +197,15 @@ private struct StripTextButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.foregroundStyle(PLColor.accent).opacity(configuration.isPressed ? 0.6 : 1)
             .padding(.horizontal, 6).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
+    }
+}
+
+/// A part's button: a pill in the tinted accent of Stop and Play, one line, at least a touch target tall.
+private struct StripPartButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(PLFont.sans(600, 13, relativeTo: .footnote)).lineLimit(1).fixedSize()
+            .foregroundStyle(PLColor.accentSoftText).padding(.horizontal, 14).frame(minHeight: PLLayout.hitMin)
+            .background(PLColor.accentSoft, in: Capsule()).opacity(configuration.isPressed ? 0.6 : 1).contentShape(Capsule())
     }
 }
 
