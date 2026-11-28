@@ -1,0 +1,21 @@
+This build adds the Spotify and Apple Music player bar controls and fixes what testers have seen since 0.2.2 (3.1).
+
+New
+- The player bar for Spotify and Apple Music shows the cover art, a Stop button and a link that opens the recording in its own app.
+- A song with no recording picked yet finds one from its lineup link or a search.
+- Songbook: 283 free hymns and four more openly licensed songs, with their credits.
+- Tap a section name while the click plays to move the chord light there.
+- Timed songs light their chord light by default.
+
+Fixes and changes
+- God is always written with a capital G in songs.
+- Minor-key songs show their chords in their own key.
+- Guessed beats for a chart land on whole or half bars.
+- Library opens and searches as fast with 5,000 songs as with 400. A group's own songs come before the Songbook in the All list.
+- The count-in plays a full bar of clicks on every sound.
+- Edit chart's buttons stay whole at the largest text sizes.
+- On iPad, Settings opens on its first page again, and the sidebar keeps group names whole.
+- Date pages pass the contrast check for accessibility.
+- Songbook lyrics and credits are corrected against early printings.
+- TestFlight builds include the Google and Spotify settings again, so Sign in with Google is offered.
+- The privacy policy says "your device", not "your phone".

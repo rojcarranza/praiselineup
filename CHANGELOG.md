@@ -4,6 +4,34 @@ Every version of the PraiseLineup app, newest first. Each section is drafted by 
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-11-28
+
+### Added
+
+- Listen: the Spotify and Apple Music player bar shows the cover art, a Stop button and a link that opens the recording in its own app.
+- Listen: a song with no recording picked yet finds one from its lineup link or a search.
+- Songbook: 283 free hymns and four openly licensed songs (CC BY 4.0), with their credits.
+- Chord light: tap a section name while the click plays to move the light there.
+- Timed songs light their chord light by default.
+
+### Changed
+
+- God is always written with a capital G in songs.
+- Minor-key songs show their chords in their own key, and a minor key saved under a major name plays as the minor key.
+- Guessed beats for a chart land on whole or half bars.
+- Library opens and searches as fast with 5,000 songs as with 400, and a group's own songs come before the Songbook in the All list.
+- The privacy policy's Timed lyrics section says "your device", not "your phone".
+- Behind switches that stay off unless a group turns them on: chord timing from a recording's timed lyrics, the licensed song catalog and the libraries-first Library.
+
+### Fixed
+
+- The count-in plays a full bar of clicks on every sound and never drops count 1.
+- Edit chart's buttons and bottom row stay whole at the largest text sizes.
+- On iPad, Settings comes back to its first page after another section was visited, and the sidebar keeps group names whole and scrolls.
+- Date pages pass the accessibility contrast check.
+- Songbook lyrics and credits are corrected against early printings.
+- TestFlight builds carry the Google and Spotify settings and the TelemetryDeck id, so Sign in with Google is offered and usage counts are sent.
+
 ## [0.2.2] - 2026-11-24
 
 ### Added
