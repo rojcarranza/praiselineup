@@ -48,7 +48,7 @@ struct AwayRange: Codable, Hashable, Identifiable, Comparable {
     }
 
     /// Whether the range's last day is before today.
-    func hasEnded(now: Date = .now, calendar: Calendar = AwayRange.dayCalendar) -> Bool { endsOn < Self.day(now, calendar) }
+    func hasEnded(now: Date = PLClock.now, calendar: Calendar = AwayRange.dayCalendar) -> Bool { endsOn < Self.day(now, calendar) }
 
     /// How many days the range spans, both ends counted.
     func days(calendar: Calendar = AwayRange.dayCalendar) -> Int {
@@ -57,7 +57,7 @@ struct AwayRange: Codable, Hashable, Identifiable, Comparable {
     }
 
     /// "Sun 20 Dec – Sun 27 Dec", or "Thu 24 Dec" for one day, the way the schedule writes dates; the year joins a day not in this year.
-    func label(now: Date = .now, calendar: Calendar = AwayRange.dayCalendar) -> String {
+    func label(now: Date = PLClock.now, calendar: Calendar = AwayRange.dayCalendar) -> String {
         guard let first = Self.date(startsOn, calendar), let last = Self.date(endsOn, calendar) else { return "\(startsOn) – \(endsOn)" }
         let f = DateFormatter()
         f.locale = Service.displayLocale

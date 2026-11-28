@@ -122,7 +122,7 @@ private struct FeedList: View {
     let onMenu: (Post) -> Void
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
+        TimelineView(.periodic(from: .now, by: 60)) { _ in
             let posts = store.feed()
             VStack(spacing: PLSpace.s5) {
                 // A member asks the leaders for a song (PRD 6.3); a leader adds songs, so sees the requests as cards below.
@@ -134,7 +134,7 @@ private struct FeedList: View {
                     PLCard(variant: .tint) { Text(store.words.emptyFeed).plText(.body) }
                 }
                 ForEach(posts) { post in
-                    PostRow(post: post, now: context.date, onMenu: onMenu)
+                    PostRow(post: post, now: PLClock.now, onMenu: onMenu)
                 }
                 if let verse = store.words.feedVerse, !store.isJustMe {
                     Text(verse).font(PLFont.display(16, italic: true, relativeTo: .callout)).foregroundStyle(PLColor.textSecondary)

@@ -94,7 +94,7 @@ extension ChurchStore {
     }
 
     /// Whether the schedule holds a date the leader planned. A group with none shows one empty date to start from.
-    var hasPlannedDate: Bool { !isSynced || (state.services ?? []).contains { $0.date >= Calendar.current.startOfDay(for: .now) } }
+    var hasPlannedDate: Bool { !isSynced || (state.services ?? []).contains { $0.date >= Calendar.current.startOfDay(for: PLClock.now) } }
 
     /// Plans a new date and queues it for the server. The leader builds its setlist next.
     @discardableResult
@@ -170,7 +170,7 @@ extension ChurchStore {
         var calendar = Calendar.current
         calendar.timeZone = .current
         func at(_ days: Int, _ hour: Int, _ minute: Int = 0) -> Date {
-            let day = calendar.date(byAdding: .day, value: days, to: .now) ?? .now
+            let day = calendar.date(byAdding: .day, value: days, to: PLClock.now) ?? PLClock.now
             return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
         }
         let gig = planDate(kind: .gig, date: at(3, 20, 30), place: "The Pavilion, Utrecht",

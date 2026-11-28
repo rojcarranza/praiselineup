@@ -84,7 +84,7 @@ extension ChurchState {
             }
         }
         // A parked group's set was its next date's, the same way.
-        let today = Calendar.current.startOfDay(for: .now)
+        let today = Calendar.current.startOfDay(for: PLClock.now)
         for (id, var group) in parked ?? [:] {
             guard let old = group.ready else { continue }
             group.ready = nil

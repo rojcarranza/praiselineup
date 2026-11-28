@@ -155,7 +155,7 @@ private enum ScheduleItem: Identifiable {
 /// Months and years are read in the calendar that writes the month's name, so an English phone set to the Japanese or Buddhist
 /// calendar reads "January 2027", not "January 9" or "January 2570" (issue #459).
 private func monthGroups(_ items: [ScheduleItem]) -> [MonthGroup] {
-    let calendar = Service.displayCalendar, thisYear = calendar.component(.year, from: Date())
+    let calendar = Service.displayCalendar, thisYear = calendar.component(.year, from: PLClock.now)
     var groups: [MonthGroup] = []
     // Dates keep their own order; an event goes before the first date that starts after it (a stable sort by time).
     for item in items.enumerated().sorted(by: { ($0.element.date, $0.offset) < ($1.element.date, $1.offset) }).map(\.element) {

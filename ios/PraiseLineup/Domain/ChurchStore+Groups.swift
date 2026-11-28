@@ -328,14 +328,14 @@ extension ChurchStore {
     // MARK: Lineup
 
     /// Every group's coming dates, soonest first, each with its group (PRD screen 27). Dates before today are not listed.
-    func lineupDates(now: Date = .now) -> [LineupDate] {
+    func lineupDates(now: Date = PLClock.now) -> [LineupDate] {
         let start = Calendar.current.startOfDay(for: now)
         return allGroupDates().filter { $0.date.date >= start }.sorted { ($0.date.date, $0.group.church.name) < ($1.date.date, $1.group.church.name) }
     }
 
     /// The dates before today, newest first, for Lineup's Earlier list and its "All earlier dates" page. `perGroup` keeps only each group's
     /// latest few. A removed date is not on the schedule, so it never shows.
-    func earlierDates(perGroup: Int? = nil, now: Date = .now) -> [LineupDate] {
+    func earlierDates(perGroup: Int? = nil, now: Date = PLClock.now) -> [LineupDate] {
         let start = Calendar.current.startOfDay(for: now)
         var all = allGroupDates().filter { $0.date.date < start }
             .sorted { $0.date.date != $1.date.date ? $0.date.date > $1.date.date : $0.group.church.name < $1.group.church.name }
@@ -493,7 +493,7 @@ extension ChurchState {
     mutating func forgetOpenGroup() {
         guard let church = account?.church else { return }
         groupGuide?[church.id.uuidString] = nil
-        clearRows(team: TeamState(posts: SampleTeam.posts(now: .now)))
+        clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)))
         account?.church = nil; account?.teamID = nil; account?.teamName = nil; account?.members = []; account?.inviteCode = nil
         move(.lostOpenGroup)
     }
@@ -569,7 +569,7 @@ extension ChurchStore {
     var librarySongs: [LibrarySong] {
         var all = openLibrarySongs
         var listed = Set(all.map(\.song.id))
-        let now = Date()
+        let now = PLClock.now
         for group in state.visibleParked.values.sorted(by: { $0.church.name < $1.church.name }) {
             all += group.songs.filter { $0.archived != true }.map { LibrarySong(song: $0, owner: .group(group.church.name), groupID: group.church.id) }
             let catalog = (group.rows.sync?.catalog ?? []).filter { $0.archived != true && $0.licence?.isRunning(at: now) != false && !listed.contains($0.id) }
@@ -663,7 +663,7 @@ extension ChurchStore {
     /// Ruth Jansen, a drummer in New Life Church (open) and in The Wanderers, a band (parked), with coming dates in both, a song of her own and
     /// one song in each group. PRD 7.9's story; `-plState groups=2` runs it. New Life's Sundays follow the band's first gig, so Lineup shows
     /// Friday's gig above Sunday's service (PRD journey 12) whatever day of the week it runs.
-    func seedTwoGroups(now: Date = .now) {
+    func seedTwoGroups(now: Date = PLClock.now) {
         let me = UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!
         let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!, bandID = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
         let churchTeam = UUID(uuidString: "3B0481C8-C4FA-45E4-A5F3-32083E14130E")!, bandTeam = UUID(uuidString: "7E0481C8-C4FA-45E4-A5F3-32083E14130E")!
@@ -741,7 +741,7 @@ extension ChurchStore {
 
     /// `earlier=1`: three past Sundays of New Life Church, each with a song, and a past gig of The Wanderers, so Lineup's Earlier list has
     /// something to show. Run after `seedTwoGroups`.
-    func seedEarlierDates(now: Date = .now) {
+    func seedEarlierDates(now: Date = PLClock.now) {
         let calendar = Calendar.current
         func last(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0) -> Date {
             let day = calendar.nextDate(after: calendar.startOfDay(for: now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime, direction: .backward) ?? now

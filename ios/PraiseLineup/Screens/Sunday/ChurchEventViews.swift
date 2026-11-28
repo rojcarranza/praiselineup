@@ -151,7 +151,7 @@ struct ChurchEventFormSheet: View {
     }
 
     /// Tomorrow at seven in the evening, in the current calendar.
-    private static func nextEvening(now: Date = .now) -> Date {
+    private static func nextEvening(now: Date = PLClock.now) -> Date {
         Calendar.current.nextDate(after: now, matching: DateComponents(hour: 19, minute: 0), matchingPolicy: .nextTime) ?? now.addingTimeInterval(86_400)
     }
 
