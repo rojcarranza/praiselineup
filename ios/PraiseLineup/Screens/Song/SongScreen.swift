@@ -78,6 +78,8 @@ struct SongScreen: View {
     @State var savedNote: String?
     /// Edit chart's Time from the recording (PLS-706): its answer shows beside the button.
     @State var chordTiming = ChordTimingRun()
+    /// Set when the recording's tempo is too far from the chart's for the chart to be timed (`RecordingPace`): a person who may change the chart reads both.
+    @State var farTempo: RecordingPace.Choice?
     @State var chartArea: CGSize = .zero
     @State var headerHeight: CGFloat = 0
     @State var layout = ChartLayout(size: 18, pages: [[[]]])

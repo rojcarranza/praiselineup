@@ -12,6 +12,9 @@ struct ChordTimingRun: Equatable {
         case noMatch
         /// Every chord of the chart already has beats, so there is nothing to time.
         case alreadyTimed
+        /// The chart's tempo is more than a quarter from the recording's (half, whole or double time), so the chart is not timed and its
+        /// light stays off; both are shown to a person who may change the chart.
+        case farTempo(chart: Int, recording: Int)
     }
 
     enum State: Equatable {
@@ -86,7 +89,13 @@ struct ChordTimingRun: Equatable {
         case .problem(.unreachable): String(localized: "Could not reach the timed lyrics. Try again when you are online.")
         case .problem(.noTimedLyrics): String(localized: "No timed lyrics were found for this recording.")
         case .problem(.alreadyTimed): String(localized: "Every chord in this chart already has beats, so there is nothing to time.")
+        case .problem(.farTempo(let chart, let recording)): ChordTimingRun.farTempoMessage(chart: chart, recording: recording)
         case .problem(.noMatch): String(localized: "The recording's words or tempo do not match this chart well enough to time it. Check the song's tempo.")
         }
+    }
+
+    /// What a person who may change the chart reads when its tempo is far from the recording's: both tempos (the recording's as the service gives it), so they can see which is wrong.
+    static func farTempoMessage(chart: Int, recording: Int) -> String {
+        String(localized: "This chart says \(chart) BPM, but the recording plays at about \(recording) BPM, so the chord light stays off. Check the song's tempo.")
     }
 }

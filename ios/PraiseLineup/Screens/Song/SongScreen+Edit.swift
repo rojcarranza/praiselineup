@@ -70,13 +70,16 @@ extension SongScreen {
                 let recording = LRCLib.Recording(title: found.title, artist: found.artist, duration: await recordingLength(found, of: song))
                 let lyrics = try await LRCLib.lyrics(for: recording)
                 // The run says whether this answer is still wanted before the draft is touched: the chart may have been left and opened again.
+                // The recording's tempo, when the service has one: a lookup that fails gives nil and the chart is timed at its own tempo.
+                let tempo = await RecordingTempo.tempo(for: recording)
                 guard case .fit = chordTiming.handle(.answered(start: start)), edit != nil else { return }
                 var result = ChartEditSession.TimingResult.refused
-                withEdit { result = $0.timeChords(from: lyrics) }
+                withEdit { result = $0.timeChords(from: lyrics, recordingTempo: tempo) }
                 switch result {
                 case .timed(let chords, let of, let repeats, let ordered): chordTiming.handle(.timed(start: start, chords: chords, of: of, repeats: repeats, ordered: ordered))
                 case .noMatch: chordTiming.handle(.failed(start: start, .noMatch))
                 case .alreadyTimed: chordTiming.handle(.failed(start: start, .alreadyTimed))
+                case .farTempo(let chart, let recording): chordTiming.handle(.failed(start: start, .farTempo(chart: chart, recording: recording)))
                 case .refused: chordTiming.handle(.dismiss)
                 }
             } catch LRCLib.Failure.noTimedLyrics {
@@ -290,6 +293,7 @@ extension SongScreen {
     func timingButton(_ song: Song, _ size: PLButtonSize = .md, icon: Bool = true) -> some View {
         PLButton(title: "Time chords", variant: .secondary, size: size, icon: icon ? "audio-lines" : nil) { timeFromRecording(song) }
             .disabled(chordTiming.isFetching).accessibilityIdentifier("time-from-recording")
+            .task(id: "\(song.id) \(song.bpm)") { await checkTempo(song) }
     }
 
     /// What Time chords is doing or did, under the buttons. A result clears itself after a while, as the bar floats over the chart; a newer
@@ -309,7 +313,23 @@ extension SongScreen {
                     guard !Task.isCancelled else { return }
                     chordTiming.handle(.dismiss)
                 }
+        } else if case .far(let chart, let recording)? = farTempo {
+            // Standing, unlike a result: it stays while the chart's tempo is wrong, as it is why the chord light is off.
+            Text(verbatim: ChordTimingRun.farTempoMessage(chart: chart, recording: recording)).plText(.footnote, color: PLColor.textSecondary)
+                .accessibilityIdentifier("far-tempo-message")
+                .padding(.horizontal, 12).padding(.vertical, 6).plGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// Asks for the recording's tempo and keeps whether the chart's tempo is too far from it, so a person who may change the chart reads both.
+    func checkTempo(_ song: Song) async {
+        farTempo = nil
+        guard let found = timingRecording(song) else { return }
+        let recording = LRCLib.Recording(title: found.title, artist: found.artist, duration: await recordingLength(found, of: song))
+        let pace = RecordingPace.choose(chart: song.bpm, recording: await RecordingTempo.tempo(for: recording))
+        guard !Task.isCancelled else { return }
+        if case .far = pace { farTempo = pace } else { farTempo = nil }
     }
 }
 

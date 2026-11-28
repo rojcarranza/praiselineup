@@ -16680,6 +16680,16 @@
         }
       }
     },
+    "This chart says %lld BPM, but the recording plays at about %lld BPM, so the chord light stays off. Check the song's tempo.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit akkoordenblad zegt %1$lld BPM, maar de opname speelt op ongeveer %2$lld BPM, dus het akkoordlicht blijft uit. Controleer het tempo van het nummer."
+          }
+        }
+      }
+    },
     "Chord light on": {
       "localizations": {
         "nl": {

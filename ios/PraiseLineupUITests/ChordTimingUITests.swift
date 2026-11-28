@@ -342,23 +342,40 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertFalse(text.contains("{x_order: Verse 1; Chorus}"), "the old order is still in the chart")
     }
 
-    func testAChartFarFromTheRecordingsTempoIsRefusedWithAPlainMessage() throws {
-        // 100 BPM against the recording's 108.
-        let app = try launch(tempo: 100, title: "Praise You Anywhere Far", switchOn: true)
+    /// PLS-767 part 2: a chart 100 BPM against the recording's 108 (the tempo ReccoBeats gives it) is within a quarter of it, so it is timed at the
+    /// recording's tempo, not refused, and no far-tempo note shows.
+    func testAChartNearTheRecordingsTempoIsTimedAtTheRecordingsTempo() throws {
+        let app = try launch(tempo: 100, title: "Praise You Anywhere Near", switchOn: true)
         openForEveryone(app)
         app.buttons["time-from-recording"].tap()
         let message = app.staticTexts["time-from-recording-message"]
         XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
+        shot(app, "near-tempo")
+        XCTAssertTrue(message.label.contains("Check them"), "the chart was not timed at the recording's tempo: \(message.label)")
+        XCTAssertNotEqual(app.staticTexts["edit-status"].label, "No changes")
+        XCTAssertFalse(app.staticTexts["far-tempo-message"].exists, "a near chart shows the far-tempo note")
+    }
+
+    /// PLS-767 part 2: a chart 150 BPM against the recording's 108 is more than a quarter from 54, 108 and 216, so Edit chart shows both tempos
+    /// before anything is tapped, Time chords leaves the chart untimed with the same two tempos, and the standing note comes back once the answer clears.
+    func testAChartFarFromTheRecordingsTempoShowsBothTempos() throws {
+        let app = try launch(tempo: 150, title: "Praise You Anywhere Far", switchOn: true)
+        openForEveryone(app)
+        let far = app.staticTexts["far-tempo-message"]
+        XCTAssertTrue(far.waitForExistence(timeout: 30), "Edit chart does not say the chart's tempo is far from the recording's")
+        shot(app, "far-tempo-standing")
+        XCTAssertTrue(far.label.contains("150 BPM") && far.label.contains("about 108 BPM"), far.label)
+        app.buttons["time-from-recording"].tap()
+        let message = app.staticTexts["time-from-recording-message"]
+        XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
         shot(app, "far-tempo")
-        XCTAssertTrue(message.label.contains("Check the song's tempo"), message.label)
+        XCTAssertTrue(message.label.contains("150 BPM") && message.label.contains("about 108 BPM"), message.label)
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
-        // The message floats over the chart, so it clears itself about eight seconds after it appears, and Time chords is offered again.
-        sleep(4)
-        XCTAssertTrue(message.exists, "the message cleared before it could be read")
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: message)
         wait(for: [gone], timeout: 14)
+        XCTAssertTrue(app.buttons["time-from-recording"].isEnabled, "Time chords is not offered again after the answer cleared")
+        XCTAssertTrue(far.waitForExistence(timeout: 5), "the standing far-tempo note did not come back after the answer cleared")
         shot(app, "far-tempo-cleared")
-        XCTAssertTrue(app.buttons["time-from-recording"].isEnabled, "Time chords is not offered again after the message cleared")
     }
 
     func testTheButtonIsAbsentWhileTheSwitchIsOff() throws {

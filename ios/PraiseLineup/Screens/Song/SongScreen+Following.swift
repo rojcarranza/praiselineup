@@ -47,9 +47,13 @@ extension SongScreen {
         guard let wanted = clockWanted(song), let found = timingRecording(song) else { return }
         let length = recordingState(song)?.duration
         do {
-            let lyrics = try await LRCLib.lyrics(for: LRCLib.Recording(title: found.title, artist: found.artist, duration: found.duration ?? length))
+            let recording = LRCLib.Recording(title: found.title, artist: found.artist, duration: found.duration ?? length)
+            let lyrics = try await LRCLib.lyrics(for: recording)
+            // At the recording's own tempo when the service has one; a chart far from it is not timed, so the light stays off.
+            let pace = RecordingPace.choose(chart: song.bpm, recording: await RecordingTempo.tempo(for: recording))
             guard !Task.isCancelled, clockWanted(song) == wanted else { return }
-            clock = RecordingClock(sections: song.chart.sections, order: song.chart.order, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics)
+            guard case .use(let bpm) = pace else { return }
+            clock = RecordingClock(sections: song.chart.sections, order: song.chart.order, beatsPerBar: song.beatsPerBar, tempo: Double(bpm), lyrics: lyrics)
         } catch {
             clock = nil
         }
