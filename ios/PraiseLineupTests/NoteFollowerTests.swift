@@ -1,0 +1,134 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PLS-844, "the tuner is not accurate for acoustic guitar", "the measurement disappears faster"): the note follower keeps one string through
+/// its ring. It reads a damped low E as its 3rd harmonic and a flat A as D at 1.5 times its pitch, so those readings fold back to the string; another string
+/// takes over only at a new pluck or a steady new pitch; and silence keeps the last reading.
+final class NoteFollowerTests: XCTestCase {
+    private let strings = StringReading.frequencies
+    private func hz(_ string: Int, cents: Double = 0) -> Double { strings[string] * pow(2, cents / 1_200) }
+
+    /// One window every 10 ms; `level` and `fresh` are RMS. A pluck is a `fresh` that jumps.
+    private func window(_ follower: inout NoteFollower, _ frequency: Double?, at time: Double, level: Float = 0.02, fresh: Float = 0.02) -> FollowedNote? {
+        follower.handle(Heard(frequency: frequency, level: level, fresh: fresh, floor: 0.001, at: time))
+    }
+
+    /// Plucks `frequency` at `start` and feeds `count` windows of it; returns the last thing shown.
+    @discardableResult
+    private func play(_ follower: inout NoteFollower, _ frequency: Double, from start: Double, count: Int) -> FollowedNote? {
+        var shown: FollowedNote?
+        for i in 0..<count {
+            shown = window(&follower, frequency, at: start + Double(i) * 0.01, fresh: i == 0 ? 0.05 : 0.02)
+        }
+        return shown
+    }
+
+    func testNothingShowsBeforeThreeReadingsAfterThePluckAgree() throws {
+        var follower = NoteFollower(strings: strings)
+        XCTAssertNil(window(&follower, hz(1), at: 0, fresh: 0.05), "the pluck itself")
+        XCTAssertNil(window(&follower, hz(1, cents: 30), at: 0.03), "inside the sharp start")
+        XCTAssertNil(window(&follower, hz(1, cents: 40), at: 0.08))
+        XCTAssertNil(window(&follower, hz(1), at: 0.09))
+        XCTAssertNil(window(&follower, hz(1), at: 0.10), "readings 40 cents apart do not agree")
+        let shown = try XCTUnwrap(window(&follower, hz(1), at: 0.11))
+        XCTAssertEqual(NoteFollower.cents(shown.frequency, hz(1)), 0, accuracy: 1)
+    }
+
+    /// The captain's screen: a flat A read at 1.5 times its pitch showed "D, 166 cents sharp".
+    func testAFlatAReadAtOneAndAHalfTimesItsPitchStaysTheA() throws {
+        var follower = NoteFollower(strings: strings)
+        play(&follower, hz(1, cents: -36), from: 0, count: 20)
+        let shown = try XCTUnwrap(window(&follower, hz(1, cents: -36) * 1.5, at: 0.3))
+        XCTAssertEqual(1_200 * log2(shown.frequency / hz(1)), -36, accuracy: 1)
+    }
+
+    func testReadingsAtTwoThreeAndFourTimesThePitchKeepTheLowEAndLeaveItsNumber() throws {
+        var follower = NoteFollower(strings: strings)
+        play(&follower, hz(0, cents: -5), from: 0, count: 20)
+        // Five steady readings at one multiple would be taken for a new pitch (four are enough) if they were not the low E's own harmonic.
+        for ratio in [2.0, 3.0, 4.0] {
+            var shown: FollowedNote?
+            for i in 0..<5 { shown = window(&follower, hz(0, cents: -5) * ratio * 1.002, at: 0.3 + Double(i) * 0.01) }
+            XCTAssertEqual(1_200 * log2(try XCTUnwrap(shown).frequency / hz(0)), -5, accuracy: 0.5, "harmonic ×\(ratio) must not move the number")
+        }
+    }
+
+    func testAFreshPluckOfAnotherStringTakesOverOnceItSettles() throws {
+        var follower = NoteFollower(strings: strings)
+        play(&follower, hz(1), from: 0, count: 20)
+        XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(window(&follower, hz(3), at: 0.5, fresh: 0.06)).frequency, hz(1)), 0, accuracy: 1, "still the A until the G settles")
+        let shown = play(&follower, hz(3), from: 0.51, count: 15)
+        XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(3)), 0, accuracy: 1)
+    }
+
+    func testAnotherPitchWithoutAPluckTakesOverOnlyAfterFourSteadyReadings() throws {
+        var follower = NoteFollower(strings: strings)
+        play(&follower, hz(1), from: 0, count: 20)
+        for i in 0..<3 { _ = window(&follower, hz(4), at: 0.3 + Double(i) * 0.01) }
+        XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(window(&follower, hz(1), at: 0.33)).frequency, hz(1)), 0, accuracy: 1, "three stray readings changed nothing")
+        for i in 0..<4 { _ = window(&follower, hz(4), at: 0.4 + Double(i) * 0.01) }
+        XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(window(&follower, hz(4), at: 0.45)).frequency, hz(4)), 0, accuracy: 1)
+    }
+
+    /// The captain's "the measurement disappears": a string dying into silence, or a window with no pitch, keeps the reading.
+    func testSilenceAndWindowsWithNoPitchKeepTheLastReading() throws {
+        var follower = NoteFollower(strings: strings)
+        play(&follower, hz(2, cents: 7), from: 0, count: 20)
+        let noPitch = try XCTUnwrap(window(&follower, nil, at: 0.3))
+        XCTAssertFalse(noPitch.isHeld, "still sounding")
+        let quiet = try XCTUnwrap(follower.handle(Heard(frequency: nil, level: 0.0001, fresh: 0.0001, floor: 0.001, at: 0.4)))
+        XCTAssertTrue(quiet.isHeld)
+        XCTAssertEqual(1_200 * log2(quiet.frequency / hz(2)), 7, accuracy: 0.5)
+        let later = try XCTUnwrap(follower.handle(Heard(frequency: nil, level: 0.0001, fresh: 0.0001, floor: 0.001, at: 30)))
+        XCTAssertEqual(later.frequency, quiet.frequency, "kept until the next pluck, however long")
+    }
+
+    /// A G string a little flat whose first settled readings are all its 3rd harmonic (D5, far from every string) is explained as the G.
+    func testASettledReadingFarFromEveryStringIsExplainedByTheStringItIsAHarmonicOf() throws {
+        var follower = NoteFollower(strings: strings)
+        let shown = play(&follower, hz(3, cents: -20) * 3, from: 0, count: 20)
+        XCTAssertEqual(1_200 * log2(try XCTUnwrap(shown).frequency / hz(3)), -20, accuracy: 1)
+    }
+
+    func testLockedToOneStringFoldsAgainstThatString() throws {
+        var follower = NoteFollower(strings: [hz(1)])
+        let shown = play(&follower, hz(1, cents: -36) * 1.5, from: 0, count: 20)
+        XCTAssertEqual(1_200 * log2(try XCTUnwrap(shown).frequency / hz(1)), -36, accuracy: 1)
+    }
+}
+
+/// Intent (PLS-844, "a room-learned loudness floor ... about 8 dB over its noise"): the floor follows the room, not a fixed -48 dBFS.
+final class RoomFloorTests: XCTestCase {
+    private let perSecond = 93.75
+
+    func testTheFloorSitsEightDecibelsOverAQuietRoom() {
+        let room = RoomFloor(windowsPerSecond: perSecond)
+        var floor: Float = 0
+        for _ in 0..<Int(perSecond * 3) { floor = room.update(level: 0.0005) }
+        XCTAssertEqual(20 * log10(floor / 0.0005), 8, accuracy: 0.1)
+    }
+
+    func testALouderRoomRaisesTheFloorOnlyOnceTheGuessHasAgedOut() {
+        let room = RoomFloor(windowsPerSecond: perSecond)
+        var floor: Float = 0
+        for _ in 0..<Int(perSecond * 5) { floor = room.update(level: 0.004) }
+        XCTAssertEqual(floor, RoomFloor.seed * RoomFloor.margin, accuracy: 0.0001, "a loud first five seconds could be a string")
+        for _ in 0..<Int(perSecond * 6) { floor = room.update(level: 0.004) }
+        XCTAssertEqual(floor, 0.004 * RoomFloor.margin, accuracy: 0.0001)
+        for _ in 0..<Int(perSecond * 2) { floor = room.update(level: 0.05) }
+        XCTAssertEqual(floor, 0.004 * RoomFloor.margin, accuracy: 0.0001, "two seconds of a loud string is not the room")
+    }
+
+    /// The first string played after the tuner opens must not become the room: its own tail would fall under the floor.
+    func testAStringPlayedFromTheStartIsNotTakenForTheRoom() {
+        let room = RoomFloor(windowsPerSecond: perSecond)
+        var floor: Float = 0
+        // 0.02 RMS (-34 dBFS) decaying 6 dB a second for 3 seconds.
+        for i in 0..<Int(perSecond * 3) { floor = room.update(level: 0.02 * pow(10, -6 * Float(i) / Float(perSecond) / 20)) }
+        XCTAssertLessThan(floor, 0.0021)
+    }
+
+    func testBeforeTheRoomIsKnownTheFloorIsLowEnoughForAPhone() {
+        XCTAssertLessThan(RoomFloor(windowsPerSecond: perSecond).floor, 0.004, "the old fixed floor, -48 dBFS, hid a string at -42 dBFS as it died")
+    }
+}

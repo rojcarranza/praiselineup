@@ -1,0 +1,227 @@
+import AVFoundation
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PLS-844, the captain's "the tuner is not accurate for acoustic guitar and ... the measurement disappears faster"): real recordings of acoustic
+/// guitars go through the tuner window by window as the microphone tap hands them over, at the level they were recorded and at the level a phone
+/// hears (-30 and -42 dBFS) with room noise at -66 dBFS, and the screen's reading is judged against the string that was played.
+/// The recordings are 27 NSynth notes (CC BY 4.0, see `Fixtures/Tuner/README.md`).
+@MainActor
+final class TunerFixtureTests: XCTestCase {
+    static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/Tuner")
+    static let rate = 48_000.0
+    static let roomNoise: Float = 0.0005
+    /// A window is "ringing" when it is 10 dB over the room, the level at which a person still hears the string.
+    static let ringing: Float = roomNoise * 3.162
+
+    struct Note {
+        var name: String
+        var string: Int
+        var samples: [Float]
+    }
+
+    /// What the screen showed for one window.
+    struct Frame {
+        var time: Double
+        var ringing: Bool
+        var string: Int?
+        var cents: Double?
+        var isHeld: Bool
+    }
+
+    static let notes: [Note] = {
+        let files = try! FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".wav") }.sorted()
+        return files.map { file in
+            let midi = Int(file.dropLast(4).split(separator: "-")[1])!
+            return Note(name: String(file.dropLast(4)), string: Tuning.guitarStandard.notes.firstIndex(of: midi)!, samples: load(folder.appendingPathComponent(file)))
+        }
+    }()
+
+    /// The recording at 48 kHz: the files are 16 kHz, and the tuner only meets 44.1 and 48 kHz.
+    static func load(_ url: URL) -> [Float] {
+        let file = try! AVAudioFile(forReading: url)
+        let input = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length))!
+        try! file.read(into: input)
+        let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
+        let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(Double(file.length) * rate / file.processingFormat.sampleRate) + 64)!
+        let converter = AVAudioConverter(from: file.processingFormat, to: format)!
+        var given = false
+        var failure: NSError?
+        converter.convert(to: output, error: &failure) { _, status in
+            if given { status.pointee = .endOfStream; return nil }
+            given = true; status.pointee = .haveData; return input
+        }
+        XCTAssertNil(failure)
+        return Array(UnsafeBufferPointer(start: output.floatChannelData![0], count: Int(output.frameLength)))
+    }
+
+    /// The recording played `cents` flat (negative) or sharp, by reading it at another speed.
+    static func detuned(_ x: [Float], cents: Double) -> [Float] {
+        let ratio = pow(2, cents / 1_200)
+        return (0..<Int(Double(x.count - 2) / ratio)).map { i in
+            let p = Double(i) * ratio, j = Int(p), f = Float(p - Double(j))
+            return x[j] * (1 - f) + x[j + 1] * f
+        }
+    }
+
+    /// Scales the recording so its loudest 2,048-sample window has RMS `peak`, then adds the room.
+    static func heard(_ x: [Float], peak: Float?, leadIn: Double = 1) -> [Float] {
+        var samples = x
+        if let peak {
+            var loudest: Float = 0, i = 0
+            while i + 2_048 <= x.count { loudest = max(loudest, WindowAccumulator.rms(x[i..<(i + 2_048)])); i += 512 }
+            samples = x.map { $0 * peak / loudest }
+        }
+        // The room before the first pluck: a person opens the tuner, then plays.
+        samples = [Float](repeating: 0, count: Int(leadIn * rate)) + samples
+        var seed: UInt32 = 7
+        return samples.map { v in
+            seed = seed &* 1_664_525 &+ 1_013_904_223
+            return v + roomNoise * 1.732 * (Float(seed) / Float(UInt32.max) * 2 - 1)
+        }
+    }
+
+    /// Feeds the samples to a tuner as the tap would, in the 4,800-sample buffers iOS delivers, and records what the screen shows after each window.
+    static func play(_ samples: [Float], tuning: Tuning = .guitarStandard, a4: Double = 440, rate: Double = rate, lockedTo: Int? = nil) -> (frames: [Frame], tuner: Tuner) {
+        let tuner = Tuner(tuning: tuning, referenceA: a4)
+        tuner.markListeningForTests()
+        if let lockedTo { tuner.lock(to: lockedTo) }
+        let listener = WindowListener(sampleRate: rate, tuning: tuning, a4: a4)
+        var frames: [Frame] = []
+        var start = 0
+        while start < samples.count {
+            let end = min(start + 4_800, samples.count)
+            samples[start..<end].withUnsafeBufferPointer { listener.append($0.baseAddress!, count: end - start) }
+            while let heard = listener.next() {
+                tuner.ingest(heard)
+                frames.append(Frame(time: heard.at, ringing: heard.level > ringing, string: tuner.target?.string, cents: tuner.target?.cents, isHeld: tuner.isHeld))
+            }
+            start = end
+        }
+        return (frames, tuner)
+    }
+
+    struct Tally {
+        var ringing = 0, blank = 0, wrong = 0
+        var wrongNotes: [String] = []
+        var blankFraction: Double { ringing == 0 ? 0 : Double(blank) / Double(ringing) }
+    }
+
+    /// The window-by-window judgement of one note: a ringing window is wrong when the screen shows another string (or a reading over 50 cents off).
+    static func judge(_ frames: [Frame], expected: Int, name: String, into tally: inout Tally) {
+        var wrongHere = false
+        for frame in frames where frame.ringing {
+            tally.ringing += 1
+            guard let string = frame.string, let cents = frame.cents else { tally.blank += 1; continue }
+            if string != expected || abs(cents) > 50 { tally.wrong += 1; wrongHere = true }
+        }
+        if wrongHere { tally.wrongNotes.append(name) }
+    }
+
+    /// Every sixth window as time:string/cents ("q" after the time when the string is no longer ringing), for reading a failure.
+    static func strip(_ frames: [Frame]) -> String {
+        frames.enumerated().filter { $0.offset % 6 == 0 }.map { item in
+            let f = item.element
+            let shown = f.string.map { "\($0)/" + String(format: "%+.0f", f.cents ?? 0) } ?? "-"
+            return String(format: "%.2f", f.time - 1) + (f.ringing ? "" : "q") + ":" + shown
+        }.joined(separator: " ")
+    }
+
+    static let levels: [(label: String, peak: Float?)] = [("recorded", nil), ("-30 dBFS", 0.0316), ("-42 dBFS", 0.00794)]
+
+    /// PLS-844 done-when: no wrong string shows while the string sounds, and the screen is blank for under 5% of the time the strings ring.
+    func testNoWrongStringAndLittleBlankTimeAtEachLevel() {
+        XCTAssertEqual(Self.notes.count, 27)
+        for (label, peak) in Self.levels {
+            var tally = Tally()
+            for note in Self.notes {
+                let run = Self.play(Self.heard(note.samples, peak: peak))
+                Self.judge(run.frames, expected: note.string, name: note.name, into: &tally)
+            }
+            XCTAssertEqual(tally.wrong, 0, "\(label): a wrong string or a reading over 50 cents off showed in \(tally.wrongNotes)")
+            XCTAssertLessThan(tally.blankFraction, 0.05, "\(label): blank for \(tally.blank) of \(tally.ringing) ringing windows")
+        }
+    }
+
+    /// PLS-844 done-when: an A 36 cents flat reads "A, 36 cents flat, Tighten".
+    func testAnAThirtySixCentsFlatReadsATightenAtEachLevel() throws {
+        let note = try XCTUnwrap(Self.notes.first { $0.name == "guitar_acoustic_030-045-100" }, "a note that holds its pitch")
+        for (label, peak) in Self.levels {
+            let run = Self.play(Self.heard(Self.detuned(note.samples, cents: -36), peak: peak))
+            let target = try XCTUnwrap(run.tuner.target, label)
+            XCTAssertEqual(target.name, "A", label)
+            XCTAssertEqual(target.instruction, "Tighten", label)
+            XCTAssertEqual(target.cents, -36, accuracy: 6, "\(label): the recording holds its pitch within 2 cents, then 36 flat")
+            XCTAssertTrue(target.centsText.hasSuffix("cents flat"), target.centsText)
+        }
+    }
+
+    /// PLS-844 done-when, firm pluck: the first number is the string's pitch, with no error of its own from the pluck's start. It holds on the guitars whose
+    /// pitch holds still after a pluck (instruments 010 and 030); on instrument 015 the string itself glides 20 to 40 cents sharp and back over two seconds,
+    /// so no first number, shown within a blank time of 5%, is within 6 cents of the pitch a second later.
+    func testTheFirstNumberIsWithinSixCentsOfTheStringAsecondLaterOnGuitarsThatHoldPitch() throws {
+        for note in Self.notes where note.name.hasPrefix("guitar_acoustic_010") || note.name.hasPrefix("guitar_acoustic_030") {
+            let frames = Self.play(Self.heard(note.samples, peak: nil)).frames
+            let first = try XCTUnwrap(frames.first { $0.cents != nil }, note.name)
+            let later = try XCTUnwrap(frames.first { $0.cents != nil && $0.time >= first.time + 1 }, note.name)
+            XCTAssertEqual(first.cents ?? 0, later.cents ?? 0, accuracy: 6, note.name)
+        }
+    }
+
+    /// The captain's "the measurement disappears faster": once a string has settled, the reading stays on the screen through the rest of the recording,
+    /// including the silence after it, until the next pluck.
+    func testTheReadingStaysAfterTheStringDiesAway() throws {
+        let note = try XCTUnwrap(Self.notes.first { $0.name == "guitar_acoustic_021-050-100" })
+        let frames = Self.play(Self.heard(note.samples + [Float](repeating: 0, count: 96_000), peak: 0.00794)).frames
+        let firstShown = try XCTUnwrap(frames.firstIndex { $0.string != nil })
+        XCTAssertTrue(frames[firstShown...].allSatisfy { $0.string == note.string }, "the reading never goes blank or moves to another string")
+        XCTAssertTrue(try XCTUnwrap(frames.last).isHeld)
+    }
+
+    // MARK: Other tunings, from synthesised plucks (the public bass and ukulele recordings arrive with the instrument picker).
+
+    /// A plucked string: its first six partials with the stiffness of a real string, an attack of 5 ms and a decay, after a second of room.
+    static func pluck(_ hz: Double, seconds: Double = 3, peak: Float = 0.05) -> [Float] {
+        let n = Int(seconds * rate)
+        var out = [Float](repeating: 0, count: n)
+        for k in 1...6 {
+            let f = Double(k) * hz * sqrt(1 + 1e-4 * Double(k * k))
+            for i in 0..<n {
+                let t = Double(i) / rate
+                out[i] += Float(sin(2 * .pi * f * t + Double(k)) / Double(k) * min(1, t / 0.005) * exp(-t * (1.2 + 0.4 * Double(k))))
+            }
+        }
+        let loudest = out.map(abs).max() ?? 1
+        return heard(out.map { $0 / loudest * peak }, peak: nil)
+    }
+
+    func testEachStringOfEachTuningReadsItselfInAuto() throws {
+        for tuning in Tuning.catalog {
+            for (index, midi) in tuning.notes.enumerated() {
+                let hz = Tuning.frequency(midi: midi, a4: 440)
+                let run = Self.play(Self.pluck(hz * pow(2, -12.0 / 1_200)), tuning: tuning)
+                let target = try XCTUnwrap(run.tuner.target, "\(tuning.id) string \(index)")
+                XCTAssertEqual(target.string, index, "\(tuning.id) string \(index): " + Self.strip(run.frames))
+                XCTAssertEqual(target.name, tuning.noteName(ofString: index), "\(tuning.id) string \(index)")
+            }
+        }
+    }
+
+    func testReferencePitchMovesWhatInTuneIs() throws {
+        let note = Self.pluck(108)
+        let at440 = try XCTUnwrap(Self.play(note).tuner.target)
+        let at432 = try XCTUnwrap(Self.play(note, a4: 432).tuner.target)
+        XCTAssertEqual(at440.string, 1); XCTAssertEqual(at432.string, 1)
+        XCTAssertEqual(at432.cents - at440.cents, 1_200 * log2(440.0 / 432), accuracy: 0.5, "the same sound reads 31.8 cents higher against A = 432")
+    }
+
+    func testTheSampleRateOf44100HzReadsAsWell() throws {
+        let samples = (0..<Int(3 * 44_100)).map { i -> Float in
+            let t = Double(i) / 44_100
+            return Float(0.05 * (sin(2 * .pi * 196 * t) + 0.35 * sin(4 * .pi * 196 * t + 0.4)) * exp(-t))
+        }
+        let target = try XCTUnwrap(Self.play(samples, rate: 44_100).tuner.target)
+        XCTAssertEqual(target.name, "G")
+        XCTAssertEqual(target.cents, 0, accuracy: 2, "196 Hz is G3 to within a cent")
+    }
+}

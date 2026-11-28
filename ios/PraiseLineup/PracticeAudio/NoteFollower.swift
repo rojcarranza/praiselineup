@@ -1,0 +1,176 @@
+import Foundation
+
+/// What one window of the microphone told the tuner: the detector's pitch (nil when it found none), how loud the window was, how
+/// loud its newest samples were (a pluck shows there first), the room's learned floor, and when the window ended in seconds.
+struct Heard: Equatable {
+    var frequency: Double?
+    var level: Float
+    var fresh: Float
+    var floor: Float
+    var at: TimeInterval
+
+    var isSounding: Bool { level > floor }
+    /// 6 dB over the floor, so 14 dB over the room: a pitch read in less than that is as likely noise as the string, and is not taken.
+    var isClear: Bool { level > floor * Self.clearRatio }
+    static let clearRatio: Float = 2
+}
+
+/// The string the person is playing, as the note follower understands it.
+struct FollowedNote: Equatable {
+    /// The note's fundamental in hertz, steadied: the middle of its last few readings.
+    var frequency: Double
+    /// No string sounds now; this is the last note's last reading, kept until the next pluck.
+    var isHeld: Bool
+}
+
+/// Follows one plucked string through its ring (tech spec 8). YIN reads a damped low string as its 3rd harmonic, a flat A as D at 1.5 times its
+/// pitch, and a firm pluck sharp for its first second, so a reading is never taken at face value:
+/// - a pluck (the newest samples jumping in loudness) starts a note, and the note's string is settled only when three readings after the pluck's
+///   sharp start agree;
+/// - a later reading at 2, 3, 4 or 1.5 times that pitch is the same string and keeps it, without moving its number;
+/// - another string takes over only at the next pluck or when four readings in a row steadily name a new pitch;
+/// - a string dying away into the room (readings in less than 14 dB over it) and silence keep the last reading (`isHeld`), so the number neither
+///   vanishes nor wanders as the string dies away.
+///
+/// `handle(_:)` is the one function every move goes through, and `state` can be written nowhere else.
+struct NoteFollower {
+    enum State: Equatable {
+        /// Nothing heard yet.
+        case idle
+        /// A note began (or the first sound arrived mid-note) and its readings do not yet agree. `kept` is the earlier note's reading, still shown.
+        case settling(since: TimeInterval, readings: [Double], kept: Double?)
+        /// The string is known. `recent` are its own fundamental readings (the last five, whose middle is shown); `stray` are readings that
+        /// match no harmonic of it.
+        /// `peak` is the loudest window since the note began.
+        case following(note: Double, recent: [Double], stray: [Double], peak: Float)
+    }
+
+    /// Seconds after a pluck before its readings count: the first part of a pluck is sharp and unsteady.
+    static let attack: TimeInterval = 0.04
+    /// Readings that agree within this many cents are one pitch.
+    static let agreeCents = 30.0
+    /// A new pitch with no pluck takes over only while the window is louder than this share of the note's peak (about -12 dB).
+    static let takeoverLevel: Float = 0.25
+    /// The newest samples must be this many times louder than the window before to count as a pluck.
+    static let pluckRatio: Float = 2.5
+
+    private(set) var state = State.idle
+    /// Open-string pitches the note may be one of; one string while the person has locked the tuner to it.
+    private(set) var strings: [Double]
+    private var lastFresh: Float = 0
+
+    init(strings: [Double]) { self.strings = strings }
+
+    /// Moves to the next state for one window and returns what to show: nil until a first note settles.
+    mutating func handle(_ heard: Heard) -> FollowedNote? {
+        let plucked = heard.isSounding && heard.fresh > max(lastFresh * Self.pluckRatio, heard.floor)
+        lastFresh = heard.fresh
+        if plucked { state = .settling(since: heard.at, readings: [], kept: shown) }
+        if let frequency = heard.frequency, heard.isClear { state = after(frequency, level: heard.level, at: heard.at) }
+        else if case .following(let note, let recent, let stray, let peak) = state { state = .following(note: note, recent: recent, stray: stray, peak: max(peak, heard.level)) }
+        return shown.map { FollowedNote(frequency: $0, isHeld: !heard.isSounding) }
+    }
+
+    /// Forgets the note, and listens for these strings from now on.
+    mutating func reset(strings: [Double]? = nil) {
+        state = .idle
+        lastFresh = 0
+        if let strings { self.strings = strings }
+    }
+
+    private var shown: Double? {
+        switch state {
+        case .idle: nil
+        case .settling(_, _, let kept): kept
+        case .following(_, let recent, _, _): Self.median(recent)
+        }
+    }
+
+    /// The state after a sounding window that found `frequency`. Sound heard before any pluck (the tuner opened on a ringing string) settles as a
+    /// note whose sharp start is already over.
+    private func after(_ frequency: Double, level: Float, at time: TimeInterval) -> State {
+        switch state {
+        case .idle:
+            return .settling(since: time - Self.attack, readings: [frequency], kept: nil)
+        case .settling(let since, var readings, let kept):
+            guard time - since >= Self.attack else { return state }
+            readings = Array((readings + [frequency]).suffix(3))
+            guard readings.count == 3, let middle = Self.median(readings), readings.allSatisfy({ Self.cents($0, middle) < Self.agreeCents }) else {
+                return .settling(since: since, readings: readings, kept: kept)
+            }
+            let note = explained(middle)
+            return .following(note: note, recent: [note], stray: [], peak: level)
+        case .following(let note, let recent, var stray, let known):
+            let peak = max(known, level)
+            if Self.cents(frequency, note) < Self.agreeCents {
+                return .following(note: note, recent: Array((recent + [frequency]).suffix(5)), stray: [], peak: peak)
+            }
+            if [2.0, 3.0, 4.0, 1.5].contains(where: { Self.cents(frequency / $0, note) < Self.agreeCents }) {
+                return .following(note: note, recent: recent, stray: [], peak: peak)
+            }
+            stray = Array((stray + [frequency]).suffix(4))
+            // A string dying away reads as noise and its overtones: a new pitch with no pluck must be nearly as loud as the note was.
+            guard stray.count == 4, level > peak * Self.takeoverLevel, let middle = Self.median(stray), stray.allSatisfy({ Self.cents($0, middle) < Self.agreeCents }) else {
+                return .following(note: note, recent: recent, stray: stray, peak: peak)
+            }
+            let next = explained(middle)
+            return .following(note: next, recent: [next], stray: [], peak: level)
+        }
+    }
+
+    /// The fundamental a settled reading stands for: the reading itself when it is near a string, else its subharmonic that is.
+    private func explained(_ frequency: Double) -> Double {
+        func nearest(_ f: Double) -> Double { strings.map { Self.cents(f, $0) }.min() ?? .infinity }
+        if nearest(frequency) <= 80 { return frequency }
+        for ratio in [2.0, 3.0, 1.5, 4.0] where nearest(frequency / ratio) <= 45 { return frequency / ratio }
+        return frequency
+    }
+
+    /// Unsigned distance between two pitches in cents.
+    static func cents(_ a: Double, _ b: Double) -> Double { abs(1_200 * log2(a / b)) }
+
+    static func median(_ values: [Double]) -> Double? { values.isEmpty ? nil : values.sorted()[values.count / 2] }
+}
+
+/// The room's loudness, learned: the quietest stretch of the last ten seconds is the room, and a window must be about 8 dB over it to count as sound,
+/// so a quiet phone microphone still hears a string dying away and a loud room does not read as one. Until the room has been heard the floor is a
+/// guess that a phone microphone clears: a floor that rose with the first string played would hide that string's own tail, so the guess only gives way
+/// to a louder room once ten seconds have passed. Used from the tap's thread only.
+final class RoomFloor: @unchecked Sendable {
+    /// 8 dB over the room, as an amplitude ratio.
+    static let margin: Float = 2.512
+    /// RMS assumed for the room until it is heard (about -66 dBFS, a quiet room).
+    static let seed: Float = 0.0005
+    /// Never lower than this (about -70 dBFS): converter noise is not a string.
+    static let least: Float = 0.0003
+    private static let blocksKept = 40
+
+    private let blockLength: Int
+    private var blockLowest = Float.infinity
+    private var blockCount = 0
+    /// The lowest level of each quarter second, newest last; it starts as the guess.
+    private var blocks = [Float](repeating: seed, count: blocksKept)
+    private(set) var floor: Float
+
+    /// `windowsPerSecond` is how many windows the tap makes a second.
+    init(windowsPerSecond: Double) {
+        blockLength = max(1, Int(windowsPerSecond / 4))
+        floor = max(Self.seed * Self.margin, Self.least)
+    }
+
+    /// Takes one window's RMS and returns the floor now.
+    @discardableResult
+    func update(level: Float) -> Float {
+        blockLowest = min(blockLowest, level)
+        // A window quieter than the room so far is the room, now: the floor falls at once and rises only as old blocks leave.
+        let known = min(blocks.min() ?? Self.seed, blockLowest)
+        floor = max(known * Self.margin, Self.least)
+        blockCount += 1
+        if blockCount >= blockLength {
+            blocks = Array((blocks + [blockLowest]).suffix(Self.blocksKept))
+            blockLowest = .infinity
+            blockCount = 0
+        }
+        return floor
+    }
+}

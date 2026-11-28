@@ -75,8 +75,8 @@ final class TunerTests: XCTestCase {
         let tuner = Tuner()
         tuner.markListeningForTests()
         let t0 = Date(timeIntervalSince1970: 1_000)
-        for i in 0..<4 { tuner.ingest(PitchReading(frequency: hz(1, cents: -20)), at: t0.addingTimeInterval(Double(i) * 0.05)) }
-        tuner.ingest(PitchReading(frequency: hz(1, cents: 30)), at: t0.addingTimeInterval(0.25))
+        for i in 0..<8 { tuner.ingest(PitchReading(frequency: hz(1, cents: -20)), at: t0.addingTimeInterval(Double(i) * 0.05)) }
+        tuner.ingest(PitchReading(frequency: hz(1, cents: 30)), at: t0.addingTimeInterval(0.45))
         XCTAssertEqual(tuner.target?.cents ?? 0, -20, accuracy: 0.5)
     }
 
@@ -85,7 +85,7 @@ final class TunerTests: XCTestCase {
     /// renders a synthesised A string (with two overtones, as in `PitchDetectorTests`) in place of the microphone, and the reading
     /// reaches the Tuner.
     func testTheTapRunsOnTheEnginesAudioThreadAndItsReadingReachesTheTuner() async throws {
-        let rate = 48_000.0, count = 4 * PitchDetector.windowSize
+        let rate = 48_000.0, count = 16 * PitchDetector.windowSize
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1))
         let aString = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)))
         aString.frameLength = AVAudioFrameCount(count)
