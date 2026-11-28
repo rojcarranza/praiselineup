@@ -28,6 +28,7 @@ struct RootView: View {
     @Environment(AccountModel.self) private var account
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(SpotifyAccount.self) private var spotify
+    @Environment(AppleMusicPlayback.self) private var appleMusic
     @Environment(SyncEngine.self) private var sync
     @Environment(PlusModel.self) private var plus
     @Environment(AppStatusModel.self) private var appStatus
@@ -300,18 +301,18 @@ struct RootView: View {
         leaveGate.request(proceed)
     }
 
-    /// The songs of the next lineup that have a recording picked, and the charts they have, while the switch is on and the app is open.
+    /// The songs of the next lineup, the charts they have and what names their recording (a pick, else their links), while the switch is on and the app is open.
     private var lineupTimingWanted: [String]? {
         guard scenePhase == .active, appStatus.isEnabled(ChordTimingMachine.switchKey, in: store.state.account?.church?.id) else { return nil }
         return store.stageSongs(on: store.thisSunday.id).compactMap { store.song($0.id) }.compactMap { song in
-            TimingPick.current(for: song.id).map { ChordTimer.key(for: song, pick: $0).chart + song.id + $0.id }
+            ChordTimer.chartHash(of: song) + song.id + (TimingPick.current(for: song.id)?.id ?? TimingPick.lineupLinks(of: song.id, in: store).map(\.id).joined(separator: ","))
         }
     }
 
     private func timeLineupAhead() async {
         guard lineupTimingWanted != nil else { return }
         for song in store.stageSongs(on: store.thisSunday.id).compactMap({ store.song($0.id) }) {
-            let pick = await TimingPick.resolved(for: song.id, spotify: spotify)
+            let pick = await TimingPick.resolved(for: song, in: store, spotify: spotify, apple: appleMusic)
             guard !Task.isCancelled else { return }
             chordTimer.want(song, pick: pick, priority: .ahead)
         }
