@@ -22,6 +22,29 @@ final class ChordTimingSessionTests: XCTestCase {
         XCTAssertEqual(session.song.chordPro, song.chordPro)
     }
 
+    /// Part 2 of PLS-767: a chart written at 104 for a recording at 118 is timed as one written at the recording's pace.
+    func testAChartNearTheRecordingsTempoIsTimedAtTheRecordingsTempo() {
+        var slow = song
+        slow.bpm = 104
+        var session = ChartEditSession(song: slow, marks: [], scope: .all, mayChangeTeam: true)
+        var reference = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
+        var chartPace = ChartEditSession(song: slow, marks: [], scope: .all, mayChangeTeam: true)
+        let expected = reference.timeChords(from: lyrics)
+        XCTAssertNotEqual(chartPace.timeChords(from: lyrics), expected, "at the chart's own 104 the plan differs")
+        XCTAssertEqual(session.timeChords(from: lyrics, recordingTempo: 117.8), expected)
+        XCTAssertEqual(session.song.chordPro, reference.song.chordPro)
+    }
+
+    func testAChartFarFromTheRecordingsTempoIsNotTimedAndSaysBothTempos() {
+        var fast = song
+        fast.bpm = 150
+        var session = ChartEditSession(song: fast, marks: [], scope: .all, mayChangeTeam: true)
+        XCTAssertEqual(session.timeChords(from: lyrics, recordingTempo: 117.8), .farTempo(chart: 150, recording: 118))
+        XCTAssertFalse(session.hasChanges)
+        XCTAssertEqual(ChordTimingRun.farTempoMessage(chart: 150, recording: 118),
+                       "This chart says 150 BPM, but the recording plays at about 118 BPM, so the chord light stays off. Check the song's tempo.")
+    }
+
     func testAPersonWhoMayNotChangeTheTeamsChartChangesNothing() {
         var member = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: false)
         XCTAssertEqual(member.timeChords(from: lyrics), .refused)

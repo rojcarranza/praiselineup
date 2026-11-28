@@ -303,21 +303,29 @@ struct ChartEditSession: Equatable {
         case noMatch
         /// Every chord already has beats (a chart timed and saved before, or typed), so there is nothing to time.
         case alreadyTimed
+        /// The chart's tempo is more than a quarter from the recording's, so it is not timed (`RecordingPace`).
+        case farTempo(chart: Int, recording: Int)
         /// This side cannot change the team's chart.
         case refused
     }
 
     /// Sets the beats of the team's chords from the recording's timed lyrics, as one step Undo can take back. Like every change for everyone it
     /// reaches the team only through Save, and only from a person who may change the team's song.
-    mutating func timeChords(from lyrics: TimedLyrics) -> TimingResult {
+    /// `recordingTempo` is the recording's, when its lookup found one: the chart is timed at that pace, or not at all when its own tempo is too far from it.
+    mutating func timeChords(from lyrics: TimedLyrics, recordingTempo: Double? = nil) -> TimingResult {
         guard allows(.timeChords) else { return .refused }
         let song = draft.song
         let sections = song.chart.sections
-        guard let plan = ChordTiming.plan(sections: sections, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics, order: song.chart.order) else {
+        let tempo: Double
+        switch RecordingPace.choose(chart: song.bpm, recording: recordingTempo) {
+        case .use(let bpm): tempo = Double(bpm)
+        case .far(let chart, let recording): return .farTempo(chart: chart, recording: recording)
+        }
+        guard let plan = ChordTiming.plan(sections: sections, beatsPerBar: song.beatsPerBar, tempo: tempo, lyrics: lyrics, order: song.chart.order) else {
             // No plan because the words do not match, the lines miss the bar grid at the song's tempo, or the matched chords have beats already: planning again with no beats separates the last from the first two.
             var bare = sections
             for s in bare.indices { for l in bare[s].lines.indices { bare[s].lines[l].beats = nil } }
-            let timeable = ChordTiming.plan(sections: bare, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics) != nil
+            let timeable = ChordTiming.plan(sections: bare, beatsPerBar: song.beatsPerBar, tempo: tempo, lyrics: lyrics) != nil
             return timeable ? .alreadyTimed : .noMatch
         }
         // An order the chart no longer fits was planned as none: the recording's order takes its place, and when the recording sings the chart as
