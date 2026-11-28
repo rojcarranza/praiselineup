@@ -32,9 +32,10 @@ case ${1:-} in
     # launchd gives the job only the PATH written here. On a Mac with gh from nix-darwin it is in /run/current-system/sw/bin, outside
     # the list below, and the first run there could not comment its summary. So the folders this shell finds gh-axi and gh in go on
     # the end of the list, gh-axi's first: last, so they never change which git, python3 or xcrun the run uses. gh stays on the PATH
-    # because gh-axi runs it underneath.
+    # because gh-axi runs it underneath. infinitary-axi, the command that puts a note about a failed run into Infinitary's inbox (PLS-813),
+    # goes in the same way, before them.
     job_path=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
-    for tool in gh-axi gh; do
+    for tool in infinitary-axi gh-axi gh; do
       found=$(command -v "$tool" || true)
       case $found in
         /*) tool_dir=$(dirname "$found")

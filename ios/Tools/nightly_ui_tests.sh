@@ -133,6 +133,9 @@ stamp=$(date +%Y-%m-%d-%H%M%S)
 run="$home_dir/runs/$stamp"
 mkdir -p "$run" || exit 1
 rows="$run/stages.tsv"
+# failures.tsv: stage, test id, message - one line a failing test, or `-` for the id of a failed stage that named none. The first mate
+# starts one fix task per line the comment lists, so the file is written beside the rows (nightly_summary.py appends to it).
+export PL_NIGHTLY_FAILURES="$run/failures.tsv"
 : > "$rows"
 log() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$run/run.log" >&2; }
 
@@ -180,10 +183,52 @@ post_summary() {
   log "$(cat "$run/not-posted")"
   notify "PraiseLineup nightly: summary not posted" "issue $PL_NIGHTLY_ISSUE, $commit" "$not_posted"
 }
+# Puts the run's commit status (context nightly/full-run) on the tested commit, so the result is on GitHub beside the commit, not only in
+# the issue. A refusal says why the way post_summary does, in the log, in not-posted and in a notification.
+post_status() {
+  slug=$(python3 -I "$here/nightly_summary.py" slug "$(git -C "$repo" config --get remote.origin.url)")
+  if [ -z "$slug" ]; then log "no commit status: origin is not a GitHub address"; return 0; fi
+  if ! command -v gh-axi > /dev/null 2>&1; then status_why="gh-axi is not on PATH ($PATH)"
+  elif status_why=$(python3 -I "$here/nightly_summary.py" status "$rows" "$slug" "$full_commit" "https://github.com/$slug/issues/${PL_NIGHTLY_ISSUE:-690}"); then
+    log "put the commit status nightly/full-run on $commit"; return 0
+  fi
+  printf 'could not put the commit status on %s: %s\n' "$commit" "$status_why" >> "$run/not-posted"
+  log "could not put the commit status on $commit: $status_why"
+  notify "PraiseLineup nightly: commit status not posted" "$commit" "$status_why"
+}
+# Tells the first mate of a failed run at once: a note in Infinitary's inbox (infinitary-axi note), which wakes the automation that starts one
+# fix task for each failing test. The app hears of no new comment on a GitHub issue, so the comment alone reaches nobody in time. The request
+# id is the commit, so a run repeated for it notes once. A Mac without the command, or with the inbox off, only logs it.
+note_inbox() {
+  command -v infinitary-axi > /dev/null 2>&1 || { log "no inbox note: infinitary-axi is not on PATH ($PATH)"; return 0; }
+  words=$(python3 -I "$here/nightly_summary.py" inbox-note "$PL_NIGHTLY_FAILURES" "$commit" "${PL_NIGHTLY_ISSUE:-690}" "$run")
+  if note_out=$(infinitary-axi note --source "praiselineup nightly" --request-id "nightly-failed-$full_commit" "$words" 2>&1); then
+    log "noted the failed run in the Infinitary inbox: $note_out"
+  else
+    note_out=$(printf '%s' "$note_out" | tr '\n' ' ')
+    printf 'could not note the failed run in the Infinitary inbox: %s\n' "$note_out" >> "$run/not-posted"
+    log "could not note the failed run in the Infinitary inbox: $note_out"
+    notify "PraiseLineup nightly: inbox note not sent" "$commit" "$note_out"
+  fi
+}
+# The commits between the last passed run and this one, for the comment: where a new failure came in. Empty when no passed run on this
+# Mac is an ancestor of the tested commit (the first run, or a --ref trial of another line).
+commit_range() {
+  [ -n "$full_commit" ] || return 0
+  last_passed=$(cat "$home_dir"/runs/*/result 2> /dev/null | awk '$1 == "passed" { c = $2 } END { print c }')
+  if [ -z "$last_passed" ] || [ "$last_passed" = "$full_commit" ] || ! git -C "$src" merge-base --is-ancestor "$last_passed" "$full_commit" 2> /dev/null; then
+    echo "No earlier passed run on this Mac covers a commit before this one, so there is no range to name."
+    return 0
+  fi
+  echo "Commits since the last passed run: $(git -C "$src" rev-parse --short "$last_passed")..$commit ($(git -C "$src" rev-list --count "$last_passed..$full_commit") commits)"
+  echo
+  git -C "$src" log --oneline --max-count=20 "$last_passed..$full_commit" | sed 's/^/- /'
+}
 # Called at the end and, when the whole run is stopped (the total limit, a signal), from the exit trap, so a night always leaves a result.
 finish() {
   [ -e "$run/summary.md" ] && return 0
-  python3 -I "$here/nightly_summary.py" report "$rows" "$commit" "$stamp" "$run" > "$run/summary.md"
+  python3 -I "$here/nightly_summary.py" failures "$rows" "$PL_NIGHTLY_FAILURES"
+  python3 -I "$here/nightly_summary.py" report "$rows" "$commit" "$stamp" "$run" "$PL_NIGHTLY_FAILURES" "$(commit_range)" > "$run/summary.md"
   # latest is the last full run of origin/main; a --here, --ref or --only trial leaves it where it was.
   [ $mode = main ] && [ -z "$only" ] && ln -sfn "$run" "$home_dir/latest"
   overall=$(python3 -I "$here/nightly_summary.py" overall "$rows")
@@ -194,6 +239,8 @@ finish() {
   if [ $post = 1 ]; then
     notify "PraiseLineup nightly: $overall" "$commit" "$(head -n 3 "$run/summary.md" | tail -n 1)"
     [ -n "${PL_NIGHTLY_ISSUE:-}" ] && post_summary
+    [ -e "$run/result" ] && post_status
+    [ "$overall" = failed ] && [ -e "$run/result" ] && note_inbox
   fi
 }
 cleanup() {
