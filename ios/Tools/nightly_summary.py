@@ -2,15 +2,22 @@
 
   nightly_summary.py row <name> <xcresult> <log> <xcodebuild exit status> <expected passed or 0>   prints one tab-separated row
   nightly_summary.py script <name> <log> <exit status> [<xcresult>]                                 prints one row, from a script's own log
-  nightly_summary.py report <rows file> <commit> <stamp> <run folder>                              prints summary.md
+  nightly_summary.py report <rows file> <commit> <stamp> <run folder> [<failures.tsv> [<range>]]  prints summary.md
   nightly_summary.py overall <rows file>                                                           prints passed or failed
+  nightly_summary.py failures <rows file> <failures.tsv>                                           completes failures.tsv with a line for each failed stage that named no test
+  nightly_summary.py slug <remote url>                                                              prints owner/repo of a GitHub address, nothing for another
+  nightly_summary.py inbox-note <failures.tsv> <commit> <issue> <run folder>                       prints the words of the note that tells the first mate of a failed run
+  nightly_summary.py status <rows file> <owner/repo> <full commit> <target url>                    puts the run's commit status on that commit (gh-axi api)
 
 A row is: name, status (passed, failed, not run), passed, failed, skipped, detail. A stage passes only when xcodebuild exited 0, no
 test failed, at least one test passed and, where a count is expected (a journey phase), exactly that many passed and none was skipped.
 """
 import json
+import os
 import subprocess
 import sys
+
+STATUS_CONTEXT = "nightly/full-run"
 
 
 def summary(path):
@@ -22,6 +29,23 @@ def summary(path):
 def failure_lines(s):
     return [f"{f.get('testName', '?')}: {f.get('failureText', '')}".replace("\t", " ").replace("\n", " ")
             for f in s.get("testFailures", [])]
+
+
+def record_failures(name, s):
+    """Appends one line a failed test to the file PL_NIGHTLY_FAILURES names (failures.tsv of the run, set by nightly_ui_tests.sh):
+    stage, test id, message. The id is Xcode's own (Suite/testName()), the one a person types to run that test alone. Stages run side
+    by side append at the same time; a line this short goes in whole."""
+    path = os.environ.get("PL_NIGHTLY_FAILURES")
+    if not path or s is None:
+        return
+    lines = []
+    for f in s.get("testFailures", []):
+        test = f.get("testIdentifierString") or f"{f.get('targetName', '?')}/{f.get('testName', '?')}"
+        text = f.get("failureText", "").replace("\t", " ").replace("\n", " ")[:300]
+        lines.append(f"{name}\t{test}\t{text}\n")
+    if lines:
+        with open(path, "a") as out:
+            out.write("".join(lines))
 
 
 def row(name, path, log, status, expected):
@@ -38,6 +62,7 @@ def row(name, path, log, status, expected):
         return [name, "failed", 0, 0, 0, f"no test result (xcodebuild exit {status}): {tail}"[:400]]
     passed, failed, skipped = s.get("passedTests", 0), s.get("failedTests", 0), s.get("skippedTests", 0)
     failures = failure_lines(s)
+    record_failures(name, s)
     # expected: 0 any number passed, -1 all that ran must run (none skipped), N exactly N passed and none skipped
     ok = status == 0 and failed == 0 and passed > 0 and (expected == 0 or skipped == 0 and (expected == -1 or passed == expected))
     detail = " | ".join(failures[:8])
@@ -70,6 +95,7 @@ def script_row(name, log, status, path=None):
     if s is not None:
         passed, failed, skipped = s.get("passedTests", 0), s.get("failedTests", 0), s.get("skippedTests", 0)
         failures = failure_lines(s)
+        record_failures(name, s)
     # A race report reads "WARNING: ThreadSanitizer: data race", "SUMMARY: ThreadSanitizer: ..." and "ThreadSanitizer: reported N warnings".
     # The bare word is not one: xcodebuild prints its own command line, whose -enableThreadSanitizer YES failed every clean night.
     races = [l.strip() for l in text.splitlines() if "ThreadSanitizer:" in l]
@@ -98,7 +124,58 @@ def verdict(rows, bad):
     return "All stages passed." if not bad else f"{len(bad)} of {len(rows)} stages failed."
 
 
-def report(rows, commit, stamp, run):
+def complete_failures(rows, path):
+    """A failed stage that wrote no test line (the build, a start that failed, a time limit, a race report, a speed check, a stopped
+    run) gets one line with `-` for the test, so every failure has a line and a fix task can be filed for it."""
+    named = set()
+    if os.path.exists(path):
+        named = {line.split("\t")[0] for line in open(path) if line.strip()}
+    with open(path, "a") as out:
+        for r in rows:
+            if r[1] != "passed" and r[0] not in named:
+                out.write(f"{r[0]}\t-\t{r[5].replace(chr(9), ' ')[:300]}\n")
+
+
+def read_failures(path):
+    if not path or not os.path.exists(path):
+        return []
+    return [line.rstrip("\n").split("\t") for line in open(path) if line.strip()]
+
+
+def status_fields(rows):
+    """The commit status for a run: state (success or failure) and a description, at most 140 characters as GitHub allows."""
+    bad = [r for r in rows if r[1] != "passed"]
+    if overall(rows) == "passed":
+        return "success", f"All {len(rows)} stages passed"
+    return "failure", (f"{len(bad)} of {len(rows)} stages failed" if rows else "No stage finished")[:140]
+
+
+def post_status(rows, slug, commit, url):
+    state, description = status_fields(rows)
+    out = subprocess.run(["gh-axi", "api", "POST", f"/repos/{slug}/statuses/{commit}", "--raw-field", f"state={state}",
+                          "--raw-field", f"context={STATUS_CONTEXT}", "--raw-field", f"description={description}",
+                          "--raw-field", f"target_url={url}"], capture_output=True, text=True)
+    return out.returncode == 0, " ".join((out.stdout + out.stderr).split())
+
+
+def github_slug(url):
+    """owner/repo of a GitHub remote address, ssh or https, with or without the .git ending ("" for any other address)."""
+    import re
+    m = re.match(r"^(?:git@github\.com:|(?:ssh|https?|git)://(?:[^@/]+@)?github\.com/)([^/]+)/([^/]+?)(?:\.git)?/?$", url.strip())
+    return f"{m.group(1)}/{m.group(2)}" if m else ""
+
+
+def inbox_note(failures, commit, issue, run):
+    """The words of the note put in Infinitary's inbox when a run fails: the first mate's automation reads the failing ids from it, a stage
+    name standing for a failed stage that named no test, at most 30 of them (the comment on the issue lists all)."""
+    listed = read_failures(failures)
+    ids = [t[0] if t[1] == "-" else t[1] for t in listed]
+    shown = "; ".join(ids[:30]) + (f"; and {len(ids) - 30} more" if len(ids) > 30 else "")
+    return (f"Nightly full run failed at {commit} ({len(ids)} failures): {shown}. "
+            f"The comment on issue {issue} lists them with the commit range; run folder {run}.")
+
+
+def report(rows, commit, stamp, run, failures=None, range_text=""):
     bad = [r for r in rows if r[1] != "passed"]
     lines = [f"Nightly {overall(rows)}: {commit}, {stamp}",
              "", verdict(rows, bad), "",
@@ -107,6 +184,12 @@ def report(rows, commit, stamp, run):
     for r in rows:
         if r[1] != "passed" or r[0].startswith("Speed:"):   # a passing speed stage still shows its numbers
             lines += ["", f"**{r[0]}**: {r[5]}"]
+    listed = read_failures(failures)
+    if listed:
+        lines += ["", "**Failing tests** (a stage, then the test's id):", ""]
+        lines += [f"- `{t[1]}` ({t[0]})" if t[1] != "-" else f"- {t[0]}: no test named" for t in listed]
+    if bad and range_text:
+        lines += ["", range_text]
     skipped = sum(int(r[4]) for r in rows)
     lines += ["", f"Skipped tests are not passes: {skipped} skipped. No test was retried.", f"Logs and result bundles: {run}"]
     return "\n".join(lines)
@@ -120,5 +203,16 @@ if __name__ == "__main__":
         print("\t".join(str(c) for c in script_row(*args)))
     elif cmd == "report":
         print(report(read_rows(args[0]), *args[1:]))
+    elif cmd == "slug":
+        print(github_slug(args[0]))
+    elif cmd == "inbox-note":
+        print(inbox_note(*args))
+    elif cmd == "failures":
+        complete_failures(read_rows(args[0]), args[1])
+    elif cmd == "status":
+        ok, why = post_status(read_rows(args[0]), *args[1:])
+        if not ok:
+            print(why or "gh-axi said nothing")
+            sys.exit(1)
     elif cmd == "overall":
         print(overall(read_rows(args[0])))

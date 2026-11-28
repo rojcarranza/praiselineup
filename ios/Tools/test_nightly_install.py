@@ -94,5 +94,16 @@ class NightlyJob(unittest.TestCase):
             job_path = job["EnvironmentVariables"]["PATH"].split(":")
         self.assertEqual(job_path[-2:], [axi_dir, gh_dir])
 
+    def test_the_job_finds_infinitary_axi_where_install_finds_it(self):
+        with tempfile.TemporaryDirectory() as home:
+            app_bin = os.path.join(home, "axi-bin")    # where the app keeps its commands; launchd's PATH has no such folder
+            os.makedirs(app_bin)
+            stand_in(app_bin, "infinitary-axi", "#!/bin/sh\nexit 0\n")
+            job, _ = install(home, path_before=app_bin)
+            job_path = job["EnvironmentVariables"]["PATH"]
+            found = shutil.which("infinitary-axi", path=job_path)
+        self.assertEqual(found, os.path.join(app_bin, "infinitary-axi"))
+
+
 if __name__ == "__main__":
     unittest.main()
