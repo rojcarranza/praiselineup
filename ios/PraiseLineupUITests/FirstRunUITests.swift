@@ -465,7 +465,9 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "sign-in-sheet")
         google.tap()
         XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "signed in, Settings shows the leader's church")
-        XCTAssertFalse(google.exists, "the sheet goes once the person is signed in")
+        // Settings is drawn under the sheet while the sheet slides away, so the sheet can still be there when Settings first shows
+        // (the nightly run, 2026-11-28, and one run in ten on a task's simulator): it is given time to go, not read at that moment.
+        XCTAssertTrue(google.waitForNonExistence(timeout: 5), "the sheet goes once the person is signed in")
         let signOut = app.buttons["sign-out"]
         for _ in 0..<6 where !signOut.isHittable { app.swipeUp() }
         XCTAssertTrue(signOut.label.contains("Signed in with Google"), "Settings says which sign-in was used: \(signOut.label)")
