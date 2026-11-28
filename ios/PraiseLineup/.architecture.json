@@ -784,7 +784,7 @@
     {
       "name": "note follower",
       "in": "Practice audio",
-      "about": "Which string the tuner thinks is ringing. NoteFollower.handle is the one function every move goes through; state is private(set). A pluck starts a note, three agreeing readings (the first 40 ms of the pluck not counted) settle it, a reading near the note's current pitch moves it with a turned peg, harmonics keep it unless the ring has grown 3.5 dB louder than its quietest clear window since its peak (then, while it stays that loud and for eight clear windows after, a harmonic counts as a new pitch), and another string takes over only at the next pluck or after four steady readings of a new pitch. A new tuning or string is a new follower, which starts idle.",
+      "about": "Which string the tuner thinks is ringing. NoteFollower.handle is the one function every move goes through; state is private(set). A pluck starts a note, three agreeing readings (the first 40 ms of the pluck not counted) settle it, a reading near the note's current pitch moves it with a turned peg, harmonics keep it unless the ring has grown 3.5 dB louder than its quietest clear window since it settled (then, while it stays that loud and for eight clear windows after, a harmonic counts as a new pitch), and another string takes over only at the next pluck or after four steady readings of a new pitch. A new tuning or string is a new follower, which starts idle.",
       "states": ["idle", "settling", "following"],
       "moves": [
         { "from": "idle", "to": "settling", "why": "a pluck, or sound already ringing when the tuner opened", "by": "Practice audio" },

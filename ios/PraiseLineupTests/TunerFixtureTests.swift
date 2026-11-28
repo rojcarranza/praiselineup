@@ -249,7 +249,19 @@ final class TunerFixtureTests: XCTestCase {
     /// common period, the A's; here it reads the high E, which only an A dying away could not explain, as the window has grown louder again.
     /// The screen moves to the high E within 0.3 s and stays there.
     func testAHighEComingInAsLoudAsARingingAMovesTheScreenToTheHighE() throws {
-        let onset = 1.5
+        let frames = try highEComesIn(at: 1.5)
+        let reached = try XCTUnwrap(frames.firstIndex { $0.time - 1 > 1.5 && $0.string == 5 })
+        XCTAssertTrue(frames[reached...].filter(\.ringing).allSatisfy { $0.string == 5 }, "stays on the high E: " + Self.strip(frames))
+    }
+
+    /// The same high E coming in early, while the A still rings near its peak: the two together are louder than the A ever was, and the screen
+    /// still moves to the high E. (With the A this loud the detector soon reads the two strings' common period, the A's, again.)
+    func testAHighEComingInEarlyOverTheAsPeakMovesTheScreenToTheHighE() throws {
+        _ = try highEComesIn(at: 0.3)
+    }
+
+    /// Plays the A, brings the high E in at `onset` with no pluck showing, checks the screen reaches the high E within 0.3 s, and returns the frames.
+    private func highEComesIn(at onset: Double) throws -> [Frame] {
         let a = Self.partials(StringReading.frequencies[1], from: 0, seconds: 3.5, decay: 0.6) { k, _ in k == 1 ? 0.02 : k == 2 ? 0.14 : 1 }
         var e = Self.partials(StringReading.frequencies[5], from: onset, seconds: 3.5, decay: 0.6)
         func rms(_ x: [Float], at t: Double) -> Float { WindowAccumulator.rms(x[Int(t * Self.rate)..<(Int(t * Self.rate) + 2_048)]) }
@@ -268,7 +280,7 @@ final class TunerFixtureTests: XCTestCase {
         XCTAssertEqual(frames.last { $0.time - 1 < onset }?.string, 1, "the A before the E comes in: " + Self.strip(frames))
         let reached = try XCTUnwrap(frames.firstIndex { $0.time - 1 > onset && $0.string == 5 }, "the high E never shows: " + Self.strip(frames))
         XCTAssertLessThan(frames[reached].time - 1, onset + 0.3, Self.strip(frames))
-        XCTAssertTrue(frames[reached...].filter(\.ringing).allSatisfy { $0.string == 5 }, "stays on the high E: " + Self.strip(frames))
+        return frames
     }
 
     /// A low E whose fundamental dies faster than its 3rd partial: as it decays the detector reads more and more of the 3rd partial (B3's pitch),

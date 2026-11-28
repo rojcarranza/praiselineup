@@ -317,10 +317,11 @@ final class Tuner {
         // Only a window that read the string says something new: half a second of a kept number must not make it in tune, and the time where no
         // reading could be taken does not count toward the half second.
         switch note.evidence {
-        case .measured: isInTune = hold.update(cents: target.cents, at: now)
+        case .measured: hold.update(cents: target.cents, at: now)
         case .kept: break
         case .gap: hold.interrupt()
         }
+        isInTune = hold.isInTune
         self.target = target
         if isInTune && !wasInTune { tuned.insert(target.string); inTuneCount += 1 }
         if now.timeIntervalSince(lastSpoken) >= 1 {

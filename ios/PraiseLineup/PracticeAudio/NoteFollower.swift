@@ -41,7 +41,7 @@ struct FollowedNote: Equatable {
 /// - a later reading within 30 cents of the note's current pitch (the middle of its last five readings) moves the note with it, so a peg turned
 ///   while the string rings is followed all the way;
 /// - a later reading at 2, 3, 4 or 1.5 times that pitch is the same string and keeps it, without moving its number, unless the ring has grown
-///   louder again: a string only dies away after its peak, swelling at most about 3 dB as it beats, so a clear window 3.5 dB over the quietest
+///   louder again: a string only dies away once it is known, swelling at most about 3 dB as it beats, so a clear window 3.5 dB over the quietest
 ///   one since then is another string coming in (the high E is 3 times the A and 4 times the low E). While windows stay that loud, and for eight
 ///   clear windows after (about 90 ms), a harmonic reading counts as a new pitch; then harmonics fold back to the note again;
 /// - another string takes over only at the next pluck or when four readings in a row steadily name a new pitch;
@@ -57,7 +57,7 @@ struct NoteFollower {
         case settling(since: TimeInterval, readings: [Double], kept: Double?)
         /// The string is known. `recent` are its own fundamental readings (the last five, whose middle is the note's pitch and is shown); `stray`
         /// are readings that match neither that pitch nor a harmonic of it.
-        /// `peak` is the loudest clear window since the note began and `trough` the quietest since that peak; `arriving` counts down the clear
+        /// `peak` is the loudest clear window since the note began and `trough` the quietest; `arriving` counts down the clear
         /// windows left after the last one over the trough by `arrivalRatio`, while another string may be coming in over the note.
         case following(recent: [Double], stray: [Double], peak: Float, trough: Float, arriving: Int)
     }
@@ -70,7 +70,7 @@ struct NoteFollower {
     static let takeoverLevel: Float = 0.25
     /// The newest samples must be this many times louder than the window before to count as a pluck.
     static let pluckRatio: Float = 2.5
-    /// A clear window this many times louder than the quietest since the note's peak (3.5 dB, more than a string's own beating swells) has another
+    /// A clear window this many times louder than the quietest since the note settled (3.5 dB, more than a string's own beating swells) has another
     /// string coming in over the note.
     static let arrivalRatio: Float = 1.5
     /// Clear windows after the last such window in which a harmonic of the note still counts as a new pitch (about 90 ms).
@@ -114,9 +114,7 @@ struct NoteFollower {
 
     /// The note's ring after one more clear window at `level`.
     private static func ring(peak: Float, trough: Float, arriving: Int, level: Float) -> (peak: Float, trough: Float, arriving: Int) {
-        if level > peak { return (level, level, max(arriving - 1, 0)) }
-        if level > trough * arrivalRatio { return (peak, trough, arrivalWindows) }
-        return (peak, min(trough, level), max(arriving - 1, 0))
+        (max(peak, level), min(trough, level), level > trough * arrivalRatio ? arrivalWindows : max(arriving - 1, 0))
     }
 
     /// The state after a sounding window that found `frequency`. Sound heard before any pluck (the tuner opened on a ringing string) settles as a

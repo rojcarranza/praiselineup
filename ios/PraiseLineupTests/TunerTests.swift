@@ -124,6 +124,24 @@ final class TunerTests: XCTestCase {
         XCTAssertTrue(tuner.isInTune)
     }
 
+    /// The low E in tune, then a G 20 cents flat that the detector reads only at 3 times its pitch: the G's number is worked out from the settled
+    /// readings and kept, never measured, so the low E's in tune must not carry over to it.
+    func testInTuneDoesNotCarryOverToTheNextStringWhoseWindowsKeepItsNumber() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        let lowE = hz(0, cents: 1)
+        for i in 0..<70 { tuner.ingest(Heard(frequency: lowE, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertTrue(tuner.isInTune)
+        let flatG = hz(3, cents: -20) * 3
+        for i in 70..<130 { tuner.ingest(Heard(frequency: flatG, level: 0.02, fresh: i == 70 ? 0.06 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertEqual(tuner.target?.string, 3)
+        XCTAssertEqual(tuner.target?.cents ?? 0, -20, accuracy: 0.5)
+        XCTAssertEqual(tuner.target?.instruction, "Tighten")
+        XCTAssertFalse(tuner.isInTune)
+        XCTAssertEqual(tuner.tuned, [0])
+        XCTAssertEqual(tuner.inTuneCount, 1)
+    }
+
     /// Issue #412: the engine calls the microphone tap on an audio thread of its own, and the tap the Tuner put on the microphone
     /// stopped the app at its first buffer, because it was made on the main actor. Here the Tuner puts its tap on an engine that
     /// renders a synthesised A string (with two overtones, as in `PitchDetectorTests`) in place of the microphone, and the reading
