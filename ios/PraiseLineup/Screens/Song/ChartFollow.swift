@@ -1,8 +1,8 @@
 import Foundation
 import CoreGraphics
 
-/// Whether the song chart moves by itself while the click plays (PLS-400), or while the chord light follows Listen's recording, which the song page
-/// sends as the click (PLS-706 part 5): one value takes every event that decides it and answers what the chart does.
+/// Whether the song chart moves by itself while the click plays (PLS-400): one value takes every event that decides it and answers what the chart does.
+/// A streamed recording is never the click (PLS-786).
 ///
 /// A song with chord beats follows the chord sounding (`byChord`); a song without follows the tempo (`byTime`). The Auto-scroll pill switches both on
 /// and off. A finger on the chart, a stroke being drawn, a tap and a page swipe each hold the follow, so the chart never moves under a hand.

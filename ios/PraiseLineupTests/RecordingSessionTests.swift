@@ -181,8 +181,10 @@ final class RecordingSessionTests: XCTestCase {
         XCTAssertEqual(session.keptSecond, 150)
         session.handle(.resume(.spotify))
         XCTAssertEqual(session.phase(for: "a"), .starting)
+        XCTAssertTrue(session.isStarting, "a resume counts as starting, whatever the lost player last said, so the click stops it")
         XCTAssertTrue(session.showsBar(for: "a"), "the bar stays while Play brings the recording back")
         session.handle(.playing(.spotify))
+        XCTAssertFalse(session.isStarting)
         session.handle(.resumeDone)
         XCTAssertNil(session.keptSecond)
         session.handle(.keptSecond(9))
@@ -255,6 +257,21 @@ final class RecordingSessionTests: XCTestCase {
         XCTAssertEqual(session.phase(for: "a"), .playing, "it stays this song's, so coming back finds it paused")
         session.handle(.shown(songID: nil))
         XCTAssertEqual(calls.pauses.count, 2, "leaving every screen pauses it too")
+    }
+
+    // Intent (PLS-786, the captain's light_rules answer): the click track pauses a streamed recording that plays, stops one still starting, and
+    // does nothing when no recording plays, while the song stays the recording's.
+    func testTheClickPausesAPlayingRecordingAndStopsAStartInFlight() {
+        let calls = Pauses(); let session = session(pauses: calls)
+        session.handle(.clickSounds)
+        XCTAssertEqual(calls.stops + calls.pauses, [], "no recording plays")
+        session.handle(.start(songID: "a", service: .spotify)); session.handle(.playing(.spotify))
+        session.handle(.clickSounds)
+        XCTAssertEqual(calls.pauses, ["pause"])
+        XCTAssertEqual(session.phase(for: "a"), .playing, "the recording stays the song's, paused, so Play picks it up")
+        session.handle(.start(songID: "a", service: .spotify))
+        session.handle(.clickSounds)
+        XCTAssertEqual(calls.stops, ["stop"])
     }
 
     // Intent: nothing playing means nothing to pause or stop.

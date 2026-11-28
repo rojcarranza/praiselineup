@@ -198,15 +198,12 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertTrue(timedAgain, "the song was not timed again after its chart changed: \(after)")
     }
 
-    /// PLS-767 part 1 (scenario tempo-failure-changes-nothing): with the tempo service failing, the song is still timed, at its own tempo, its light
-    /// follows the recording, and Edit chart reports no far tempo and no change to the chart. Real lrclib.net; the tempo call fails by launch argument.
+    /// PLS-767 part 1 (scenario tempo-failure-changes-nothing): with the tempo service failing, the song is still timed, at its own tempo,
+    /// and Edit chart reports no far tempo and no change to the chart. Real lrclib.net; the tempo call fails by launch argument.
     func testAFailingTempoServiceStillTimesTheChartAndChangesNothing() throws {
         let app = try launch(tempo: 109, title: "Praise You Anywhere Tempoless", switchOn: true, extra: ["-plState", "spotify=demo", "-plTimingReadout", "-plTimingServices", "tempoFails"])
         let (label, timed) = waitForReadout(app) { $0.contains("cho-praiseyouanywheretempoless=timed") }
         XCTAssertTrue(timed, "the song was not timed with the tempo service failing: \(label)")
-        let lit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ', playing now'")).firstMatch
-        XCTAssertTrue(lit.waitForExistence(timeout: 60), "no chord lit on a chart timed at its own tempo")
-        shot(app, "tempo-failure-light")
         openForEveryone(app)
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
         XCTAssertFalse(app.staticTexts["far-tempo-message"].exists, "a far-tempo note shows with no tempo")
@@ -228,46 +225,35 @@ final class ChordTimingUITests: UITestCase {
         everyone.tap()
     }
 
-    /// PLS-706 part 5: on a chart whose chords all have beats, the recording that plays in Listen (the demo player, 74 s into it, moving on)
-    /// lights the chord it is on with nothing switched on, and the strip's Chord light button puts the light out. The timed lyrics come from
-    /// the real lrclib.net.
-    func testTheLightFollowsTheRecordingThatPlaysInListen() throws {
-        let app = try launch(tempo: 108, title: "Praise You Anywhere Follows", switchOn: true, timed: true, extra: ["-plState", "spotify=demo"])
+    /// PLS-786 piece 3 (the captain's light_rules answer): the chord light never follows a streamed recording. On a timed chart with the demo
+    /// recording playing, no chord lights and the strip has no Chord light button; the recording keeps playing.
+    func testTheLightDoesNotFollowTheRecordingThatPlaysInListen() throws {
+        let app = try launch(tempo: 108, title: "Praise You Anywhere Follows", switchOn: true, timed: true, extra: ["-plState", "spotify=demo", "-plTimingReadout"])
+        XCTAssertTrue(app.buttons["strip-toggle"].waitForExistence(timeout: 20), "the recording's bar did not show")
+        let (label, matched) = waitForReadout(app) { $0.contains("cho-praiseyouanywherefollows=not-timed:alreadyTimed") }
+        XCTAssertTrue(matched, "the recording's timed lyrics did not match the chart's typed beats: \(label)")
         let lit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ', playing now'")).firstMatch
-        let appeared = lit.waitForExistence(timeout: 40)
-        if !appeared { shot(app, "no-light") }
-        XCTAssertTrue(appeared, "no chord lit while the recording played on a timed chart")
-        let first = lit.label
-        shot(app, "light-follows-recording")
-        let moved = NSPredicate { _, _ in lit.exists && lit.label != first }
-        wait(for: [expectation(for: moved, evaluatedWith: nil)], timeout: 40)
-        let button = app.buttons["strip-light"]
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "the strip has no Chord light button")
-        XCTAssertEqual(button.label, "Chord light on")
-        button.tap()
-        XCTAssertTrue(lit.waitForNonExistence(timeout: 5), "a chord stayed lit after the light was switched off")
-        XCTAssertEqual(app.buttons["strip-light"].label, "Chord light off")
-        shot(app, "light-off")
+        XCTAssertFalse(lit.waitForExistence(timeout: 40), "a chord lit while a recording played")
+        XCTAssertFalse(app.buttons["strip-light"].exists, "the strip still has a Chord light button")
+        shot(app, "light-ignores-recording")
     }
 
-    /// PLS-767 part 3: a chart with no beats typed in and a recording picked in Listen times itself. The demo player plays 74 s into the recording,
-    /// and the chord light follows it with nothing typed, saved or tapped: the phone looked up the timed lyrics and the recording's tempo when the song showed.
-    func testASongWithNoBeatsTypedIsTimedByItselfAndItsLightFollowsTheRecording() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Itself", switchOn: true, extra: ["-plState", "spotify=demo"])
-        let lit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ', playing now'")).firstMatch
-        let appeared = lit.waitForExistence(timeout: 60)
-        if !appeared { shot(app, "no-light-itself") }
-        XCTAssertTrue(appeared, "no chord lit while the recording played on a chart the phone should have timed by itself")
-        shot(app, "light-follows-by-itself")
+    /// PLS-767 part 3: a chart with no beats typed in and a recording picked in Listen times itself, with nothing typed, saved or tapped: the phone
+    /// looked up the timed lyrics and the recording's tempo when the song showed.
+    func testASongWithNoBeatsTypedIsTimedByItself() throws {
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Itself", switchOn: true, extra: ["-plState", "spotify=demo", "-plTimingReadout"])
+        let (label, timed) = waitForReadout(app) { $0.contains("cho-praiseyouanywhereitself=timed") }
+        XCTAssertTrue(timed, "the song was not timed by itself: \(label)")
+        shot(app, "timed-by-itself")
         XCTAssertFalse(app.buttons["time-from-recording"].exists, "Time chords is still offered")
     }
 
-    /// PLS-767 parts 2 and 3: a chart 100 BPM against the recording's 108 is within a quarter of it, so it is timed at the recording's tempo (its
-    /// light follows the recording) and no far-tempo note shows.
+    /// PLS-767 parts 2 and 3: a chart 100 BPM against the recording's 108 is within a quarter of it, so it is timed at the recording's tempo
+    /// and no far-tempo note shows.
     func testAChartNearTheRecordingsTempoIsTimedByItselfAtTheRecordingsTempo() throws {
-        let app = try launch(tempo: 100, title: "Praise You Anywhere Near", switchOn: true, extra: ["-plState", "spotify=demo"])
-        let lit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ', playing now'")).firstMatch
-        XCTAssertTrue(lit.waitForExistence(timeout: 60), "a chart near the recording's tempo was not timed")
+        let app = try launch(tempo: 100, title: "Praise You Anywhere Near", switchOn: true, extra: ["-plState", "spotify=demo", "-plTimingReadout"])
+        let (label, timed) = waitForReadout(app) { $0.contains("cho-praiseyouanywherenear=timed") }
+        XCTAssertTrue(timed, "a chart near the recording's tempo was not timed: \(label)")
         openForEveryone(app)
         shot(app, "near-tempo")
         XCTAssertFalse(app.staticTexts["far-tempo-message"].exists, "a near chart shows the far-tempo note")

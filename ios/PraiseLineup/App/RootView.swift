@@ -35,7 +35,16 @@ struct RootView: View {
     @Environment(PushModel.self) private var push
     @Environment(CalendarSync.self) private var calendar
     @Environment(ChordTimer.self) private var chordTimer
+    @Environment(RecordingSession.self) private var recording
     @Environment(\.scenePhase) private var scenePhase
+
+    /// Whether a streamed recording sounds or is about to (a paused one does not: its phase stays playing).
+    private var recordingSounds: Bool {
+        guard recording.isSounding else { return false }
+        if recording.isStarting { return true }
+        let paused = recording.plays(.spotify) ? playback.state?.isPaused : appleMusic.state?.isPaused
+        return paused != true
+    }
     @State private var section: AppSection = LaunchRoute.current.section
     @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
     @State private var libraryPath: [LibraryRoute] = LaunchRoute.current.libraryPath
@@ -191,6 +200,8 @@ struct RootView: View {
         }
         // A recording that dropped its link to the Spotify app while this app was away connects again on return.
         .onChange(of: scenePhase, initial: true) { _, phase in Task { await playback.appActive(phase == .active, account: spotify) } }
+        // The click and a streamed recording never sound together, whichever starts second (this includes the click of Tools and of stage mode).
+        .onChange(of: MetronomeEngine.shared.isPlaying && recordingSounds, initial: true) { _, both in if both { recording.handle(.clickSounds) } }
         // No auto-lock while the app is on screen; it comes back in the background.
         .onChange(of: scenePhase, initial: true) { _, phase in ScreenAwake.follow(phase) }
         // Push: ask the system where it stands each time the app comes back, and give the server this phone's token and muted kinds.

@@ -10,9 +10,6 @@ struct ListenStrip: View {
     var onOpenListen: (RecordingMode, _ changing: Bool) -> Void
     /// Moves the chart into the song's original key; the strip offers it and never does it by itself.
     var onPlayInOriginal: () -> Void
-    /// Whether the chord light follows this recording: nil when it cannot (the chart is not timed, or the recording's timed lyrics are not in).
-    var light: Bool?
-    var onLight: () -> Void = {}
     @Environment(SpotifyAccount.self) private var spotify
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(AppleMusicPlayback.self) private var apple
@@ -119,9 +116,6 @@ struct ListenStrip: View {
                     // By the tonic: a minor song's recording key saved as "G" is the Gm its chart already plays in.
                     if let original = song.originalKey, KeyNames.index(of: original) != KeyNames.index(of: chartKey) {
                         Button("Play in \(original)", action: onPlayInOriginal).accessibilityIdentifier("strip-play-original")
-                    }
-                    if let light {
-                        Button(light ? "Chord light on" : "Chord light off", action: onLight).accessibilityIdentifier("strip-light")
                     }
                     if let link = now.openLink {
                         Button { openURL(link) } label: {

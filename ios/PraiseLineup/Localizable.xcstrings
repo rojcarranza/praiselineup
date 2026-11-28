@@ -16610,12 +16610,12 @@
         }
       }
     },
-    "When a song is on your screen or on the next lineup, the app finds its recording: the one you picked in Listen, else the one a Spotify or Apple Music link on the lineup names, else the one by the song's artist that ReccoBeats (reccobeats.com), a free service that lists each recording's tempo, finds by the song's title. It sends the title and artist of that recording to LRCLIB (lrclib.net), a free public library of timed lyrics, and the title to ReccoBeats; for a Spotify link it sends the link's Spotify track number to ReccoBeats. It sends nothing else: not your name, account, team or chart, and chord timing never records or analyses the sound of a recording, only reads the tempo ReccoBeats lists for it. Like any web service, LRCLIB and ReccoBeats see your device's network address when asked. The answers are used and kept on your device only, to time the chords of the song and to light the chord being played.": {
+    "When a song is on your screen or on the next lineup, the app finds its recording: the one you picked in Listen, else the one a Spotify or Apple Music link on the lineup names, else the one by the song's artist that ReccoBeats (reccobeats.com), a free service that lists each recording's tempo, finds by the song's title. It sends the title and artist of that recording to LRCLIB (lrclib.net), a free public library of timed lyrics, and the title to ReccoBeats; for a Spotify link it sends the link's Spotify track number to ReccoBeats. It sends nothing else: not your name, account, team or chart, and chord timing never records or analyses the sound of a recording, only reads the tempo ReccoBeats lists for it. Like any web service, LRCLIB and ReccoBeats see your device's network address when asked. The answers are used and kept on your device only, to time the chords of the song's chart. The chord light follows only the app's own click, never a Spotify or Apple Music recording.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als een nummer op je scherm staat of in de volgende lineup, zoekt de app de opname erbij: de opname die je in Luisteren hebt gekozen, anders de opname van een Spotify- of Apple Music-link in de lineup, anders de opname van de artiest van het nummer die ReccoBeats (reccobeats.com), een gratis dienst met het tempo van elke opname, vindt op de titel van het nummer. De app stuurt de titel en artiest van die opname naar LRCLIB (lrclib.net), een gratis openbare bibliotheek met getimede songteksten, en de titel naar ReccoBeats; bij een Spotify-link stuurt ze het Spotify-tracknummer van de link naar ReccoBeats. Er wordt niets anders verstuurd: niet je naam, account, team of akkoordenblad, en de akkoordtiming neemt het geluid van een opname nooit op of analyseert het, ze leest alleen het tempo dat ReccoBeats ervoor vermeldt. Zoals elke webdienst zien LRCLIB en ReccoBeats het netwerkadres van je apparaat als ze worden gevraagd. De antwoorden worden alleen op je apparaat gebruikt en bewaard, om de akkoorden van het nummer te timen en het akkoord dat klinkt te laten oplichten."
+            "value": "Als een nummer op je scherm staat of in de volgende lineup, zoekt de app de opname erbij: de opname die je in Luisteren hebt gekozen, anders de opname van een Spotify- of Apple Music-link in de lineup, anders de opname van de artiest van het nummer die ReccoBeats (reccobeats.com), een gratis dienst met het tempo van elke opname, vindt op de titel van het nummer. De app stuurt de titel en artiest van die opname naar LRCLIB (lrclib.net), een gratis openbare bibliotheek met getimede songteksten, en de titel naar ReccoBeats; bij een Spotify-link stuurt ze het Spotify-tracknummer van de link naar ReccoBeats. Er wordt niets anders verstuurd: niet je naam, account, team of akkoordenblad, en de akkoordtiming neemt het geluid van een opname nooit op of analyseert het, ze leest alleen het tempo dat ReccoBeats ervoor vermeldt. Zoals elke webdienst zien LRCLIB en ReccoBeats het netwerkadres van je apparaat als ze worden gevraagd. De antwoorden worden alleen op je apparaat gebruikt en bewaard, om de akkoorden van het akkoordenblad van het nummer te timen. Het akkoordlicht volgt alleen de eigen click van de app, nooit een opname van Spotify of Apple Music."
           }
         }
       }
@@ -16626,26 +16626,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dit akkoordenblad zegt %1$lld BPM, maar de opname speelt op ongeveer %2$lld BPM, dus het akkoordlicht blijft uit. Controleer het tempo van het nummer."
-          }
-        }
-      }
-    },
-    "Chord light on": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Akkoordlicht aan"
-          }
-        }
-      }
-    },
-    "Chord light off": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Akkoordlicht uit"
           }
         }
       }
