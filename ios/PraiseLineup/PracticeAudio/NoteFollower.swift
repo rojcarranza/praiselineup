@@ -42,8 +42,9 @@ struct FollowedNote: Equatable {
 ///   while the string rings is followed all the way;
 /// - a later reading at 2, 3, 4 or 1.5 times that pitch is the same string and keeps it, without moving its number, unless the ring has grown
 ///   louder again: a string only dies away once it is known, swelling at most about 3 dB as it beats, so a clear window 3.5 dB over the quietest
-///   one since then is another string coming in (the high E is 3 times the A and 4 times the low E). While windows stay that loud, and for eight
-///   clear windows after (about 90 ms), a harmonic reading counts as a new pitch; then harmonics fold back to the note again;
+///   one since the note settled or the last such arrival ended is another string coming in (the high E is 3 times the A and 4 times the low E).
+///   For 40 clear windows from that window (about 0.45 s) a harmonic reading counts as a new pitch; then harmonics fold back to the note again
+///   and the quietest level starts again from where the ring got to;
 /// - a string that took over that way rings over the one it took over from, and the detector soon reads the two strings' common period, which is
 ///   1/2, 1/3 or 1/4 of the new note: for half a second after the takeover such a reading keeps the new note too, unless another string comes
 ///   in (the window grows louder again) or a pluck starts a new note. After that the old string, if it alone rings on, takes over again after
@@ -76,7 +77,7 @@ struct NoteFollower {
     static let takeoverLevel: Float = 0.25
     /// The newest samples must be this many times louder than the window before to count as a pluck.
     static let pluckRatio: Float = 2.5
-    /// A clear window this many times louder than the quietest since the note settled (3.5 dB, more than a string's own beating swells) has another
+    /// A clear window this many times louder than the quietest since the note settled or the last arrival ended (3.5 dB, more than a string's own beating swells) has another
     /// string coming in over the note.
     static let arrivalRatio: Float = 1.5
     /// Clear windows from the first such window in which a harmonic of the note still counts as a new pitch (about 0.45 s): a string coming in over
@@ -122,7 +123,7 @@ struct NoteFollower {
         }
     }
 
-    /// The note's ring after one more clear window at `level`. A window louder than `arrivalRatio` times the quietest since the note settled starts
+    /// The note's ring after one more clear window at `level`. A window louder than `arrivalRatio` times the quietest since the note settled or the last arrival ended starts
     /// the arrival, which then runs its `arrivalWindows` and no longer: when it ends the trough starts again from the level reached, so the swells of
     /// a string's own beating, or of the same string plucked again, are never measured from the quiet before them and cannot start another arrival.
     private static func ring(peak: Float, trough: Float, arriving: Int, level: Float) -> (peak: Float, trough: Float, arriving: Int) {
