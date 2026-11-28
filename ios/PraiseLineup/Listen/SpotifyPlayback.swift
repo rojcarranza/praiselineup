@@ -20,6 +20,7 @@ struct SpotifyPlayerState: Equatable {
 
 extension SpotifyRemote {
     func fetchCover() async -> UIImage? { nil }
+    func canPlayOnDemand() async -> Bool? { nil }
 }
 
 /// The Spotify app's remote control. The real one talks to the Spotify iOS SDK's App Remote; tests use a stand-in.
@@ -37,6 +38,8 @@ protocol SpotifyRemote: AnyObject {
     func reconnect(token: String)
     /// The cover art of the track the Spotify app plays now; nil when it has none or cannot give it.
     func fetchCover() async -> UIImage?
+    /// Whether the account in the Spotify app can choose a track (Premium); nil when the Spotify app does not say.
+    func canPlayOnDemand() async -> Bool?
     /// The address Spotify's app opened this app with after waking it; returns whether it was Spotify's.
     func handle(url: URL) -> Bool
 }
@@ -61,6 +64,8 @@ final class SpotifyPlayback {
     /// The track asked for, and the one that played before it, so a late push of the old one is not taken for the new one.
     private var requestedURI: String?
     private var replacedURI: String?
+    /// Whether the bar waits at the start of a recording that ended: Spotify was paused before its next song showed under this chart.
+    private(set) var endedPick = false
 
     init(remote: SpotifyRemote? = nil, installed: @escaping @MainActor () -> Bool = SpotifyPlayback.spotifyInstalled, session: RecordingSession = RecordingSession(),
          startLimit: Duration = .seconds(20), startTick: Duration = .seconds(1)) {
@@ -77,10 +82,25 @@ final class SpotifyPlayback {
             if let id = session.songID, session.phase(for: id) == .starting, let old = replacedURI, $0.uri == old, old != requestedURI { return }
             // A reconnect after a dropped link takes back only this song's track, not whatever Spotify plays now.
             if let id = session.songID, session.phase(for: id) == .linkLost, $0.uri != requestedURI { return }
+            // The pick's own end: Spotify autoplays its next song, so it is paused before that song shows under this chart. The bar keeps the
+            // pick at its start and Play, as after a lost link, plays it again.
+            if let id = session.songID, session.phase(for: id) == .playing, let pick = requestedURI, $0.uri != pick {
+                if !session.movedOn, let prior = state, prior.uri == pick, prior.duration - prior.position(at: Date()) <= Self.endWindow {
+                    self.remote.pause()
+                    var frozen = prior; frozen.position = 0; frozen.isPaused = true; frozen.readAt = Date()
+                    state = frozen; endedPick = true
+                    session.handle(.linkLost(.spotify, at: 0))
+                    return
+                }
+                // The person changed the track in Spotify mid-song: the bar names it and offers Use for this song or Back to the pick.
+                session.handle(.movedOn(.spotify))
+            } else if session.movedOn, $0.uri == requestedURI {
+                session.handle(.movedOnSettled(.spotify))
+            }
             // Play on a lost link started the track again: a paused snapshot of it is not the track sounding yet, so the move waits for it.
             let resuming = session.songID.map { session.phase(for: $0) == .starting } == true && session.keptSecond != nil
             if resuming, $0.isPaused || $0.uri != requestedURI { return }
-            state = $0
+            state = $0; endedPick = false
             session.handle(.playing(.spotify))
             timeoutTask?.cancel()
             // The kept second is where Play goes (the track starts at 0 after a resume), or where a reconnect goes when the person dragged the
@@ -95,8 +115,17 @@ final class SpotifyPlayback {
         }
         self.remote.onConnection = { [weak self] ok in
             guard let self else { return }
-            guard !ok else { return }
+            if ok {
+                // The Spotify app says whether this account can choose a track: Free cannot, and Spotify no longer tells the Web API.
+                Task { [weak self] in
+                    guard let self, await self.remote.canPlayOnDemand() == false, session.plays(.spotify), session.songID != nil else { return }
+                    fail(session.generation, SpotifyFailure.notPremium.message)
+                }
+                return
+            }
             timeoutTask?.cancel()
+            // The bar names the track Spotify plays now, so Play after the lost link resumes that one, not the pick the person left.
+            if session.movedOn, let current = state { requestedURI = current.uri }
             // The session tells a start nobody answered from a recording that was playing; a disconnect after stop() is nothing.
             session.handle(.linkLost(.spotify, at: state?.position(at: Date())))
             // A recording that was playing keeps its bar at the second it reached, so Play can pick it up there; a start nobody answered has none.
@@ -110,6 +139,10 @@ final class SpotifyPlayback {
         session.register(.spotify, stop: { [weak self] in self?.stop() }, pause: { [weak self] in self?.pause() })
     }
 
+    /// How close to the end of the pick a track change counts as the pick ending rather than the person changing the track: Spotify's
+    /// Crossfade setting (up to 12 seconds) starts the next song that early.
+    private static let endWindow: TimeInterval = 15
+
     /// Whether the Spotify app is on this phone (the Info.plist lists the spotify scheme for this check).
     static func spotifyInstalled() -> Bool { UIApplication.shared.canOpenURL(URL(string: "spotify:")!) }
 
@@ -119,7 +152,7 @@ final class SpotifyPlayback {
     func play(uri: String, songID: String, mode: RecordingMode = .recording, account: SpotifyAccount) async {
         timeoutTask?.cancel()
         replacedURI = state?.uri ?? replacedURI; requestedURI = uri
-        cover = nil; coverURI = nil
+        cover = nil; coverURI = nil; endedPick = false
         state = nil
         let start = session.handle(.start(songID: songID, service: .spotify, mode: mode))
         await begin(uri, start: start, account: account)
@@ -177,6 +210,7 @@ final class SpotifyPlayback {
         guard session.plays(.spotify), let id = session.songID, session.phase(for: id) == .linkLost,
               let uri = requestedURI ?? state?.uri else { return }
         timeoutTask?.cancel()
+        endedPick = false
         let start = session.handle(.resume(.spotify))
         await begin(uri, start: start, account: account)
     }
@@ -203,8 +237,23 @@ final class SpotifyPlayback {
         }
     }
 
+    /// Use for this song: the track Spotify plays now becomes the song's pick, kept on this device, and the bar goes back to showing a pick.
+    func useMovedOn(songID: String, mode: RecordingMode, store: RememberedRecordings = RememberedRecordings()) {
+        guard session.movedOn, session.songID == songID, let now = state else { return }
+        store.setTrack(SpotifyTrack(uri: now.uri, title: now.title, artist: now.artist, duration: now.duration), for: songID, mode: mode)
+        requestedURI = now.uri
+        session.handle(.movedOnSettled(.spotify))
+    }
+
+    /// Back to the pick: the song's pick starts again from the beginning.
+    func backToPick(account: SpotifyAccount) async {
+        guard session.movedOn, let id = session.songID, let uri = requestedURI else { return }
+        await play(uri: uri, songID: id, mode: session.version(for: id) ?? .recording, account: account)
+    }
+
     func stop() {
         timeoutTask?.cancel()
+        endedPick = false
         remote.pause(); remote.disconnect(); state = nil; cover = nil; coverURI = nil
         session.handle(.stopped(.spotify))
     }
@@ -213,13 +262,19 @@ final class SpotifyPlayback {
 
     /// Test launches only (`-plState spotify=demo`): a recording already playing for the song, so the strip and the stage control can be seen without Spotify.
     /// `-plState spotify=lost` shows the bar after the link to the Spotify app dropped.
-    func showDemo(songID: String, linkLost: Bool = false) {
+    /// `-plState spotify=moved` shows the bar after Spotify moved to another track than the pick.
+    func showDemo(songID: String, linkLost: Bool = false, movedOn: Bool = false) {
         session.showDemo(songID: songID, service: .spotify)
         state = SpotifyPlayerState(uri: "spotify:track:demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
         cover = DemoCover.image
         if linkLost {
             session.handle(.linkLost(.spotify, at: 74))
             state?.isPaused = true
+        }
+        if movedOn {
+            requestedURI = "spotify:track:demo"
+            state = SpotifyPlayerState(uri: "spotify:track:other", title: "Oceans (Where Feet May Fail)", artist: "Hillsong UNITED", position: 12, duration: 520, isPaused: false, readAt: Date())
+            session.handle(.movedOn(.spotify))
         }
     }
 }
@@ -289,6 +344,14 @@ final class AppRemoteSpotify: NSObject, SpotifyRemote, SPTAppRemoteDelegate, SPT
         nonisolated(unsafe) let api = images
         return await withCheckedContinuation { continuation in
             api.fetchImage(forItem: track, with: CGSize(width: 300, height: 300)) { image, _ in continuation.resume(returning: image as? UIImage) }
+        }
+    }
+
+    func canPlayOnDemand() async -> Bool? {
+        guard let user = remote?.userAPI else { return nil }
+        nonisolated(unsafe) let api = user
+        return await withCheckedContinuation { continuation in
+            api.fetchCapabilities { capabilities, _ in continuation.resume(returning: (capabilities as? SPTAppRemoteUserCapabilities)?.canPlayOnDemand) }
         }
     }
 

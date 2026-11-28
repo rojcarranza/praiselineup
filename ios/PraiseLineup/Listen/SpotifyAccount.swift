@@ -70,7 +70,7 @@ final class MemorySpotifyStorage: SpotifyTokenStorage {
 enum SpotifyRequests {
     static let redirectURI = "praiselineup-spotify://callback"
     static let callbackScheme = "praiselineup-spotify"
-    /// app-remote-control lets the Spotify app take play, pause and seek; user-read-private says whether the account is Premium.
+    /// app-remote-control lets the Spotify app take play, pause and seek; user-read-private stays so Spotify's consent screen and existing sign-ins do not change (the account's name needs no scope).
     static let scopes = "app-remote-control user-read-private"
 
     static func authorizeURL(clientID: String, challenge: String, state: String) -> URL {
@@ -127,7 +127,7 @@ enum SpotifyFailure: Error, Equatable {
     }
 }
 
-/// Connect Spotify (Settings): a device-only PKCE sign-in, token refresh and sign-out. One person's own Spotify, kept on their device.
+/// Connect Spotify (Settings and Listen): a device-only PKCE sign-in, token refresh and sign-out. One person's own Spotify, kept on their device.
 @MainActor @Observable
 final class SpotifyAccount {
     typealias Transport = (URLRequest) async throws -> (Data, Int)
@@ -179,11 +179,12 @@ final class SpotifyAccount {
                 throw SpotifyFailure.cancelled
             }
             let granted = try await token(SpotifyRequests.exchange(code: code, verifier: verifier, clientID: clientID))
-            // Who this is, and whether the account may play: Spotify refuses an account that is not on this app's list, and Free cannot choose a track.
+            // Who this is, and whether the account may use this app: Spotify refuses an account that is not on this app's list.
             let (data, status) = try await send(SpotifyRequests.me(token: granted.accessToken))
             if status == 403 { throw SpotifyFailure.notOnList }
             guard status == 200, let me = try? JSONDecoder().decode(Me.self, from: data) else { throw SpotifyFailure.network(String(localized: "Spotify did not answer. Try again.")) }
-            if me.product != "premium" { throw SpotifyFailure.notPremium }
+            // Premium is not read here: Spotify no longer says it for new apps' accounts. The Spotify app says whether it can play on demand
+            // once the App Remote connects (`SpotifyPlayback`), and Play then refuses a free account with `.notPremium`.
             // Without a refresh token the sign-in would end after an hour, so it is not kept.
             guard let refresh = granted.refreshToken, !refresh.isEmpty else { throw SpotifyFailure.network(String(localized: "Spotify did not give a lasting sign-in. Try again.")) }
             let value = SpotifyTokens(accessToken: granted.accessToken, refreshToken: refresh, expiresAt: now().addingTimeInterval(granted.expiresIn),
@@ -234,8 +235,8 @@ final class SpotifyAccount {
         enum CodingKeys: String, CodingKey { case accessToken = "access_token", expiresIn = "expires_in", refreshToken = "refresh_token" }
     }
     private struct Me: Decodable {
-        var id: String, displayName: String?, product: String?
-        enum CodingKeys: String, CodingKey { case id, displayName = "display_name", product }
+        var id: String, displayName: String?
+        enum CodingKeys: String, CodingKey { case id, displayName = "display_name" }
     }
 
     private func send(_ request: URLRequest) async throws -> (Data, Int) {

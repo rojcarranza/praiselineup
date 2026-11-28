@@ -77,6 +77,26 @@ final class ListenStripUITests: UITestCase {
         app.terminate()
     }
 
+    /// PLS-786 piece 1: when Spotify plays another track than the pick, the bar says so and offers Use for this song and Back to the pick;
+    /// Use for this song keeps the track and takes the offer away.
+    func testAnotherTrackOffersUseForThisSongOrBack() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=moved"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["strip-back"].exists, "no way back to the pick")
+        XCTAssertTrue(app.staticTexts["Oceans (Where Feet May Fail)"].exists, "the bar does not name the other track")
+        XCTAssertTrue(app.buttons["strip-stop"].exists)
+        if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
+            try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("strip-moved.png"))
+        }
+        app.buttons["strip-use"].tap()
+        XCTAssertTrue(app.buttons["strip-use"].waitForNonExistence(timeout: 10), "Use for this song left the offer")
+        XCTAssertFalse(app.buttons["strip-back"].exists)
+        app.terminate()
+    }
+
     // Intent (VISION.md: a new control works with Dynamic Type): at accessibility text sizes the lost-link bar, with its note, is no taller than
     // the playing bar, so it does not push through the song's title.
     func testLostLinkBarIsNoTallerThanThePlayingBarAtAccessibilitySizes() throws {
