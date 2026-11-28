@@ -28,7 +28,7 @@ While you are signed in, we count anonymous usage with TelemetryDeck, a service 
 
 ## Timed lyrics
 
-When someone who may change a song asks Edit chart to time its chords from its recording, or when you play that recording in Listen on a song whose chords are timed, the app sends the title and artist of the recording you picked in Listen to LRCLIB (lrclib.net), a free public library of timed lyrics. It sends nothing else: not your name, account, team or chart. The answer is used on your device to set the beats of the chords, or to light the chord being played.
+When a song with a recording you picked in Listen is on your screen or on the next lineup, the app sends the title and artist of that recording to LRCLIB (lrclib.net), a free public library of timed lyrics, and the title to ReccoBeats (reccobeats.com), a free service that lists each recording's tempo. It sends nothing else: not your name, account, team or chart. The answers are used and kept on your device only, to time the chords of the song and to light the chord being played.
 
 ## Age
 

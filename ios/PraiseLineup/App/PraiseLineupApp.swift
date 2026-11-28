@@ -20,10 +20,23 @@ struct PraiseLineupApp: App {
     @State private var playback: SpotifyPlayback
     /// What each song's recording is doing, shared by both players (PLS-400).
     @State private var recordings: RecordingSession
+    /// Times each song from its recording by itself, what it found kept on this phone only (PLS-767 part 3).
+    @State private var chordTimer: ChordTimer
     /// Apple Music through MusicKit (PLS-64 piece three): the person's own Apple account, nothing of it stored or sent by this app.
     @State private var appleMusic: AppleMusicPlayback
     /// Crash, hang, launch and disk-write reports from MetricKit for our own server (PLS-125): anonymous, and only while signed in.
     private let diagnostics: DiagnosticsCollector?
+
+    /// A launch that starts from an empty store keeps no timings either, so a test never meets one an earlier run kept; a debug launch can name the
+    /// file (`-plTimingStore`) and make the services fail (`-plTimingServices`).
+    private static func makeChordTimer() -> ChordTimer {
+        let store = LaunchState.timingStoreFile.map { ChordTimingStore(file: $0) } ?? (LaunchState.resetsStore ? ChordTimingStore(file: nil) : .standard)
+        switch LaunchState.timingServices {
+        case "offline": return ChordTimer(store: store, lyrics: { _ in throw URLError(.notConnectedToInternet) }, tempo: { _ in throw URLError(.notConnectedToInternet) })
+        case "tempoFails": return ChordTimer(store: store, tempo: { _ in throw URLError(.notConnectedToInternet) })
+        default: return ChordTimer(store: store)
+        }
+    }
 
     init() {
         KeepKeysOnScreen.applyIfAsked()
@@ -34,7 +47,13 @@ struct PraiseLineupApp: App {
         let imports = LaunchState.importURLs
         if !imports.isEmpty {
             let review = SongImport.review(SongImport.read(imports), existing: store.songs)
-            if LaunchState.importSaves { review.newSongs.forEach { store.add($0) } } else { LaunchRoute.importReview = review }
+            if LaunchState.importSaves {
+                review.newSongs.forEach { store.add($0) }
+                // The imported songs are this Sunday's lineup, for the UI test of timing the next lineup ahead.
+                if LaunchState.importsIntoLineup {
+                    store.saveLineup(Lineup(entries: review.newSongs.map { LineupEntry(songID: $0.id) }), for: store.thisSunday.id, publish: false)
+                }
+            } else { LaunchRoute.importReview = review }
         }
         LaunchState.current.applyChurch(to: store, settings: settings)
         if let songID = LaunchRoute.current.songID { LaunchState.current.apply(to: store, settings: settings, songID: songID) }
@@ -50,6 +69,7 @@ struct PraiseLineupApp: App {
         if LaunchState.current["audio"] == "demo", let directory = AudioLibrary.directory() { AudioLibrary.makeDemoFile(in: directory) }
         let recordings = RecordingSession()
         _recordings = State(initialValue: recordings)
+        _chordTimer = State(initialValue: Self.makeChordTimer())
         store.onSongRenamed = { old, new in recordings.handle(.songRenamed(from: old, to: new)) }
         if LaunchState.current["spotify"] == "demo" {
             // A connected account with a recording playing, for the pictures and UI tests; nothing reaches Spotify.
@@ -125,6 +145,7 @@ struct PraiseLineupApp: App {
                 .environment(playback)
                 .environment(appleMusic)
                 .environment(recordings)
+                .environment(chordTimer)
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(PLColor.accent)
                 .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { diagnostics?.flush() } }

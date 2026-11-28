@@ -50,6 +50,8 @@ ALLOWED_ENGLISH = {
     "Aa",
     # The same-name test launch's two sample posts (`repro=same-name`), each written by a teammate in the test group.
     "See you Sunday", "Thank you all for tonight",
+    # The debug-only `-plTimingReadout` element's label (`settled:...|charts:...`), which only a UI test reads.
+    "settled:",
     "typed", "verse", "pdf", "My song \\(\u2022)", "cho", "Terms of Use", "open.spotify.com/track/\u2026",
 }
 # Files whose sentences are shown wherever they are written: the server's error messages, the import and the music services' messages.

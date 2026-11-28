@@ -32,28 +32,71 @@ extension SongScreen {
     /// Whether Listen's recording of this song plays, so the chart can follow it.
     func listening(_ song: Song) -> Bool { recordingState(song).map { !$0.isPaused } ?? false }
 
+    // MARK: Timing by itself (PLS-767 part 3)
+
+    /// What this phone is asked to time for the song on screen: the library's chart (a lineup's key or tempo does not time a song twice), with the
+    /// switch on. `listenClosed` makes it ask again after Listen, where the recording is picked.
+    struct TimingWanted: Equatable { var songID: String; var chordPro: String; var bpm: Int; var time: String; var listenClosed: Bool }
+    func timingWanted(_ song: Song) -> TimingWanted? {
+        guard appStatus.isEnabled(ChordTimingMachine.switchKey, in: store.state.account?.church?.id), let master = store.song(song.id) else { return nil }
+        return TimingWanted(songID: master.id, chordPro: master.chordPro, bpm: master.bpm, time: master.time, listenClosed: sheet == nil)
+    }
+
+    /// Asks the timer to time the song from the recording this device picked in Listen, ahead of any song only coming. With no pick, nothing is asked.
+    func wantTiming(_ song: Song) async {
+        guard timingWanted(song) != nil, let master = store.song(song.id), let pick = await TimingPick.resolved(for: master.id, spotify: spotify) else { return }
+        guard !Task.isCancelled else { return }
+        timer.want(master, pick: pick, priority: .shown)
+    }
+
+    /// What the phone worked out for the song's chart, for the chart as the library holds it now; nil while it is being worked out and with the switch off.
+    func timingOutcome(_ song: Song) -> ChordTimer.Outcome? {
+        guard timingWanted(song) != nil, let master = store.song(song.id) else { return nil }
+        return timer.outcome(for: master)
+    }
+
+    /// The song's chart with the beats the phone worked out written in (never saved), which its timeline and the recording's clock read.
+    func timedChart(_ song: Song) -> ChordProSong {
+        guard timingWanted(song) != nil, let master = store.song(song.id) else { return song.chart }
+        return ChordPro.parse(timer.timed(song.chordPro, for: master))
+    }
+
+    struct TimelineInput: Equatable { var chordPro: String; var beatsPerBar: Int; var outcome: ChordTimer.Outcome? }
+    func timelineInput(_ song: Song) -> TimelineInput { TimelineInput(chordPro: song.chordPro, beatsPerBar: song.beatsPerBar, outcome: timingOutcome(song)) }
+
     /// What a recording's timed lyrics are fetched for: the recording that plays, on a chart whose chords all have timing, on a group with the
     /// switch on. Nil when nothing is wanted; the fetch is made again when the recording or the chart changes.
-    struct ClockKey: Equatable { var songID: String; var uri: String; var chart: String; var tempo: Int }
+    struct ClockKey: Equatable { var songID: String; var uri: String; var chart: String; var tempo: Int; var timedTempo: Double? }
     func clockWanted(_ song: Song) -> ClockKey? {
-        guard timeline?.isTimed == true, appStatus.isEnabled(ChordTimingRun.switchKey, in: store.state.account?.church?.id),
+        guard timeline?.isTimed == true, appStatus.isEnabled(ChordTimingMachine.switchKey, in: store.state.account?.church?.id),
               let state = recordingState(song) else { return nil }
-        return ClockKey(songID: song.id, uri: state.uri, chart: song.chordPro + "\(song.beatsPerBar)", tempo: song.bpm)
+        var timedTempo: Double?
+        if case .timed(let timing)? = timingOutcome(song) { timedTempo = timing.tempo }
+        return ClockKey(songID: song.id, uri: state.uri, chart: song.chordPro + "\(song.beatsPerBar)", tempo: song.bpm, timedTempo: timedTempo)
     }
 
     /// Reads the recording's timed lyrics and fits the chart's beats to its seconds. A recording with none, or that does not fit, leaves the light off while it plays.
     func loadClock(_ song: Song) async {
         clock = nil
-        guard let wanted = clockWanted(song), let found = timingRecording(song) else { return }
+        guard let wanted = clockWanted(song), let found = TimingPick.current(for: song.id)?.recording else { return }
         let length = recordingState(song)?.duration
         do {
             let recording = LRCLib.Recording(title: found.title, artist: found.artist, duration: found.duration ?? length)
             let lyrics = try await LRCLib.lyrics(for: recording)
-            // At the recording's own tempo when the service has one; a chart far from it is not timed, so the light stays off.
-            let pace = RecordingPace.choose(chart: song.bpm, recording: await RecordingTempo.tempo(for: recording))
+            let tempo: Double
+            var chart = song.chart
+            if case .timed(let timing)? = timingOutcome(song) {
+                // The phone timed this chart itself: the clock counts at the tempo that timing was fitted at.
+                tempo = timing.tempo
+                chart = timedChart(song)
+            } else {
+                // Beats typed into the chart win. They are counted at the recording's own tempo when the service has one; a chart far from it is not timed, so the light stays off.
+                let pace = RecordingPace.choose(chart: song.bpm, recording: try? await RecordingTempo.lookup(for: recording))
+                guard case .use(let bpm) = pace else { return }
+                tempo = Double(bpm)
+            }
             guard !Task.isCancelled, clockWanted(song) == wanted else { return }
-            guard case .use(let bpm) = pace else { return }
-            clock = RecordingClock(sections: song.chart.sections, order: song.chart.order, beatsPerBar: song.beatsPerBar, tempo: Double(bpm), lyrics: lyrics)
+            clock = RecordingClock(sections: chart.sections, order: chart.order, beatsPerBar: song.beatsPerBar, tempo: tempo, lyrics: lyrics)
         } catch {
             clock = nil
         }

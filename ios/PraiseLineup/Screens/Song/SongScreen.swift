@@ -53,6 +53,8 @@ struct SongScreen: View {
     private var chordSheetIsTall: Bool { if case .chord = openSheet { true } else { false } }
     @State var currentID: String
     @Environment(RecordingSession.self) var recording
+    /// Times this song from its recording by itself (PLS-767 part 3).
+    @Environment(ChordTimer.self) var timer
     @Environment(RecentlyOpened.self) private var recentlyOpened
     @State private var removing: Song?
     @Environment(\.dismiss) private var dismiss
@@ -76,10 +78,6 @@ struct SongScreen: View {
     @State var textEditorShown = false
     /// What the last Save kept, read beside Save until the next change.
     @State var savedNote: String?
-    /// Edit chart's Time from the recording (PLS-706): its answer shows beside the button.
-    @State var chordTiming = ChordTimingRun()
-    /// Set when the recording's tempo is too far from the chart's for the chart to be timed (`RecordingPace`): a person who may change the chart reads both.
-    @State var farTempo: RecordingPace.Choice?
     @State var chartArea: CGSize = .zero
     @State var headerHeight: CGFloat = 0
     @State var layout = ChartLayout(size: 18, pages: [[[]]])
@@ -423,8 +421,10 @@ struct SongScreen: View {
         .onAppear { recording.handle(.shown(songID: store.currentSongID(currentID))); applyLaunchState(song, prefs); store.noteSongOpened(inLineup: fromThisSunday); recentlyOpened.opened(store.currentSongID(currentID)) }
         .onDisappear { if !textEditorShown { recording.handle(.shown(songID: nil)) }; drawing = false; store.endInkSteps(); metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
-        .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in
-            let chart = song.chart
+        // Each phone times the song by itself from its recording: asked when the song shows, and again when its chart or recording pick changes.
+        .task(id: timingWanted(song)) { await wantTiming(song) }
+        .onChange(of: timelineInput(song), initial: true) { _, _ in
+            let chart = timedChart(song)
             timeline = ChordTimeline(sections: chart.sections.anchoredToChart.playing(in: chart.order), beatsPerBar: song.beatsPerBar)
             lit = nil
             catchUp = ChordCatchUp()

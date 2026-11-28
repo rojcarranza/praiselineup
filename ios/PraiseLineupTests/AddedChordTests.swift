@@ -132,6 +132,15 @@ final class AddedChordTests: XCTestCase {
         XCTAssertEqual(session.song, song)
     }
 
+    /// PLS-767 far_tempo: only someone who may change the team's chart, on For everyone, is shown both tempos of a chart left unlit; a member or
+    /// Just for me is not.
+    func testOnlyAPersonWhoMayChangeTheChartOnForEveryoneSeesTheTempos() {
+        let song = still
+        XCTAssertTrue(ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true).allows(.seeTempo))
+        XCTAssertFalse(ChartEditSession(song: song, marks: [], scope: .me, mayChangeTeam: true).allows(.seeTempo), "Just for me is not the team's chart")
+        XCTAssertFalse(ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: false).allows(.seeTempo), "a member may not change it")
+    }
+
     /// Fault 3: a leader on Just for me cannot change the team's words; the only change a word offers there is a chord of their own.
     func testAWordOnJustForMeOffersOnlyAddAChord() {
         let song = still

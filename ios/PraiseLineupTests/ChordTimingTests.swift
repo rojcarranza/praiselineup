@@ -556,8 +556,8 @@ final class ChordTimingTests: XCTestCase {
         XCTAssertEqual(start(after, section: 1, line: 0), 16, "the first chord is the bar line before it, as the rows end")
     }
 
-    /// The intro is played twice and the first sung line is half a bar late (the test above); that line and the third lose their beats and Time chords is
-    /// pressed again. The click still starts the chord at beat 16, so it takes the 2 beats as the first timing gave it, not the recording's plain gap.
+    /// The intro is played twice and the first sung line is half a bar late (the test above); that line and the third lose their beats and the chart is
+    /// timed again. The click still starts the chord at beat 16, so it takes the 2 beats as the first timing gave it, not the recording's plain gap.
     func testTimingAgainAfterAHalfBarIntroKeepsTheFirstSungChordsDifference() throws {
         let text = "{start_of_verse: Intro}\n| [D] | [G] |\n{end_of_verse}\n" + Self.chart
         var lines = Self.lrc.split(separator: "\n").map(String.init)

@@ -117,32 +117,25 @@ enum RecordingTempo {
     }
 
     /// The recording's tempo, nil when there is none. A kept tempo is used as it is; a kept miss is used for a day, then asked again. Any failure
-    /// (no connection, an error answer, an answer that cannot be read) gives nil and keeps nothing, so the song is timed as it is without a tempo.
-    /// `send` is the network, so a test hands it an answer.
-    static func tempo(
+    /// (no connection, an error answer, an answer that cannot be read) throws `Unreadable` and keeps nothing. `send` is the network, so a test
+    /// hands it an answer.
+    static func lookup(
         for recording: Recording,
         store: Store = Store(),
         now: Date = Date(),
         send: (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) }
-    ) async -> Double? {
+    ) async throws -> Double? {
         // A song with no title or no artist is not looked up: nothing is sent and nothing is kept.
         guard !Recording.plain(recording.title).isEmpty, !recording.firstPerformer.isEmpty else { return nil }
         if let kept = store.entry(for: recording), kept.tempo != nil || now.timeIntervalSince(kept.asked) < retryAfter { return kept.tempo }
-        func read(_ request: URLRequest) async -> Data? {
-            guard let (body, response) = try? await send(request), (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        func read(_ request: URLRequest) async throws -> Data {
+            guard let (body, response) = try? await send(request), (response as? HTTPURLResponse)?.statusCode == 200 else { throw Unreadable() }
             return body
         }
-        guard let search = await read(searchRequest(for: recording)) else { return nil }
+        let search = try await read(searchRequest(for: recording))
         var tempo: Double?
-        do {
-            let ids = try candidates(from: search, for: recording)
-            if !ids.isEmpty {
-                guard let features = await read(featuresRequest(ids: ids)) else { return nil }
-                tempo = try Self.tempo(from: features, preferring: ids)
-            }
-        } catch {
-            return nil
-        }
+        let ids = try candidates(from: search, for: recording)
+        if !ids.isEmpty { tempo = try Self.tempo(from: try await read(featuresRequest(ids: ids)), preferring: ids) }
         store.keep(Entry(tempo: tempo, asked: now), for: recording)
         return tempo
     }
