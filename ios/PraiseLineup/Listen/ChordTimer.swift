@@ -61,10 +61,14 @@ struct TimingPick: Equatable {
         return nil
     }
 
-    /// The pick with its recording's length, which tells one recording of a title from another: the pick's own, or for a Spotify pick saved before
-    /// picks kept it, read from Spotify once and kept with the pick. Without Spotify's answer the pick goes on with no length.
-    @MainActor static func resolved(for songID: String, spotify: SpotifyAccount) async -> TimingPick? {
-        guard var pick = current(for: songID) else { return nil }
+    /// The recording to time the song from: this phone's pick with its recording's length, which tells one recording of a title from another (its
+    /// own, or for a Spotify pick saved before picks kept it, read from Spotify once and kept with the pick); with no pick, the recording
+    /// `finder` finds from the lineup's links or the tempo service's search. Without an answer the song is not timed.
+    @MainActor static func resolved(for songID: String, spotify: SpotifyAccount, title: String = "", artist: String = "", links: [ReferenceLink] = [],
+                                    finder: RecordingFinder) async -> TimingPick? {
+        guard var pick = current(for: songID) else {
+            return await finder.find(songID: songID, title: title, artist: artist, links: links)
+        }
         if pick.recording.duration == nil {
             let picks = RememberedRecordings()
             if let track = picks.track(for: songID, mode: .recording), spotify.isConnected,
@@ -74,6 +78,23 @@ struct TimingPick: Equatable {
             }
         }
         return pick
+    }
+}
+
+extension TimingPick {
+    /// The song's reference links on this Sunday's lineup, in order.
+    @MainActor static func lineupLinks(of songID: String, in store: ChurchStore) -> [ReferenceLink] {
+        ReferenceLink.links(store.lineup(for: store.thisSunday.id).entries.first { $0.songID == songID }?.links)
+    }
+
+    /// The recording for a library song: this phone's pick, else its lineup link, else the tempo service's search.
+    /// Apple Music's catalog is read only once Apple Music is allowed, so timing never brings up Apple's permission sheet.
+    @MainActor static func resolved(for song: Song, in store: ChurchStore, spotify: SpotifyAccount, apple: AppleMusicPlayback) async -> TimingPick? {
+        let links = lineupLinks(of: song.id, in: store)
+        if apple.access == .unknown, links.contains(where: { $0.appleMusicSongID != nil }) { await apple.refreshAccess() }
+        let catalog: (([String]) async throws -> [AppleMusicTrack])? = apple.access == .ready ? { try await apple.library.tracks(ids: $0) } : nil
+        return await resolved(for: song.id, spotify: spotify, title: song.title, artist: song.artist, links: links,
+                              finder: RecordingFinder(appleTracks: catalog))
     }
 }
 

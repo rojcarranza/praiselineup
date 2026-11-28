@@ -46,7 +46,7 @@
     { "from": "Practice audio", "to": "iOS audio", "why": "claims and releases the audio session" },
     { "from": "Listen", "to": "Spotify and Apple Music", "why": "starts and stops a recording" },
     { "from": "Listen", "to": "LRCLIB", "why": "timed lyrics, to time chords and light them" },
-    { "from": "Listen", "to": "ReccoBeats", "why": "a picked recording's tempo; a failure keeps a day only" },
+    { "from": "Listen", "to": "ReccoBeats", "why": "a recording's tempo, and the recording itself when no Listen pick or lineup link names one; a failure keeps a day only" },
     { "from": "Listen", "to": "Practice audio", "why": "shares the audio session" }
   ],
   "machines": [

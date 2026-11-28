@@ -42,9 +42,10 @@ extension SongScreen {
         return TimingWanted(songID: master.id, chordPro: master.chordPro, bpm: master.bpm, time: master.time, listenClosed: sheet == nil)
     }
 
-    /// Asks the timer to time the song from the recording this device picked in Listen, ahead of any song only coming. With no pick, nothing is asked.
+    /// Asks the timer to time the song from the recording this device picked in Listen, else its lineup link, else the tempo service's search, ahead of any
+    /// song only coming. With no recording found, nothing is asked.
     func wantTiming(_ song: Song) async {
-        guard timingWanted(song) != nil, let master = store.song(song.id), let pick = await TimingPick.resolved(for: master.id, spotify: spotify) else { return }
+        guard timingWanted(song) != nil, let master = store.song(song.id), let pick = await TimingPick.resolved(for: master, in: store, spotify: spotify, apple: appleMusic) else { return }
         guard !Task.isCancelled else { return }
         timer.want(master, pick: pick, priority: .shown)
     }

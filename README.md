@@ -30,7 +30,7 @@ flowchart LR
   App -->|"sign-in"| Auth["Sign in with Apple, Google"]
   App -->|"Listen"| Music["Spotify SDK, Apple Music"]
   App -->|"timed lyrics, behind a switch"| LRC["LRCLIB"]
-  App -->|"a recording's tempo by title, behind a switch"| Recco["ReccoBeats"]
+  App -->|"a recording and its tempo, by title or Spotify link, behind a switch"| Recco["ReccoBeats"]
   App -->|"anonymous counts"| TD["TelemetryDeck"]
   App -->|"build time"| Infisical["Infisical, dev environment"]
 ```

@@ -27,7 +27,7 @@ enum RecordingTempo {
         return get(c.url!)
     }
 
-    private static func get(_ url: URL) -> URLRequest {
+    static func get(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url, timeoutInterval: 15)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("PraiseLineup (iOS)", forHTTPHeaderField: "User-Agent")
