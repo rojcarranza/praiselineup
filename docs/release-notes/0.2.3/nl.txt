@@ -1,0 +1,21 @@
+Deze build voegt de bedieningsknoppen van de speelbalk voor Spotify en Apple Music toe en verhelpt wat testers sinds 0.2.2 (3.1) hebben gezien.
+
+Nieuw
+- De speelbalk voor Spotify en Apple Music toont de hoes, een stopknop en een link die de opname in de eigen app opent.
+- Een lied zonder gekozen opname vindt er een via de link in je lineup of via zoeken.
+- Songbook: 283 vrije liederen en vier extra liederen met een open licentie, met hun vermeldingen.
+- Tik op een naam van een deel terwijl de klik speelt, dan gaat het akkoordlicht daarheen.
+- Liederen met tijden laten hun akkoordlicht standaard branden.
+
+Oplossingen en wijzigingen
+- God wordt in liederen altijd met een hoofdletter G geschreven.
+- Liederen in een mineurtoonsoort tonen hun akkoorden in hun eigen toonsoort.
+- Geschatte tellen voor een akkoordenblad vallen op hele of halve maten.
+- Bibliotheek opent en zoekt even snel met 5.000 liederen als met 400. De eigen liederen van een groep staan voor het Songbook in de lijst Alles.
+- De aftelling speelt een volle maat klikken op elk geluid.
+- De knoppen van Akkoordenblad bewerken blijven heel bij de grootste lettergroottes.
+- Op de iPad opent Instellingen weer op de eerste pagina, en de zijbalk houdt groepsnamen heel.
+- Datumpagina's voldoen aan de contrastcontrole voor toegankelijkheid.
+- Songbook-teksten en vermeldingen zijn gecorrigeerd aan de vroege drukken.
+- Testbuilds bevatten de Google- en Spotify-instellingen weer, zodat Inloggen met Google wordt aangeboden.
+- Het privacybeleid zegt "je apparaat", niet "je telefoon".
