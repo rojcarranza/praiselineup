@@ -241,6 +241,24 @@ final class AccessibilityAuditTests: UITestCase {
         }
     }
 
+    /// Intent (review of PLS-787): the Spotify bar after the link was lost, with Spotify's icon, the note and Play, passes the same audit in
+    /// light, dark and at accessibility XL.
+    func testTheSpotifyLostLinkBarPassesTheAccessibilityAudit() throws {
+        continueAfterFailure = true
+        for (look, size) in [("Light", ""), ("Dark", ""), ("Light", "AccessibilityXL")] {
+            let app = launch(route: "song-grace", extra: ["-plState", "spotify=lost", "-appearance", look]
+                             + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
+            XCTAssertTrue(app.descendants(matching: .any)["strip-note"].waitForExistence(timeout: 10), "the launch did not show the lost-link bar")
+            XCTAssertEqual(app.buttons["strip-toggle"].label, "Play", "the bar is not the lost-link bar")
+            let tag = size.isEmpty ? look : "accessibility XL"
+            try XCTContext.runActivity(named: "Audit the lost-link bar in \(tag)") { _ in
+                let findings = try audit(app, route: "lost-link bar in \(tag)", types: Self.auditTypes("song-grace"))
+                XCTAssertTrue(findings.isEmpty, "lost-link bar in \(tag): \(findings.joined(separator: "; "))")
+            }
+            app.terminate()
+        }
+    }
+
     /// Intent (PLS-327): the Away dates sheet a member opens from the Schedule, with a range marked, passes the audit every page passes,
     /// in light and dark, and at accessibility XL. On an iPad the sheet floats over the Schedule and the song beside it, and its edges
     /// cut their words ("Acousti", "Sun 15 Nov 10:0", "d mighty!"); the element check reads those pieces from a picture of the screen

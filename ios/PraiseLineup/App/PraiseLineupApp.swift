@@ -71,12 +71,13 @@ struct PraiseLineupApp: App {
         _recordings = State(initialValue: recordings)
         _chordTimer = State(initialValue: Self.makeChordTimer())
         store.onSongRenamed = { old, new in recordings.handle(.songRenamed(from: old, to: new)) }
-        if LaunchState.current["spotify"] == "demo" {
+        let spotifyDemo = LaunchState.current["spotify"]
+        if spotifyDemo == "demo" || spotifyDemo == "lost" {
             // A connected account with a recording playing, for the pictures and UI tests; nothing reaches Spotify.
             let tokens = SpotifyTokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture, signedInAt: Date(), displayName: "Roj")
             _spotify = State(initialValue: SpotifyAccount(clientID: "demo", storage: MemorySpotifyStorage(tokens: tokens)))
             let playback = SpotifyPlayback(remote: DemoRemote(), installed: { true }, session: recordings)
-            if let id = LaunchRoute.current.songID { playback.showDemo(songID: id) }
+            if let id = LaunchRoute.current.songID { playback.showDemo(songID: id, linkLost: spotifyDemo == "lost") }
             _playback = State(initialValue: playback)
         } else {
             _spotify = State(initialValue: SpotifyAccount(storage: LaunchState.resetsStore ? MemorySpotifyStorage() : KeychainSpotifyStorage()))

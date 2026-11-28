@@ -271,7 +271,7 @@
     {
       "name": "recording",
       "in": "Listen",
-      "about": "Where one song's recording stands. One recording plays at a time, from Spotify or Apple Music; RecordingSession.handle is the one function; it also holds which version plays (the recording or its sing-along one) and the stage button's rule.",
+      "about": "Where one song's recording stands. One recording plays at a time, from Spotify or Apple Music; RecordingSession.handle is the one function; it also holds which version plays (the recording or its sing-along one), the second a lost recording picks up at, and the stage button's rule.",
       "states": ["idle", "starting", "playing", "link lost", "problem"],
       "moves": [
         { "from": "idle", "to": "starting", "why": "Play is pressed", "by": "Listen" },
@@ -284,7 +284,10 @@
         { "from": "playing", "to": "problem", "why": "the player failed", "by": "Spotify and Apple Music" },
         { "from": "playing", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" },
         { "from": "link lost", "to": "playing", "why": "the player answers again, such as after the app comes back and connects again", "by": "Spotify and Apple Music" },
-        { "from": "link lost", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
+        { "from": "link lost", "to": "starting", "why": "Play is pressed on the bar (resume): it keeps the second the recording reached, and the same track starts again and moves there once it sounds", "by": "Listen" },
+        { "from": "link lost", "to": "starting", "why": "Play again on the stage control starts the recording at 0 (the kept second is forgotten)", "by": "Stage mode" },
+        { "from": "link lost", "to": "link lost", "why": "the bar is dragged: the second Play picks up at moves", "by": "Listen" },
+        { "from": "starting", "to": "starting", "why": "a resume is waiting for the track to sound: the bar stays, a drag still moves the kept second", "by": "Listen" },
         { "from": "link lost", "to": "problem", "why": "the player failed", "by": "Spotify and Apple Music" },
         { "from": "link lost", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" },
         { "from": "starting", "to": "idle", "why": "another song is shown (recording_leave: pause): the start in flight is stopped", "by": "Song page" },

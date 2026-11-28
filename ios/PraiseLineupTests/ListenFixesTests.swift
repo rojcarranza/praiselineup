@@ -167,10 +167,135 @@ final class ListenFixesTests: XCTestCase {
         XCTAssertEqual(remote.reconnects, ["access"])
         remote.onState?(SpotifyPlayerState(uri: "spotify:track:other", title: "O", artist: "B", position: 1, duration: 200, isPaused: false, readAt: Date()))
         XCTAssertEqual(playback.session.phase(for: "a"), .linkLost, "another track is not this song's recording")
-        XCTAssertFalse(playback.hasRecording)
+        XCTAssertEqual(playback.state?.uri, "spotify:track:x", "the bar keeps this song's track, paused, and never takes the other one")
+        XCTAssertEqual(playback.state?.isPaused, true)
         remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 9, duration: 100, isPaused: false, readAt: Date()))
         XCTAssertEqual(playback.session.phase(for: "a"), .playing)
         XCTAssertEqual(playback.state?.uri, "spotify:track:x")
+    }
+
+    // Intent (captain: resume where paused): when the link drops after a pause, the bar keeps the paused second; Play starts the same track
+    // again with the bar still up, and moves it to that second once the track sounds, not on a paused snapshot, and only once.
+    func testPlayAfterALostLinkResumesAtThePausedSecond() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(tokens: signedInTokens()), transport: { _ in (Data(), 500) })
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 74, duration: 303, isPaused: true, readAt: Date()))
+        remote.onConnection?(false)
+        XCTAssertEqual(playback.session.phase(for: "a"), .linkLost)
+        XCTAssertEqual(playback.state?.position, 74, "the bar keeps the paused second")
+        XCTAssertEqual(playback.session.keptSecond, 74)
+        await playback.resumeAfterLinkLost(account: account)
+        XCTAssertEqual(remote.plays, ["spotify:track:x", "spotify:track:x"])
+        XCTAssertTrue(playback.session.showsBar(for: "a"), "the bar stays while Spotify answers")
+        XCTAssertNotNil(playback.state)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 74, duration: 303, isPaused: true, readAt: Date()))
+        XCTAssertTrue(remote.seeks.isEmpty, "a paused snapshot of the track is not the track sounding")
+        XCTAssertEqual(playback.session.phase(for: "a"), .starting)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 0, duration: 303, isPaused: false, readAt: Date()))
+        XCTAssertEqual(remote.seeks, [74])
+        XCTAssertEqual(playback.session.phase(for: "a"), .playing)
+        XCTAssertNil(playback.session.keptSecond)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 80, duration: 303, isPaused: false, readAt: Date()))
+        XCTAssertEqual(remote.seeks, [74], "the move happens once")
+    }
+
+    // Intent (captain: navigate the song): dragging the bar while the link is lost moves the second Play picks up at.
+    func testDraggingALostLinkBarMovesTheKeptSecond() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(tokens: signedInTokens()), transport: { _ in (Data(), 500) })
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 74, duration: 303, isPaused: true, readAt: Date()))
+        remote.onConnection?(false)
+        playback.seek(to: 150)
+        XCTAssertEqual(playback.state?.position, 150)
+        XCTAssertTrue(remote.seeks.isEmpty, "nothing is sent over a lost link")
+        await playback.resumeAfterLinkLost(account: account)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 0, duration: 303, isPaused: false, readAt: Date()))
+        XCTAssertEqual(remote.seeks, [150])
+    }
+
+    // Intent (main's behaviour kept): a link that drops while the song plays and a reconnect that finds it further on does not pull it back.
+    func testAReconnectToAPlayingTrackDoesNotSeek() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(tokens: signedInTokens()), transport: { _ in (Data(), 500) })
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 5, duration: 100, isPaused: false, readAt: Date()))
+        remote.onConnection?(false)
+        await playback.appActive(false, account: account)
+        await playback.appActive(true, account: account)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 40, duration: 100, isPaused: false, readAt: Date()))
+        XCTAssertEqual(remote.seeks, [], "Spotify kept playing: no move back")
+        XCTAssertEqual(playback.state?.position, 40)
+    }
+
+    // Intent (main's behaviour kept): a song paused elsewhere after the link dropped is not moved back by the reconnect.
+    func testAReconnectToASongPausedElsewhereDoesNotSeek() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(tokens: signedInTokens()), transport: { _ in (Data(), 500) })
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 5, duration: 100, isPaused: false, readAt: Date()))
+        remote.onConnection?(false)
+        await playback.appActive(false, account: account)
+        await playback.appActive(true, account: account)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 60, duration: 100, isPaused: true, readAt: Date()))
+        XCTAssertEqual(remote.seeks, [], "nobody dragged the bar: Spotify's second stands")
+        XCTAssertEqual(playback.state?.position, 60)
+    }
+
+    // Intent (captain: navigate the song): a bar dragged while the link was lost keeps that second when the app comes back and Spotify
+    // reports its own paused second again.
+    func testAReconnectKeepsTheDraggedSecond() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(tokens: signedInTokens()), transport: { _ in (Data(), 500) })
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 74, duration: 303, isPaused: true, readAt: Date()))
+        remote.onConnection?(false)
+        playback.seek(to: 150)
+        await playback.appActive(false, account: account)
+        await playback.appActive(true, account: account)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 74, duration: 303, isPaused: true, readAt: Date()))
+        XCTAssertEqual(remote.seeks, [150], "Spotify is moved to the dragged second")
+        XCTAssertEqual(playback.state?.position, 150)
+        XCTAssertNil(playback.session.keptSecond)
+    }
+
+    // Intent (approved plan: Spotify's cover art on the bar): the cover Spotify gives for the playing track shows, and Stop takes it away.
+    func testTheSpotifyCoverShowsAndStopClearsIt() async {
+        let remote = StubRemote()
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { _ in }
+        remote.cover = image
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(tokens: signedInTokens()), transport: { _ in (Data(), 500) })
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        XCTAssertNil(playback.cover)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 0, duration: 100, isPaused: false, readAt: Date()))
+        let deadline = ContinuousClock.now + .seconds(2)
+        while playback.cover == nil, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(playback.cover === image)
+        playback.stop()
+        XCTAssertNil(playback.cover)
+    }
+
+    // Intent (captain: stop in the app): Stop on a bar ends the recording, even one whose link was lost, and the bar goes.
+    func testStopEndsALostLinkRecording() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(tokens: signedInTokens()), transport: { _ in (Data(), 500) })
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 74, duration: 303, isPaused: true, readAt: Date()))
+        remote.onConnection?(false)
+        playback.stop()
+        XCTAssertEqual(playback.session.phase(for: "a"), .idle)
+        XCTAssertNil(playback.state)
+        XCTAssertEqual(remote.disconnects, 1)
+        await playback.resumeAfterLinkLost(account: account)
+        XCTAssertEqual(remote.plays, ["spotify:track:x"], "nothing plays again after Stop")
     }
 
     // Intent: a start that never answers says so on the song even when the song's first save renamed it while Spotify woke.
@@ -220,11 +345,15 @@ final class ListenFixesTests: XCTestCase {
         var onConnection: ((Bool) -> Void)?
         var reconnects: [String] = []
         var plays: [String] = []
+        var cover: UIImage?
+        func fetchCover() async -> UIImage? { cover }
+        var seeks: [TimeInterval] = []
+        var disconnects = 0
         func play(uri: String, token: String) { plays.append(uri) }
         func pause() {}
         func resume() {}
-        func seek(to seconds: TimeInterval) {}
-        func disconnect() {}
+        func seek(to seconds: TimeInterval) { seeks.append(seconds) }
+        func disconnect() { disconnects += 1 }
         func reconnect(token: String) { reconnects.append(token) }
         func handle(url: URL) -> Bool { false }
     }

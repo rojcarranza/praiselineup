@@ -1,0 +1,38 @@
+<!-- @dsCard group="Components" viewport="780x640" name="Listen strip" subtitle="Cover, Stop, play or pause, lost-link and resume notes; Spotify and Apple Music alike" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
+body{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);margin:0 0 8px}
+.bar{background:var(--surface-card);border:1px solid var(--surface-sunken);border-radius:var(--radius-md);padding:12px;display:flex;flex-direction:column;gap:8px}
+.top{display:flex;align-items:center;gap:10px}
+.cover{width:44px;height:44px;border-radius:4px;background:var(--surface-sunken);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;flex:none}
+.txt{flex:1;display:flex;flex-direction:column;min-width:0}.txt b{font:500 15px/1.3 var(--font-sans)}.txt span{font:400 12.5px/1.3 var(--font-sans);color:var(--text-secondary)}
+.ib{width:40px;height:40px;border-radius:50%;border:0;background:var(--accent-soft);color:var(--accent-soft-text);display:flex;align-items:center;justify-content:center}.ib.dis{opacity:.4}
+.track{height:4px;border-radius:2px;background:var(--surface-sunken)}.track i{display:block;height:100%;background:var(--accent);border-radius:2px}
+.note{margin:0;font:400 12.5px/1.35 var(--font-sans);color:var(--text-secondary)}
+.links{display:flex;flex-wrap:wrap;gap:14px;font:600 13px/1 var(--font-sans);color:var(--accent)}.links a{min-height:44px;display:flex;align-items:center;gap:6px;padding:0 6px}
+.mark{width:24px;height:24px;border-radius:50%;background:#000;display:inline-block;flex:none}
+@media (prefers-color-scheme:dark){.mark{background:#fff}}
+</style></head><body><div class="grid">
+<div><p class="lbl">Spotify, playing</p><div class="bar"><div class="top"><div class="cover"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+<div class="txt"><b>Who You Say I Am</b><span>Hillsong Worship</span></div><button class="ib" aria-label="Stop"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button><button class="ib" aria-label="Pause"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg></button></div>
+<div class="track"><i style="width:25%"></i></div>
+<div class="links"><a>Sing along</a><a>Change recording</a><a class="open"><span class="mark" title="Spotify icon, 24 px, from Spotify's developer design page"></span>Open in Spotify</a></div></div></div>
+<div><p class="lbl">Apple Music, playing</p><div class="bar"><div class="top"><div class="cover"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+<div class="txt"><b>Who You Say I Am</b><span>Hillsong Worship</span></div><button class="ib" aria-label="Stop"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button><button class="ib" aria-label="Pause"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg></button></div>
+<div class="track"><i style="width:25%"></i></div>
+<div class="links"><a>Sing along</a><a>Change recording</a><a class="open">Open in Apple Music</a></div></div></div>
+<div><p class="lbl">Spotify, link lost: bar keeps the second, drag moves it</p><div class="bar"><div class="top"><div class="cover"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+<div class="txt"><b>Who You Say I Am</b><span>Hillsong Worship</span></div><button class="ib" aria-label="Stop"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button><button class="ib" aria-label="Play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button></div>
+<div class="track"><i style="width:25%"></i></div><p class="note">Press Play to pick up where you paused. Spotify may open for a moment.</p>
+<div class="links"><a>Sing along</a><a>Change recording</a><a class="open"><span class="mark" title="Spotify icon, 24 px, from Spotify's developer design page"></span>Open in Spotify</a></div></div></div>
+<div><p class="lbl">Spotify, Play pressed: bar stays</p><div class="bar"><div class="top"><div class="cover"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+<div class="txt"><b>Who You Say I Am</b><span>Hillsong Worship</span></div><button class="ib" aria-label="Stop"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button><button class="ib dis" aria-label="Play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button></div>
+<div class="track"><i style="width:25%"></i></div><p class="note">Opening Spotify for a moment to start it.</p>
+<div class="links"><a>Sing along</a><a>Change recording</a><a class="open"><span class="mark" title="Spotify icon, 24 px, from Spotify's developer design page"></span>Open in Spotify</a></div></div></div>
+<div><p class="lbl">Spotify, link lost, accessibility text size: no cover, note in the artist line</p><div class="bar"><div class="top">
+<div class="txt"><b style="font-size:28px">Who You Say I Am</b><span style="font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Press Play to&hellip;</span></div><button class="ib" aria-label="Stop"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button><button class="ib" aria-label="Play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button></div>
+<div class="track"><i style="width:25%"></i></div>
+<div class="links" style="flex-direction:column;align-items:flex-start;gap:0;font-size:20px"><a>Sing along</a><a>Change recording</a><a class="open"><span class="mark" title="Spotify icon, 24 px, from Spotify's developer design page"></span>Open in Spotify</a></div></div></div>
+</div>
+<p class="note" style="margin-top:16px">Both services get the same controls. Stop sits left of Play or Pause, same tinted circle, 40 points, label Stop. Cover art is 44 points with 4-point corners, never cropped or covered; a note tile shows until the art arrives. At accessibility text sizes the cover steps aside, the note takes the artist line on one line (VoiceOver still reads it whole), and the bar is no taller than the playing bar. The Spotify icon (black on light, white on dark, at least 21 points, clear space half its height) leads Open in Spotify and is drawn here as a placeholder disc: the app uses Spotify's own file. Only Spotify shows the lost-link and resume notes.</p>
+</body></html>

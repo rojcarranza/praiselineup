@@ -43,7 +43,14 @@ final class RecordingSession {
         /// `mode` is the version that sounds, the recording or its sing-along version: the session keeps it, so no screen works it out again.
         case start(songID: String, service: RecordingService, mode: RecordingMode = .recording)
         case playing(RecordingService)
-        case linkLost(RecordingService)
+        /// `at` is the second the recording had reached, kept for Play to pick it up there; nil when the player cannot say.
+        case linkLost(RecordingService, at: TimeInterval? = nil)
+        /// Play on a bar whose link was lost: the same recording starts again and is moved to the kept second once it sounds.
+        case resume(RecordingService)
+        /// The bar was dragged while the link was lost, or while Play brings the recording back: the kept second moves there.
+        case keptSecond(TimeInterval)
+        /// The recording sounds again and the move to the kept second is done (or no longer wanted).
+        case resumeDone
         /// A start failed; `start` is the number `.start` returned, so a rename of its song since then does not lose the failure.
         case failed(start: Int, service: RecordingService, RecordingProblem)
         case stopped(RecordingService)
@@ -60,6 +67,12 @@ final class RecordingSession {
     /// The version the latest start plays.
     private var mode: RecordingMode = .recording
     private var phase: RecordingPhase = .idle
+    /// The second a lost recording picks up at, from the lost link until the resumed recording sounds there. `.start` forgets it: a start
+    /// from the stage control's Play again, or a new pick, begins at 0.
+    private(set) var keptSecond: TimeInterval?
+    /// Whether the person dragged the bar while the link was lost: only then does a reconnect move the track, since Spotify's own second
+    /// is the right one for a song that played or was paused elsewhere meanwhile. Cleared with the kept second.
+    private(set) var keptSecondMoved = false
     /// Counts the starts, so a start that answers after a newer one began knows it is late.
     private(set) var generation = 0
     /// Stops a player; the session calls the one that is not playing the new recording.
@@ -69,6 +82,16 @@ final class RecordingSession {
 
     /// Where this song's recording stands.
     func phase(for id: String) -> RecordingPhase { songID == id ? phase : .idle }
+
+    /// Whether this song's bar stays on screen: the recording plays, its link was lost (the bar keeps the second it reached), or Play on such a
+    /// bar started it again.
+    func showsBar(for id: String) -> Bool {
+        switch phase(for: id) {
+        case .playing, .linkLost: true
+        case .starting: keptSecond != nil
+        case .idle, .problem: false
+        }
+    }
 
     /// Whether `service` is the player of the recording now.
     func plays(_ service: RecordingService) -> Bool { self.service == service }
@@ -88,30 +111,39 @@ final class RecordingSession {
             // A recording from the other player stops: two recordings never sound together, and the strip shows one.
             if let other = self.service, other != service { stoppers[other]?() }
             generation += 1
-            songID = id; self.service = service; self.mode = mode; phase = .starting
+            songID = id; self.service = service; self.mode = mode; phase = .starting; keptSecond = nil; keptSecondMoved = false
         case .playing(let service):
             // A late push from a recording that failed or was stopped must not bring it back.
             guard self.service == service, phase != .idle, !isProblem else { break }
             phase = .playing
-        case .linkLost(let service):
+        case .linkLost(let service, let at):
             guard self.service == service else { break }
             switch phase {
-            case .playing: phase = .linkLost
+            case .playing: phase = .linkLost; keptSecond = at; keptSecondMoved = false
             // The player was asked to start and never answered: the person is told, not left waiting.
-            case .starting: phase = .problem(.message(String(localized: "Could not reach the recording. Try Play again.")))
+            case .starting: phase = .problem(.message(String(localized: "Could not reach the recording. Try Play again."))); keptSecond = nil; keptSecondMoved = false
             case .idle, .linkLost, .problem: break
             }
+        case .resume(let service):
+            guard self.service == service, phase == .linkLost, keptSecond != nil else { break }
+            generation += 1
+            phase = .starting
+        case .keptSecond(let second):
+            guard keptSecond != nil else { break }
+            keptSecond = second; keptSecondMoved = true
+        case .resumeDone:
+            keptSecond = nil; keptSecondMoved = false
         case .failed(let start, let service, let problem):
             // Only the start that is current can fail: a failure that answers after a newer start changes nothing.
             guard generation == start, self.service == service else { break }
-            phase = .problem(problem)
+            phase = .problem(problem); keptSecond = nil; keptSecondMoved = false
         case .songRenamed(let old, let new):
             if songID == old { songID = new }
         case .stopped(let service):
             guard self.service == service else { break }
             // A start that is still waiting for its token or its queue is late from now on: it must not sound.
             generation += 1
-            songID = nil; self.service = nil; phase = .idle
+            songID = nil; self.service = nil; phase = .idle; keptSecond = nil; keptSecondMoved = false
         case .shown(let shown):
             guard let service, let playing = songID, playing != shown else { break }
             switch phase {

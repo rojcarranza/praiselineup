@@ -168,6 +168,37 @@ final class RecordingSessionTests: XCTestCase {
         XCTAssertEqual(session.phase(for: "a"), .idle)
     }
 
+    // Intent (captain: resume where paused): a lost link keeps the second the recording reached for Play to pick up; a new start, a stop or
+    // a failure forgets it, and the bar stays on screen while Play brings the recording back.
+    func testALostLinkKeepsItsSecondUntilTheRecordingSoundsAgain() {
+        let session = RecordingSession()
+        session.handle(.start(songID: "a", service: .spotify))
+        session.handle(.playing(.spotify))
+        session.handle(.linkLost(.spotify, at: 74))
+        XCTAssertEqual(session.keptSecond, 74)
+        XCTAssertTrue(session.showsBar(for: "a"))
+        session.handle(.keptSecond(150))
+        XCTAssertEqual(session.keptSecond, 150)
+        session.handle(.resume(.spotify))
+        XCTAssertEqual(session.phase(for: "a"), .starting)
+        XCTAssertTrue(session.showsBar(for: "a"), "the bar stays while Play brings the recording back")
+        session.handle(.playing(.spotify))
+        session.handle(.resumeDone)
+        XCTAssertNil(session.keptSecond)
+        session.handle(.keptSecond(9))
+        XCTAssertNil(session.keptSecond, "no second is kept while the recording plays")
+        session.handle(.linkLost(.spotify, at: 30))
+        session.handle(.start(songID: "a", service: .spotify))
+        XCTAssertNil(session.keptSecond, "Play again from the stage control starts at 0")
+        XCTAssertFalse(session.showsBar(for: "a"), "a plain start shows no bar")
+        session.handle(.playing(.spotify))
+        session.handle(.linkLost(.spotify, at: 30))
+        session.handle(.stopped(.spotify))
+        XCTAssertNil(session.keptSecond)
+        session.handle(.resume(.spotify))
+        XCTAssertEqual(session.phase(for: "a"), .idle, "nothing to resume after Stop")
+    }
+
     // Intent: a recording from the other service stops when another starts, and a push from the replaced one is not heard.
     func testStartingOneServiceStopsTheOther() {
         let session = RecordingSession()
