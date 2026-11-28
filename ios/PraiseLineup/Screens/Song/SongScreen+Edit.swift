@@ -15,11 +15,22 @@ extension SongScreen {
         edit = ChartEditSession(song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
                                 scope: scope ?? settings.lastEditScope, mayChangeTeam: canEditTeam(master),
                                 base: store.state.sync?.songVersions[master.id])
+        helpKeptFrom = scrollY
+    }
+
+    /// While Edit chart keeps its help text in view, the chart stays where it opened, or just far enough down to show the help text 8 points
+    /// clear of the bar, the bottom of `chartArea`. The help text and the bar take their places a frame apart as Edit chart opens, so this
+    /// runs on each and may move the chart back as well as on.
+    func keepHelpInView() {
+        guard let opened = helpKeptFrom, edit != nil, chartArea.height > 0 else { return }
+        let offset = max(opened, helpBottom + 8 - chartArea.height)
+        if abs(offset - scrollY) > 0.5 { scroll.scrollTo(y: offset) }
     }
 
     /// Changes the draft; a change after a save takes the save's note off the bar.
     func withEdit(_ body: (inout ChartEditSession) -> Void) {
         guard var e = edit else { return }
+        helpKeptFrom = nil
         body(&e)
         if e.hasChanges { savedNote = nil }
         edit = e
@@ -187,29 +198,52 @@ extension SongScreen {
         })
     }
 
-    /// The bar under the chart while editing: Undo, Redo and Revert, what stands unsaved, and Save; editing for everyone, Versions, Edit as text
-    /// and Time chords above them, except at the accessibility text sizes, where those three sit under the help text (`teamTools`).
+    /// The bar under the chart while editing: Undo, Redo and Revert, what stands unsaved, and Save on an `EditRowFit`, which keeps each of
+    /// their words whole; editing for everyone, Versions, Edit as text and Time chords above them. At the accessibility text sizes those
+    /// three sit under the help text (`teamTools`) and what stands unsaved has a line of its own above the row.
     func editBar(_ song: Song, _ edit: ChartEditSession) -> some View {
-        VStack(spacing: 8) {
-            if edit.scope == .all, !typeSize.isAccessibilitySize {
+        let large = typeSize.isAccessibilitySize
+        return VStack(spacing: 8) {
+            if edit.scope == .all, !large {
                 let timing = offersTiming(song, edit)
                 teamButtonRow(song, timing: timing)
                 if timing { timingNote }
             }
-            HStack(spacing: 2) {
-                EditTool(icon: "undo-2", label: "Undo", enabled: edit.canUndo) { withEdit { $0.undo() } }
-                EditTool(icon: "redo-2", label: "Redo", enabled: edit.canRedo) { withEdit { $0.redo() } }
-                EditTool(icon: "rotate-ccw", label: "Revert", enabled: edit.hasChanges) { withEdit { $0.revert() } }
-                Spacer(minLength: 4)
-                if edit.moving != nil {
-                    PLButton(title: "Cancel move", variant: .plain) { withEdit { $0.send(.cancelMove) } }.fixedSize()
-                } else {
-                    Text(editStatus(edit)).plText(.footnote, color: PLColor.textSecondary).lineLimit(1).minimumScaleFactor(0.7).accessibilityIdentifier("edit-status")
+            VStack(alignment: .trailing, spacing: 2) {
+                // At these sizes the tools and Save fill an iPhone's row, and beside them the status got smaller than at the default text
+                // size, or Save was cut ("Sa…").
+                if large { editStatusView(edit).padding(.horizontal, 12) }
+                EditRowFit(spacing: large ? 6 : 2, status: !large) {
+                    EditTool(icon: "undo-2", label: "Undo", enabled: edit.canUndo) { withEdit { $0.undo() } }
+                    EditTool(icon: "redo-2", label: "Redo", enabled: edit.canRedo) { withEdit { $0.redo() } }
+                    EditTool(icon: "rotate-ccw", label: "Revert", enabled: edit.hasChanges) { withEdit { $0.revert() } }
+                    if !large { editStatusView(edit) }
+                    PLButton(title: "Save") { save(song) }.disabled(!edit.hasChanges).wholeInEditRow(large).padding(.leading, 6)
                 }
-                PLButton(title: "Save") { save(song) }.disabled(!edit.hasChanges).fixedSize().padding(.leading, 6)
             }
             .padding(.horizontal, 6).padding(.vertical, 5)
             .plGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+    }
+
+    /// What stands unsaved, or Cancel move in its place while a chord moves: on one line, smaller by as much as the row always let it get,
+    /// and on two only when that does not hold it. A text that may take two lines takes the second before it gets any smaller, and at the
+    /// default size the status was already a little smaller to stay on one.
+    func editStatusView(_ edit: ChartEditSession) -> some View {
+        let smallest: CGFloat = 0.7
+        return ViewThatFits(in: .horizontal) {
+            NarrowestWidth(scale: smallest) { editStatusText(edit, lines: 1, smallest: smallest) }
+            editStatusText(edit, lines: 2, smallest: smallest)
+        }
+    }
+
+    @ViewBuilder private func editStatusText(_ edit: ChartEditSession, lines: Int, smallest: CGFloat) -> some View {
+        if edit.moving != nil {
+            PLButton(title: "Cancel move", variant: .plain) { withEdit { $0.send(.cancelMove) } }
+                .lineLimit(lines).minimumScaleFactor(smallest).multilineTextAlignment(.center)
+        } else {
+            Text(editStatus(edit)).plText(.footnote, color: PLColor.textSecondary)
+                .lineLimit(lines).minimumScaleFactor(smallest).multilineTextAlignment(.trailing).accessibilityIdentifier("edit-status")
         }
     }
 }
@@ -285,12 +319,14 @@ private struct EditTool: View {
     let label: String
     var enabled = true
     var action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 1) {
                 PLIcon(name: icon, size: 18, color: PLColor.textPrimary)
-                plLocalized(label).font(PLFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(PLColor.textPrimary).lineLimit(1).minimumScaleFactor(0.6)
+                plLocalized(label).font(PLFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(PLColor.textPrimary).lineLimit(1)
+                    .minimumScaleFactor(typeSize.isAccessibilitySize ? EditRowFit.smallest : 0.6)
             }
             .frame(minWidth: 50, minHeight: 44).contentShape(Rectangle())
         }
@@ -298,5 +334,92 @@ private struct EditTool: View {
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.4)
         .accessibilityLabel(plLocalizedString(label))
+    }
+}
+
+private extension View {
+    /// Save in the bar's row: below the accessibility sizes at its own size, as the row always had it; at them `EditRowFit` may give it less
+    /// room, and its title then gets smaller on its one line instead of being cut.
+    @ViewBuilder func wholeInEditRow(_ large: Bool) -> some View {
+        if large { lineLimit(1).minimumScaleFactor(EditRowFit.smallest) } else { fixedSize() }
+    }
+}
+
+/// Edit chart's bottom row (issue #845): Undo, Redo and Revert at its start, Save at its end and, below the accessibility text sizes, what
+/// stands unsaved (or Cancel move in its place) beside Save. An HStack cut these words: at the accessibility sizes the tools and Save are
+/// wider than an iPhone ("Rev…"); below them its Spacer took half the status's room ("1 change for every…" at XXXL), and Cancel move held
+/// at its own width pushed the row past the screen and widened the page. Here the tools and Save keep their own widths while those fit;
+/// otherwise their titles get smaller by one factor, each whole on its one line, while each part keeps what it has with no title. The
+/// status takes the rest and decides itself whether it needs a second line.
+struct EditRowFit: Layout {
+    /// How small a title of the row may get.
+    static let smallest: CGFloat = 0.3
+    /// The HStack's 2 points below the accessibility sizes. At them a tool's label can fill its width, and 6 keep "Undo" and "Redo" apart.
+    var spacing: CGFloat
+    /// Whether the part before Save is the status.
+    var status: Bool
+    /// The least room between Revert and what follows it: the HStack had its spacing on each side of a Spacer of 4 there.
+    var gap: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = arrange(width: proposal.width, subviews: subviews)
+        return CGSize(width: proposal.width ?? frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, arrange(width: bounds.width, subviews: subviews)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(width: CGFloat?, subviews: Subviews) -> [CGRect] {
+        guard let save = subviews.indices.last else { return [] }
+        let statusPart = status && save > 0 ? save - 1 : nil
+        let fixed = subviews.indices.filter { $0 != statusPart }, tools = fixed.dropLast()
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }
+        // Offered no width, a tool measures its touch target's width and Save its padding: what each keeps however small its title gets.
+        let kept = subviews.indices.map { min(subviews[$0].sizeThatFits(ProposedViewSize(width: 0, height: nil)).width, ideal[$0]) }
+        let gaps = spacing * CGFloat(max(tools.count - 1, 0)) + gap + (statusPart == nil ? 0 : spacing)
+        let total = width ?? ideal.reduce(0, +) + gaps
+        let room = max(total - gaps, 0)
+        // A part's title takes no more than the rest of its width, so a part given what it keeps and `factor` of that rest holds its title
+        // at `factor` of its size or more.
+        let keeps = fixed.map { kept[$0] }.reduce(0, +), titles = fixed.map { ideal[$0] - kept[$0] }.reduce(0, +)
+        let factor = titles > 0 ? min(1, max(0, (room - keeps) / titles)) : 1
+        var widths = ideal
+        for i in fixed { widths[i] = kept[i] + (ideal[i] - kept[i]) * factor }
+        var sizes = subviews.indices.map { i in i == statusPart ? .zero : subviews[i].sizeThatFits(ProposedViewSize(width: widths[i], height: nil)) }
+        if let part = statusPart {
+            let rest = max(room - fixed.map { widths[$0] }.reduce(0, +), 0)
+            sizes[part] = subviews[part].sizeThatFits(ProposedViewSize(width: rest, height: nil))
+            widths[part] = min(sizes[part].width, rest)
+        }
+        let height = sizes.map(\.height).max() ?? 0
+        var frames = subviews.indices.map { CGRect(x: 0, y: (height - sizes[$0].height) / 2, width: widths[$0], height: sizes[$0].height) }
+        var x: CGFloat = 0
+        for i in tools {
+            frames[i].origin.x = x
+            x += widths[i] + spacing
+        }
+        let afterTools = x - spacing + gap
+        frames[save].origin.x = max(total - widths[save], afterTools)
+        if let part = statusPart { frames[part].origin.x = max(frames[save].minX - spacing - widths[part], afterTools) }
+        return frames
+    }
+}
+
+/// Its one part, with `scale` of that part's own width as its ideal width: what a one-line title takes at its smallest, so a `ViewThatFits`
+/// keeps it while that fits.
+private struct NarrowestWidth: Layout {
+    var scale: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let part = subviews.first else { return .zero }
+        let size = part.sizeThatFits(proposal)
+        return proposal.width == nil ? CGSize(width: size.width * scale, height: size.height) : size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
