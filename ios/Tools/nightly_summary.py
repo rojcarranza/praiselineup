@@ -109,6 +109,21 @@ def script_row(name, log, status, path=None):
     return [name, "passed" if ok else "failed", passed, failed, skipped, detail]
 
 
+def archive_row(name, log, status):
+    """The release archive stage (check_archive.py build): it counts one check, which fails when the build or any check of the archive did.
+    Its log's `problem:` lines are the detail; a stopped stage or a bare non-zero exit says so instead."""
+    text = open(log, errors="replace").read() if log else ""
+    problems = [l.strip()[len("problem: "):] for l in text.splitlines() if l.startswith("problem: ")]
+    ok = int(status) == 0 and not problems
+    detail = ""
+    if not ok:
+        bad = problems or [l.strip() for l in text.splitlines() if "error:" in l][:4]
+        if "stopped after" in text:
+            bad.insert(0, "the stage hit its time limit and was stopped")
+        detail = (" | ".join(bad) or f"exit {status}")[:500]
+    return [name, "passed" if ok else "failed", int(ok), int(not ok), 0, detail]
+
+
 def read_rows(path):
     return [line.rstrip("\n").split("\t") for line in open(path) if line.strip()]
 
@@ -201,6 +216,8 @@ if __name__ == "__main__":
         print("\t".join(str(c) for c in row(*args)))
     elif cmd == "script":
         print("\t".join(str(c) for c in script_row(*args)))
+    elif cmd == "archive":
+        print("\t".join(str(c) for c in archive_row(*args)))
     elif cmd == "report":
         print(report(read_rows(args[0]), *args[1:]))
     elif cmd == "slug":

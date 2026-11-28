@@ -1,5 +1,5 @@
 #!/bin/sh
-# The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed]... [--save-speed-baseline] [--no-post] [--again]
+# The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed|archive]... [--save-speed-baseline] [--no-post] [--again]
 #
 # A full run of origin/main stops at once, writing nothing, when that commit already has a result file (passed or failed) in runs/*/result:
 # the version was tested. --again runs it anyway (a hand-run option; --here, --ref and --only trials never skip).
@@ -16,7 +16,11 @@
 #      purpose. On the Mac that runs the nightly job record it from several runs under its ordinary load instead (ios/README.md, issue #740),
 #   4. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
 #   5. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
-#   6. every UI suite on an iPhone 18 Pro and, at the same time, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
+#   6. the release archive (PLS-813, part 3): ios/Tools/check_archive.py build writes the Google, Spotify and TelemetryDeck ids from Infisical into
+#      the checkout, makes an unsigned Release archive of it (CODE_SIGNING_ALLOWED=NO, no certificate) and checks it: the ids are not empty, the
+#      live server address, the privacy manifest, the three extensions, and Payments.releaseEnabled and LibraryHome.releaseEnabled are false.
+#      It stops the night a commit would reach TestFlight without them, not on upload day (0.2.1 and 0.2.2 shipped without the ids).
+#   7. every UI suite on an iPhone 18 Pro and, at the same time, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
 #      Each stage is one simulator (PL_NIGHTLY_UI_WORKERS, default 1), two in use at once: four did not fit a 24 GB Mac (issue #716).
 # The two UI stages take over an hour each, so they go last and side by side: a slow night cuts them short, never the short stages,
 # which before ran behind them and on 19 November 2026 never ran at all (issue #596).
@@ -87,7 +91,7 @@ while [ $# -gt 0 ]; do
     --save-speed-baseline) save_baseline=1; only=" speed"; shift ;;
     --no-post) post=0; shift ;;
     --again) again=1; shift ;;
-    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed]... [--save-speed-baseline] [--no-post] [--again]" >&2; exit 2 ;;
+    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed|archive]... [--save-speed-baseline] [--no-post] [--again]" >&2; exit 2 ;;
   esac
 done
 wanted() { [ -z "$only" ] || case " $only " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
@@ -118,7 +122,7 @@ echo $$ > "$lock/pid"
 # below); a run that was killed without an exit leaves its derived data, so every earlier run's goes now, and a run older than
 # PL_NIGHTLY_KEEP_DAYS days (14) keeps only its result, which release.py upload reads, and its summary.
 for old in "$home_dir"/runs/*/; do
-  [ -d "$old" ] && rm -rf "$old"DerivedData "$old"DerivedDataRelease "$old"DerivedData-ipad
+  [ -d "$old" ] && rm -rf "$old"DerivedData "$old"DerivedDataRelease "$old"DerivedDataArchive "$old"DerivedData-ipad
 done
 cutoff=$(date -v-"${PL_NIGHTLY_KEEP_DAYS:-14}"d +%Y%m%d 2> /dev/null)
 if [ -n "$cutoff" ]; then
@@ -261,7 +265,7 @@ cleanup() {
   for s in $(cat "$sims"); do xcrun simctl shutdown "$s" 2> /dev/null; xcrun simctl delete "$s" 2> /dev/null; done
   stop_server
   # The builds are not needed once the run has ended: the result bundles, logs and summary stay, the derived data goes (GBs a run).
-  rm -rf "$run/DerivedData" "$run/DerivedDataRelease" "$run/DerivedData-ipad"
+  rm -rf "$run/DerivedData" "$run/DerivedDataRelease" "$run/DerivedDataArchive" "$run/DerivedData-ipad"
   [ -n "$work" ] && git -C "$repo" worktree remove --force "$work" 2> /dev/null
   [ -n "$backend_work" ] && git -C "$backend_repo" worktree remove --force "$backend_work" 2> /dev/null
   rm -rf "$lock"
@@ -665,6 +669,15 @@ if [ $built -eq 0 ]; then
       tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
     fi
   fi
+fi
+
+# --- The release archive: what release.py upload would build, unsigned, and what it must hold ---
+if wanted archive; then
+  log "unsigned Release archive"
+  bounded "$run/archive.log" python3 -I "$here/check_archive.py" build "$src" "$run/Release.xcarchive" "$run/DerivedDataArchive"
+  python3 -I "$here/nightly_summary.py" archive "Release archive, unsigned" "$run/archive.log" "$status_of_last" >> "$rows"
+  tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
+  rm -rf "$run/DerivedDataArchive" "$run/Release.xcarchive"
 fi
 
 # --- The Thread Sanitizer runs: the app's unit tests, then the server's tests ---
