@@ -280,7 +280,7 @@ class ScratchCheckouts(unittest.TestCase):
                      "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)
         tools = {}
-        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "make_gate_simulator.sh", "settle_simulator.py"):
+        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py"):
             with open(os.path.join(TOOLS, n)) as f:
                 tools[f"ios/Tools/{n}"] = f.read()
         tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN
@@ -592,10 +592,12 @@ stage=$(basename "$bundle" .xcresult)
 echo "$stage started" >> "$PL_MARKS"
 case $stage in
   build) mkdir -p "$dd/Build/Products" "$bundle"; echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
-  ui-*) echo "$stage args: $*" >> "$PL_MARKS" ;;
+  ui-*) echo "$stage args: $*" >> "$PL_MARKS"
+    echo "$stage env: $TEST_RUNNER_PL_OWNER_ID $TEST_RUNNER_PL_SLOW_RULES $TEST_RUNNER_PL_SYNC_SERVER $TEST_RUNNER_PL_LINEUP_SERVER $TEST_RUNNER_PL_SHARE_PAGE_URL" >> "$PL_MARKS" ;;
   *) mkdir -p "$bundle"; echo '** TEST EXECUTE SUCCEEDED **'; exit 0 ;;
 esac
 trap 'echo "$stage got TERM" >> "$PL_MARKS"; echo "** BUILD INTERRUPTED **"; exit 143' TERM
+for i in $(seq 1 60); do nc -z 127.0.0.1 "${TEST_RUNNER_PL_LINEUP_SERVER##*:}" && nc -z 127.0.0.1 "$(echo "$TEST_RUNNER_PL_SHARE_PAGE_URL" | sed 's#.*:\\([0-9]*\\)/.*#\\1#')" && echo "$stage proxy and share page listening" >> "$PL_MARKS" && break; sleep 0.5; done
 i=0
 while [ $i -lt 200 ] && ! { grep -q "ui-iphone started" "$PL_MARKS" && grep -q "ui-ipad started" "$PL_MARKS"; }; do sleep 0.1; i=$((i+1)); done
 works=${PL_UI_WORKS_FOR:-0}
@@ -651,6 +653,18 @@ class UIStagesOneWorker(UIStagesSideBySide):
         self.assertLess(max(marks.index("ui-iphone started"), marks.index("ui-ipad started")),
                         min(marks.index("ui-iphone ended"), marks.index("ui-ipad ended")), marks)
         self.assertEqual(status, 0, out)
+
+    def test_the_ui_stages_get_the_slow_proxy_the_owner_id_and_the_share_page(self):
+        status, out = self.finish(proc := self.start(self.env))  # PLS-835: the 12 never-run tests skip without these settings
+        marks = self.marks_seen(); envs = [m.split(" env: ")[1].split(" ") for m in marks if " env: " in m]
+        for key in ("iphone", "ipad"):
+            [env] = [m for m in marks if m.startswith(f"ui-{key} env: ")]
+            owner, rules, sync, lineup, share = env.split(" env: ")[1].split(" ")
+            self.assertRegex(owner, r"^nightly-owner-\d+-\d+$", out)
+            self.assertTrue(sync != lineup and "slow-rules" in rules and share.endswith(".html"), env)
+            self.assertIn(f"ui-{key} proxy and share page listening", marks)
+        self.assertEqual(len({e[i] for e in envs for i in (1, 3)}), 4, "each stage has its own rules file and proxy, not one shared")
+        self.assertEqual(status, 0, out); self.assert_nothing_left(proc)
 
     def test_more_workers_make_the_two_pass_shape(self):
         status, out = self.finish(self.start(dict(self.env, PL_NIGHTLY_UI_WORKERS="3")))
