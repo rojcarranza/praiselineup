@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The strip that floats above the dock while a recording plays: track, position, play or pause, Change recording, Open in Spotify.
+/// The strip that floats above the dock while a recording plays: cover art, track, play or pause, Stop, position, Change recording, and Open in the app that plays it. Spotify and Apple Music get the same controls.
 struct ListenStrip: View {
     let song: Song
     /// The key the chart shows now.
@@ -18,6 +18,7 @@ struct ListenStrip: View {
     @Environment(AppleMusicPlayback.self) private var apple
     @Environment(RecordingSession.self) private var session
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var scrubbing: Double?
     /// The version that plays, as the session says it: the recording, or its sing-along version.
     private var mode: RecordingMode { session.version(for: song.id) ?? .recording }
@@ -28,19 +29,37 @@ struct ListenStrip: View {
         var state: SpotifyPlayerState
         var toggle: () -> Void
         var seek: (Double) -> Void
+        var stop: () -> Void
+        var cover: UIImage?
         var openLink: URL?
+        var openLabel: LocalizedStringKey
+        /// Spotify's own icon goes beside what Spotify plays (its design rules); Apple Music's bar has none.
+        var showsSpotifyMark = false
+        /// What the bar says under the row, if anything: the Spotify link was lost, or Play is bringing the recording back.
+        var note: LocalizedStringKey?
+        /// Play does nothing while the recording is being brought back.
+        var waiting = false
     }
 
-    /// What plays for this song, only while the session says its recording plays: another song's recording never shows here.
+    /// What plays for this song, only while the session says its bar shows (the recording plays, its link was lost, or Play is bringing it
+    /// back): another song's recording never shows here.
     private var now: Now? {
-        guard session.phase(for: song.id) == .playing else { return nil }
+        guard session.showsBar(for: song.id) else { return nil }
+        let phase = session.phase(for: song.id)
         switch session.service {
         case .spotify?:
             guard let state = playback.state else { return nil }
-            return Now(state: state, toggle: playback.toggle, seek: { playback.seek(to: $0) }, openLink: SpotifyListen.parse(state.uri))
+            return Now(state: state,
+                       toggle: { if phase == .linkLost { Task { await playback.resumeAfterLinkLost(account: spotify) } } else if phase == .playing { playback.toggle() } },
+                       seek: { playback.seek(to: $0) }, stop: playback.stop, cover: playback.cover, openLink: SpotifyListen.parse(state.uri), openLabel: "Open in Spotify",
+                       showsSpotifyMark: true,
+                       note: phase == .linkLost ? "Press Play to pick up where you paused. Spotify may open for a moment."
+                           : phase == .starting ? "Opening Spotify for a moment to start it." : nil,
+                       waiting: phase == .starting)
         case .appleMusic?:
             guard let state = apple.state else { return nil }
-            return Now(state: state, toggle: apple.toggle, seek: { apple.seek(to: $0) }, openLink: SpotifyListen.url(title: song.title, remembered: store.track(for: song.id)?.link ?? store.link(for: song.id)))
+            return Now(state: state, toggle: apple.toggle, seek: { apple.seek(to: $0) }, stop: apple.stop, cover: apple.cover,
+                       openLink: apple.openLink, openLabel: "Open in Apple Music")
         case nil: return nil
         }
     }
@@ -58,15 +77,33 @@ struct ListenStrip: View {
     var body: some View {
         if let now {
             let state = now.state
+            // At accessibility text sizes the note takes the artist line's place on one line and the cover steps aside, so a bar with a note is
+            // no taller than one without: four note lines would push the bar through the song's title. VoiceOver reads the whole note.
+            let compact = dynamicTypeSize.isAccessibilitySize
             VStack(spacing: 8) {
                 HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(state.title).plText(.callout).lineLimit(1)
-                        Text(state.artist).plText(.footnote, color: PLColor.textSecondary).lineLimit(1)
+                    if !compact { StripCover(image: now.cover) }
+                    if compact, let note = now.note {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(state.title).plText(.callout).lineLimit(1).accessibilityLabel("\(state.title), \(state.artist)")
+                            Text(note).plText(.footnote, color: PLColor.textSecondary).lineLimit(1).accessibilityIdentifier("strip-note")
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .contain)
+                    } else {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(state.title).plText(.callout).lineLimit(1)
+                            Text(state.artist).plText(.footnote, color: PLColor.textSecondary).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+                    PLIconButton(icon: "square", variant: .tinted, size: 40, label: "Stop") { now.stop() }
+                        .accessibilityIdentifier("strip-stop")
                     PLIconButton(icon: state.isPaused ? "play" : "pause", variant: .tinted, size: 40, label: state.isPaused ? "Play" : "Pause") { now.toggle() }
-                        .accessibilityIdentifier("strip-toggle")
+                        .disabled(now.waiting).accessibilityIdentifier("strip-toggle")
+                }
+                if !compact, let note = now.note {
+                    Text(note).plText(.footnote, color: PLColor.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("strip-note")
                 }
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let position = scrubbing ?? state.position(at: context.date)
@@ -86,7 +123,15 @@ struct ListenStrip: View {
                     if let light {
                         Button(light ? "Chord light on" : "Chord light off", action: onLight).accessibilityIdentifier("strip-light")
                     }
-                    Button("Open in Spotify") { if let link = now.openLink { openURL(link) } }.accessibilityIdentifier("strip-open")
+                    if let link = now.openLink {
+                        Button { openURL(link) } label: {
+                            HStack(spacing: 6) {
+                                if now.showsSpotifyMark { Image("SpotifyMark").resizable().frame(width: 24, height: 24).accessibilityHidden(true) }
+                                Text(now.openLabel)
+                            }
+                        }
+                        .accessibilityIdentifier("strip-open")
+                    }
                 }
                 // Big, calm touch targets: each text button is as tall as a touch target.
                 .buttonStyle(StripTextButtonStyle())
@@ -108,6 +153,24 @@ struct ListenStrip: View {
                 if let message = phase.message { Text(message).plText(.footnote, color: PLColor.danger).padding(.horizontal, 12) }
             }
         }
+    }
+}
+
+/// The cover art of the recording, whole and with 4-point corners as Spotify's design rules ask, or a note on a tile while there is none, so
+/// the bar looks the same before the art arrives.
+private struct StripCover: View {
+    let image: UIImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFit()
+            } else {
+                PLColor.surfaceSunken.overlay(PLIcon(name: "music-2", size: 18, color: PLColor.textSecondary))
+            }
+        }
+        .frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .accessibilityHidden(true).accessibilityIdentifier("strip-cover")
     }
 }
 

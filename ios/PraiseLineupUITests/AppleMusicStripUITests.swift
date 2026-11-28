@@ -25,6 +25,13 @@ final class AppleMusicStripUITests: UITestCase {
         }
         XCTAssertEqual(app.buttons["strip-toggle"].label, "Pause")
         XCTAssertTrue(app.buttons["strip-change"].exists)
+        // PLS-787: the same controls as Spotify's bar, and the link goes to Apple Music, never to Spotify.
+        XCTAssertEqual(app.buttons["strip-open"].label, "Open in Apple Music")
+        XCTAssertTrue(app.descendants(matching: .any)["strip-cover"].exists, "no cover art on the bar")
+        let stop = app.buttons["strip-stop"]
+        XCTAssertTrue(stop.exists, "no Stop on the bar")
+        stop.tap()
+        XCTAssertTrue(strip.waitForNonExistence(timeout: 10), "the bar stayed after Stop")
         app.terminate()
     }
 

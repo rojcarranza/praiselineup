@@ -18,7 +18,7 @@ Every change that affects the app's architecture, an outside service or account,
 
 Secrets live in Infisical, already set up on the Mac: read them from it when building or testing, and never commit one or put one on a command line.
 
-The design lives in the PraiseLineup design system in Claude Design: https://claude.ai/design/p/3c886467-97fe-4bdc-a1f1-23ff9e4c0194?via=share. Design and UI changes start there; its export is `design-system/delivered/` (see `design-system/README.md`).
+The design lives in the PraiseLineup design system in Claude Design (now a design-system page in Claude, which the old design project points to): https://claude.ai/artifact/4atLavLEZ54F9rBxemXhqE. Design and UI changes start there; its export is `design-system/delivered/` (see `design-system/README.md`).
 
 State machines: where one thing has a few named states, follow the four rules of `docs/state-machines/build-plan.md` and keep the list of machines in the `.architecture.json` map files (`ios/PraiseLineup/.architecture.json` for the app): (1) one value holds the state and one function makes every move (for a new machine, `after(_:)` for a pure step and `handle(_:)` when it returns effects; an existing machine keeps its name, such as `ChartEditSession.send` and `ChartFollow.send`); (2) the compiler refuses a write to that value from anywhere else (`private(set)`, or a private stored value behind the function); (3) a test first shows the fault, and tests pin only the moves the owner decided; (4) the same change adds or updates the machine in the map file.
 

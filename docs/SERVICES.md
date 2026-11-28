@@ -124,6 +124,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
   3. Copy the client id into Infisical as `SPOTIFY_CLIENT_ID` in the `dev` environment.
   4. Run `sh ios/Tools/write_spotify_config.sh`, which writes the git-ignored `ios/Config/Spotify.local.xcconfig`. The install scripts and `release.py upload` run it before each build.
 - **Limits:** development mode allows five accounts, and the player needs Spotify Premium ([TECH-SPEC.md](TECH-SPEC.md) section 8; Spotify's quota modes page is in section 23).
+- **Brand rules:** Spotify's design guidelines (developer.spotify.com/documentation/design) require its icon beside any Spotify track, artist or cover art in a playing view. The player bar shows the icon (`SpotifyMark` in `ios/PraiseLineup/Assets.xcassets`, Spotify's own black and white PNGs from its developer download, at least 21 points, beside Open in Spotify) and the cover art whole with 4-point corners, never covered by controls.
 - **Scopes the app asks for:** `app-remote-control user-read-private`.
 - **The SDK:** `spotify/ios-sdk`, exact version 5.0.1, pinned in the project and in `ios/PraiseLineup.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`. It is the only Swift package the app uses.
 
@@ -182,7 +183,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 
 ### Claude Design
 
-- **Dashboard:** [the PraiseLineup design system](https://claude.ai/design/p/3c886467-97fe-4bdc-a1f1-23ff9e4c0194)
+- **Dashboard:** [the PraiseLineup design system](https://claude.ai/artifact/4atLavLEZ54F9rBxemXhqE)
 - **Used for:** the design source. Its export is `design-system/delivered/` in this repository (see [design-system/README.md](../design-system/README.md)). Design and UI changes start there.
 
 ### Public pages on the live server

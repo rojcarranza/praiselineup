@@ -1,6 +1,7 @@
 import Foundation
 import MusicKit
 import Combine
+import UIKit
 
 /// One Apple Music recording found for a song, or the one a song remembers on this device (PLS-64 piece three).
 struct AppleMusicTrack: Codable, Equatable, Identifiable {
@@ -43,8 +44,17 @@ protocol AppleMusicService: AnyObject {
     func stop()
     var position: TimeInterval { get }
     var isPlaying: Bool { get }
+    /// Where the cover art of the song in the player is read from; nil when it has none.
+    var artworkURL: URL? { get }
+    /// Apple's own address of the song in the player, which opens it in the Music app; nil when Apple gives none.
+    var songURL: URL? { get }
     /// Called when Apple's player starts, pauses or stops.
     var onChange: (() -> Void)? { get set }
+}
+
+extension AppleMusicService {
+    var artworkURL: URL? { nil }
+    var songURL: URL? { nil }
 }
 
 /// A playlist this app made in the person's Apple Music library.
@@ -74,6 +84,13 @@ final class AppleMusicPlayback {
 
     private(set) var access: AppleMusicAccess = .unknown
     private(set) var state: SpotifyPlayerState?
+    /// The cover art of the song in `state`, once it is read.
+    private(set) var cover: UIImage?
+    private var coverURL: URL?
+    /// Where the song in `state` opens in the Music app.
+    private(set) var openLink: URL?
+    /// Reads a cover from its address; a test gives a stand-in.
+    private let loadImage: (URL) async -> UIImage?
     /// What each song's recording is doing; the strip, the stage control and Listen read it.
     let session: RecordingSession
     private var current: AppleMusicTrack?
@@ -84,8 +101,10 @@ final class AppleMusicPlayback {
     /// Where an artist's releases are read: MusicKit's catalog, or the stand-in a test or the demo launch gives.
     let releases: AppleMusicReleases
 
-    init(service: AppleMusicService? = nil, library: AppleMusicLibrary? = nil, releases: AppleMusicReleases? = nil, session: RecordingSession = RecordingSession()) {
+    init(service: AppleMusicService? = nil, library: AppleMusicLibrary? = nil, releases: AppleMusicReleases? = nil, session: RecordingSession = RecordingSession(),
+         loadImage: @escaping (URL) async -> UIImage? = { url in (try? await URLSession.shared.data(from: url)).flatMap { UIImage(data: $0.0) } }) {
         self.session = session
+        self.loadImage = loadImage
         let musicKit = MusicKitService()
         self.service = service ?? musicKit
         self.library = library ?? musicKit
@@ -164,13 +183,25 @@ final class AppleMusicPlayback {
     func pause() { if isPlaying { service.pause(); refresh() } }
     func seek(to seconds: TimeInterval) { service.seek(to: seconds); refresh() }
 
-    func stop() { lastStart?.cancel(); service.stop(); current = nil; state = nil; session.handle(.stopped(.appleMusic)) }
+    func stop() { lastStart?.cancel(); service.stop(); current = nil; state = nil; cover = nil; coverURL = nil; openLink = nil; session.handle(.stopped(.appleMusic)) }
 
     /// Rebuilds what the strip shows from Apple's player.
     func refresh() {
         guard let current else { state = nil; return }
         state = SpotifyPlayerState(uri: current.id, title: current.title, artist: current.artist, position: service.position, duration: current.duration,
                                    isPaused: !service.isPlaying, readAt: Date())
+        openLink = service.songURL
+        loadCover(from: service.artworkURL)
+    }
+
+    private func loadCover(from url: URL?) {
+        guard url != coverURL else { return }
+        coverURL = url; cover = nil
+        guard let url else { return }
+        Task { [weak self] in
+            guard let self, let image = await loadImage(url), coverURL == url else { return }
+            cover = image
+        }
     }
 
     /// Test launches only (`-plState appleMusic=demo`): a recording already playing for the song, so the strip and stage control can be seen without Apple Music.
@@ -178,6 +209,8 @@ final class AppleMusicPlayback {
         access = .ready
         session.showDemo(songID: songID, service: .appleMusic)
         state = SpotifyPlayerState(uri: "demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
+        cover = DemoCover.image
+        openLink = URL(string: "https://music.apple.com/")
     }
 }
 
@@ -259,6 +292,8 @@ final class MusicKitService: AppleMusicService {
         guard let song = try await request.response().items.first else { throw CocoaError(.fileNoSuchFile) }
         try Task.checkCancellation()
         player.queue = [song]
+        artworkURL = song.artwork?.url(width: 600, height: 600)
+        songURL = song.url
         if observation == nil {
             // MusicKit tells before the change lands, so read the player on the next turn.
             observation = player.state.objectWillChange.sink { [weak self] _ in Task { @MainActor in self?.onChange?() } }
@@ -278,6 +313,8 @@ final class MusicKitService: AppleMusicService {
     func stop() { player.stop() }
     var position: TimeInterval { player.playbackTime }
     var isPlaying: Bool { player.state.playbackStatus == .playing }
+    private(set) var artworkURL: URL?
+    private(set) var songURL: URL?
 }
 
 extension AppleMusicTrack {

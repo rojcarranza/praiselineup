@@ -28,8 +28,55 @@ final class ListenStripUITests: UITestCase {
         let toggle = app.buttons["strip-toggle"]
         XCTAssertEqual(toggle.label, "Pause")
         XCTAssertTrue(app.buttons["strip-change"].exists)
-        XCTAssertTrue(app.buttons["strip-open"].exists)
+        XCTAssertEqual(app.buttons["strip-open"].label, "Open in Spotify")
+        XCTAssertTrue(app.descendants(matching: .any)["strip-cover"].exists, "no cover art on the bar")
+        // PLS-787: the same controls as Apple Music's bar, Stop included; Stop ends the recording and takes the bar away.
+        let stop = app.buttons["strip-stop"]
+        XCTAssertTrue(stop.exists, "no Stop on the bar")
+        shot("strip-spotify")
+        stop.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForNonExistence(timeout: 10), "the bar stayed after Stop")
         app.terminate()
+    }
+
+    /// PLS-787: after the link to the Spotify app drops, the bar stays at the second it reached, offers Play and says Spotify may open.
+    func testLostLinkBarStaysAndOffersPlay() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=lost"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10), "the bar went with the link")
+        XCTAssertEqual(app.buttons["strip-toggle"].label, "Play")
+        XCTAssertTrue(app.descendants(matching: .any)["strip-note"].exists, "no note about Spotify opening")
+        XCTAssertTrue(app.buttons["strip-stop"].exists)
+        if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
+            try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("strip-lost.png"))
+        }
+        app.buttons["strip-stop"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForNonExistence(timeout: 10), "Stop left the bar")
+        app.terminate()
+    }
+
+    // Intent (VISION.md: a new control works with Dynamic Type): at accessibility text sizes the lost-link bar, with its note, is no taller than
+    // the playing bar, so it does not push through the song's title.
+    func testLostLinkBarIsNoTallerThanThePlayingBarAtAccessibilitySizes() throws {
+        func stripHeight(_ state: String) -> CGFloat {
+            let app = XCUIApplication()
+            app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-plState", state,
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+            app.launch()
+            defer { app.terminate() }
+            let strip = app.descendants(matching: .any)["listen-strip"]
+            XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip for \(state)")
+            if state == "spotify=lost" {
+                XCTAssertTrue(app.descendants(matching: .any)["strip-note"].waitForExistence(timeout: 5), "the launch did not show the lost-link bar")
+                XCTAssertEqual(app.buttons["strip-toggle"].label, "Play", "the bar is not the lost-link bar")
+            }
+            return strip.frame.height
+        }
+        let playing = stripHeight("spotify=demo")
+        let lost = stripHeight("spotify=lost")
+        XCTAssertLessThanOrEqual(lost, playing + 1, "the lost-link bar (\(lost)) is taller than the playing bar (\(playing))")
     }
 
     /// PLS-490: with Spotify connected and no sing-along pick yet, the strip's Sing along opens Listen on the Sing-along choice.

@@ -16,6 +16,8 @@ final class AppleMusicPlaybackTests: XCTestCase {
         var playedIDs: [String] = []
         var failPlay = false
         var onChange: (() -> Void)?
+        var artworkURL: URL?
+        var songURL: URL?
         var isPlaying: Bool { playing }
         func requestAuthorization() async -> Bool { asked += 1; isAuthorized = true; return true }
         func canPlayCatalog() async throws -> Bool { if failSubscriptionRead { throw CocoaError(.fileReadUnknown) }; return subscribed }
@@ -94,6 +96,27 @@ final class AppleMusicPlaybackTests: XCTestCase {
         XCTAssertTrue(apple.hasRecording)
         apple.stop()
         XCTAssertFalse(apple.hasRecording)
+    }
+
+    // Intent (captain: Spotify and Apple Music work the same): the bar shows the cover read from Apple's address for the song and opens the
+    // song at Apple's own address; Stop takes both away.
+    func testTheBarGetsApplesCoverAndSongAddress() async {
+        let service = FakeService()
+        service.artworkURL = URL(string: "https://example.invalid/cover.jpg")
+        service.songURL = URL(string: "https://music.apple.com/us/song/who-you-say-i-am/1")
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { _ in }
+        var asked: [URL] = []
+        let apple = AppleMusicPlayback(service: service, loadImage: { asked.append($0); return image })
+        await apple.play(track, songID: "song-1")
+        let deadline = ContinuousClock.now + .seconds(2)
+        while apple.cover == nil, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(apple.cover === image)
+        XCTAssertEqual(asked, [URL(string: "https://example.invalid/cover.jpg")!])
+        XCTAssertEqual(apple.openLink?.absoluteString, "https://music.apple.com/us/song/who-you-say-i-am/1")
+        apple.stop()
+        XCTAssertNil(apple.cover)
+        XCTAssertNil(apple.openLink)
+        XCTAssertEqual(apple.session.phase(for: "song-1"), .idle)
     }
 
     // Intent: when Apple Music cannot play the pick, the person gets a plain message and no strip.

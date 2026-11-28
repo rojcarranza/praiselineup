@@ -4267,6 +4267,36 @@
         }
       }
     },
+    "Stop": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        }
+      }
+    },
+    "Opening Spotify for a moment to start it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify opent even om de opname te starten."
+          }
+        }
+      }
+    },
+    "Press Play to pick up where you paused. Spotify may open for a moment.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Druk op Speel om verder te gaan waar je pauzeerde. Spotify kan even openen."
+          }
+        }
+      }
+    },
     "Open in Spotify": {
       "localizations": {
         "nl": {
