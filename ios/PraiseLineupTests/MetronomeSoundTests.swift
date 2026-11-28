@@ -213,6 +213,8 @@ final class MetronomeSoundTests: XCTestCase {
 
     // Intent: the captain's report, count 1 never sounded. Through the real engine started as the song page starts it,
     // a tap on the output sees every count-in stick: starting the 20 player nodes took longer than beat 0's head start.
+    // PLS-825: nor does a held main thread cost a stick. The test runner held it about half a second after a run's first
+    // click started, while it recorded the audio session's main-thread warning, and on a busy Mac the second stick was lost.
     @MainActor func testLiveCountInReachesTheOutputInFull() throws {
         for sound in MetronomeSound.allCases {
             let engine = AVAudioEngine()
@@ -226,7 +228,9 @@ final class MetronomeSoundTests: XCTestCase {
             metronome.start(owner: .song, bpm: 100, time: "4/4", countInBars: 1, sound: sound)
             XCTAssertTrue(metronome.isPlaying)
             engine.mainMixerNode.installTap(onBus: 0, bufferSize: 512, format: engine.mainMixerNode.outputFormat(forBus: 0), block: tap.block)
-            RunLoop.main.run(until: Date().addingTimeInterval(2.8))
+            // Held past the second stick's time.
+            Thread.sleep(forTimeInterval: 1)
+            RunLoop.main.run(until: Date().addingTimeInterval(1.8))
             metronome.stop()
             engine.mainMixerNode.removeTap(onBus: 0)
             let (samples, rate) = tap.result()

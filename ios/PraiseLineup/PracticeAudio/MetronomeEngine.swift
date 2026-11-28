@@ -25,8 +25,8 @@ final class MetronomeEngine {
     static let shared = MetronomeEngine(engine: AudioOutput.engine(), managesSession: AudioOutput.managesSession)
     nonisolated static let bpmRange = 30...250
     nonisolated static let countInRange = 0...2
-    /// How often the lookahead is topped up.
-    static let schedulingInterval: TimeInterval = 0.1
+    /// How often the player tops its beats up, on a queue of its own, and the engine reads where the player is.
+    static let schedulingInterval = ClickPlayer.topUpInterval
 
     nonisolated static func clamp(bpm: Int) -> Int { min(max(bpm, bpmRange.lowerBound), bpmRange.upperBound) }
 
@@ -123,7 +123,7 @@ final class MetronomeEngine {
     @ObservationIgnored private let engine: AVAudioEngine
     @ObservationIgnored private let managesSession: Bool
     @ObservationIgnored private var player: ClickPlayer?
-    @ObservationIgnored private var scheduler: Timer?
+    @ObservationIgnored private var follower: Timer?
     @ObservationIgnored private var tapTempo = TapTempo()
     @ObservationIgnored private var configurationObserver: NSObjectProtocol?
     /// The song beats played before the click last resumed from the top of a bar, which start its schedule again at beat 0.
@@ -183,15 +183,15 @@ final class MetronomeEngine {
         run = run.after(.started)
         state = state.after(.start(owner))
         let timer = Timer(timeInterval: Self.schedulingInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.scheduleAhead() }
+            MainActor.assumeIsolated { self?.followPlayer() }
         }
         RunLoop.main.add(timer, forMode: .common)
-        scheduler = timer
+        follower = timer
     }
 
     func stop() {
-        scheduler?.invalidate()
-        scheduler = nil
+        follower?.invalidate()
+        follower = nil
         player?.stop()
         engine.stop()
         run = run.after(.stop)
@@ -252,11 +252,11 @@ final class MetronomeEngine {
                       startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
     }
 
-    private func scheduleAhead() {
+    /// Keeps the beat last heard and stops the click once the band is done. The player schedules its own beats.
+    private func followPlayer() {
         guard isPlaying, let player, let now = player.currentSampleTime else { return }
         // The band plays the song once, rings the last chord and stops with the click.
         if let end = player.bandEndSampleTime, now > end + Int64(BandLanes.ringSeconds * player.sampleRate) { stop(); return }
-        player.scheduleBeats(until: now + Int64(ClickPlayer.lookahead * player.sampleRate))
         if let beat = player.currentBeat() { lastSounding = beat }
     }
 
