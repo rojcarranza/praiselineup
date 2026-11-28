@@ -563,6 +563,8 @@ enum ChordTiming {
         var tempo: Double
         var starts: [Int: Int]
         var onGrid: Int
+        /// Whether at least 75% of the steps from one judged second's place on the grid to the next are whole bars.
+        var wholeBars = true
         /// Where the first bar line falls, in seconds, and the beats a start is rounded to: what puts a second on the grid.
         var phase = 0.0
         var half = 1
@@ -577,47 +579,85 @@ enum ChordTiming {
     /// How near, in beats, a chord's second must be to a bar line or half bar to count as on it.
     static let closeBeats = 0.5
 
+    /// Where `grid` puts the bar lines.
+    enum BarLines {
+        /// Where most judged seconds are within a beat of a bar line.
+        case nearMost
+        /// Where the judged seconds come closest to a bar line or half bar, the places `Fit.onGrid` counts.
+        case closest
+    }
+
     /// The best fit of `seconds` (a second per entry; `judging` are the seconds the recording says exactly) to a grid of bars at the chart's `tempo`
     /// or one within 2% of it: another tempo has to put at least two more of the judged seconds on the grid, so the chart's own tempo wins unless
     /// the recording plainly plays another. The window stays small because lines about 8 s apart also fit a grid every 12% of tempo (12-beat
     /// lines at 88 as well as 16-beat lines at 117), and the seconds cannot say which is the band's: a chart within 2% of another grid's tempo is fitted to that grid, and one near none is refused.
     /// nil when under 75% of the judged seconds end up near the grid.
+    /// The bar lines go `nearMost` first, and a fit refused there is tried again with them `closest` (PLS-776): a recording that drifts a half bar in a
+    /// later verse can take the first bar lines to where that verse's lines count as near one, which leaves the other lines at the edge of the half beat
+    /// the fit is judged by. The closest grid also holds lines that a wrong tempo spaces an odd number of half bars apart (the hymn's 16-beat lines at
+    /// 117 BPM are 14 beats apart at 102), so it is kept only when its lines step in whole bars (`Fit.wholeBars`), as they still do for a band that drifts
+    /// in one verse. It is not the first try because a song whose lyric lines are short (a bar and a half, then one) steps in half bars, and is timed `nearMost`.
     static func fit(_ seconds: [Int: Double], judging: [Double], tempo: Double, bar: Int) -> Fit? {
-        let own = grid(seconds, judging: judging, tempo: tempo, bar: bar)
-        var best = own
-        let margin = max(2, (judging.count + 9) / 10)
-        var candidate = (tempo * 0.98 * 2).rounded(.up) / 2
-        while candidate <= tempo * 1.02 {
-            let other = grid(seconds, judging: judging, tempo: candidate, bar: bar)
-            let closer = abs(other.tempo - tempo) < abs(best.tempo - tempo)
-            if other.onGrid >= own.onGrid + margin, other.onGrid > best.onGrid || (other.onGrid == best.onGrid && closer) { best = other }
-            candidate += 0.5
+        for barLines in [BarLines.nearMost, .closest] {
+            let allowed = { (fit: Fit) in barLines == .nearMost || fit.wholeBars }
+            let own = grid(seconds, judging: judging, tempo: tempo, bar: bar, barLines: barLines)
+            var best = own
+            let margin = max(2, (judging.count + 9) / 10)
+            var candidate = (tempo * 0.98 * 2).rounded(.up) / 2
+            while candidate <= tempo * 1.02 {
+                let other = grid(seconds, judging: judging, tempo: candidate, bar: bar, barLines: barLines)
+                let closer = abs(other.tempo - tempo) < abs(best.tempo - tempo)
+                if allowed(other), other.onGrid >= own.onGrid + margin, other.onGrid > best.onGrid || (other.onGrid == best.onGrid && closer) { best = other }
+                candidate += 0.5
+            }
+            if allowed(best), best.onGrid * 4 >= judging.count * 3 { return best }
         }
-        return best.onGrid * 4 >= judging.count * 3 ? best : nil
+        return nil
     }
 
-    /// The fit at one tempo. The bar lines fall where most of the seconds are within a beat of one; each chord starts on the nearest bar line
-    /// or half bar after that (a bar of 4 or more beats splits in half; a shorter one is not split). Starts must grow: a chord that does not
-    /// start after the one before it gets none.
-    static func grid(_ seconds: [Int: Double], judging: [Double], tempo: Double, bar: Int) -> Fit {
+    /// The fit at one tempo, its bar lines placed by `barLines`: each chord starts on the bar line or half bar nearest the second it is sung (a bar
+    /// of 4 or more beats splits in half; a shorter one is not split). Starts must grow: a chord that does not start after the one before it gets none.
+    static func grid(_ seconds: [Int: Double], judging: [Double], tempo: Double, bar: Int, barLines: BarLines) -> Fit {
         let beatSeconds = 60 / tempo
         let barSeconds = beatSeconds * Double(bar)
+        let half = bar % 2 == 0 && bar >= 4 ? bar / 2 : bar
         func distance(_ t: Double, _ phase: Double, _ period: Double) -> Double {
             var d = (t - phase).truncatingRemainder(dividingBy: period)
             if d < 0 { d += period }
             return min(d, period - d)
         }
-        let times = judging
-        var best = (count: -1, spread: Double.infinity, phase: 0.0)
-        let steps = 480
-        for step in 0..<steps {
-            let phase = barSeconds * Double(step) / Double(steps)
-            let near = times.filter { distance($0, phase, barSeconds) < beatSeconds }.count
-            let spread = times.map { distance($0, phase, barSeconds) }.reduce(0, +)
-            if near > best.count || (near == best.count && spread < best.spread) { best = (near, spread, phase) }
+        /// The beats from `second` to the nearest bar line or half bar when the first bar line falls at `phase`.
+        func off(_ second: Double, _ phase: Double) -> Double {
+            let x = max((second - phase) / beatSeconds, 0)
+            return abs(x - (x / Double(half)).rounded() * Double(half))
         }
-        let half = bar % 2 == 0 && bar >= 4 ? bar / 2 : bar
-        let placed = Fit(tempo: tempo, starts: [:], onGrid: 0, phase: best.phase, half: half)
+        func near(_ phase: Double) -> Int { judging.filter { distance($0, phase, barSeconds) < beatSeconds }.count }
+        var phase = 0.0
+        switch barLines {
+        case .nearMost:
+            var best = (count: -1, spread: Double.infinity)
+            let steps = 480
+            for step in 0..<steps {
+                let candidate = barSeconds * Double(step) / Double(steps)
+                let count = near(candidate)
+                let spread = judging.map { distance($0, candidate, barSeconds) }.reduce(0, +)
+                if count > best.count || (count == best.count && spread < best.spread) { (best, phase) = ((count, spread), candidate) }
+            }
+        case .closest:
+            // A second scores more the closer it is to a bar line or half bar, nothing from half a beat off, so the grid is centred on the
+            // lines rather than holding them at its edge. Bar lines a half bar later score the same: of the two, they go where more seconds
+            // are within a beat of one, since the intro's bars are counted from the first bar line to the first sung chord.
+            let halfSeconds = beatSeconds * Double(half)
+            let steps = 480 * half / bar
+            var best = -1.0
+            for step in 0..<steps {
+                let candidate = halfSeconds * Double(step) / Double(steps)
+                let score = judging.map { max(0, 1 - off($0, candidate) / closeBeats) }.reduce(0, +)
+                if score > best { (best, phase) = (score, candidate) }
+            }
+            if half < bar, near(phase + halfSeconds) > near(phase) { phase += halfSeconds }
+        }
+        let placed = Fit(tempo: tempo, starts: [:], onGrid: 0, phase: phase, half: half)
         var out: [Int: Int] = [:]
         var last = -1
         for entry in seconds.keys.sorted() {
@@ -626,10 +666,10 @@ enum ChordTiming {
             out[entry] = start
             last = start
         }
-        let onGrid = judging.filter { second in
-            let x = max((second - best.phase) / beatSeconds, 0)
-            return abs(x - (x / Double(half)).rounded() * Double(half)) <= closeBeats
-        }.count
-        return Fit(tempo: tempo, starts: out, onGrid: onGrid, phase: best.phase, half: half)
+        let onGrid = judging.filter { off($0, phase) <= closeBeats }.count
+        let lines = judging.sorted().map { placed.beat(of: $0) }
+        let gaps = zip(lines, lines.dropFirst()).map { $1 - $0 }.filter { $0 > 0 }
+        let wholeBars = gaps.filter { $0 % bar == 0 }.count * 4 >= gaps.count * 3
+        return Fit(tempo: tempo, starts: out, onGrid: onGrid, wholeBars: wholeBars, phase: phase, half: half)
     }
 }

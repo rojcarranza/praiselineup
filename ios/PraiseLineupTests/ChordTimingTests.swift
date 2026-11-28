@@ -272,6 +272,27 @@ final class ChordTimingTests: XCTestCase {
         XCTAssertEqual(last.start + last.beats, 208, "Verse 2's last chord is held to the second chorus's bar line")
     }
 
+    /// PLS-776, from the review of the test above: the same chart against the whole LRCLIB answer, whose second verse is sung at the recording's own
+    /// times. They drift: at 117 BPM, the tempo the recording is fitted to, Verse 2's first line at 81.99 s is (81.99 - 8.88) * 117 / 60 = 142.6 beats
+    /// after the first line, a half bar before the bar line 144 that the first verse and the chorus would put it on. The chart is timed in the
+    /// recording's order all the same: the first verse and the chorus on the bar lines their first words fall on, as for the chart alone (32.4, 48.4,
+    /// 64.3, 72.5 and 80.8 beats in), and Verse 2 from the half bar it is sung on.
+    func testASecondVerseTheRecordingSingsAHalfBarOffTheGridIsTimed() throws {
+        let chart = Self.chart + "\n" + Self.verseTwo
+        let lyrics = try XCTUnwrap(TimedLyrics(lrc: Self.fullLrc))
+        let plan = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(chart).sections, beatsPerBar: 4, tempo: 118, lyrics: lyrics))
+        XCTAssertEqual(plan.order, ["Verse 1", "Chorus", "Verse 2", "Chorus"])
+        XCTAssertEqual(plan.repeats, [.init(after: 2, label: "Chorus")])
+        XCTAssertEqual(plan.timed, plan.chords, "every chord of the three sections is timed")
+        let t = try timeline(plan, of: chart)
+        XCTAssertEqual(start(t, section: 0, line: 2), 32)
+        XCTAssertEqual(start(t, section: 0, line: 3), 48)
+        XCTAssertEqual(start(t, section: 1, line: 0), 64)
+        XCTAssertEqual(start(t, section: 1, line: 1), 72)
+        XCTAssertEqual(start(t, section: 1, line: 2), 80)
+        XCTAssertEqual(start(t, section: 2, line: 0), 142, "Verse 2, a half bar before bar line 144")
+    }
+
     /// PLS-775, the follow-up the captain chose on the review of the play order above: a chart that writes both verses, then the chorus once, for a
     /// recording sung Verse 1, Chorus, Verse 2, Chorus, plays the sections in the recording's order and times each where it is sung, as the chart
     /// written in that order is timed: the chorus from 41.85 s (beat 64), Verse 2 from 82.71 s (beat 144) and the chorus again 208 beats in.
