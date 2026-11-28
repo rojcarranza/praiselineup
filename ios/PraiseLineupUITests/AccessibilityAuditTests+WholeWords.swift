@@ -459,7 +459,7 @@ extension AccessibilityAuditTests {
     /// Issue #812: "At Accessibility XXXL on an iPhone, Edit chart's Versions title keeps whole words and Edit as text does not wrap onto three lines or
     /// cover the help text under For everyone." Before, the bar over the chart read "Versi / ons" and "Edit / as / text", over the help text, with the
     /// chord timing switch off and on; on, Time chords joins them, so its words are read too. Each label holds its words whatever the screen shows, so
-    /// the test reads pictures of the buttons, each first moved clear of the bar's Undo row, which would otherwise be in the picture.
+    /// the test reads pictures of the buttons, each first moved clear of the bar, which would otherwise be in the picture.
     func testPhoneEditChartButtonsKeepTheirWordsWholeClearOfTheHelpText() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is the iPhone's largest text size")
         continueAfterFailure = true
@@ -479,19 +479,130 @@ extension AccessibilityAuditTests {
             let hint = app.staticTexts["edit-hint"]
             XCTAssertTrue(hint.waitForExistence(timeout: 15), "Edit chart did not open")
             XCTAssertTrue(hint.label.hasSuffix("Everyone sees it."), "Edit chart did not open for everyone: \(hint.label)")
-            let undo = app.buttons["Undo"]
             let buttons = [(app.buttons["Versions"], ["Versions"]), (app.buttons["Edit as text"], ["Edit", "text"])]
                 + (timing ? [(app.buttons["time-from-recording"], ["Time", "chords"])] : [])
             for (button, words) in buttons {
                 XCTAssertTrue(button.exists, "\(words.joined(separator: " ")) is missing with the switch \(timing ? "on" : "off")")
                 XCTAssertFalse(button.frame.intersects(hint.frame), "\(button.label) covers the help text with the switch \(timing ? "on" : "off")")
-                app.revealAboveTheBar(button, bar: undo)
+                app.revealAboveTheBar(button)
                 try assertShowsWhole(words, in: button, of: app)
                 if words == ["Edit", "text"] {
                     let lines = try linesShown(in: button, of: app)
                     XCTAssertLessThan(lines.count, 3, "Edit as text took three lines with the switch \(timing ? "on" : "off"): \(lines)")
                 }
             }
+            app.terminate()
+        }
+    }
+
+    /// Issue #845: "at every accessibility text size on an iPhone, the row shows Undo, Redo, Revert, the unsaved status, Cancel move and Save whole,
+    /// and the help text is in view above the row when Edit chart opens." A row that cuts its words reads "Rev…" and "N…" from Accessibility L
+    /// up, and one that floats over the help text hides its last lines at Accessibility XXXL under this hymn's long title. At each accessibility size the test
+    /// opens the hymn's Edit chart for everyone and reads pictures of the row's parts, as a label holds its words whatever the screen shows; at the
+    /// largest it also starts a move, removes a chord and saves, for Cancel move and the longer status words. With PL_SHOTS_DIR set
+    /// (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), the screen is kept at each step.
+    func testPhoneEditChartUndoRowKeepsItsWordsWholeClearOfTheHelpText() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is the iPhone's accessibility text sizes")
+        continueAfterFailure = true
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
+        try Self.praiseToTheLord.write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
+        for size in ["AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"] {
+            let app = launch(route: "song-cho-praisetothelordthealmightythekingofcreat",
+                             extra: ["-plImport", file.path, "-plImportSave", "-plState", "edit=all", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+            func keep(_ step: String) throws {
+                if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("undo-row-\(step)-\(size).png")) }
+            }
+            let hint = app.staticTexts["edit-hint"]
+            XCTAssertTrue(hint.waitForExistence(timeout: 15), "Edit chart did not open at \(size)")
+            XCTAssertTrue(hint.label.hasSuffix("Everyone sees it."), "Edit chart did not open for everyone at \(size): \(hint.label)")
+            let (undo, redo, revert, save) = (app.buttons["Undo"], app.buttons["Redo"], app.buttons["Revert"], app.buttons["Save"].firstMatch)
+            let status = app.staticTexts["edit-status"]
+            // The row's glass reaches 5 points above its tallest part (`editBar`'s padding).
+            let rowTop = { [undo, redo, revert, save, status].filter(\.exists).map(\.frame.minY).min().map { $0 - 5 } ?? app.frame.maxY }
+            let clear = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in hint.frame.maxY <= rowTop() }, object: nil)
+            // One reading asks the app for six frames, which took 4 seconds on a busy Mac: the wait gives it time to read the opened screen
+            // more than once.
+            XCTAssertEqual(XCTWaiter.wait(for: [clear], timeout: 15), .completed,
+                           "the row lies over the help text at \(size): the text ends at \(hint.frame.maxY), the row starts at \(rowTop())")
+            try keep("opened")
+            for (part, words) in [(undo, ["Undo"]), (redo, ["Redo"]), (revert, ["Revert"]), (status, ["No", "changes"]), (save, ["Save"])] {
+                try assertShowsWhole(words, in: part, of: app)
+            }
+            guard size == "AccessibilityXXXL" else { app.terminate(); continue }
+
+            // Move the chorus's Dm: Cancel move takes the status's place. Then remove it: the status counts a change for everyone.
+            let dm = app.staticTexts["chord Dm"].firstMatch
+            app.revealAboveTheBar(dm)
+            dm.tap()
+            XCTAssertTrue(app.buttons["Move to another word"].waitForExistence(timeout: 5), "the chord's menu did not open")
+            app.buttons["Move to another word"].tap()
+            let cancel = app.buttons["Cancel move"]
+            XCTAssertTrue(cancel.waitForExistence(timeout: 5), "the move did not start")
+            try keep("moving")
+            try assertShowsWhole(["Cancel", "move"], in: cancel, of: app)
+            try assertShowsWhole(["Save"], in: save, of: app)
+            cancel.tap()
+            XCTAssertTrue(status.waitForExistence(timeout: 5), "Cancel move did not end the move")
+
+            dm.tap()
+            XCTAssertTrue(app.buttons["Remove chord"].waitForExistence(timeout: 5), "the chord's menu did not open")
+            app.buttons["Remove chord"].tap()
+            let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '1 change for everyone'"), object: status)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed, "the chord was not removed: \(status.label)")
+            try keep("changed")
+            // Not "for" or "as": recognition reads these short words through the bar's glass, with lyrics behind it, as "tor" now and then.
+            // A cut status shows on its last word, and a word breaks across the two lines only when it is wider than one.
+            try assertShowsWhole(["1", "change", "everyone"], in: status, of: app)
+            try assertShowsWhole(["Revert"], in: revert, of: app)
+
+            save.tap()
+            XCTAssertEqual(status.label, "Saved as version 1")
+            try keep("saved")
+            try assertShowsWhole(["Saved", "version", "1"], in: status, of: app)
+            app.terminate()
+        }
+    }
+
+    /// Issue #845, below the accessibility sizes (the test above covers those). Cancel move takes the unsaved status's place in Edit chart's
+    /// bottom row while a chord moves: held at its own width it pushes the row past the screen and the whole page gets wider, its margins
+    /// narrower and its edges cut, at the default text size and more at XXXL. At XXXL the status, given half the row's free room, reads
+    /// "1 change for every…". The test starts a move and checks that the page keeps its margin, Save stays on screen and Cancel move shows
+    /// whole; then it cancels the move, removes the chord and reads the status.
+    func testPhoneEditChartBottomRowStaysInsideTheScreenAndWholeAtStandardSizes() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPhone's width is the one the row did not fit")
+        continueAfterFailure = true
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
+        try Self.praiseToTheLord.write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        for size in ["L", "XXXL"] {
+            let app = launch(route: "song-cho-praisetothelordthealmightythekingofcreat",
+                             extra: ["-plImport", file.path, "-plImportSave", "-plState", "edit=all", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+            let hint = app.staticTexts["edit-hint"]
+            XCTAssertTrue(hint.waitForExistence(timeout: 15), "Edit chart did not open at \(size)")
+            let margin = hint.frame.minX
+            let dm = app.staticTexts["chord Dm"].firstMatch
+            app.revealAboveTheBar(dm)
+            dm.tap()
+            XCTAssertTrue(app.buttons["Move to another word"].waitForExistence(timeout: 5), "the chord's menu did not open")
+            app.buttons["Move to another word"].tap()
+            let cancel = app.buttons["Cancel move"]
+            XCTAssertTrue(cancel.waitForExistence(timeout: 5), "the move did not start")
+            XCTAssertEqual(hint.frame.minX, margin, accuracy: 0.5, "the page's margin changed while the chord moves at \(size)")
+            XCTAssertLessThanOrEqual(app.buttons["Save"].firstMatch.frame.maxX, app.frame.maxX, "Save runs off the screen at \(size)")
+            try assertShowsWhole(["Cancel", "move"], in: cancel, of: app)
+            cancel.tap()
+
+            let status = app.staticTexts["edit-status"]
+            XCTAssertTrue(status.waitForExistence(timeout: 5), "Cancel move did not end the move at \(size)")
+            dm.tap()
+            XCTAssertTrue(app.buttons["Remove chord"].waitForExistence(timeout: 5), "the chord's menu did not open")
+            app.buttons["Remove chord"].tap()
+            let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '1 change for everyone'"), object: status)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed, "the chord was not removed: \(status.label)")
+            // Not "for": recognition reads it through the bar's glass as "tor" now and then (the test above).
+            try assertShowsWhole(["1", "change", "everyone"], in: status, of: app)
             app.terminate()
         }
     }

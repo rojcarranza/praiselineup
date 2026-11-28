@@ -79,6 +79,7 @@ extension SongScreen {
                             .accessibilityIdentifier("edit-scope")
                     }
                     Text(editHint(edit)).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("edit-hint")
+                        .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.chartContent)).maxY }) { helpBottom = $0; keepHelpInView() }
                     if edit.scope == .all, typeSize.isAccessibilitySize { teamTools(song, edit) }
                     ChartBehindBanner(edit: edit, store: store)
                 }
@@ -135,6 +136,9 @@ extension SongScreen {
         .padding(.top, 20)
     }
 
+    /// The scrolling chart's content, where a place stays the same however far the chart is scrolled.
+    static let chartContent = "song-chart-content"
+
     func scrollingChart(_ song: Song, _ prefs: SongPrefs) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -143,6 +147,7 @@ extension SongScreen {
             }
             .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .coordinateSpace(.named(Self.chartContent))
             .inkLayer(songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing, editable: edit == nil,
                       shown: inkShown(prefs), fingerPassesAbove: 4 + headerHeight, paletteFloats: { paletteFloats = $0 })
             .overlayPreferenceValue(InkFramesKey.self) { frames in
@@ -151,7 +156,12 @@ extension SongScreen {
         }
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in scrollY = y }
-        .onScrollPhaseChange { _, new in follow.send(.touching(new == .interacting || new == .decelerating || new == .tracking)) }
+        .onChange(of: chartArea.height) { keepHelpInView() }
+        .onScrollPhaseChange { _, new in
+            let touching = new == .interacting || new == .decelerating || new == .tracking
+            follow.send(.touching(touching))
+            if touching { helpKeptFrom = nil }
+        }
         .scrollBounceBehavior(.basedOnSize)
     }
 

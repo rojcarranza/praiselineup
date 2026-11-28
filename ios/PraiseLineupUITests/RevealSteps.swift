@@ -25,17 +25,20 @@ extension XCUIApplication {
         XCTAssertTrue(clear(), "\(element) is still under the navigation bar", file: file, line: line)
     }
 
-    /// Drags the page until the whole element sits above `bar`, a row that floats over the page's foot, such as Edit chart's Undo row.
-    /// A slow drag held at its end stops there; a swipe coasts on and can carry the element off the top. Each drag starts above the bar
-    /// and ends below the navigation bar, so it moves the page, never the bar or the page's title.
-    func revealAboveTheBar(_ element: XCUIElement, bar: XCUIElement, drags: Int = 6, file: StaticString = #filePath, line: UInt = #line) {
-        let clear = { element.frame.maxY <= bar.frame.minY - 8 }
+    /// Drags the chart until the whole element sits above Edit chart's bar, which floats over the chart's foot. The bar's top is its highest
+    /// part: the Undo row, or at the accessibility text sizes what stands unsaved, or Cancel move in its place, on a line of its own above
+    /// that row (issue #845). A slow drag held at its end stops there; a swipe coasts on and can carry the element off the top. Each drag
+    /// starts above the bar and ends below the navigation bar, so it moves the chart, never the bar or the song's title.
+    func revealAboveTheBar(_ element: XCUIElement, drags: Int = 6, file: StaticString = #filePath, line: UInt = #line) {
+        let parts = [buttons["Undo"], staticTexts["edit-status"], buttons["Cancel move"]]
+        let top = { parts.filter(\.exists).map(\.frame.minY).min() ?? self.frame.maxY }
+        let clear = { element.frame.maxY <= top() - 8 }
         for _ in 0..<drags where !clear() {
-            let y = min(element.frame.minY + 10, bar.frame.minY - 30)
+            let y = min(element.frame.minY + 10, top() - 30)
             let start = coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: element.frame.midX, dy: y))
-            let distance = max(0, min(element.frame.maxY - bar.frame.minY + 20, y - 130))
+            let distance = max(0, min(element.frame.maxY - top() + 20, y - 130))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        XCTAssertTrue(clear(), "\(element) is still under the bar: \(element.frame), the bar at \(bar.frame.minY)", file: file, line: line)
+        XCTAssertTrue(clear(), "\(element) is still under the bar: \(element.frame), the bar at \(top())", file: file, line: line)
     }
 }

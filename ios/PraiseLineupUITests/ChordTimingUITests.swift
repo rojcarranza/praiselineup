@@ -371,14 +371,14 @@ final class ChordTimingUITests: UITestCase {
 
     /// At the largest text size the three buttons do not fit on one row, so Time chords falls to a row of its own with its whole title,
     /// inside the screen, and every button stays on the screen and can be tapped. There they sit under the help text and scroll with the
-    /// chart, so the page is first moved until Time chords, the lowest, stands above the bar's Undo row. Needs no network and runs in every UI run.
+    /// chart, so the page is first moved until Time chords, the lowest, stands above the bar. Needs no network and runs in every UI run.
     func testAtTheLargestTextSizeTimeChordsKeepsItsWholeTitleOnScreen() throws {
         let app = try launch(tempo: 109, title: "Praise You Anywhere Large", switchOn: true, live: false,
                              extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         openForEveryone(app)
         let time = app.buttons["time-from-recording"]
         XCTAssertTrue(time.waitForExistence(timeout: 5), "Edit chart has no Time chords")
-        app.revealAboveTheBar(time, bar: app.buttons["Undo"])
+        app.revealAboveTheBar(time)
         shot(app, "largest-text")
         let screen = app.windows.firstMatch.frame
         for button in [time, app.buttons["Versions"], app.buttons["Edit as text"]] {

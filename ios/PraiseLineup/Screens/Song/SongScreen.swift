@@ -85,6 +85,12 @@ struct SongScreen: View {
     @State var page = 0
     @State var scroll = ScrollPosition(edge: .top)
     @State var scrollY: CGFloat = 0
+    /// Edit chart keeps its help text in view above its bar from its opening until the person moves the chart or changes the draft (issue
+    /// #845): at the largest text sizes a long title puts the help text under the bar. This holds the chart's offset when Edit chart opened,
+    /// nil once the person takes over.
+    @State var helpKeptFrom: CGFloat?
+    /// Where Edit chart's help text ends on the chart.
+    @State var helpBottom: CGFloat = 0
     /// Whether the chart moves by itself while the click plays (PLS-400).
     @State var follow = ChartFollow()
     @State private var appliedLaunchState = false
