@@ -20,24 +20,25 @@ final class ShareFromSafariUITests: UITestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-showStarterSongs", "0", "-plState", "justMe=1", "-appearance", "Light"]
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15) || app.buttons["Library"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.section("Library").waitForExistence(timeout: 15), "the app shows its sections")
         app.terminate()
 
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        safari.launch()
-        let address = safari.textFields["Address"].firstMatch
-        XCTAssertTrue(address.waitForExistence(timeout: 20), "Safari shows its address field")
-        address.tap()
-        safari.typeText(page + "\n")
+        // The page opens as a link opens it, with nothing typed into Safari: on an iPhone, once the harness types there, the keys'
+        // animation never ends and XCTest waits 60 seconds before and after each later step (ios/README.md), 10 minutes in all.
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: page)))
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 20), "the page opens in Safari")
         XCTAssertTrue(safari.staticTexts["Amazing Grace"].firstMatch.waitForExistence(timeout: 20), "Safari shows the chord page")
 
         shoot("safari-page")
-        // Safari on iOS 27 keeps Share in the page menu, beside the address.
-        let menu = safari.buttons["MoreMenuButton"].firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 15), "Safari shows its page menu once the page is open")
-        menu.tap()
+        // Safari on iOS 27 keeps Share in the page menu beside the address on an iPhone, and in the bar on an iPad.
+        if UIDevice.current.userInterfaceIdiom != .pad {
+            let menu = safari.buttons["MoreMenuButton"].firstMatch
+            XCTAssertTrue(menu.waitForExistence(timeout: 15), "Safari shows its page menu once the page is open")
+            menu.tap()
+        }
         let share = safari.buttons["Share"].firstMatch
-        XCTAssertTrue(share.waitForExistence(timeout: 5), "the page menu offers Share")
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "Safari offers Share")
         share.tap()
         shoot("share-sheet")
         let entry = safari.cells["PraiseLineup"].firstMatch
@@ -58,7 +59,7 @@ final class ShareFromSafariUITests: UITestCase {
 
         app.launchArguments = ["-plServer", "http://127.0.0.1:9", "-showStarterSongs", "0", "-appearance", "Light"]
         app.launch()
-        app.tabBars.buttons["Library"].tap()
+        app.section("Library").tap()
         XCTAssertTrue(app.staticTexts["Amazing Grace"].firstMatch.waitForExistence(timeout: 15), "the shared song is in the Library")
     }
 }
