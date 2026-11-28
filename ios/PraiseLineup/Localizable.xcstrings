@@ -3630,13 +3630,13 @@
         }
       }
     },
-    "Play the recording from %@": {
+    "Move the recording to %@": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opname vanaf %@ afspelen"
+            "value": "Opname naar %@ verplaatsen"
           }
         }
       }

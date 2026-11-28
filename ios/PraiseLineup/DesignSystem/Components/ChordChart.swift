@@ -34,8 +34,10 @@ struct PLChordChart: View {
     var lit: InkAnchor?
     /// While the light follows the click, a tap on a section's name (its `origin`) catches the light up to it instead of opening a note.
     var onSectionTap: ((Int) -> Void)?
-    /// What `onSectionTap` does, for VoiceOver: moves the recording to the section (parts) instead of the chord light.
-    var sectionTapMovesRecording = false
+    /// The sections (their `origin`) the recording that plays sings, from its parts, and what a tap on one of their names does: moves the
+    /// recording there. A section it does not sing keeps its note tap.
+    var partSections: Set<Int> = []
+    var onPartTap: ((Int) -> Void)?
 
     var body: some View {
         let cols = columnsContent ?? ChartColumns.evenSplit(count: sections.count, columns: max(1, columns)).map { $0.map { sections[$0] } }
@@ -64,6 +66,20 @@ struct PLChordChart: View {
         }
     }
 
+    private func partTap(_ section: Int) -> ((Int) -> Void)? { partSections.contains(section) ? onPartTap : nil }
+
+    /// A tap on a section's name: catches the light up while it follows the click, else moves the recording to a part it sings, else opens a note.
+    private func headingTap(_ section: Int) -> ((_ section: Int, _ line: Int) -> Void)? {
+        (onSectionTap ?? partTap(section)).map { tap in { section, _ in tap(section) } } ?? onNoteTap
+    }
+
+    private func headingLabel(_ s: ChartSectionModel) -> LocalizedStringKey {
+        let name = s.label ?? String(localized: "this section")
+        if onSectionTap != nil { return "Move the chord light to \(name)" }
+        if partTap(s.origin) != nil { return "Move the recording to \(name)" }
+        return "Add a note to \(name)"
+    }
+
     /// `first`: the section heads its column, so nothing of the chart stands above it.
     private func sectionView(_ s: ChartSectionModel, first: Bool) -> some View {
         VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
@@ -82,8 +98,7 @@ struct PLChordChart: View {
                 // The heading's words stand about a text size tall, so its tap also spans the column and the gaps over and under it, which
                 // no other target takes: the gap after the section above (none over a column's first section, whose room above belongs to
                 // the page) and the gap over its first line. The chart lays out as before.
-                .noteTap(onSectionTap.map { tap in { section, _ in tap(section) } } ?? onNoteTap, section: s.origin, line: LineNote.heading,
-                         label: onSectionTap != nil ? (sectionTapMovesRecording ? "Play the recording from \(s.label ?? String(localized: "this section"))" : "Move the chord light to \(s.label ?? String(localized: "this section"))") : "Add a note to \(s.label ?? String(localized: "this section"))",
+                .noteTap(headingTap(s.origin), section: s.origin, line: LineNote.heading, label: headingLabel(s),
                          reach: NoteReach(above: first ? 0 : size * ChartSpacing.section, below: size * ChartSpacing.line))
             }
             if s.label == nil, let carried = s.continues {

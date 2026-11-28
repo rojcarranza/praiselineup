@@ -32,6 +32,6 @@ final class SongPartsTests: XCTestCase {
     func testASectionMatchedOnlyByItsLastLineGetsNoButton() throws {
         let lastLineOnly = "[00:10.00]Great is Thy faithfulness, Lord, unto me\n[00:20.00]Great is Thy faithfulness, Lord, unto me"
         let found = try parts(ChordTimingTests.chart, lrc: lastLineOnly)
-        XCTAssertFalse(found.contains { $0.name == "Chorus" && $0.second == 10 })
+        XCTAssertFalse(found.contains { $0.name == "Chorus" })
     }
 }

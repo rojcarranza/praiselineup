@@ -114,7 +114,7 @@ struct ListenStrip: View {
                 }
                 if !parts.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Jump to").plText(.overline, color: PLColor.textSecondary).accessibilityHidden(true)
+                        Text("Jump to").plText(.overline, color: PLColor.textTertiary).accessibilityHidden(true)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
                                 ForEach(parts) { part in
