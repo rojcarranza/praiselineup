@@ -62,7 +62,7 @@ struct TeamScreen: View {
                 .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
                 .frame(maxWidth: 760).frame(maxWidth: .infinity)
             }
-            .refreshable { await sync.syncNow() }
+            .plRefreshable { await sync.syncNow() }
             // After the update that put Members on screen, so the review list is there to scroll to. The list exists only while reports are
             // held, and they can arrive after the push did: the request waits for them, and for Members, instead of being spent on a first try.
             .onChange(of: reviewList, initial: true) { _, _ in scrollToReviewList(proxy) }
