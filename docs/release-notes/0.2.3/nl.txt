@@ -20,4 +20,4 @@ Oplossingen en wijzigingen
 - Testbuilds bevatten de Google- en Spotify-instellingen weer, zodat Inloggen met Google wordt aangeboden.
 - Het privacybeleid zegt "je apparaat", niet "je telefoon".
 - De stemmer noemt de juiste snaar en houdt zijn aflezing in beeld tot de volgende tokkel.
-- De bibliotheek gaat terug naar boven zodra een vernieuwing klaar is, hoe lang die ook duurde.
+- De Bibliotheek gaat terug naar boven zodra een vernieuwing klaar is, hoe lang die ook duurde.
