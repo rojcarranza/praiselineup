@@ -2,13 +2,14 @@ import XCTest
 
 /// Intent (task PREB-27's goal): "After a leader in a church on the server adds a starter hymn in the lineup editor, its row stays
 /// visible and editable once the sync has run." A real leader against a real server, named by PL_LINEUP_SERVER
-/// (TEST_RUNNER_PL_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The eight slow-connection tests also need
+/// (TEST_RUNNER_PL_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The nine slow-connection tests also need
 /// ios/Tools/slow_proxy.py in front of that server and its rules file named by PL_SLOW_RULES. Each test makes one test account and
 /// deletes it again. The two under "A save the phone gave up on" own task PREB-32's goal: "A song save the phone repeats after its
 /// 20-second timeout leaves one church song on the server, not two." The two under "A new Sunday's save the phone gave up on" own task
 /// PREB-36's goal: "A new Sunday's save that the phone repeats after its 20-second timeout leaves one Sunday on the server, not several."
-/// The last three own task PREB-35's goal: "A song a leader has just typed in a church on the server keeps showing its chart after the
-/// server answers its first save, instead of Song not found."
+/// The three under "An open screen when the first save's answer renames the song" own task PREB-35's goal: "A song a leader has just
+/// typed in a church on the server keeps showing its chart after the server answers its first save, instead of Song not found." The one
+/// under "A refresh slower than the pull" owns task PLS-862's goal, quoted on it.
 final class LineupServerChurchUITests: UITestCase {
     private var server: URL!
     private let env = ProcessInfo.processInfo.environment
@@ -630,5 +631,57 @@ final class LineupServerChurchUITests: UITestCase {
         shoot("sunday-chart-after-first-save")
         XCTAssertFalse(blank, "the chart went blank when the first save's answer gave the hymn the church song's id")
         XCTAssertTrue(app.buttons["Key, G"].exists, "the chart lost its dock")
+    }
+
+    // MARK: A refresh slower than the pull
+
+    /// The sync a pull to refresh runs, held long enough that the list has finished its bounce and rests on the spinner.
+    private static let slowRefresh = "GET /churches/[^/]+/changes 4"
+
+    /// Owns task PLS-862's goal: "After a pull to refresh of any length, the Library list springs back to its resting place as soon as
+    /// the refresh ends, with no empty band above its title." A church song added on the server before the pull reaches the phone through
+    /// the held sync, which shows the pull ran its refresh; the Library is taller than the screen, as only such a list kept the band.
+    func testTheLibraryComesBackToItsTopWhenASlowRefreshEnds() throws {
+        try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
+        let id = "lineup-pull-\(UUID().uuidString.prefix(8))"
+        deleteAccount(id)
+        let session = token(id, name: "Anna Visser")
+        api("PATCH", "me", token: session, body: ["ageConfirmed16": true])
+        let church = try XCTUnwrap((api("POST", "churches", token: session, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1
+            as? [String: Any])?["id"] as? String)
+        let app = launch(id, reset: true)
+        wait(app.buttons["I have an invite code"], 30, "a fresh app opens on Welcome")
+        app.buttons["I have an invite code"].tap()
+        app.signInFromInviteCode()
+        // On an iPad, `section` brings out the sidebar with the Show Sidebar button of the page on screen, so it waits for that page.
+        wait(app.navigationBars["This Sunday"], 30, "signing in opens the church on This Sunday")
+        let library = app.section("Library")
+        wait(library, 10, "the app offers the Library")
+        library.tap()
+        let chips = app.buttons["All"].firstMatch
+        let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]+ songs'")).firstMatch
+        wait(count, 30, "the Library lists the starter songs")
+        let songs = try XCTUnwrap(Int(count.label.split(separator: " ")[0]))
+        var rest = chips.frame.minY
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.5)
+            if chips.frame.minY == rest { break }
+            rest = chips.frame.minY
+        }
+        shoot("library-pull-1-at-rest")
+
+        XCTAssertEqual(api("POST", "churches/\(church)/songs", token: session, body: [
+            "title": "Evening Hymn", "artist": "John Newton", "writers": "John Newton", "copyright": "Public domain", "key": "G", "tempo": 72, "timeSignature": "3/4",
+            "chordpro": "{title: Evening Hymn}\n{key: G}\n\n{start_of_verse}\nA[G]bide with [G7]me\n{end_of_verse}",
+        ]).0, 200, "the server takes the church song")
+        try hold(Self.slowRefresh)
+        let list = app.scrollViews.containing(.button, identifier: "All").firstMatch
+        list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        wait(app.staticTexts["\(songs + 1) songs"], 20, "the pull's refresh brought the church song")
+
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in chips.frame.minY == rest }, object: nil)
+        let settled = XCTWaiter().wait(for: [back], timeout: 5)
+        shoot("library-pull-2-after-the-refresh")
+        XCTAssertTrue(settled == .completed, "the Library stayed \(chips.frame.minY - rest) points below its top after the refresh ended")
     }
 }

@@ -197,6 +197,11 @@ extension View {
             .ignoresSafeArea(takesTyping ? [] : .keyboard)
     }
 
+    /// Pull to refresh that puts the list back at its top once the refresh ends. See `RefreshThatSettles` for why plain `refreshable` does not.
+    func plRefreshable(action: @escaping @Sendable () async -> Void) -> some View {
+        modifier(RefreshThatSettles(action: action))
+    }
+
     /// Only a sheet that takes typing leaves room for the keyboard. On an iPad rotated after launch, once any keyboard has been up, UIKit
     /// goes on reporting one that is not there, and a sheet that made room for it would leave its body no height at all.
     fileprivate func plSheetPresentation(_ detent: PLSheetDetent, takesTyping: Bool, followsKeyboard: Bool) -> some View {
@@ -205,6 +210,44 @@ extension View {
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(PLRadius.sheet)
             .presentationBackground(PLColor.surfaceRaised)
+    }
+}
+
+/// Under a large title, in a list taller than the screen, a refresh that outlasts the pull's bounce leaves the list resting where the
+/// spinner held it: when the refresh ends, the system takes the spinner's 60 points out of the scroll view's top inset but leaves its
+/// offset, so the list sits 60 points below its top, an empty band over the title, until the next touch (PLS-862, measured on iOS 27.0
+/// on an iPhone 18 Pro and an iPad Pro 11-inch; a short list, or an inline title, comes back by itself). This scrolls the list back to
+/// its top when the refresh has ended and the list stands still past its top, where only that fault leaves it.
+private struct RefreshThatSettles: ViewModifier {
+    let action: @Sendable () async -> Void
+    @State private var refreshing = false
+    @State private var pastTop = false
+    @State private var still = true
+    @State private var position = ScrollPosition(edge: .top)
+
+    func body(content: Content) -> some View {
+        content
+            .refreshable {
+                refreshing = true
+                await action()
+                refreshing = false
+            }
+            // The point of tolerance keeps a fractional offset at rest from counting as past the top.
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y < -$0.contentInsets.top - 1 } action: { _, now in
+                pastTop = now
+                settle()
+            }
+            .onScrollPhaseChange { _, phase in
+                still = phase == .idle
+                settle()
+            }
+            .onChange(of: refreshing) { settle() }
+            .scrollPosition($position)
+    }
+
+    private func settle() {
+        guard !refreshing, still, pastTop else { return }
+        withAnimation { position.scrollTo(edge: .top) }
     }
 }
 
