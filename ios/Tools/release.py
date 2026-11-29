@@ -25,7 +25,7 @@ they refuse, and on `release/X.Y` they refuse a version outside X.Y.Z.
 Only `upload` pushes, and only tags (.githooks/pre-push lets a push to origin through when every ref is refs/tags/v*).
 `upload` builds only a commit the nightly full run passed (PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>")
 in its folder, and the commit being uploaded must be that commit or sit on top of it with nothing but release files changed (the
-version, CHANGELOG.md, docs/release-notes). Otherwise it refuses. `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else the file `remotes` in the nightly folder, lets the `result` of another Mac's nightly run, read over ssh, count too.
+version, the Version row of docs/iphone-and-testflight.md, CHANGELOG.md, docs/release-notes). Otherwise it refuses. `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else the file `remotes` in the nightly folder, lets the `result` of another Mac's nightly run, read over ssh, count too.
 `upload --override "reason"` builds anyway after a second
 typed "override" from the captain, and writes the reason into the tag's message.
 `upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes.
@@ -48,6 +48,9 @@ import tempfile
 PBXPROJ = "ios/PraiseLineup.xcodeproj/project.pbxproj"
 CHANGELOG = "CHANGELOG.md"
 NOTES_DIR = "docs/release-notes"
+TESTFLIGHT_GUIDE = "docs/iphone-and-testflight.md"
+# The guide's table line that names the build; every release commit rewrites it by hand, so only that line counts as release content.
+GUIDE_VERSION_ROW = re.compile(r"^\| Version \|.*$", re.MULTILINE)
 LANGUAGES = ("en", "nl")
 NOTES_LIMIT = 4000  # App Store Connect's What's New and TestFlight's What to Test both stop at 4,000 characters.
 RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
@@ -328,6 +331,9 @@ def is_release_change(root, commit, path):
     if path == PBXPROJ:
         before, after = (git(root, "show", f"{rev}:{PBXPROJ}") for rev in (commit, "HEAD"))
         return with_version(before, "", "") == with_version(after, "", "")
+    if path == TESTFLIGHT_GUIDE:
+        before, after = (git(root, "show", f"{rev}:{TESTFLIGHT_GUIDE}") for rev in (commit, "HEAD"))
+        return GUIDE_VERSION_ROW.sub("", before) == GUIDE_VERSION_ROW.sub("", after)
     return path == CHANGELOG or path.startswith(NOTES_DIR + "/")
 
 
