@@ -106,7 +106,7 @@ final class Tuner {
     }
     /// What is sounding now, or the last note's last reading once it has died away (`isHeld`); nil until a string settles.
     private(set) var reading: PitchReading?
-    /// The shown reading is the last one: no string sounds now.
+    /// The shown reading is the last one. It starts when no string sounds and stays until a pluck starts a new note or the string's own pitch is measured again, so sound above the room floor alone does not end it.
     private(set) var isHeld = false
     /// What the person tunes, and what A4 is.
     private(set) var tuning: Tuning
