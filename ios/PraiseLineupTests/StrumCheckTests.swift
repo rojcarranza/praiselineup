@@ -89,6 +89,27 @@ final class StrumCheckTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(strings[4].cents), Self.offset(of: .guitarStandard, 4) - 20, accuracy: 8)
     }
 
+    /// Steady room noise at -50 dBFS RMS (above the floor a new capture guesses, as in a church with the air moving), from a fixed sequence.
+    private func roomNoise(seconds: Double, rms: Float = 0.0032) -> [Float] {
+        var seed: UInt32 = 12_345
+        let amplitude: Float = rms * 1.7320508
+        var noise = [Float](repeating: 0, count: Int(seconds * TunerFixtureTests.rate))
+        for i in noise.indices {
+            seed = seed &* 1_664_525 &+ 1_013_904_223
+            let unit: Float = Float(seed >> 8) / 16_777_216
+            noise[i] = (unit * 2 - 1) * amplitude
+        }
+        return noise
+    }
+
+    /// Intent (PLS-870 gate review, strum-false-onset): a loud room with nobody playing leaves the waiting prompt, and noise after a strum leaves its result.
+    func testALoudRoomWithNoStrumLeavesTheWaitingPromptAndNoiseAfterAStrumKeepsItsResult() throws {
+        XCTAssertEqual(listen(roomNoise(seconds: 4)).strum, .waiting, "room noise is not a strum")
+        let tuner = listen(try strum(.guitarStandard, detune: [1: -25]) + roomNoise(seconds: 3))
+        let strings = try results(tuner)
+        XCTAssertEqual(strings.filter { $0.cents != nil }.count, 6, "the noise after the strum did not replace the strum's result")
+    }
+
     func testTheStrumCheckClosesWhenAStringIsTappedAndTheStringIsTunedOnItsOwn() {
         let tuner = Tuner()
         tuner.markListeningForTests()

@@ -116,6 +116,9 @@ final class StrumCapture: @unchecked Sendable {
     private var base = 0
     private var onset: Int?
     private var lastFresh: Float = 0
+    /// False until the first window has been seen: a new capture starts with `lastFresh` at 0 and the room floor at its guess, so a room louder than the
+    /// guess would count its first window as a strum.
+    private var seeded = false
 
     init(strings: [Double], sampleRate: Double) { self.strings = strings; self.sampleRate = sampleRate }
 
@@ -131,14 +134,17 @@ final class StrumCapture: @unchecked Sendable {
 
     /// After each window: its facts, and the index of its last sample. Returns the strum's reading once there is one.
     func window(_ heard: Heard, endSample: Int, hop: Int) -> [StringStrum]? {
+        defer { lastFresh = heard.fresh }
+        guard seeded else { seeded = true; return nil }
         if heard.isSounding, heard.fresh > max(lastFresh * NoteFollower.pluckRatio, heard.floor) { onset = endSample - hop }
-        lastFresh = heard.fresh
         guard let onset else { return nil }
         let start = onset + Int(sampleRate * Self.skip)
         guard endSample >= start + StrumAnalyzer.length else { return nil }
         self.onset = nil
         let from = start - base
         guard from >= 0, from + StrumAnalyzer.length <= samples.count else { return nil }
-        return StrumAnalyzer.analyze(Array(samples[from..<(from + StrumAnalyzer.length)]), sampleRate: sampleRate, strings: strings)
+        let strum = StrumAnalyzer.analyze(Array(samples[from..<(from + StrumAnalyzer.length)]), sampleRate: sampleRate, strings: strings)
+        // A strum rings several strings: a reading with fewer than two heard is a loud room or a voice, and must not replace the prompt or the last result.
+        return strum.filter { $0.cents != nil }.count >= 2 ? strum : nil
     }
 }
