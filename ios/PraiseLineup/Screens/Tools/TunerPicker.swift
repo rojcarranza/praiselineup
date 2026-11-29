@@ -26,7 +26,7 @@ struct TunerPickerRow: View {
 
     static func subtitle(_ tuner: Tuner) -> String {
         let hertz = String(localized: "A4 = \(Int(tuner.referenceA)) Hz")
-        return "\(tuner.tuning.name) · \(hertz)"
+        return "\(tuner.tuning.displayName) · \(hertz)"
     }
 }
 
@@ -219,7 +219,7 @@ struct TunerPickerSheet: View {
         let tuning = kind == tuner.kind ? tuner.tuning : kind.standardTuning
         let current = kind == tuner.kind
         return Button {
-            if kind == .chromatic || kind.tunings.count <= 1 {
+            if kind == .chromatic {
                 tuner.choose(kind)
                 close()
             } else {
@@ -232,7 +232,7 @@ struct TunerPickerSheet: View {
                     if kind == .chromatic {
                         Text("Names any note you play").plText(.footnote, color: PLColor.textSecondary)
                     } else {
-                        Text(tuning.name).plText(.footnote, color: PLColor.textSecondary)
+                        Text(tuning.displayName).plText(.footnote, color: PLColor.textSecondary)
                         StringChips(tuning: tuning)
                     }
                 }
@@ -246,7 +246,7 @@ struct TunerPickerSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(kind.title), \(kind == .chromatic ? String(localized: "names any note") : tuning.name)"))
+        .accessibilityLabel(Text(verbatim: "\(kind.title), \(kind == .chromatic ? String(localized: "names any note") : tuning.displayName)"))
         .accessibilityValue(current ? "Selected" : "")
         .accessibilityIdentifier("tuner-kind-\(kind.rawValue)")
     }
@@ -301,7 +301,7 @@ struct TunerPickerSheet: View {
                     } label: {
                         HStack(alignment: .top, spacing: 8) {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(tuning.name).font(PLFont.sans(600, 17, relativeTo: .headline)).foregroundStyle(PLColor.textPrimary)
+                                Text(tuning.displayName).font(PLFont.sans(600, 17, relativeTo: .headline)).foregroundStyle(PLColor.textPrimary)
                                 StringChips(tuning: tuning)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -313,7 +313,7 @@ struct TunerPickerSheet: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: "\(tuning.name), \(tuning.notes.indices.map { StringChips.spoken(tuning, $0) }.joined(separator: ", "))"))
+                    .accessibilityLabel(Text(verbatim: "\(tuning.displayName), \(tuning.notes.indices.map { StringChips.spoken(tuning, $0) }.joined(separator: ", "))"))
                     .accessibilityValue(current ? "Selected" : "")
                     .accessibilityIdentifier("tuner-tuning-\(tuning.id)")
                     if tuning != kind.tunings.last { Divider() }

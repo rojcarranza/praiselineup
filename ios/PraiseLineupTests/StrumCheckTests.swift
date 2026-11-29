@@ -53,8 +53,12 @@ final class StrumCheckTests: XCTestCase {
         return tuner
     }
 
+    private struct StrumNotRead: Error {}
+
+    private static func offset(of tuning: Tuning, _ string: Int) -> Double { TunerInstrumentTests.recordedOffsets[false]?[tuning.notes[string]] ?? 0 }
+
     private func results(_ tuner: Tuner) throws -> [StringStrum] {
-        guard case .result(let strings) = tuner.strum else { throw XCTSkip("no strum was read: \(tuner.strum)") }
+        guard case .result(let strings) = tuner.strum else { XCTFail("no strum was read: \(tuner.strum)"); throw StrumNotRead() }
         return strings
     }
 
@@ -62,11 +66,9 @@ final class StrumCheckTests: XCTestCase {
         let strings = try results(listen(try strum(.guitarStandard, detune: [1: -25])))
         XCTAssertEqual(strings.count, 6)
         for (i, string) in strings.enumerated() {
-            let expected = i == 1 ? -25.0 : 0
-            // The recorded notes sit within about 15 cents of their pitch; the A is 25 cents under its own.
-            XCTAssertEqual(try XCTUnwrap(string.cents, "string \(i) not heard"), expected, accuracy: i == 1 ? 15 : 15, "string \(i)")
+            // Each recording sits its own measured distance from its pitch (`TunerInstrumentTests.recordedOffsets`); the A is 25 cents under that.
+            XCTAssertEqual(try XCTUnwrap(string.cents, "string \(i) not heard"), Self.offset(of: Tuning.guitarStandard, i) + (i == 1 ? -25 : 0), accuracy: 8, "string \(i)")
         }
-        XCTAssertFalse(try XCTUnwrap(strings[1].cents) > -10, "the flat A reads clearly flat")
     }
 
     func testAStringThatWasNotStrummedReadsNotHeard() throws {
@@ -79,12 +81,12 @@ final class StrumCheckTests: XCTestCase {
 
     func testTheStrumIsReadAtA44100HertzToo() throws {
         let strings = try results(listen(try strum(.guitarStandard, detune: [2: 30], rate: 44_100), rate: 44_100))
-        XCTAssertEqual(try XCTUnwrap(strings[2].cents), 30, accuracy: 15)
+        XCTAssertEqual(try XCTUnwrap(strings[2].cents), Self.offset(of: .guitarStandard, 2) + 30, accuracy: 8)
     }
 
     func testAQuietPhoneLevelStrumIsStillRead() throws {
         let strings = try results(listen(try strum(.guitarStandard, detune: [4: -20], level: 0.008)))
-        XCTAssertEqual(try XCTUnwrap(strings[4].cents), -20, accuracy: 15)
+        XCTAssertEqual(try XCTUnwrap(strings[4].cents), Self.offset(of: .guitarStandard, 4) - 20, accuracy: 8)
     }
 
     func testTheStrumCheckClosesWhenAStringIsTappedAndTheStringIsTunedOnItsOwn() {
@@ -101,5 +103,28 @@ final class StrumCheckTests: XCTestCase {
         let tuner = Tuner(tuning: .chromatic)
         tuner.openStrum()
         XCTAssertFalse(tuner.strum.isOpen)
+    }
+
+    // MARK: The second partial
+
+    /// A low string whose own pitch is missing is read from its second partial, unless that partial is another string's pitch: Drop D's low D
+    /// has the D string an octave above it, so a lone D3 must not make the low D read as sounding.
+    func testALoneNoteOnAnotherStringsPitchDoesNotReadAsTheOctaveBelow() throws {
+        let dropD = Tuning.named("guitar.dropD")!
+        let rate = 48_000.0
+        let d3 = dropD.frequency(ofString: 2, a4: 440)
+        let samples = (0..<Int(rate)).map { Float(0.1 * sin(2 * .pi * d3 * Double($0) / rate)) }
+        let strings = StrumAnalyzer.analyze(samples, sampleRate: rate, strings: (0..<6).map { dropD.frequency(ofString: $0, a4: 440) })
+        XCTAssertNil(strings[0].cents, "the low D was not played")
+        XCTAssertEqual(try XCTUnwrap(strings[2].cents), 0, accuracy: 3, "the D string was")
+    }
+
+    func testLeavingTheTunerClosesTheStrumCheck() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        tuner.openStrum()
+        XCTAssertTrue(tuner.strum.isOpen)
+        tuner.stop()
+        XCTAssertFalse(tuner.strum.isOpen, "the next visit starts on Auto")
     }
 }

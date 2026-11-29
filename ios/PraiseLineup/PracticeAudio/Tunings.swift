@@ -119,6 +119,8 @@ struct Tuning: Equatable, Identifiable {
     let instrument: TunerInstrument
     let name: String
     let notes: [Int]
+    /// `name` in the app's language: the English name is the key of its entry in the strings catalog.
+    var displayName: String { String(localized: String.LocalizationValue(name)) }
 
     var stringCount: Int { notes.count }
     var isChromatic: Bool { instrument == .chromatic }

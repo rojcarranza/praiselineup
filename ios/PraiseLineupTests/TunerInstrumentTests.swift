@@ -113,14 +113,27 @@ final class TunerInstrumentTests: XCTestCase {
         XCTAssertEqual(tuner.referenceA, 430)
         tuner.setReferenceA(460)
         XCTAssertEqual(tuner.referenceA, 450)
-        tuner.setReferenceA(440)
-        XCTAssertEqual(TunerReference.stored(), 440)
+        // The person's A4 is what the next launch starts on (`Tuner.restored()` reads the device's setting).
+        defer { TunerReference.forget() }
+        tuner.setReferenceA(432)
+        XCTAssertEqual(Tuner.restored().referenceA, 432)
     }
 
     // MARK: Each tuning, from recordings
 
     /// The recording of each pitch used for it: acoustic guitar samples for the guitar's pitches and the ukulele (a plucked string of the same pitch,
     /// as no public ukulele recording of single open strings was found), electric bass samples for the bass.
+    /// How far each recording sits from the pitch in its file name, in cents, read from its spectrum (a 32,768-sample Hann window, the peak
+    /// between two bins found by interpolation) apart from the tuner. The sample library's notes are not tuned to A = 440 Hz.
+    static let recordedOffsets: [Bool: [Int: Double]] = [
+        false: [39: 0, 40: 6, 43: -12, 44: -11, 45: -10, 48: -10, 49: 5, 50: 5, 53: -12, 55: -1, 57: -5, 58: 1, 59: 9, 62: -3, 63: 4, 64: -2, 67: 0, 69: 11],
+        true: [23: 4, 26: 7, 27: 6, 28: 7, 32: 1, 33: 3, 37: 0, 38: 1, 42: -5, 43: 1],
+    ]
+    /// Recordings with no one pitch to measure: instrument 030's C-sharp (54) and C (60) are broad and unsteady, and the D (38) glides from about 32 cents
+    /// sharp to 11 over its ring (an autocorrelation of the recording at 0.3 s, 0.8 s and 1.5 s; its spectrum peak is no guide). The tuner must read them
+    /// inside a quarter of a semitone.
+    static let unsteadyRecordings: Set<Int> = [38, 54, 60]
+
     static func recorded(midi: Int, bass: Bool) -> [Float]? {
         let folder = TunerFixtureTests.folder
         let candidates = [folder, folder.appendingPathComponent("Tunings")].flatMap { dir in
@@ -139,8 +152,16 @@ final class TunerInstrumentTests: XCTestCase {
                 let run = TunerFixtureTests.play(TunerFixtureTests.heard(samples, peak: nil), tuning: tuning)
                 let target = try XCTUnwrap(run.tuner.target, "\(tuning.id) string \(index)")
                 XCTAssertEqual(target.string, index, "\(tuning.id) string \(index): " + TunerFixtureTests.strip(run.frames))
-                // The sample library's D2 sits 26 cents sharp of its label: the recording is of the pitch itself, give or take that.
-                XCTAssertEqual(target.cents, 0, accuracy: 30, "\(tuning.id) string \(index): the recording is of the pitch itself")
+                // What the screen showed while the note rang, not its last number: a plucked string glides a few cents as it dies away.
+                let shown = run.frames.filter { $0.ringing && $0.string == index }.compactMap(\.cents).sorted()
+                let median = try XCTUnwrap(shown.isEmpty ? nil : shown[shown.count / 2], "\(tuning.id) string \(index) was never shown")
+                let bass = tuning.instrument == .bass4 || tuning.instrument == .bass5
+                if let offset = Self.recordedOffsets[bass]?[midi] {
+                    XCTAssertEqual(median, offset, accuracy: 6, "\(tuning.id) string \(index): the recording sits \(offset) cents from its pitch")
+                } else {
+                    XCTAssertTrue(Self.unsteadyRecordings.contains(midi), "\(tuning.id) string \(index): no measured pitch for \(midi)")
+                    XCTAssertEqual(median, 0, accuracy: 25, "\(tuning.id) string \(index): an unsteady recording, read within a quarter semitone")
+                }
                 heardCount += 1
             }
         }
@@ -191,5 +212,33 @@ final class TunerInstrumentTests: XCTestCase {
         let reading = PitchDetector(sampleRate: 44_100, range: 60...1_300).frequency(in: Array(samples[4_410..<(4_410 + 4_096)]))
         XCTAssertEqual(try XCTUnwrap(reading), 110, accuracy: 0.5)
         XCTAssertLessThanOrEqual(samples.map(abs).max() ?? 2, 1, "never past full scale")
+    }
+
+    // MARK: Chromatic hold, a call during a note, the strum's second partial
+
+    func testChromaticStartsItsInTuneHoldAgainForEachNote() {
+        let tuner = Tuner(tuning: .chromatic)
+        tuner.markListeningForTests()
+        for i in 0..<80 { tuner.ingest(Heard(frequency: 220, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertEqual(tuner.target?.midi, 57)
+        XCTAssertTrue(tuner.isInTune, "an A held in tune for 0.8 s")
+        // The E above it, plucked: the first window that names it.
+        var firstOfTheNextNote: Bool?
+        for i in 80..<100 {
+            tuner.ingest(Heard(frequency: 329.63, level: 0.02, fresh: i == 80 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01))
+            if tuner.target?.midi == 64, firstOfTheNextNote == nil { firstOfTheNextNote = tuner.isInTune }
+        }
+        XCTAssertEqual(firstOfTheNextNote, false, "the next note is not in tune the moment it is named: its half second starts then")
+    }
+
+    func testACallDuringTheNoteEndsTheNoteAndLeavesTheTunerWaitingForTheAudioBack() async throws {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        tuner.tonePlayer = { _ in try? await Task.sleep(for: .seconds(30)) }
+        tuner.playNote(ofString: 0)
+        XCTAssertEqual(tuner.playingString, 0)
+        tuner.systemEvent(.systemStopped)
+        XCTAssertNil(tuner.playingString, "the note ended with the call")
+        XCTAssertEqual(tuner.phase, .suspended, "the tuner waits for iOS to give the audio back, as for any call")
     }
 }

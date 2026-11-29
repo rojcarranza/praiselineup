@@ -45,7 +45,7 @@ final class TunerPickerUITests: UITestCase {
         XCTAssertTrue(element(app, "tuner-instrument").label.hasPrefix("Ukulele, Low G"), element(app, "tuner-instrument").label)
         XCTAssertTrue(app.buttons["tuner-string-3"].exists && !app.buttons["tuner-string-4"].exists)
 
-        choose(app, kind: "bass5")
+        choose(app, kind: "bass5", tuning: "bass5.standard")
         XCTAssertTrue(app.buttons["tuner-string-4"].exists, "a five-string bass has five")
 
         choose(app, kind: "electricGuitar", tuning: "guitar.dadgad")
@@ -65,6 +65,31 @@ final class TunerPickerUITests: UITestCase {
         app = launch(reset: false)
         XCTAssertTrue(element(app, "tuner-instrument").waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, "tuner-instrument").label.hasPrefix("Bass, 4 strings, Half step down"), element(app, "tuner-instrument").label)
+    }
+
+    func testAnInstrumentWithOneTuningStillShowsItsTuningsPageForHearingItsStrings() {
+        let app = launch()
+        element(app, "tuner-instrument").tap()
+        element(app, "tuner-kind-bass5").tap()
+        XCTAssertTrue(element(app, "tuner-tuning-bass5.standard").waitForExistence(timeout: 5), "Bass 5 shows its one tuning")
+        element(app, "tuner-tuning-bass5.standard").tap()
+        XCTAssertTrue(waitForGone(element(app, "tuner-picker"), timeout: 5))
+        XCTAssertTrue(element(app, "tuner-instrument").label.hasPrefix("Bass, 5 strings, Standard"), element(app, "tuner-instrument").label)
+        element(app, "tuner-instrument").tap()
+        element(app, "tuner-kind-bass5").tap()
+        XCTAssertTrue(element(app, "tuner-hear-4").waitForExistence(timeout: 5), "once in use, its page has a speaker on each of its five strings")
+    }
+
+    func testAMovedA4IsStillThereAfterTheAppIsOpenedAgain() {
+        var app = launch()
+        element(app, "tuner-instrument").tap()
+        XCTAssertTrue(element(app, "tuner-reference-plus").waitForExistence(timeout: 5))
+        for _ in 0..<2 { element(app, "tuner-reference-minus").tap() }
+        XCTAssertEqual(element(app, "tuner-reference-value").label, "A4 is 438 hertz")
+        app.terminate()
+        app = launch(reset: false)
+        XCTAssertTrue(element(app, "tuner-instrument").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "tuner-instrument").label.hasSuffix("A4 = 438 Hz"), element(app, "tuner-instrument").label)
     }
 
     func testTheTunerStartsOnWhatMyPartPlays() {

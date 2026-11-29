@@ -257,7 +257,7 @@
         { "from": "inactive", "to": "listening", "why": "the tuner or key finder opens the microphone", "by": "Practice audio" },
         { "from": "playing", "to": "listening", "why": "the tuner or key finder opens the microphone", "by": "Practice audio" },
         { "from": "listening", "to": "playing", "why": "the listen ends under a holder still playing", "by": "Practice audio" },
-        { "from": "listening", "to": "inactive", "why": "the listen ends and nobody holds it", "by": "Practice audio" },
+        { "from": "listening", "to": "inactive", "why": "the listen ends and nobody holds it", "by": "Practice audio" }, { "from": "listening", "to": "playing", "why": "the tuner's Hear the note closes the microphone and holds the session for the note's playback", "by": "Practice audio" }, { "from": "playing", "to": "listening", "why": "the note ended and the tuner opened the microphone again", "by": "Practice audio" },
         { "from": "playing", "to": "interrupted", "why": "iOS took the audio (a call, Siri, an alarm); every holder is told once", "by": "Practice audio" },
         { "from": "listening", "to": "interrupted", "why": "iOS took the audio; every holder is told once", "by": "Practice audio" },
         { "from": "interrupted", "to": "playing", "why": "iOS gave the audio back; holders carry on only when it offered to resume", "by": "Practice audio" },
@@ -762,7 +762,7 @@
     {
       "name": "tuner microphone",
       "in": "Practice audio",
-      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools sends want and unwant from its page and its segment, so a stop during the permission question is not lost, and a call closes the microphone and opens it again when iOS says it may.",
+      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools sends want and unwant from its page and its segment, so a stop during the permission question is not lost, and a call closes the microphone and opens it again when iOS says it may. Hear the note closes the microphone and keeps the phase at listening, the tuner holding the session for the note so a call still reaches it: the call ends the note and moves to suspended, and the end of a note opens the microphone again.",
       "states": ["off", "asking", "listening", "suspended", "denied", "unavailable"],
       "moves": [
         { "from": "off", "to": "asking", "why": "the Tuner page is shown", "by": "Practice audio" },

@@ -76,9 +76,12 @@ enum StrumAnalyzer {
         magnitudes[0] = 0
         let binWidth = sampleRate / Double(n)
         let loudest = magnitudes.max() ?? 0
-        return strings.map { target in
+        return strings.enumerated().map { index, target in
             if let found = peak(near: target, in: magnitudes, binWidth: binWidth, loudest: loudest) { return StringStrum(cents: 1_200 * log2(found / target)) }
-            if let found = peak(near: target * 2, in: magnitudes, binWidth: binWidth, loudest: loudest) { return StringStrum(cents: 1_200 * log2(found / (target * 2))) }
+            // The second partial stands in for a weak fundamental, unless it sits on another string's pitch (Drop D's low D is the D an octave up):
+            // that peak would be the other string's, so this one reads Not heard.
+            let onAnotherString = strings.enumerated().contains { $0.offset != index && abs(1_200 * log2(target * 2 / $0.element)) <= reach }
+            if !onAnotherString, let found = peak(near: target * 2, in: magnitudes, binWidth: binWidth, loudest: loudest) { return StringStrum(cents: 1_200 * log2(found / (target * 2))) }
             return StringStrum(cents: nil)
         }
     }

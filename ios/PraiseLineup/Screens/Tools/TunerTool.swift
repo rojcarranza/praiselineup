@@ -5,8 +5,8 @@ private enum TunerColor {
 }
 
 /// The tuner (plan PLS-104): the string being tuned as a big note, a meter from 50 cents flat to 50 cents sharp with a
-/// green in-tune zone and a marker, the cents as a large whole number in a fixed place, the word that says which way to turn the peg, and the six
-/// strings on a headstock beside their pegs. Tapping a string locks the tuner to it; Auto listens for any string.
+/// green in-tune zone and a marker, the cents as a large whole number in a fixed place, the word that says which way to turn the peg, and the
+/// strings of the chosen instrument on a headstock beside their pegs. Tapping a string locks the tuner to it; Auto listens for any string.
 struct TunerTool: View {
     let tuner: Tuner
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -123,14 +123,14 @@ struct TunerTool: View {
         let word: String, sub: String
         if let target {
             word = inTune ? String(localized: "In tune") : StringReading.instruction(flat: flat)
-            sub = inTune ? (tuner.tuned.count == tuner.tuning.stringCount && !tuner.tuning.isChromatic ? String(localized: "All \(tuner.tuning.stringCount) strings in tune") : String(localized: "Play the next string")) : centsWords ?? target.centsText
+            sub = inTune ? (tuner.tuned.count == tuner.tuning.stringCount && !tuner.tuning.isChromatic ? String(localized: "All \(tuner.tuning.stringCount) strings in tune") : (tuner.tuning.isChromatic ? String(localized: "Play the next note") : String(localized: "Play the next string"))) : centsWords ?? target.centsText
         } else {
-            word = tuner.status == .listening ? String(localized: "Play a string") : String(localized: "Not listening")
+            word = tuner.status == .listening ? (tuner.tuning.isChromatic ? String(localized: "Play a note") : String(localized: "Play a string")) : String(localized: "Not listening")
             sub = tuner.status == .listening ? (tuner.lockedString.map { String(localized: "Tuning the \(tuner.tuning.pegName(ofString: $0)) string") } ?? String(localized: "Listening")) : " "
         }
         let spoken: String = {
             guard let target else { return word }
-            let line = demo ? String(localized: "\(target.pegName) string, \(word.lowercased()), \(centsWords ?? target.centsText)") : (tuner.spoken.isEmpty ? word : tuner.spoken)
+            let line = demo ? (tuner.tuning.isChromatic ? String(localized: "\(target.pegName), \(word.lowercased()), \(centsWords ?? target.centsText)") : String(localized: "\(target.pegName) string, \(word.lowercased()), \(centsWords ?? target.centsText)")) : (tuner.spoken.isEmpty ? word : tuner.spoken)
             return held ? String(localized: "Last reading: \(line)") : line
         }()
         let color: Color = inTune ? PLColor.accent : (target == nil ? PLColor.textSecondary : PLColor.palette("dawn-600"))

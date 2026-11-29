@@ -3,7 +3,8 @@ import Observation
 
 /// What the tuner tells a person about the string they are tuning: which string, how many cents flat (negative) or
 /// sharp (positive) of that string's own pitch, and so which way to turn the peg. Cents are measured against the string,
-/// never the nearest semitone, so a low E 70 cents flat reads 70 flat (Tighten), not E♭ 30 sharp.
+/// never the nearest semitone, so a low E 70 cents flat reads 70 flat (Tighten), not E♭ 30 sharp. Chromatic, which has no strings,
+/// is the exception: its cents are against the nearest note.
 struct StringReading: Equatable {
     /// The standard guitar's strings at A = 440 Hz, low E to high E.
     static let frequencies = (0..<6).map { Tuning.guitarStandard.frequency(ofString: $0, a4: TunerReference.standard) }
@@ -296,6 +297,8 @@ final class Tuner {
         switch event {
         case .systemStopped:
             guard phase == .listening || phase == .asking else { return }
+            // A note that was playing ends with the call; the tuner then waits for iOS to give the audio back like any other listen.
+            stopNote(reopen: false)
             // The session keeps the tuner as a listener through the call, so it still hears when iOS gives the audio back.
             if phase == .listening {
                 engine.inputNode.removeTap(onBus: 0)
@@ -388,7 +391,11 @@ final class Tuner {
         stopNote()
         playingString = index
         let wasOpen = tapSource != nil && phase == .listening
-        if wasOpen { closeMicrophone() }
+        if wasOpen {
+            // The tuner holds the session through the note, so a call or Siri still reaches `systemEvent` while it sounds.
+            PlaybackSession.shared.claim(by: self, mixesWithOthers: false, onSystemEvent: { [weak self] in self?.systemEvent($0) })
+            closeMicrophone()
+        }
         restart()
         let frequency = tuning.frequency(ofString: index, a4: referenceA)
         noteTask = Task { [weak self] in
@@ -415,6 +422,7 @@ final class Tuner {
             closeMicrophone()
             phase = phase.after(.failed)
         }
+        PlaybackSession.shared.release(by: self)
     }
 
     func useAuto() {
@@ -450,7 +458,9 @@ final class Tuner {
         }
         reading = PitchReading(frequency: note.frequency)
         let target = StringReading(frequency: note.frequency, lockedTo: lockedString, tuning: tuning, a4: referenceA)
-        if holdString != target.string { hold.reset(); display.reset(); holdString = target.string }
+        // Chromatic has one target for every note, so its hold is keyed by the note: each note starts its own half second.
+        let holdKey = tuning.isChromatic ? target.midi : target.string
+        if holdString != holdKey { hold.reset(); display.reset(); holdString = holdKey }
         let wasInTune = hold.isInTune
         // Only a window that read the string says something new: half a second of a kept number must not make it in tune, and the time where no
         // reading could be taken does not count toward the half second.
@@ -467,9 +477,17 @@ final class Tuner {
         if isInTune && !wasInTune { tuned.insert(target.string); inTuneCount += 1 }
         if now.timeIntervalSince(lastSpoken) >= 1 {
             lastSpoken = now
-            let peg = target.pegName
-            spoken = isInTune ? String(localized: "\(peg) string, in tune") : String(localized: "\(peg) string, \(target.instruction.lowercased()), \(target.centsText)")
+            spoken = Self.spokenLine(target, tuning: tuning, inTune: isInTune)
         }
+    }
+
+    /// What VoiceOver says of a reading: the string and how it is, or for Chromatic, which has no strings, the note.
+    static func spokenLine(_ target: StringReading, tuning: Tuning, inTune: Bool) -> String {
+        let peg = target.pegName
+        if tuning.isChromatic {
+            return inTune ? String(localized: "\(peg), in tune") : String(localized: "\(peg), \(target.instruction.lowercased()), \(target.centsText)")
+        }
+        return inTune ? String(localized: "\(peg) string, in tune") : String(localized: "\(peg) string, \(target.instruction.lowercased()), \(target.centsText)")
     }
 
     /// Back to listening for a string: no reading, no hold.
@@ -482,6 +500,8 @@ final class Tuner {
 
     /// Leaving the Tuner forgets the check marks and the lock.
     private func clearSession() {
-        lockedString = nil; restart(); tuned = []
+        lockedString = nil; tuned = []
+        strum = strum.after(.close)
+        restart()
     }
 }
