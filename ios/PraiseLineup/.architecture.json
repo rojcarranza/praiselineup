@@ -795,6 +795,19 @@
       ]
     },
     {
+      "name": "strum check",
+      "in": "Practice audio",
+      "about": "Whether the tuner's Strum all strings check is closed, waiting for a strum or showing the last strum's result. StrumState.after is the one function every move goes through; Tuner.strum is private(set). A strum is read from the same samples as the string-by-string tuning, on the tap's thread, and a result stays until the next strum.",
+      "states": ["off", "waiting", "result"],
+      "moves": [
+        { "from": "off", "to": "waiting", "why": "the person chose Strum all strings", "by": "Practice audio" },
+        { "from": "waiting", "to": "result", "why": "the microphone heard a strum and its ring was read", "by": "Practice audio" },
+        { "from": "result", "to": "result", "why": "a new strum replaces the result", "by": "Practice audio" },
+        { "from": "waiting", "to": "off", "why": "Auto was chosen, a string was tapped to tune on its own, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" },
+        { "from": "result", "to": "off", "why": "Auto was chosen, a string was tapped to tune on its own, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" }
+      ]
+    },
+    {
       "name": "owner admin read",
       "in": "Account",
       "about": "Whether the owner admin page knows what the server holds for the maintenance message and minimum version, and for the counts; each has its own. Save waits for a good read. OwnerAdminModel.ReadState.after is the one function every move goes through.",

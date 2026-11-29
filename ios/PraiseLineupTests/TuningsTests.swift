@@ -30,7 +30,7 @@ final class TuningsTests: XCTestCase {
     }
 
     func testEachInstrumentsFirstTuningIsItsStandard() {
-        for instrument in TunerInstrument.allCases { XCTAssertEqual(Tuning.standard(for: instrument).id, "\(instrument.rawValue).standard") }
+        for instrument in TunerInstrument.allCases where instrument != .chromatic { XCTAssertEqual(Tuning.standard(for: instrument).id, "\(instrument.rawValue).standard") }
     }
 
     func testReferencePitchMovesEveryString() {

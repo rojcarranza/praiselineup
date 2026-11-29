@@ -12,7 +12,8 @@ enum ToolSegment: String, CaseIterable, Hashable {
 /// the metronome and the player so it hears the instrument alone.
 struct ToolsScreen: View {
     @State var segment: ToolSegment = .metronome
-    @State private var tuner = Tuner()
+    @State private var tuner = Tuner.restored()
+    @Environment(DisplaySettings.self) private var settings
     @State private var player = AudioPlayer(engine: AudioOutput.engine(), managesSession: AudioOutput.managesSession)
     @State private var shown = false
     @State private var walk = MetronomeWalk()
@@ -50,7 +51,7 @@ struct ToolsScreen: View {
                 tuner.stop()
             }
         }
-        .onAppear { shown = true }
+        .onAppear { shown = true; tuner.adoptPart(settings.plays) }
         .onDisappear { shown = false; tuner.stop(); MetronomeEngine.shared.stop(for: .tools); player.pause() }
     }
 }

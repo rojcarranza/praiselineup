@@ -65,7 +65,7 @@ struct PraiseLineupApp: App {
             default: store.setIdentity(.leader)
             }
         }
-        if LaunchState.resetsStore { DeviceKeys.forgetAll(in: .standard) }
+        if LaunchState.resetsStore { DeviceKeys.forgetAll(in: .standard); TunerChoice.forget(); TunerReference.forget() }
         if LaunchState.current["audio"] == "demo", let directory = AudioLibrary.directory() { AudioLibrary.makeDemoFile(in: directory) }
         let recordings = RecordingSession()
         _recordings = State(initialValue: recordings)

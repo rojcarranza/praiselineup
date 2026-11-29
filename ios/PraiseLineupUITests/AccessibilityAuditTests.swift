@@ -214,6 +214,35 @@ final class AccessibilityAuditTests: UITestCase {
         }
     }
 
+    /// Intent (PLS-844 piece 3): the tuner's instrument sheet and its tunings page pass the audit every page passes, in light and dark and at
+    /// accessibility XL. On an iPad the sheet floats over the page, which it hides from VoiceOver, so the element check is left out there.
+    func testTheTunerPickerSheetPassesTheAccessibilityAudit() throws {
+        continueAfterFailure = true
+        let types: XCUIAccessibilityAuditType = UIDevice.current.userInterfaceIdiom == .pad ? .all.subtracting([.contrast, .textClipped, .elementDetection]) : .all.subtracting([.contrast, .textClipped])
+        for (look, size) in [("Light", ""), ("Dark", ""), ("Light", "AccessibilityXL")] {
+            let app = launch(route: "tools-tuner", extra: ["-plState", "tuner=demo", "-appearance", look]
+                             + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
+            let open = app.descendants(matching: .any)["tuner-instrument"]
+            XCTAssertTrue(open.waitForExistence(timeout: 10), "the tuner did not offer its instrument row")
+            open.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["tuner-kind-ukulele"].waitForExistence(timeout: 5), "the picker did not open")
+            var name = "tuner picker in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
+            try XCTContext.runActivity(named: "Audit \(name)") { _ in
+                let findings = try audit(app, route: name, types: types)
+                XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
+            }
+            app.descendants(matching: .any)["tuner-kind-bass4"].tap()
+            if app.descendants(matching: .any)["tuner-tuning-bass4.dropD"].waitForExistence(timeout: 3) {
+                name = "tuner tunings in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
+                try XCTContext.runActivity(named: "Audit \(name)") { _ in
+                    let findings = try audit(app, route: name, types: types)
+                    XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
+                }
+            }
+            app.terminate()
+        }
+    }
+
     /// Intent (PLS-490): the strip with its Sing along switch, and Listen's Sing-along choice with its versions, pass the audit every page
     /// passes, in light and dark and at accessibility XL. On an iPad the choice is a sheet that floats over the Library and the chart beside
     /// it, which it hides from VoiceOver, so the element check finds no element for their text; there the sheet leaves that check out, as

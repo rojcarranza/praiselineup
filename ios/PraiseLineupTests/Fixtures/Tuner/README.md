@@ -7,3 +7,5 @@ as published at https://huggingface.co/datasets/vvolhejn/nsynth (original datase
 A file is named `guitar_acoustic_<instrument>-<MIDI pitch>-<velocity>`. The pitches are the open strings of a guitar in standard tuning (E2, A2, D3, G3, B3, E4).
 The instrument 030 notes at pitch 059 and 064 are left out: their labels sit an octave off.
 `TunerFixtureTests` plays them through the tuner as a microphone would hear them.
+
+`Tunings/` holds the notes the other tunings need, from the same NSynth set (CC BY 4.0): `guitar_acoustic` at the pitches of the catalog's guitar strings and of the ukulele's, and `bass_electronic` at the bass strings' pitches. These are stand-ins: no public recording of single open ukulele or bass-guitar strings was found, so the ukulele strings are read from plucked acoustic guitar notes of the same pitch, and the bass from a sample library's electric bass, not a bass guitar in a room. NSynth's guitar D2 sits about 26 cents sharp of its label.

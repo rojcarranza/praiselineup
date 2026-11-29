@@ -5,25 +5,27 @@ import Observation
 /// sharp (positive) of that string's own pitch, and so which way to turn the peg. Cents are measured against the string,
 /// never the nearest semitone, so a low E 70 cents flat reads 70 flat (Tighten), not E♭ 30 sharp.
 struct StringReading: Equatable {
-    /// The standard guitar's strings, as the headstock on the Tuner page draws them (the instrument picker changes these later).
-    static let names = (0..<6).map { Tuning.guitarStandard.noteName(ofString: $0) }
-    /// Standard tuning at A = 440 Hz, low E to high E.
+    /// The standard guitar's strings at A = 440 Hz, low E to high E.
     static let frequencies = (0..<6).map { Tuning.guitarStandard.frequency(ofString: $0, a4: TunerReference.standard) }
-    /// Spoken names for the string buttons.
-    static let pegNames = ["low E", "A", "D", "G", "B", "high E"]
-    /// The same names in the person's language, for what is shown or spoken.
-    static func pegName(_ index: Int) -> String {
-        switch index { case 0: String(localized: "low E"); case 5: String(localized: "high E"); default: pegNames[index] }
-    }
 
     var string: Int
     var cents: Double
     var tuning = Tuning.guitarStandard
+    /// The note a Chromatic tuner heard, as a MIDI number; nil for a string of a tuning.
+    var midi: Int?
 
-    init(string: Int, cents: Double, tuning: Tuning = .guitarStandard) { self.string = string; self.cents = cents; self.tuning = tuning }
+    init(string: Int, cents: Double, tuning: Tuning = .guitarStandard, midi: Int? = nil) {
+        self.string = string; self.cents = cents; self.tuning = tuning; self.midi = midi
+    }
 
     /// `lockedTo` is the string the person tapped; nil is Auto, which takes the string nearest in pitch.
     init(frequency: Double, lockedTo: Int? = nil, tuning: Tuning = .guitarStandard, a4: Double = TunerReference.standard) {
+        if tuning.isChromatic {
+            let exact = 69 + 12 * log2(frequency / a4)
+            let note = Int(exact.rounded())
+            self.init(string: 0, cents: (exact - Double(note)) * 100, tuning: tuning, midi: note)
+            return
+        }
         let index = lockedTo ?? Self.nearestString(to: frequency, in: tuning, a4: a4)
         self.init(string: index, cents: Self.cents(frequency, from: index, in: tuning, a4: a4), tuning: tuning)
     }
@@ -36,8 +38,10 @@ struct StringReading: Equatable {
         tuning.notes.indices.min { abs(cents(frequency, from: $0, in: tuning, a4: a4)) < abs(cents(frequency, from: $1, in: tuning, a4: a4)) } ?? 0
     }
 
-    var name: String { tuning.noteName(ofString: string) }
-    var octave: Int { tuning.octave(ofString: string) }
+    var name: String { midi.map { KeyNames.name(pitchClass: (($0 % 12) + 12) % 12) } ?? tuning.noteName(ofString: string) }
+    var octave: Int { midi.map { $0 / 12 - 1 } ?? tuning.octave(ofString: string) }
+    /// What VoiceOver and the words under the meter call the string: "A", "low E", or for Chromatic the note with its octave.
+    var pegName: String { midi != nil ? "\(name)\(octave)" : tuning.pegName(ofString: string) }
     var isFlat: Bool { cents < 0 }
     /// "Tighten" for a flat string, "Loosen" for a sharp one.
     var instruction: String { Self.instruction(flat: isFlat) }
@@ -109,6 +113,7 @@ final class Tuner {
     /// The shown reading is the last one. It starts when no string sounds and stays until a pluck starts a new note or the string's own pitch is measured again, so sound above the room floor alone does not end it.
     private(set) var isHeld = false
     /// What the person tunes, and what A4 is.
+    private(set) var kind: TunerKind
     private(set) var tuning: Tuning
     private(set) var referenceA: Double
     /// The string the person tapped to tune; nil is Auto.
@@ -125,6 +130,10 @@ final class Tuner {
     private(set) var inTuneCount = 0
     /// The line VoiceOver reads, refreshed at most once a second.
     private(set) var spoken = ""
+    /// The strum check, moved only by `after(_:)` through `openStrum`, `closeStrum` and a strum the microphone hears.
+    private(set) var strum = StrumState.off
+    /// The string whose note "Hear the note" is playing; listening is paused while it is.
+    private(set) var playingString: Int?
 
     /// `-plState tuner=demo` (live), `demo-held` (the string went quiet) or `demo-intune` show the design's readings (the A string) without asking for
     /// the microphone: pictures and the audit.
@@ -151,6 +160,9 @@ final class Tuner {
 
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private var follower: NoteFollower
+    @ObservationIgnored private var noteTask: Task<Void, Never>?
+    /// Plays a note's frequency and returns when it ends; a unit test puts one that does not make sound in its place.
+    @ObservationIgnored var tonePlayer: (Double) async -> Void = { await ReferenceTone.play(frequency: $0) }
     /// Which tap's windows count: one still queued from a tap that was replaced or closed carries the old listener's clock and is dropped.
     @ObservationIgnored private(set) var tapGeneration = 0
     @ObservationIgnored private var tapSource: (node: AVAudioNode, format: AVAudioFormat)?
@@ -160,10 +172,18 @@ final class Tuner {
     /// Counts each permission ask, so only the latest one goes on to open the microphone once the answer comes.
     @ObservationIgnored private var askCount = 0
 
-    init(tuning: Tuning = .guitarStandard, referenceA: Double = TunerReference.stored()) {
+    /// `kind` is the instrument; left out it follows the tuning's instrument (a guitar is the acoustic one).
+    init(kind: TunerKind? = nil, tuning: Tuning = .guitarStandard, referenceA: Double = TunerReference.standard) {
+        self.kind = kind ?? TunerKind(instrument: tuning.instrument)
         self.tuning = tuning
         self.referenceA = referenceA
-        follower = NoteFollower(strings: Self.frequencies(of: tuning, a4: referenceA))
+        follower = NoteFollower(strings: tuning.isChromatic ? [] : Self.frequencies(of: tuning, a4: referenceA))
+    }
+
+    /// The tuner as the person left it: their kept instrument, tuning and A4.
+    static func restored() -> Tuner {
+        let choice = TunerChoice.stored()
+        return Tuner(kind: choice?.kind, tuning: choice?.tuning ?? .guitarStandard, referenceA: TunerReference.stored())
     }
 
     private static func frequencies(of tuning: Tuning, a4: Double) -> [Double] {
@@ -174,7 +194,34 @@ final class Tuner {
     func use(_ tuning: Tuning) {
         guard tuning != self.tuning else { return }
         self.tuning = tuning
+        changed()
+    }
+
+    /// Tunes another instrument, in one of its tunings or its standard one.
+    func use(_ kind: TunerKind, tuning: Tuning? = nil) {
+        let next = tuning ?? kind.standardTuning
+        guard kind != self.kind || next != self.tuning else { return }
+        self.kind = kind
+        self.tuning = next
+        changed()
+    }
+
+    /// Starts on the instrument the person plays (My part), until they pick one themselves.
+    func adoptPart(_ plays: PLPlays) {
+        guard TunerChoice.stored() == nil else { return }
+        use(.starting(for: plays))
+    }
+
+    /// The person's own choice from the picker: used now and kept on the device.
+    func choose(_ kind: TunerKind, tuning: Tuning? = nil) {
+        use(kind, tuning: tuning)
+        TunerChoice(kind: self.kind, tuning: self.tuning).store()
+    }
+
+    private func changed() {
+        stopNote()
         lockedString = nil; tuned = []
+        strum = strum.after(.close)
         retune()
     }
 
@@ -182,6 +229,7 @@ final class Tuner {
     func setReferenceA(_ hertz: Double) {
         let next = TunerReference.clamped(hertz)
         guard next != referenceA else { return }
+        stopNote()
         referenceA = next
         TunerReference.store(next)
         retune()
@@ -216,16 +264,20 @@ final class Tuner {
         guard ask == askCount, phase == .asking else { return }
         guard granted else { phase = phase.after(.refused); return }
         phase = phase.after(.granted)
+        if !openMicrophone() { phase = phase.after(.failed) }
+    }
+
+    /// Takes the audio session for listening and puts the tap on the microphone; false when it could not, with the session given back.
+    private func openMicrophone() -> Bool {
         PlaybackSession.shared.startListening(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) })
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { PlaybackSession.shared.stopListening(by: self); phase = phase.after(.failed); return }
+        guard format.sampleRate > 0, format.channelCount > 0 else { PlaybackSession.shared.stopListening(by: self); return false }
         do {
             try listen(to: input, format: format)
         } catch {
             PlaybackSession.shared.stopListening(by: self)
-            phase = phase.after(.failed)
-            return
+            return false
         }
         engine.prepare()
         do {
@@ -233,8 +285,9 @@ final class Tuner {
         } catch {
             input.removeTap(onBus: 0)
             PlaybackSession.shared.stopListening(by: self)
-            phase = phase.after(.failed)
+            return false
         }
+        return true
     }
 
     /// iOS stopped or gave back the audio (`PlaybackSession`'s one observer). The microphone closes for a call, and opens again when iOS
@@ -270,7 +323,7 @@ final class Tuner {
         restart()
         node.removeTap(onBus: 0)
         tapGeneration += 1
-        let listener = WindowListener(sampleRate: format.sampleRate, tuning: tuning, a4: referenceA)
+        let listener = WindowListener(sampleRate: format.sampleRate, tuning: tuning, a4: referenceA, strum: strum.isOpen)
         // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
         try node.__installTap(onBus: 0, bufferSize: AVAudioFrameCount(PitchDetector.windowSize), format: format, error: (),
                               block: Self.tap(listener: listener, tuner: self, generation: tapGeneration))
@@ -289,6 +342,7 @@ final class Tuner {
     }
 
     func stop() {
+        stopNote(reopen: false)
         defer { clearSession() }
         if phase == .listening || phase == .suspended { closeMicrophone() }
         // Also after a resume that is still asking: the tuner is a listener again by then, and the session must not stay recording.
@@ -303,9 +357,64 @@ final class Tuner {
 
     /// Tapping a string locks the tuner to it until `useAuto()`.
     func lock(to string: Int) {
+        guard !tuning.isChromatic, tuning.notes.indices.contains(string) else { return }
+        // A string tapped in the strum check is tuned on its own: the check closes.
+        if strum.isOpen { closeStrum() }
         guard lockedString != string else { return }
         lockedString = string
         restart()
+    }
+
+    /// Strum all strings: listens for a strum of every string of the tuning and shows each one's distance.
+    func openStrum() {
+        guard !tuning.isChromatic, !strum.isOpen else { return }
+        stopNote()
+        lockedString = nil
+        strum = strum.after(.open)
+        retune()
+    }
+
+    func closeStrum() {
+        guard strum.isOpen else { return }
+        strum = strum.after(.close)
+        retune()
+    }
+
+    /// Plays the string's note through the speaker, or stops it when it is already playing. The microphone is closed while it sounds, so the tuner never
+    /// reads its own tone, and opens again when it ends.
+    func playNote(ofString index: Int) {
+        guard tuning.notes.indices.contains(index) else { return }
+        if playingString == index { stopNote(); return }
+        stopNote()
+        playingString = index
+        let wasOpen = tapSource != nil && phase == .listening
+        if wasOpen { closeMicrophone() }
+        restart()
+        let frequency = tuning.frequency(ofString: index, a4: referenceA)
+        noteTask = Task { [weak self] in
+            await self?.tonePlayer(frequency)
+            guard !Task.isCancelled else { return }
+            self?.noteEnded(reopen: wasOpen)
+        }
+    }
+
+    /// Ends a note that is playing, and listens again.
+    func stopNote(reopen: Bool = true) {
+        guard playingString != nil else { return }
+        let task = noteTask
+        noteTask = nil
+        task?.cancel()
+        noteEnded(reopen: reopen && tapSource != nil && phase == .listening)
+    }
+
+    private func noteEnded(reopen: Bool) {
+        guard playingString != nil else { return }
+        playingString = nil
+        noteTask = nil
+        if reopen, phase == .listening, !openMicrophone() {
+            closeMicrophone()
+            phase = phase.after(.failed)
+        }
     }
 
     func useAuto() {
@@ -327,7 +436,11 @@ final class Tuner {
     }
 
     func ingest(_ heard: Heard) {
-        guard status == .listening else { return }
+        guard status == .listening, playingString == nil else { return }
+        if strum.isOpen {
+            if let strummed = heard.strum { strum = strum.after(.strummed(strummed)) }
+            return
+        }
         let now = Date(timeIntervalSince1970: heard.at)
         guard let note = follower.handle(heard) else { return }
         // Held stays until a pluck starts a new note or the string's own pitch is measured again; a window that is only above the room floor
@@ -354,7 +467,7 @@ final class Tuner {
         if isInTune && !wasInTune { tuned.insert(target.string); inTuneCount += 1 }
         if now.timeIntervalSince(lastSpoken) >= 1 {
             lastSpoken = now
-            let peg = StringReading.pegName(target.string)
+            let peg = target.pegName
             spoken = isInTune ? String(localized: "\(peg) string, in tune") : String(localized: "\(peg) string, \(target.instruction.lowercased()), \(target.centsText)")
         }
     }
@@ -362,7 +475,7 @@ final class Tuner {
     /// Back to listening for a string: no reading, no hold.
     private func restart() {
         reading = nil; target = nil; isHeld = false; display.reset()
-        follower = NoteFollower(strings: lockedString.map { [tuning.frequency(ofString: $0, a4: referenceA)] } ?? Self.frequencies(of: tuning, a4: referenceA))
+        follower = NoteFollower(strings: tuning.isChromatic ? [] : lockedString.map { [tuning.frequency(ofString: $0, a4: referenceA)] } ?? Self.frequencies(of: tuning, a4: referenceA))
         hold.reset(); holdString = nil; isInTune = false
         lastSpoken = .distantPast; spoken = ""
     }

@@ -10,7 +10,7 @@ private enum TunerColor {
 struct TunerTool: View {
     let tuner: Tuner
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
+    @State private var picking = false
 
     /// A held reading fades only the note letter, the needle and the trail; the number and the words stay at full strength so they stay readable.
     private static let heldOpacity = 0.55
@@ -30,29 +30,36 @@ struct TunerTool: View {
             PLCard(padding: PLSpace.s5) {
                 VStack(spacing: 10) {
                     HStack {
-                        Text("Standard tuning").plText(.footnote, color: PLColor.textSecondary)
+                        TunerPickerRow(tuner: tuner) { picking = true }
                         Spacer()
-                        autoButton
+                        TunerModeControl(tuner: tuner)
                     }
-                    lastReadingTag(held: held)
-                    Group {
-                        note(target, inTune: inTune).opacity(held ? Self.heldOpacity : 1)
-                        TunerMeter(cents: target?.cents, inTune: inTune, held: held, reduceMotion: reduceMotion)
-                            .padding(.horizontal, PLSpace.s2)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("Flat to sharp meter")
-                            .accessibilityValue(centsWords ?? String(localized: "No reading"))
-                        centsNumber(target == nil ? nil : shown, inTune: inTune)
-                        status(target, inTune: inTune, held: held, flat: flat, centsWords: centsWords, demo: demo != nil)
-                        PitchTrail(samples: display.trail, inTune: inTune)
-                            .opacity(held ? Self.heldOpacity : 1)
-                            .accessibilityHidden(true)
+                    if tuner.strum.isOpen {
+                        StrumResultsView(tuner: tuner)
+                    } else {
+                        lastReadingTag(held: held)
+                        Group {
+                            note(target, inTune: inTune).opacity(held ? Self.heldOpacity : 1)
+                            TunerMeter(cents: target?.cents, inTune: inTune, held: held, reduceMotion: reduceMotion)
+                                .padding(.horizontal, PLSpace.s2)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("Flat to sharp meter")
+                                .accessibilityValue(centsWords ?? String(localized: "No reading"))
+                            centsNumber(target == nil ? nil : shown, inTune: inTune)
+                            status(target, inTune: inTune, held: held, flat: flat, centsWords: centsWords, demo: demo != nil)
+                            PitchTrail(samples: display.trail, inTune: inTune)
+                                .opacity(held ? Self.heldOpacity : 1)
+                                .accessibilityHidden(true)
+                        }
+                        if let layout = tuner.kind.headstock {
+                            TunerHeadstock(tuner: tuner, layout: layout, activeString: target?.string ?? tuner.lockedString, live: live, inTune: inTune)
+                        }
                     }
-                    Headstock(tuner: tuner, activeString: target?.string ?? tuner.lockedString, live: live, inTune: inTune)
                 }
                 .frame(maxWidth: .infinity)
             }
             .sensoryFeedback(.impact(weight: .light), trigger: tuner.inTuneCount)
+            .plSheet(isPresented: $picking, detent: .large) { TunerPickerSheet(tuner: tuner) { picking = false } }
             if tuner.status == .denied {
                 PLBanner(tone: .danger, title: "Microphone is off", message: "Allow the microphone for PraiseLineup in Settings to tune.") {
                     PLButton(title: "Open Settings", variant: .secondary, size: .sm) {
@@ -62,27 +69,16 @@ struct TunerTool: View {
             } else if tuner.status == .unavailable {
                 PLBanner(tone: .info, title: "No microphone", message: "This device has no input to listen with.")
             } else {
-                Text("Play one string at a time. Turn its peg until the marker rests in the green.").plText(.footnote, color: PLColor.textSecondary)
+                Text(hint).plText(.footnote, color: PLColor.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, PLSpace.s3)
             }
         }
     }
 
-    private var autoButton: some View {
-        let isAuto = tuner.lockedString == nil
-        return Button { tuner.useAuto() } label: {
-            Text("Auto").font(PLFont.sans(600, 13, relativeTo: .footnote))
-                .foregroundStyle(isAuto ? PLColor.textOnAccent : PLColor.textSecondary)
-                .padding(.horizontal, 14).frame(minHeight: 44)
-                .background { Capsule().fill(isAuto ? PLColor.accentFill : Color.clear).frame(height: 30) }
-                .overlay { Capsule().stroke(PLColor.borderStrong, lineWidth: isAuto ? 0 : 1).frame(height: 30) }
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Auto")
-        .accessibilityValue(isAuto ? "On" : "Off")
-        .accessibilityHint("Listens for any string")
-        .accessibilityIdentifier("tuner-auto")
+    private var hint: LocalizedStringKey {
+        if tuner.strum.isOpen { return "Strum all strings, then tap a string to tune it on its own." }
+        if tuner.tuning.isChromatic { return "Play any note. The marker rests in the green when it is in tune." }
+        return "Play one string at a time. Turn its peg until the marker rests in the green."
     }
 
     /// The tag keeps its place whether or not it shows, so the card does not move when a string goes quiet; VoiceOver hears it as the start of the status line instead.
@@ -127,14 +123,14 @@ struct TunerTool: View {
         let word: String, sub: String
         if let target {
             word = inTune ? String(localized: "In tune") : StringReading.instruction(flat: flat)
-            sub = inTune ? (tuner.tuned.count == 6 ? String(localized: "All six strings in tune") : String(localized: "Play the next string")) : centsWords ?? target.centsText
+            sub = inTune ? (tuner.tuned.count == tuner.tuning.stringCount && !tuner.tuning.isChromatic ? String(localized: "All \(tuner.tuning.stringCount) strings in tune") : String(localized: "Play the next string")) : centsWords ?? target.centsText
         } else {
             word = tuner.status == .listening ? String(localized: "Play a string") : String(localized: "Not listening")
-            sub = tuner.status == .listening ? (tuner.lockedString.map { String(localized: "Tuning the \(StringReading.pegName($0)) string") } ?? String(localized: "Listening")) : " "
+            sub = tuner.status == .listening ? (tuner.lockedString.map { String(localized: "Tuning the \(tuner.tuning.pegName(ofString: $0)) string") } ?? String(localized: "Listening")) : " "
         }
         let spoken: String = {
             guard let target else { return word }
-            let line = demo ? String(localized: "\(StringReading.pegName(target.string)) string, \(word.lowercased()), \(centsWords ?? target.centsText)") : (tuner.spoken.isEmpty ? word : tuner.spoken)
+            let line = demo ? String(localized: "\(target.pegName) string, \(word.lowercased()), \(centsWords ?? target.centsText)") : (tuner.spoken.isEmpty ? word : tuner.spoken)
             return held ? String(localized: "Last reading: \(line)") : line
         }()
         let color: Color = inTune ? PLColor.accent : (target == nil ? PLColor.textSecondary : PLColor.palette("dawn-600"))
@@ -246,89 +242,5 @@ private struct Chevron: Shape {
         let a = direction > 0 ? rect.minX : rect.maxX, b = direction > 0 ? rect.maxX : rect.minX
         p.move(to: CGPoint(x: a, y: rect.minY)); p.addLine(to: CGPoint(x: b, y: rect.midY)); p.addLine(to: CGPoint(x: a, y: rect.maxY))
         return p
-    }
-}
-
-/// A flat headstock: three pegs a side with the strings running down to the nut, each string's button beside its peg.
-private struct Headstock: View {
-    let tuner: Tuner
-    let activeString: Int?
-    let live: Bool
-    let inTune: Bool
-    private static let ys: [CGFloat] = [52, 104, 156]
-    private static let nutX: [CGFloat] = [133, 140, 147, 154, 161, 168]
-    private static let widths: [CGFloat] = [2.6, 2.2, 1.9, 1.5, 1.2, 1]
-    /// Row beside each string's peg: left pegs D, A, low E top to bottom; right pegs G, B, high E.
-    private static let row = [2: 0, 1: 1, 0: 2, 3: 0, 4: 1, 5: 2]
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            Canvas { ctx, _ in
-                let line = PLColor.borderStrong, dim = PLColor.textTertiary
-                var body = Path()
-                body.move(to: CGPoint(x: 92, y: 16)); body.addQuadCurve(to: CGPoint(x: 208, y: 16), control: CGPoint(x: 150, y: -4))
-                body.addLine(to: CGPoint(x: 222, y: 36)); body.addQuadCurve(to: CGPoint(x: 196, y: 218), control: CGPoint(x: 228, y: 120))
-                body.addLine(to: CGPoint(x: 104, y: 218)); body.addQuadCurve(to: CGPoint(x: 78, y: 36), control: CGPoint(x: 72, y: 120)); body.closeSubpath()
-                ctx.fill(body, with: .color(PLColor.surfaceSunken)); ctx.stroke(body, with: .color(line), lineWidth: 1.5)
-                ctx.fill(Path(roundedRect: CGRect(x: 102, y: 216, width: 96, height: 6), cornerRadius: 2), with: .color(line))
-                for y in Self.ys {
-                    ctx.fill(Path(roundedRect: CGRect(x: 58, y: y - 3, width: 44, height: 6), cornerRadius: 3), with: .color(line))
-                    ctx.fill(Path(roundedRect: CGRect(x: 198, y: y - 3, width: 44, height: 6), cornerRadius: 3), with: .color(line))
-                    ctx.fill(Path(ellipseIn: CGRect(x: 47, y: y - 9, width: 26, height: 18)), with: .color(dim))
-                    ctx.fill(Path(ellipseIn: CGRect(x: 227, y: y - 9, width: 26, height: 18)), with: .color(dim))
-                    for px in [CGFloat(114), 186] {
-                        let post = Path(ellipseIn: CGRect(x: px - 7, y: y - 7, width: 14, height: 14))
-                        ctx.fill(post, with: .color(PLColor.surfaceCard)); ctx.stroke(post, with: .color(line), lineWidth: 1.5)
-                    }
-                }
-                for i in 0..<6 {
-                    let isLit = live && activeString == i
-                    let color = isLit ? (inTune ? PLColor.accent : TunerColor.off) : dim
-                    let width = Self.widths[i] + (isLit ? 1 : 0)
-                    let px: CGFloat = i < 3 ? 114 : 186, py = Self.ys[Self.row[i] ?? 0]
-                    var s = Path()
-                    s.move(to: CGPoint(x: px, y: py)); s.addLine(to: CGPoint(x: Self.nutX[i], y: 216)); s.addLine(to: CGPoint(x: Self.nutX[i], y: 236))
-                    ctx.stroke(s, with: .color(color), lineWidth: width)
-                }
-            }
-            .accessibilityHidden(true)
-            ForEach(0..<6, id: \.self) { i in
-                let left = i < 3
-                StringButton(index: i, lit: activeString == i, locked: tuner.lockedString == i, tuned: tuner.tuned.contains(i)) { tuner.lock(to: i) }
-                    .offset(x: left ? 0 : 256, y: Self.ys[Self.row[i] ?? 0] - 22)
-            }
-        }
-        .frame(width: 300, height: 236)
-        .padding(.top, 6)
-    }
-}
-
-private struct StringButton: View {
-    let index: Int
-    let lit: Bool
-    let locked: Bool
-    let tuned: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(StringReading.names[index]).font(PLFont.sans(700, 16, relativeTo: .subheadline))
-                .foregroundStyle(lit ? PLColor.textOnAccent : PLColor.textPrimary)
-                .frame(width: 44, height: 44).background(lit ? PLColor.accentFill : PLColor.surfaceSunken, in: Circle())
-                .overlay(Circle().stroke(PLColor.borderStrong, lineWidth: lit ? 0 : 1))
-                .overlay(alignment: .topTrailing) {
-                    if tuned {
-                        Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy))
-                            .foregroundStyle(lit ? PLColor.accentFill : PLColor.textOnAccent)
-                            .frame(width: 17, height: 17).background(lit ? PLColor.textOnAccent : PLColor.accentFill, in: Circle())
-                            .overlay(Circle().stroke(PLColor.surfaceCard, lineWidth: 2)).offset(x: 4, y: -4)
-                    }
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: tuned ? String(localized: "\(StringReading.pegName(index)) string, in tune") : String(localized: "\(StringReading.pegName(index)) string")))
-        .accessibilityValue(locked ? "Locked" : "")
-        .accessibilityHint("Tunes this string only")
-        .accessibilityIdentifier("tuner-string-\(index)")
     }
 }
