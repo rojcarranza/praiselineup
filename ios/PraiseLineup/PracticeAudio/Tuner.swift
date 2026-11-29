@@ -40,10 +40,11 @@ struct StringReading: Equatable {
     var octave: Int { tuning.octave(ofString: string) }
     var isFlat: Bool { cents < 0 }
     /// "Tighten" for a flat string, "Loosen" for a sharp one.
-    var instruction: String { isFlat ? String(localized: "Tighten") : String(localized: "Loosen") }
-    var centsText: String {
-        let count = Int(abs(cents).rounded())
-        return isFlat ? String(localized: "\(count) cents flat") : String(localized: "\(count) cents sharp")
+    var instruction: String { Self.instruction(flat: isFlat) }
+    var centsText: String { Self.centsText(Int(abs(cents).rounded()), flat: isFlat) }
+    static func instruction(flat: Bool) -> String { flat ? String(localized: "Tighten") : String(localized: "Loosen") }
+    static func centsText(_ count: Int, flat: Bool) -> String {
+        flat ? String(localized: "\(count) cents flat") : String(localized: "\(count) cents sharp")
     }
 }
 
@@ -105,7 +106,7 @@ final class Tuner {
     }
     /// What is sounding now, or the last note's last reading once it has died away (`isHeld`); nil until a string settles.
     private(set) var reading: PitchReading?
-    /// The shown reading is the last one: no string sounds now.
+    /// The shown reading is the last one. It starts when no string sounds and stays until a pluck starts a new note or the string's own pitch is measured again, so sound above the room floor alone does not end it.
     private(set) var isHeld = false
     /// What the person tunes, and what A4 is.
     private(set) var tuning: Tuning
@@ -114,6 +115,8 @@ final class Tuner {
     private(set) var lockedString: Int?
     /// What the last note read, against the string being tuned (kept through silence, see `isHeld`); nil until a first note settles.
     private(set) var target: StringReading?
+    /// The number and the trail the page draws (see `TunerDisplay`); both stay through silence.
+    private(set) var display = TunerDisplay()
     /// Held inside the window for half a second (see `InTuneHold`).
     private(set) var isInTune = false
     /// Strings that reached in tune since the Tuner opened.
@@ -123,9 +126,27 @@ final class Tuner {
     /// The line VoiceOver reads, refreshed at most once a second.
     private(set) var spoken = ""
 
-    /// `-plState tuner=demo` shows the design's reading (A, 8 cents flat) without asking for the microphone: pictures and the audit.
-    static var demoTarget: StringReading? {
-        LaunchState.current["tuner"] == "demo" ? StringReading(string: 1, cents: -8) : nil
+    /// `-plState tuner=demo` (live), `demo-held` (the string went quiet) or `demo-intune` show the design's readings (the A string) without asking for
+    /// the microphone: pictures and the audit.
+    struct Demo {
+        var target: StringReading
+        var isHeld: Bool
+        var isInTune: Bool
+        var display: TunerDisplay
+    }
+
+    static var demo: Demo? {
+        guard let state = LaunchState.current["tuner"], state.hasPrefix("demo") else { return nil }
+        let end = state == "demo-intune" ? 1.0 : (state == "demo-held" ? -7.0 : -12.0)
+        var display = TunerDisplay()
+        // A firm pluck starts sharp and settles: 4 seconds of readings every 0.1 s.
+        for i in 0...40 {
+            let t = Double(i) / 40 * TunerDisplay.trailSeconds
+            let cents = end + (34 - end) * exp(-t * 1.6) + sin(t * 7) * 4 * exp(-t * 0.8)
+            display.measure(cents: i == 40 ? end : cents, at: t)
+        }
+        display.advance(at: TunerDisplay.trailSeconds + 1)
+        return Demo(target: StringReading(string: 1, cents: end), isHeld: state == "demo-held", isInTune: state == "demo-intune", display: display)
     }
 
     @ObservationIgnored private let engine = AVAudioEngine()
@@ -309,18 +330,25 @@ final class Tuner {
         guard status == .listening else { return }
         let now = Date(timeIntervalSince1970: heard.at)
         guard let note = follower.handle(heard) else { return }
-        isHeld = note.isHeld
+        // Held stays until a pluck starts a new note or the string's own pitch is measured again; a window that is only above the room floor
+        // (a fading string's swell, a voice) does not end it, or the tag and the dimming would blink at the end of a note.
+        if note.isHeld { isHeld = true } else if isHeld {
+            if case .settling = follower.state { isHeld = false } else if note.evidence == .measured { isHeld = false }
+        }
         reading = PitchReading(frequency: note.frequency)
         let target = StringReading(frequency: note.frequency, lockedTo: lockedString, tuning: tuning, a4: referenceA)
-        if holdString != target.string { hold.reset(); holdString = target.string }
+        if holdString != target.string { hold.reset(); display.reset(); holdString = target.string }
         let wasInTune = hold.isInTune
         // Only a window that read the string says something new: half a second of a kept number must not make it in tune, and the time where no
         // reading could be taken does not count toward the half second.
         switch note.evidence {
-        case .measured: hold.update(cents: target.cents, at: now)
+        case .measured:
+            hold.update(cents: target.cents, at: now)
+            display.measure(cents: target.cents, at: heard.at)
         case .kept: break
         case .gap: hold.interrupt()
         }
+        if note.evidence != .measured { display.advance(at: heard.at) }
         isInTune = hold.isInTune
         self.target = target
         if isInTune && !wasInTune { tuned.insert(target.string); inTuneCount += 1 }
@@ -333,7 +361,7 @@ final class Tuner {
 
     /// Back to listening for a string: no reading, no hold.
     private func restart() {
-        reading = nil; target = nil; isHeld = false
+        reading = nil; target = nil; isHeld = false; display.reset()
         follower = NoteFollower(strings: lockedString.map { [tuning.frequency(ofString: $0, a4: referenceA)] } ?? Self.frequencies(of: tuning, a4: referenceA))
         hold.reset(); holdString = nil; isInTune = false
         lastSpoken = .distantPast; spoken = ""
