@@ -8,6 +8,8 @@ struct Heard: Equatable {
     var fresh: Float
     var floor: Float
     var at: TimeInterval
+    /// The strum check's reading of a strum that has just rung long enough, one entry per string of the tuning; nil in every other window.
+    var strum: [StringStrum]?
 
     var isSounding: Bool { level > floor }
     /// 6 dB over the floor, so 14 dB over the room: a pitch read in less than that is as likely noise as the string, and is not taken.

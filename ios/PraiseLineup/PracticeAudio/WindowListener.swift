@@ -46,8 +46,13 @@ final class WindowListener: @unchecked Sendable {
     private let room: RoomFloor
     private let sampleRate: Double
 
-    init(sampleRate: Double, tuning: Tuning, a4: Double) {
+    /// Present while the strum check is open: the strum is read from the same samples.
+    private let strum: StrumCapture?
+
+    /// `strum` opens the strum check: each window also looks for a strum of all the tuning's strings.
+    init(sampleRate: Double, tuning: Tuning, a4: Double, strum: Bool = false) {
         self.sampleRate = sampleRate
+        self.strum = strum && !tuning.isChromatic ? StrumCapture(strings: tuning.notes.indices.map { tuning.frequency(ofString: $0, a4: a4) }, sampleRate: sampleRate) : nil
         windows = WindowAccumulator(size: tuning.windowSize, hop: Tuning.hop)
         var detector = PitchDetector(sampleRate: sampleRate, range: tuning.searchRange(a4: a4))
         detector.threshold = Self.threshold
@@ -55,7 +60,10 @@ final class WindowListener: @unchecked Sendable {
         room = RoomFloor(windowsPerSecond: sampleRate / Double(Tuning.hop))
     }
 
-    func append(_ pointer: UnsafePointer<Float>, count: Int) { windows.append(pointer, count: count) }
+    func append(_ pointer: UnsafePointer<Float>, count: Int) {
+        windows.append(pointer, count: count)
+        strum?.append(pointer, count: count)
+    }
 
     /// The next window's facts, or nil until enough samples have arrived.
     func next() -> Heard? {
@@ -64,7 +72,9 @@ final class WindowListener: @unchecked Sendable {
         // The detector reads against the floor as it stood: this window teaches the room only when it finds no pitch.
         let frequency = detector.frequency(in: window, floor: room.floor)
         let floor = room.update(level: level, pitched: frequency != nil)
-        return Heard(frequency: frequency, level: level,
-                     fresh: WindowAccumulator.rms(window.suffix(Tuning.hop)), floor: floor, at: Double(windows.endSample) / sampleRate)
+        var heard = Heard(frequency: frequency, level: level,
+                          fresh: WindowAccumulator.rms(window.suffix(Tuning.hop)), floor: floor, at: Double(windows.endSample) / sampleRate)
+        heard.strum = strum?.window(heard, endSample: windows.endSample, hop: Tuning.hop)
+        return heard
     }
 }

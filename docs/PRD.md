@@ -270,7 +270,7 @@ Song chart, practice song and stage mode share one toolbar.
 **E. Practice**
 
 - Practice view for each setlist song: chart in the set key, click at the set tempo with a count-in, and the arrangement in order.
-- Guitar tuner.
+- Tuner for guitar, bass and ukulele, with Chromatic for any other instrument (screen 16).
 - Own-audio practice player: import an audio file the member owns, change key (up to 12 semitones either way) and tempo (50% to 150%), loop a section. Apple's time-pitch unit supports both on audio files the app holds (source 16). The file stays on that device and is never uploaded.
 - "Ready" marks: a member marks each song ready; the leader and the whole team see them (owner's answer, Q3).
 - The evening before a date, a push lists the songs the member has not marked Ready yet (PLS-331). It has its own switch in Settings > Notifications.
@@ -522,7 +522,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 **Tools**
 
 15. **Own-audio player** (As today). Import a file; waveform with A and B loop handles; play and pause; key from -12 to +12 semitones; tempo from 50% to 150%; a note that the file stays on this device.
-16. **Tuner** (As today, plus the reading that stays). Note name, a needle, a large whole-cent number in a fixed place that changes at most six times a second, the word to Tighten or Loosen the peg, a trail of the last four seconds, the guitar's six strings as a guide. When a string goes quiet the last reading stays, dimmed and labelled "Last reading", until the next pluck, a tapped string or leaving the page.
+16. **Tuner** (PLS-844 piece 3). Note name, a needle, a large whole-cent number in a fixed place that changes at most six times a second, a trail of the last four seconds, the word to Tighten or Loosen the peg, and the strings on a headstock as a guide. The row at the top of the card names what is tuned (an instrument and its tuning, with A4) and opens a sheet: a headstock choice for a guitar (acoustic 3+3, electric 6-in-line), one row per instrument with its strings as chips (acoustic and electric guitar, bass with 4 or 5 strings, ukulele, Chromatic, which names any note and has no headstock), then that instrument's fixed tunings (guitar: Standard, Drop D, Half step down, Whole step down, DADGAD, Open D, Open G; bass 4: Standard, Drop D, Half step down; bass 5: Standard; ukulele: Standard with the high G, Low G). The sheet also holds the reference pitch (A4 from 430 to 450 Hz, tap the value to reset to 440) and Hear the note (a speaker on each string; listening pauses while it plays). The pill at the top right is Auto, a menu that also offers Strum all strings: strum every string once and each row shows how far that string is, in whole cents, or Not heard; tapping a string tunes it on its own. The tuner starts on what My part plays (Guitar, Bass or Ukulele) and keeps the person's own choice on the device. When a string goes quiet the last reading stays, dimmed and labelled "Last reading", until the next pluck, a tapped string or leaving the page. All of it is free.
 17. **Metronome** (As today). Tempo with tap tempo, time signature, accent, count-in; this setlist's saved tempos.
 
 **Groups** (the fourth tab, named Groups, Band or Team, 7.2)

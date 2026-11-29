@@ -16730,6 +16730,585 @@
           }
         }
       }
+    },
+    "Guitar, acoustic": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitaar, akoestisch"
+          }
+        }
+      }
+    },
+    "Guitar, electric": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitaar, elektrisch"
+          }
+        }
+      }
+    },
+    "Bass, 4 strings": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas, 4 snaren"
+          }
+        }
+      }
+    },
+    "Bass, 5 strings": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas, 5 snaren"
+          }
+        }
+      }
+    },
+    "Chromatic": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chromatisch"
+          }
+        }
+      }
+    },
+    "low %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lage %@"
+          }
+        }
+      }
+    },
+    "high %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hoge %@"
+          }
+        }
+      }
+    },
+    "Any note": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elke noot"
+          }
+        }
+      }
+    },
+    "Choose the instrument and tuning": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies het instrument en de stemming"
+          }
+        }
+      }
+    },
+    "A4 = %lld Hz": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A4 = %lld Hz"
+          }
+        }
+      }
+    },
+    "Strum all strings": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sla alle snaren aan"
+          }
+        }
+      }
+    },
+    "Listens for any string, or checks all strings in one strum": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luistert naar elke snaar, of controleert alle snaren in één aanslag"
+          }
+        }
+      }
+    },
+    "Strum all strings once. Let them ring.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sla alle snaren één keer aan. Laat ze doorklinken."
+          }
+        }
+      }
+    },
+    "Not heard": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet gehoord"
+          }
+        }
+      }
+    },
+    "+%lld sharp": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld te hoog"
+          }
+        }
+      }
+    },
+    "−%lld flat": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−%lld te laag"
+          }
+        }
+      }
+    },
+    "%@ string, waiting for a strum": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-snaar, wacht op een aanslag"
+          }
+        }
+      }
+    },
+    "%@ string, not heard": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-snaar, niet gehoord"
+          }
+        }
+      }
+    },
+    "%@ string, %lld cents flat": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-snaar, %lld cent te laag"
+          }
+        }
+      }
+    },
+    "%@ string, %lld cents sharp": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-snaar, %lld cent te hoog"
+          }
+        }
+      }
+    },
+    "Select tuning": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies stemming"
+          }
+        }
+      }
+    },
+    "Acoustic 3+3": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akoestisch 3+3"
+          }
+        }
+      }
+    },
+    "Electric 6-in-line": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elektrisch, 6 op een rij"
+          }
+        }
+      }
+    },
+    "Names any note you play": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noemt elke noot die je speelt"
+          }
+        }
+      }
+    },
+    "names any note": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "noemt elke noot"
+          }
+        }
+      }
+    },
+    "Selected": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geselecteerd"
+          }
+        }
+      }
+    },
+    "Reference pitch": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Referentietoonhoogte"
+          }
+        }
+      }
+    },
+    "For a piano or organ off the usual pitch": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor een piano of orgel dat afwijkt van de gebruikelijke toonhoogte"
+          }
+        }
+      }
+    },
+    "Lower A4 by 1 hertz": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlaag A4 met 1 hertz"
+          }
+        }
+      }
+    },
+    "%lld Hz": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Hz"
+          }
+        }
+      }
+    },
+    "A4 is %lld hertz": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A4 is %lld hertz"
+          }
+        }
+      }
+    },
+    "Resets to 440 hertz": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zet terug op 440 hertz"
+          }
+        }
+      }
+    },
+    "Raise A4 by 1 hertz": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verhoog A4 met 1 hertz"
+          }
+        }
+      }
+    },
+    "Instruments": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instrumenten"
+          }
+        }
+      }
+    },
+    "Hear the note": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoor de noot"
+          }
+        }
+      }
+    },
+    "Tap a string": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tik op een snaar"
+          }
+        }
+      }
+    },
+    "Play %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel %@"
+          }
+        }
+      }
+    },
+    "Playing %@. Listening is paused until it stops.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ klinkt. Luisteren is gepauzeerd tot de noot stopt."
+          }
+        }
+      }
+    },
+    "Tap a string to hear it. Listening pauses while it plays.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tik op een snaar om de noot te horen. Luisteren pauzeert zolang die klinkt."
+          }
+        }
+      }
+    },
+    "Choose a tuning to hear its strings.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies een stemming om de snaren te horen."
+          }
+        }
+      }
+    },
+    "All %lld strings in tune": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld snaren zijn gestemd"
+          }
+        }
+      }
+    },
+    "Standard": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standaard"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Drop D": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop D"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Half step down": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halve toon lager"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Whole step down": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hele toon lager"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "DADGAD": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DADGAD"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Open D": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open D"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Open G": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open G"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Standard (high G)": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standaard (hoge G)"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Low G": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lage G"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "%@, in tune": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, gestemd"
+          }
+        }
+      }
+    },
+    "%@, %@, %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, %@"
+          }
+        }
+      }
+    },
+    "Play a note": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel een noot"
+          }
+        }
+      }
+    },
+    "Play the next note": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel de volgende noot"
+          }
+        }
+      }
+    },
+    "Strum": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aanslag"
+          }
+        }
+      }
+    },
+    "Strum all strings, then tap a string to tune it on its own.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sla alle snaren aan en tik daarna op een snaar om die apart te stemmen."
+          }
+        }
+      }
+    },
+    "Play any note. The marker rests in the green when it is in tune.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel een willekeurige noot. De markering staat in het groen als de noot gestemd is."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
