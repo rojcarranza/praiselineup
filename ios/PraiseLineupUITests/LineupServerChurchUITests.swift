@@ -365,7 +365,9 @@ final class LineupServerChurchUITests: UITestCase {
         if isPad {
             XCUIDevice.shared.orientation = .landscapeLeft
             addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
-            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Library'")).firstMatch
+            // Turned from upright on the setlist editor, an iPad does not always bring This Sunday's sidebar back: some turns leave it
+            // tucked away behind Show Sidebar, which the shared step presses first, as a person would.
+            let row = app.section("Library")
             wait(row, 15, "the sidebar offers the Library")
             row.tap()
         } else {
