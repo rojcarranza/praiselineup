@@ -144,7 +144,7 @@ struct StrumResultsView: View {
             }
             .frame(height: 44)
             let wordText = Text(word).font(PLFont.sans(600, 14, relativeTo: .footnote)).monospacedDigit()
-                .foregroundStyle(strum?.cents == nil ? PLColor.textTertiary : (inTune ? PLColor.accent : PLColor.palette("dawn-600")))
+                .foregroundStyle(strum?.cents == nil ? PLColor.textTertiary : (inTune ? PLColor.accent : PLColor.warningSoftText))
             if large {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 12) { letter; wordText.fixedSize(horizontal: false, vertical: true); Spacer(minLength: 0) }
