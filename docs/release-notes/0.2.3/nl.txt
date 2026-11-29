@@ -1,4 +1,4 @@
-Deze build voegt een stemmer toe die het instrument en de stemming kiest, de bedieningsknoppen van de speelbalk voor Spotify en Apple Music, en verhelpt wat testers sinds 0.2.2 (3.1) hebben gezien.
+Deze build voegt instrument- en stemmingkeuze aan de stemmer toe, de bedieningsknoppen van de speelbalk voor Spotify en Apple Music, en verhelpt wat testers sinds 0.2.2 (3.1) hebben gezien.
 
 Nieuw
 - Stemmer: kies het instrument en de stemming, stel de referentietoonhoogte in, hoor de toon en controleer alle snaren met een keer strummen.
