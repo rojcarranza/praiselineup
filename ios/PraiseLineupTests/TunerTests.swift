@@ -75,9 +75,71 @@ final class TunerTests: XCTestCase {
         let tuner = Tuner()
         tuner.markListeningForTests()
         let t0 = Date(timeIntervalSince1970: 1_000)
-        for i in 0..<4 { tuner.ingest(PitchReading(frequency: hz(1, cents: -20)), at: t0.addingTimeInterval(Double(i) * 0.05)) }
-        tuner.ingest(PitchReading(frequency: hz(1, cents: 30)), at: t0.addingTimeInterval(0.25))
+        for i in 0..<8 { tuner.ingest(PitchReading(frequency: hz(1, cents: -20)), at: t0.addingTimeInterval(Double(i) * 0.05)) }
+        tuner.ingest(PitchReading(frequency: hz(1, cents: 30)), at: t0.addingTimeInterval(0.45))
         XCTAssertEqual(tuner.target?.cents ?? 0, -20, accuracy: 0.5)
+    }
+
+    /// A string 3 cents off read clearly for a fifth of a second, then dying through the band where no reading is taken: its last number is one
+    /// measurement, and half a second of it must not make the string in tune.
+    func testWindowsThatTakeNoReadingDoNotHoldTheLastNumberInTune() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        let a = hz(1, cents: -3)
+        for i in 0..<20 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertEqual(tuner.target?.cents ?? 0, -3, accuracy: 0.5)
+        for i in 20..<90 { tuner.ingest(Heard(frequency: a, level: 0.0015, fresh: 0.0015, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertEqual(tuner.target?.string, 1, "the number is still shown")
+        XCTAssertFalse(tuner.isInTune)
+        XCTAssertEqual(tuner.inTuneCount, 0)
+    }
+
+    /// The time a string spends where no reading is taken does not count toward in tune: a string 2 cents off read for 0.3 s, then 2 s through the
+    /// band under the clear line, is not in tune on its next clear reading, only half a second of readings later.
+    func testTimeWithNoReadingDoesNotCountTowardInTune() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        let a = hz(1, cents: -2)
+        for i in 0..<30 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertFalse(tuner.isInTune)
+        for i in 30..<230 { tuner.ingest(Heard(frequency: a, level: 0.0015, fresh: 0.0015, floor: 0.001, at: Double(i) * 0.01)) }
+        for i in 230..<240 { tuner.ingest(Heard(frequency: a, level: 0.003, fresh: 0.003, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertFalse(tuner.isInTune, "a tenth of a second of readings after the gap")
+        for i in 240..<300 { tuner.ingest(Heard(frequency: a, level: 0.003, fresh: 0.003, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertTrue(tuner.isInTune)
+    }
+
+    /// A string damped and plucked again: the readings before the silence do not make the new pluck in tune on its first readings.
+    func testAStringPluckedAgainAfterSilenceStartsItsHalfSecondAgain() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        let a = hz(1, cents: -2)
+        for i in 0..<30 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        for i in 30..<230 { tuner.ingest(Heard(frequency: nil, level: 0.0002, fresh: 0.0002, floor: 0.001, at: Double(i) * 0.01)) }
+        for i in 230..<250 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: i == 230 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertEqual(tuner.target?.string, 1)
+        XCTAssertFalse(tuner.isInTune, "the new pluck's first readings")
+        XCTAssertEqual(tuner.inTuneCount, 0)
+        for i in 250..<310 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertTrue(tuner.isInTune)
+    }
+
+    /// The low E in tune, then a G 20 cents flat that the detector reads only at 3 times its pitch: the G's number is worked out from the settled
+    /// readings and kept, never measured, so the low E's in tune must not carry over to it.
+    func testInTuneDoesNotCarryOverToTheNextStringWhoseWindowsKeepItsNumber() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        let lowE = hz(0, cents: 1)
+        for i in 0..<70 { tuner.ingest(Heard(frequency: lowE, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertTrue(tuner.isInTune)
+        let flatG = hz(3, cents: -20) * 3
+        for i in 70..<130 { tuner.ingest(Heard(frequency: flatG, level: 0.02, fresh: i == 70 ? 0.06 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertEqual(tuner.target?.string, 3)
+        XCTAssertEqual(tuner.target?.cents ?? 0, -20, accuracy: 0.5)
+        XCTAssertEqual(tuner.target?.instruction, "Tighten")
+        XCTAssertFalse(tuner.isInTune)
+        XCTAssertEqual(tuner.tuned, [0])
+        XCTAssertEqual(tuner.inTuneCount, 1)
     }
 
     /// Issue #412: the engine calls the microphone tap on an audio thread of its own, and the tap the Tuner put on the microphone
@@ -85,7 +147,7 @@ final class TunerTests: XCTestCase {
     /// renders a synthesised A string (with two overtones, as in `PitchDetectorTests`) in place of the microphone, and the reading
     /// reaches the Tuner.
     func testTheTapRunsOnTheEnginesAudioThreadAndItsReadingReachesTheTuner() async throws {
-        let rate = 48_000.0, count = 4 * PitchDetector.windowSize
+        let rate = 48_000.0, count = 16 * PitchDetector.windowSize
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1))
         let aString = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)))
         aString.frameLength = AVAudioFrameCount(count)
@@ -119,5 +181,19 @@ final class TunerTests: XCTestCase {
         XCTAssertEqual(tuner.lockedString, 3)
         tuner.useAuto()
         XCTAssertNil(tuner.lockedString)
+    }
+
+    /// A window still queued from a tap that was replaced (a new tuning or A4) carries the old listener's clock and must not reach the follower.
+    func testAWindowFromAReplacedTapIsDropped() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        let a = StringReading.frequencies[1]
+        func windows(from tap: Int) {
+            for i in 0..<10 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.011), fromTap: tap) }
+        }
+        windows(from: tuner.tapGeneration + 1)
+        XCTAssertNil(tuner.target, "windows of another tap")
+        windows(from: tuner.tapGeneration)
+        XCTAssertEqual(tuner.target?.string, 1)
     }
 }
