@@ -12,6 +12,9 @@ struct TunerTool: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 
+    /// A held reading fades only the note letter, the needle and the trail; the number and the words stay at full strength so they stay readable.
+    private static let heldOpacity = 0.55
+
     var body: some View {
         let demo = Tuner.demo
         let target = tuner.target ?? demo?.target
@@ -33,8 +36,8 @@ struct TunerTool: View {
                     }
                     lastReadingTag(held: held)
                     Group {
-                        note(target, inTune: inTune)
-                        TunerMeter(cents: target?.cents, inTune: inTune, reduceMotion: reduceMotion)
+                        note(target, inTune: inTune).opacity(held ? Self.heldOpacity : 1)
+                        TunerMeter(cents: target?.cents, inTune: inTune, held: held, reduceMotion: reduceMotion)
                             .padding(.horizontal, PLSpace.s2)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("Flat to sharp meter")
@@ -42,9 +45,9 @@ struct TunerTool: View {
                         centsNumber(target == nil ? nil : shown, inTune: inTune)
                         status(target, inTune: inTune, held: held, flat: flat, centsWords: centsWords, demo: demo != nil)
                         PitchTrail(samples: display.trail, inTune: inTune)
+                            .opacity(held ? Self.heldOpacity : 1)
                             .accessibilityHidden(true)
                     }
-                    .opacity(held ? 0.55 : 1)
                     Headstock(tuner: tuner, activeString: target?.string ?? tuner.lockedString, live: live, inTune: inTune)
                 }
                 .frame(maxWidth: .infinity)
@@ -151,11 +154,12 @@ struct TunerTool: View {
 private struct TunerMeter: View {
     let cents: Double?
     let inTune: Bool
+    let held: Bool
     let reduceMotion: Bool
 
     var body: some View {
         VStack(spacing: 2) {
-            track
+            track.opacity(held ? 0.55 : 1)
             HStack {
                 Text("Flat"); Spacer(); Text("Sharp")
             }
