@@ -32,6 +32,8 @@ final class TeamToolsScreenshots: UITestCase {
         Shot(name: "tools-metronome-dark", route: "tools", dark: true),
         Shot(name: "tools-tuner", route: "tools-tuner", state: "tuner=demo"),
         Shot(name: "tools-tuner-dark", route: "tools-tuner", state: "tuner=demo", dark: true),
+        Shot(name: "tools-tuner-held", route: "tools-tuner", state: "tuner=demo-held"),
+        Shot(name: "tools-tuner-intune", route: "tools-tuner", state: "tuner=demo-intune"),
         Shot(name: "tools-player", route: "tools-player", state: "audio=demo"),
         Shot(name: "tools-player-playing", route: "tools-player", state: "audio=demo", tap: "Play", delay: 3, steady: false),
         Shot(name: "tools-player-dark", route: "tools-player", state: "audio=demo", dark: true),

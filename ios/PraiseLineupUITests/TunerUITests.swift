@@ -39,13 +39,34 @@ final class TunerUITests: UITestCase {
         XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any)["tuner-note"].label, "A2")
         XCTAssertTrue(app.staticTexts["Tighten"].exists, "a flat string says Tighten")
-        XCTAssertTrue(app.staticTexts["8 cents flat"].exists)
-        XCTAssertEqual(app.descendants(matching: .any)["tuner-status"].label, "A string, tighten, 8 cents flat")
+        XCTAssertTrue(app.staticTexts["12 cents flat"].exists)
+        XCTAssertEqual(app.descendants(matching: .any)["tuner-status"].label, "A string, tighten, 12 cents flat")
         XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "On")
         app.buttons["tuner-string-0"].tap()
         XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "Off", "tapping a string locks it")
         XCTAssertEqual(app.buttons["tuner-string-0"].value as? String, "Locked")
         app.buttons["tuner-auto"].tap()
         XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "On")
+    }
+
+    /// Piece 2 of PLS-844: the live demo shows the number in a fixed slot and no Last reading tag; the held demo shows the tag, dimmed, and
+    /// VoiceOver reads the tag.
+    func testHeldDemoSaysLastReadingAndLiveDoesNot() {
+        func launch(_ state: String) -> XCUIApplication {
+            let app = XCUIApplication()
+            app.launchArguments = ["-plRoute", "tools-tuner", "-plResetStore", "-plState", "tuner=\(state)", "-myPart", "Chords", "-smallestTextSize", "14"]
+            app.launch()
+            return app
+        }
+        let live = launch("demo")
+        let status = live.descendants(matching: .any)["tuner-status"]
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        XCTAssertEqual(status.label, "A string, tighten, 12 cents flat")
+        XCTAssertFalse(live.descendants(matching: .any)["tuner-last-reading"].exists, "a sounding string has no Last reading tag")
+        let held = launch("demo-held")
+        let heldStatus = held.descendants(matching: .any)["tuner-status"]
+        XCTAssertTrue(heldStatus.waitForExistence(timeout: 5))
+        XCTAssertEqual(heldStatus.label, "A string, tighten, 7 cents flat")
+        XCTAssertEqual(held.descendants(matching: .any)["tuner-last-reading"].label.lowercased(), "last reading", "the tag is read before the status line")
     }
 }

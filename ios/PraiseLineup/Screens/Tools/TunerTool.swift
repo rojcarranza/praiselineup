@@ -2,7 +2,6 @@ import SwiftUI
 
 private enum TunerColor {
     static let off = Color(red: 0.89, green: 0.68, blue: 0.25)
-    static let onOff = Color(red: 0.106, green: 0.102, blue: 0.071)
 }
 
 /// The tuner (plan PLS-104): the string being tuned as a big note, a meter from 50 cents flat to 50 cents sharp with a
@@ -14,9 +13,12 @@ struct TunerTool: View {
 
 
     var body: some View {
-        let demo = Tuner.demoTarget
-        let target = tuner.target ?? demo
-        let inTune = tuner.isInTune
+        let demo = Tuner.demo
+        let target = tuner.target ?? demo?.target
+        let inTune = tuner.target == nil ? demo?.isInTune ?? false : tuner.isInTune
+        let held = tuner.target == nil ? demo?.isHeld ?? false : tuner.isHeld
+        let display = tuner.target == nil ? demo?.display ?? tuner.display : tuner.display
+        let shown = demo != nil && tuner.target == nil ? target.map { Int($0.cents.rounded()) } : display.cents ?? target.map { Int($0.cents.rounded()) }
         let live = target != nil
         VStack(spacing: PLSpace.s5) {
             PLCard(padding: PLSpace.s5) {
@@ -26,13 +28,20 @@ struct TunerTool: View {
                         Spacer()
                         autoButton
                     }
-                    note(target, inTune: inTune)
-                    TunerMeter(cents: target?.cents, inTune: inTune, reduceMotion: reduceMotion)
-                        .padding(.horizontal, PLSpace.s2)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Flat to sharp meter")
-                        .accessibilityValue(target?.centsText ?? String(localized: "No reading"))
-                    status(target, inTune: inTune, demo: demo != nil)
+                    lastReadingTag(held: held)
+                    Group {
+                        note(target, inTune: inTune)
+                        TunerMeter(cents: target?.cents, inTune: inTune, reduceMotion: reduceMotion)
+                            .padding(.horizontal, PLSpace.s2)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Flat to sharp meter")
+                            .accessibilityValue(target?.centsText ?? String(localized: "No reading"))
+                        centsNumber(target == nil ? nil : shown, inTune: inTune)
+                        status(target, inTune: inTune, held: held, demo: demo != nil)
+                        PitchTrail(samples: display.trail, inTune: inTune)
+                            .accessibilityHidden(true)
+                    }
+                    .opacity(held ? 0.55 : 1)
                     Headstock(tuner: tuner, activeString: target?.string ?? tuner.lockedString, live: live, inTune: inTune)
                 }
                 .frame(maxWidth: .infinity)
@@ -70,6 +79,32 @@ struct TunerTool: View {
         .accessibilityIdentifier("tuner-auto")
     }
 
+    /// The tag keeps its place whether or not it shows, so the card does not move when a string goes quiet; VoiceOver reads it only while it shows, before the status line.
+    private func lastReadingTag(held: Bool) -> some View {
+        Text("Last reading").font(PLFont.sans(600, 12, relativeTo: .caption)).textCase(.uppercase).tracking(0.6)
+            .foregroundStyle(PLColor.textSecondary)
+            .padding(.horizontal, 10).frame(minHeight: 24)
+            .background(PLColor.surfaceSunken, in: Capsule())
+            .opacity(held ? 1 : 0)
+            .accessibilityHidden(!held)
+            .accessibilityIdentifier("tuner-last-reading")
+    }
+
+    /// The cents in whole numbers (the words under it say flat or sharp), large and in one fixed place. `TunerDisplay` changes it at most six times a second; it never fades or slides
+    /// between values, whatever Reduce Motion says. VoiceOver reads the status line instead.
+    private func centsNumber(_ cents: Int?, inTune: Bool) -> some View {
+        VStack(spacing: 0) {
+            Text(cents.map(TunerDisplay.text) ?? "–")
+                .font(PLFont.sans(700, 64, relativeTo: .largeTitle)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+                .foregroundStyle(inTune ? PLColor.accent : (cents == nil ? PLColor.textTertiary : PLColor.textPrimary))
+        }
+        .frame(maxWidth: .infinity).frame(minHeight: 76)
+        .contentTransition(.identity)
+        .transaction { $0.animation = nil }
+        .accessibilityHidden(true)
+        .accessibilityIdentifier("tuner-cents")
+    }
+
     private func note(_ target: StringReading?, inTune: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 2) {
             Text(target?.name ?? "–").font(PLFont.sans(700, 72, relativeTo: .largeTitle))
@@ -82,7 +117,7 @@ struct TunerTool: View {
         .accessibilityIdentifier("tuner-note")
     }
 
-    private func status(_ target: StringReading?, inTune: Bool, demo: Bool) -> some View {
+    private func status(_ target: StringReading?, inTune: Bool, held: Bool, demo: Bool) -> some View {
         let word: String, sub: String
         if let target {
             word = inTune ? String(localized: "In tune") : target.instruction
@@ -157,19 +192,43 @@ private struct TunerMeter: View {
                     }
                     ZStack {
                         Capsule().fill(inTune ? PLColor.accentFill : TunerColor.off)
-                        if inTune {
-                            Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(PLColor.textOnAccent)
-                        } else {
-                            Text((cents < 0 ? "−" : "+") + "\(Int(abs(cents).rounded()))").font(PLFont.sans(700, 15, relativeTo: .subheadline)).foregroundStyle(TunerColor.onOff)
-                        }
+                        if inTune { Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(PLColor.textOnAccent) }
                     }
-                    .frame(width: 52, height: 30).offset(x: x(cents) - 26, y: 26)
+                    .frame(width: inTune ? 44 : 22, height: 30).offset(x: x(cents) - (inTune ? 22 : 11), y: 26)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: cents)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: inTune)
                 }
             }
         }
         .frame(height: 66)
+    }
+}
+
+/// The last 4 seconds of measured cents as a line, flat below and sharp above the middle, the green band the in-tune window. Drawn whole at every
+/// change, with nothing sliding, so Reduce Motion has nothing to stop.
+private struct PitchTrail: View {
+    let samples: [TunerDisplay.Sample]
+    let inTune: Bool
+
+    var body: some View {
+        Canvas { ctx, size in
+            let mid = size.height / 2, scale = (size.height / 2 - 4) / 50
+            let window = InTuneHold().window
+            ctx.fill(Path(roundedRect: CGRect(x: 0, y: mid - window * scale, width: size.width, height: window * 2 * scale), cornerRadius: 3), with: .color(PLColor.accentSoft))
+            var center = Path(); center.move(to: CGPoint(x: 0, y: mid)); center.addLine(to: CGPoint(x: size.width, y: mid))
+            ctx.stroke(center, with: .color(PLColor.borderStrong), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+            guard let last = samples.last else { return }
+            let point = { (s: TunerDisplay.Sample) in
+                CGPoint(x: size.width * (1 - CGFloat((last.at - s.at) / TunerDisplay.trailSeconds)), y: mid - CGFloat(max(-50, min(50, s.cents))) * scale)
+            }
+            var line = Path()
+            for (i, s) in samples.enumerated() { i == 0 ? line.move(to: point(s)) : line.addLine(to: point(s)) }
+            let color = inTune ? PLColor.accent : PLColor.textSecondary
+            ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            let end = point(last)
+            ctx.fill(Path(ellipseIn: CGRect(x: end.x - 4, y: end.y - 4, width: 8, height: 8)), with: .color(color))
+        }
+        .frame(height: 52)
+        .padding(.horizontal, PLSpace.s2)
     }
 }
 

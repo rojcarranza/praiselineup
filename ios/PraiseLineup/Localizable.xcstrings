@@ -16710,6 +16710,26 @@
           }
         }
       }
+    },
+    "Last reading": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatste meting"
+          }
+        }
+      }
+    },
+    "cents": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cent"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
