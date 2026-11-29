@@ -261,6 +261,8 @@ final class Tuner {
     private func askAndListen() async {
         askCount += 1
         let ask = askCount
+        // A page that was left meanwhile must not raise the microphone question.
+        guard phase == .asking else { return }
         let granted = await AVAudioApplication.requestRecordPermission()
         guard ask == askCount, phase == .asking else { return }
         guard granted else { phase = phase.after(.refused); return }
