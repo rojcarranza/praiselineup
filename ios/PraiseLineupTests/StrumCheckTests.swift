@@ -89,25 +89,40 @@ final class StrumCheckTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(strings[4].cents), Self.offset(of: .guitarStandard, 4) - 20, accuracy: 8)
     }
 
-    /// Steady room noise at -50 dBFS RMS (above the floor a new capture guesses, as in a church with the air moving), from a fixed sequence.
-    private func roomNoise(seconds: Double, rms: Float = 0.0032) -> [Float] {
+    /// Seeded white noise at the given RMS, from a fixed sequence.
+    private func noise(seconds: Double, rms: Float) -> [Float] {
         var seed: UInt32 = 12_345
         let amplitude: Float = rms * 1.7320508
-        var noise = [Float](repeating: 0, count: Int(seconds * TunerFixtureTests.rate))
-        for i in noise.indices {
+        var out = [Float](repeating: 0, count: Int(seconds * TunerFixtureTests.rate))
+        for i in out.indices {
             seed = seed &* 1_664_525 &+ 1_013_904_223
             let unit: Float = Float(seed >> 8) / 16_777_216
-            noise[i] = (unit * 2 - 1) * amplitude
+            out[i] = (unit * 2 - 1) * amplitude
         }
-        return noise
+        return out
     }
 
-    /// Intent (PLS-870 gate review, strum-false-onset): a loud room with nobody playing leaves the waiting prompt, and noise after a strum leaves its result.
-    func testALoudRoomWithNoStrumLeavesTheWaitingPromptAndNoiseAfterAStrumKeepsItsResult() throws {
-        XCTAssertEqual(listen(roomNoise(seconds: 4)).strum, .waiting, "room noise is not a strum")
-        let tuner = listen(try strum(.guitarStandard, detune: [1: -25]) + roomNoise(seconds: 3))
+    /// A steady keyboard pad or amplifier hum: 110 Hz with its second and third partials, which sit on the guitar's A string and its top E.
+    private func hum(seconds: Double) -> [Float] {
+        let count = Int(seconds * TunerFixtureTests.rate)
+        return (0..<count).map { i in
+            let t = Double(i) / TunerFixtureTests.rate
+            return Float(sin(2 * Double.pi * 110 * t) + sin(2 * Double.pi * 220 * t) + sin(2 * Double.pi * 330 * t)) * 0.01
+        }
+    }
+
+    /// Intent (PLS-870 gate review, strum-false-onset): a capture's first window only sets the loudness, so a steady pitched sound that is louder than the floor's
+    /// first guess (a hum whose partials sit on two strings) is not a strum. Without that guard the first window is an onset and the hum reads as strings; the
+    /// two-string rule does not help, because the hum does sound as several strings.
+    func testASteadyHumLouderThanTheFloorsFirstGuessLeavesTheWaitingPrompt() {
+        XCTAssertEqual(listen(hum(seconds: 4)).strum, .waiting, "a steady hum is not a strum")
+    }
+
+    /// Intent (same finding): a cough or a door after a strum is a jump the capture notices, but it hears fewer than two strings, so the strum's result stays.
+    func testABurstOfNoiseAfterAStrumKeepsItsResult() throws {
+        let tuner = listen(try strum(.guitarStandard, detune: [1: -25]) + noise(seconds: 1, rms: 0.0032) + noise(seconds: 1.5, rms: 0.05))
         let strings = try results(tuner)
-        XCTAssertEqual(strings.filter { $0.cents != nil }.count, 6, "the noise after the strum did not replace the strum's result")
+        XCTAssertEqual(strings.filter { $0.cents != nil }.count, 6, "the burst replaced the strum's result")
     }
 
     func testTheStrumCheckClosesWhenAStringIsTappedAndTheStringIsTunedOnItsOwn() {
