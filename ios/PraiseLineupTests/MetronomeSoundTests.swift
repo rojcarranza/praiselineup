@@ -216,17 +216,32 @@ final class MetronomeSoundTests: XCTestCase {
     // PLS-825: nor does a held main thread cost a stick. The test runner held it about half a second after a run's first
     // click started, while it recorded the audio session's main-thread warning, and on a busy Mac the second stick was lost.
     @MainActor func testLiveCountInReachesTheOutputInFull() throws {
+        // A Mac in a dark wake takes no sound in: opening its output aborts the app 9 s later (PLS-826). The scheme's pre-action
+        // (Tools/audio_output_probe.py) sets this when a silent clip on the Mac did not finish; the in-memory twin below still runs.
+        try XCTSkipIf(UserDefaults.standard.bool(forKey: "plMacOutputStalled"),
+                      "the Mac's audio output takes nothing in (a dark wake): opening it would abort the app after 9 s")
+        assertCountInReachesTheTap(makeEngine: { AVAudioEngine() }, managesSession: true)
+    }
+
+    // Intent: PLS-826, "a silent check every run": the same count-in check on the in-memory engine, which opens no audio output, so it
+    // runs in a dark wake too. It fails on the engine before the busy-app fix (PLS-825); the dropped count 1 shows only on the live test.
+    @MainActor func testSilentCountInReachesTheOutputInFull() throws {
+        assertCountInReachesTheTap(makeEngine: { SilentAudioEngine() }, managesSession: false)
+    }
+
+    @MainActor private func assertCountInReachesTheTap(makeEngine: () -> AVAudioEngine, managesSession: Bool,
+                                                       file: StaticString = #filePath, line: UInt = #line) {
         for sound in MetronomeSound.allCases {
-            let engine = AVAudioEngine()
+            let engine = makeEngine()
             let suite = "count-in-live-\(sound.rawValue)"
             let defaults = UserDefaults(suiteName: suite)!
             defaults.removePersistentDomain(forName: suite)
-            let metronome = MetronomeEngine(defaults: defaults, engine: engine, managesSession: true)
+            let metronome = MetronomeEngine(defaults: defaults, engine: engine, managesSession: managesSession)
             metronome.volume = 0.1
             _ = engine.mainMixerNode
             let tap = LiveTap()
             metronome.start(owner: .song, bpm: 100, time: "4/4", countInBars: 1, sound: sound)
-            XCTAssertTrue(metronome.isPlaying)
+            XCTAssertTrue(metronome.isPlaying, file: file, line: line)
             engine.mainMixerNode.installTap(onBus: 0, bufferSize: 512, format: engine.mainMixerNode.outputFormat(forBus: 0), block: tap.block)
             // Held past the second stick's time.
             Thread.sleep(forTimeInterval: 1)
@@ -237,7 +252,7 @@ final class MetronomeSoundTests: XCTestCase {
             // At 100 BPM the sticks fall 0.6 s apart from 0.05-0.2 s after the tap starts and the song's first beat 2.4 s after the first stick,
             // so the first 2.2 s hold exactly the count-in.
             let counted = LiveTap.onsets(samples, rate: rate).filter { $0 < 2.2 }
-            XCTAssertEqual(counted.count, 4, "\(sound) counted in \(counted)")
+            XCTAssertEqual(counted.count, 4, "\(sound) counted in \(counted)", file: file, line: line)
         }
     }
 

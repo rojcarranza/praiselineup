@@ -23,6 +23,13 @@
                </EnvironmentBuildable>
             </ActionContent>
          </ExecutionAction>
+         <ExecutionAction ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent title = "Check that the Mac's audio output takes sound" scriptText = "python3 &quot;$SRCROOT/Tools/audio_output_probe.py&quot; &quot;$TARGET_DEVICE_IDENTIFIER&quot;">
+               <EnvironmentBuildable>
+                  <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "AA0000000000000000000010" BuildableName = "PraiseLineup.app" BlueprintName = "PraiseLineup" ReferencedContainer = "container:PraiseLineup.xcodeproj"/>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
       </PreActions>
       <Testables>
          <TestableReference skipped = "NO">
