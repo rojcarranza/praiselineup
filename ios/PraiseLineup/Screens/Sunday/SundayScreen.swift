@@ -59,7 +59,7 @@ struct SundayScreen: View {
             .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
         }
         .plScreenBackground()
-        .refreshable { await sync.syncNow() }
+        .plRefreshable { await sync.syncNow() }
         .navigationTitle(store.words.homeTitle)
         .onAppear { connectivity.start() }
     }
