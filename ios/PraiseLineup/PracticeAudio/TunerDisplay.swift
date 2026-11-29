@@ -17,21 +17,31 @@ struct TunerDisplay: Equatable {
     private(set) var cents: Int?
     private(set) var trail: [Sample] = []
     private var changedAt = -TimeInterval.infinity
+    private var pending: Int?
 
-    /// Takes a measured reading at `at` (seconds on the windows' own clock). The number waits for its turn when it changed less than a sixth of a second ago.
+    /// Takes a measured reading at `at` (seconds on the windows' own clock): it joins the trail and becomes the number to show.
     mutating func measure(cents value: Double, at: TimeInterval) {
         trail.append(Sample(at: at, cents: value))
         trail.removeAll { at - $0.at > Self.trailSeconds }
-        let whole = Int(value.rounded())
-        guard whole != cents else { return }
+        pending = Int(value.rounded())
+        advance(at: at)
+    }
+
+    /// Shows the newest measured number once a sixth of a second has passed since the last change. Every window calls it, measured or not, so
+    /// a value that had to wait is shown even when the string goes quiet or reads only a harmonic right after it: the held number is
+    /// always the last measurement.
+    mutating func advance(at: TimeInterval) {
+        guard let next = pending else { return }
+        if next == cents { pending = nil; return }
         if cents == nil || at - changedAt >= 1 / Self.changesPerSecond || at < changedAt {
-            cents = whole
+            cents = next
             changedAt = at
+            pending = nil
         }
     }
 
     /// A different string, a tapped string or leaving the page starts the number and the trail again. A window that is not a measurement
-    /// (kept from an earlier window, or silence) is never given to `measure`, so the number and the trail stay as they were.
+    /// (kept from an earlier window, or silence) is never given to `measure`, so the trail stays as it was.
     mutating func reset() { self = TunerDisplay() }
 
     /// "+12", "-8" or "0": the sign is part of the number so it reads without the word beside it.

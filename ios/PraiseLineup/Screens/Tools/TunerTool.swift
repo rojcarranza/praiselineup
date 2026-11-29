@@ -5,7 +5,7 @@ private enum TunerColor {
 }
 
 /// The tuner (plan PLS-104): the string being tuned as a big note, a meter from 50 cents flat to 50 cents sharp with a
-/// green in-tune zone and a marker that carries the cents, the word that says which way to turn the peg, and the six
+/// green in-tune zone and a marker, the cents as a large whole number in a fixed place, the word that says which way to turn the peg, and the six
 /// strings on a headstock beside their pegs. Tapping a string locks the tuner to it; Auto listens for any string.
 struct TunerTool: View {
     let tuner: Tuner
@@ -15,10 +15,13 @@ struct TunerTool: View {
     var body: some View {
         let demo = Tuner.demo
         let target = tuner.target ?? demo?.target
-        let inTune = tuner.target == nil ? demo?.isInTune ?? false : tuner.isInTune
-        let held = tuner.target == nil ? demo?.isHeld ?? false : tuner.isHeld
-        let display = tuner.target == nil ? demo?.display ?? tuner.display : tuner.display
-        let shown = demo != nil && tuner.target == nil ? target.map { Int($0.cents.rounded()) } : display.cents ?? target.map { Int($0.cents.rounded()) }
+        let inTune = demo?.isInTune ?? tuner.isInTune
+        let held = demo?.isHeld ?? tuner.isHeld
+        let display = demo?.display ?? tuner.display
+        let shown = display.cents ?? target.map { Int($0.cents.rounded()) }
+        // The words under the number come from the number shown, so both change together, at most six times a second.
+        let flat = shown.map { $0 == 0 ? target?.isFlat ?? false : $0 < 0 } ?? false
+        let centsWords = shown.map { StringReading.centsText(abs($0), flat: flat) }
         let live = target != nil
         VStack(spacing: PLSpace.s5) {
             PLCard(padding: PLSpace.s5) {
@@ -35,9 +38,9 @@ struct TunerTool: View {
                             .padding(.horizontal, PLSpace.s2)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("Flat to sharp meter")
-                            .accessibilityValue(target?.centsText ?? String(localized: "No reading"))
+                            .accessibilityValue(centsWords ?? String(localized: "No reading"))
                         centsNumber(target == nil ? nil : shown, inTune: inTune)
-                        status(target, inTune: inTune, held: held, demo: demo != nil)
+                        status(target, inTune: inTune, held: held, flat: flat, centsWords: centsWords, demo: demo != nil)
                         PitchTrail(samples: display.trail, inTune: inTune)
                             .accessibilityHidden(true)
                     }
@@ -79,14 +82,14 @@ struct TunerTool: View {
         .accessibilityIdentifier("tuner-auto")
     }
 
-    /// The tag keeps its place whether or not it shows, so the card does not move when a string goes quiet; VoiceOver reads it only while it shows, before the status line.
+    /// The tag keeps its place whether or not it shows, so the card does not move when a string goes quiet; VoiceOver hears it as the start of the status line instead.
     private func lastReadingTag(held: Bool) -> some View {
         Text("Last reading").font(PLFont.sans(600, 12, relativeTo: .caption)).textCase(.uppercase).tracking(0.6)
             .foregroundStyle(PLColor.textSecondary)
             .padding(.horizontal, 10).frame(minHeight: 24)
             .background(PLColor.surfaceSunken, in: Capsule())
             .opacity(held ? 1 : 0)
-            .accessibilityHidden(!held)
+            .accessibilityHidden(true)
             .accessibilityIdentifier("tuner-last-reading")
     }
 
@@ -117,19 +120,19 @@ struct TunerTool: View {
         .accessibilityIdentifier("tuner-note")
     }
 
-    private func status(_ target: StringReading?, inTune: Bool, held: Bool, demo: Bool) -> some View {
+    private func status(_ target: StringReading?, inTune: Bool, held: Bool, flat: Bool, centsWords: String?, demo: Bool) -> some View {
         let word: String, sub: String
         if let target {
-            word = inTune ? String(localized: "In tune") : target.instruction
-            sub = inTune ? (tuner.tuned.count == 6 ? String(localized: "All six strings in tune") : String(localized: "Play the next string")) : target.centsText
+            word = inTune ? String(localized: "In tune") : StringReading.instruction(flat: flat)
+            sub = inTune ? (tuner.tuned.count == 6 ? String(localized: "All six strings in tune") : String(localized: "Play the next string")) : centsWords ?? target.centsText
         } else {
             word = tuner.status == .listening ? String(localized: "Play a string") : String(localized: "Not listening")
             sub = tuner.status == .listening ? (tuner.lockedString.map { String(localized: "Tuning the \(StringReading.pegName($0)) string") } ?? String(localized: "Listening")) : " "
         }
         let spoken: String = {
             guard let target else { return word }
-            if demo { return String(localized: "\(StringReading.pegName(target.string)) string, \(word.lowercased()), \(target.centsText)") }
-            return tuner.spoken.isEmpty ? word : tuner.spoken
+            let line = demo ? String(localized: "\(StringReading.pegName(target.string)) string, \(word.lowercased()), \(centsWords ?? target.centsText)") : (tuner.spoken.isEmpty ? word : tuner.spoken)
+            return held ? String(localized: "Last reading: \(line)") : line
         }()
         let color: Color = inTune ? PLColor.accent : (target == nil ? PLColor.textSecondary : PLColor.palette("dawn-600"))
         return VStack(spacing: 2) {
@@ -143,7 +146,7 @@ struct TunerTool: View {
     }
 }
 
-/// The meter: -50 to +50 cents left to right, the green zone at the center, the marker carrying the cents. Past 50 the
+/// The meter: -50 to +50 cents left to right, the green zone at the center, the marker where the string is. Past 50 the
 /// marker stops at the edge. Chevrons point to the center while off.
 private struct TunerMeter: View {
     let cents: Double?

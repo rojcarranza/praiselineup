@@ -16721,12 +16721,12 @@
         }
       }
     },
-    "cents": {
+    "Last reading: %@": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "cent"
+            "value": "Laatste meting: %@"
           }
         }
       }

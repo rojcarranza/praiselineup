@@ -20,7 +20,6 @@ final class TunerDisplayTests: XCTestCase {
         }
         XCTAssertGreaterThan(changes.count, 6, "the number follows the string")
         for start in changes { XCTAssertLessThanOrEqual(changes.filter { $0 >= start && $0 < start + 1 }.count, 6) }
-        XCTAssertEqual(display.cents, Int(display.cents!), "whole cents")
     }
 
     func testNumberShowsTheFirstMeasurementAtOnceAndRoundsToWholeCents() {
@@ -30,6 +29,19 @@ final class TunerDisplayTests: XCTestCase {
         XCTAssertEqual(TunerDisplay.text(-8), "-8")
         XCTAssertEqual(TunerDisplay.text(12), "+12")
         XCTAssertEqual(TunerDisplay.text(0), "0")
+    }
+
+    /// A new value 0.04 s after a change waits for its sixth of a second, and is shown by a later window that measured nothing: a note that ends
+    /// right after a change must not hold the older number beside the words of the last reading.
+    func testAWaitingValueIsShownByTheNextWindowEvenWhenItMeasuresNothing() {
+        var display = TunerDisplay()
+        display.measure(cents: -9, at: 0)
+        display.measure(cents: -8, at: 0.04)
+        XCTAssertEqual(display.cents, -9, "waits")
+        display.advance(at: 0.1)
+        XCTAssertEqual(display.cents, -9)
+        display.advance(at: 0.2)
+        XCTAssertEqual(display.cents, -8)
     }
 
     func testTrailKeepsOnlyTheLastFourSeconds() {
@@ -55,6 +67,19 @@ final class TunerDisplayTests: XCTestCase {
         XCTAssertEqual(tuner.target?.string, 1)
         tuner.ingest(Heard(frequency: a, level: 0.02, fresh: 0.05, floor: 0.001, at: 61))
         XCTAssertFalse(tuner.isHeld, "the next pluck ends the last reading")
+    }
+
+    /// The string's last windows swell above the room floor with no pluck and no reading of its own pitch: the reading stays the last reading.
+    func testWindowsAboveTheFloorWithoutAPluckDoNotEndTheLastReading() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        let a = hz(1, cents: -8)
+        for i in 0..<60 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: Double(i) * 0.01)) }
+        for i in 60..<100 { tuner.ingest(Heard(frequency: nil, level: 0.0009, fresh: 0.0009, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertTrue(tuner.isHeld)
+        for i in 100..<140 { tuner.ingest(Heard(frequency: nil, level: 0.0012, fresh: 0.0012, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertTrue(tuner.isHeld, "sound above the floor is not a pluck")
+        XCTAssertEqual(tuner.display.cents, -8)
     }
 
     func testATappedStringAndLeavingClearTheNumberAndTheTrail() {
