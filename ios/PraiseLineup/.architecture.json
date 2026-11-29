@@ -257,7 +257,7 @@
         { "from": "inactive", "to": "listening", "why": "the tuner or key finder opens the microphone", "by": "Practice audio" },
         { "from": "playing", "to": "listening", "why": "the tuner or key finder opens the microphone", "by": "Practice audio" },
         { "from": "listening", "to": "playing", "why": "the listen ends under a holder still playing", "by": "Practice audio" },
-        { "from": "listening", "to": "inactive", "why": "the listen ends and nobody holds it", "by": "Practice audio" },
+        { "from": "listening", "to": "inactive", "why": "the listen ends and nobody holds it", "by": "Practice audio" }, { "from": "listening", "to": "playing", "why": "the tuner's Hear the note closes the microphone and holds the session for the note's playback", "by": "Practice audio" }, { "from": "playing", "to": "listening", "why": "the note ended and the tuner opened the microphone again", "by": "Practice audio" },
         { "from": "playing", "to": "interrupted", "why": "iOS took the audio (a call, Siri, an alarm); every holder is told once", "by": "Practice audio" },
         { "from": "listening", "to": "interrupted", "why": "iOS took the audio; every holder is told once", "by": "Practice audio" },
         { "from": "interrupted", "to": "playing", "why": "iOS gave the audio back; holders carry on only when it offered to resume", "by": "Practice audio" },
@@ -762,7 +762,7 @@
     {
       "name": "tuner microphone",
       "in": "Practice audio",
-      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools sends want and unwant from its page and its segment, so a stop during the permission question is not lost, and a call closes the microphone and opens it again when iOS says it may.",
+      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools sends want and unwant from its page and its segment, so a stop during the permission question is not lost, and a call closes the microphone and opens it again when iOS says it may. Hear the note closes the microphone and keeps the phase at listening, the tuner holding the session for the note so a call still reaches it: the call ends the note and moves to suspended, the tuner keeps its claim through the call so it still hears iOS give the audio back, and the end of a note or the audio coming back opens the microphone again.",
       "states": ["off", "asking", "listening", "suspended", "denied", "unavailable"],
       "moves": [
         { "from": "off", "to": "asking", "why": "the Tuner page is shown", "by": "Practice audio" },
@@ -792,6 +792,19 @@
         { "from": "settling", "to": "following", "why": "three readings agree, the first 40 ms of the pluck not counted", "by": "Practice audio" },
         { "from": "following", "to": "following", "why": "a reading near the note's pitch moves it, a reading of its harmonic keeps it unless the ring has grown louder again, or four steady readings of a louder new pitch (a harmonic counts as one within 40 clear windows of the ring growing 3.5 dB louder again); a string that took over that way also keeps readings at 1/2, 1/3 or 1/4 of its pitch, the two strings' common period, for half a second after the takeover unless the ring grows louder again", "by": "Practice audio" },
         { "from": "following", "to": "settling", "why": "a new pluck: the last reading stays shown until the new note settles", "by": "Practice audio" }
+      ]
+    },
+    {
+      "name": "strum check",
+      "in": "Practice audio",
+      "about": "Whether the tuner's Strum all strings check is closed, waiting for a strum or showing the last strum's result. StrumState.after is the one function every move goes through; Tuner.strum is private(set). A strum is read from the same samples as the string-by-string tuning, on the tap's thread, and a result stays until the next strum.",
+      "states": ["off", "waiting", "result"],
+      "moves": [
+        { "from": "off", "to": "waiting", "why": "the person chose Strum all strings", "by": "Practice audio" },
+        { "from": "waiting", "to": "result", "why": "the microphone heard a strum and its ring was read", "by": "Practice audio" },
+        { "from": "result", "to": "result", "why": "a new strum replaces the result", "by": "Practice audio" },
+        { "from": "waiting", "to": "off", "why": "Auto was chosen, a string was tapped to tune on its own, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" },
+        { "from": "result", "to": "off", "why": "Auto was chosen, a string was tapped to tune on its own, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" }
       ]
     },
     {

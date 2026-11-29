@@ -46,7 +46,8 @@ final class TunerUITests: UITestCase {
         XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "Off", "tapping a string locks it")
         XCTAssertEqual(app.buttons["tuner-string-0"].value as? String, "Locked")
         app.buttons["tuner-auto"].tap()
-        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "On")
+        app.buttons["tuner-auto-item"].tap()
+        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "On", "Auto is a menu: its Auto item goes back to listening for any string")
     }
 
     /// Piece 2 of PLS-844: the live demo shows the number in a fixed slot and no Last reading tag; the held demo's status line, which VoiceOver reads, starts with Last reading.
