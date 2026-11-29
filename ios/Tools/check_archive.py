@@ -5,7 +5,8 @@
   check_archive.py build <the source checkout> <the .xcarchive to make> <derived data folder>
 
 The first prints one line a failed check and exits 1; it prints nothing and exits 0 when every check holds. The second is the full run's
-stage: it writes the ids from Infisical into the checkout (release.write_ids, the step upload runs), makes the unsigned Release archive
+stage: it writes the ids from Infisical into the checkout (release.write_ids, the step upload runs), signed in with the nightly's
+own Infisical login when the nightly folder holds one (identity_env), makes the unsigned Release archive
 (CODE_SIGNING_ALLOWED=NO, so it needs no certificate), then runs the first on it; every line it prints starts with `problem:`. The full run (nightly_ui_tests.sh) builds an
 unsigned Release archive of each tested commit and runs this on it, so a build that would ship without its ids, its live server address,
 its privacy manifest or an extension shows up the night it came in, not on upload day (0.2.1 and 0.2.2 shipped without the Google, Spotify
@@ -37,6 +38,13 @@ RELEASE_ENTITLEMENTS = "ios/PraiseLineup.Release.entitlements"
 SWITCHES = (("ios/PraiseLineup/Purchase/Payments.swift", "Payments.releaseEnabled"),
             ("ios/PraiseLineup/Domain/LibraryHome.swift", "LibraryHome.releaseEnabled"))
 SWITCH = re.compile(r"static\s+let\s+releaseEnabled\s*(?::\s*Bool\s*)?=\s*(\w+)")
+# The nightly's own Infisical login (a machine identity with Universal Auth, read-only on the app's project), kept in the nightly folder
+# as one KEY=value line for each of IDENTITY_KEYS, the names `infisical login --method=universal-auth` reads them under.
+IDENTITY = "infisical-identity"
+IDENTITY_KEYS = ("INFISICAL_UNIVERSAL_AUTH_CLIENT_ID", "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET")
+# Where the app's Infisical project lives (Infisical Cloud, EU). A person's sign-in remembers it; a token alone does not, and the
+# command reaches the US instance unless told.
+INFISICAL_DOMAIN = "https://eu.infisical.com"
 
 
 def load_plist(path):
@@ -121,12 +129,51 @@ def check(archive, source):
             + check_extensions(archive) + check_switches(source))
 
 
-def build(source, archive, derived_data, runner=subprocess.run):
-    """Make the unsigned Release archive of `source` and return the problems with it, as `check` does; the build's own failure is one."""
+def identity_env(nightly_home):
+    """The environment the id writers run in, and the one problem stopping them. When the nightly folder holds IDENTITY, the nightly's
+    own read-only Infisical login (docs/SECRETS.md), it is exchanged here for an access token, which the writers' `infisical secrets get`
+    reads from INFISICAL_TOKEN, so no person's sign-in has to last: a person's Infisical session is never renewed, and once it expires
+    the command waits for a browser sign-in nobody gives. The values go to `infisical` only in its environment, never on its command
+    line, and the token only to the writers; neither is printed. Without the file it is (None, None): the writers use this Mac's own
+    `infisical login`, as on a Mac a person signs in on."""
+    path = os.path.join(nightly_home, IDENTITY)
     try:
-        release.write_ids(source)
+        with open(path) as f:
+            values = dict(line.strip().split("=", 1) for line in f if "=" in line)
+    except FileNotFoundError:
+        return None, None
+    except OSError as e:
+        return None, f"the nightly's Infisical login {path} cannot be read ({e.strerror})"
+    missing = [key for key in IDENTITY_KEYS if not values.get(key)]
+    if missing:
+        return None, f"the nightly's Infisical login {path} has no {release.listed(missing, 'or')} line (docs/SECRETS.md)"
+    env = dict(os.environ, INFISICAL_DOMAIN=INFISICAL_DOMAIN)
+    try:
+        done = subprocess.run(["infisical", "login", "--method=universal-auth", "--plain", "--silent"], stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, env=dict(env, **{key: values[key] for key in IDENTITY_KEYS}))
+    except OSError as e:
+        return None, f"the nightly's Infisical login could not be used: infisical cannot be run ({e.strerror})"
+    token = done.stdout.strip()
+    if done.returncode != 0 or not token or "\n" in token:
+        said = release.infisical_said(done.stderr, done.returncode)
+        return None, f"Infisical refused the nightly's own login in {path} ({said}); check it in Infisical (docs/SECRETS.md)"
+    env["INFISICAL_TOKEN"] = token
+    return env, None
+
+
+def build(source, archive, derived_data, nightly_home, runner=subprocess.run):
+    """Make the unsigned Release archive of `source` and return the problems with it, as `check` does; the build's own failure is one.
+    The ids come from Infisical through the nightly's own login in `nightly_home` when it is there (identity_env)."""
+    env, problem = identity_env(nightly_home)
+    if problem:
+        return [problem]
+    try:
+        release.write_ids(source, env)
     except release.ReleaseError as e:
-        return [str(e).split("; nothing was built")[0]]
+        said = str(e).split("; nothing was built")[0]
+        if env is None:
+            said += f"; this Mac has no {os.path.join(nightly_home, IDENTITY)}, the nightly's own Infisical login (docs/SECRETS.md)"
+        return [said]
     shutil.rmtree(archive, ignore_errors=True)
     done = runner(["xcodebuild", "archive", "-project", os.path.join(source, release.PROJECT),
                    "-scheme", release.ARCHIVE_SCHEME, "-destination", "generic/platform=iOS", "-archivePath", archive,
@@ -138,7 +185,7 @@ def build(source, archive, derived_data, runner=subprocess.run):
 
 def main(argv):
     if len(argv) == 5 and argv[1] == "build":
-        problems = build(argv[2], argv[3], argv[4])
+        problems = build(argv[2], argv[3], argv[4], release.NIGHTLY_HOME)
         for p in problems:
             print(f"problem: {p}")
         return 1 if problems else 0
