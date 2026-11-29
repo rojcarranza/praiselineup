@@ -10,13 +10,14 @@ private enum TunerColor {
 struct TunerTool: View {
     let tuner: Tuner
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var picking = false
 
     /// A held reading fades only the note letter, the needle and the trail; the number and the words stay at full strength so they stay readable.
     private static let heldOpacity = 0.55
 
     var body: some View {
-        let demo = Tuner.demo
+        let demo = Tuner.demo(tuning: tuner.tuning)
         let target = tuner.target ?? demo?.target
         let inTune = demo?.isInTune ?? tuner.isInTune
         let held = demo?.isHeld ?? tuner.isHeld
@@ -29,10 +30,18 @@ struct TunerTool: View {
         VStack(spacing: PLSpace.s5) {
             PLCard(padding: PLSpace.s5) {
                 VStack(spacing: 10) {
-                    HStack {
-                        TunerPickerRow(tuner: tuner) { picking = true }
-                        Spacer()
-                        TunerModeControl(tuner: tuner)
+                    if !typeSize.isAccessibilitySize {
+                        HStack {
+                            TunerPickerRow(tuner: tuner) { picking = true }
+                            Spacer()
+                            TunerModeControl(tuner: tuner)
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 4) {
+                            TunerPickerRow(tuner: tuner) { picking = true }
+                            TunerModeControl(tuner: tuner)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if tuner.strum.isOpen {
                         StrumResultsView(tuner: tuner)

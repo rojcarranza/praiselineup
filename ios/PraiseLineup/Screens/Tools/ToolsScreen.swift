@@ -46,12 +46,12 @@ struct ToolsScreen: View {
             if wants {
                 MetronomeEngine.shared.stop()
                 player.pause()
-                if Tuner.demo == nil { Task { await tuner.start() } }
+                if Tuner.demoState == nil { Task { await tuner.start() } }
             } else {
                 tuner.stop()
             }
         }
-        .onAppear { shown = true; tuner.adoptPart(settings.plays) }
+        .onAppear { shown = true; tuner.adoptPart(settings.plays); tuner.showDemoState() }
         .onDisappear { shown = false; tuner.stop(); MetronomeEngine.shared.stop(for: .tools); player.pause() }
     }
 }

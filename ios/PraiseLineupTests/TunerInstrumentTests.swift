@@ -159,6 +159,20 @@ final class TunerInstrumentTests: XCTestCase {
         XCTAssertEqual(heardCount, Tuning.catalog.reduce(0) { $0 + $1.stringCount })
     }
 
+    /// Intent (PLS-844 piece 3, a reviewer's finding): the demo reading sits on the chosen tuning's second string, so the name above the meter is the string
+    /// that lights: A1 on a bass, C4 on a ukulele, A2 on a guitar, and Chromatic names the A below middle C.
+    func testTheDemoReadingIsOnTheSecondStringOfTheChosenTuning() throws {
+        func demo(_ id: String) throws -> StringReading {
+            try XCTUnwrap(Tuner.demo(state: "demo", tuning: try XCTUnwrap(Tuning.catalog.first { $0.id == id })), id).target
+        }
+        let bass = try demo("bass4.standard"), ukulele = try demo("ukulele.standard"), guitar = try demo("guitar.standard")
+        XCTAssertEqual(["\(bass.name)\(bass.octave)", "\(ukulele.name)\(ukulele.octave)", "\(guitar.name)\(guitar.octave)"], ["A1", "C4", "A2"])
+        XCTAssertEqual([bass.string, ukulele.string, guitar.string], [1, 1, 1])
+        let chromatic = try XCTUnwrap(Tuner.demo(state: "demo", tuning: .chromatic)).target
+        XCTAssertEqual("\(chromatic.name)\(chromatic.octave)", "A2")
+        XCTAssertNil(Tuner.demo(state: nil, tuning: .guitarStandard), "no demo without the launch state")
+    }
+
     // MARK: Hear the note
 
     func testPlayingANotePausesListeningAndTheTunerDoesNotReadItsOwnTone() async throws {

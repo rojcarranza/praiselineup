@@ -145,8 +145,13 @@ final class Tuner {
         var display: TunerDisplay
     }
 
-    static var demo: Demo? {
-        guard let state = LaunchState.current["tuner"], state.hasPrefix("demo") else { return nil }
+    /// The launch state's demo, if any: `demo`, `demo-held`, `demo-intune` or `demo-strum`.
+    static var demoState: String? { LaunchState.current["tuner"].flatMap { $0.hasPrefix("demo") ? $0 : nil } }
+
+    /// The demo reading is on the tuning's second string (the A of a guitar or bass, the C of a ukulele), so its name matches the string that lights;
+    /// Chromatic, which has no strings, names the A below middle C.
+    static func demo(state: String? = demoState, tuning: Tuning) -> Demo? {
+        guard let state else { return nil }
         let end = state == "demo-intune" ? 1.0 : (state == "demo-held" ? -7.0 : -12.0)
         var display = TunerDisplay()
         // A firm pluck starts sharp and settles: 4 seconds of readings every 0.1 s.
@@ -156,7 +161,10 @@ final class Tuner {
             display.measure(cents: i == 40 ? end : cents, at: t)
         }
         display.advance(at: TunerDisplay.trailSeconds + 1)
-        return Demo(target: StringReading(string: 1, cents: end), isHeld: state == "demo-held", isInTune: state == "demo-intune", display: display)
+        let target = tuning.isChromatic
+            ? StringReading(string: 0, cents: end, tuning: tuning, midi: 45)
+            : StringReading(string: min(1, tuning.stringCount - 1), cents: end, tuning: tuning)
+        return Demo(target: target, isHeld: state == "demo-held", isInTune: state == "demo-intune", display: display)
     }
 
     @ObservationIgnored private let engine = AVAudioEngine()
@@ -211,6 +219,12 @@ final class Tuner {
     func adoptPart(_ plays: PLPlays) {
         guard TunerChoice.stored() == nil else { return }
         use(.starting(for: plays))
+    }
+
+    /// `-plState tuner=demo-strum` shows the strum check with a result, without the microphone: one string off, one not heard, the rest in tune.
+    /// It comes after `adoptPart`, whose choice of instrument closes a strum check.
+    func showDemoState() {
+        if Self.demoState == "demo-strum" { strum = strum.after(.open).after(.strummed([1, -27, -3, nil, 2, -1].map { StringStrum(cents: $0) })) }
     }
 
     /// The person's own choice from the picker: used now and kept on the device.

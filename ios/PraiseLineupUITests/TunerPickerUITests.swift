@@ -138,4 +138,18 @@ final class TunerPickerUITests: UITestCase {
         XCTAssertFalse(element(app, "tuner-strum-results").exists, "tapping a string tunes it on its own")
         XCTAssertEqual(app.buttons["tuner-string-1"].value as? String, "Locked")
     }
+
+    /// Intent (PLS-844 piece 3, the captain's strum check, "see which are off"): the strum check with a result shows each string's distance in whole
+    /// cents, In tune, and Not heard, without the microphone (`tuner=demo-strum`: the A 27 cents flat, the G not heard, the rest in tune).
+    func testAStrumResultShowsWhichStringsAreOffInTuneOrNotHeard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "tools-tuner", "-plResetStore", "-plState", "tuner=demo-strum", "-myPart", "Chords", "-smallestTextSize", "14", "-plSilentAudio"]
+        app.launch()
+        XCTAssertTrue(element(app, "tuner-strum-results").waitForExistence(timeout: 10), "the strum result shows")
+        XCTAssertEqual(element(app, "tuner-strum-1").label, "A string, 27 cents flat")
+        XCTAssertEqual(element(app, "tuner-strum-3").label, "G string, not heard")
+        XCTAssertEqual(element(app, "tuner-strum-0").label, "low E string, in tune")
+        XCTAssertEqual(element(app, "tuner-strum-4").label, "B string, in tune")
+        XCTAssertFalse(app.staticTexts["Strum all strings once. Let them ring."].exists, "a result replaces the waiting words")
+    }
 }

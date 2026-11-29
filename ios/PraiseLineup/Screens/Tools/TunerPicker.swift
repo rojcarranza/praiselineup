@@ -40,7 +40,7 @@ struct TunerModeControl: View {
                 segment("Auto", on: false, id: "tuner-auto") { tuner.closeStrum() }
                 segment("Strum", on: true, id: "tuner-strum") {}
             }
-            .padding(3).background(PLColor.surfaceSunken, in: Capsule())
+            .padding(.horizontal, 3).background(PLColor.surfaceSunken, in: Capsule())
         } else if tuner.tuning.isChromatic {
             pill.accessibilityIdentifier("tuner-auto").accessibilityValue("On")
         } else {
@@ -75,10 +75,11 @@ struct TunerModeControl: View {
 
     private func segment(_ title: LocalizedStringKey, on: Bool, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(PLFont.sans(600, 13, relativeTo: .footnote))
+            Text(title).font(PLFont.sans(600, 13, relativeTo: .footnote)).lineLimit(1).fixedSize()
                 .foregroundStyle(on ? PLColor.textOnAccent : PLColor.textSecondary)
-                .padding(.horizontal, 14).frame(minHeight: 38)
-                .background(on ? PLColor.accentFill : Color.clear, in: Capsule())
+                .padding(.horizontal, 14).frame(minHeight: 44)
+                .background { Capsule().fill(on ? PLColor.accentFill : Color.clear).frame(height: 38) }
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -89,6 +90,7 @@ struct TunerModeControl: View {
 /// Each string of the tuning with how far it sat in the last strum, after "Strum all strings".
 struct StrumResultsView: View {
     let tuner: Tuner
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let results: [StringStrum]? = { if case .result(let r) = tuner.strum { return r } else { return nil } }()
@@ -124,28 +126,39 @@ struct StrumResultsView: View {
             return cents < 0 ? String(localized: "\(peg) string, \(count) cents flat") : String(localized: "\(peg) string, \(count) cents sharp")
         }()
         return Button { tuner.lock(to: index) } label: {
-            HStack(spacing: 12) {
-                Text(tuning.noteName(ofString: index)).font(PLFont.sans(700, 15, relativeTo: .subheadline))
-                    .foregroundStyle(inTune ? PLColor.textOnAccent : PLColor.textPrimary)
-                    .frame(width: 44, height: 44).background(inTune ? PLColor.accentFill : PLColor.surfaceSunken, in: Circle())
-                GeometryReader { geo in
-                    let w = geo.size.width
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(PLColor.surfaceSunken).frame(height: 8)
-                        Capsule().fill(PLColor.accentSoft).frame(width: w * 0.08, height: 8).offset(x: w * 0.46)
-                        if let cents {
-                            Capsule().fill(inTune ? PLColor.accent : TunerStrumColor.off).frame(width: 4, height: 16)
-                                .offset(x: w * (0.5 + max(-50, min(50, cents)) / 100) - 2)
-                        }
+            let large = typeSize.isAccessibilitySize
+            let letter = Text(tuning.noteName(ofString: index)).font(PLFont.sans(700, 15, relativeTo: .subheadline))
+                .foregroundStyle(inTune ? PLColor.textOnAccent : PLColor.textPrimary)
+                .frame(width: 44, height: 44).background(inTune ? PLColor.accentFill : PLColor.surfaceSunken, in: Circle())
+            let bar = GeometryReader { geo in
+                let w = geo.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(PLColor.surfaceSunken).frame(height: 8)
+                    Capsule().fill(PLColor.accentSoft).frame(width: w * 0.08, height: 8).offset(x: w * 0.46)
+                    if let cents {
+                        Capsule().fill(inTune ? PLColor.accent : TunerStrumColor.off).frame(width: 4, height: 16)
+                            .offset(x: w * (0.5 + max(-50, min(50, cents)) / 100) - 2)
                     }
-                    .frame(maxHeight: .infinity)
                 }
-                .frame(height: 44)
-                Text(word).font(PLFont.sans(600, 14, relativeTo: .footnote)).monospacedDigit()
-                    .foregroundStyle(strum?.cents == nil ? PLColor.textTertiary : (inTune ? PLColor.accent : PLColor.palette("dawn-600")))
-                    .frame(width: 92, alignment: .trailing)
+                .frame(maxHeight: .infinity)
             }
-            .contentShape(Rectangle())
+            .frame(height: 44)
+            let wordText = Text(word).font(PLFont.sans(600, 14, relativeTo: .footnote)).monospacedDigit()
+                .foregroundStyle(strum?.cents == nil ? PLColor.textTertiary : (inTune ? PLColor.accent : PLColor.palette("dawn-600")))
+            if large {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 12) { letter; wordText.fixedSize(horizontal: false, vertical: true); Spacer(minLength: 0) }
+                    bar
+                }
+                .contentShape(Rectangle())
+            } else {
+                HStack(spacing: 12) {
+                    letter
+                    bar
+                    wordText.frame(width: 92, alignment: .trailing)
+                }
+                .contentShape(Rectangle())
+            }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
