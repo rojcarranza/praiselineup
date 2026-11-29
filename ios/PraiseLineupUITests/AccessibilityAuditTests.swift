@@ -232,12 +232,11 @@ final class AccessibilityAuditTests: UITestCase {
                 XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
             }
             app.descendants(matching: .any)["tuner-kind-bass4"].tap()
-            if app.descendants(matching: .any)["tuner-tuning-bass4.dropD"].waitForExistence(timeout: 3) {
-                name = "tuner tunings in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
-                try XCTContext.runActivity(named: "Audit \(name)") { _ in
-                    let findings = try audit(app, route: name, types: types)
-                    XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
-                }
+            XCTAssertTrue(app.descendants(matching: .any)["tuner-tuning-bass4.dropD"].waitForExistence(timeout: 5), "the bass tunings page did not open")
+            name = "tuner tunings in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
+            try XCTContext.runActivity(named: "Audit \(name)") { _ in
+                let findings = try audit(app, route: name, types: types)
+                XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
             }
             app.terminate()
         }

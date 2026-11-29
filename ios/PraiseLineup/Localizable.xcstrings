@@ -17279,6 +17279,36 @@
           }
         }
       }
+    },
+    "Strum": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aanslag"
+          }
+        }
+      }
+    },
+    "Strum all strings, then tap a string to tune it on its own.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sla alle snaren aan en tik daarna op een snaar om die apart te stemmen."
+          }
+        }
+      }
+    },
+    "Play any note. The marker rests in the green when it is in tune.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel een willekeurige noot. De markering staat in het groen als de noot gestemd is."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

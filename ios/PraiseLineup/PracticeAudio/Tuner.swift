@@ -271,6 +271,8 @@ final class Tuner {
     /// Takes the audio session for listening and puts the tap on the microphone; false when it could not, with the session given back.
     private func openMicrophone() -> Bool {
         PlaybackSession.shared.startListening(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) })
+        // The claim a call kept through a note ends here: the tuner is a listener again, and its handler stays with that.
+        PlaybackSession.shared.release(by: self)
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { PlaybackSession.shared.stopListening(by: self); return false }
@@ -297,9 +299,9 @@ final class Tuner {
         switch event {
         case .systemStopped:
             guard phase == .listening || phase == .asking else { return }
-            // A note that was playing ends with the call; the tuner then waits for iOS to give the audio back like any other listen.
-            stopNote(reopen: false)
-            // The session keeps the tuner as a listener through the call, so it still hears when iOS gives the audio back.
+            // A note that was playing ends with the call. Its claim stays through the call: while a note sounds the tuner is a holder and no longer
+            // a listener, and releasing it here would drop the handler, so the tuner would never hear iOS give the audio back.
+            stopNote(reopen: false, keepClaim: true)
             if phase == .listening {
                 engine.inputNode.removeTap(onBus: 0)
                 engine.stop()
@@ -347,6 +349,8 @@ final class Tuner {
     func stop() {
         stopNote(reopen: false)
         defer { clearSession() }
+        // A claim kept through a call that ended a note.
+        PlaybackSession.shared.release(by: self)
         if phase == .listening || phase == .suspended { closeMicrophone() }
         // Also after a resume that is still asking: the tuner is a listener again by then, and the session must not stay recording.
         else { PlaybackSession.shared.stopListening(by: self) }
@@ -406,15 +410,15 @@ final class Tuner {
     }
 
     /// Ends a note that is playing, and listens again.
-    func stopNote(reopen: Bool = true) {
+    func stopNote(reopen: Bool = true, keepClaim: Bool = false) {
         guard playingString != nil else { return }
         let task = noteTask
         noteTask = nil
         task?.cancel()
-        noteEnded(reopen: reopen && tapSource != nil && phase == .listening)
+        noteEnded(reopen: reopen && tapSource != nil && phase == .listening, keepClaim: keepClaim)
     }
 
-    private func noteEnded(reopen: Bool) {
+    private func noteEnded(reopen: Bool, keepClaim: Bool = false) {
         guard playingString != nil else { return }
         playingString = nil
         noteTask = nil
@@ -422,7 +426,7 @@ final class Tuner {
             closeMicrophone()
             phase = phase.after(.failed)
         }
-        PlaybackSession.shared.release(by: self)
+        if !keepClaim { PlaybackSession.shared.release(by: self) }
     }
 
     func useAuto() {
