@@ -74,4 +74,15 @@ final class PitchDetectorTests: XCTestCase {
         XCTAssertEqual(second?.first, 2_048); XCTAssertEqual(second?.last, 4_095)
         XCTAssertNil(acc.next(), "904 samples wait for the next buffer")
     }
+
+    /// The tuner reads a window every 512 samples: with a hop, each window is the 2,048 samples ending 512 later than the one before.
+    func testAccumulatorWithAHopOverlapsItsWindows() {
+        let acc = WindowAccumulator(size: 2_048, hop: 512)
+        let ramp = (0..<3_000).map(Float.init)
+        ramp.withUnsafeBufferPointer { acc.append($0.baseAddress!, count: 3_000) }
+        let first = acc.next(), second = acc.next()
+        XCTAssertEqual(first?.first, 0); XCTAssertEqual(first?.last, 2_047)
+        XCTAssertEqual(second?.first, 512); XCTAssertEqual(second?.last, 2_559)
+        XCTAssertNil(acc.next(), "the third window needs samples up to 3,071")
+    }
 }

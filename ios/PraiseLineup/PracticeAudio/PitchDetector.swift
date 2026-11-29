@@ -4,7 +4,7 @@ import Foundation
 /// What the tuner heard: the fundamental, the nearest note and how far from it in cents.
 struct PitchReading: Equatable {
     /// MIDI note numbers of the guitar's open strings, low E to high E.
-    static let guitarStrings = [40, 45, 50, 55, 59, 64]
+    static let guitarStrings = Tuning.guitarStandard.notes
     static let inTuneCents = 4.0
 
     var frequency: Double
@@ -44,13 +44,21 @@ struct PitchDetector {
     /// Windows quieter than this (RMS) are silence.
     var silence: Float = 0.004
 
-    /// The fundamental in hertz, or nil when the window holds no clear pitch.
-    func frequency(in samples: [Float]) -> Double? {
+    /// Searches only the pitches of `range`, so a window never reads a pitch the chosen tuning has no string near.
+    init(sampleRate: Double, range: ClosedRange<Double> = 60...1_300) {
+        self.sampleRate = sampleRate
+        minFrequency = range.lowerBound
+        maxFrequency = range.upperBound
+    }
+
+    /// The fundamental in hertz, or nil when the window holds no clear pitch. `floor` is the room's learned loudness floor (RMS)
+    /// in place of the fixed `silence`: a window quieter than it is silence.
+    func frequency(in samples: [Float], floor: Float? = nil) -> Double? {
         let count = samples.count
         guard count >= 64 else { return nil }
         var rms: Float = 0
         vDSP_rmsqv(samples, 1, &rms, vDSP_Length(count))
-        guard rms > silence else { return nil }
+        guard rms > (floor ?? silence) else { return nil }
 
         let half = count / 2
         let minLag = max(2, Int(sampleRate / maxFrequency))
