@@ -40,18 +40,17 @@ def output_takes_sound(start=None, limit=LIMIT, clock=time.monotonic, nap=time.s
     return process.returncode == 0
 
 
-def play_silent_clip():
-    handle, path = tempfile.mkstemp(suffix=".wav")
-    os.close(handle)
+def play_silent_clip(path):
     silent_clip(path)
     return subprocess.Popen(["afplay", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def main(udid):
-    try:
-        works = output_takes_sound(play_silent_clip)
-    except OSError:
-        works = True  # no afplay to ask: leave the live test to run rather than skip it unseen
+    with tempfile.TemporaryDirectory() as folder:
+        try:
+            works = output_takes_sound(lambda: play_silent_clip(os.path.join(folder, "silent.wav")))
+        except OSError:
+            works = True  # no afplay to ask: leave the live test to run rather than skip it unseen
     subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], stdout=subprocess.DEVNULL, check=True)
     subprocess.run(["xcrun", "simctl", "spawn", udid, "defaults", "write", "-g", FLAG, "-bool", "NO" if works else "YES"], check=True)
     print("Mac audio output %s" % ("takes sound" if works else "takes nothing (dark wake?): the live count-in test will skip"))
