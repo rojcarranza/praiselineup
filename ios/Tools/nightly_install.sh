@@ -33,9 +33,9 @@ case ${1:-} in
     # the list below, and the first run there could not comment its summary. So the folders this shell finds gh-axi and gh in go on
     # the end of the list, gh-axi's first: last, so they never change which git, python3 or xcrun the run uses. gh stays on the PATH
     # because gh-axi runs it underneath. infinitary-axi, the command that puts a note about a failed run into Infinitary's inbox (PLS-813),
-    # goes in the same way, before them.
+    # goes in the same way, before them, and so does infisical, which the release archive stage's id writers run (PLS-868).
     job_path=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
-    for tool in infinitary-axi gh-axi gh; do
+    for tool in infinitary-axi infisical gh-axi gh; do
       found=$(command -v "$tool" || true)
       case $found in
         /*) tool_dir=$(dirname "$found")
@@ -60,6 +60,9 @@ case ${1:-} in
 PLIST
     launchctl bootout "gui/$(id -u)/$label" 2> /dev/null || true
     launchctl bootstrap "gui/$(id -u)" "$plist"
+    # The runner Mac that took over the job on 28 November 2026 had no infisical, and nothing said so until every run's archive row failed.
+    command -v infisical > /dev/null ||
+      echo "warning: this shell finds no infisical, so each run's \"Release archive, unsigned\" row will fail. Install the Infisical command, sign it in (docs/SECRETS.md) and run install again." >&2
     echo "checks every 15 minutes and starts a run when main has a new commit; results in ~/Library/Application Support/PraiseLineup/nightly/latest/summary.md"
     ;;
   uninstall)
