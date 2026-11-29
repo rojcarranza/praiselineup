@@ -4,7 +4,7 @@ Every version of the PraiseLineup app, newest first. Each section is drafted by 
 
 ## [Unreleased]
 
-## [0.2.3] - 2026-11-28
+## [0.2.3] - 2026-11-29
 
 ### Added
 
@@ -21,7 +21,7 @@ Every version of the PraiseLineup app, newest first. Each section is drafted by 
 - Guessed beats for a chart land on whole or half bars.
 - Library opens and searches as fast with 5,000 songs as with 400, and a group's own songs come before the Songbook in the All list.
 - The privacy policy's Timed lyrics section says "your device", not "your phone".
-- Behind switches that stay off unless a group turns them on: chord timing from a recording's timed lyrics, the licensed song catalog and the libraries-first Library.
+- Behind switches that stay off unless a group turns them on: chord timing from a recording's timed lyrics, the licensed song catalog, the libraries-first Library and the listen-parts jump row in the player bar.
 
 ### Fixed
 
@@ -31,6 +31,8 @@ Every version of the PraiseLineup app, newest first. Each section is drafted by 
 - Date pages pass the accessibility contrast check.
 - Songbook lyrics and credits are corrected against early printings.
 - TestFlight builds carry the Google and Spotify settings and the TelemetryDeck id, so Sign in with Google is offered and usage counts are sent.
+- The tuner names the right string, follows a note instead of judging each reading alone, and keeps its reading on screen until the next pluck.
+- The Library returns to its top when a pull to refresh ends, however long the refresh took, on iPhone and iPad.
 
 ## [0.2.2] - 2026-11-24
 
