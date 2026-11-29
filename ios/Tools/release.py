@@ -388,13 +388,29 @@ def nightly_cover(root, home, remotes=()):
     return None
 
 
-def write_ids(root):
+def infisical_said(output, code):
+    """The one line of a failed Infisical command, or of a writer around it, that says why. Infisical CLI 0.45.15 ends a request its
+    server refused with a line pointing to its support chat, after the line `Message: <reason>`, and puts a refused machine login's
+    reason inside one long line as [message="<reason>"]; otherwise the last line says why. None of these holds a value."""
+    lines = output.strip().splitlines()
+    for line in reversed(lines):
+        if line.startswith("Message: "):
+            return line[len("Message: "):]
+        found = re.search(r'\[message="([^"]*)"\]', line)
+        if found:
+            return found.group(1)
+    return lines[-1] if lines else f"exit {code}"
+
+
+def write_ids(root, env=None):
     """Write each id from Infisical into the working copy the archive builds. The writers put the id straight into its file and print
-    only the file's name; when one fails, its last line is Infisical's or the writer's own message, which holds no id."""
+    only the file's name; when one fails, its message is Infisical's or the writer's own, which holds no id. `env` is the writers'
+    environment (the nightly gives its own Infisical token this way, check_archive.py); None is this process's."""
     for name, script, _, _ in IDS:
-        done = subprocess.run(["sh", os.path.join(root, script)], cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        done = subprocess.run(["sh", os.path.join(root, script)], cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              env=env)
         if done.returncode != 0:
-            said = (done.stderr.strip() or done.stdout.strip() or f"exit {done.returncode}").splitlines()[-1]
+            said = infisical_said(done.stderr.strip() or done.stdout, done.returncode)
             raise ReleaseError(f"the {name} could not be written from Infisical ({said}); nothing was built or uploaded. "
                                "Sign in with `infisical login` if it is signed out, or set the key in Infisical if it is empty there "
                                "(docs/SECRETS.md), then run upload again.")

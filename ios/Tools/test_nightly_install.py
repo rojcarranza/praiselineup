@@ -14,6 +14,10 @@ stay the ones the run used before.
 Intent (SCR-693, the captain's words: "yes, use gh-axi for all, don't ever use raw gh"): the post now goes through gh-axi, which runs gh
 underneath, so the job's PATH ends with the folders `install` finds gh-axi and gh in.
 
+Intent (PLS-868): every full run on the runner Mac failed its "Release archive, unsigned" row with "infisical: command not found", because
+that Mac had no infisical and nothing said so when the job was installed. So the job's PATH also ends with the folder `install` finds
+infisical in, as on a Mac that has it from a nix profile, and `install` warns when this shell finds no infisical.
+
 The tests run the real `install` with a scratch HOME and a stand-in launchctl on PATH, so nothing is scheduled on this Mac, and read
 the job's file as launchd would. Run with: python3 ios/Tools/test_nightly_install.py
 """
@@ -37,25 +41,26 @@ def stand_in(folder, name, body):
     return path
 
 
-def install(home, path_before=""):
-    """Runs the real install with HOME at home and a stand-in launchctl first on PATH, then path_before; returns the job's file,
-    read as launchd reads it, and its path."""
+def install(home, path_before="", path_after=None):
+    """Runs the real install with HOME at home and a stand-in launchctl first on PATH, then path_before, then path_after (this shell's
+    PATH unless given); returns the job's file, read as launchd reads it, its path, and what install printed on stderr."""
     bins = os.path.join(home, "bin")
     os.mkdir(bins)
     stand_in(bins, "launchctl", LAUNCHCTL)
-    env = dict(os.environ, HOME=home, PATH=":".join(p for p in (bins, path_before, os.environ["PATH"]) if p))
+    after = os.environ["PATH"] if path_after is None else path_after
+    env = dict(os.environ, HOME=home, PATH=":".join(p for p in (bins, path_before, after) if p))
     env.pop("PL_NIGHTLY_ISSUE", None)
-    subprocess.run(["/bin/sh", os.path.join(TOOLS, "nightly_install.sh"), "install"], env=env, check=True,
-                   capture_output=True, text=True)
+    done = subprocess.run(["/bin/sh", os.path.join(TOOLS, "nightly_install.sh"), "install"], env=env, check=True,
+                          capture_output=True, text=True)
     path = os.path.join(home, "Library", "LaunchAgents", "com.rojcarranza.praiselineup.nightly.plist")
     with open(path, "rb") as f:
-        return plistlib.load(f), path
+        return plistlib.load(f), path, done.stderr
 
 
 class NightlyJob(unittest.TestCase):
     def test_the_job_is_loaded_as_an_interactive_one(self):
         with tempfile.TemporaryDirectory() as home:
-            job, path = install(home)
+            job, path, _ = install(home)
             with open(os.path.join(home, "launchctl.txt")) as f:
                 loaded = f.read()
         self.assertEqual(job.get("ProcessType"), "Interactive")
@@ -71,7 +76,7 @@ class NightlyJob(unittest.TestCase):
             stand_in(nix, "gh", "#!/bin/sh\nexit 0\n")
             stand_in(nix, "gh-axi", "#!/bin/sh\nexit 0\n")
             nix_git = stand_in(nix, "git", "#!/bin/sh\nexit 0\n")
-            job, _ = install(home, path_before=nix)
+            job, _, _ = install(home, path_before=nix)
             job_path = job["EnvironmentVariables"]["PATH"]
             git_for_the_job = shutil.which("git", path=job_path)
             axi_for_the_job = shutil.which("gh-axi", path=job_path)
@@ -90,7 +95,7 @@ class NightlyJob(unittest.TestCase):
             os.makedirs(gh_dir)
             stand_in(axi_dir, "gh-axi", "#!/bin/sh\nexit 0\n")
             stand_in(gh_dir, "gh", "#!/bin/sh\nexit 0\n")
-            job, _ = install(home, path_before=axi_dir + ":" + gh_dir)
+            job, _, _ = install(home, path_before=axi_dir + ":" + gh_dir)
             job_path = job["EnvironmentVariables"]["PATH"].split(":")
         self.assertEqual(job_path[-2:], [axi_dir, gh_dir])
 
@@ -99,10 +104,28 @@ class NightlyJob(unittest.TestCase):
             app_bin = os.path.join(home, "axi-bin")    # where the app keeps its commands; launchd's PATH has no such folder
             os.makedirs(app_bin)
             stand_in(app_bin, "infinitary-axi", "#!/bin/sh\nexit 0\n")
-            job, _ = install(home, path_before=app_bin)
+            job, _, _ = install(home, path_before=app_bin)
             job_path = job["EnvironmentVariables"]["PATH"]
             found = shutil.which("infinitary-axi", path=job_path)
         self.assertEqual(found, os.path.join(app_bin, "infinitary-axi"))
+
+    def test_the_job_finds_infisical_where_install_finds_it(self):
+        with tempfile.TemporaryDirectory() as home:
+            profile_bin = os.path.join(home, ".nix-profile", "bin")    # where a Mac with infisical from a nix profile keeps it
+            os.makedirs(profile_bin)
+            stand_in(profile_bin, "infisical", "#!/bin/sh\nexit 0\n")
+            job, _, said = install(home, path_before=profile_bin)
+            job_path = job["EnvironmentVariables"]["PATH"].split(":")
+        self.assertIn(profile_bin, job_path, "the job's PATH lacks the folder install found infisical in")
+        self.assertNotIn("infisical", said)
+
+    def test_install_warns_when_it_finds_no_infisical(self):
+        with tempfile.TemporaryDirectory() as home:
+            # launchd's own folders and nothing else, as on the runner Mac before it had infisical
+            job, _, said = install(home, path_after="/usr/bin:/bin:/usr/sbin:/sbin")
+        self.assertIn("finds no infisical", said)
+        self.assertIn("Release archive, unsigned", said, "the warning must name the row that will fail")
+        self.assertEqual(job.get("ProcessType"), "Interactive", "the warning must not stop install from writing the job")
 
 
 if __name__ == "__main__":

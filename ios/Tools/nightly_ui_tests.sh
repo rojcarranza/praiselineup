@@ -15,7 +15,7 @@
 #      --save-speed-baseline runs only this stage and writes that file from the result (commit it), after a change that moves a speed on
 #      purpose. On the Mac that runs the nightly job record it from several runs under its ordinary load instead (ios/README.md, issue #740),
 #   4. the release archive (PLS-813, part 3): ios/Tools/check_archive.py build writes the Google, Spotify and TelemetryDeck ids from Infisical into
-#      the checkout, makes an unsigned Release archive of it (CODE_SIGNING_ALLOWED=NO, no certificate) and checks it: the ids are not empty, the
+#      the checkout (through the nightly's own Infisical login, infisical-identity in PL_NIGHTLY_HOME, when it is there; docs/SECRETS.md), makes an unsigned Release archive of it (CODE_SIGNING_ALLOWED=NO, no certificate) and checks it: the ids are not empty, the
 #      live server address, the privacy manifest, the three extensions, and Payments.releaseEnabled and LibraryHome.releaseEnabled are false.
 #      It stops the night a commit would reach TestFlight without them, not on upload day (0.2.1 and 0.2.2 shipped without the ids).
 #   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
