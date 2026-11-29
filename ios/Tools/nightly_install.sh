@@ -62,7 +62,7 @@ PLIST
     launchctl bootstrap "gui/$(id -u)" "$plist"
     # The runner Mac that took over the job on 28 November 2026 had no infisical, and nothing said so until every run's archive row failed.
     command -v infisical > /dev/null ||
-      echo "warning: this shell finds no infisical, so each run's \"Release archive, unsigned\" row will fail. Install the Infisical command, sign it in (docs/SECRETS.md) and run install again." >&2
+      echo "warning: this shell finds no infisical, so each run's \"Release archive, unsigned\" row will fail. Install the Infisical command, give the nightly its own Infisical login (docs/SECRETS.md) and run install again." >&2
     echo "checks every 15 minutes and starts a run when main has a new commit; results in ~/Library/Application Support/PraiseLineup/nightly/latest/summary.md"
     ;;
   uninstall)
