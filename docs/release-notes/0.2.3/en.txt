@@ -1,6 +1,8 @@
-This build adds the Spotify and Apple Music player bar controls and fixes what testers have seen since 0.2.2 (3.1).
+This build adds instrument and tuning choice to the tuner, the Spotify and Apple Music player bar controls, and fixes what testers have seen since 0.2.2 (3.1).
 
 New
+- Tuner: pick the instrument and tuning, set the reference pitch, hear the note and check all the strings with one strum.
+- Tuner: the last reading stays on screen as a large number, with a 4-second pitch trail.
 - The player bar for Spotify and Apple Music shows the cover art, a Stop button and a link that opens the recording in its own app.
 - A song with no recording picked yet finds one from its lineup link or a search.
 - Songbook: 283 free hymns and four more openly licensed songs, with their credits.

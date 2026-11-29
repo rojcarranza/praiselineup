@@ -1,6 +1,8 @@
-Deze build voegt de bedieningsknoppen van de speelbalk voor Spotify en Apple Music toe en verhelpt wat testers sinds 0.2.2 (3.1) hebben gezien.
+Deze build voegt instrument- en stemmingkeuze aan de stemmer toe, de bedieningsknoppen van de speelbalk voor Spotify en Apple Music, en verhelpt wat testers sinds 0.2.2 (3.1) hebben gezien.
 
 Nieuw
+- Stemmer: kies het instrument en de stemming, stel de referentietoonhoogte in, hoor de toon en controleer alle snaren met een keer strummen.
+- Stemmer: de laatste aflezing blijft groot in beeld, met een spoor van de toonhoogte van 4 seconden.
 - De speelbalk voor Spotify en Apple Music toont de hoes, een stopknop en een link die de opname in de eigen app opent.
 - Een lied zonder gekozen opname vindt er een via de link in je lineup of via zoeken.
 - Songbook: 283 vrije liederen en vier extra liederen met een open licentie, met hun vermeldingen.
