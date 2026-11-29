@@ -450,6 +450,20 @@ class ReleaseTests(unittest.TestCase):
         self.repo.commit("chore(release): 0.2.0 (1.2)")  # a build setting rides along with the release commit
         self.assertIsNone(release.nightly_cover(self.root, self.nightly))
 
+    def test_the_guides_version_row_rides_with_the_release_commit_but_no_other_line_does(self):
+        # PLS-850: 73cc2da changed only release files plus the guide's Version row, and the upload refused it.
+        guide = release.TESTFLIGHT_GUIDE
+        self.repo.write(guide, "| Lowest iOS | 27.0 |\n| Version | 0.2.0, build 1.1 |\n| Server | test |\n")
+        self.repo.commit("docs: guide")
+        self.ready_repo(passed=False)
+        covered = self.pass_nightly()
+        self.repo.write(guide, "| Lowest iOS | 27.0 |\n| Version | 0.2.0, build 1.2 |\n| Server | test |\n")
+        self.repo.commit("chore(release): 0.2.0 (1.2)")
+        self.assertEqual(release.nightly_cover(self.root, self.nightly), covered)
+        self.repo.write(guide, "| Lowest iOS | 28.0 |\n| Version | 0.2.0, build 1.2 |\n| Server | test |\n")
+        self.repo.commit("chore(release): 0.2.0 (1.2)")
+        self.assertIsNone(release.nightly_cover(self.root, self.nightly))
+
     def test_an_override_needs_the_typed_yes_and_goes_into_the_tag_message(self):
         self.ready_repo(passed=False)
         calls, runner = self.fake_xcodebuild()
