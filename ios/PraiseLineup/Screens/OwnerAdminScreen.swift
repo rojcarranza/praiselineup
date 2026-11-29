@@ -29,7 +29,7 @@ struct OwnerAdminScreen: View {
             admin = model
             await model.load()
         }
-        .refreshable { await admin?.load() }
+        .plRefreshable { await admin?.load() }
     }
 
     private func content(_ admin: OwnerAdminModel) -> some View {

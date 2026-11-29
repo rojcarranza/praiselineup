@@ -109,7 +109,7 @@ struct LineupScreen: View {
             .frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
         .plScreenBackground()
-        .refreshable { await sync.syncNow() }
+        .plRefreshable { await sync.syncNow() }
         .navigationTitle("Lineup")
     }
 

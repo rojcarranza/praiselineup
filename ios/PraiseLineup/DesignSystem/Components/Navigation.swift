@@ -229,7 +229,10 @@ private struct RefreshThatSettles: ViewModifier {
         content
             .refreshable {
                 refreshing = true
-                await action()
+                // In a task of its own: under this modifier the refresh's task is cancelled before the action ends, and a reload that
+                // reads the server in that task, as Owner admin's does, then fails with a cancelled request and shows the server as
+                // unreachable. A sync round already runs in a task of its own.
+                await Task { await action() }.value
                 refreshing = false
             }
             // The point of tolerance keeps a fractional offset at rest from counting as past the top.
