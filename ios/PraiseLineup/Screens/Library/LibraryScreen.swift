@@ -82,7 +82,7 @@ struct LibraryScreen: View {
         Group {
             if let entries { librariesFirst(entries) } else { classic }
         }
-        .refreshable { await sync.syncNow() }
+        .plRefreshable { await sync.syncNow() }
         .plScreenBackground(takesTyping: true)
         // A Getting started step asked for Add song.
         .onChange(of: store.pendingAddSong, initial: true) { _, asked in
