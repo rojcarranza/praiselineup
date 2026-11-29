@@ -160,7 +160,7 @@ final class TunerInstrumentTests: XCTestCase {
     }
 
     /// Intent (PLS-844 piece 3, a reviewer's finding): the demo reading sits on the chosen tuning's second string, so the name above the meter is the string
-    /// that lights: A1 on a bass, C4 on a ukulele, A2 on a guitar, and Chromatic names the A below middle C.
+    /// that lights: A1 on a bass, C4 on a ukulele, A2 on a guitar, and Chromatic names the A2 of a guitar's A string.
     func testTheDemoReadingIsOnTheSecondStringOfTheChosenTuning() throws {
         func demo(_ id: String) throws -> StringReading {
             try XCTUnwrap(Tuner.demo(state: "demo", tuning: try XCTUnwrap(Tuning.catalog.first { $0.id == id })), id).target
@@ -208,6 +208,19 @@ final class TunerInstrumentTests: XCTestCase {
         tuner.playNote(ofString: 2)
         tuner.stop()
         XCTAssertNil(tuner.playingString, "leaving the page stops the note")
+    }
+
+    /// Intent (gate review, retune-during-note): choosing Auto or tapping a string while a note sounds in the strum check ends the note before the microphone reopens.
+    func testClosingTheStrumCheckEndsANoteThatIsSounding() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        tuner.openStrum()
+        tuner.tonePlayer = { _ in try? await Task.sleep(for: .seconds(30)) }
+        tuner.playNote(ofString: 0)
+        XCTAssertEqual(tuner.playingString, 0)
+        tuner.closeStrum()
+        XCTAssertNil(tuner.playingString)
+        tuner.stop()
     }
 
     func testTheNoteIsAtTheStringsPitchAndFadesToSilence() {

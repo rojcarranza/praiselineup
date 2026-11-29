@@ -149,7 +149,7 @@ final class Tuner {
     static var demoState: String? { LaunchState.current["tuner"].flatMap { $0.hasPrefix("demo") ? $0 : nil } }
 
     /// The demo reading is on the tuning's second string (the A of a guitar or bass, the C of a ukulele), so its name matches the string that lights;
-    /// Chromatic, which has no strings, names the A below middle C.
+    /// Chromatic, which has no strings, names the A2 of a guitar's A string.
     static func demo(state: String? = demoState, tuning: Tuning) -> Demo? {
         guard let state else { return nil }
         let end = state == "demo-intune" ? 1.0 : (state == "demo-held" ? -7.0 : -12.0)
@@ -399,6 +399,8 @@ final class Tuner {
 
     func closeStrum() {
         guard strum.isOpen else { return }
+        // A note that is sounding has closed the microphone: end it first, so `retune` does not put a tap on a session that is playing.
+        stopNote()
         strum = strum.after(.close)
         retune()
     }
