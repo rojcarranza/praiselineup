@@ -75,7 +75,7 @@ Charts and setlists alone are free elsewhere, so they are the container, not the
 | **Worship leader** | Builds the setlist, sets keys, tempos and arrangement, writes script notes, invites the team, posts announcements |
 | **Musician** (guitar, keys, bass) | Practises in the set key, reads chords, capo and diagrams, tunes, writes notes |
 | **Drummer** | Practises to the click at the set tempo, adjusts and saves tempos, writes notes |
-| **Vocalist** (lead and backup) | Reads lyrics only, practises the melody in key with their own audio |
+| **Vocalist** (lead and backup) | Reads lyrics only, practises the melody in key on the song page |
 | **Church admin** | Manages the serving rota, the church's licence details and teams |
 | **App owner** (Roj) | Announces updates, blocks access, switches features on, reads anonymous usage counts, from admin screens inside the app |
 
@@ -425,8 +425,8 @@ A church group (never a band) has church events: a title, a start, an optional e
 
 | Idea.md wish | Why not | Built instead |
 |---|---|---|
-| Play along with Spotify in the app (as a streamed source) | Development mode allows 5 users; wider access needs an organisation with 250,000 monthly users (source 19) | Open-in links; Spotify SDK remote playback for developer-mode accounts (search, pick, and stage control; 5-account limit); own-audio player; backing band (v1.1) |
-| Change key of streamed songs | No audio access to Spotify or Apple Music tracks (sources 22, 23) | Own-audio player |
+| Play along with Spotify in the app (as a streamed source) | Development mode allows 5 users; wider access needs an organisation with 250,000 monthly users (source 19) | Open-in links; Spotify SDK remote playback for developer-mode accounts (search, pick, and stage control; 5-account limit); backing band (v1.1) |
+| Change key of streamed songs | No audio access to Spotify or Apple Music tracks (sources 22, 23) | None: the own-audio player that changed a file's key was removed (PLS-890) |
 | YouTube audio without the video | YouTube API policies III.I.8 and III.I.9 (source 24) | YouTube opens with its video |
 | Shared library of current worship songs | Subscriptions cover one church; PraiseCharts terms say music "cannot be shared with other churches" (source 25) | Church-private libraries plus the starter library |
 | Public community | Owner's decision: team only. Rule 1.2 adds moderation duties (source 13) | Team feed |
@@ -543,7 +543,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 1. **A leader's first Sunday:** Welcome, Get started, With my church team, create a church and sign in, invite the team, add or import songs, build the setlist, publish.
 2. **A member joins:** tap the invite link, see the group and who invited them, confirm age, sign in, land on This Sunday (or on Lineup when already in another group).
-3. **Practice:** a "setlist published" notification opens This Sunday; the member practises a song with the click and their own audio, then marks it ready; the leader sees the progress on This Sunday.
+3. **Practice:** a "setlist published" notification opens This Sunday; the member practises a song with the click, then marks it ready; the leader sees the progress on This Sunday.
 4. **Sunday:** This Sunday, Start stage mode, the pedal turns pages, the next song follows, a deliberate exit.
 5. **Prayer:** Team, New post, a prayer request as a post; teammates get "New post in Sunday band" and read it in the feed.
 6. **Add a song:** Library, Add song, Type ChordPro, paste the ChordPro text, fill the credits, save; the song appears in search and can join a setlist.
@@ -923,8 +923,8 @@ Of the 30 use cases in Idea.md:
 - **5 ship in v1 in a new shape:**
   - The song list with chords becomes church libraries plus the starter library.
   - Automatic Do Not Disturb becomes stage mode plus a Focus filter.
-  - Spotify play-along becomes open-in links plus the own-audio player.
-  - The leader's karaoke key change and the backup's minus-one become the own-audio player with key change; vocal removal comes later.
+  - Spotify play-along becomes open-in links (the own-audio player was removed in PLS-890).
+  - The leader's karaoke key change and the backup's minus-one were first the own-audio player with key change, removed in PLS-890; key change and vocal removal for recordings come later.
 - **1 moves to v1.1:** news of new songs from Christian artists becomes new releases from artists in the church's library.
 
 Members on Android, which Idea.md does not name, come after v1 (6.4).
