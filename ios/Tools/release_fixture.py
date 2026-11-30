@@ -1,4 +1,4 @@
-"""The shared fixture of test_release.py: a throwaway repository with the Xcode project's real version lines, and stand-ins for
+"""The shared fixture of test_release.py: a throwaway repository with a stand-in shaped like the Xcode project's version lines, and stand-ins for
 Infisical, ssh, xcodebuild and the nightly run, so no test reads a real secret, reaches another Mac or builds the real app."""
 
 import os

@@ -415,6 +415,28 @@ class ReleaseTests(ReleaseCase):
             self.upload(False, lambda v, b, c: True, runner, commit=wrong)
         self.assertEqual(calls, [])
 
+    def test_a_fix_upload_reads_the_tags_origin_has_that_this_clone_lacks(self):
+        origin = self.shipped_0_2("v0.2.3-b1.1", "v0.2.3")
+        self.repo.commit("fix(tuner): main moves on")
+        later = self.repo.git("rev-parse", "HEAD").strip()
+        self.repo.git("tag", "-a", "v0.2.4-b2.1", later, "-m", "x")
+        self.repo.git("push", "-q", "origin", "refs/tags/v0.2.4-b2.1")
+        self.repo.git("tag", "-d", "v0.2.4-b2.1")  # pushed from another clone: only origin holds it
+        self.fix_branch_exists(origin, self.passed)
+        self.repo.git("checkout", "-q", "-b", "inf/fix", "origin/release/0.2")
+        release.write_version(self.root, "0.2.4", "1")
+        self.repo.commit("chore: a fix bumped to the version main uploaded")
+        wrong = self.pass_nightly()
+        self.repo.git("push", "-q", "-f", "origin", "HEAD:refs/heads/release/0.2")
+        self.repo.git("fetch", "-q", "origin")
+        calls, runner = self.fake_xcodebuild()
+        with self.assertRaisesRegex(release.ReleaseError, "not above v0.2.4-b2.1"):
+            self.upload(False, lambda v, b, c: True, runner, commit=wrong)
+        self.repo.git("remote", "set-url", "origin", os.path.join(origin, "missing"))
+        with self.assertRaisesRegex(release.ReleaseError, "(?s)origin's tags could not be fetched.*nothing was built"):
+            self.upload(False, lambda v, b, c: True, runner, commit=wrong)
+        self.assertEqual(calls, [])
+
     def test_the_fix_branchs_own_commit_still_uploads_while_the_branch_exists(self):
         origin = self.shipped_0_2("v0.2.0-b1.1")
         self.fix_branch_exists(origin)  # the branch tip is also a commit of main, which must not stop a build from the branch

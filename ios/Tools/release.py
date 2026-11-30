@@ -467,11 +467,10 @@ def line_conflict(root, version, ref):
     """The tag of the same X.Y line, at `version` or above, that `ref` does not hold, or None. A fix on release/X.Y starts at the App
     Store build, so it does not hold the TestFlight versions main uploaded since; building one of those versions again from the
     branch would put two different builds under one version."""
-    line = version.split(".")[:2]
+    held = set(git(root, "tag", "--merged", ref).split())
     for key, tag in sorted(version_tags(root)):
-        if list(map(str, key[:2])) == line and key >= version_key(version):
-            if subprocess.run(["git", "merge-base", "--is-ancestor", f"{tag}^{{commit}}", ref], cwd=root, capture_output=True).returncode != 0:
-                return tag
+        if key[:2] == version_key(version)[:2] and key >= version_key(version) and tag not in held:
+            return tag
     return None
 
 
@@ -712,7 +711,14 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
                            "(release.py bump); nothing was built or uploaded")
     version = held_version
     branch = holding_branch(root, commit, version)
-    clash = line_conflict(root, version, commit) if branch.startswith("origin/release/") else None
+    clash = None
+    if branch.startswith("origin/release/"):
+        # A fix's version must clear tags main pushed from another clone, so read origin's tags, not only this clone's.
+        try:
+            git(root, "fetch", "--quiet", "--tags", "origin")
+        except ReleaseError as e:
+            raise ReleaseError(f"origin's tags could not be fetched ({e}); nothing was built or uploaded")
+        clash = line_conflict(root, version, commit)
     if clash:
         raise ReleaseError(f"{version} is not above {clash}, a tag of the same line that {commit[:8]} does not hold (main uploaded it); "
                            "bump the fix above every tagged version of its line; nothing was built or uploaded")
