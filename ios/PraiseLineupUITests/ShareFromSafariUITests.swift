@@ -33,7 +33,10 @@ final class ShareFromSafariUITests: UITestCase {
         shoot("safari-page")
         // Safari on iOS 27 keeps Share in the page menu beside the address on an iPhone, and in the bar on an iPad.
         if UIDevice.current.userInterfaceIdiom != .pad {
-            let menu = safari.buttons["MoreMenuButton"].firstMatch
+            // Once a page Reader can show has loaded, Safari can write "Reader Available" in its address bar for about two seconds.
+            // Meanwhile the page menu button reads "Page Menu, Reader Available" and a tap on it turns Reader on instead of opening the
+            // menu, so the nightly runs of 29 and 30 November 2026 found no Share. It reads "Page Menu" again once the notice ends.
+            let menu = safari.buttons.matching(NSPredicate(format: "identifier == 'MoreMenuButton' AND label == 'Page Menu'")).firstMatch
             XCTAssertTrue(menu.waitForExistence(timeout: 15), "Safari shows its page menu once the page is open")
             menu.tap()
         }
