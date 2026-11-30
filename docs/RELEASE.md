@@ -105,7 +105,7 @@ Do these in order, once a TestFlight build has passed the church's use.
 
 **Each release:**
 
-1. Choose the uploaded build on the version page, paste the **What's New** text in each language, and set the release option to **Manually release this version** (so approval does not publish it by surprise) or *Automatically*, as you prefer.
+1. Choose the uploaded build on the version page. A version closes with its first upload, so unless that upload used `release.py upload --release`, put `vX.Y.Z` on the chosen build by hand (`git tag -a vX.Y.Z vX.Y.Z-bN^{commit}`, then `git push origin refs/tags/vX.Y.Z`); `release.py fix-branch` and `status` read that tag. Paste the **What's New** text in each language, and set the release option to **Manually release this version** (so approval does not publish it by surprise) or *Automatically*, as you prefer.
 2. Tick **Release update over 7-day period using phased release for automatic updates** for every update after the first release. Phased release applies to updates only; the first release goes to everyone.
 3. **Add for Review**, then **Submit to App Review**. Apple does not promise a review time.
 4. When approved, release the version.
@@ -132,5 +132,5 @@ Order for a release that needs both: deploy the server first (it must keep servi
 
 ## After the release
 
-1. Check the tags `release.py upload` pushed are on GitHub (`v0.3.0-b7` style, plus `vX.Y.Z` for the App Store build).
+1. Check the tags `release.py upload` pushed are on GitHub (`v0.3.0-b7` style; `vX.Y.Z` for the App Store build is pushed by `upload --release`, or put there by hand as above).
 2. Check the first crash reports and the server's alerts the next day, and again before phased release reaches 50%.

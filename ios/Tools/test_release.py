@@ -901,6 +901,10 @@ class ReleaseTests(ReleaseCase):
         self.assertEqual(release.propose_version(self.root, "HEAD")[1:], ("v0.2.3-b6.1", {"fix": 2, "perf": 1, "feat": 1, "breaking": 1}))
         release.write_version(self.root, "0.2.3", "6.1")
         self.assertEqual(release.cmd_bump(self.root, None).split(";")[0], "Version 0.2.3 -> 0.3.0 in " + release.PBXPROJ)
+        release.write_version(self.root, "1.0.0", "6.1")  # a hand-typed 1.0.0 must not silently drop to the proposed 0.3.0
+        with self.assertRaises(release.ReleaseError) as raised:
+            release.cmd_bump(self.root, None)
+        self.assertIn("already holds 1.0.0", str(raised.exception))
 
 
 @unittest.skipUnless(os.environ.get("PL_REAL_CLONE_ARCHIVE") == "1",

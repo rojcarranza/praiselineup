@@ -525,12 +525,14 @@ def line_conflict(root, version, ref):
 
 def cmd_bump(root, version):
     """Set the version main builds toward (MARKETING_VERSION only; build numbers live in tags) in the working copy, to merge as an
-    ordinary change. Without `version` it takes the proposed one. It refuses a version a tag already closed or below the proposal."""
+    ordinary change. Without `version` it takes the proposed one, and refuses when the project file already holds that or more (a typed version may be lower). It refuses a version a tag already closed or below the proposal."""
     current, build = read_version(root)
     if version is None:
         proposed = propose_version(root, "HEAD")
         if not proposed:
             raise ReleaseError("no change since the last upload calls for a new version; type one to set it by hand")
+        if version_key(current) >= version_key(proposed[0]):
+            raise ReleaseError(f"{PBXPROJ} already holds {current}, at or above the proposed {proposed[0]}; type the version to lower it")
         version = proposed[0]
     if not SEMVER.match(version):
         raise ReleaseError(f"{version!r} is not a version like 1.0.0")
