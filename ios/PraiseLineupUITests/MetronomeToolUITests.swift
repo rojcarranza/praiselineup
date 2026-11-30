@@ -14,6 +14,14 @@ final class MetronomeToolUITests: UITestCase {
         return app
     }
 
+    private func shoot(_ name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"], !folder.isEmpty else { return }
+        Thread.sleep(forTimeInterval: 0.8)
+        let dir = URL(fileURLWithPath: folder, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent("\(name).png"))
+    }
+
     /// The tempo the panel shows, as VoiceOver reads its number: "73 beats per minute, Adagio".
     private func panelTempo(_ app: XCUIApplication) -> String {
         let number = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES '^[0-9]+ beats per minute.*'")).firstMatch
@@ -58,5 +66,54 @@ final class MetronomeToolUITests: UITestCase {
         XCTAssertEqual(panelTempo(app), "72")
         XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 5), "the metronome did not open on Free")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Amazing Grace,'")).firstMatch.exists)
+    }
+
+    /// Intent (PLS-888 piece 2, the captain: "can select the previous line up if needed if the drummers wants to practice previous line up"):
+    /// Change opens Choose a lineup, a past date plays its own songs and offers no Save for team, and a date of another group opens that group.
+    func testAPastLineupCanBeChosenAndPlaysItsOwnSongsWithoutSaveForTeam() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "tools-metronome", "-plSilentAudio", "-plResetStore", "-plState", "groups=2,earlier=1,me=leader",
+                               "-smallestTextSize", "14", "-myPart", "Drums", "-showStarterSongs", "1"]
+        app.launch()
+        // The next date of this set-up has no songs, so the page opens on Free.
+        XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10))
+        // The switch's Lineup is the one above the page; the other is the Lineup tab at the bottom.
+        let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
+        switchSides[0].tap()
+        let dateRow = app.descendants(matching: .any)["metronome-date"]
+        XCTAssertTrue(dateRow.waitForExistence(timeout: 10), "the Lineup side opens with a date row")
+        XCTAssertTrue(dateRow.label.hasPrefix("Next date"), dateRow.label)
+        XCTAssertTrue(app.buttons["Free"].exists, "the switch reads Lineup | Free")
+        app.buttons["metronome-date-change"].tap()
+        XCTAssertTrue(app.staticTexts["Choose a lineup"].waitForExistence(timeout: 5))
+        shoot("chooser")
+        let earlier = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'"))
+        XCTAssertEqual(earlier.count, 4, "every earlier date of both groups is listed")
+        // The seed gives each past Sunday Great Is Thy Faithfulness and the band's past gig House of the Rising Sun.
+        let sunday = earlier.matching(NSPredicate(format: "identifier CONTAINS 'sun-past-1'")).firstMatch
+        sunday.tap()
+        XCTAssertTrue(app.staticTexts["Great Is Thy Faithfulness"].waitForExistence(timeout: 5), "the past date's own song is loaded")
+        XCTAssertTrue(dateRow.label.hasPrefix("Earlier date"), "the date row says the date has passed: \(dateRow.label)")
+        XCTAssertFalse(app.buttons["Save for team"].exists, "a past date offers no Save for team")
+        shoot("past-date")
+
+        app.buttons["metronome-date-change"].tap()
+        let gig = app.buttons.matching(NSPredicate(format: "identifier CONTAINS 'gig-past-1'")).firstMatch
+        XCTAssertTrue(gig.waitForExistence(timeout: 5))
+        gig.tap()
+        XCTAssertTrue(app.staticTexts["House of the Rising Sun"].waitForExistence(timeout: 5), "another group's date opens that group")
+        XCTAssertFalse(app.buttons["Save for team"].exists)
+    }
+
+    /// Intent (review decision on #927): a person with no groups has only the sample schedule, so the date row offers no Change that would
+    /// open an empty Choose a lineup, and the switch still reads Lineup | Free.
+    func testWithoutGroupsTheDateRowOffersNoChange() {
+        let app = launch("tools-metronome", me: "leader", reset: true)
+        let dateRow = app.descendants(matching: .any)["metronome-date"]
+        XCTAssertTrue(dateRow.waitForExistence(timeout: 10), "the Lineup side has no date row")
+        XCTAssertTrue(dateRow.label.hasPrefix("Next date"), dateRow.label)
+        XCTAssertTrue(app.buttons["Free"].exists, "the switch reads Lineup | Free")
+        XCTAssertFalse(app.buttons["metronome-date-change"].exists, "Change is offered with no groups to choose from")
+        shoot("no-groups")
     }
 }

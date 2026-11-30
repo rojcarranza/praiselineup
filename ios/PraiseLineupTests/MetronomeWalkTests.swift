@@ -146,4 +146,69 @@ final class MetronomeWalkTests: XCTestCase {
         _ = other.handle(.lineupChanged, lineup: [])
         XCTAssertEqual(other.mode, .lineup)
     }
+
+    // Intent: PLS-888 piece 2 - a past date plays its own songs, tempo and time, and the person's date stays while the app runs.
+    func testPickingADateLoadsItsFirstSongAndRestartsTheClick() {
+        var walk = MetronomeWalk()
+        _ = walk.handle(.opened(hasSongs: true), lineup: [grace, love])
+        _ = walk.handle(.load(songID: "love"), lineup: [grace, love])
+        XCTAssertEqual(walk.handle(.dateChosen("sun-past-1"), lineup: [hope]), .restart)
+        XCTAssertEqual(walk.dateID, "sun-past-1")
+        XCTAssertEqual(walk.shown(in: [hope]), hope)
+        // The store then reports the same lineup under the new date: nothing more happens.
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: [hope]), .none)
+    }
+
+    func testAPickedDateLoadsItsFirstSongEvenWhenTheLoadedSongIsOnItToo() {
+        var walk = loaded("love", in: [grace, love])
+        XCTAssertEqual(walk.handle(.dateChosen("sun-past-1"), lineup: [grace, love, hope]), .restart)
+        XCTAssertEqual(walk.shown(in: [grace, love, hope])?.songID, "grace")
+    }
+
+    func testPickingTheDateTheWalkAlreadyHoldsReloadsItsFirstSong() {
+        var walk = MetronomeWalk()
+        _ = walk.handle(.opened(hasSongs: true), lineup: [grace, love])
+        _ = walk.handle(.load(songID: "love"), lineup: [grace, love])
+        XCTAssertEqual(walk.handle(.dateChosen(nil), lineup: [grace, love]), .restart)
+        XCTAssertEqual(walk.shown(in: [grace, love]), grace)
+    }
+
+    // A picked date of another group, then that group closed: the page fell back to the open group's next date, so picking the
+    // same id again must load that date's first song, not keep the fallback's song.
+    func testRePickingADateAfterItsGroupClosedLoadsItsFirstSong() {
+        var walk = MetronomeWalk()
+        _ = walk.handle(.opened(hasSongs: true), lineup: [grace])
+        _ = walk.handle(.dateChosen("b-next"), lineup: [hope, love])
+        _ = walk.handle(.lineupChanged, lineup: [grace])
+        XCTAssertEqual(walk.shown(in: [grace]), grace)
+        XCTAssertEqual(walk.handle(.dateChosen("b-next"), lineup: [love, hope]), .restart)
+        XCTAssertEqual(walk.shown(in: [love, hope]), love)
+    }
+
+    func testPickingADateFromFreeOpensItsLineupAndKeepsThePick() {
+        var walk = MetronomeWalk()
+        _ = walk.handle(.opened(hasSongs: false), lineup: [])
+        XCTAssertEqual(walk.mode, .free)
+        _ = walk.handle(.dateChosen("sun-past-2"), lineup: [hope])
+        XCTAssertEqual(walk.mode, .lineup)
+        _ = walk.handle(.opened(hasSongs: false), lineup: [])
+        XCTAssertEqual(walk.mode, .lineup)
+        XCTAssertEqual(walk.dateID, "sun-past-2")
+    }
+
+    func testPickingADateWithNoSongsStopsTheClick() {
+        var walk = MetronomeWalk()
+        _ = walk.handle(.opened(hasSongs: true), lineup: [grace])
+        XCTAssertEqual(walk.handle(.dateChosen("sun-past-3"), lineup: []), .stop)
+        XCTAssertNil(walk.shown(in: []))
+    }
+
+    func testSwitchingToFreeAndBackKeepsThePickedDate() {
+        var walk = MetronomeWalk()
+        _ = walk.handle(.dateChosen("sun-past-1"), lineup: [hope])
+        _ = walk.handle(.chose(.free), lineup: [hope])
+        _ = walk.handle(.chose(.lineup), lineup: [hope])
+        XCTAssertEqual(walk.dateID, "sun-past-1")
+        XCTAssertEqual(walk.shown(in: [hope]), hope)
+    }
 }

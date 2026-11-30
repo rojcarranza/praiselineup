@@ -1,6 +1,7 @@
 import Foundation
 
-/// Which song and tempo the Tools metronome plays: This Sunday's lineup, held by song id and never by position, or Free.
+/// Which song and tempo the Tools metronome plays: a date's lineup (the next date's until the person picks another, an earlier date's
+/// included), held by song id and never by position, or Free.
 /// `handle(_:lineup:)` is the one function every move goes through; it returns what the click must do, so a lineup that a
 /// sync removes, reorders or retimes under a playing click restarts it only when the shown song, tempo or time changed
 /// (as stage mode does), and a reorder alone never adds a count-in. The mode is a named value, not the segment's label.
@@ -21,6 +22,8 @@ struct MetronomeWalk: Equatable {
         /// The person started the click.
         case started
         case chose(Mode)
+        /// The person picked a date's lineup in the chooser; nil is the next date. The lineup passed with the event is that date's.
+        case dateChosen(String?)
         case load(songID: String)
         case previous
         case next
@@ -42,6 +45,8 @@ struct MetronomeWalk: Equatable {
     /// Whether the person picked a side or started the click: from then on the page opens on that side while the app runs,
     /// and a sync that fills or empties the lineup never moves it.
     private var sideKept = false
+    /// The date whose lineup plays, by the id its page goes by; nil is the next date, whichever that is now.
+    private(set) var dateID: String?
     /// The loaded song; nil until the first lineup is read, and while the lineup is empty.
     private(set) var songID: String?
     private(set) var freeBpm = 72
@@ -70,6 +75,15 @@ struct MetronomeWalk: Equatable {
             guard chosen != mode else { return .none }
             mode = chosen
             if chosen == .free { return .restart }
+            _ = settle(in: lineup)
+            return seen == nil ? .stop : .restart
+        case .dateChosen(let id):
+            sideKept = true
+            dateID = id
+            mode = .lineup
+            songID = nil
+            position = 0
+            seen = nil
             _ = settle(in: lineup)
             return seen == nil ? .stop : .restart
         case .load(let id):
