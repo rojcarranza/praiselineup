@@ -11,6 +11,8 @@ number is the highest build tag plus one. What's New text merges ahead of time w
 origin/release/X.Y); the change log is drafted after the upload, from the commits the build holds.
 
   release.py status                    print the checked-in version, the last release tag, the last build tag and the next build number
+  release.py status VERSION            list that version's tags with their commits and subjects, and the GitHub pages that browse each
+                                       build and compare it with the build before (PLS-851 part 1: find a shipped build in one step)
   release.py bump VERSION              set the version main builds toward (the build number is untouched); merge it through the gate
   release.py changelog VERSION         after an upload: draft CHANGELOG.md's section from the commits the uploaded build holds
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect
@@ -191,6 +193,42 @@ def build_tags(root):
         if m and build_key(m[2]):
             found[build_key(m[2])] = tag
     return found
+
+
+def github_pages(root):
+    """https://github.com/<owner>/<repo> for origin, whether origin is an ssh or an https address."""
+    url = git(root, "remote", "get-url", "origin").strip()
+    m = re.match(r"^(?:git@github\.com:|ssh://git@github\.com/|https://github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", url)
+    if not m:
+        raise ReleaseError(f"origin ({url}) is not a GitHub address, so there are no pages to link")
+    return f"https://github.com/{m[1]}"
+
+
+def cmd_status_version(root, version):
+    """Every tag of `version` (its build tags, then its release tag) with the commit and subject, plus the GitHub pages that browse
+    the tag and compare a build tag with the build uploaded just before it, whatever its version."""
+    builds = build_tags(root)
+    ordered = sorted(builds)
+    mine = [(key, tag) for key, tag in sorted(builds.items()) if BUILD_TAG.match(tag)[1] == version]
+    release_tag = f"v{version}" if f"v{version}" in git(root, "tag").split() else None
+    if not mine and not release_tag:
+        raise ReleaseError(f"no tag names {version}; nothing was uploaded as that version (tags are vX.Y.Z-bU.A and vX.Y.Z)")
+    pages = github_pages(root)
+    lines = [f"PraiseLineup {version}:"]
+    for key, tag in mine:
+        before = ordered.index(key) - 1
+        lines += describe_tag(root, tag, pages, builds[ordered[before]] if before >= 0 else None)
+    if release_tag:
+        lines += describe_tag(root, release_tag, pages, None)
+    return "\n".join(lines)
+
+
+def describe_tag(root, tag, pages, before):
+    sha, subject = git(root, "log", "-1", "--format=%h%x00%s", f"{tag}^{{commit}}").strip().split("\0", 1)
+    lines = [f"  {tag}  {sha}  {subject}", f"    browse:  {pages}/tree/{tag}"]
+    if before:
+        lines.append(f"    compare: {pages}/compare/{before}...{tag}")
+    return lines
 
 
 def commit_subjects(root, since, until="HEAD"):
@@ -558,7 +596,8 @@ def ask_override(commit, reason):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("status")
+    st = sub.add_parser("status")
+    st.add_argument("version", nargs="?", help="list this version's tags, commits and GitHub pages instead")
     b = sub.add_parser("bump")
     b.add_argument("version")
     c = sub.add_parser("changelog")
@@ -574,7 +613,9 @@ def main(argv=None):
     args = p.parse_args(argv)
     root = root_of(os.getcwd())
     try:
-        if args.cmd == "status":
+        if args.cmd == "status" and args.version:
+            print(cmd_status_version(root, args.version))
+        elif args.cmd == "status":
             version, build = read_version(root)
             held = build_tags(root)
             print(f"PraiseLineup {version} is the version checked in, with {build} as its build-number floor; last release tag: "
