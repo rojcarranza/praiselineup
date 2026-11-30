@@ -104,4 +104,16 @@ final class MetronomeToolUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["House of the Rising Sun"].waitForExistence(timeout: 5), "another group's date opens that group")
         XCTAssertFalse(app.buttons["Save for team"].exists)
     }
+
+    /// Intent (review decision on #927): a person with no groups has only the sample schedule, so the date row offers no Change that would
+    /// open an empty Choose a lineup, and the switch still reads Lineup | Free.
+    func testWithoutGroupsTheDateRowOffersNoChange() {
+        let app = launch("tools-metronome", me: "leader", reset: true)
+        let dateRow = app.descendants(matching: .any)["metronome-date"]
+        XCTAssertTrue(dateRow.waitForExistence(timeout: 10), "the Lineup side has no date row")
+        XCTAssertTrue(dateRow.label.hasPrefix("Next date"), dateRow.label)
+        XCTAssertTrue(app.buttons["Free"].exists, "the switch reads Lineup | Free")
+        XCTAssertFalse(app.buttons["metronome-date-change"].exists, "Change is offered with no groups to choose from")
+        shoot("no-groups")
+    }
 }
