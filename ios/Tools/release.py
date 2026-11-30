@@ -217,20 +217,21 @@ def github_pages(root):
     return f"https://github.com/{m[1]}"
 
 
-def version_tags(root):
-    """[(version key, tag)] for every release and build tag in the repository, on any branch."""
+def version_tags(root, release_only=False):
+    """[(version key, tag)] for every release and build tag in the repository, on any branch (release tags vX.Y.Z only, when asked)."""
     found = []
     for tag in git(root, "tag").split():
-        m = RELEASE_TAG.match(tag) or BUILD_TAG.match(tag)
+        m = RELEASE_TAG.match(tag) or (None if release_only else BUILD_TAG.match(tag))
         if m:
             found.append((version_key(tag[1:].split("-")[0]), tag))
     return found
 
 
 def replacing_version(root, major_minor):
-    """The newest version whose tag shows a newer X.Y than `major_minor` has shipped, or None."""
+    """The newest version of a newer X.Y than `major_minor` that has its App Store tag (vX.Y.Z), or None. A TestFlight upload
+    (vX.Y.Z-bU.A) replaces nothing: App Store users still run the older line."""
     key = version_key(major_minor)
-    newer = [v for v, _ in version_tags(root) if v[:2] > key]
+    newer = [v for v, _ in version_tags(root, release_only=True) if v[:2] > key]
     return ".".join(str(n) for n in max(newer)) if newer else None
 
 
@@ -249,14 +250,18 @@ def fix_branch_lines(root, only=None):
 
 
 def newest_fix_tag(root, major_minor):
-    """The tag the fix branch for X.Y starts from: the newest upload of the newest X.Y.Z that has a tag (its release tag
-    when it has no build tag), or None."""
-    mine = [(v, t) for v, t in version_tags(root) if ".".join(map(str, v[:2])) == major_minor]
+    """The tag the fix branch for X.Y starts from: the newest App Store tag vX.Y.Z of that line, else (nothing of it reached the App
+    Store) the newest upload of the newest X.Y.Z that has a tag, or None."""
+    def line(release_only):
+        return [(v, t) for v, t in version_tags(root, release_only) if ".".join(map(str, v[:2])) == major_minor]
+    released = line(True)
+    if released:
+        return max(released)[1]
+    mine = line(False)
     if not mine:
         return None
     newest = max(v for v, _ in mine)
-    builds = [(build_key(BUILD_TAG.match(t)[2]), t) for v, t in mine if v == newest and BUILD_TAG.match(t)]
-    return max(builds)[1] if builds else f"v{'.'.join(map(str, newest))}"
+    return max((build_key(BUILD_TAG.match(t)[2]), t) for v, t in mine if v == newest)[1]
 
 
 def github_api(root, args):

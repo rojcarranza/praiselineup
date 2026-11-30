@@ -512,6 +512,18 @@ class ReleaseTests(unittest.TestCase):
                                   "--raw-field", f"sha={later}"]])
         self.assertEqual(self.repo.git("rev-parse", "origin/release/0.2").strip(), later)
 
+    def test_fix_branch_starts_at_the_app_store_tag_and_a_testflight_upload_of_a_newer_line_does_not_stop_it(self):
+        # PLS-851 part 2, the captain's choice: only a newer vX.Y.Z tag replaces a fix branch, and the branch starts at the App Store build.
+        origin = self.shipped_0_2("v0.2.0-b1.1", "v0.2.0")
+        self.repo.commit("fix(tuner): a later commit on main")
+        later = self.repo.git("rev-parse", "HEAD").strip()
+        for tag in ("v0.2.1-b2.1", "v0.3.0-b3.1"):  # a later TestFlight-only upload of 0.2, and an upload of the next line
+            self.repo.git("tag", "-a", tag, later, "-m", "x")
+        self.repo.git("push", "-q", "origin", "refs/tags/v0.2.1-b2.1", "refs/tags/v0.3.0-b3.1")
+        calls, api = self.fake_github(origin)
+        self.assertIn("release/0.2 at v0.2.0 ", self.fix_branch(api))
+        self.assertEqual(calls[0][-1], f"sha={self.passed}")
+
     def test_fix_branch_dry_run_makes_nothing(self):
         origin = self.shipped_0_2("v0.2.0-b1.1")
         calls, api = self.fake_github(origin)
@@ -526,10 +538,10 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(release.ReleaseError, why, msg=mm):
                 self.fix_branch(api, mm)
         self.repo.git("tag", "-d", "v0.2.1-b2.1")
-        self.repo.git("tag", "-a", "v0.3.0-b3.1", self.passed, "-m", "x")
+        self.repo.git("tag", "-a", "v0.3.0", self.passed, "-m", "x")
         with self.assertRaisesRegex(release.ReleaseError, "0.3.0 has a tag"):
             self.fix_branch(api)
-        self.repo.git("tag", "-d", "v0.3.0-b3.1")
+        self.repo.git("tag", "-d", "v0.3.0")
         subprocess.run(["git", "--git-dir", origin, "update-ref", "refs/heads/release/0.2", self.passed], check=True)
         with self.assertRaisesRegex(release.ReleaseError, "release/0.2 already exists on origin"):
             self.fix_branch(api)
@@ -585,7 +597,9 @@ class ReleaseTests(unittest.TestCase):
         self.repo.git("remote", "set-url", "origin", origin)
         self.fix_branch_exists(origin)
         self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: in use (deleted on GitHub already? run git fetch --prune origin)"])
-        self.repo.git("tag", "-a", "v0.3.1-b2.1", self.passed, "-m", "x")
+        self.repo.git("tag", "-a", "v0.3.1-b2.1", self.passed, "-m", "x")  # a TestFlight upload replaces nothing
+        self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: in use (deleted on GitHub already? run git fetch --prune origin)"])
+        self.repo.git("tag", "-a", "v0.3.1", self.passed, "-m", "x")
         self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: replaced by 0.3.1 from main; delete it (deleted on GitHub already? run git fetch --prune origin)"])
         self.assertEqual(release.fix_branch_lines(self.root, "0.3"), [])
         script = os.path.join(TOOLS, "release.py")
