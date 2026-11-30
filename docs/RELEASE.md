@@ -15,7 +15,7 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 
 ## Versions, change log and What's New
 
-[RELEASING.md](RELEASING.md) owns these; `ios/Tools/release.py` does them (`status`, `bump`, `notes-check`, `upload`, then `changelog` after the upload). Do not type the version or build number by hand (the build reads `upload.attempt`, such as `0.2.0 (1.1)`), and do not upload a build before `release.py notes-check` passes. This runbook adds the rules around it:
+[RELEASING.md](RELEASING.md) owns these; `ios/Tools/release.py` does them (`status`, `bump`, `notes-check`, `upload`, then `changelog` after the upload). Do not type the build number by hand (it is one whole number, such as `0.3.0 (7)`, and a version above the last uploaded one is proposed by `status`), and do not upload a build before `release.py notes-check` passes. This runbook adds the rules around it:
 
 - The app sends its version to the server as `X-App-Version`. The server answers `426 Upgrade Required` with the oldest version it serves when the app is older than its minimum; the app shows an update message. Raise the server's minimum only after the new version is live in the App Store, and never above a version people can install.
 - `release.py upload` writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into a clean clone of the passed commit, stamps the version and the build number there, archives the clone (keeping the archive in Xcode's Organizer, `~/Library/Developer/Xcode/Archives`), checks the archived app carries all three ids, uploads and, after `Upload succeeded`, tags the passed commit and pushes the tag (see [RELEASING.md](RELEASING.md)).
@@ -132,5 +132,5 @@ Order for a release that needs both: deploy the server first (it must keep servi
 
 ## After the release
 
-1. Check the tags `release.py upload` pushed are on GitHub (`v0.2.0-b1.1` style, plus `vX.Y.Z` for the App Store build).
+1. Check the tags `release.py upload` pushed are on GitHub (`v0.3.0-b7` style, plus `vX.Y.Z` for the App Store build).
 2. Check the first crash reports and the server's alerts the next day, and again before phased release reaches 50%.

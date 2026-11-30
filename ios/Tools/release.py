@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release tags, build numbers, change log and What's New text for the app (PLS-311 plan A; PLS-813 part 2: release the passed commit itself).
+"""Release tags, build numbers, versions, change log and What's New text for the app (PLS-311 plan A; PLS-813 part 2: release the passed commit itself; PLS-879: whole build numbers and a proposed version).
 
 A build is made from a commit the nightly full run passed, never from a release commit on top of it. `upload` makes a clean
 clone of that commit (default: the newest passed commit on origin/main) in a temporary folder, stamps the build number into the
@@ -10,7 +10,8 @@ release commit no longer exists. The checked-in CURRENT_PROJECT_VERSION is only 
 number is the highest build tag plus one. What's New text merges ahead of time with the work and is read from origin/main (or
 origin/release/X.Y); the change log is drafted after the upload, from the commits the build holds.
 
-  release.py status                    print the checked-in version, the last release tag, the last build tag and the next build number
+  release.py status                    print the checked-in version, the last release tag, the last build tag, the next build number
+                                       and the version the commits since the last upload call for
   release.py status VERSION            list that version's tags with their commits and subjects, and the GitHub pages that browse each
                                        build and compare it with the build before (PLS-851 part 1: find a shipped build in one step)
   release.py fix-branch X.Y [--dry-run]
@@ -19,27 +20,33 @@ origin/release/X.Y); the change log is drafted after the upload, from the commit
                                        wait (PLS-851 part 2). Run it only after the captain's yes on a card. It fetches origin's
                                        tags first, and refuses when they cannot be fetched, when no such tag is on origin, when
                                        origin/release/X.Y exists or when a newer line has its App Store tag
-  release.py bump VERSION              set the version main builds toward (the build number is untouched); merge it through the gate
-  release.py changelog VERSION         after an upload: draft CHANGELOG.md's section from the commits the uploaded build holds
+  release.py bump [VERSION]            set the version main builds toward (default: the proposed one; the build number is untouched);
+                                       merge it through the gate
+  release.py changelog VERSION         after an upload: draft CHANGELOG.md's section from the commits since the newest lower version's tag
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect, and that
                                        docs/app-store/review-notes.md describes every feature switch the code holds
-  release.py upload [--commit SHA] [--version X.Y.Z] [--build U.1] [--release] [--override REASON]
+  release.py upload [--commit SHA] [--version X.Y.Z] [--build N] [--release] [--override REASON]
                                        check everything, ask for the captain's yes, archive a clean clone of SHA, upload to
                                        App Store Connect, then tag SHA and push the tag(s) to origin (the one step that uploads)
 
-A build number is <upload>.<attempt>, like Infinitary's TestFlight builds (0.15.0 (21.1)): the upload counts every build
-made for TestFlight, from 1 at the reset to 0.2.0, and keeps counting across versions (0.2.0 (1.1), 0.2.0 (2.1), 0.3.0 (3.1)).
-The attempt is always 1. Upload 1 to 9999 and attempt 1 to 99 are the limits App Store Connect takes for CFBundleVersion.
-Builds 1 and 352 stay under 0.1.0, as whole numbers. The upload options in ios/ExportOptions.plist tell Xcode not to change them.
-The next upload number is one above the highest build tag on any branch (and the number the commit's project file holds);
-`--build` takes only a higher `U.1` that no tag holds.
+A build number is one whole number, 7 in 0.3.0 (7): it counts every build made for TestFlight and keeps counting across versions
+(0.2.0 (1), 0.2.1 (2), 0.3.0 (3)); App Store Connect takes 1 to 9999 and wants it to rise within a version. The upload options in
+ios/ExportOptions.plist tell Xcode not to change it. The next number is one above the highest build tag on any branch (and the number the
+commit's project file holds); tags before the whole numbers, such as v0.2.3-b6.1, count as their first number (6). `--build` takes only a
+higher whole number that no tag holds. An upload that ended unclear gets no tag: check TestFlight, tag the commit by hand if the build
+arrived, otherwise upload again with the same number.
+
+A build testers have received closes its version: `upload` refuses a version at or below the newest version a tag names, and a fix
+is the next patch version with the next build number. `status` and `bump` propose the version from the commit subjects since the
+newest build tag: a breaking change or a feat raises the middle number before 1.0.0, a fix or perf raises the last, and 1.0.0 is
+always typed by hand. `upload` refuses a version below the proposal.
 
 `upload` builds only a commit that is on origin/main, or on origin/release/X.Y for a version X.Y.Z (made by `fix-branch` from
 the line's newest App Store tag vX.Y.Z, or its newest upload if the line never reached the App Store, only when a released build needs a fix that cannot wait; the fix merges to main first). While origin/release/X.Y
 exists, a commit of main that is not on it cannot ship as X.Y.Z: main ships X.(Y+1).0 then. It also builds only a commit that the nightly full run passed itself
 (PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>") in its folder. A commit on top of a passed one,
 even with release files only, is not covered. docs/release-notes/<version>/en.txt and nl.txt must already be on that branch's newest
-commit (merged ahead, like any document). The version may not be below the newest version tag, release or build, the commit holds. `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else
+commit (merged ahead, like any document). `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else
 the file `remotes` in the nightly folder, lets the `result` of another Mac's nightly run, read over ssh, count too.
 `upload --override "reason"` builds anyway after a second typed "override" from the captain, and writes the reason into the tag's message.
 `upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes. Every upload is a technical release (PLS-822): new
@@ -72,7 +79,7 @@ TYPE_LINE = re.compile(r"^\s*(?:(?:public|private|fileprivate|internal|final)\s+
 NOTES_LIMIT = 4000  # App Store Connect's What's New and TestFlight's What to Test both stop at 4,000 characters.
 RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 MAJOR_MINOR = re.compile(r"^\d+\.\d+$")
-BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+\.\d+)$")
+BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+)(?:\.\d+)?$")  # v0.3.0-b7; v0.2.3-b6.1 is from before whole numbers
 NIGHTLY_HOME = os.environ.get("PL_NIGHTLY_HOME") or os.path.expanduser("~/Library/Application Support/PraiseLineup/nightly")
 # ssh destinations (space separated, such as "ci@build-mac") of other Macs whose nightly run may cover an upload: their `result` files
 # are read over ssh, in the same folder as here. They come from PL_NIGHTLY_REMOTES, which wins when set, else from the `remotes` file
@@ -105,9 +112,9 @@ IDS = (("Google client id", "ios/Tools/write_google_config.sh", "PLGoogleClientI
        ("TelemetryDeck app id", "ios/Tools/write_telemetrydeck_config.sh", "PLTelemetryDeckAppID", "the anonymous usage signals"))
 ARCHIVED_INFO = "Products/Applications/PraiseLineup.app/Info.plist"
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
-# A build number is <upload>.<attempt>: the upload counts every build made for upload since the reset, across versions;
-# the attempt is always 1. The limits are the ones App Store Connect takes for CFBundleVersion.
-BUILD = re.compile(r"^([1-9]\d{0,3})\.([1-9]\d?)$")
+# A build number is one whole number that counts every build made for upload, across versions; 1 to 9999 is what App Store Connect
+# takes. The checked-in number may still be a pre-whole-number one such as 6.1, which counts as 6.
+BUILD = re.compile(r"^([1-9]\d{0,3})(?:\.\d+)?$")
 SUBJECT = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[^)]*)\))?(?P<bang>!)?: (?P<summary>.+)$")
 # Which commit types reach the change log, under which heading. Chores, docs, tests, refactors and gate fixes do not.
 SECTIONS = (("breaking", "Changed (breaking)"), ("feat", "Added"), ("fix", "Fixed"), ("perf", "Improved"))
@@ -161,9 +168,9 @@ def read_version_at(root, commit):
 
 
 def build_key(build):
-    """(upload, attempt) of a dotted build number; None for a whole number from before the reset."""
+    """The whole build number; a dotted one from before whole numbers (6.1) counts as its first number. None for anything else."""
     m = BUILD.match(build)
-    return (int(m[1]), int(m[2])) if m else None
+    return int(m[1]) if m else None
 
 
 def version_key(version):
@@ -201,7 +208,7 @@ def newest_version_tag(root, ref):
 
 
 def build_tags(root):
-    """Every build tag in the repository, on any branch: {(upload, attempt): tag}."""
+    """Every build tag in the repository, on any branch: {build number: tag}."""
     found = {}
     for tag in git(root, "tag").split():
         m = BUILD_TAG.match(tag)
@@ -231,7 +238,7 @@ def version_tags(root, release_only=False):
 
 def replacing_version(root, major_minor):
     """The newest version of a newer X.Y than `major_minor` that has its App Store tag (vX.Y.Z), or None. A TestFlight upload
-    (vX.Y.Z-bU.A) replaces nothing: App Store users still run the older line."""
+    (vX.Y.Z-bN) replaces nothing: App Store users still run the older line."""
     key = version_key(major_minor)
     newer = [v for v, _ in version_tags(root, release_only=True) if v[:2] > key]
     return ".".join(str(n) for n in max(newer)) if newer else None
@@ -318,7 +325,7 @@ def cmd_status_version(root, version):
     mine = [(key, tag) for key, tag in sorted(builds.items()) if BUILD_TAG.match(tag)[1] == version]
     release_tag = f"v{version}" if f"v{version}" in git(root, "tag").split() else None
     if not mine and not release_tag:
-        raise ReleaseError(f"no tag names {version}; nothing was uploaded as that version (tags are vX.Y.Z-bU.A and vX.Y.Z)")
+        raise ReleaseError(f"no tag names {version}; nothing was uploaded as that version (tags are vX.Y.Z-bN and vX.Y.Z)")
     pages = github_pages(root)
     lines = [f"PraiseLineup {version}:"]
     for key, tag in mine:
@@ -336,6 +343,68 @@ def describe_tag(root, tag, pages, before):
     if before:
         lines.append(f"    compare: {pages}/compare/{before}...{tag}")
     return lines
+
+
+def upload_tags(root, ref):
+    """Every build tag that `ref` holds, newest upload last: [((version key, build number), tag)]."""
+    found = []
+    for tag in git(root, "tag", "--merged", ref).split():
+        m = BUILD_TAG.match(tag)
+        if m and build_key(m[2]):
+            found.append(((version_key(m[1]), build_key(m[2])), tag))
+    return sorted(found)
+
+
+def tag_key(tag):
+    """(version key, build number) of a release or build tag; a release tag counts as build 0 of its version."""
+    m = BUILD_TAG.match(tag)
+    if m:
+        return version_key(m[1]), build_key(m[2])
+    return version_key(tag[1:]), 0
+
+
+def lower_version_tag(root, ref, version):
+    """The newest tag `ref` holds of a version below `version`, build tags included: where that version's testers' builds ended."""
+    found = [(tag_key(tag), tag) for tag in git(root, "tag", "--merged", ref).split()
+             if (RELEASE_TAG.match(tag) or BUILD_TAG.match(tag)) and tag_key(tag)[0] < version_key(version)]
+    return max(found)[1] if found else None
+
+
+def propose_version(root, ref):
+    """(version, tag, count) the commit subjects since the newest build tag `ref` holds call for, or None when there is no build tag
+    or nothing since it reaches the change log. A breaking change or a feat raises the middle number before 1.0.0 (and a breaking
+    change the first number after it), a fix or perf raises the last. 1.0.0 is never proposed: the captain types it."""
+    tags = upload_tags(root, ref)
+    if not tags:
+        return None
+    (base, _), tag = tags[-1]
+    level, count = None, 0
+    for subject in commit_subjects(root, tag, ref):
+        m = SUBJECT.match(subject)
+        if not m or m["scope"] in BUILD_SCOPES:
+            continue
+        kind = "breaking" if m["bang"] else m["type"]
+        step = {"breaking": 0 if base[0] >= 1 else 1, "feat": 1, "fix": 2, "perf": 2}.get(kind)
+        if step is None:
+            continue
+        count += 1
+        level = step if level is None else min(level, step)
+    if level is None:
+        return None
+    parts = list(base[:level]) + [base[level] + 1] + [0] * (2 - level)
+    return ".".join(map(str, parts)), tag, count
+
+
+def check_version(root, ref, version):
+    """Refuse a version a build testers have received already closed, or one below what the commits since the last upload call for."""
+    newest = newest_version_tag(root, ref)
+    if newest and version_key(version) <= newest[0]:
+        raise ReleaseError(f"{version} is not above {newest[1]}, the newest version {ref if ref == 'HEAD' else ref[:8]} holds a tag for; "
+                           "a build testers have received closes its version, so a fix is the next patch version")
+    proposed = propose_version(root, ref)
+    if proposed and version_key(version) < version_key(proposed[0]):
+        raise ReleaseError(f"{version} is below {proposed[0]}, which the {proposed[2]} change(s) since {proposed[1]} call for "
+                           f"(release.py bump {proposed[0]})")
 
 
 def commit_subjects(root, since, until="HEAD"):
@@ -375,7 +444,7 @@ def changelog_has(root, version):
 
 
 def uploaded_build_tag(root, version):
-    """The build tag of the newest upload of `version`, such as v0.2.4-b5.1; the change log is drafted from the commit it names."""
+    """The build tag of the newest upload of `version`, such as v0.2.4-b5; the change log is drafted from the commit it names."""
     found = [(build_key(m[2]), tag) for tag in git(root, "tag").split() for m in [BUILD_TAG.match(tag)] if m and m[1] == version and build_key(m[2])]
     if not found:
         raise ReleaseError(f"no build of {version} was uploaded and tagged yet; the change log is drafted after the upload")
@@ -383,12 +452,13 @@ def uploaded_build_tag(root, version):
 
 
 def cmd_changelog(root, version, date):
-    """Draft the section for `version` from the commits its uploaded build holds, since the release before it: commits merged after
-    the uploaded commit are not in the build and stay out."""
+    """Draft the section for `version` from the commits its uploaded build holds, since the newest tag of a lower version (an upload
+    tag counts, so the draft starts where the testers' last build ended, App Store release or not): commits merged after the
+    uploaded commit are not in the build and stay out."""
     if changelog_has(root, version):
         raise ReleaseError(f"{CHANGELOG} already has a section for {version}; edit it by hand")
     built = uploaded_build_tag(root, version)
-    section = render_section(version, date, draft_sections(commit_subjects(root, last_release_tag(root, built, skip=f"v{version}"), built)))
+    section = render_section(version, date, draft_sections(commit_subjects(root, lower_version_tag(root, built, version), built)))
     path = os.path.join(root, CHANGELOG)
     text = read(path) if os.path.exists(path) else HEADER + UNRELEASED + "\n\n"
     if UNRELEASED not in text:
@@ -448,18 +518,18 @@ def holding_branch(root, commit, version):
 
 
 def next_build(root, commit, build):
-    """The build number for an upload from `commit`: one upload above the highest build tag on any branch and the number the
-    commit's project file holds; `build` asks for a higher U.1 that no tag holds."""
+    """The build number for an upload from `commit`: one above the highest build tag on any branch and the number the commit's
+    project file holds; `build` asks for a higher whole number that no tag holds."""
     own = build_key(read_version_at(root, commit)[1])
     held = build_tags(root)
-    last = max([k for k in (own, max(held) if held else None) if k], default=None)  # a tag on another branch counts too
-    wanted = build if build is not None else f"{last[0] + 1 if last else 1}.1"
-    if build_key(wanted) is None or build_key(wanted)[1] != 1:
-        raise ReleaseError(f"{wanted!r} is not a build number like 3.1 (upload 1 to 9999, then .1)")
-    if build_key(wanted) in held:
-        raise ReleaseError(f"build {wanted} is already held by tag {held[build_key(wanted)]}")
-    if last and build_key(wanted) <= last:
-        raise ReleaseError(f"build {wanted} does not rise above the highest build {last[0]}.{last[1]}")
+    last = max([k for k in (own, max(held) if held else None) if k], default=0)  # a tag on another branch counts too
+    wanted = build if build is not None else str(last + 1)
+    if not re.fullmatch(r"[1-9]\d{0,3}", wanted):
+        raise ReleaseError(f"{wanted!r} is not a whole build number like 7 (1 to 9999)")
+    if int(wanted) in held:
+        raise ReleaseError(f"build {wanted} is already held by tag {held[int(wanted)]}")
+    if int(wanted) <= last:
+        raise ReleaseError(f"build {wanted} does not rise above the highest build {last}")
     return wanted
 
 
@@ -476,15 +546,18 @@ def line_conflict(root, version, ref):
 
 def cmd_bump(root, version):
     """Set the version main builds toward (MARKETING_VERSION only; build numbers live in tags) in the working copy, to merge as an
-    ordinary change. It refuses a version at or below the newest version tag the working copy holds."""
+    ordinary change. Without `version` it takes the proposed one. It refuses a version a tag already closed or below the proposal."""
+    current, build = read_version(root)
+    if version is None:
+        proposed = propose_version(root, "HEAD")
+        if not proposed:
+            raise ReleaseError("no change since the last upload calls for a new version; type one to set it by hand")
+        version = proposed[0]
     if not SEMVER.match(version):
         raise ReleaseError(f"{version!r} is not a version like 1.0.0")
-    current, build = read_version(root)
-    newest = newest_version_tag(root, "HEAD")
     if version == current:
         raise ReleaseError(f"{PBXPROJ} already holds {version}")
-    if newest and version_key(version) <= newest[0]:
-        raise ReleaseError(f"{version} is not above {newest[1]}, the newest version this branch holds a tag for")
+    check_version(root, "HEAD", version)
     clash = line_conflict(root, version, "HEAD")
     if clash:
         raise ReleaseError(f"{version} is not above {clash}, a tag of the same line this branch does not hold (main uploaded it); "
@@ -722,9 +795,10 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
     if clash:
         raise ReleaseError(f"{version} is not above {clash}, a tag of the same line that {commit[:8]} does not hold (main uploaded it); "
                            "bump the fix above every tagged version of its line; nothing was built or uploaded")
-    newest = newest_version_tag(root, commit)
-    if newest and version_key(version) < newest[0]:
-        raise ReleaseError(f"{version} is below {newest[1]}, which {commit[:8]} holds; nothing was built or uploaded")
+    try:
+        check_version(root, commit, version)
+    except ReleaseError as e:
+        raise ReleaseError(f"{e}; nothing was built or uploaded")
     build = next_build(root, commit, build)
     tags = tag_names(version, build, release)
     existing = [t for t in tags if t in git(root, "tag").split()]
@@ -825,7 +899,7 @@ def main(argv=None):
     fb.add_argument("major_minor", metavar="X.Y")
     fb.add_argument("--dry-run", action="store_true", help="say what would be made and make nothing")
     b = sub.add_parser("bump")
-    b.add_argument("version")
+    b.add_argument("version", nargs="?")
     c = sub.add_parser("changelog")
     c.add_argument("version")
     n = sub.add_parser("notes-check")
@@ -833,7 +907,7 @@ def main(argv=None):
     u = sub.add_parser("upload")
     u.add_argument("--commit", help="the commit the nightly full run passed (default: the newest passed commit on origin/main)")
     u.add_argument("--version", help="optional; must be the version the commit's project file holds")
-    u.add_argument("--build", metavar="U.1")
+    u.add_argument("--build", metavar="N", help="a whole build number above every build tag (default: the next one)")
     u.add_argument("--release", action="store_true")
     u.add_argument("--override", metavar="REASON")
     args = p.parse_args(argv)
@@ -851,6 +925,13 @@ def main(argv=None):
             print(f"PraiseLineup {version} is the version checked in, with {build} as its build-number floor; last release tag: "
                   f"{last_release_tag(root) or 'none'}; last build tag: {held[max(held)] if held else 'none'}; "
                   f"next build number: {next_build(root, 'HEAD', None)}")
+            proposed = propose_version(root, "HEAD")
+            if proposed:
+                print(f"Proposed version: {proposed[0]}, from {proposed[2]} change(s) since {proposed[1]}.")
+                if version_key(version) < version_key(proposed[0]):
+                    print(f"The checked-in version is below it, so upload would refuse it: release.py bump {proposed[0]}")
+            else:
+                print("Proposed version: none; nothing since the last upload reaches the change log (type a version to bump by hand).")
         elif args.cmd == "bump":
             print(cmd_bump(root, args.version))
             print("Merge it through the gate like any change; the next upload builds that version.")

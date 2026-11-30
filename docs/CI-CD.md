@@ -129,7 +129,7 @@ flowchart TD
     clone --> yes["Owner types yes at the prompt"]
     yes --> archive["Archive the clone into Xcode Archives"]
     archive --> send["Upload with ios/ExportOptions.plist"]
-    send --> tag["After Upload succeeded: tag the passed commit vX.Y.Z-bU.A<br/>push only tags to origin"]
+    send --> tag["After Upload succeeded: tag the passed commit vX.Y.Z-bN<br/>push only tags to origin"]
     tag --> cl["release.py changelog drafts the section<br/>from the uploaded build, merged as a docs change"]
     tag --> processing["Apple processing, then the notice<br/>that the build is ready"]
     processing --> internal["Internal TestFlight group<br/>automatic distribution"]
@@ -188,7 +188,7 @@ flowchart TD
 | `main` | GitHub | The only long-lived branch; every change is squashed into it | `docs/RELEASING.md` |
 | `inf/...`, `fm/...` | Task runner or owner | One change, pushed through the gate, deleted on merge | `docs/RELEASING.md` |
 | `release/X.Y` | `release.py fix-branch X.Y` through GitHub's API, at the newest App Store tag `vX.Y.Z` of the line (its newest TestFlight upload when the line never reached the App Store), after the captain's yes on a card | A fix to a released build that cannot wait | `docs/RELEASING.md` |
-| `vX.Y.Z-bU.A` | `release.py upload`, after `Upload succeeded` | One TestFlight upload | `docs/RELEASING.md` |
+| `vX.Y.Z-bN` | `release.py upload`, after `Upload succeeded` | One TestFlight upload | `docs/RELEASING.md` |
 | `vX.Y.Z` | `release.py upload --release` | The build that goes to the App Store | `docs/RELEASING.md` |
 | `live-YYYY-MM-DD-N` (backend) | `scripts/deploy-prod.sh` | A live server revision | backend `scripts/deploy-prod.sh` |
 
