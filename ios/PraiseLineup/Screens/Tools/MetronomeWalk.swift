@@ -79,10 +79,8 @@ struct MetronomeWalk: Equatable {
             return seen == nil ? .stop : .restart
         case .dateChosen(let id):
             sideKept = true
-            let same = id == dateID && mode == .lineup
             dateID = id
             mode = .lineup
-            guard !same else { return .none }
             songID = nil
             position = 0
             seen = nil

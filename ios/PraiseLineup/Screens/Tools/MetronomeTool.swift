@@ -7,6 +7,7 @@ import SwiftUI
 /// as Save for team on a chart opened from it does, and leaves the song's own tempo alone.
 struct MetronomeTool: View {
     @Environment(ChurchStore.self) private var store
+    @Environment(AccountModel.self) private var account
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Held by ToolsScreen, so it lives as long as the click it describes when the segment changes and this page is rebuilt.
     @Binding var walk: MetronomeWalk
@@ -51,7 +52,7 @@ struct MetronomeTool: View {
             PLSegmentedControl(options: [PLOption(value: MetronomeWalk.Mode.lineup, label: "Lineup"), PLOption(value: .free, label: "Free")],
                                selection: Binding(get: { walk.mode }, set: { move(.chose($0)) }), compact: true)
             if isLineup {
-                MetronomeDateRow(service: viewed, past: isPast, onChange: store.isJustMe ? nil : { choosing = true })
+                MetronomeDateRow(service: viewed, past: isPast, onChange: store.groups.isEmpty ? nil : { choosing = true })
             }
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { context in
                 let beat = metronome.beatPosition(at: context.date)?.beatInBar ?? -1
@@ -122,14 +123,18 @@ struct MetronomeTool: View {
         }
     }
 
-    /// A date of another group opens that group, as Lineup does. Only the open group's own next date becomes the next date again
-    /// (nil), so it follows the schedule; a date of another group keeps its own id, since nil names whichever group is open and the
-    /// walk would take it for the date it already holds, keeping the old song and not restarting a playing click from the first song.
+    /// A date of another group opens that group and fetches its news, as Lineup does. The date already shown changes nothing; any
+    /// other date loads its first song. Only the open group's own next date becomes the next date again (nil), so it follows the
+    /// schedule; a date of another group keeps its own id, since nil names whichever group is open.
     private func pick(_ date: LineupDate) {
         choosing = false
         let wasOpen = date.group.isOpen
-        if !wasOpen { store.open(group: date.group.id) }
         let id = date.date.id
+        guard !(wasOpen && id == viewedID) else { return }
+        if !wasOpen {
+            store.open(group: date.group.id)
+            Task { await account.refresh() }
+        }
         move(.dateChosen(wasOpen && id == store.thisSunday.id ? nil : id), lineup: entries(of: store.lineupSongs(for: id)))
     }
 

@@ -165,12 +165,24 @@ final class MetronomeWalkTests: XCTestCase {
         XCTAssertEqual(walk.shown(in: [grace, love, hope])?.songID, "grace")
     }
 
-    func testPickingTheDateAlreadyShownChangesNothing() {
+    func testPickingTheDateTheWalkAlreadyHoldsReloadsItsFirstSong() {
         var walk = MetronomeWalk()
         _ = walk.handle(.opened(hasSongs: true), lineup: [grace, love])
         _ = walk.handle(.load(songID: "love"), lineup: [grace, love])
-        XCTAssertEqual(walk.handle(.dateChosen(nil), lineup: [grace, love]), .none)
-        XCTAssertEqual(walk.shown(in: [grace, love]), love)
+        XCTAssertEqual(walk.handle(.dateChosen(nil), lineup: [grace, love]), .restart)
+        XCTAssertEqual(walk.shown(in: [grace, love]), grace)
+    }
+
+    // A picked date of another group, then that group closed: the page fell back to the open group's next date, so picking the
+    // same id again must load that date's first song, not keep the fallback's song.
+    func testRePickingADateAfterItsGroupClosedLoadsItsFirstSong() {
+        var walk = MetronomeWalk()
+        _ = walk.handle(.opened(hasSongs: true), lineup: [grace])
+        _ = walk.handle(.dateChosen("b-next"), lineup: [hope, love])
+        _ = walk.handle(.lineupChanged, lineup: [grace])
+        XCTAssertEqual(walk.shown(in: [grace]), grace)
+        XCTAssertEqual(walk.handle(.dateChosen("b-next"), lineup: [love, hope]), .restart)
+        XCTAssertEqual(walk.shown(in: [love, hope]), love)
     }
 
     func testPickingADateFromFreeOpensItsLineupAndKeepsThePick() {
