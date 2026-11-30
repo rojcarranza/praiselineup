@@ -1,0 +1,9 @@
+This build adds practice of a passed date in stage mode, a metronome that opens on its free mode when the next date has no songs, and a choice of an earlier lineup in the metronome. It also fixes a tuner problem where a hum under the lowest string was read as a note.
+
+New
+- Stage mode: practise a passed date.
+- Metronome: opens on its free mode when the next date has no songs.
+- Metronome: choose an earlier lineup.
+
+Fixes and changes
+- Tuner: a hum under the lowest string is no longer read as a note, and a number clears after quiet.
