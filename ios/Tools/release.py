@@ -271,10 +271,14 @@ def github_api(root, args):
 
 
 def cmd_fix_branch(root, major_minor, dry_run=False, api=github_api):
-    """Make release/X.Y on GitHub at the line's newest App Store tag vX.Y.Z (its newest upload when the line never reached the App Store), then fetch it. The branch is made through GitHub's API because
+    """Fetch origin's tags, then make release/X.Y on GitHub at the line's newest App Store tag vX.Y.Z (its newest upload when the line never reached the App Store), then fetch it. The branch is made through GitHub's API because
     .githooks/pre-push refuses every branch push to origin. Nothing is written when any refusal applies."""
     if not MAJOR_MINOR.match(major_minor):
         raise ReleaseError(f"{major_minor!r} is not a version line like 0.2; nothing was made")
+    try:
+        git(root, "fetch", "--quiet", "--tags", "origin")
+    except ReleaseError as e:
+        raise ReleaseError(f"origin's tags could not be fetched ({e}); nothing was made")
     tag = newest_fix_tag(root, major_minor)
     if tag is None:
         raise ReleaseError(f"no tag names a {major_minor}.Z version, so there is no shipped build to fix; nothing was made")

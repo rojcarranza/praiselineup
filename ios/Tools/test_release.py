@@ -524,6 +524,23 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("release/0.2 at v0.2.0 ", self.fix_branch(api))
         self.assertEqual(calls[0][-1], f"sha={self.passed}")
 
+    def test_fix_branch_reads_the_tags_origin_has_that_this_clone_lacks(self):
+        origin = self.shipped_0_2("v0.2.0-b1.1", "v0.2.0")
+        self.repo.commit("fix(tuner): a later commit on main")
+        later = self.repo.git("rev-parse", "HEAD").strip()
+        self.repo.git("tag", "-a", "v0.2.1", later, "-m", "x")
+        self.repo.git("push", "-q", "origin", "refs/tags/v0.2.1")
+        self.repo.git("tag", "-d", "v0.2.1")  # pushed from another clone: only origin holds it
+        calls, api = self.fake_github(origin)
+        self.assertIn("Would make release/0.2 at v0.2.1 ", self.fix_branch(api, dry_run=True))
+        subprocess.run(["git", "--git-dir", origin, "tag", "-a", "v0.3.0", later, "-m", "x"], check=True)
+        with self.assertRaisesRegex(release.ReleaseError, "0.3.0 has its App Store tag"):
+            self.fix_branch(api)
+        self.repo.git("remote", "set-url", "origin", os.path.join(origin, "missing"))
+        with self.assertRaisesRegex(release.ReleaseError, "(?s)origin's tags could not be fetched.*nothing was made"):
+            self.fix_branch(api)
+        self.assertEqual(calls, [])
+
     def test_fix_branch_dry_run_makes_nothing(self):
         origin = self.shipped_0_2("v0.2.0-b1.1")
         calls, api = self.fake_github(origin)
