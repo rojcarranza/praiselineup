@@ -26,7 +26,7 @@ There are two ways to get the app onto a phone or an iPad:
 | Signing | Automatic: Xcode makes and renews the certificates and profiles |
 | Lowest iOS | iOS and iPadOS 27.0. Every phone and iPad, yours and each tester's, needs iOS or iPadOS 27 or later. |
 | Devices | iPhone and iPad. On an iPad the app has its own layout, with a sidebar in place of the iPhone's tabs. |
-| Version | 0.2.3, build 6.1 (upload 6, attempt 1), set by `ios/Tools/release.py bump` (see `docs/RELEASING.md`) |
+| Version | The version `ios/PraiseLineup.xcodeproj/project.pbxproj` holds. Each TestFlight build's number is the next upload number, stamped by `ios/Tools/release.py upload` into a clean clone and named by the build's tag, such as `v0.2.3-b6.1` (see `docs/RELEASING.md`) |
 | Server | The test server, `https://test.praiselineup.com`, which holds test data. Debug builds (run from Xcode) talk to it; Release builds, TestFlight included, talk to the live server, `https://praiselineup.com`. A phone reaches it over any network; the Mac does not need to be on. |
 
 These come from `ios/PraiseLineup.xcodeproj/project.pbxproj`, `ios/PraiseLineup.entitlements` and `ios/PraiseLineup/Account/APIClient.swift` (project and target names are `PraiseLineup`). If one of them changes, change this table too.
@@ -209,14 +209,14 @@ Push notifications need no change in the project. The project's push setting say
 
 ### Each update: archive and upload
 
-1. **Get the latest code**, as in part 1 (**Integrate > Pull…**).
-2. **Choose Any iOS Device** in the run destination menu, not a simulator and not your phone.
-3. **Choose Product > Archive.** Xcode builds the release version of the app. When it finishes, the **Organizer** window opens with the new archive selected. You can open it any time with **Window > Organizer**.
-4. **Click Distribute App**, choose **TestFlight & App Store**, and click **Distribute**. Xcode signs the build for distribution and uploads it with the build number the project holds (leave **Manage Version and Build Number** off; `ios/ExportOptions.plist` says the same). Choose **TestFlight Internal Only** instead for a build that must never go beyond your internal testers.
+1. **Check what ships.** The What's New text for the version the project file holds is merged to `main`, and `latest/summary.md` in the nightly folder says a commit passed (`docs/RELEASING.md`).
+2. **Run `python3 ios/Tools/release.py upload`** from the repository root (the newest passed commit on `origin/main` by default; `--commit <sha>` for another). It makes a clean clone of that commit, stamps the next build number, writes the ids from Infisical, and asks `Type yes` before it builds anything.
+3. **Type yes** to archive and upload to TestFlight. `upload` archives with **Any iOS Device**, Xcode signs the build for distribution and uploads it; `upload` then tags the passed commit and pushes the tag. If the upload step fails after the archive, distribute from the Organizer the archive `upload` already made (kept in `~/Library/Developer/Xcode/Archives/<date>/`, with **Manage Version and Build Number** off), then tag the passed commit with `git tag -a <tag> <commit>` and push `refs/tags/<tag>` to `origin`. Never archive a working copy or stamp numbers by hand.
+4. **Choose TestFlight Internal Only** in the Organizer only when you distribute by the fallback above for a build that must never go beyond your internal testers.
 5. **Wait for Apple's email** saying the build has finished processing. Only then does it appear in App Store Connect.
 6. **Check the compliance status.** In App Store Connect, open the app's **TestFlight** tab. The build should show a green checkmark next to Compliance; the project answers the encryption question in advance (`ITSAppUsesNonExemptEncryption` in `ios/Info.plist`), so App Store Connect should not ask for compliance details. The privacy manifest is `ios/PraiseLineup/PrivacyInfo.xcprivacy`. If the build says **Missing Compliance**, click it and check the answers.
 
-Every upload needs a build number that has not been used before. Xcode does not raise it: run `python3 ios/Tools/release.py bump <version>` and merge the release commit first (see `docs/RELEASING.md`). Builds read `upload.attempt`, such as 0.2.0 (1.1), then 0.2.0 (2.1). The version (now 0.2.1) is changed by the same command, never in the target's **General** tab. `bump` counts from the highest `vX.Y.Z-bU.A` tag on any branch. `python3 ios/Tools/release.py upload` does the archive and upload for you (after a yes at that moment) and, once Apple says `Upload succeeded`, tags the commit and pushes the tag; if you upload from the Organizer instead, run `release.py tag` and push `refs/tags/<tag>` to `origin` yourself.
+Every upload needs a build number that has not been used before. Xcode does not raise it: `python3 ios/Tools/release.py upload` (the newest passed commit on `origin/main`, or `--commit <sha>`) stamps the next number into a clean clone of the commit it builds, which builds the version the project file holds, so no release commit is merged (see `docs/RELEASING.md`). Builds read `upload.attempt`, such as 0.2.0 (1.1), then 0.2.0 (2.1). The number comes from the highest `vX.Y.Z-bU.A` tag on any branch; never change the version in the target's **General** tab. `upload` does the archive and upload for you (after a yes, asked before the archive) and, once Apple says `Upload succeeded`, tags the passed commit and pushes the tag; the fallback above covers an upload step that fails after the archive.
 
 ### Send the build to testers
 
