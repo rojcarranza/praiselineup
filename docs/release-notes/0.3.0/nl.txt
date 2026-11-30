@@ -1,0 +1,9 @@
+Deze build voegt oefenen van een gepasseerde datum toe aan de podiummodus, een metronoom die opent op de vrije modus als de volgende datum geen liederen heeft, en een keuze van een eerdere lineup in de metronoom. Hij verhelpt ook dat de stemmer een gezoem onder de laagste snaar als toon las.
+
+Nieuw
+- Podiummodus: oefen een gepasseerde datum.
+- Metronoom: opent op de vrije modus als de volgende datum geen liederen heeft.
+- Metronoom: kies een eerdere lineup.
+
+Oplossingen en wijzigingen
+- Stemmer: een gezoem onder de laagste snaar wordt niet meer als toon gelezen, en een getal wist na stilte.
