@@ -412,8 +412,8 @@ def check_notes(root, version, ref=None):
 
 
 def holding_branch(root, commit, version):
-    """The branch a build of `version` may come from: origin/main, or origin/release/X.Y for a version X.Y.Z (cut from the newest
-    vX.Y.* tag by the captain, only when a released build needs a fix that cannot wait). Returns the first that holds `commit`."""
+    """The branch a build of `version` may come from: origin/main, or origin/release/X.Y for a version X.Y.Z (made by fix-branch from the newest
+    vX.Y.* tag, only when a released build needs a fix that cannot wait). Returns the first that holds `commit`."""
     major_minor = ".".join(version.split(".")[:2])
     candidates = ["origin/main", f"origin/release/{major_minor}"]
     for ref in candidates:
