@@ -49,4 +49,14 @@ final class MetronomeToolUITests: UITestCase {
             app.terminate()
         }
     }
+
+    /// Intent: PLS-888 piece 1 - a Just me player's metronome opens on Free (72 BPM, 4/4), not on the sample church's hymns.
+    func testAJustMePlayerOpensOnFree() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-plResetStore"]
+        app.launch()
+        XCTAssertEqual(panelTempo(app), "72")
+        XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 5), "the metronome did not open on Free")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Amazing Grace,'")).firstMatch.exists)
+    }
 }

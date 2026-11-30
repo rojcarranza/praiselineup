@@ -100,4 +100,50 @@ final class MetronomeWalkTests: XCTestCase {
         XCTAssertEqual(walk.handle(.lineupChanged, lineup: []), .none)
         XCTAssertEqual(walk.handle(.chose(.lineup), lineup: []), .stop)
     }
+
+    // Intent: PLS-888 piece 1 - the metronome opens on Free when the next date has no songs on this phone, and keeps a side the person picks.
+    func testItOpensOnFreeWhenTheNextDateHasNoSongsAndOnTheLineupWhenItHasSome() {
+        var walk = MetronomeWalk()
+        XCTAssertEqual(walk.handle(.opened(hasSongs: false), lineup: []), .none)
+        XCTAssertEqual(walk.mode, .free)
+        XCTAssertEqual([walk.freeBpm, walk.freeTime == "4/4" ? 1 : 0], [72, 1])
+
+        var withSongs = MetronomeWalk()
+        _ = withSongs.handle(.opened(hasSongs: true), lineup: [grace])
+        XCTAssertEqual(withSongs.mode, .lineup)
+        XCTAssertEqual(withSongs.shown(in: [grace, love])?.songID, "grace")
+    }
+
+    func testASidePickedOnceStaysWhenThePageOpensAgain() {
+        var walk = MetronomeWalk()
+        _ = walk.handle(.opened(hasSongs: false), lineup: [])
+        _ = walk.handle(.chose(.lineup), lineup: [])
+        _ = walk.handle(.opened(hasSongs: false), lineup: [])
+        XCTAssertEqual(walk.mode, .lineup)
+
+        var other = MetronomeWalk()
+        _ = other.handle(.opened(hasSongs: true), lineup: [grace])
+        _ = other.handle(.chose(.free), lineup: [grace])
+        _ = other.handle(.opened(hasSongs: true), lineup: [grace])
+        XCTAssertEqual(other.mode, .free)
+    }
+
+    func testStartingTheClickKeepsTheSideItStartedOn() {
+        var walk = MetronomeWalk()
+        _ = walk.handle(.opened(hasSongs: true), lineup: [grace])
+        _ = walk.handle(.started, lineup: [grace])
+        _ = walk.handle(.opened(hasSongs: false), lineup: [])
+        XCTAssertEqual(walk.mode, .lineup)
+    }
+
+    func testASyncThatEmptiesOrFillsTheLineupNeverMovesTheSideOnScreen() {
+        var walk = MetronomeWalk()
+        _ = walk.handle(.opened(hasSongs: false), lineup: [])
+        _ = walk.handle(.lineupChanged, lineup: [grace, love])
+        XCTAssertEqual(walk.mode, .free)
+        var other = MetronomeWalk()
+        _ = other.handle(.opened(hasSongs: true), lineup: [grace])
+        _ = other.handle(.lineupChanged, lineup: [])
+        XCTAssertEqual(other.mode, .lineup)
+    }
 }
