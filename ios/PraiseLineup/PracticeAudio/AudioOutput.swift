@@ -1,11 +1,11 @@
 import AVFoundation
 
-/// Where the click and the own-audio player send their sound. A launch with `-plSilentAudio` (the UI tests and picture
-/// harnesses that start the click or load a recording) plays it into memory at real speed instead of through the audio
+/// Where the click and the pad send their sound. A launch with `-plSilentAudio` (the UI tests and picture
+/// harnesses that start the click) plays it into memory at real speed instead of through the audio
 /// output. On the simulator that output is the Mac's, which takes in nothing while the Mac is in a dark wake, and the
 /// simulator's audio client then aborts the app 9 seconds after it opens the output (ios/README.md). The engine, its nodes and
-/// every schedule are the ones the app always uses; only the speaker at the end is left out, so the beat lights and the
-/// player's time move as they do live.
+/// every schedule are the ones the app always uses; only the speaker at the end is left out, so the beat lights move
+/// as they do live.
 enum AudioOutput {
     static var isSilent: Bool { CommandLine.arguments.contains("-plSilentAudio") }
 

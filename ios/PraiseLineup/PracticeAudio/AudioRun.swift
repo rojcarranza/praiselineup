@@ -16,7 +16,7 @@ enum AudioRunEvent: Equatable {
     case systemResumed(shouldResume: Bool)
 }
 
-/// Where one sound stands: the click, the pad and the Play along recording each hold one (the tuner's microphone is a `ListenPhase`).
+/// Where one sound stands: the click and the pad each hold one (the tuner's microphone is a `ListenPhase`).
 /// `after(_:)` is the one function every move goes through, so every sound follows one rule when iOS stops and gives back the audio.
 /// `PlaybackSession` observes the interruption once and sends each holder `systemStopped` and `systemResumed`.
 ///

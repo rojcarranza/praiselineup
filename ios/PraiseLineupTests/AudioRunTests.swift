@@ -3,8 +3,7 @@ import Foundation
 import Testing
 @testable import PraiseLineup
 
-/// PLS-492 change 26, "Audio run". Source: the captain's answer `resume: carry-on` - after a phone call ends, the click and a Play along
-/// recording carry on by themselves where iOS allows it, as the pad does; otherwise they stay stopped until tapped. Every sound reads as
+/// PLS-492 change 26, "Audio run". Source: the captain's answer `resume: carry-on` - after a phone call ends, the click and the pad carry on by themselves where iOS allows it, as the pad does; otherwise they stay stopped until tapped. Every sound reads as
 /// stopped, never as running, while iOS holds the audio. Source for the tuner: it listens again when its page comes back and closes
 /// the microphone when its page is left.
 @MainActor

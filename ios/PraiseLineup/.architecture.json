@@ -742,7 +742,7 @@
     {
       "name": "audio run",
       "in": "Practice audio",
-      "about": "Where one sound stands - the click, the pad, the Play along recording - when iOS stops and gives back the audio (a call, Siri, an alarm). AudioRun.after is the one function; PlaybackSession observes the interruption once and tells each holder. After a call a sound carries on by itself only when iOS says it may (resume: carry-on).",
+      "about": "Where one sound stands - the click and the pad - when iOS stops and gives back the audio (a call, Siri, an alarm). AudioRun.after is the one function; PlaybackSession observes the interruption once and tells each holder. After a call a sound carries on by itself only when iOS says it may (resume: carry-on).",
       "states": ["stopped", "starting", "running", "suspended", "failed"],
       "moves": [
         { "from": "stopped", "to": "starting", "why": "the person starts it", "by": "Practice audio" },
