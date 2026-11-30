@@ -36,7 +36,7 @@ commit's project file holds); tags before the whole numbers, such as v0.2.3-b6.1
 higher whole number that no tag holds. An upload that ended unclear gets no tag: check TestFlight, tag the commit by hand if the build
 arrived, otherwise upload again with the same number.
 
-A build testers have received closes its version: `upload` refuses a version at or below the newest version a tag names, and a fix
+A build testers have received closes its version: `upload` refuses a version at or below the newest version a tag the commit holds names, or at or below a tag of its X.Y line that the commit does not hold (an older commit, or a fix on release/X.Y beside a TestFlight upload of main), and a fix
 is the next patch version with the next build number. `status` and `bump` propose the version from the commit subjects since the
 newest build tag: a breaking change or a feat raises the middle number before 1.0.0, a fix or perf raises the last, and 1.0.0 is
 always typed by hand. `upload` refuses a version below the proposal.
@@ -369,16 +369,17 @@ def counted(counts):
 
 
 def check_version(root, ref, version):
-    """Refuse a version a build testers have received already closed (one `ref` holds a tag at or above, or any tag in the repository
-    names), or one below what the commits since the last upload call for."""
+    """Refuse a version a build testers have received already closed (a tag `ref` holds is at or above it, or a tag of its X.Y line at
+    or above it is one `ref` does not hold), or one below what the commits since the last upload call for."""
     newest = newest_version_tag(root, ref)
     if newest and version_key(version) <= newest[0]:
         raise ReleaseError(f"{version} is not above {newest[1]}, the newest version {ref if ref == 'HEAD' else ref[:8]} holds a tag for; "
                            "a build testers have received closes its version, so a fix is the next patch version")
-    named = [t for v, _, t in version_tags(root) if v == version_key(version)]
-    if named:
-        raise ReleaseError(f"{version} is already named by tag {named[-1]}; a build testers have received closes its version, "
-                           "so a fix is the next patch version")
+    clash = line_conflict(root, version, ref)
+    if clash:
+        raise ReleaseError(f"{version} is not above {clash}, a tag of the same line that {ref if ref == 'HEAD' else ref[:8]} does not hold "
+                           "(another branch or an older commit uploaded it); a build testers have received closes its version, so a "
+                           "fix takes a version above every tagged version of its line")
     proposed = propose_version(root, ref)
     if proposed and version_key(version) < version_key(proposed[0]):
         raise ReleaseError(f"{version} is below {proposed[0]}, which the commits since {proposed[1]} ({counted(proposed[2])}) call for "
@@ -536,10 +537,6 @@ def cmd_bump(root, version):
     if version == current:
         raise ReleaseError(f"{PBXPROJ} already holds {version}")
     check_version(root, "HEAD", version)
-    clash = line_conflict(root, version, "HEAD")
-    if clash:
-        raise ReleaseError(f"{version} is not above {clash}, a tag of the same line this branch does not hold (main uploaded it); "
-                           "a fix on a release branch takes a version above every tagged version of its line")
     write_version(root, version, build)
     return f"Version {current} -> {version} in {PBXPROJ}; the build number stays {build}."
 
@@ -762,17 +759,12 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
                            "(release.py bump); nothing was built or uploaded")
     version = held_version
     branch = holding_branch(root, commit, version)
-    clash = None
     if branch.startswith("origin/release/"):
         # A fix's version must clear tags main pushed from another clone, so read origin's tags, not only this clone's.
         try:
             git(root, "fetch", "--quiet", "--tags", "origin")
         except ReleaseError as e:
             raise ReleaseError(f"origin's tags could not be fetched ({e}); nothing was built or uploaded")
-        clash = line_conflict(root, version, commit)
-    if clash:
-        raise ReleaseError(f"{version} is not above {clash}, a tag of the same line that {commit[:8]} does not hold (main uploaded it); "
-                           "bump the fix above every tagged version of its line; nothing was built or uploaded")
     try:
         check_version(root, commit, version)
     except ReleaseError as e:

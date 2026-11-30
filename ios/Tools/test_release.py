@@ -402,7 +402,7 @@ class ReleaseTests(ReleaseCase):
         self.repo.git("tag", "-a", "v0.2.4-b2", later, "-m", "x")
         self.fix_branch_exists(origin, self.passed)
         self.repo.git("checkout", "-q", "-b", "inf/fix", "origin/release/0.2")
-        with self.assertRaisesRegex(release.ReleaseError, "already named by tag v0.2.4-b2"):
+        with self.assertRaisesRegex(release.ReleaseError, "not above v0.2.4-b2"):
             release.cmd_bump(self.root, "0.2.4")
         self.assertIn("-> 0.2.5", release.cmd_bump(self.root, "0.2.5"))
         release.write_version(self.root, "0.2.4", "1")
@@ -465,37 +465,40 @@ class ReleaseTests(ReleaseCase):
         self.assertEqual(release.fix_branch_lines(self.root), [])
 
     def test_the_next_build_counts_build_tags_from_any_branch_and_the_commits_own_number(self):
-        # PLS-565 option B, piece 1: the upload number comes from the highest build tag, not from one branch.
+        # PLS-565 option B, piece 1, and PLS-879 part 1: one whole number, from the highest build tag on any branch.
         self.ready_repo()
         self.assertEqual(release.next_build(self.root, self.passed, None), "1")
         self.repo.git("tag", "-a", "v0.2.0-b4", self.passed, "-m", "x")  # an upload on another branch
-        self.repo.git("tag", "-a", "v0.2.0-b3.1", self.passed, "-m", "x")  # a dotted tag from before whole numbers counts as 3
+        self.repo.git("tag", "-a", "v0.1.0-b3.1", self.passed, "-m", "x")  # a tag from before whole numbers counts as 3
         self.assertEqual(release.next_build(self.root, self.passed, None), "5")
-        for wanted in ("4", "2", "3", "5.1", "x"):
-            with self.assertRaises(release.ReleaseError, msg=wanted):
+        for wanted, said in (("4", "already held"), ("3", "already held"), ("2", "does not rise"), ("5.1", "not a whole"), ("0", "not a whole")):
+            with self.assertRaises(release.ReleaseError, msg=wanted) as raised:
                 release.next_build(self.root, self.passed, wanted)
+            self.assertIn(said, str(raised.exception), wanted)
         self.assertEqual(release.next_build(self.root, self.passed, "9"), "9")
-        release.write_version(self.root, "0.2.0", "7")  # the number a commit holds counts too
+        release.write_version(self.root, "0.2.0", "7.1")  # the number a commit holds counts too, a dotted one as its first number
         self.repo.commit("chore: checked-in number")
         self.assertEqual(release.next_build(self.root, self.repo.git("rev-parse", "HEAD").strip(), None), "8")
+        with self.assertRaises(release.ReleaseError):  # the commit's own number is used up too, though no tag holds it
+            release.next_build(self.root, self.repo.git("rev-parse", "HEAD").strip(), "7")
 
     def test_status_prints_the_same_next_build_upload_would_stamp(self):
         self.ready_repo()
-        release.write_version(self.root, "0.2.0", "7")  # a checked-in number above every tag is a floor for the next build
+        release.write_version(self.root, "0.2.0", "7.1")  # a checked-in number above every tag is a floor for the next build
         self.repo.commit("chore: floor")
         self.repo.git("tag", "-a", "v0.2.0-b4", self.passed, "-m", "x")
         script = os.path.join(TOOLS, "release.py")
         done = subprocess.run([sys.executable, script, "status"], cwd=self.root, capture_output=True, text=True, env=self.script_env())
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("PraiseLineup 0.2.0 is the version checked in, with 7 as its build-number floor", done.stdout)
-        self.assertIn("last build tag: v0.2.0-b4", done.stdout)
-        self.assertIn("next build number: 8", done.stdout)
+        self.assertIn("PraiseLineup 0.2.0 is the version checked in, with 7.1 as its build-number floor", done.stdout)
+        self.assertIn("last build tag: v0.2.0-b4;", done.stdout)
+        self.assertIn("next build number: 8\n", done.stdout)
 
     def test_status_of_a_version_lists_its_tags_commits_subjects_and_github_pages(self):
-        # PLS-851 part 1: "status 0.2.2" prints the whole-number tag v0.2.2-b3, compared with the dotted v0.2.1-b2 before it, its short commit and both GitHub pages.
+        # PLS-851 part 1: "status 0.2.2" prints the whole-number tag v0.2.2-b3, compared with the dotted v0.2.1-b2.1 before it, its short commit and both GitHub pages.
         self.repo.git("remote", "add", "origin", "git@github.com:rojcarranza/praiselineup.git")
         first = self.repo.git("rev-parse", "--short", "HEAD").strip()
-        self.repo.git("tag", "-a", "v0.2.1-b2", "-m", "x")
+        self.repo.git("tag", "-a", "v0.2.1-b2.1", "-m", "x")
         self.repo.commit("fix(tuner): fix the tuner")
         second = self.repo.git("rev-parse", "--short", "HEAD").strip()
         self.repo.git("tag", "-a", "v0.2.2-b3", "-m", "x")
@@ -505,9 +508,9 @@ class ReleaseTests(ReleaseCase):
         base = "https://github.com/rojcarranza/praiselineup"
         self.assertIn(f"v0.2.2-b3  {second}  fix(tuner): fix the tuner", done.stdout)
         self.assertIn(f"{base}/tree/v0.2.2-b3", done.stdout)
-        self.assertIn(f"{base}/compare/v0.2.1-b2...v0.2.2-b3", done.stdout)
+        self.assertIn(f"{base}/compare/v0.2.1-b2.1...v0.2.2-b3", done.stdout)
         self.assertIn(f"v0.2.2  {second}", done.stdout)
-        self.assertNotIn("v0.2.1-b2  ", done.stdout)
+        self.assertNotIn("v0.2.1-b2.1  ", done.stdout)
         self.assertNotEqual(first, second)
 
     def test_status_of_a_version_nothing_was_uploaded_as_fails(self):
@@ -858,7 +861,7 @@ class ReleaseTests(ReleaseCase):
         done = len(calls)
         with self.assertRaises(release.ReleaseError) as raised:
             self.upload(False, lambda v, b, c: True, runner, commit=older)
-        self.assertIn("already named by tag v0.2.0-b1", str(raised.exception))
+        self.assertIn("not above v0.2.0-b1", str(raised.exception))
         self.assertEqual(len(calls), done, "nothing was built")
 
     def test_the_change_log_starts_after_the_newest_lower_versions_upload_tag_not_the_last_app_store_tag(self):
