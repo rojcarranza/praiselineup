@@ -418,17 +418,22 @@ def holding_branch(root, commit, version):
     def holds(ref):
         return subprocess.run(["git", "merge-base", "--is-ancestor", commit, ref], cwd=root, capture_output=True).returncode == 0
 
-    if subprocess.run(["git", "rev-parse", "--verify", "--quiet", fix], cwd=root, capture_output=True).returncode == 0:
+    def exists(ref):
+        return subprocess.run(["git", "rev-parse", "--verify", "--quiet", ref], cwd=root, capture_output=True).returncode == 0
+
+    on_main = exists("origin/main") and holds("origin/main")
+    if exists(fix):
         if holds(fix):
             return fix
-        next_minor = f"{version.split('.')[0]}.{int(version.split('.')[1]) + 1}.0"
-        raise ReleaseError(f"{fix} exists, so {version} ships from it, not from {commit[:8]} on main; main ships {next_minor} or later "
-                           f"(release.py bump {next_minor}). If release/{major_minor} was deleted on GitHub, run git fetch --prune origin "
-                           "and try again; nothing was built or uploaded")
-    if subprocess.run(["git", "rev-parse", "--verify", "--quiet", "origin/main"], cwd=root, capture_output=True).returncode == 0 and holds("origin/main"):
+        if on_main:
+            next_minor = f"{version.split('.')[0]}.{int(version.split('.')[1]) + 1}.0"
+            raise ReleaseError(f"{fix} exists, so {version} ships from it, not from {commit[:8]} on main; main ships {next_minor} or "
+                               f"later (release.py bump {next_minor}). If release/{major_minor} was deleted on GitHub, run git fetch "
+                               "--prune origin and try again; nothing was built or uploaded")
+    elif on_main:
         return "origin/main"
-    raise ReleaseError(f"{commit[:8]} is on neither origin/main nor {fix} (fetch origin first); releases come from main, or from release/{major_minor} "
-                       f"for a fix to a released build; nothing was built or uploaded")
+    raise ReleaseError(f"{commit[:8]} is on neither origin/main nor {fix} (fetch origin first); releases come from main, or from "
+                       f"release/{major_minor} for a fix to a released build; nothing was built or uploaded")
 
 
 def next_build(root, commit, build):

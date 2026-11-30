@@ -564,6 +564,16 @@ class ReleaseTests(unittest.TestCase):
         self.repo.git("push", "-q", "origin", "main")
         self.assertEqual(self.upload(False, lambda v, b, c: True, runner, commit=self.pass_nightly()), ["v0.3.0-b2.1"])
 
+    def test_a_commit_on_neither_branch_gets_the_on_neither_refusal_while_the_fix_branch_exists(self):
+        origin = self.shipped_0_2("v0.2.0-b1.1")
+        self.fix_branch_exists(origin)
+        self.repo.git("checkout", "-q", "-b", "inf/unmerged-fix")
+        self.repo.commit("fix(tuner): a fix no branch of origin holds")
+        calls, runner = self.fake_xcodebuild()
+        with self.assertRaisesRegex(release.ReleaseError, "is on neither origin/main nor origin/release/0.2"):
+            self.upload(False, lambda v, b, c: True, runner, commit=self.pass_nightly())
+        self.assertEqual(calls, [])
+
     def test_the_fix_branchs_own_commit_still_uploads_while_the_branch_exists(self):
         origin = self.shipped_0_2("v0.2.0-b1.1")
         self.fix_branch_exists(origin)  # the branch tip is also a commit of main, which must not stop a build from the branch
