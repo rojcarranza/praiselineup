@@ -123,6 +123,78 @@ class ReleaseTests(unittest.TestCase):
         self.repo.write("docs/release-notes/1.0.0/nl.txt", "Nieuw: lineups.\n")
         self.assertEqual(release.check_notes(self.root, "1.0.0"), [])
 
+    # PLS-822 (the captain chose "Switched off, on later (dark launch)"): every upload is a technical release, so the build's switches
+    # are named before the yes and in the tag, and a switch App Review is not told about stops the upload.
+    SWITCH_SOURCES = {
+        "ios/PraiseLineup/Listen/ChordTimingMachine.swift": 'struct ChordTimingMachine: Equatable {\n    static let switchKey = "chord-timing"\n}\n',
+        "ios/PraiseLineup/Domain/LibraryHome.swift": 'enum LibraryHome {\n    static let switchKey = "library-home"\n    static let releaseEnabled = false\n}\n',
+        "ios/PraiseLineup/Purchase/Payments.swift": 'enum Payments {\n    /// A later release sets releaseEnabled to true.\n    static let releaseEnabled = false\n}\n',
+    }
+    ALL_NOTES = "# Notes for Review\n\nIntro.\n\n## chord-timing\n\nTimes songs.\n\n## library-home\n\nLibraries first.\n\n## `LibraryHome.releaseEnabled`\n\nOff.\n\n## Payments.releaseEnabled\n\nNothing to buy.\n"
+    EXPECTED_SWITCHES = [("LibraryHome.releaseEnabled", "build-time off"), ("Payments.releaseEnabled", "build-time off"),
+                         ("chord-timing", "remote"), ("library-home", "remote")]
+
+    def with_switches(self, notes):
+        for rel, text in self.SWITCH_SOURCES.items():
+            self.repo.write(rel, text)
+        if notes is not None:
+            self.repo.write(release.REVIEW_NOTES, notes)
+
+    def test_the_build_lists_its_remote_and_build_time_switches(self):
+        self.with_switches(None)
+        self.assertEqual(release.build_switches(self.root), self.EXPECTED_SWITCHES)
+        self.repo.write("ios/PraiseLineup/Purchase/Payments.swift", "enum Payments {\n    static let releaseEnabled = true\n}\n")
+        self.assertIn(("Payments.releaseEnabled", "build-time on"), release.build_switches(self.root))
+        self.repo.commit("feat: payments on")
+        self.assertEqual(release.build_switches(self.root, "HEAD"), release.build_switches(self.root))
+
+    def test_notes_check_refuses_a_switch_without_review_notes(self):
+        self.assertEqual(release.check_review_notes(self.root, []), [], "no switch, no notes needed")
+        self.with_switches(None)
+        self.assertIn("is missing", release.check_review_notes(self.root, release.build_switches(self.root))[0])
+        self.repo.write(release.REVIEW_NOTES, self.ALL_NOTES.replace("## chord-timing\n\nTimes songs.\n\n", "## chord-timing\n\n")
+                        .replace("## library-home\n\nLibraries first.\n\n", ""))
+        problems = release.check_review_notes(self.root, release.build_switches(self.root))
+        self.assertEqual(len(problems), 2)
+        self.assertIn("chord-timing", problems[0] if "chord-timing" in problems[0] else problems[1])
+        self.assertTrue(any("library-home (remote)" in p for p in problems))
+        self.repo.write(release.REVIEW_NOTES, self.ALL_NOTES)
+        self.assertEqual(release.check_review_notes(self.root, release.build_switches(self.root)), [])
+
+    def test_notes_check_command_fails_on_a_switch_without_notes(self):
+        self.with_switches(self.ALL_NOTES.replace("## chord-timing\n\nTimes songs.\n\n", ""))
+        cwd = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, cwd)
+        err, out = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            self.assertEqual(release.main(["notes-check", "1.0.0"]), 1)
+        self.assertIn("has no text for the switch chord-timing", err.getvalue())
+
+    def test_upload_names_the_switches_before_the_yes_and_in_the_tag(self):
+        self.with_switches(self.ALL_NOTES)
+        self.ready_repo()
+        calls, runner = self.fake_xcodebuild()
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            self.upload(False, lambda v, b, c: said.write("<yes asked>") or True, runner)
+        text = said.getvalue()
+        self.assertLess(text.index("chord-timing (remote)"), text.index("<yes asked>"))
+        self.assertIn("Payments.releaseEnabled (build-time off)", text)
+        message = self.repo.git("tag", "-n1", "v0.2.0-b1.1")
+        self.assertIn("switches: " + release.describe_switches(self.EXPECTED_SWITCHES), message)
+
+    def test_upload_refuses_a_switch_without_review_notes_before_anything_is_built(self):
+        self.with_switches(self.ALL_NOTES.replace("## chord-timing\n\nTimes songs.\n\n", ""))
+        self.ready_repo()
+        calls, runner = self.fake_xcodebuild()
+        asked = []
+        with self.assertRaises(release.ReleaseError) as caught:
+            self.upload(False, lambda v, b, c: asked.append(1) or True, runner)
+        self.assertIn("chord-timing", str(caught.exception))
+        self.assertEqual(asked, [])
+        self.assert_nothing_built(calls)
+
     def fake_ssh(self, output, code=0, home=None, shell="sh"):
         """A stand-in `ssh` first on PATH that records its arguments. With `home` it runs the remote command in `shell` with that
         HOME, as the other Mac would; without, it prints `output` and exits `code`."""
