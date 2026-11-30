@@ -51,8 +51,9 @@ final class TunerDisplayTests: XCTestCase {
         XCTAssertEqual(display.trail.last!.at, 5.95, accuracy: 0.001)
     }
 
-    /// An A 8 cents flat read for half a second, then a minute of silence: the number, the trail and the target stay and the note reads as held.
-    func testTheLastReadingStaysThroughSilenceUntilTheNextPluck() {
+    /// An A 8 cents flat read for half a second, then silence: the number, the trail and the target stay and the note reads as held for a while, then
+    /// the captain's "also clear any number after quiet" takes them all away, and the next note shows again.
+    func testTheLastReadingStaysThroughShortSilenceThenClearsAfterQuiet() {
         let tuner = Tuner()
         tuner.markListeningForTests()
         let a = hz(1, cents: -8)
@@ -60,13 +61,20 @@ final class TunerDisplayTests: XCTestCase {
         XCTAssertEqual(tuner.display.cents, -8)
         XCTAssertFalse(tuner.isHeld)
         let trail = tuner.display.trail
-        for i in 60..<6_060 { tuner.ingest(Heard(frequency: nil, level: 0.0002, fresh: 0.0002, floor: 0.001, at: Double(i) * 0.01)) }
+        for i in 60..<560 { tuner.ingest(Heard(frequency: nil, level: 0.0002, fresh: 0.0002, floor: 0.001, at: Double(i) * 0.01)) }
         XCTAssertTrue(tuner.isHeld)
         XCTAssertEqual(tuner.display.cents, -8)
-        XCTAssertEqual(tuner.display.trail, trail, "a minute of silence takes nothing from the trail")
+        XCTAssertEqual(tuner.display.trail, trail, "five seconds of silence take nothing from the trail")
         XCTAssertEqual(tuner.target?.string, 1)
-        tuner.ingest(Heard(frequency: a, level: 0.02, fresh: 0.05, floor: 0.001, at: 61))
-        XCTAssertFalse(tuner.isHeld, "the next pluck ends the last reading")
+        for i in 560..<1_200 { tuner.ingest(Heard(frequency: nil, level: 0.0002, fresh: 0.0002, floor: 0.001, at: Double(i) * 0.01)) }
+        XCTAssertNil(tuner.display.cents, "after a stretch of quiet the number goes")
+        XCTAssertTrue(tuner.display.trail.isEmpty)
+        XCTAssertNil(tuner.target)
+        XCTAssertNil(tuner.reading)
+        XCTAssertFalse(tuner.isHeld)
+        tuner.ingest(Heard(frequency: a, level: 0.02, fresh: 0.05, floor: 0.001, at: 13))
+        for i in 1..<60 { tuner.ingest(Heard(frequency: a, level: 0.02, fresh: 0.02, floor: 0.001, at: 13 + Double(i) * 0.01)) }
+        XCTAssertEqual(tuner.display.cents, -8, "the next pluck reads as before")
     }
 
     /// The string's last windows swell above the room floor with no pluck and no reading of its own pitch: the reading stays the last reading.

@@ -50,6 +50,19 @@ final class PitchDetectorTests: XCTestCase {
         XCTAssertNil(detector.frequency(in: noise), "white noise has no period")
     }
 
+    /// A hum under the search range: its period is longer than the longest lag searched, so the dip is still falling at the edge and is not a period.
+    /// Before the fix the edge lag read as 55 Hz, 700 cents under the low E.
+    func testHumUnderTheSearchRangeGivesNoReading() {
+        let range = Tuning.guitarStandard.searchRange(a4: 440)
+        for rate in [44_100.0, 48_000.0] {
+            let detector = PitchDetector(sampleRate: rate, range: range)
+            for hz in [50.0, 52, 54] {
+                let hum = (0..<PitchDetector.windowSize).map { Float(0.1 * sin(2 * .pi * hz * Double($0) / rate)) }
+                XCTAssertNil(detector.frequency(in: hum), "\(hz) Hz hum at \(rate) Hz")
+            }
+        }
+    }
+
     func testReadingNamesNotesInTheDesignSpellingAndNearestString() {
         let flat = PitchReading(frequency: 311.127)
         XCTAssertEqual(flat.noteName, "E♭"); XCTAssertEqual(flat.octave, 4)

@@ -111,8 +111,12 @@ final class Tuner {
     }
     /// What is sounding now, or the last note's last reading once it has died away (`isHeld`); nil until a string settles.
     private(set) var reading: PitchReading?
-    /// The shown reading is the last one. It starts when no string sounds and stays until a pluck starts a new note or the string's own pitch is measured again, so sound above the room floor alone does not end it.
+    /// The shown reading is the last one. It starts when no string sounds and stays until a pluck starts a new note or the string's own pitch is measured again, so sound above the room floor alone does not end it; `quietSeconds` without a measurement clears it.
     private(set) var isHeld = false
+    /// Seconds without a window that read the shown note's own pitch, after which the last reading is cleared.
+    static let quietSeconds: TimeInterval = 10
+    /// When a window last read the shown note's own pitch.
+    private var lastMeasured: TimeInterval?
     /// What the person tunes, and what A4 is.
     private(set) var kind: TunerKind
     private(set) var tuning: Tuning
@@ -472,9 +476,16 @@ final class Tuner {
             return
         }
         let now = Date(timeIntervalSince1970: heard.at)
+        // The last reading is held through the gaps of playing, not for good: ten seconds with no window reading the shown note's own pitch, whether the
+        // room went quiet or only hums above its floor, and the page goes back to waiting for a string.
+        if reading != nil, let measured = lastMeasured, heard.at - measured >= Self.quietSeconds {
+            restart()
+            return
+        }
         guard let note = follower.handle(heard) else { return }
         // Held stays until a pluck starts a new note or the string's own pitch is measured again; a window that is only above the room floor
         // (a fading string's swell, a voice) does not end it, or the tag and the dimming would blink at the end of a note.
+        if note.evidence == .measured || lastMeasured == nil { lastMeasured = heard.at }
         if note.isHeld { isHeld = true } else if isHeld {
             if case .settling = follower.state { isHeld = false } else if note.evidence == .measured { isHeld = false }
         }
@@ -514,7 +525,7 @@ final class Tuner {
 
     /// Back to listening for a string: no reading, no hold.
     private func restart() {
-        reading = nil; target = nil; isHeld = false; display.reset()
+        reading = nil; target = nil; isHeld = false; display.reset(); lastMeasured = nil
         follower = NoteFollower(strings: tuning.isChromatic ? [] : lockedString.map { [tuning.frequency(ofString: $0, a4: referenceA)] } ?? Self.frequencies(of: tuning, a4: referenceA))
         hold.reset(); holdString = nil; isInTune = false
         lastSpoken = .distantPast; spoken = ""

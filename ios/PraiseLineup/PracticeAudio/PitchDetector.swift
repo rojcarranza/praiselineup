@@ -93,6 +93,9 @@ struct PitchDetector {
             lag += 1
         }
         guard let bottom = found else { return nil }
+        // A dip still falling at the last lag searched has its bottom beyond the range (a hum under the lowest string): the edge lag is not a period,
+        // and the parabola's clamped shift would turn it into a pitch at the range's lower end.
+        guard normalised[bottom + 1] >= normalised[bottom] else { return nil }
         // A parabola through the dip and its neighbours puts the period between samples.
         let a = normalised[bottom - 1], b = normalised[bottom], c = normalised[bottom + 1]
         let denominator = a - 2 * b + c

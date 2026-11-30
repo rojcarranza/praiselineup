@@ -181,6 +181,20 @@ final class TunerFixtureTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(frames.last).isHeld)
     }
 
+    /// The captain's "without playing anything ... I'm getting this feedback and the last reading keeps showing" (E2, -701, Tighten): a real office hallway
+    /// with nothing played, whose hum sits at 51 to 76 Hz, under Guitar standard's lowest string. Before the fix the page showed E2 -701 from 5.4 s to the end.
+    /// A hum that does read as a pitch inside the search range (here 69 Hz at 20 s) may still show, but only until ten quiet seconds clear it.
+    func testNothingPlayedInARoomShowsNoReadingForLong() {
+        let room = Self.load(Self.folder.appendingPathComponent("Rooms/demand-ohallway-first60s.wav"))
+        let run = Self.play(room)
+        let shown = run.frames.filter { $0.string != nil }
+        XCTAssertTrue(shown.allSatisfy { ($0.cents ?? 0) > -690 }, "no reading at the bottom edge of the search range: " + Self.strip(Array(shown.prefix(40))))
+        let seconds = Double(shown.count) * Double(Tuning.hop) / Self.rate
+        XCTAssertLessThan(seconds, Tuner.quietSeconds + 1, "the hum is shown for \(seconds) s")
+        XCTAssertNil(run.tuner.target, "nothing is shown at the end of the room")
+        XCTAssertNil(run.tuner.display.cents)
+    }
+
     // MARK: Other tunings, from synthesised plucks (the public bass and ukulele recordings arrive with the instrument picker).
 
     /// A plucked string: its first six partials with the stiffness of a real string, an attack of 5 ms and a decay, after a second of room.
