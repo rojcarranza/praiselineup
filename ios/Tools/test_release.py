@@ -539,7 +539,7 @@ class ReleaseTests(unittest.TestCase):
                 self.fix_branch(api, mm)
         self.repo.git("tag", "-d", "v0.2.1-b2.1")
         self.repo.git("tag", "-a", "v0.3.0", self.passed, "-m", "x")
-        with self.assertRaisesRegex(release.ReleaseError, "0.3.0 has a tag"):
+        with self.assertRaisesRegex(release.ReleaseError, "0.3.0 has its App Store tag"):
             self.fix_branch(api)
         self.repo.git("tag", "-d", "v0.3.0")
         subprocess.run(["git", "--git-dir", origin, "update-ref", "refs/heads/release/0.2", self.passed], check=True)

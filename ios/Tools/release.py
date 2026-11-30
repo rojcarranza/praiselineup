@@ -14,9 +14,9 @@ origin/release/X.Y); the change log is drafted after the upload, from the commit
   release.py status VERSION            list that version's tags with their commits and subjects, and the GitHub pages that browse each
                                        build and compare it with the build before (PLS-851 part 1: find a shipped build in one step)
   release.py fix-branch X.Y [--dry-run]
-                                       make release/X.Y on GitHub at the newest vX.Y.* tag, for a fix to a released build that cannot
+                                       make release/X.Y on GitHub at the line's newest App Store tag vX.Y.Z (its newest upload if the line never reached the App Store), for a fix to a released build that cannot
                                        wait (PLS-851 part 2). Run it only after the captain's yes on a card. It refuses when no
-                                       such tag is on origin, when origin/release/X.Y exists or when a newer X.Y has a tag
+                                       such tag is on origin, when origin/release/X.Y exists or when a newer line has its App Store tag
   release.py bump VERSION              set the version main builds toward (the build number is untouched); merge it through the gate
   release.py changelog VERSION         after an upload: draft CHANGELOG.md's section from the commits the uploaded build holds
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect, and that
@@ -33,7 +33,7 @@ The next upload number is one above the highest build tag on any branch (and the
 `--build` takes only a higher `U.1` that no tag holds.
 
 `upload` builds only a commit that is on origin/main, or on origin/release/X.Y for a version X.Y.Z (made by `fix-branch` from the
-newest vX.Y.* tag, only when a released build needs a fix that cannot wait; the fix merges to main first). While origin/release/X.Y
+the line's newest App Store tag vX.Y.Z (its newest upload if the line never reached the App Store), only when a released build needs a fix that cannot wait; the fix merges to main first). While origin/release/X.Y
 exists, a commit of main that is not on it cannot ship as X.Y.Z: main ships X.(Y+1).0 then. It also builds only a commit that the nightly full run passed itself
 (PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>") in its folder. A commit on top of a passed one,
 even with release files only, is not covered. docs/release-notes/<version>/en.txt and nl.txt must already be on that branch's newest
@@ -270,7 +270,7 @@ def github_api(root, args):
 
 
 def cmd_fix_branch(root, major_minor, dry_run=False, api=github_api):
-    """Make release/X.Y on GitHub at the newest vX.Y.* tag, then fetch it. The branch is made through GitHub's API because
+    """Make release/X.Y on GitHub at the line's newest App Store tag vX.Y.Z (its newest upload when the line never reached the App Store), then fetch it. The branch is made through GitHub's API because
     .githooks/pre-push refuses every branch push to origin. Nothing is written when any refusal applies."""
     if not MAJOR_MINOR.match(major_minor):
         raise ReleaseError(f"{major_minor!r} is not a version line like 0.2; nothing was made")
@@ -279,7 +279,7 @@ def cmd_fix_branch(root, major_minor, dry_run=False, api=github_api):
         raise ReleaseError(f"no tag names a {major_minor}.Z version, so there is no shipped build to fix; nothing was made")
     newer = replacing_version(root, major_minor)
     if newer:
-        raise ReleaseError(f"{newer} has a tag, so {major_minor} is replaced by a newer version from main; fix forward on main "
+        raise ReleaseError(f"{newer} has its App Store tag, so {major_minor} is replaced by a newer version from main; fix forward on main "
                            f"instead of making release/{major_minor}; nothing was made")
     branch = f"release/{major_minor}"
     remote = subprocess.run(["git", "ls-remote", "origin", f"refs/heads/{branch}", f"refs/tags/{tag}"], cwd=root, capture_output=True, text=True)

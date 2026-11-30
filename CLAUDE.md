@@ -10,7 +10,7 @@ A large, risky or unfinished feature merges behind a switch read through `AppSta
 
 ## Branches and releases
 
-`main` is the only long-lived branch. Each change is a task branch the gate checks and pushes, and its sender opens the pull request against `main`; the branch is deleted when the pull request merges, because the repository deletes head branches automatically. `release/X.Y` is made only with `ios/Tools/release.py fix-branch X.Y` (from the newest `vX.Y.*` tag), by the fleet and only after the captain's yes on a card naming the branch, for a fix to a released build that cannot wait; the fix merges to `main` first. Releases follow `docs/RELEASING.md` and `docs/RELEASE.md`.
+`main` is the only long-lived branch. Each change is a task branch the gate checks and pushes, and its sender opens the pull request against `main`; the branch is deleted when the pull request merges, because the repository deletes head branches automatically. `release/X.Y` is made only with `ios/Tools/release.py fix-branch X.Y` (from the newest App Store tag `vX.Y.Z` of the line (its newest TestFlight upload when the line never reached the App Store)), by the fleet and only after the captain's yes on a card naming the branch, for a fix to a released build that cannot wait; the fix merges to `main` first. Releases follow `docs/RELEASING.md` and `docs/RELEASE.md`.
 
 ## Keep the technical documentation current
 
