@@ -123,15 +123,16 @@ struct MetronomeTool: View {
         }
     }
 
-    /// A date of another group opens that group and fetches its news, as Lineup does. The date already shown changes nothing; any
-    /// other date loads its first song. A group's next date, once its group is open, becomes the next date again (nil), so it follows
-    /// the schedule.
+    /// A date of another group opens that group and fetches its news, as Lineup does. The date already shown and held changes
+    /// nothing; any other date loads its first song. A group's next date, once its group is open, becomes the next date again (nil),
+    /// so it follows the schedule.
     private func pick(_ date: LineupDate) {
         choosing = false
-        let wasOpen = date.group.isOpen
         let id = date.date.id
-        guard !(wasOpen && id == viewedID) else { return }
-        if !wasOpen {
+        if date.group.isOpen {
+            let held = id == store.thisSunday.id ? nil : id
+            guard !(id == viewedID && walk.dateID == held) else { return }
+        } else {
             store.open(group: date.group.id)
             Task { await account.refresh() }
         }
