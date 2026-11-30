@@ -6,10 +6,10 @@ import XCTest
 final class AccessibilityAuditTests: UITestCase {
     // Piece 2 adds the song chart, the Library and Combine songs (routes song-<id> and combine); piece 3 This Sunday, the Schedule
     // and stage mode (sunday, schedule, stage; stage-drums is stage mode as a drummer); piece 4 the Team feed, schedule segment and
-    // members, the Tools pages and first run (tools-tuner, tools-player, team-schedule, team-members, welcome, join); piece 6 the song
+    // members, the Tools pages and first run (tools-tuner, team-schedule, team-members, welcome, join); piece 6 the song
     // editor and the lineup editor (song-editor, lineup-editor).
     private static let routes = ["sunday", "schedule", "lineup-editor", "stage", "stage-drums", "library", "song-grace", "song-holy", "song-edit", "combine", "song-editor", "tools",
-                                 "tools-tuner", "tools-player", "team", "team-schedule", "team-members", "settings", "profile", "notifications", "welcome", "join", "gallery",
+                                 "tools-tuner", "team", "team-schedule", "team-members", "settings", "profile", "notifications", "welcome", "join", "gallery",
                                  "gallery-foundations", "gallery-core", "gallery-forms", "gallery-lists",
                                  "gallery-navigation", "gallery-music", "gallery-feedback", "gallery-feed"]
 
@@ -54,11 +54,6 @@ final class AccessibilityAuditTests: UITestCase {
         // The tuner's hint sits under its card, in the card's shadow, and the design's secondary text is 4.62:1 on the page
         // background, so the sampled pixels fall under 4.5:1 on some runs; that page skips the contrast check and keeps the rest.
         if route == "tools-tuner" { return .all.subtracting(.contrast) }
-        // On the player the Dynamic Type check fires on the key and tempo steppers' captions although they scale with the
-        // system size, as it does on the dock labels (see testDockGrowsWithSystemTextSize), and the contrast check fails the
-        // A and B handle letters, the design's white on dawn-500 (under 4.5:1, like the tempo panel's chips on the tools
-        // page); that page skips those two and keeps the rest.
-        if route == "tools-player" { return .all.subtracting([.contrast, .dynamicType]) }
         // On the Team feed the contrast check fails the three post bodies, the design's primary text on a white card, which
         // a picture of the same page measures at 17:1; they are the page's wrapped texts, the one-line texts beside them
         // pass, and the check gives no ratio for them (the tuner's wrapped hint fails the same way). Members shows the avatar
@@ -93,9 +88,9 @@ final class AccessibilityAuditTests: UITestCase {
         // Every page is audited even after one fails, so one run reports every page's findings.
         continueAfterFailure = true
         for route in Self.routes {
-            // The player shows the demo recording, played into memory; the tuner shows the design's reading instead of asking for the microphone.
-            let state = ["tools-player": "audio=demo", "tools-tuner": "tuner=demo", "song-edit": "edit=me"][route]
-            let app = launch(route: route, extra: (state.map { ["-plState", $0] } ?? []) + (route == "tools-player" ? ["-plSilentAudio"] : []))
+            // The tuner shows the design's reading instead of asking for the microphone.
+            let state = ["tools-tuner": "tuner=demo", "song-edit": "edit=me"][route]
+            let app = launch(route: route, extra: (state.map { ["-plState", $0] } ?? []))
             // A song chart fits itself after its first layout; audit the settled page, not the one before the fit.
             if route == "song-edit" {
                 XCTAssertTrue(app.staticTexts["chord G7"].firstMatch.waitForExistence(timeout: 10), "\(route) did not open the chart for editing")

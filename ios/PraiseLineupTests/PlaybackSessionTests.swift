@@ -19,7 +19,7 @@ struct PlaybackSessionTests {
         return (session, log)
     }
 
-    /// Source: the captain's fault 1 - stopping or restarting the click silenced a Play along recording that still showed Pause.
+    /// Source: the captain's fault 1 - stopping or restarting the click silenced another sound that still showed it playing.
     @Test func stoppingTheClickLeavesARecordingItsSession() {
         let (session, log) = make()
         let click = NSObject(), recording = NSObject()

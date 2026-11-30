@@ -94,7 +94,7 @@ extension AccessibilityAuditTests {
             ("settings", nil, [("appearance", ["Dark", "Light", "Automatic"]), ("stage-appearance", ["Dark", "Light", "Same as app"])]),
             ("settings", "my-part-song-leader", [("my-part-holds", ["Keys", "Voice", "Guitar", "Drums"])]),
             ("team", nil, [(nil, ["Feed", "Schedule", "Members"])]),
-            ("tools", nil, [(nil, ["Tuner", "Metronome", "Play along"])]),
+            ("tools", nil, [(nil, ["Tuner", "Metronome"])]),
             // The free tempo's time signatures sit in a narrow control of their own, in the font of the Free option above them.
             ("tools", "Free", [(nil, ["Free", "2/4", "3/4", "4/4", "6/8"])]),
             ("library", nil, [(nil, ["All", "Church", "Songbook"])]),

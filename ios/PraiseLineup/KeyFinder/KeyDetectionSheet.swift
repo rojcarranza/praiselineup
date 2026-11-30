@@ -34,7 +34,7 @@ struct KeyDetectionSheet: View {
         }
         .padding(PLSpace.s7)
         .onDisappear { detection.cancel() }
-        .fileImporter(isPresented: $picking, allowedContentTypes: AudioLibrary.allowedTypes) { result in
+        .fileImporter(isPresented: $picking, allowedContentTypes: KeyDetection.allowedTypes) { result in
             if case .success(let url) = result { detection.read(url) }
         }
     }

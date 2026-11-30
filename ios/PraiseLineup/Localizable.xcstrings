@@ -1769,17 +1769,6 @@
         }
       }
     },
-    "Change file": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bestand wijzigen"
-          }
-        }
-      }
-    },
     "Change recording": {
       "localizations": {
         "nl": {
@@ -1867,17 +1856,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Controleer dit aan de hand van de foto. Akkoorden waar de app niet zeker van was zijn gemarkeerd; er wordt niets opgeslagen voordat je de import bewaart."
-          }
-        }
-      }
-    },
-    "Choose a file": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kies een bestand"
           }
         }
       }
@@ -2180,17 +2158,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Je account kon niet worden verwijderd"
-          }
-        }
-      }
-    },
-    "Could not open that file": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dat bestand kon niet worden geopend"
           }
         }
       }
@@ -3464,16 +3431,6 @@
         }
       }
     },
-    "Loop from %@ to %@": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Herhaal van %@ tot %@"
-          }
-        }
-      }
-    },
     "Lyrics": {
       "extractionState": "manual",
       "localizations": {
@@ -4624,16 +4581,6 @@
         }
       }
     },
-    "Pick a recording from Files. It is copied here and never uploaded.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kies een opname uit Bestanden. Die wordt hierheen gekopieerd en nooit geüpload."
-          }
-        }
-      }
-    },
     "Pick a song from the list to see its chart.": {
       "localizations": {
         "nl": {
@@ -4775,16 +4722,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "PraiseLineup Plus"
-          }
-        }
-      }
-    },
-    "Play along with a recording you already have: change its key and speed, and loop a part to practise.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speel mee met een opname die je al hebt: verander de toonsoort en snelheid, en herhaal een stuk om te oefenen."
           }
         }
       }
@@ -6467,16 +6404,6 @@
         }
       }
     },
-    "Stays on this %@. Never uploaded.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blijft op deze %@. Wordt nooit geüpload."
-          }
-        }
-      }
-    },
     "Stop click": {
       "localizations": {
         "nl": {
@@ -7572,17 +7499,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "van %@"
-          }
-        }
-      }
-    },
-    "semitones": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "halve tonen"
           }
         }
       }
@@ -10410,36 +10326,6 @@
         }
       }
     },
-    "No file yet": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nog geen bestand"
-          }
-        }
-      }
-    },
-    "Loop A to B": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Herhaal A tot B"
-          }
-        }
-      }
-    },
-    "Looping A to B": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Herhaalt A tot B"
-          }
-        }
-      }
-    },
     "Metronome": {
       "localizations": {
         "nl": {
@@ -10456,16 +10342,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stemmer"
-          }
-        }
-      }
-    },
-    "Play along": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meespelen"
           }
         }
       }
@@ -10676,16 +10552,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mijn setlist"
-          }
-        }
-      }
-    },
-    "The tuner, metronome and own-audio player arrive in a later build.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De stemmer, de metronoom en de speler voor je eigen audio komen in een latere versie."
           }
         }
       }
@@ -14552,16 +14418,6 @@
         }
       }
     },
-    "A metronome, a tuner and a player for your own audio.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Een metronoom, een stemmer en een speler voor je eigen audio."
-          }
-        }
-      }
-    },
     "Start a band or a church team, or join one with a code.": {
       "localizations": {
         "nl": {
@@ -17317,6 +17173,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Speel een willekeurige noot. De markering staat in het groen als de noot gestemd is."
+          }
+        }
+      }
+    },
+    "A metronome and a tuner.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een metronoom en een stemmer."
+          }
+        }
+      }
+    },
+    "The tuner and metronome arrive in a later build.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De stemmer en de metronoom komen in een latere versie."
           }
         }
       }

@@ -366,7 +366,7 @@ What to build:
 - versions-load and versions-list-load are one fix: the Versions sheet says when the server was not reached, and rows do not change under the finger while it loads.
 - click-after-next-song: after Next in the drum panel, restart the click at the new song's tempo, as stage mode does.
 - beats-after-chord-edit: remove a line's beats when its chords change in number or order. Read the backing band's code first (PLS-511), which reads beats. Since the audit, commit 3d95848 merged: a line with no matching beats now plays a guess from its words (BeatGuess), not a bar a chord. The fault stands, and a line whose beats this fix removes now plays that guess.
-- play-along-outlives-tools: leaving Tools pauses Play along (answer playalong); this also frees the audio session claim on iPad.
+- play-along-outlives-tools: nothing to build. PLS-890 removed the Play along tool, so the answer playalong no longer applies.
 - Tap tempo's first tap: one tap must not save an unrelated tempo as the song's practice tempo.
 
 ## Change 20: Dates fixes (the app, row Dates)

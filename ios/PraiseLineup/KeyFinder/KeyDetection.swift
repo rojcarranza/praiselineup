@@ -1,10 +1,14 @@
 import AVFoundation
 import Observation
+import UniformTypeIdentifiers
 
 /// One round of finding a song's original key: listen through the microphone, or read an audio file, then show the chart's best
 /// match in each of the 12 keys. Nothing is kept until the leader confirms (`SongEditorScreen` sets the draft's original key).
 @Observable @MainActor
 final class KeyDetection {
+    /// MP3, M4A, WAV and AIFF, as the tech spec lists.
+    static let allowedTypes: [UTType] = [.mp3, .mpeg4Audio, .wav, .aiff]
+
     enum State: Equatable {
         case idle
         /// Waiting for the answer to the microphone question; nothing is heard yet.
