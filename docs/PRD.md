@@ -75,7 +75,7 @@ Charts and setlists alone are free elsewhere, so they are the container, not the
 | **Worship leader** | Builds the setlist, sets keys, tempos and arrangement, writes script notes, invites the team, posts announcements |
 | **Musician** (guitar, keys, bass) | Practises in the set key, reads chords, capo and diagrams, tunes, writes notes |
 | **Drummer** | Practises to the click at the set tempo, adjusts and saves tempos, writes notes |
-| **Vocalist** (lead and backup) | Reads lyrics only, practises the melody in key with their own audio |
+| **Vocalist** (lead and backup) | Reads lyrics only, practises the melody in key on the song page |
 | **Church admin** | Manages the serving rota, the church's licence details and teams |
 | **App owner** (Roj) | Announces updates, blocks access, switches features on, reads anonymous usage counts, from admin screens inside the app |
 
@@ -271,11 +271,10 @@ Song chart, practice song and stage mode share one toolbar.
 
 - Practice view for each setlist song: chart in the set key, click at the set tempo with a count-in, and the arrangement in order.
 - Tuner for guitar, bass and ukulele, with Chromatic for any other instrument (screen 16).
-- Own-audio practice player: import an audio file the member owns, change key (up to 12 semitones either way) and tempo (50% to 150%), loop a section. Apple's time-pitch unit supports both on audio files the app holds (source 16). The file stays on that device and is never uploaded.
+- Own-audio practice player: removed (PLS-890). Most people have no recording files and did not find the tool; the song page covers practice. The app deletes the copies it kept.
 - "Ready" marks: a member marks each song ready; the leader and the whole team see them (owner's answer, Q3).
 - The evening before a date, a push lists the songs the member has not marked Ready yet (PLS-331). It has its own switch in Settings > Notifications.
 - Acceptance:
-  - [ ] The player changes key and tempo independently without stopping playback.
   - [ ] A ready mark reaches the leader's app within a minute when both are online, and syncs later when offline.
   - [ ] The evening before a date, a member with a part gets one push naming the songs they have not marked Ready; a member ready for every song gets none.
 
@@ -426,8 +425,8 @@ A church group (never a band) has church events: a title, a start, an optional e
 
 | Idea.md wish | Why not | Built instead |
 |---|---|---|
-| Play along with Spotify in the app (as a streamed source) | Development mode allows 5 users; wider access needs an organisation with 250,000 monthly users (source 19) | Open-in links; Spotify SDK remote playback for developer-mode accounts (search, pick, and stage control; 5-account limit); own-audio player; backing band (v1.1) |
-| Change key of streamed songs | No audio access to Spotify or Apple Music tracks (sources 22, 23) | Own-audio player |
+| Play along with Spotify in the app (as a streamed source) | Development mode allows 5 users; wider access needs an organisation with 250,000 monthly users (source 19) | Open-in links; Spotify SDK remote playback for developer-mode accounts (search, pick, and stage control; 5-account limit); backing band (v1.1) |
+| Change key of streamed songs | No audio access to Spotify or Apple Music tracks (sources 22, 23) | None: the own-audio player that changed a file's key was removed (PLS-890) |
 | YouTube audio without the video | YouTube API policies III.I.8 and III.I.9 (source 24) | YouTube opens with its video |
 | Shared library of current worship songs | Subscriptions cover one church; PraiseCharts terms say music "cannot be shared with other churches" (source 25) | Church-private libraries plus the starter library |
 | Public community | Owner's decision: team only. Rule 1.2 adds moderation duties (source 13) | Team feed |
@@ -475,7 +474,7 @@ A person in one church only sees exactly today's four tabs.
 |---|---|
 | **Practice, Gigs, Sunday or Lineup** | Practice (Just me), Next gig (band), This Sunday (church) or Lineup (two or more groups); date page, setlist, setlist editor, new date, stage mode |
 | **Library** | Every song the person can see, song chart, song editor, Add song (paste, type, import, combine) |
-| **Tools** | Own-audio player, tuner, metronome |
+| **Tools** | Tuner, metronome |
 | **Groups, Band or Team** | Groups list; each group's Feed, Schedule and Members; invite; leave |
 | **Settings** (behind the avatar) | Account, Plus, notifications, calendar, Stage Focus setup, appearance, rename a group, remove someone from it, hand over a group, owner admin |
 
@@ -521,7 +520,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 **Tools**
 
-15. **Own-audio player** (As today). Import a file; waveform with A and B loop handles; play and pause; key from -12 to +12 semitones; tempo from 50% to 150%; a note that the file stays on this device.
+15. Removed (PLS-890: the own-audio player). The number stays unused.
 16. **Tuner** (PLS-844 piece 3). Note name, a needle, a large whole-cent number in a fixed place that changes at most six times a second, a trail of the last four seconds, the word to Tighten or Loosen the peg, and the strings on a headstock as a guide. The row at the top of the card names what is tuned (an instrument and its tuning, with A4) and opens a sheet: a headstock choice for a guitar (acoustic 3+3, electric 6-in-line), one row per instrument with its strings as chips (acoustic and electric guitar, bass with 4 or 5 strings, ukulele, Chromatic, which names any note and has no headstock), then that instrument's fixed tunings (guitar: Standard, Drop D, Half step down, Whole step down, DADGAD, Open D, Open G; bass 4: Standard, Drop D, Half step down; bass 5: Standard; ukulele: Standard with the high G, Low G). The sheet also holds the reference pitch (A4 from 430 to 450 Hz, tap the value to reset to 440) and Hear the note (a speaker on each string; listening pauses while it plays). The pill at the top right is Auto, a menu that also offers Strum all strings: strum every string once and each row shows how far that string is, in whole cents, or Not heard; tapping a string tunes it on its own. The tuner starts on what My part plays (Guitar, Bass or Ukulele) and keeps the person's own choice on the device. When a string goes quiet the last reading stays, dimmed and labelled "Last reading", until the next pluck, a tapped string, leaving the page, or ten seconds with no new reading. All of it is free.
 17. **Metronome** (As today). Tempo with tap tempo, time signature, accent, count-in; this setlist's saved tempos. It opens on Free (72 BPM, 4/4) when the next date has no songs on the phone, when there is no date, and for a Just me player; a side the person picks, or starts the click on, stays while the app runs (PLS-888).
 
@@ -544,7 +543,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 1. **A leader's first Sunday:** Welcome, Get started, With my church team, create a church and sign in, invite the team, add or import songs, build the setlist, publish.
 2. **A member joins:** tap the invite link, see the group and who invited them, confirm age, sign in, land on This Sunday (or on Lineup when already in another group).
-3. **Practice:** a "setlist published" notification opens This Sunday; the member practises a song with the click and their own audio, then marks it ready; the leader sees the progress on This Sunday.
+3. **Practice:** a "setlist published" notification opens This Sunday; the member practises a song with the click, then marks it ready; the leader sees the progress on This Sunday.
 4. **Sunday:** This Sunday, Start stage mode, the pedal turns pages, the next song follows, a deliberate exit.
 5. **Prayer:** Team, New post, a prayer request as a post; teammates get "New post in Sunday band" and read it in the feed.
 6. **Add a song:** Library, Add song, Type ChordPro, paste the ChordPro text, fill the credits, save; the song appears in search and can join a setlist.
@@ -745,7 +744,7 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 |---|---|---|---|---|
 | R1 Your church on TestFlight | Swift server foundations (database, access checks, sign-in, sync, notifications), offline store, chord engine, library, editor, song file import (SongSelect PDF and ChordPro), charts, setlists, rota and calendar, stage mode, metronome on every song screen with beat lights and auto-scroll, fit to one screen in one or two columns, text size, light or dark, song notes | 19 to 29 | 760 to 1,160 | about 2.9 to 4.5 years |
 | R2 App Store | Onboarding polish, owner admin, account deletion, backups, analytics, privacy texts, App Review | +3 to 4.5 | +120 to 180 | about 3.4 to 5.2 years |
-| R3 Practice and feed | Tuner, own-audio player, ready marks, team feed and moderation | +5.5 to 8 | +220 to 320 | about 4.2 to 6.4 years |
+| R3 Practice and feed | Tuner, ready marks, team feed and moderation | +5.5 to 8 | +220 to 320 | about 4.2 to 6.4 years |
 | v1.1 | Backing band, chord lights on the beat, follow-the-leader, artist releases, song requests | +9 to 13 | +360 to 520 | after R3 |
 
 - At 10 hours a week every time halves; at 20 hours it is a quarter, and R1 lands about 9 to 13 months after work starts.
@@ -911,7 +910,6 @@ Each piece gives people something they can use on its own, and the risky parts g
 - Trademark availability for "PraiseLineup": a knockout search was run on 9 November 2026 (risk 13). It found a UK word mark that should lapse, and a live EU logo mark in instrument accessories and retail that does not cover software but is close. It is not a full clearance search, and the Philippine office's search would not load. The App Store title search (source 31) found no app with the round 7 name; none has been run for PraiseLineup.
 - Effort for the six PraiseLineup pieces.
 - Whether the three bundled traditional songs that passed the section 8 check (Wayfaring Stranger, Scarborough Fair, Down to the River to Pray) hold up against the original scans; the check used secondary sources. House of the Rising Sun and When the Saints Go Marching In are not cleared and are not bundled.
-- Whether songs bought from the iTunes Store can be loaded into the own-audio player from the Music library, or only as files.
 - How a backing band generated from a chart sounds for worship styles.
 - Whether the owner, as server operator, is a controller or a processor of church data under GDPR (legal check).
 
@@ -925,8 +923,8 @@ Of the 30 use cases in Idea.md:
 - **5 ship in v1 in a new shape:**
   - The song list with chords becomes church libraries plus the starter library.
   - Automatic Do Not Disturb becomes stage mode plus a Focus filter.
-  - Spotify play-along becomes open-in links plus the own-audio player.
-  - The leader's karaoke key change and the backup's minus-one become the own-audio player with key change; vocal removal comes later.
+  - Spotify play-along becomes open-in links (the own-audio player was removed in PLS-890).
+  - The leader's karaoke key change and the backup's minus-one were first the own-audio player with key change, removed in PLS-890; key change and vocal removal for recordings come later.
 - **1 moves to v1.1:** news of new songs from Christian artists becomes new releases from artists in the church's library.
 
 Members on Android, which Idea.md does not name, come after v1 (6.4).

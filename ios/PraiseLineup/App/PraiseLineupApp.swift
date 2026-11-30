@@ -66,7 +66,7 @@ struct PraiseLineupApp: App {
             }
         }
         if LaunchState.resetsStore { DeviceKeys.forgetAll(in: .standard); TunerChoice.forget(); TunerReference.forget() }
-        if LaunchState.current["audio"] == "demo", let directory = AudioLibrary.directory() { AudioLibrary.makeDemoFile(in: directory) }
+        PlayAlongLeftovers.removeOnce()
         let recordings = RecordingSession()
         _recordings = State(initialValue: recordings)
         _chordTimer = State(initialValue: Self.makeChordTimer())

@@ -4,7 +4,7 @@ import AVFoundation
 enum AudioSessionState: Equatable {
     /// Nobody holds it; other apps' audio is at full.
     case inactive
-    /// The click, the pad or the Play along recording sounds.
+    /// The click or the pad sounds.
     case playing
     /// The microphone is open for the tuner or the key finder. The session records then, which silences any playback.
     case listening
@@ -12,10 +12,10 @@ enum AudioSessionState: Equatable {
     case interrupted
 }
 
-/// Who holds the audio session: the click, the pad (PLS-329) and the Play along recording each claim it while they sound, and the tuner
+/// Who holds the audio session: the click and the pad (PLS-329) each claim it while they sound, and the tuner
 /// and the key finder each hold it while they listen. The session is let go only when the last holder is done, because letting it go
 /// stops every engine still playing: stopping the click, or the click moving to the next song's tempo in stage mode, would otherwise cut
-/// off the pad or the recording. When a listen ends under a holder still playing, the playback category comes back instead of the
+/// off the pad. When a listen ends under a holder still playing, the playback category comes back instead of the
 /// session going.
 ///
 /// The session also observes iOS's interruptions once, and tells each holder and listener (`AudioRunEvent.systemStopped`, then
@@ -35,7 +35,7 @@ final class PlaybackSession {
         try? session.setActive(true)
     }, observesInterruptions: true)
 
-    /// Each playing holder, and whether it lets other apps' audio play along (the click does; a recording does not).
+    /// Each playing holder, and whether it lets other apps' audio play along (the click does; the tuner's reference tone does not).
     private var holders: [ObjectIdentifier: Bool] = [:]
     private var listeners: Set<ObjectIdentifier> = []
     /// What each holder and listener does when iOS stops or gives back the audio.

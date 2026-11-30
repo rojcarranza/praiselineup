@@ -371,7 +371,7 @@ struct RootView: View {
 private struct PlusKey: Equatable { var phase: ScenePhase; var signedIn: Bool }
 private struct CalendarKey: Equatable { var groups: [CalendarGroup]; var synced: Bool; var me: PersonKey; var team: String; var link: CalendarLink; var phase: ScenePhase }
 
-/// Launch argument `-plRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|
+/// Launch argument `-plRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner>|team|team-<feed|schedule|members>|
 /// settings|profile|notifications|gallery|gallery-<group>|song-<id>|lineup-song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
 /// `lineup-song-<id>` opens the song from This Sunday, as the lineup plays it, with Mark ready and the leader's Share drawing switch.
 struct LaunchRoute {
