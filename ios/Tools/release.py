@@ -13,6 +13,12 @@ origin/release/X.Y); the change log is drafted after the upload, from the commit
   release.py status                    print the checked-in version, the last release tag, the last build tag and the next build number
   release.py status VERSION            list that version's tags with their commits and subjects, and the GitHub pages that browse each
                                        build and compare it with the build before (PLS-851 part 1: find a shipped build in one step)
+  release.py fix-branch X.Y [--dry-run]
+                                       make release/X.Y on GitHub at the line's newest App Store tag vX.Y.Z (its newest
+                                       upload if the line never reached the App Store), for a fix to a released build that cannot
+                                       wait (PLS-851 part 2). Run it only after the captain's yes on a card. It fetches origin's
+                                       tags first, and refuses when they cannot be fetched, when no such tag is on origin, when
+                                       origin/release/X.Y exists or when a newer line has its App Store tag
   release.py bump VERSION              set the version main builds toward (the build number is untouched); merge it through the gate
   release.py changelog VERSION         after an upload: draft CHANGELOG.md's section from the commits the uploaded build holds
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect, and that
@@ -28,8 +34,9 @@ Builds 1 and 352 stay under 0.1.0, as whole numbers. The upload options in ios/E
 The next upload number is one above the highest build tag on any branch (and the number the commit's project file holds);
 `--build` takes only a higher `U.1` that no tag holds.
 
-`upload` builds only a commit that is on origin/main, or on origin/release/X.Y for a version X.Y.Z (cut from the newest vX.Y.* tag,
-only when a released build needs a fix that cannot wait; the fix merges to main first), and that the nightly full run passed itself
+`upload` builds only a commit that is on origin/main, or on origin/release/X.Y for a version X.Y.Z (made by `fix-branch` from
+the line's newest App Store tag vX.Y.Z, or its newest upload if the line never reached the App Store, only when a released build needs a fix that cannot wait; the fix merges to main first). While origin/release/X.Y
+exists, a commit of main that is not on it cannot ship as X.Y.Z: main ships X.(Y+1).0 then. It also builds only a commit that the nightly full run passed itself
 (PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>") in its folder. A commit on top of a passed one,
 even with release files only, is not covered. docs/release-notes/<version>/en.txt and nl.txt must already be on that branch's newest
 commit (merged ahead, like any document). The version may not be below the newest version tag, release or build, the commit holds. `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else
@@ -64,6 +71,7 @@ SWITCH_LINE = re.compile(r'static\s+let\s+(switchKey\s*=\s*"([^"]+)"|releaseEnab
 TYPE_LINE = re.compile(r"^\s*(?:(?:public|private|fileprivate|internal|final)\s+)*(?:enum|struct|class)\s+(\w+)")
 NOTES_LIMIT = 4000  # App Store Connect's What's New and TestFlight's What to Test both stop at 4,000 characters.
 RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+MAJOR_MINOR = re.compile(r"^\d+\.\d+$")
 BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+\.\d+)$")
 NIGHTLY_HOME = os.environ.get("PL_NIGHTLY_HOME") or os.path.expanduser("~/Library/Application Support/PraiseLineup/nightly")
 # ssh destinations (space separated, such as "ci@build-mac") of other Macs whose nightly run may cover an upload: their `result` files
@@ -211,6 +219,97 @@ def github_pages(root):
     return f"https://github.com/{m[1]}"
 
 
+def version_tags(root, release_only=False):
+    """[(version key, tag)] for every release and build tag in the repository, on any branch (release tags vX.Y.Z only, when asked)."""
+    found = []
+    for tag in git(root, "tag").split():
+        m = RELEASE_TAG.match(tag) or (None if release_only else BUILD_TAG.match(tag))
+        if m:
+            found.append((version_key(tag[1:].split("-")[0]), tag))
+    return found
+
+
+def replacing_version(root, major_minor):
+    """The newest version of a newer X.Y than `major_minor` that has its App Store tag (vX.Y.Z), or None. A TestFlight upload
+    (vX.Y.Z-bU.A) replaces nothing: App Store users still run the older line."""
+    key = version_key(major_minor)
+    newer = [v for v, _ in version_tags(root, release_only=True) if v[:2] > key]
+    return ".".join(str(n) for n in max(newer)) if newer else None
+
+
+def fix_branch_lines(root, only=None):
+    """One line for each origin/release/X.Y this clone holds (just `only`, when given): in use, or replaced by a newer version
+    from main and so to delete."""
+    lines = []
+    for ref in git(root, "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/release/").split():
+        major_minor = ref.removeprefix("origin/release/")
+        if not MAJOR_MINOR.match(major_minor) or only not in (None, major_minor):
+            continue
+        newer = replacing_version(root, major_minor)
+        lines.append(f"fix branch release/{major_minor}: " + (f"replaced by {newer} from main; delete it" if newer else "in use")
+                     + " (deleted on GitHub already? run git fetch --prune origin)")
+    return lines
+
+
+def newest_fix_tag(root, major_minor):
+    """The tag the fix branch for X.Y starts from: the newest App Store tag vX.Y.Z of that line, else (nothing of it reached the App
+    Store) the newest upload of the newest X.Y.Z that has a tag, or None."""
+    def line(release_only):
+        return [(v, t) for v, t in version_tags(root, release_only) if ".".join(map(str, v[:2])) == major_minor]
+    released = line(True)
+    if released:
+        return max(released)[1]
+    mine = line(False)
+    if not mine:
+        return None
+    newest = max(v for v, _ in mine)
+    return max((build_key(BUILD_TAG.match(t)[2]), t) for v, t in mine if v == newest)[1]
+
+
+def github_api(root, args):
+    done = subprocess.run(["gh-axi", "api", *args], cwd=root, capture_output=True, text=True)
+    return done.returncode, (done.stdout + done.stderr).strip()
+
+
+def cmd_fix_branch(root, major_minor, dry_run=False, api=github_api):
+    """Fetch origin's tags, then make release/X.Y on GitHub at the line's newest App Store tag vX.Y.Z (its newest upload when the line never reached the App Store), then fetch it. The branch is made through GitHub's API because
+    .githooks/pre-push refuses every branch push to origin. Nothing is written when any refusal applies."""
+    if not MAJOR_MINOR.match(major_minor):
+        raise ReleaseError(f"{major_minor!r} is not a version line like 0.2; nothing was made")
+    try:
+        git(root, "fetch", "--quiet", "--tags", "origin")
+    except ReleaseError as e:
+        raise ReleaseError(f"origin's tags could not be fetched ({e}); nothing was made")
+    tag = newest_fix_tag(root, major_minor)
+    if tag is None:
+        raise ReleaseError(f"no tag names a {major_minor}.Z version, so there is no shipped build to fix; nothing was made")
+    newer = replacing_version(root, major_minor)
+    if newer:
+        raise ReleaseError(f"{newer} has its App Store tag, so {major_minor} is replaced by a newer version from main; fix forward on main "
+                           f"instead of making release/{major_minor}; nothing was made")
+    branch = f"release/{major_minor}"
+    remote = subprocess.run(["git", "ls-remote", "origin", f"refs/heads/{branch}", f"refs/tags/{tag}"], cwd=root, capture_output=True, text=True)
+    if remote.returncode != 0:
+        raise ReleaseError(f"origin could not be read: {remote.stderr.strip()}; nothing was made")
+    if f"refs/heads/{branch}" in remote.stdout:
+        raise ReleaseError(f"{branch} already exists on origin; nothing was made")
+    if f"refs/tags/{tag}" not in remote.stdout:
+        raise ReleaseError(f"{tag} is not on origin, and GitHub cannot branch from a tag it lacks; push the tag first; nothing was made")
+    sha = git(root, "rev-parse", f"{tag}^{{commit}}").strip()
+    summary = f"{branch} at {tag} ({sha[:8]})"
+    if dry_run:
+        return f"Would make {summary}."
+    repo = github_pages(root).removeprefix("https://github.com/")
+    code, out = api(root, ["POST", f"repos/{repo}/git/refs", "--raw-field", f"ref=refs/heads/{branch}", "--raw-field", f"sha={sha}"])
+    if code != 0:
+        raise ReleaseError(f"GitHub did not make {branch}: {out}")
+    try:
+        git(root, "fetch", "origin", f"refs/heads/{branch}:refs/remotes/origin/{branch}")
+    except ReleaseError as e:
+        raise ReleaseError(f"GitHub made {summary}, but fetching it failed ({e}); run git fetch origin {branch}")
+    return f"Made {summary}."
+
+
 def cmd_status_version(root, version):
     """Every tag of `version` (its build tags, then its release tag) with the commit and subject, plus the GitHub pages that browse
     the tag and compare a build tag with the build uploaded just before it, whatever its version."""
@@ -227,6 +326,7 @@ def cmd_status_version(root, version):
         lines += describe_tag(root, tag, pages, builds[ordered[before]] if before >= 0 else None)
     if release_tag:
         lines += describe_tag(root, release_tag, pages, None)
+    lines += fix_branch_lines(root, ".".join(version.split(".")[:2]))
     return "\n".join(lines)
 
 
@@ -320,17 +420,31 @@ def check_notes(root, version, ref=None):
 
 
 def holding_branch(root, commit, version):
-    """The branch a build of `version` may come from: origin/main, or origin/release/X.Y for a version X.Y.Z (cut from the newest
-    vX.Y.* tag by the captain, only when a released build needs a fix that cannot wait). Returns the first that holds `commit`."""
+    """The branch a build of `version` X.Y.Z may come from. While origin/release/X.Y exists, only it: a commit of main that is not on
+    it ships a later version (X.(Y+1).0), and a commit on it uploads from it. Otherwise origin/main. A local origin/release/X.Y
+    outlives the branch deleted on GitHub until `git fetch --prune origin`, so the refusal names that."""
     major_minor = ".".join(version.split(".")[:2])
-    candidates = ["origin/main", f"origin/release/{major_minor}"]
-    for ref in candidates:
-        if subprocess.run(["git", "rev-parse", "--verify", "--quiet", ref], cwd=root, capture_output=True).returncode != 0:
-            continue
-        if subprocess.run(["git", "merge-base", "--is-ancestor", commit, ref], cwd=root, capture_output=True).returncode == 0:
-            return ref
-    raise ReleaseError(f"{commit[:8]} is on neither {' nor '.join(candidates)} (fetch origin first); releases come from main, "
-                       f"or from release/{major_minor} for a fix to a released build; nothing was built or uploaded")
+    fix = f"origin/release/{major_minor}"
+
+    def holds(ref):
+        return subprocess.run(["git", "merge-base", "--is-ancestor", commit, ref], cwd=root, capture_output=True).returncode == 0
+
+    def exists(ref):
+        return subprocess.run(["git", "rev-parse", "--verify", "--quiet", ref], cwd=root, capture_output=True).returncode == 0
+
+    on_main = exists("origin/main") and holds("origin/main")
+    if exists(fix):
+        if holds(fix):
+            return fix
+        if on_main:
+            next_minor = f"{version.split('.')[0]}.{int(version.split('.')[1]) + 1}.0"
+            raise ReleaseError(f"{fix} exists, so {version} ships from it, not from {commit[:8]} on main; main ships {next_minor} or "
+                               f"later (release.py bump {next_minor}). If release/{major_minor} was deleted on GitHub, run git fetch "
+                               "--prune origin and try again; nothing was built or uploaded")
+    elif on_main:
+        return "origin/main"
+    raise ReleaseError(f"{commit[:8]} is on neither origin/main nor {fix} (fetch origin first); releases come from main, or from "
+                       f"release/{major_minor} for a fix to a released build; nothing was built or uploaded")
 
 
 def next_build(root, commit, build):
@@ -349,6 +463,17 @@ def next_build(root, commit, build):
     return wanted
 
 
+def line_conflict(root, version, ref):
+    """The tag of the same X.Y line, at `version` or above, that `ref` does not hold, or None. A fix on release/X.Y starts at the App
+    Store build, so it does not hold the TestFlight versions main uploaded since; building one of those versions again from the
+    branch would put two different builds under one version."""
+    held = set(git(root, "tag", "--merged", ref).split())
+    for key, tag in sorted(version_tags(root)):
+        if key[:2] == version_key(version)[:2] and key >= version_key(version) and tag not in held:
+            return tag
+    return None
+
+
 def cmd_bump(root, version):
     """Set the version main builds toward (MARKETING_VERSION only; build numbers live in tags) in the working copy, to merge as an
     ordinary change. It refuses a version at or below the newest version tag the working copy holds."""
@@ -360,6 +485,10 @@ def cmd_bump(root, version):
         raise ReleaseError(f"{PBXPROJ} already holds {version}")
     if newest and version_key(version) <= newest[0]:
         raise ReleaseError(f"{version} is not above {newest[1]}, the newest version this branch holds a tag for")
+    clash = line_conflict(root, version, "HEAD")
+    if clash:
+        raise ReleaseError(f"{version} is not above {clash}, a tag of the same line this branch does not hold (main uploaded it); "
+                           "a fix on a release branch takes a version above every tagged version of its line")
     write_version(root, version, build)
     return f"Version {current} -> {version} in {PBXPROJ}; the build number stays {build}."
 
@@ -582,6 +711,17 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
                            "(release.py bump); nothing was built or uploaded")
     version = held_version
     branch = holding_branch(root, commit, version)
+    clash = None
+    if branch.startswith("origin/release/"):
+        # A fix's version must clear tags main pushed from another clone, so read origin's tags, not only this clone's.
+        try:
+            git(root, "fetch", "--quiet", "--tags", "origin")
+        except ReleaseError as e:
+            raise ReleaseError(f"origin's tags could not be fetched ({e}); nothing was built or uploaded")
+        clash = line_conflict(root, version, commit)
+    if clash:
+        raise ReleaseError(f"{version} is not above {clash}, a tag of the same line that {commit[:8]} does not hold (main uploaded it); "
+                           "bump the fix above every tagged version of its line; nothing was built or uploaded")
     newest = newest_version_tag(root, commit)
     if newest and version_key(version) < newest[0]:
         raise ReleaseError(f"{version} is below {newest[1]}, which {commit[:8]} holds; nothing was built or uploaded")
@@ -681,6 +821,9 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     st = sub.add_parser("status")
     st.add_argument("version", nargs="?", help="list this version's tags, commits and GitHub pages instead")
+    fb = sub.add_parser("fix-branch")
+    fb.add_argument("major_minor", metavar="X.Y")
+    fb.add_argument("--dry-run", action="store_true", help="say what would be made and make nothing")
     b = sub.add_parser("bump")
     b.add_argument("version")
     c = sub.add_parser("changelog")
@@ -698,9 +841,13 @@ def main(argv=None):
     try:
         if args.cmd == "status" and args.version:
             print(cmd_status_version(root, args.version))
+        elif args.cmd == "fix-branch":
+            print(cmd_fix_branch(root, args.major_minor, dry_run=args.dry_run))
         elif args.cmd == "status":
             version, build = read_version(root)
             held = build_tags(root)
+            for line in fix_branch_lines(root):
+                print(line)
             print(f"PraiseLineup {version} is the version checked in, with {build} as its build-number floor; last release tag: "
                   f"{last_release_tag(root) or 'none'}; last build tag: {held[max(held)] if held else 'none'}; "
                   f"next build number: {next_build(root, 'HEAD', None)}")
