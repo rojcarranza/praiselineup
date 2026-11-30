@@ -50,3 +50,5 @@ Fixes go to `main` first and ship with the next version from `main`. Cut a fix b
 `release.py bump`, `tag` and `upload` run on `main` or `release/X.Y` and refuse any other branch; on `release/X.Y` they refuse a version outside `X.Y.Z`. The upload number still counts from the highest build tag on any branch, so the two branches never repeat a build number.
 
 `python3 ios/Tools/release.py status` shows the current version, build number and last release tag, such as `PraiseLineup 0.2.0 (1.1)`. Every TestFlight build starts with a merged release commit that takes the next number: an uncommitted bump would repeat a number and Apple would refuse the upload. `ios/ExportOptions.plist` sets `manageAppVersionAndBuildNumber` to false, so Xcode keeps the number the project holds; when you distribute from the Organizer, leave **Manage Version and Build Number** off. Tests: `python3 ios/Tools/test_release.py`.
+
+Rehearsal line: proves a fix reaches release/0.2 through the gate; never merged.
