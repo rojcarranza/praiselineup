@@ -755,6 +755,8 @@ class RealCloneArchiveTests(unittest.TestCase):
                         seen["info"] = plistlib.load(f)
                 return code, out
             return 0, "Upload succeeded\n"  # stand-in export: no Apple
+        folders = lambda: set(glob.glob(os.path.join(tempfile.gettempdir(), "praiselineup-upload-*")))
+        before = folders()
         tags = release.cmd_upload(root, passed, None, False, lambda v, b, c: True, runner, archives=os.path.join(tmp.name, "Archives"),
                                   nightly_home=nightly, nightly_remotes=[])
         info = seen["info"]
@@ -768,7 +770,7 @@ class RealCloneArchiveTests(unittest.TestCase):
         self.assertFalse(os.path.exists(seen["clone"]) or os.path.exists(seen["derived"]), "the clone and its derived data are gone")
         self.assertEqual(git("rev-parse", f"{tags[0]}^{{commit}}").strip(), passed)
         self.assertEqual(git("tag", "--list", tags[0], cwd=bare).split(), tags)
-        self.assertFalse(glob.glob(os.path.join(tempfile.gettempdir(), "praiselineup-upload-*")), "no work folder is left")
+        self.assertEqual(folders() - before, set(), "no work folder is left")
 
 
 if __name__ == "__main__":
