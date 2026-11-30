@@ -421,7 +421,6 @@ class ReleaseTests(ReleaseCase):
         later = self.repo.git("rev-parse", "HEAD").strip()
         self.repo.git("tag", "-a", "v0.2.4-b2.1", later, "-m", "x")
         self.repo.git("push", "-q", "origin", "refs/tags/v0.2.4-b2.1")
-        self.repo.git("tag", "-d", "v0.2.4-b2.1")  # pushed from another clone: only origin holds it
         self.fix_branch_exists(origin, self.passed)
         self.repo.git("checkout", "-q", "-b", "inf/fix", "origin/release/0.2")
         release.write_version(self.root, "0.2.4", "1")
@@ -430,6 +429,8 @@ class ReleaseTests(ReleaseCase):
         self.repo.git("push", "-q", "-f", "origin", "HEAD:refs/heads/release/0.2")
         self.repo.git("fetch", "-q", "origin")
         calls, runner = self.fake_xcodebuild()
+        # Delete last: a plain fetch follows a remote tag back when its commit is local, so only upload's own fetch can bring it here.
+        self.repo.git("tag", "-d", "v0.2.4-b2.1")
         with self.assertRaisesRegex(release.ReleaseError, "not above v0.2.4-b2.1"):
             self.upload(False, lambda v, b, c: True, runner, commit=wrong)
         self.repo.git("remote", "set-url", "origin", os.path.join(origin, "missing"))
