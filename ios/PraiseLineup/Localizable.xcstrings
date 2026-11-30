@@ -17196,6 +17196,86 @@
           }
         }
       }
+    },
+    "Earlier date": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eerdere datum"
+          }
+        }
+      }
+    },
+    "Next date": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgende datum"
+          }
+        }
+      }
+    },
+    "Change": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wijzig"
+          }
+        }
+      }
+    },
+    "Choose a lineup": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies een programma"
+          }
+        }
+      }
+    },
+    "No dates yet.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen data."
+          }
+        }
+      }
+    },
+    "No songs on the next date yet. Free plays any tempo.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen nummers voor de volgende datum. Met Vrij speel je elk tempo."
+          }
+        }
+      }
+    },
+    "No songs on this date on this phone. Free plays any tempo.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen nummers voor deze datum op deze telefoon. Met Vrij speel je elk tempo."
+          }
+        }
+      }
+    },
+    "Tap a song to load it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tik op een nummer om het te laden"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
