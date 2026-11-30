@@ -378,12 +378,12 @@ def remote_passed_commits(destination):
     return [c for c in map(passed_commit, done.stdout.splitlines()) if c]
 
 
-def nightly_cover(commit, home, remotes=()):
-    """True when a passing nightly full run, here or on one of the `remotes`, tested exactly `commit`. A commit on top of a passed
-    one is not covered: the build is the tested commit itself."""
-    if commit in nightly_passed_commits(home):
-        return True
-    return any(commit in remote_passed_commits(destination) for destination in remotes)
+def all_passed_commits(home, remotes=()):
+    """Every commit a passing nightly full run tested, here or on one of the `remotes`, each place read once."""
+    passed = set(nightly_passed_commits(home))
+    for destination in remotes:
+        passed.update(remote_passed_commits(destination))
+    return passed
 
 
 def infisical_said(output, code):
@@ -429,11 +429,8 @@ def listed(words, last):
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} {last} {words[-1]}"
 
 
-def newest_passed_commit(root, home, remotes=()):
-    """The newest commit on origin/main that a passing nightly full run tested itself, or None."""
-    passed = set(nightly_passed_commits(home))
-    for destination in remotes:
-        passed.update(remote_passed_commits(destination))
+def newest_passed_commit(root, passed):
+    """The newest commit on origin/main in `passed`, the commits a passing nightly full run tested itself, or None."""
     for commit in git(root, "rev-list", "origin/main").split():
         if commit in passed:
             return commit
@@ -454,8 +451,9 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
     """Archive a clean clone of `commit` into Xcode's Archives folder, upload, and only after "Upload succeeded" tag `commit` and push.
     `commit` defaults to the newest passed commit on origin/main. The version is the one the commit's project file holds; `version`,
     when given, must match it. `confirm` is asked once, before anything is built."""
+    passed = all_passed_commits(nightly_home, nightly_remotes)
     if commit is None:
-        commit = newest_passed_commit(root, nightly_home, nightly_remotes)
+        commit = newest_passed_commit(root, passed)
         if commit is None:
             raise ReleaseError("no commit on origin/main has a passing nightly full run (fetch origin first); nothing was built or uploaded")
     elif subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=root, capture_output=True).returncode != 0:
@@ -484,7 +482,7 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
     subject = git(root, "log", "-1", "--format=%s", commit).strip()
     label = f"{commit[:8]} {subject}"
     tag_message = f"PraiseLineup {version} ({build}), uploaded"
-    if nightly_cover(commit, nightly_home, nightly_remotes):
+    if commit in passed:
         tag_message += f"; nightly full run passed on {commit[:8]}"
     else:
         if not override:

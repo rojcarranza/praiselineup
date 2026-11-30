@@ -464,7 +464,7 @@ class ReleaseTests(unittest.TestCase):
         for shell in ("sh", "/bin/zsh"):
             self.fake_ssh("", home=self.other_mac_home(f"failed {'1' * 40}", f"passed {head}"), shell=shell)
             self.assertEqual(release.remote_passed_commits("ci@build-mac"), [head], shell)
-            self.assertEqual(release.nightly_cover(head, self.nightly, ["ci@build-mac"]), True, shell)
+            self.assertIn(head, release.all_passed_commits(self.nightly, ["ci@build-mac"]), shell)
             self.fake_ssh("", home=self.other_mac_home(), shell=shell)  # no run yet: covers nothing, does not crash
             self.assertEqual(release.remote_passed_commits("ci@build-mac"), [], shell)
 
@@ -478,6 +478,17 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("ssh exit 255", err.getvalue())
         self.assertIn("no route", err.getvalue())
         self.assertIn("ci@build-mac", str(raised.exception))
+
+    def test_the_default_commit_reads_each_other_mac_once(self):
+        self.ready_repo(passed=False)
+        head = self.repo.git("rev-parse", "HEAD").strip()
+        ssh_log = self.fake_ssh(f"passed {head}\n")
+        calls, runner = self.fake_xcodebuild()
+        tags = release.cmd_upload(self.root, None, None, False, lambda v, b, c: True, runner, archives=self.archives,
+                                  nightly_home=self.nightly, nightly_remotes=["ci@build-mac"])
+        self.assertEqual(tags, ["v0.2.0-b1.1"])
+        self.assertEqual(self.repo.git("rev-parse", "v0.2.0-b1.1^{commit}").strip(), head)
+        self.assertEqual(len(ssh_log().splitlines()), 1, ssh_log())
 
     def test_a_passed_nightly_run_on_another_mac_covers_the_upload(self):
         # The nightly may run on another Mac; upload must accept that Mac's `result`.
@@ -497,7 +508,7 @@ class ReleaseTests(unittest.TestCase):
         for output, code in ((f"failed {head}\n", 0), (f"passed {other}\n", 0), (f"passed {head[:8]}\n", 0),
                              (f"passed --all {head}\n", 0), ("garbage\n", 0), ("", 255)):  # 255: ssh could not connect
             self.fake_ssh(output, code)
-            self.assertFalse(release.nightly_cover(head, self.nightly, ["ci@build-mac"]), output)
+            self.assertNotIn(head, release.all_passed_commits(self.nightly, ["ci@build-mac"]), output)
         calls, runner = self.fake_xcodebuild()
         with self.assertRaises(release.ReleaseError):
             self.upload(False, lambda v, b, c: True, runner, nightly_remotes=["ci@build-mac"])
@@ -508,15 +519,15 @@ class ReleaseTests(unittest.TestCase):
         head = self.repo.git("rev-parse", "HEAD").strip()
         ssh_log = self.fake_ssh(f"passed {head}\n")
         for bad in ("-oProxyCommand=touch /tmp/x", "a b", "", "x;y"):
-            self.assertFalse(release.nightly_cover(head, self.nightly, [bad]), bad)
+            self.assertNotIn(head, release.all_passed_commits(self.nightly, [bad]), bad)
         self.assertEqual(ssh_log(), "")
 
     def test_no_remotes_configured_runs_no_ssh(self):
         self.ready_repo(passed=False)
         head = self.repo.git("rev-parse", "HEAD").strip()
         ssh_log = self.fake_ssh(f"passed {head}\n")
-        self.assertFalse(release.nightly_cover(head, self.nightly))
-        self.assertFalse(release.nightly_cover(head, self.nightly, []))
+        self.assertNotIn(head, release.all_passed_commits(self.nightly))
+        self.assertNotIn(head, release.all_passed_commits(self.nightly, []))
         self.assertEqual(ssh_log(), "")
 
     def test_the_remotes_file_names_the_macs_to_read_and_the_environment_wins(self):
