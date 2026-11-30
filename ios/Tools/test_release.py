@@ -92,7 +92,7 @@ class ReleaseTests(ReleaseCase):
         text = said.getvalue()
         self.assertLess(text.index("chord-timing (remote)"), text.index("<yes asked>"))
         self.assertIn("Payments.releaseEnabled (build-time off)", text)
-        message = self.repo.git("tag", "-n1", "v0.2.0-b1.1")
+        message = self.repo.git("tag", "-n1", "v0.2.0-b1")
         self.assertIn("switches: " + release.describe_switches(self.EXPECTED_SWITCHES), message)
 
     def test_upload_refuses_a_switch_without_review_notes_before_anything_is_built(self):
@@ -492,20 +492,20 @@ class ReleaseTests(ReleaseCase):
         self.assertIn("next build number: 8.1", done.stdout)
 
     def test_status_of_a_version_lists_its_tags_commits_subjects_and_github_pages(self):
-        # PLS-851 part 1: "status 0.2.2" prints v0.2.2-b3.1, its short commit and both GitHub pages.
+        # PLS-851 part 1: "status 0.2.2" prints the whole-number tag v0.2.2-b3, compared with the dotted v0.2.1-b2.1 before it, its short commit and both GitHub pages.
         self.repo.git("remote", "add", "origin", "git@github.com:rojcarranza/praiselineup.git")
         first = self.repo.git("rev-parse", "--short", "HEAD").strip()
         self.repo.git("tag", "-a", "v0.2.1-b2.1", "-m", "x")
         self.repo.commit("fix(tuner): fix the tuner")
         second = self.repo.git("rev-parse", "--short", "HEAD").strip()
-        self.repo.git("tag", "-a", "v0.2.2-b3.1", "-m", "x")
+        self.repo.git("tag", "-a", "v0.2.2-b3", "-m", "x")
         self.repo.git("tag", "-a", "v0.2.2", "-m", "x")
         done = self.status_for("0.2.2")
         self.assertEqual(done.returncode, 0, done.stderr)
         base = "https://github.com/rojcarranza/praiselineup"
-        self.assertIn(f"v0.2.2-b3.1  {second}  fix(tuner): fix the tuner", done.stdout)
-        self.assertIn(f"{base}/tree/v0.2.2-b3.1", done.stdout)
-        self.assertIn(f"{base}/compare/v0.2.1-b2.1...v0.2.2-b3.1", done.stdout)
+        self.assertIn(f"v0.2.2-b3  {second}  fix(tuner): fix the tuner", done.stdout)
+        self.assertIn(f"{base}/tree/v0.2.2-b3", done.stdout)
+        self.assertIn(f"{base}/compare/v0.2.1-b2.1...v0.2.2-b3", done.stdout)
         self.assertIn(f"v0.2.2  {second}", done.stdout)
         self.assertNotIn("v0.2.1-b2.1  ", done.stdout)
         self.assertNotEqual(first, second)
