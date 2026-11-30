@@ -458,6 +458,18 @@ def next_build(root, commit, build):
     return wanted
 
 
+def line_conflict(root, version, ref):
+    """The tag of the same X.Y line, at `version` or above, that `ref` does not hold, or None. A fix on release/X.Y starts at the App
+    Store build, so it does not hold the TestFlight versions main uploaded since; building one of those versions again from the
+    branch would put two different builds under one version."""
+    line = version.split(".")[:2]
+    for key, tag in sorted(version_tags(root)):
+        if list(map(str, key[:2])) == line and key >= version_key(version):
+            if subprocess.run(["git", "merge-base", "--is-ancestor", f"{tag}^{{commit}}", ref], cwd=root, capture_output=True).returncode != 0:
+                return tag
+    return None
+
+
 def cmd_bump(root, version):
     """Set the version main builds toward (MARKETING_VERSION only; build numbers live in tags) in the working copy, to merge as an
     ordinary change. It refuses a version at or below the newest version tag the working copy holds."""
@@ -469,6 +481,10 @@ def cmd_bump(root, version):
         raise ReleaseError(f"{PBXPROJ} already holds {version}")
     if newest and version_key(version) <= newest[0]:
         raise ReleaseError(f"{version} is not above {newest[1]}, the newest version this branch holds a tag for")
+    clash = line_conflict(root, version, "HEAD")
+    if clash:
+        raise ReleaseError(f"{version} is not above {clash}, a tag of the same line this branch does not hold (main uploaded it); "
+                           "a fix on a release branch takes a version above every tagged version of its line")
     write_version(root, version, build)
     return f"Version {current} -> {version} in {PBXPROJ}; the build number stays {build}."
 
@@ -691,6 +707,10 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
                            "(release.py bump); nothing was built or uploaded")
     version = held_version
     branch = holding_branch(root, commit, version)
+    clash = line_conflict(root, version, commit) if branch.startswith("origin/release/") else None
+    if clash:
+        raise ReleaseError(f"{version} is not above {clash}, a tag of the same line that {commit[:8]} does not hold (main uploaded it); "
+                           "bump the fix above every tagged version of its line; nothing was built or uploaded")
     newest = newest_version_tag(root, commit)
     if newest and version_key(version) < newest[0]:
         raise ReleaseError(f"{version} is below {newest[1]}, which {commit[:8]} holds; nothing was built or uploaded")

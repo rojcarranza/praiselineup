@@ -586,6 +586,27 @@ class ReleaseTests(unittest.TestCase):
             self.upload(False, lambda v, b, c: True, runner, commit=self.pass_nightly())
         self.assertEqual(calls, [])
 
+    def test_a_fix_on_the_branch_cannot_reuse_a_version_main_uploaded_to_testflight(self):
+        # 0.2.3 is on the App Store, main uploaded 0.2.4 to TestFlight, and the fix branch starts at the App Store build.
+        origin = self.shipped_0_2("v0.2.3-b1.1", "v0.2.3")
+        self.repo.commit("fix(tuner): main moves on")
+        later = self.repo.git("rev-parse", "HEAD").strip()
+        self.repo.git("tag", "-a", "v0.2.4-b2.1", later, "-m", "x")
+        self.fix_branch_exists(origin, self.passed)
+        self.repo.git("checkout", "-q", "-b", "inf/fix", "origin/release/0.2")
+        with self.assertRaisesRegex(release.ReleaseError, "not above v0.2.4-b2.1"):
+            release.cmd_bump(self.root, "0.2.4")
+        self.assertIn("-> 0.2.5", release.cmd_bump(self.root, "0.2.5"))
+        release.write_version(self.root, "0.2.4", "1")
+        self.repo.commit("chore: a wrong bump that reuses main's version")
+        wrong = self.pass_nightly()
+        self.repo.git("push", "-q", "-f", "origin", "HEAD:refs/heads/release/0.2")
+        self.repo.git("fetch", "-q", "origin")
+        calls, runner = self.fake_xcodebuild()
+        with self.assertRaisesRegex(release.ReleaseError, "not above v0.2.4-b2.1"):
+            self.upload(False, lambda v, b, c: True, runner, commit=wrong)
+        self.assertEqual(calls, [])
+
     def test_the_fix_branchs_own_commit_still_uploads_while_the_branch_exists(self):
         origin = self.shipped_0_2("v0.2.0-b1.1")
         self.fix_branch_exists(origin)  # the branch tip is also a commit of main, which must not stop a build from the branch
