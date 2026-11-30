@@ -244,7 +244,9 @@
         { "from": "lineup empty", "to": "free", "why": "the person picks Free", "by": "Practice audio" },
         { "from": "free", "to": "song loaded", "why": "the person picks This Sunday and it has songs", "by": "Practice audio" },
         { "from": "free", "to": "lineup empty", "why": "the person picks This Sunday and it has no songs", "by": "Practice audio" },
-        { "from": "song loaded", "to": "free", "why": "the page opens with no side picked yet and the next date has no songs on this phone, or the player is Just me", "by": "Practice audio" }
+        { "from": "song loaded", "to": "free", "why": "the page opens with no side picked yet and the next date has no songs on this phone, or the player is Just me", "by": "Practice audio" },
+        { "from": "lineup empty", "to": "free", "why": "the page opens with no side picked yet and the next date has no songs on this phone, or the player is Just me", "by": "Practice audio" },
+        { "from": "free", "to": "song loaded", "why": "the page opens with no side picked yet and the next date now has songs on this phone, such as after a sync while the person was away from Tools", "by": "Practice audio" }
       ]
     },
     {
