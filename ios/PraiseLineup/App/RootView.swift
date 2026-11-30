@@ -268,7 +268,7 @@ struct RootView: View {
         let answer = run.start(dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index, practice: store.isPassedDate(date))
         if answer == .refused(.noSongs) { nothingToPlay = true }
         guard answer == .none else { return }
-        run.joinLeader(leaderFollow(for: date))
+        if !run.isPractice { run.joinLeader(leaderFollow(for: date)) }
         store.noteStageStarted()
         StageSession.requestedAt = Date()
         Analytics.shared.signal(.stageModeUsed)
