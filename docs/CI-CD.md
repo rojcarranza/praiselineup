@@ -129,7 +129,7 @@ flowchart TD
     clone --> yes["Owner types yes at the prompt"]
     yes --> archive["Archive the clone into Xcode Archives"]
     archive --> send["Upload with ios/ExportOptions.plist"]
-    send --> tag["After Upload succeeded: tag the passed commit vX.Y.Z-bU.A<br/>push only tags to origin"]
+    send --> tag["After Upload succeeded: tag the passed commit vX.Y.Z-bN<br/>push only tags to origin"]
     tag --> cl["release.py changelog drafts the section<br/>from the uploaded build, merged as a docs change"]
     tag --> processing["Apple processing, then the notice<br/>that the build is ready"]
     processing --> internal["Internal TestFlight group<br/>automatic distribution"]
@@ -138,8 +138,8 @@ flowchart TD
 
 **Facts**
 
-- The steps, in order, are an optional `bump` (a version-only change through the gate), the notes files merged with the work, `upload` on a passed commit (default: the newest on `origin/main`), then `changelog` after the upload. There is no release commit. (Fact: `docs/RELEASING.md`, "Each release".)
-- `upload` refuses unless the newest `origin/main` (or release branch) holds the notes and no tag holds the version's tag or the build number, and takes the version from the commit's project file. It makes a clean clone of the commit, stamps the version and the next build number into it, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone and stops if it cannot, asks `Type yes`, archives the clone, refuses an archive whose app has an empty `PLGoogleClientID`, `PLSpotifyClientID` or `PLTelemetryDeckAppID`, uploads, and only after `Upload succeeded` tags the passed commit and pushes just those tags. (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
+- The steps, in order, are `bump` (a version-only change through the gate; every upload needs a version above the last uploaded one, which `release.py status` proposes), the notes files merged with the work, `upload` on a passed commit (default: the newest on `origin/main`), then `changelog` after the upload. There is no release commit. (Fact: `docs/RELEASING.md`, "Each release".)
+- `upload` refuses unless the newest `origin/main` (or release branch) holds the notes, the version is above the newest version a tag the commit holds names and above every tag of its `X.Y` line that the commit does not hold, such as an older commit or a fix on `release/X.Y` beside a TestFlight upload of `main` (a build testers have received closes its version) and is not below the version `status` proposes, and no tag holds the build number, and takes the version from the commit's project file. It makes a clean clone of the commit, stamps the version and the next build number into it, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone and stops if it cannot, asks `Type yes`, archives the clone, refuses an archive whose app has an empty `PLGoogleClientID`, `PLSpotifyClientID` or `PLTelemetryDeckAppID`, uploads, and only after `Upload succeeded` tags the passed commit and pushes just those tags. (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
 - `upload` builds only a commit that a passed nightly run tested itself. A commit on top of a passed one is not covered, release files only or not; a failed run and a missing run refuse. (Fact: `docs/RELEASING.md`.)
 - The override is typed at a second prompt, before `Type yes`, and the tag's message records it. (Fact: `docs/RELEASING.md`.)
 - `release.py upload` builds only a commit on `origin/main` or `origin/release/X.Y`, and refuses an `X.Y.Z` build of a `main` commit that is not on it while `origin/release/X.Y` exists. `release.py status` names a fix branch that a newer version has replaced. (Fact: `docs/RELEASING.md`.)
@@ -188,8 +188,8 @@ flowchart TD
 | `main` | GitHub | The only long-lived branch; every change is squashed into it | `docs/RELEASING.md` |
 | `inf/...`, `fm/...` | Task runner or owner | One change, pushed through the gate, deleted on merge | `docs/RELEASING.md` |
 | `release/X.Y` | `release.py fix-branch X.Y` through GitHub's API, at the newest App Store tag `vX.Y.Z` of the line (its newest TestFlight upload when the line never reached the App Store), after the captain's yes on a card | A fix to a released build that cannot wait | `docs/RELEASING.md` |
-| `vX.Y.Z-bU.A` | `release.py upload`, after `Upload succeeded` | One TestFlight upload | `docs/RELEASING.md` |
-| `vX.Y.Z` | `release.py upload --release` | The build that goes to the App Store | `docs/RELEASING.md` |
+| `vX.Y.Z-bN` | `release.py upload`, after `Upload succeeded` | One TestFlight upload | `docs/RELEASING.md` |
+| `vX.Y.Z` | `release.py upload --release` on a version's first upload, or by hand (`git tag -a`, `git push`) on the build chosen later | The build that goes to the App Store | `docs/RELEASING.md` |
 | `live-YYYY-MM-DD-N` (backend) | `scripts/deploy-prod.sh` | A live server revision | backend `scripts/deploy-prod.sh` |
 
 `git ls-remote --tags origin 'v*'` lists the app's release tags on GitHub, and `git fetch --tags` brings them into a clone.

@@ -92,7 +92,7 @@ class ReleaseTests(ReleaseCase):
         text = said.getvalue()
         self.assertLess(text.index("chord-timing (remote)"), text.index("<yes asked>"))
         self.assertIn("Payments.releaseEnabled (build-time off)", text)
-        message = self.repo.git("tag", "-n1", "v0.2.0-b1.1")
+        message = self.repo.git("tag", "-n1", "v0.2.0-b1")
         self.assertIn("switches: " + release.describe_switches(self.EXPECTED_SWITCHES), message)
 
     def test_upload_refuses_a_switch_without_review_notes_before_anything_is_built(self):
@@ -114,11 +114,11 @@ class ReleaseTests(ReleaseCase):
         self.repo.commit("feat: something merged after the passed run")
         self.repo.write("scratch.txt", "an uncommitted edit\n")
         calls, runner = self.fake_xcodebuild()
-        self.assertEqual(self.upload(False, lambda v, b, c: True, runner), ["v0.2.0-b1.1"])
+        self.assertEqual(self.upload(False, lambda v, b, c: True, runner), ["v0.2.0-b1"])
         seen = self.seen
         self.assertEqual(seen["head"], self.passed)
         self.assertNotEqual(os.path.realpath(seen["cwd"]), os.path.realpath(self.root))
-        self.assertEqual(seen["version"], ("0.2.0", "1.1"))
+        self.assertEqual(seen["version"], ("0.2.0", "1"))
         self.assertEqual(seen["derived"], os.path.join(os.path.dirname(seen["cwd"]), "derived"), "derived data lives in the work folder")
         self.assertFalse(os.path.exists(seen["derived"]), "and goes with it")
         self.assertNotIn("ios/PraiseLineup/App.swift", seen["files"], "a later commit is not in the build")
@@ -126,19 +126,19 @@ class ReleaseTests(ReleaseCase):
         self.assertEqual(seen["status"].split(), ["M", release.PBXPROJ], "the stamp is the clone's only change")
         self.assertFalse(os.path.exists(seen["cwd"]), "the clone is removed when the command ends")
         # The working copy is as it was: its version, its edits, its branch, no ids.
-        self.assertEqual(release.read_version(self.root), ("0.2.0", "1"))
+        self.assertEqual(release.read_version(self.root), ("0.2.0", "0"))
         self.assertEqual(self.repo.git("status", "--porcelain").split(), ["??", "scratch.txt"])
         self.assertEqual(self.repo.git("rev-parse", "--abbrev-ref", "HEAD").strip(), "main")
         for file, _, _ in CONFIGS:
             self.assertFalse(os.path.exists(os.path.join(self.root, "ios", "Config", file)))
-        self.assertEqual(self.origin_tags(origin), ["v0.2.0-b1.1"])
+        self.assertEqual(self.origin_tags(origin), ["v0.2.0-b1"])
 
     def test_upload_tags_the_passed_commit_and_pushes_only_after_upload_succeeded(self):
         origin = self.ready_repo()
         self.repo.commit("feat: a newer commit")
         calls, runner = self.fake_xcodebuild()
         tags = self.upload(True, lambda v, b, c: True, runner)
-        self.assertEqual(tags, ["v0.2.0-b1.1", "v0.2.0"])
+        self.assertEqual(tags, ["v0.2.0-b1", "v0.2.0"])
         for tag in tags:
             self.assertEqual(self.repo.git("rev-parse", f"{tag}^{{commit}}").strip(), self.passed)
             self.assertNotEqual(self.repo.git("rev-parse", "HEAD").strip(), self.passed)
@@ -146,13 +146,13 @@ class ReleaseTests(ReleaseCase):
         self.assertIn(release.EXPORT_OPTIONS, calls[1])
         archive = calls[0][calls[0].index("-archivePath") + 1]
         self.assertEqual(os.path.dirname(os.path.dirname(archive)), self.archives)
-        self.assertEqual(os.path.basename(archive), "PraiseLineup 0.2.0 (1.1).xcarchive")
+        self.assertEqual(os.path.basename(archive), "PraiseLineup 0.2.0 (1).xcarchive")
         self.assertTrue(os.path.isdir(archive), "the archive with its dSYMs is kept for the Organizer")
         self.assertFalse(os.path.exists(calls[1][calls[1].index("-exportPath") + 1]), "the export folder is removed")
         for call in calls:  # automatic signing fetches the distribution profile only with this flag
             self.assertIn("-allowProvisioningUpdates", call)
-        self.assertEqual(sorted(self.origin_tags(origin)), ["v0.2.0", "v0.2.0-b1.1"])
-        for kw in ({}, {"build": "1.1"}):  # the App Store tag or the build number again is refused before anything is built
+        self.assertEqual(sorted(self.origin_tags(origin)), ["v0.2.0", "v0.2.0-b1"])
+        for kw in ({}, {"build": "1"}):  # the App Store tag or the build number again is refused before anything is built
             with self.assertRaises(release.ReleaseError, msg=kw):
                 self.upload(True, lambda v, b, c: True, runner, **kw)
         self.assertEqual(len(calls), 2)
@@ -176,8 +176,8 @@ class ReleaseTests(ReleaseCase):
         self.assertIn("itself", str(raised.exception))
         self.assert_nothing_built(calls)
         self.upload(False, lambda v, b, c: True, runner)
-        self.assertIn(self.passed[:8], self.repo.git("tag", "-n1", "v0.2.0-b1.1"))
-        self.assertNotIn("override", self.repo.git("tag", "-n1", "v0.2.0-b1.1"))
+        self.assertIn(self.passed[:8], self.repo.git("tag", "-n1", "v0.2.0-b1"))
+        self.assertNotIn("override", self.repo.git("tag", "-n1", "v0.2.0-b1"))
 
     def test_upload_refuses_what_it_cannot_ship_and_builds_nothing(self):
         self.ready_repo()
@@ -189,14 +189,14 @@ class ReleaseTests(ReleaseCase):
                 ("a commit that is on no release branch of origin", {"commit": elsewhere}, "neither origin/main"),
                 ("a commit that does not exist", {"commit": "0" * 40}, "not a commit"),
                 ("a version other than the one the commit builds toward", {"version": "0.3.0"}, "builds toward 0.2.0, not 0.3.0"),
-                ("a bad build number", {"build": "5"}, "not a build number")):
+                ("a build number that is not whole", {"build": "5.1"}, "not a whole build number")):
             with self.assertRaises(release.ReleaseError, msg=why) as raised:
                 self.upload(False, lambda v, b, c: True, runner, **kw)
             self.assertIn(said, str(raised.exception), why)
-        self.repo.git("tag", "-a", "v0.3.0-b9.1", self.passed, "-m", "x")  # a build tag names a version too
+        self.repo.git("tag", "-a", "v0.3.0-b9", self.passed, "-m", "x")  # a build tag names a version too
         with self.assertRaises(release.ReleaseError) as raised:  # a version below the one the commit already built
             self.upload(False, lambda v, b, c: True, runner)
-        self.assertIn("below v0.3.0-b9.1", str(raised.exception))
+        self.assertIn("not above v0.3.0-b9", str(raised.exception))
         self.assertEqual(calls, [])
 
     def test_the_whats_new_text_is_read_from_the_newest_branch_not_the_passed_commit(self):
@@ -213,7 +213,7 @@ class ReleaseTests(ReleaseCase):
         self.repo.commit("docs(release): the 0.2.0 notes")
         self.repo.git("push", "-q", "origin", "main")
         self.repo.git("checkout", "-q", "--detach", self.passed)  # the working copy itself holds no notes either
-        self.assertEqual(self.upload(False, lambda v, b, c: True, runner), ["v0.2.0-b1.1"])
+        self.assertEqual(self.upload(False, lambda v, b, c: True, runner), ["v0.2.0-b1"])
         self.assertNotIn("docs/release-notes/0.2.0/en.txt", self.seen["files"], "the build is the passed commit, notes or not")
 
     def test_the_commit_defaults_to_the_newest_passed_commit_on_main_and_the_yes_names_it(self):
@@ -224,9 +224,9 @@ class ReleaseTests(ReleaseCase):
         calls, runner = self.fake_xcodebuild()
         tags = release.cmd_upload(self.root, None, None, False, lambda v, b, c: asked.append((v, b, c)) or True, runner,
                                   archives=self.archives, nightly_home=self.nightly, nightly_remotes=[])
-        self.assertEqual(tags, ["v0.2.0-b1.1"])
-        self.assertEqual(self.repo.git("rev-parse", "v0.2.0-b1.1^{commit}").strip(), self.passed)
-        self.assertEqual(asked, [("0.2.0", "1.1", f"{self.passed[:8]} feat(lineups): something people notice")])
+        self.assertEqual(tags, ["v0.2.0-b1"])
+        self.assertEqual(self.repo.git("rev-parse", "v0.2.0-b1^{commit}").strip(), self.passed)
+        self.assertEqual(asked, [("0.2.0", "1", f"{self.passed[:8]} feat(lineups): something people notice")])
         self.pass_nightly(status="failed")
         os.remove(os.path.join(self.nightly, "runs", sorted(os.listdir(os.path.join(self.nightly, "runs")))[0], "result"))
         with self.assertRaises(release.ReleaseError) as raised:
@@ -236,15 +236,15 @@ class ReleaseTests(ReleaseCase):
 
     def test_bump_sets_only_the_version_and_refuses_a_version_a_tag_already_passed(self):
         self.ready_repo()
-        self.repo.git("tag", "-a", "v0.2.0-b3.1", self.passed, "-m", "x")
+        self.repo.git("tag", "-a", "v0.2.0-b3", self.passed, "-m", "x")
         self.assertIn("0.2.0 -> 0.3.0", release.cmd_bump(self.root, "0.3.0"))
-        self.assertEqual(release.read_version(self.root), ("0.3.0", "1"), "the build number is not touched")
+        self.assertEqual(release.read_version(self.root), ("0.3.0", "0"), "the build number is not touched")
         self.repo.git("checkout", "-q", "--", release.PBXPROJ)
-        for bad, said in (("0.2.0", "already holds"), ("0.1.9", "not above v0.2.0-b3.1"), ("1.0", "not a version")):
+        for bad, said in (("0.2.0", "already holds"), ("0.1.9", "not above v0.2.0-b3"), ("1.0", "not a version")):
             with self.assertRaises(release.ReleaseError, msg=bad) as raised:
                 release.cmd_bump(self.root, bad)
             self.assertIn(said, str(raised.exception), bad)
-        self.assertEqual(release.read_version(self.root), ("0.2.0", "1"))
+        self.assertEqual(release.read_version(self.root), ("0.2.0", "0"))
 
     def test_a_fix_to_a_released_build_comes_from_the_release_branch_of_its_version(self):
         origin = self.ready_repo()
@@ -261,9 +261,9 @@ class ReleaseTests(ReleaseCase):
         main_commit = self.passed
         with self.assertRaises(release.ReleaseError):  # a commit of main is not on release/0.2, and release/0.2 holds 0.2.Z only
             self.upload(False, lambda v, b, c: True, runner, commit=main_commit, version="0.2.1")
-        self.assertEqual(self.upload(True, lambda v, b, c: True, runner, commit=fix), ["v0.2.1-b2.1", "v0.2.1"])
+        self.assertEqual(self.upload(True, lambda v, b, c: True, runner, commit=fix), ["v0.2.1-b2", "v0.2.1"])
         self.assertEqual(self.repo.git("rev-parse", "v0.2.1^{commit}").strip(), fix)
-        self.assertEqual(sorted(self.origin_tags(origin)), ["v0.2.0", "v0.2.0-b1.1", "v0.2.1", "v0.2.1-b2.1"])
+        self.assertEqual(sorted(self.origin_tags(origin)), ["v0.2.0", "v0.2.0-b1", "v0.2.1", "v0.2.1-b2"])
 
     # PLS-851 part 2: a fix branch only when needed, made by the fleet after the captain's yes on a card.
     def shipped_0_2(self, *tags):
@@ -292,31 +292,31 @@ class ReleaseTests(ReleaseCase):
             return release.cmd_fix_branch(self.root, mm, api=api, **kw)
 
     def test_fix_branch_is_made_at_the_newest_tag_of_the_version_line_and_fetched(self):
-        origin = self.shipped_0_2("v0.2.0-b1.1")
+        origin = self.shipped_0_2("v0.2.0-b1")
         self.repo.commit("fix(tuner): a later commit on main")
         later = self.repo.git("rev-parse", "HEAD").strip()
-        self.repo.git("tag", "-a", "v0.2.1-b2.1", later, "-m", "x")
-        self.repo.git("push", "-q", "origin", "refs/tags/v0.2.1-b2.1")
+        self.repo.git("tag", "-a", "v0.2.1-b2", later, "-m", "x")
+        self.repo.git("push", "-q", "origin", "refs/tags/v0.2.1-b2")
         calls, api = self.fake_github(origin)
-        self.assertIn("release/0.2 at v0.2.1-b2.1", self.fix_branch(api))
+        self.assertIn("release/0.2 at v0.2.1-b2", self.fix_branch(api))
         self.assertEqual(calls, [["POST", "repos/rojcarranza/praiselineup/git/refs", "--raw-field", "ref=refs/heads/release/0.2",
                                   "--raw-field", f"sha={later}"]])
         self.assertEqual(self.repo.git("rev-parse", "origin/release/0.2").strip(), later)
 
     def test_fix_branch_starts_at_the_app_store_tag_and_a_testflight_upload_of_a_newer_line_does_not_stop_it(self):
         # PLS-851 part 2, the captain's choice: only a newer vX.Y.Z tag replaces a fix branch, and the branch starts at the App Store build.
-        origin = self.shipped_0_2("v0.2.0-b1.1", "v0.2.0")
+        origin = self.shipped_0_2("v0.2.0-b1", "v0.2.0")
         self.repo.commit("fix(tuner): a later commit on main")
         later = self.repo.git("rev-parse", "HEAD").strip()
-        for tag in ("v0.2.1-b2.1", "v0.3.0-b3.1"):  # a later TestFlight-only upload of 0.2, and an upload of the next line
+        for tag in ("v0.2.1-b2", "v0.3.0-b3"):  # a later TestFlight-only upload of 0.2, and an upload of the next line
             self.repo.git("tag", "-a", tag, later, "-m", "x")
-        self.repo.git("push", "-q", "origin", "refs/tags/v0.2.1-b2.1", "refs/tags/v0.3.0-b3.1")
+        self.repo.git("push", "-q", "origin", "refs/tags/v0.2.1-b2", "refs/tags/v0.3.0-b3")
         calls, api = self.fake_github(origin)
         self.assertIn("release/0.2 at v0.2.0 ", self.fix_branch(api))
         self.assertEqual(calls[0][-1], f"sha={self.passed}")
 
     def test_fix_branch_reads_the_tags_origin_has_that_this_clone_lacks(self):
-        origin = self.shipped_0_2("v0.2.0-b1.1", "v0.2.0")
+        origin = self.shipped_0_2("v0.2.0-b1", "v0.2.0")
         self.repo.commit("fix(tuner): a later commit on main")
         later = self.repo.git("rev-parse", "HEAD").strip()
         self.repo.git("tag", "-a", "v0.2.1", later, "-m", "x")
@@ -333,19 +333,19 @@ class ReleaseTests(ReleaseCase):
         self.assertEqual(calls, [])
 
     def test_fix_branch_dry_run_makes_nothing(self):
-        origin = self.shipped_0_2("v0.2.0-b1.1")
+        origin = self.shipped_0_2("v0.2.0-b1")
         calls, api = self.fake_github(origin)
-        self.assertIn("Would make release/0.2 at v0.2.0-b1.1", self.fix_branch(api, dry_run=True))
+        self.assertIn("Would make release/0.2 at v0.2.0-b1", self.fix_branch(api, dry_run=True))
         self.assertEqual(calls, [])
 
     def test_fix_branch_refuses_what_it_should_not_make_and_calls_nothing(self):
-        origin = self.shipped_0_2("v0.2.0-b1.1")
-        self.repo.git("tag", "-a", "v0.2.1-b2.1", self.passed, "-m", "x")  # a tag only this clone holds
+        origin = self.shipped_0_2("v0.2.0-b1")
+        self.repo.git("tag", "-a", "v0.2.1-b2", self.passed, "-m", "x")  # a tag only this clone holds
         calls, api = self.fake_github(origin)
         for mm, why in (("0", "not a version line"), ("0.1", "no tag names a 0.1.Z"), ("0.2", "not on origin")):
             with self.assertRaisesRegex(release.ReleaseError, why, msg=mm):
                 self.fix_branch(api, mm)
-        self.repo.git("tag", "-d", "v0.2.1-b2.1")
+        self.repo.git("tag", "-d", "v0.2.1-b2")
         self.repo.git("tag", "-a", "v0.3.0", self.passed, "-m", "x")
         with self.assertRaisesRegex(release.ReleaseError, "0.3.0 has its App Store tag"):
             self.fix_branch(api)
@@ -356,7 +356,7 @@ class ReleaseTests(ReleaseCase):
         self.assertEqual(calls, [])
 
     def test_fix_branch_says_why_when_github_refuses(self):
-        origin = self.shipped_0_2("v0.2.0-b1.1")
+        origin = self.shipped_0_2("v0.2.0-b1")
         calls, api = self.fake_github(origin, code=1)
         with self.assertRaisesRegex(release.ReleaseError, "GitHub did not make release/0.2: HTTP 422"):
             self.fix_branch(api)
@@ -367,7 +367,7 @@ class ReleaseTests(ReleaseCase):
         self.repo.git("fetch", "-q", "origin")
 
     def test_upload_from_main_refuses_a_version_whose_fix_branch_exists_and_names_the_next_minor(self):
-        origin = self.shipped_0_2("v0.2.0-b1.1")
+        origin = self.shipped_0_2("v0.2.0-b1")
         release.cmd_bump(self.root, "0.2.1")
         self.repo.commit("fix(tuner): a fix on main")
         main_fix = self.pass_nightly()
@@ -376,16 +376,16 @@ class ReleaseTests(ReleaseCase):
         calls, runner = self.fake_xcodebuild()
         with self.assertRaisesRegex(release.ReleaseError, r"origin/release/0\.2 exists.*main ships 0\.3\.0.*fetch --prune"):
             self.upload(False, lambda v, b, c: True, runner, commit=main_fix)
-        self.assertEqual((calls, self.repo.git("tag")), ([], "v0.2.0-b1.1\n"))
+        self.assertEqual((calls, self.repo.git("tag")), ([], "v0.2.0-b1\n"))
         release.cmd_bump(self.root, "0.3.0")
         self.repo.write("docs/release-notes/0.3.0/en.txt", "New.\n")
         self.repo.write("docs/release-notes/0.3.0/nl.txt", "Nieuw.\n")
         self.repo.commit("chore: the next minor")
         self.repo.git("push", "-q", "origin", "main")
-        self.assertEqual(self.upload(False, lambda v, b, c: True, runner, commit=self.pass_nightly()), ["v0.3.0-b2.1"])
+        self.assertEqual(self.upload(False, lambda v, b, c: True, runner, commit=self.pass_nightly()), ["v0.3.0-b2"])
 
     def test_a_commit_on_neither_branch_gets_the_on_neither_refusal_while_the_fix_branch_exists(self):
-        origin = self.shipped_0_2("v0.2.0-b1.1")
+        origin = self.shipped_0_2("v0.2.0-b1")
         self.fix_branch_exists(origin)
         self.repo.git("checkout", "-q", "-b", "inf/unmerged-fix")
         self.repo.commit("fix(tuner): a fix no branch of origin holds")
@@ -396,13 +396,13 @@ class ReleaseTests(ReleaseCase):
 
     def test_a_fix_on_the_branch_cannot_reuse_a_version_main_uploaded_to_testflight(self):
         # 0.2.3 is on the App Store, main uploaded 0.2.4 to TestFlight, and the fix branch starts at the App Store build.
-        origin = self.shipped_0_2("v0.2.3-b1.1", "v0.2.3")
+        origin = self.shipped_0_2("v0.2.3-b1", "v0.2.3")
         self.repo.commit("fix(tuner): main moves on")
         later = self.repo.git("rev-parse", "HEAD").strip()
-        self.repo.git("tag", "-a", "v0.2.4-b2.1", later, "-m", "x")
+        self.repo.git("tag", "-a", "v0.2.4-b2", later, "-m", "x")
         self.fix_branch_exists(origin, self.passed)
         self.repo.git("checkout", "-q", "-b", "inf/fix", "origin/release/0.2")
-        with self.assertRaisesRegex(release.ReleaseError, "not above v0.2.4-b2.1"):
+        with self.assertRaisesRegex(release.ReleaseError, "not above v0.2.4-b2"):
             release.cmd_bump(self.root, "0.2.4")
         self.assertIn("-> 0.2.5", release.cmd_bump(self.root, "0.2.5"))
         release.write_version(self.root, "0.2.4", "1")
@@ -411,16 +411,16 @@ class ReleaseTests(ReleaseCase):
         self.repo.git("push", "-q", "-f", "origin", "HEAD:refs/heads/release/0.2")
         self.repo.git("fetch", "-q", "origin")
         calls, runner = self.fake_xcodebuild()
-        with self.assertRaisesRegex(release.ReleaseError, "not above v0.2.4-b2.1"):
+        with self.assertRaisesRegex(release.ReleaseError, "not above v0.2.4-b2"):
             self.upload(False, lambda v, b, c: True, runner, commit=wrong)
         self.assertEqual(calls, [])
 
     def test_a_fix_upload_reads_the_tags_origin_has_that_this_clone_lacks(self):
-        origin = self.shipped_0_2("v0.2.3-b1.1", "v0.2.3")
+        origin = self.shipped_0_2("v0.2.3-b1", "v0.2.3")
         self.repo.commit("fix(tuner): main moves on")
         later = self.repo.git("rev-parse", "HEAD").strip()
-        self.repo.git("tag", "-a", "v0.2.4-b2.1", later, "-m", "x")
-        self.repo.git("push", "-q", "origin", "refs/tags/v0.2.4-b2.1")
+        self.repo.git("tag", "-a", "v0.2.4-b2", later, "-m", "x")
+        self.repo.git("push", "-q", "origin", "refs/tags/v0.2.4-b2")
         self.fix_branch_exists(origin, self.passed)
         self.repo.git("checkout", "-q", "-b", "inf/fix", "origin/release/0.2")
         release.write_version(self.root, "0.2.4", "1")
@@ -430,8 +430,8 @@ class ReleaseTests(ReleaseCase):
         self.repo.git("fetch", "-q", "origin")
         calls, runner = self.fake_xcodebuild()
         # Delete last: a plain fetch follows a remote tag back when its commit is local, so only upload's own fetch can bring it here.
-        self.repo.git("tag", "-d", "v0.2.4-b2.1")
-        with self.assertRaisesRegex(release.ReleaseError, "not above v0.2.4-b2.1"):
+        self.repo.git("tag", "-d", "v0.2.4-b2")
+        with self.assertRaisesRegex(release.ReleaseError, "not above v0.2.4-b2"):
             self.upload(False, lambda v, b, c: True, runner, commit=wrong)
         self.repo.git("remote", "set-url", "origin", os.path.join(origin, "missing"))
         with self.assertRaisesRegex(release.ReleaseError, "(?s)origin's tags could not be fetched.*nothing was built"):
@@ -439,17 +439,17 @@ class ReleaseTests(ReleaseCase):
         self.assertEqual(calls, [])
 
     def test_the_fix_branchs_own_commit_still_uploads_while_the_branch_exists(self):
-        origin = self.shipped_0_2("v0.2.0-b1.1")
+        origin = self.ready_repo()
         self.fix_branch_exists(origin)  # the branch tip is also a commit of main, which must not stop a build from the branch
         calls, runner = self.fake_xcodebuild()
-        self.assertEqual(self.upload(False, lambda v, b, c: True, runner), ["v0.2.0-b2.1"])
+        self.assertEqual(self.upload(False, lambda v, b, c: True, runner), ["v0.2.0-b1"])
 
     def test_status_names_a_fix_branch_a_newer_version_replaced(self):
-        origin = self.shipped_0_2("v0.2.0-b1.1")
+        origin = self.shipped_0_2("v0.2.0-b1")
         self.repo.git("remote", "set-url", "origin", origin)
         self.fix_branch_exists(origin)
         self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: in use (deleted on GitHub already? run git fetch --prune origin)"])
-        self.repo.git("tag", "-a", "v0.3.1-b2.1", self.passed, "-m", "x")  # a TestFlight upload replaces nothing
+        self.repo.git("tag", "-a", "v0.3.1-b2", self.passed, "-m", "x")  # a TestFlight upload replaces nothing
         self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: in use (deleted on GitHub already? run git fetch --prune origin)"])
         self.repo.git("tag", "-a", "v0.3.1", self.passed, "-m", "x")
         self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: replaced by 0.3.1 from main; delete it (deleted on GitHub already? run git fetch --prune origin)"])
@@ -461,51 +461,54 @@ class ReleaseTests(ReleaseCase):
         self.assertIn("fix branch release/0.2: replaced", self.status_for("0.2.0").stdout)
 
     def test_status_with_no_fix_branch_says_nothing_about_one(self):
-        self.shipped_0_2("v0.2.0-b1.1")
+        self.shipped_0_2("v0.2.0-b1")
         self.assertEqual(release.fix_branch_lines(self.root), [])
 
     def test_the_next_build_counts_build_tags_from_any_branch_and_the_commits_own_number(self):
-        # PLS-565 option B, piece 1: the upload number comes from the highest build tag, not from one branch.
+        # PLS-565 option B, piece 1, and PLS-879 part 1: one whole number, from the highest build tag on any branch.
         self.ready_repo()
-        self.assertEqual(release.next_build(self.root, self.passed, None), "1.1")
-        self.repo.git("tag", "-a", "v0.2.0-b4.1", self.passed, "-m", "x")  # an upload on another branch
-        self.repo.git("tag", "-a", "v0.1.0-b352", self.passed, "-m", "x")  # a whole-number build tag is no upload number
-        self.assertEqual(release.next_build(self.root, self.passed, None), "5.1")
-        for wanted in ("4.1", "2.1", "5.2"):
-            with self.assertRaises(release.ReleaseError, msg=wanted):
+        self.assertEqual(release.next_build(self.root, self.passed, None), "1")
+        self.repo.git("tag", "-a", "v0.2.0-b4", self.passed, "-m", "x")  # an upload on another branch
+        self.repo.git("tag", "-a", "v0.1.0-b3.1", self.passed, "-m", "x")  # a tag from before whole numbers counts as 3
+        self.assertEqual(release.next_build(self.root, self.passed, None), "5")
+        for wanted, said in (("4", "already held"), ("3", "already held"), ("2", "does not rise"), ("5.1", "not a whole"), ("0", "not a whole")):
+            with self.assertRaises(release.ReleaseError, msg=wanted) as raised:
                 release.next_build(self.root, self.passed, wanted)
-        self.assertEqual(release.next_build(self.root, self.passed, "9.1"), "9.1")
-        release.write_version(self.root, "0.2.0", "7.1")  # the number a commit holds counts too
+            self.assertIn(said, str(raised.exception), wanted)
+        self.assertEqual(release.next_build(self.root, self.passed, "9"), "9")
+        release.write_version(self.root, "0.2.0", "7.1")  # the number a commit holds counts too, a dotted one as its first number
         self.repo.commit("chore: checked-in number")
-        self.assertEqual(release.next_build(self.root, self.repo.git("rev-parse", "HEAD").strip(), None), "8.1")
+        self.assertEqual(release.next_build(self.root, self.repo.git("rev-parse", "HEAD").strip(), None), "8")
+        with self.assertRaises(release.ReleaseError):  # the commit's own number is used up too, though no tag holds it
+            release.next_build(self.root, self.repo.git("rev-parse", "HEAD").strip(), "7")
 
     def test_status_prints_the_same_next_build_upload_would_stamp(self):
         self.ready_repo()
         release.write_version(self.root, "0.2.0", "7.1")  # a checked-in number above every tag is a floor for the next build
         self.repo.commit("chore: floor")
-        self.repo.git("tag", "-a", "v0.2.0-b4.1", self.passed, "-m", "x")
+        self.repo.git("tag", "-a", "v0.2.0-b4", self.passed, "-m", "x")
         script = os.path.join(TOOLS, "release.py")
         done = subprocess.run([sys.executable, script, "status"], cwd=self.root, capture_output=True, text=True, env=self.script_env())
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("PraiseLineup 0.2.0 is the version checked in, with 7.1 as its build-number floor", done.stdout)
-        self.assertIn("last build tag: v0.2.0-b4.1", done.stdout)
-        self.assertIn("next build number: 8.1", done.stdout)
+        self.assertIn("last build tag: v0.2.0-b4;", done.stdout)
+        self.assertIn("next build number: 8\n", done.stdout)
 
     def test_status_of_a_version_lists_its_tags_commits_subjects_and_github_pages(self):
-        # PLS-851 part 1: "status 0.2.2" prints v0.2.2-b3.1, its short commit and both GitHub pages.
+        # PLS-851 part 1: "status 0.2.2" prints the whole-number tag v0.2.2-b3, compared with the dotted v0.2.1-b2.1 before it, its short commit and both GitHub pages.
         self.repo.git("remote", "add", "origin", "git@github.com:rojcarranza/praiselineup.git")
         first = self.repo.git("rev-parse", "--short", "HEAD").strip()
         self.repo.git("tag", "-a", "v0.2.1-b2.1", "-m", "x")
         self.repo.commit("fix(tuner): fix the tuner")
         second = self.repo.git("rev-parse", "--short", "HEAD").strip()
-        self.repo.git("tag", "-a", "v0.2.2-b3.1", "-m", "x")
+        self.repo.git("tag", "-a", "v0.2.2-b3", "-m", "x")
         self.repo.git("tag", "-a", "v0.2.2", "-m", "x")
         done = self.status_for("0.2.2")
         self.assertEqual(done.returncode, 0, done.stderr)
         base = "https://github.com/rojcarranza/praiselineup"
-        self.assertIn(f"v0.2.2-b3.1  {second}  fix(tuner): fix the tuner", done.stdout)
-        self.assertIn(f"{base}/tree/v0.2.2-b3.1", done.stdout)
-        self.assertIn(f"{base}/compare/v0.2.1-b2.1...v0.2.2-b3.1", done.stdout)
+        self.assertIn(f"v0.2.2-b3  {second}  fix(tuner): fix the tuner", done.stdout)
+        self.assertIn(f"{base}/tree/v0.2.2-b3", done.stdout)
+        self.assertIn(f"{base}/compare/v0.2.1-b2.1...v0.2.2-b3", done.stdout)
         self.assertIn(f"v0.2.2  {second}", done.stdout)
         self.assertNotIn("v0.2.1-b2.1  ", done.stdout)
         self.assertNotEqual(first, second)
@@ -531,7 +534,7 @@ class ReleaseTests(ReleaseCase):
         with self.assertRaises(release.ReleaseError) as raised:
             release.cmd_changelog(self.root, "0.2.0", "2026-12-01")
         self.assertIn("after the upload", str(raised.exception))
-        self.repo.git("tag", "-a", "v0.2.0-b1.1", "-m", "x")
+        self.repo.git("tag", "-a", "v0.2.0-b1", "-m", "x")
         self.repo.git("tag", "-a", "v0.2.0", "-m", "x")  # the App Store tag on the same build is no earlier release
         self.repo.commit("feat: merged after the upload")
         section = release.cmd_changelog(self.root, "0.2.0", "2026-12-01")
@@ -550,7 +553,7 @@ class ReleaseTests(ReleaseCase):
         self.ready_repo()
         self.assertFalse(os.path.exists(os.path.join(self.root, release.CHANGELOG)))
         calls, runner = self.fake_xcodebuild()
-        self.assertEqual(self.upload(False, lambda v, b, c: True, runner), ["v0.2.0-b1.1"])
+        self.assertEqual(self.upload(False, lambda v, b, c: True, runner), ["v0.2.0-b1"])
 
     def test_the_command_the_other_mac_runs_reads_its_result_files_in_sh_and_zsh(self):
         self.ready_repo(passed=False)
@@ -580,8 +583,8 @@ class ReleaseTests(ReleaseCase):
         calls, runner = self.fake_xcodebuild()
         tags = release.cmd_upload(self.root, None, None, False, lambda v, b, c: True, runner, archives=self.archives,
                                   nightly_home=self.nightly, nightly_remotes=["ci@build-mac"])
-        self.assertEqual(tags, ["v0.2.0-b1.1"])
-        self.assertEqual(self.repo.git("rev-parse", "v0.2.0-b1.1^{commit}").strip(), head)
+        self.assertEqual(tags, ["v0.2.0-b1"])
+        self.assertEqual(self.repo.git("rev-parse", "v0.2.0-b1^{commit}").strip(), head)
         self.assertEqual(len(ssh_log().splitlines()), 1, ssh_log())
 
     def test_a_passed_nightly_run_on_another_mac_covers_the_upload(self):
@@ -591,7 +594,7 @@ class ReleaseTests(ReleaseCase):
         calls, runner = self.fake_xcodebuild()
         ssh_log = self.fake_ssh(f"failed {head}\npassed {head}\n")
         self.upload(False, lambda v, b, c: True, runner, nightly_remotes=["ci@build-mac"])
-        self.assertIn(head[:8], self.repo.git("tag", "-n1", "v0.2.0-b1.1"))
+        self.assertIn(head[:8], self.repo.git("tag", "-n1", "v0.2.0-b1"))
         self.assertIn("ci@build-mac", ssh_log())
         self.assertIn("BatchMode=yes", ssh_log())
 
@@ -648,7 +651,7 @@ class ReleaseTests(ReleaseCase):
             self.upload(False, lambda v, b, c: True, runner, override="fix for the church", confirm_override=lambda c, r: False)
         self.assert_nothing_built(calls)
         self.upload(False, lambda v, b, c: True, runner, override="fix for the church", confirm_override=lambda c, r: True)
-        message = self.repo.git("tag", "-n1", "v0.2.0-b1.1")
+        message = self.repo.git("tag", "-n1", "v0.2.0-b1")
         self.assertIn("override by the captain", message)
         self.assertIn("fix for the church", message)
 
@@ -662,7 +665,7 @@ class ReleaseTests(ReleaseCase):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             tags = self.upload(False, lambda v, b, c: True, runner)
-        self.assertEqual(tags, ["v0.2.0-b1.1"])
+        self.assertEqual(tags, ["v0.2.0-b1"])
         self.assertEqual(self.archived_ids(calls), {"PLGoogleClientID": FAKE_IDS["GOOGLE_IOS_CLIENT_ID"],
                                                     "PLSpotifyClientID": FAKE_IDS["SPOTIFY_CLIENT_ID"],
                                                     "PLTelemetryDeckAppID": FAKE_IDS["TELEMETRYDECK_APP_ID"]})
@@ -780,8 +783,8 @@ class ReleaseTests(ReleaseCase):
         calls, runner = self.fake_xcodebuild()
         with self.assertRaises(release.ReleaseError) as raised:
             self.upload(False, lambda v, b, c: True, runner)
-        self.assertIn("git push origin refs/tags/v0.2.0-b1.1", str(raised.exception))
-        self.assertEqual(self.repo.git("tag").strip(), "v0.2.0-b1.1")
+        self.assertIn("git push origin refs/tags/v0.2.0-b1", str(raised.exception))
+        self.assertEqual(self.repo.git("tag").strip(), "v0.2.0-b1")
 
     def test_upload_with_no_answer_or_no_xcodebuild_refuses_in_one_line(self):
         self.ready_repo()
@@ -809,6 +812,100 @@ class ReleaseTests(ReleaseCase):
         self.assertNotIn("Traceback", done.stderr)
         self.assertEqual(self.repo.git("tag"), "")
 
+    def test_a_version_a_build_closed_or_below_the_proposal_is_refused_for_bump_and_upload(self):
+        # PLS-879 parts 2 and 4: a build testers have received closes its version; a fix is the next patch version.
+        self.ready_repo()
+        calls, runner = self.fake_xcodebuild()
+        self.upload(False, lambda v, b, c: True, runner)  # 0.2.0 (1) is uploaded and tagged
+        self.repo.write("ios/PraiseLineup/App.swift", "// a fix\n")
+        self.repo.commit("fix(tuner): a slip")
+        fix = self.pass_nightly()
+        self.repo.git("push", "-q", "origin", "main")
+        done = len(calls)
+        with self.assertRaises(release.ReleaseError) as raised:  # the same version again: testers have it
+            self.upload(False, lambda v, b, c: True, runner, commit=fix)
+        self.assertIn("closes its version", str(raised.exception))
+        release.write_version(self.root, "0.2.1", "0")
+        self.repo.commit("chore: bump to 0.2.1")
+        bumped = self.pass_nightly()
+        self.repo.git("push", "-q", "origin", "main")
+        self.repo.write("ios/PraiseLineup/App.swift", "// a feature\n")
+        self.repo.commit("feat(lineups): a thing")
+        feature = self.pass_nightly()
+        self.repo.git("push", "-q", "origin", "main")
+        with self.assertRaises(release.ReleaseError) as raised:  # 0.2.1 is below the 0.3.0 the feat calls for
+            self.upload(False, lambda v, b, c: True, runner, commit=feature)
+        self.assertIn("0.2.1 is below 0.3.0", str(raised.exception))
+        self.assertEqual(len(calls), done, "nothing was built")
+        with self.assertRaises(release.ReleaseError) as raised:
+            release.cmd_bump(self.root, "0.2.0")
+        self.assertIn("closes its version", str(raised.exception))
+        self.assertIn("Version 0.2.1 -> 0.3.0", release.cmd_bump(self.root, None))
+        self.repo.write("docs/release-notes/0.2.1/en.txt", "Fix.\n")
+        self.repo.write("docs/release-notes/0.2.1/nl.txt", "Fix.\n")
+        self.repo.git("checkout", "-q", "--", release.PBXPROJ)
+        self.repo.commit("docs(release): the 0.2.1 notes")
+        self.repo.git("push", "-q", "origin", "main")
+        self.assertEqual(self.upload(False, lambda v, b, c: True, runner, commit=bumped), ["v0.2.1-b2"], "a fix is the next patch version and build")
+
+    def test_an_older_passed_commit_cannot_upload_a_version_a_tag_on_a_newer_commit_names(self):
+        # PLS-879 part 4: the same version uploads again only when Apple never received the build, which leaves no tag.
+        self.ready_repo()
+        older = self.passed
+        self.repo.write("ios/PraiseLineup/App.swift", "// newer\n")
+        self.repo.commit("fix(tuner): newer")
+        newer = self.pass_nightly()
+        self.repo.git("push", "-q", "origin", "main")
+        calls, runner = self.fake_xcodebuild()
+        self.assertEqual(self.upload(False, lambda v, b, c: True, runner, commit=newer), ["v0.2.0-b1"])
+        done = len(calls)
+        with self.assertRaises(release.ReleaseError) as raised:
+            self.upload(False, lambda v, b, c: True, runner, commit=older)
+        self.assertIn("not above v0.2.0-b1", str(raised.exception))
+        self.assertEqual(len(calls), done, "nothing was built")
+
+    def test_the_change_log_starts_after_the_newest_lower_versions_upload_tag_not_the_last_app_store_tag(self):
+        # PLS-879 part 3: no App Store tag exists yet, and the draft must still start where the testers' last build ended.
+        self.repo.commit("feat: shipped to testers in 0.2.2")
+        self.repo.git("tag", "-a", "v0.2.2-b3.1", "-m", "x")
+        self.repo.commit("fix(tuner): fixed in 0.2.3")
+        self.repo.git("tag", "-a", "v0.2.3-b4", "-m", "x")
+        self.repo.commit("feat(lineups): added in 0.3.0")
+        self.repo.git("tag", "-a", "v0.3.0-b5", "-m", "x")
+        self.repo.commit("feat(stage): added in 0.4.0")
+        self.repo.git("tag", "-a", "v0.4.0-b6", "-m", "x")
+        section = release.cmd_changelog(self.root, "0.3.0", "2026-12-01")
+        self.assertEqual(section, "## [0.3.0] - 2026-12-01\n\n### Added\n\n- added in 0.3.0\n\n")
+        self.assertEqual(release.lower_version_tag(self.root, "HEAD", "0.3.0"), "v0.2.3-b4")
+        self.assertEqual(release.lower_version_tag(self.root, "HEAD", "0.2.2"), None)
+
+    def test_the_proposal_after_1_0_0_raises_the_first_number_only_for_a_breaking_change(self):
+        self.ready_repo()
+        self.repo.git("tag", "-a", "v1.4.2-b30", self.passed, "-m", "x")
+        for subject, expected in (("fix: a slip", "1.4.3"), ("feat: a thing", "1.5.0"), ("feat!: removes a thing", "2.0.0")):
+            self.repo.commit(subject)
+            self.assertEqual(release.propose_version(self.root, "HEAD")[0], expected, subject)
+
+    def test_the_proposed_version_follows_the_commits_since_the_newest_upload(self):
+        # PLS-879 part 2, the captain's choice: before 1.0.0 a feat or a breaking change raises the middle number, a fix or perf
+        # the last, and commits that do not reach the change log raise nothing.
+        self.ready_repo()
+        self.repo.git("tag", "-a", "v0.2.3-b6.1", self.passed, "-m", "x")
+        self.assertIsNone(release.propose_version(self.root, "HEAD"), "nothing since the upload")
+        for subject, expected in (("chore: housekeeping", None), ("test(tuner): more tests", None), ("fix(gate): a gate fix", None), ("feat(release): a release-tool change", None),
+                                  ("fix(tuner): a slip", "0.2.4"), ("perf(stage): faster", "0.2.4"), ("feat(lineups): a thing", "0.3.0"),
+                                  ("fix(tuner): another slip", "0.3.0"), ("refactor!: new data model", "0.3.0")):
+            self.repo.commit(subject)
+            found = release.propose_version(self.root, "HEAD")
+            self.assertEqual(found and found[0], expected, subject)
+        self.assertEqual(release.propose_version(self.root, "HEAD")[1:], ("v0.2.3-b6.1", {"fix": 2, "perf": 1, "feat": 1, "breaking": 1}))
+        release.write_version(self.root, "0.2.3", "6.1")
+        self.assertEqual(release.cmd_bump(self.root, None).split(";")[0], "Version 0.2.3 -> 0.3.0 in " + release.PBXPROJ)
+        release.write_version(self.root, "1.0.0", "6.1")  # a hand-typed 1.0.0 must not silently drop to the proposed 0.3.0
+        with self.assertRaises(release.ReleaseError) as raised:
+            release.cmd_bump(self.root, None)
+        self.assertIn("already holds 1.0.0", str(raised.exception))
+
 
 @unittest.skipUnless(os.environ.get("PL_REAL_CLONE_ARCHIVE") == "1",
                      "archives the real project for several minutes; run it with PL_REAL_CLONE_ARCHIVE=1 when upload's clone path changes")
@@ -824,13 +921,27 @@ class RealCloneArchiveTests(unittest.TestCase):
         bare, root = os.path.join(tmp.name, "origin.git"), os.path.join(tmp.name, "work")
         git = lambda *a, cwd=root: subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, check=True).stdout
         subprocess.run(["git", "clone", "-q", "--bare", "--local", here, bare], check=True)
-        # The clone's main is this repository's newest origin/main, whatever local branch main holds.
-        git("update-ref", "refs/heads/main", git("rev-parse", "origin/main", cwd=here).strip(), cwd=bare)
+        # The clone's main is the commit this repository is at, so the passed commit builds on the code under test; the real origin/main
+        # may have moved on without it.
+        git("update-ref", "refs/heads/main", git("rev-parse", "HEAD", cwd=here).strip(), cwd=bare)
         subprocess.run(["git", "clone", "-q", "--local", bare, root], check=True)
-        passed = git("rev-parse", "origin/main~1").strip()  # the passed commit; origin/main has a newer merge
+        # The passed commit builds the next patch version above every tag, as a real release would: the version a tag names is closed.
+        proposed = release.propose_version(root, "HEAD")
+        major, minor, patch = release.newest_version_tag(root, "HEAD")[0]
+        new_version = proposed[0] if proposed else f"{major}.{minor}.{patch + 1}"
+        release.write_version(root, new_version, release.read_version(root)[1])
+        for lang in release.LANGUAGES:
+            os.makedirs(os.path.join(root, release.NOTES_DIR, new_version), exist_ok=True)
+            release.write(os.path.join(root, release.NOTES_DIR, new_version, f"{lang}.txt"), "Notes.\n")
+        git("add", "-A")
+        git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "chore: the version the build is stamped as")
+        passed = git("rev-parse", "HEAD").strip()
+        git("push", "-q", "origin", "HEAD:main")
+        git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "chore: a newer merge")
+        git("push", "-q", "origin", "HEAD:main")  # origin/main has a newer merge than the passed commit
         version, build_floor = release.read_version_at(root, passed)
         tagged = release.build_tags(root)  # read before the upload makes its own tag
-        expected = max([k for k in (release.build_key(build_floor), max(tagged) if tagged else None) if k])[0] + 1
+        expected = max([k for k in (release.build_key(build_floor), max(tagged) if tagged else None) if k]) + 1
         nightly = os.path.join(tmp.name, "nightly")
         os.makedirs(os.path.join(nightly, "runs", "1"))
         release.write(os.path.join(nightly, "runs", "1", "result"), f"passed {passed}\n")
@@ -864,9 +975,9 @@ class RealCloneArchiveTests(unittest.TestCase):
         tags = release.cmd_upload(root, passed, None, False, lambda v, b, c: True, runner, archives=os.path.join(tmp.name, "Archives"),
                                   nightly_home=nightly, nightly_remotes=[])
         info = seen["info"]
-        self.assertEqual(tags, [f"v{version}-b{expected}.1"])
+        self.assertEqual(tags, [f"v{version}-b{expected}"])
         self.assertEqual(info["CFBundleShortVersionString"], version)
-        self.assertEqual(info["CFBundleVersion"], f"{expected}.1")
+        self.assertEqual(info["CFBundleVersion"], f"{expected}")
         for _, setting, key in CONFIGS:
             self.assertEqual(info[key], known[{"PL_GOOGLE_CLIENT_ID": "GOOGLE_IOS_CLIENT_ID", "PL_SPOTIFY_CLIENT_ID": "SPOTIFY_CLIENT_ID",
                                                "PL_TELEMETRYDECK_APP_ID": "TELEMETRYDECK_APP_ID"}[setting]])

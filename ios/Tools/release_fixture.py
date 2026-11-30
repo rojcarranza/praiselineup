@@ -148,7 +148,7 @@ class ReleaseCase(unittest.TestCase):
     def ready_repo(self, passed=True, notes=True):
         """A repository whose newest commit builds toward 0.2.0 and holds its What's New text (unless `notes` is false), which the
         nightly run passed (unless `passed` is false), with a bare origin that has main. self.passed names that commit."""
-        self.repo.write(release.PBXPROJ, release.with_version(PBX, "0.2.0", "1"))
+        self.repo.write(release.PBXPROJ, release.with_version(PBX, "0.2.0", "0"))
         if notes:
             self.repo.write("docs/release-notes/0.2.0/en.txt", "New.\n")
             self.repo.write("docs/release-notes/0.2.0/nl.txt", "Nieuw.\n")
