@@ -474,8 +474,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.repo.git("rev-parse", "v0.2.1^{commit}").strip(), fix)
         self.assertEqual(sorted(self.origin_tags(origin)), ["v0.2.0", "v0.2.0-b1.1", "v0.2.1", "v0.2.1-b2.1"])
 
-    # PLS-851 part 2 (the captain: "let's explore this that best way to do this apart from tagging", then approved: tags, and a fix
-    # branch only when needed, made by the fleet after the captain's yes on a card).
+    # PLS-851 part 2: a fix branch only when needed, made by the fleet after the captain's yes on a card.
     def shipped_0_2(self, *tags):
         """ready_repo plus the given tags on the passed commit, pushed to origin. Returns the bare origin's folder."""
         origin = self.ready_repo()
@@ -555,7 +554,7 @@ class ReleaseTests(unittest.TestCase):
         self.repo.git("push", "-q", "origin", "main")
         self.fix_branch_exists(origin)
         calls, runner = self.fake_xcodebuild()
-        with self.assertRaisesRegex(release.ReleaseError, r"origin/release/0\.2 exists.*main ships 0\.3\.0"):
+        with self.assertRaisesRegex(release.ReleaseError, r"origin/release/0\.2 exists.*main ships 0\.3\.0.*fetch --prune"):
             self.upload(False, lambda v, b, c: True, runner, commit=main_fix)
         self.assertEqual((calls, self.repo.git("tag")), ([], "v0.2.0-b1.1\n"))
         release.cmd_bump(self.root, "0.3.0")
@@ -575,9 +574,9 @@ class ReleaseTests(unittest.TestCase):
         origin = self.shipped_0_2("v0.2.0-b1.1")
         self.repo.git("remote", "set-url", "origin", origin)
         self.fix_branch_exists(origin)
-        self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: in use"])
+        self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: in use (deleted on GitHub already? run git fetch --prune origin)"])
         self.repo.git("tag", "-a", "v0.3.1-b2.1", self.passed, "-m", "x")
-        self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: replaced by 0.3.1 from main; delete it"])
+        self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: replaced by 0.3.1 from main; delete it (deleted on GitHub already? run git fetch --prune origin)"])
         self.assertEqual(release.fix_branch_lines(self.root, "0.3"), [])
         script = os.path.join(TOOLS, "release.py")
         self.repo.git("remote", "set-url", "origin", "git@github.com:rojcarranza/praiselineup.git")

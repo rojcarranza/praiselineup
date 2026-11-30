@@ -34,7 +34,7 @@ The next upload number is one above the highest build tag on any branch (and the
 
 `upload` builds only a commit that is on origin/main, or on origin/release/X.Y for a version X.Y.Z (made by `fix-branch` from the
 newest vX.Y.* tag, only when a released build needs a fix that cannot wait; the fix merges to main first). While origin/release/X.Y
-exists, a commit of main that is not on it cannot ship as X.Y.Z: main ships X.(Y+1).0 then. It also builds only that the nightly full run passed itself
+exists, a commit of main that is not on it cannot ship as X.Y.Z: main ships X.(Y+1).0 then. It also builds only a commit that the nightly full run passed itself
 (PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>") in its folder. A commit on top of a passed one,
 even with release files only, is not covered. docs/release-notes/<version>/en.txt and nl.txt must already be on that branch's newest
 commit (merged ahead, like any document). The version may not be below the newest version tag, release or build, the commit holds. `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else
@@ -217,13 +217,6 @@ def github_pages(root):
     return f"https://github.com/{m[1]}"
 
 
-def fix_branch_ref(root, major_minor):
-    """origin/release/X.Y when this clone holds it (fetch origin first), else None."""
-    ref = f"origin/release/{major_minor}"
-    found = subprocess.run(["git", "rev-parse", "--verify", "--quiet", ref], cwd=root, capture_output=True)
-    return ref if found.returncode == 0 else None
-
-
 def version_tags(root):
     """[(version key, tag)] for every release and build tag in the repository, on any branch."""
     found = []
@@ -250,7 +243,8 @@ def fix_branch_lines(root, only=None):
         if not MAJOR_MINOR.match(major_minor) or only not in (None, major_minor):
             continue
         newer = replacing_version(root, major_minor)
-        lines.append(f"fix branch release/{major_minor}: " + (f"replaced by {newer} from main; delete it" if newer else "in use"))
+        lines.append(f"fix branch release/{major_minor}: " + (f"replaced by {newer} from main; delete it" if newer else "in use")
+                     + " (deleted on GitHub already? run git fetch --prune origin)")
     return lines
 
 
@@ -298,7 +292,10 @@ def cmd_fix_branch(root, major_minor, dry_run=False, api=github_api):
     code, out = api(root, ["POST", f"repos/{repo}/git/refs", "--raw-field", f"ref=refs/heads/{branch}", "--raw-field", f"sha={sha}"])
     if code != 0:
         raise ReleaseError(f"GitHub did not make {branch}: {out}")
-    git(root, "fetch", "origin", f"refs/heads/{branch}:refs/remotes/origin/{branch}")
+    try:
+        git(root, "fetch", "origin", f"refs/heads/{branch}:refs/remotes/origin/{branch}")
+    except ReleaseError as e:
+        raise ReleaseError(f"GitHub made {summary}, but fetching it failed ({e}); run git fetch origin {branch}")
     return f"Made {summary}."
 
 
@@ -412,17 +409,26 @@ def check_notes(root, version, ref=None):
 
 
 def holding_branch(root, commit, version):
-    """The branch a build of `version` may come from: origin/main, or origin/release/X.Y for a version X.Y.Z (made by fix-branch from the newest
-    vX.Y.* tag, only when a released build needs a fix that cannot wait). Returns the first that holds `commit`."""
+    """The branch a build of `version` X.Y.Z may come from. While origin/release/X.Y exists, only it: a commit of main that is not on
+    it ships a later version (X.(Y+1).0), and a commit on it uploads from it. Otherwise origin/main. A local origin/release/X.Y
+    outlives the branch deleted on GitHub until `git fetch --prune origin`, so the refusal names that."""
     major_minor = ".".join(version.split(".")[:2])
-    candidates = ["origin/main", f"origin/release/{major_minor}"]
-    for ref in candidates:
-        if subprocess.run(["git", "rev-parse", "--verify", "--quiet", ref], cwd=root, capture_output=True).returncode != 0:
-            continue
-        if subprocess.run(["git", "merge-base", "--is-ancestor", commit, ref], cwd=root, capture_output=True).returncode == 0:
-            return ref
-    raise ReleaseError(f"{commit[:8]} is on neither {' nor '.join(candidates)} (fetch origin first); releases come from main, "
-                       f"or from release/{major_minor} for a fix to a released build; nothing was built or uploaded")
+    fix = f"origin/release/{major_minor}"
+
+    def holds(ref):
+        return subprocess.run(["git", "merge-base", "--is-ancestor", commit, ref], cwd=root, capture_output=True).returncode == 0
+
+    if subprocess.run(["git", "rev-parse", "--verify", "--quiet", fix], cwd=root, capture_output=True).returncode == 0:
+        if holds(fix):
+            return fix
+        next_minor = f"{version.split('.')[0]}.{int(version.split('.')[1]) + 1}.0"
+        raise ReleaseError(f"{fix} exists, so {version} ships from it, not from {commit[:8]} on main; main ships {next_minor} or later "
+                           f"(release.py bump {next_minor}). If release/{major_minor} was deleted on GitHub, run git fetch --prune origin "
+                           "and try again; nothing was built or uploaded")
+    if subprocess.run(["git", "rev-parse", "--verify", "--quiet", "origin/main"], cwd=root, capture_output=True).returncode == 0 and holds("origin/main"):
+        return "origin/main"
+    raise ReleaseError(f"{commit[:8]} is on neither origin/main nor {fix} (fetch origin first); releases come from main, or from release/{major_minor} "
+                       f"for a fix to a released build; nothing was built or uploaded")
 
 
 def next_build(root, commit, build):
@@ -674,14 +680,6 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
                            "(release.py bump); nothing was built or uploaded")
     version = held_version
     branch = holding_branch(root, commit, version)
-    fix = fix_branch_ref(root, ".".join(version.split(".")[:2]))
-    if fix and branch == "origin/main":
-        if subprocess.run(["git", "merge-base", "--is-ancestor", commit, fix], cwd=root, capture_output=True).returncode == 0:
-            branch = fix
-        else:
-            next_minor = f"{version.split('.')[0]}.{int(version.split('.')[1]) + 1}.0"
-            raise ReleaseError(f"{fix} exists, so {version} ships from it, not from main; main ships {next_minor} or later "
-                               f"(release.py bump {next_minor}); nothing was built or uploaded")
     newest = newest_version_tag(root, commit)
     if newest and version_key(version) < newest[0]:
         raise ReleaseError(f"{version} is below {newest[1]}, which {commit[:8]} holds; nothing was built or uploaded")
