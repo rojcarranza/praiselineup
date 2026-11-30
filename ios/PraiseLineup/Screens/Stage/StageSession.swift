@@ -106,23 +106,26 @@ final class StageRun {
     private(set) var session = StageSession(count: 0)
     /// Follow-the-leader for this run, when the date is a published one the person's group shares; nil plays from the phone alone.
     private(set) var follow: LeaderFollow?
+    /// A run on a passed date: played alone, so it never joins a leader's live position and a leader's turns never reach the team.
+    private(set) var isPractice = false
 
     var isPlaying: Bool { if case .playing = phase { true } else { false } }
     var play: Play? { if case .playing(let play) = phase { play } else { nil } }
 
     /// Opens the run on the songs a request resolved to. No songs, or a person still on first run, refuse it.
     @discardableResult
-    func start(dateID: String?, songIDs: [String], firstRun: Bool = false, index: Int = 0) -> Answer {
+    func start(dateID: String?, songIDs: [String], firstRun: Bool = false, index: Int = 0, practice: Bool = false) -> Answer {
         if isPlaying { return .refused(.alreadyPlaying) }
         if firstRun { phase = .closed; return .refused(.firstRun) }
         if songIDs.isEmpty { phase = .closed; return .refused(.noSongs) }
         session = StageSession(count: songIDs.count, start: index)
+        isPractice = practice
         phase = .playing(Play(dateID: dateID, songIDs: songIDs))
         return .none
     }
 
     /// Joins this run to the leader's live position, or none. Called once, right after a run opens.
-    func joinLeader(_ leader: LeaderFollow?) { if isPlaying { follow = leader } }
+    func joinLeader(_ leader: LeaderFollow?) { if isPlaying, !isPractice { follow = leader } }
 
     /// The lineup now holds `songIDs`. The song on screen stays on screen when it is still there; when it is gone, the run stays at its place
     /// (or the new last song). A lineup left empty keeps the pinned songs: only the hold exits.
@@ -154,6 +157,7 @@ final class StageRun {
         guard phase != .closed else { return .none }
         follow?.stop()
         follow = nil
+        isPractice = false
         phase = .closed
         return .closed
     }

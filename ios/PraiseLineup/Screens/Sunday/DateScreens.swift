@@ -146,7 +146,7 @@ struct DatePageScreen: View {
     @State private var openedSong: String?
 
     private var service: Service? { store.service(serviceID) ?? past }
-    /// A date before today: its page only shows the setlist, who played what and the notes, with no way to start, edit or assign.
+    /// A date before today: its page only shows the setlist, who played what and the notes, with no way to edit or assign. Stage mode on it is practice, played alone.
     private var past: Service? { if case .ended(let service) = store.lookup(serviceID) { service } else { nil } }
     private var isPast: Bool { past != nil }
 
@@ -157,7 +157,11 @@ struct DatePageScreen: View {
                     Text(service.whenLine).plText(.overline, color: PLColor.accent)
                     DateFacts(service: service, passed: isPast)
                     let songs = store.lineupSongs(for: service.id)
-                    if !isPast {
+                    if isPast {
+                        // A passed date plays alone, as practice: no leader to follow and no page turns shared.
+                        PLButton(title: "Practise in stage mode", variant: .tinted, size: .lg, icon: "play", full: true) { startStage(service.id) }.disabled(songs.isEmpty)
+                            .accessibilityIdentifier("date-practise")
+                    } else {
                         PLButton(title: "Start stage mode", size: .lg, icon: "play", full: true) { startStage(service.id) }.disabled(songs.isEmpty)
                             .accessibilityIdentifier("date-stage")
                     }

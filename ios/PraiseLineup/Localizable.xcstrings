@@ -4974,6 +4974,17 @@
         }
       }
     },
+    "Practise in stage mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oefenen in podiummodus"
+          }
+        }
+      }
+    },
     "Practising at %lld, team tempo %lld": {
       "localizations": {
         "nl": {

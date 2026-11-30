@@ -21,6 +21,8 @@ struct StageView: View {
     let session: StageSession
     /// Follow-the-leader for this run; nil plays from the phone alone.
     let follow: LeaderFollow?
+    /// A passed date played alone: the top bar says Practice where it says Offline ready.
+    let practice: Bool
     @State private var layout = ChartLayout(size: 22, pages: [[[]]])
     @State private var chartArea: CGSize = .zero
     /// The screen the singer's scrolling page has, where its chart sits on that page, how tall its footer is and how far it is scrolled.
@@ -43,9 +45,10 @@ struct StageView: View {
 
     static let holdDuration: TimeInterval = 0.9
 
-    init(songs: [Song], places: [StagePlace] = [], session: StageSession, follow: LeaderFollow? = nil, onExit: @escaping () -> Void) {
+    init(songs: [Song], places: [StagePlace] = [], session: StageSession, follow: LeaderFollow? = nil, practice: Bool = false, onExit: @escaping () -> Void) {
         self.songs = songs
         self.follow = follow
+        self.practice = practice
         self.places = places.count == songs.count ? places : []
         self.session = session
         self.onExit = onExit
@@ -303,12 +306,13 @@ struct StageView: View {
                     followPill(follow)
                 } else {
                     HStack(spacing: 6) {
-                        PLIcon(name: "cloud-off", size: 14, color: PLColor.textSecondary)
-                        Text("Offline ready").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+                        PLIcon(name: practice ? "play" : "cloud-off", size: 14, color: PLColor.textSecondary)
+                        Text(practice ? "Practice" : "Offline ready").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
                     }
                     // As tall as the buttons beside it, so the line's foot keeps it level with their middle.
                     .frame(minHeight: PLLayout.hitMin)
                     .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier(practice ? "stage-practice" : "stage-offline")
                 }
             }
         }
