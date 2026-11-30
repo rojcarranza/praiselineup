@@ -142,7 +142,7 @@ flowchart TD
 - `upload` refuses unless the newest `origin/main` (or release branch) holds the notes and no tag holds the version's tag or the build number, and takes the version from the commit's project file. It makes a clean clone of the commit, stamps the version and the next build number into it, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone and stops if it cannot, asks `Type yes`, archives the clone, refuses an archive whose app has an empty `PLGoogleClientID`, `PLSpotifyClientID` or `PLTelemetryDeckAppID`, uploads, and only after `Upload succeeded` tags the passed commit and pushes just those tags. (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
 - `upload` builds only a commit that a passed nightly run tested itself. A commit on top of a passed one is not covered, release files only or not; a failed run and a missing run refuse. (Fact: `docs/RELEASING.md`.)
 - The override is typed at a second prompt, before `Type yes`, and the tag's message records it. (Fact: `docs/RELEASING.md`.)
-- `release.py upload` builds only a commit on `origin/main` or `origin/release/X.Y`. (Fact: `docs/RELEASING.md`.)
+- `release.py upload` builds only a commit on `origin/main` or `origin/release/X.Y`, and refuses an `X.Y.Z` build of a `main` commit while `origin/release/X.Y` exists. `release.py status` names a fix branch that a newer version has replaced. (Fact: `docs/RELEASING.md`.)
 - The internal group gets builds by automatic distribution. An external group needs a build added and an App Review, and the first build of a version gets a full review. A TestFlight build stops opening after 90 days. (Fact: `docs/RELEASE.md`, "TestFlight".)
 - The App Store step is separate and comes after TestFlight use. (Fact: `docs/RELEASE.md`, "App Store submission".)
 
@@ -187,7 +187,7 @@ flowchart TD
 |---|---|---|---|
 | `main` | GitHub | The only long-lived branch; every change is squashed into it | `docs/RELEASING.md` |
 | `inf/...`, `fm/...` | Task runner or owner | One change, pushed through the gate, deleted on merge | `docs/RELEASING.md` |
-| `release/X.Y` | Owner on GitHub, at the newest `vX.Y.*` tag | A fix to a released build that cannot wait | `docs/RELEASING.md` |
+| `release/X.Y` | `release.py fix-branch X.Y` through GitHub's API, at the newest `vX.Y.*` tag, after the captain's yes on a card | A fix to a released build that cannot wait | `docs/RELEASING.md` |
 | `vX.Y.Z-bU.A` | `release.py upload`, after `Upload succeeded` | One TestFlight upload | `docs/RELEASING.md` |
 | `vX.Y.Z` | `release.py upload --release` | The build that goes to the App Store | `docs/RELEASING.md` |
 | `live-YYYY-MM-DD-N` (backend) | `scripts/deploy-prod.sh` | A live server revision | backend `scripts/deploy-prod.sh` |

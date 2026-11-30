@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import release
 
@@ -472,6 +473,121 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.upload(True, lambda v, b, c: True, runner, commit=fix), ["v0.2.1-b2.1", "v0.2.1"])
         self.assertEqual(self.repo.git("rev-parse", "v0.2.1^{commit}").strip(), fix)
         self.assertEqual(sorted(self.origin_tags(origin)), ["v0.2.0", "v0.2.0-b1.1", "v0.2.1", "v0.2.1-b2.1"])
+
+    # PLS-851 part 2 (the captain: "let's explore this that best way to do this apart from tagging", then approved: tags, and a fix
+    # branch only when needed, made by the fleet after the captain's yes on a card).
+    def shipped_0_2(self, *tags):
+        """ready_repo plus the given tags on the passed commit, pushed to origin. Returns the bare origin's folder."""
+        origin = self.ready_repo()
+        for tag in tags:
+            self.repo.git("tag", "-a", tag, self.passed, "-m", "x")
+        self.repo.git("push", "-q", "origin", *[f"refs/tags/{t}" for t in tags])
+        return origin
+
+    def fake_github(self, origin, code=0):
+        """A stand-in for `gh-axi api`: it records the call and, like GitHub, makes the branch in the bare origin."""
+        calls = []
+
+        def api(root, args):
+            calls.append(args)
+            if code == 0:
+                ref = args[args.index("--raw-field") + 1].removeprefix("ref=")
+                sha = args[-1].removeprefix("sha=")
+                subprocess.run(["git", "--git-dir", origin, "update-ref", ref, sha], check=True)
+            return code, "" if code == 0 else "HTTP 422"
+        return calls, api
+
+    def fix_branch(self, api, mm="0.2", **kw):
+        with mock.patch.object(release, "github_pages", return_value="https://github.com/rojcarranza/praiselineup"):
+            return release.cmd_fix_branch(self.root, mm, api=api, **kw)
+
+    def test_fix_branch_is_made_at_the_newest_tag_of_the_version_line_and_fetched(self):
+        origin = self.shipped_0_2("v0.2.0-b1.1")
+        self.repo.commit("fix(tuner): a later commit on main")
+        later = self.repo.git("rev-parse", "HEAD").strip()
+        self.repo.git("tag", "-a", "v0.2.1-b2.1", later, "-m", "x")
+        self.repo.git("push", "-q", "origin", "refs/tags/v0.2.1-b2.1")
+        calls, api = self.fake_github(origin)
+        self.assertIn("release/0.2 at v0.2.1-b2.1", self.fix_branch(api))
+        self.assertEqual(calls, [["POST", "repos/rojcarranza/praiselineup/git/refs", "--raw-field", "ref=refs/heads/release/0.2",
+                                  "--raw-field", f"sha={later}"]])
+        self.assertEqual(self.repo.git("rev-parse", "origin/release/0.2").strip(), later)
+
+    def test_fix_branch_dry_run_makes_nothing(self):
+        origin = self.shipped_0_2("v0.2.0-b1.1")
+        calls, api = self.fake_github(origin)
+        self.assertIn("Would make release/0.2 at v0.2.0-b1.1", self.fix_branch(api, dry_run=True))
+        self.assertEqual(calls, [])
+
+    def test_fix_branch_refuses_what_it_should_not_make_and_calls_nothing(self):
+        origin = self.shipped_0_2("v0.2.0-b1.1")
+        self.repo.git("tag", "-a", "v0.2.1-b2.1", self.passed, "-m", "x")  # a tag only this clone holds
+        calls, api = self.fake_github(origin)
+        for mm, why in (("0", "not a version line"), ("0.1", "no tag names a 0.1.Z"), ("0.2", "not on origin")):
+            with self.assertRaisesRegex(release.ReleaseError, why, msg=mm):
+                self.fix_branch(api, mm)
+        self.repo.git("tag", "-d", "v0.2.1-b2.1")
+        self.repo.git("tag", "-a", "v0.3.0-b3.1", self.passed, "-m", "x")
+        with self.assertRaisesRegex(release.ReleaseError, "0.3.0 has a tag"):
+            self.fix_branch(api)
+        self.repo.git("tag", "-d", "v0.3.0-b3.1")
+        subprocess.run(["git", "--git-dir", origin, "update-ref", "refs/heads/release/0.2", self.passed], check=True)
+        with self.assertRaisesRegex(release.ReleaseError, "release/0.2 already exists on origin"):
+            self.fix_branch(api)
+        self.assertEqual(calls, [])
+
+    def test_fix_branch_says_why_when_github_refuses(self):
+        origin = self.shipped_0_2("v0.2.0-b1.1")
+        calls, api = self.fake_github(origin, code=1)
+        with self.assertRaisesRegex(release.ReleaseError, "GitHub did not make release/0.2: HTTP 422"):
+            self.fix_branch(api)
+        self.assertEqual(len(calls), 1)
+
+    def fix_branch_exists(self, origin, commit=None):
+        subprocess.run(["git", "--git-dir", origin, "update-ref", "refs/heads/release/0.2", commit or self.passed], check=True)
+        self.repo.git("fetch", "-q", "origin")
+
+    def test_upload_from_main_refuses_a_version_whose_fix_branch_exists_and_names_the_next_minor(self):
+        origin = self.shipped_0_2("v0.2.0-b1.1")
+        release.cmd_bump(self.root, "0.2.1")
+        self.repo.commit("fix(tuner): a fix on main")
+        main_fix = self.pass_nightly()
+        self.repo.git("push", "-q", "origin", "main")
+        self.fix_branch_exists(origin)
+        calls, runner = self.fake_xcodebuild()
+        with self.assertRaisesRegex(release.ReleaseError, r"origin/release/0\.2 exists.*main ships 0\.3\.0"):
+            self.upload(False, lambda v, b, c: True, runner, commit=main_fix)
+        self.assertEqual((calls, self.repo.git("tag")), ([], "v0.2.0-b1.1\n"))
+        release.cmd_bump(self.root, "0.3.0")
+        self.repo.write("docs/release-notes/0.3.0/en.txt", "New.\n")
+        self.repo.write("docs/release-notes/0.3.0/nl.txt", "Nieuw.\n")
+        self.repo.commit("chore: the next minor")
+        self.repo.git("push", "-q", "origin", "main")
+        self.assertEqual(self.upload(False, lambda v, b, c: True, runner, commit=self.pass_nightly()), ["v0.3.0-b2.1"])
+
+    def test_the_fix_branchs_own_commit_still_uploads_while_the_branch_exists(self):
+        origin = self.shipped_0_2("v0.2.0-b1.1")
+        self.fix_branch_exists(origin)  # the branch tip is also a commit of main, which must not stop a build from the branch
+        calls, runner = self.fake_xcodebuild()
+        self.assertEqual(self.upload(False, lambda v, b, c: True, runner), ["v0.2.0-b2.1"])
+
+    def test_status_names_a_fix_branch_a_newer_version_replaced(self):
+        origin = self.shipped_0_2("v0.2.0-b1.1")
+        self.repo.git("remote", "set-url", "origin", origin)
+        self.fix_branch_exists(origin)
+        self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: in use"])
+        self.repo.git("tag", "-a", "v0.3.1-b2.1", self.passed, "-m", "x")
+        self.assertEqual(release.fix_branch_lines(self.root), ["fix branch release/0.2: replaced by 0.3.1 from main; delete it"])
+        self.assertEqual(release.fix_branch_lines(self.root, "0.3"), [])
+        script = os.path.join(TOOLS, "release.py")
+        self.repo.git("remote", "set-url", "origin", "git@github.com:rojcarranza/praiselineup.git")
+        done = subprocess.run([sys.executable, script, "status"], cwd=self.root, capture_output=True, text=True, env=self.script_env())
+        self.assertIn("fix branch release/0.2: replaced by 0.3.1 from main; delete it", done.stdout)
+        self.assertIn("fix branch release/0.2: replaced", self.status_for("0.2.0").stdout)
+
+    def test_status_with_no_fix_branch_says_nothing_about_one(self):
+        self.shipped_0_2("v0.2.0-b1.1")
+        self.assertEqual(release.fix_branch_lines(self.root), [])
 
     def test_the_next_build_counts_build_tags_from_any_branch_and_the_commits_own_number(self):
         # PLS-565 option B, piece 1: the upload number comes from the highest build tag, not from one branch.
