@@ -238,8 +238,8 @@
       "states": ["song loaded", "lineup empty", "free"],
       "moves": [
         { "from": "song loaded", "to": "song loaded", "why": "the person loads, steps to another song, or a sync moves the loaded song to its neighbour", "by": "Practice audio" },
-        { "from": "song loaded", "to": "lineup empty", "why": "a sync leaves This Sunday with no songs", "by": "Sync" },
-        { "from": "lineup empty", "to": "song loaded", "why": "a sync gives This Sunday its first songs", "by": "Sync" },
+        { "from": "song loaded", "to": "lineup empty", "why": "a sync leaves the date that plays with no songs", "by": "Sync" },
+        { "from": "lineup empty", "to": "song loaded", "why": "a sync gives the date that plays its first songs", "by": "Sync" },
         { "from": "song loaded", "to": "free", "why": "the person picks Free", "by": "Practice audio" },
         { "from": "lineup empty", "to": "free", "why": "the person picks Free", "by": "Practice audio" },
         { "from": "free", "to": "song loaded", "why": "the person picks Lineup and its date has songs", "by": "Practice audio" },
