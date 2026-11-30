@@ -187,24 +187,28 @@ def write_version(root, version, build):
     write(path, with_version(read(path), version, build))
 
 
-def last_release_tag(root, ref="HEAD", skip=None):
-    """The highest vX.Y.Z tag that `ref` holds, leaving out the tag `skip`."""
-    tags = []
-    for tag in git(root, "tag", "--merged", ref).split():
-        m = RELEASE_TAG.match(tag)
-        if m and tag != skip:
-            tags.append((tuple(int(g) for g in m.groups()), tag))
-    return max(tags)[1] if tags else None
+def version_tags(root, ref=None):
+    """Every release and build tag, those `ref` holds when given: [(version key, build number, tag)], oldest first. A release tag
+    counts as build 0 of its version (v0.2.3 and v0.2.3-b6.1 both name 0.2.3)."""
+    found = []
+    for tag in git(root, "tag", *(["--merged", ref] if ref else [])).split():
+        if RELEASE_TAG.match(tag):
+            found.append((version_key(tag[1:]), 0, tag))
+        elif BUILD_TAG.match(tag) and build_key(BUILD_TAG.match(tag)[2]):
+            found.append((version_key(BUILD_TAG.match(tag)[1]), build_key(BUILD_TAG.match(tag)[2]), tag))
+    return sorted(found)
+
+
+def last_release_tag(root, ref="HEAD"):
+    """The highest vX.Y.Z tag that `ref` holds."""
+    found = [t for _, build, t in version_tags(root, ref) if build == 0]
+    return found[-1] if found else None
 
 
 def newest_version_tag(root, ref):
-    """The highest version that `ref` holds a tag for, release tags and build tags both (v0.2.3 and v0.2.3-b6.1 name 0.2.3)."""
-    found = []
-    for tag in git(root, "tag", "--merged", ref).split():
-        m = RELEASE_TAG.match(tag) or BUILD_TAG.match(tag)
-        if m:
-            found.append((version_key(tag[1:].split("-")[0]), tag))
-    return max(found) if found else None
+    """(version key, tag) of the highest version that `ref` holds a tag for, release tags and build tags both."""
+    found = version_tags(root, ref)
+    return (found[-1][0], found[-1][2]) if found else None
 
 
 def build_tags(root):
@@ -343,42 +347,22 @@ def describe_tag(root, tag, pages, before):
     if before:
         lines.append(f"    compare: {pages}/compare/{before}...{tag}")
     return lines
-
-
-def upload_tags(root, ref):
-    """Every build tag that `ref` holds, newest upload last: [((version key, build number), tag)]."""
-    found = []
-    for tag in git(root, "tag", "--merged", ref).split():
-        m = BUILD_TAG.match(tag)
-        if m and build_key(m[2]):
-            found.append(((version_key(m[1]), build_key(m[2])), tag))
-    return sorted(found)
-
-
-def tag_key(tag):
-    """(version key, build number) of a release or build tag; a release tag counts as build 0 of its version."""
-    m = BUILD_TAG.match(tag)
-    if m:
-        return version_key(m[1]), build_key(m[2])
-    return version_key(tag[1:]), 0
-
-
 def lower_version_tag(root, ref, version):
     """The newest tag `ref` holds of a version below `version`, build tags included: where that version's testers' builds ended."""
-    found = [(tag_key(tag), tag) for tag in git(root, "tag", "--merged", ref).split()
-             if (RELEASE_TAG.match(tag) or BUILD_TAG.match(tag)) and tag_key(tag)[0] < version_key(version)]
-    return max(found)[1] if found else None
+    found = [t for v, _, t in version_tags(root, ref) if v < version_key(version)]
+    return found[-1] if found else None
 
 
 def propose_version(root, ref):
-    """(version, tag, count) the commit subjects since the newest build tag `ref` holds call for, or None when there is no build tag
-    or nothing since it reaches the change log. A breaking change or a feat raises the middle number before 1.0.0 (and a breaking
-    change the first number after it), a fix or perf raises the last. 1.0.0 is never proposed: the captain types it."""
-    tags = upload_tags(root, ref)
+    """(version, tag, counts) the commit subjects since the newest build tag `ref` holds call for, or None when there is no build
+    tag or nothing since it reaches the change log; counts maps each kind that moved the number to how many commits of it. A
+    breaking change or a feat raises the middle number before 1.0.0 (a breaking change the first number after it), a fix or perf
+    the last. 1.0.0 is never proposed: the captain types it."""
+    tags = [(v, t) for v, build, t in version_tags(root, ref) if build]
     if not tags:
         return None
-    (base, _), tag = tags[-1]
-    level, count = None, 0
+    base, tag = tags[-1]
+    level, counts = None, {}
     for subject in commit_subjects(root, tag, ref):
         m = SUBJECT.match(subject)
         if not m or m["scope"] in BUILD_SCOPES:
@@ -387,23 +371,33 @@ def propose_version(root, ref):
         step = {"breaking": 0 if base[0] >= 1 else 1, "feat": 1, "fix": 2, "perf": 2}.get(kind)
         if step is None:
             continue
-        count += 1
+        counts[kind] = counts.get(kind, 0) + 1
         level = step if level is None else min(level, step)
     if level is None:
         return None
     parts = list(base[:level]) + [base[level] + 1] + [0] * (2 - level)
-    return ".".join(map(str, parts)), tag, count
+    return ".".join(map(str, parts)), tag, counts
+
+
+def counted(counts):
+    """`1 feat, 2 fix` for the commits behind a proposal."""
+    return ", ".join(f"{counts[kind]} {kind}" for kind in ("breaking", "feat", "fix", "perf") if kind in counts)
 
 
 def check_version(root, ref, version):
-    """Refuse a version a build testers have received already closed, or one below what the commits since the last upload call for."""
+    """Refuse a version a build testers have received already closed (one `ref` holds a tag at or above, or any tag in the repository
+    names), or one below what the commits since the last upload call for."""
     newest = newest_version_tag(root, ref)
     if newest and version_key(version) <= newest[0]:
         raise ReleaseError(f"{version} is not above {newest[1]}, the newest version {ref if ref == 'HEAD' else ref[:8]} holds a tag for; "
                            "a build testers have received closes its version, so a fix is the next patch version")
+    named = [t for v, _, t in version_tags(root) if v == version_key(version)]
+    if named:
+        raise ReleaseError(f"{version} is already named by tag {named[-1]}; a build testers have received closes its version, "
+                           "so a fix is the next patch version")
     proposed = propose_version(root, ref)
     if proposed and version_key(version) < version_key(proposed[0]):
-        raise ReleaseError(f"{version} is below {proposed[0]}, which the {proposed[2]} change(s) since {proposed[1]} call for "
+        raise ReleaseError(f"{version} is below {proposed[0]}, which the commits since {proposed[1]} ({counted(proposed[2])}) call for "
                            f"(release.py bump {proposed[0]})")
 
 
@@ -927,7 +921,7 @@ def main(argv=None):
                   f"next build number: {next_build(root, 'HEAD', None)}")
             proposed = propose_version(root, "HEAD")
             if proposed:
-                print(f"Proposed version: {proposed[0]}, from {proposed[2]} change(s) since {proposed[1]}.")
+                print(f"Proposed version: {proposed[0]}, from {counted(proposed[2])} since {proposed[1]}.")
                 if version_key(version) < version_key(proposed[0]):
                     print(f"The checked-in version is below it, so upload would refuse it: release.py bump {proposed[0]}")
             else:
