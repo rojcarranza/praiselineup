@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The metronome (design ToolsScreen Metronome): This Sunday runs through the lineup at each song's tempo, your
-/// practice tempo over the team's where you set one; Free is any tempo and time signature. This Sunday's Save for team saves
+/// practice tempo over the team's where you set one; Free is any tempo and time signature, and is where the page opens when This Sunday has no songs on this phone, or for a Just me player. This Sunday's Save for team saves
 /// this Sunday's tempo for the song, as Save for team on a chart opened from This Sunday does, and leaves the song's own tempo alone.
 struct MetronomeTool: View {
     @Environment(ChurchStore.self) private var store
@@ -60,6 +60,7 @@ struct MetronomeTool: View {
                 }
             }
             .padding(PLSpace.s6).background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous)).plShadow(.card)
+            .onAppear { move(.opened(hasSongs: !store.isJustMe && !lineup.isEmpty)) }
             .onChange(of: walk.freeBpm) { _, now in if !isLineup, clicking || metronome.isSuspended(for: .tools) { metronome.bpm = now } }
             // A sync or a leader's edit that removes, reorders or retimes This Sunday's songs: the click follows what the panel shows.
             .onChange(of: entries, initial: true) { _, _ in move(.lineupChanged) }
@@ -119,6 +120,7 @@ struct MetronomeTool: View {
     private func toggle() {
         if clicking { metronome.stop(); return }
         Analytics.shared.signal(.practiceStarted(.metronome))
+        move(.started)
         start()
     }
 
