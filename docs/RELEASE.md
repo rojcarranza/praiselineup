@@ -15,28 +15,28 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 
 ## Versions, change log and What's New
 
-[RELEASING.md](RELEASING.md) owns these; `ios/Tools/release.py` does them (`bump`, `changelog`, `notes-check`, `tag`, `upload`). Do not type the version or build number by hand (the build reads `upload.attempt`, such as `0.2.0 (1.1)`), and do not upload a build before `release.py notes-check` passes. This runbook adds the rules around it:
+[RELEASING.md](RELEASING.md) owns these; `ios/Tools/release.py` does them (`status`, `bump`, `notes-check`, `upload`, then `changelog` after the upload). Do not type the version or build number by hand (the build reads `upload.attempt`, such as `0.2.0 (1.1)`), and do not upload a build before `release.py notes-check` passes. This runbook adds the rules around it:
 
 - The app sends its version to the server as `X-App-Version`. The server answers `426 Upgrade Required` with the oldest version it serves when the app is older than its minimum; the app shows an update message. Raise the server's minimum only after the new version is live in the App Store, and never above a version people can install.
-- `release.py upload` writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the working copy, archives (keeping the archive in Xcode's Organizer, `~/Library/Developer/Xcode/Archives`), checks the archived app carries all three ids, uploads and, after `Upload succeeded`, tags the commit and pushes the tag (see [RELEASING.md](RELEASING.md)).
+- `release.py upload` writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into a clean clone of the passed commit, stamps the version and the build number there, archives the clone (keeping the archive in Xcode's Organizer, `~/Library/Developer/Xcode/Archives`), checks the archived app carries all three ids, uploads and, after `Upload succeeded`, tags the passed commit and pushes the tag (see [RELEASING.md](RELEASING.md)).
 - Server versions are tagged in the server repository: `scripts/deploy-prod.sh` tags each revision it makes live as `live-YYYY-MM-DD-N` and pushes the tag. `git ls-remote --tags origin 'live-*'` in the server repository lists them. Note in `CHANGELOG.md` which server version a release needs. Keep server changes to the database additive (new columns and tables, nothing dropped or renamed in the same release), so the previous server revision still works with the new schema and a rollback stays possible.
-- Releases are cut from `main`. A fix that cannot wait for the next version goes on `release/X.Y`, cut from the newest `vX.Y.*` tag (see [RELEASING.md](RELEASING.md)); `release.py` accepts `main` and `release/*` only.
+- Releases are cut from `main`. A fix that cannot wait for the next version goes on `release/X.Y`, cut from the newest `vX.Y.*` tag (see [RELEASING.md](RELEASING.md)); `release.py upload` accepts a commit on `origin/main`, or on `origin/release/X.Y` for a version `X.Y.Z`, only.
 - The App Store **What's New** text comes from `docs/release-notes/<version>/en.txt` and `nl.txt`. TestFlight's **What to Test** uses the same text (shortened if you like) for external testers.
 
 ## Before any build goes out
 
-1. `main` is up to date and the working copy is clean.
+1. Pick a commit on `origin/main` that the nightly full run passed (`latest/summary.md`). `main` may move on: the passed commit itself is built, in a clean clone.
 2. The unit tests pass (`ios/Tools/gate_unit_tests.sh`); the gate already ran them for each merged change.
 3. Run the two tests `CLAUDE.md` requires before each TestFlight build: the stage mode UI test with networking off, and the onboarding UI test with an invite code.
-4. Run the release steps in [RELEASING.md](RELEASING.md): bump, change log, notes, commit through the gate and merge.
+4. Run the release steps in [RELEASING.md](RELEASING.md): the What's New text is already merged to `main` (`notes-check`), then `upload` on a passed commit; the change log is drafted after the upload.
 5. Check that Infisical is signed in on this Mac (`infisical login`). `release.py upload` writes the Google and Spotify client ids and the TelemetryDeck app id from it into the build (`ios/Tools/write_google_config.sh`, `write_spotify_config.sh` and `write_telemetrydeck_config.sh`) and stops before the yes if any cannot be read. After the archive it reads the archived app's `PLGoogleClientID`, `PLSpotifyClientID` and `PLTelemetryDeckAppID`, and uploads nothing when any is empty: a build without them has no Sign in with Google, no in-app Spotify player or no anonymous usage signals. Secrets stay in Infisical; never commit them.
 6. Confirm which server the build talks to. Release builds use the live server and Debug builds keep the test server (PR #282). Never upload a build that points at the test server once the church pilot has moved to the live server.
 7. List the features that are behind a switch in this build (`docs/TECH-SPEC.md` section 13). Describe each in the review notes, and turn it on for the review account's group before submitting.
 
 ## TestFlight
 
-1. Run `python3 ios/Tools/release.py upload` after the captain's yes. It archives, uploads and tags the build. (By hand: run `sh ios/Tools/write_google_config.sh`, `sh ios/Tools/write_spotify_config.sh` and `sh ios/Tools/write_telemetrydeck_config.sh` first, since nothing checks the ids on this route; then **Any iOS Device**, **Product > Archive**, then **Distribute App > TestFlight & App Store** in the Organizer, with **Manage Version and Build Number** off; then tag with `release.py tag` and push the tags with `git push origin refs/tags/<tag>`.)
-2. Xcode signs and uploads the build with the number the project holds.
+1. Run `python3 ios/Tools/release.py upload` (the newest passed commit on `origin/main`; `--commit <sha>` for another) after the captain's yes. It archives a clean clone of that commit, uploads and tags the commit. (If the upload step fails after the archive, distribute from the Organizer the archive `upload` already made, with **Manage Version and Build Number** off; then tag the passed commit yourself with `git tag -a <tag> <commit>` and push the tags with `git push origin refs/tags/<tag>`.)
+2. Xcode signs and uploads the build with the number `upload` stamped into the clone.
 3. Wait for Apple's processing email. Check the build shows no *Missing Compliance* notice.
 4. Internal group (the owner's church): builds arrive by automatic distribution. Install and run the manual checks from `docs/TECH-SPEC.md` section 16, including the device check below.
 5. External group (interview churches): add the build, write *What to Test*, submit for TestFlight App Review. The first build of a version gets a full review.
