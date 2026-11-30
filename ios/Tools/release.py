@@ -119,7 +119,7 @@ SUBJECT = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[^)]*)\))?(?P<bang>!)?: (
 # Which commit types reach the change log, under which heading. Chores, docs, tests, refactors and gate fixes do not.
 SECTIONS = (("breaking", "Changed (breaking)"), ("feat", "Added"), ("fix", "Fixed"), ("perf", "Improved"))
 # Scopes that only change how the project is built, gated or installed on the developer's own devices.
-BUILD_SCOPES = {"gate", "ci", "e2e", "install", "nightly", "tools"}
+BUILD_SCOPES = {"gate", "ci", "e2e", "install", "nightly", "tools", "release"}
 UNRELEASED = "## [Unreleased]"
 HEADER = ("# Change log\n\nEvery version of the PraiseLineup app, newest first. Each section is drafted by "
           "`ios/Tools/release.py changelog` from the commit subjects and then edited by hand.\n\n")
