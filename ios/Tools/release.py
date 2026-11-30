@@ -16,8 +16,9 @@ origin/release/X.Y); the change log is drafted after the upload, from the commit
   release.py fix-branch X.Y [--dry-run]
                                        make release/X.Y on GitHub at the line's newest App Store tag vX.Y.Z (its newest
                                        upload if the line never reached the App Store), for a fix to a released build that cannot
-                                       wait (PLS-851 part 2). Run it only after the captain's yes on a card. It refuses when no
-                                       such tag is on origin, when origin/release/X.Y exists or when a newer line has its App Store tag
+                                       wait (PLS-851 part 2). Run it only after the captain's yes on a card. It fetches origin's
+                                       tags first, and refuses when they cannot be fetched, when no such tag is on origin, when
+                                       origin/release/X.Y exists or when a newer line has its App Store tag
   release.py bump VERSION              set the version main builds toward (the build number is untouched); merge it through the gate
   release.py changelog VERSION         after an upload: draft CHANGELOG.md's section from the commits the uploaded build holds
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect, and that
