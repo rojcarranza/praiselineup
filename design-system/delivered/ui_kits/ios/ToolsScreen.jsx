@@ -15,13 +15,21 @@ function Metronome() {
   const tap = useTap(setBpm);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <SegmentedControl size="sm" options={[{ value: 'Lineup', label: window.PL.mode().home }, { value: 'Free', label: 'Free' }]} value={mode} onChange={setMode} />
+      <SegmentedControl size="sm" options={[{ value: 'Lineup', label: 'Lineup' }, { value: 'Free', label: 'Free' }]} value={mode} onChange={setMode} />
+      {lineup && <Card padding={14}><div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ font: 'var(--type-overline)', color: 'var(--accent)' }}>Next date</div>
+          <div style={{ font: 'var(--type-headline)' }}>{window.PL.mode().eyebrow.split(' · ')[0]}</div>
+          <div style={{ font: 'var(--type-subhead)', color: 'var(--text-secondary)' }}>Sunday service · {PL.songs.length} songs</div>
+        </div>
+        <Button variant="secondary" size="sm">Change</Button>
+      </div></Card>}
       <TempoPanel title={lineup ? s.title : 'Free tempo'} feel={lineup ? s.feel : undefined} bpm={bpm} teamBpm={lineup ? s.bpm : undefined} time={time} subdivision={lineup ? s.sub : undefined} countIn={lineup ? s.countIn : undefined}
         playing={on} beat={beat} onToggle={() => setOn(!on)} onTempo={setBpm} onTap={tap} onSaveTeam={lineup && PL.leader ? () => {} : undefined}
         onPrev={lineup ? (i > 0 ? () => setI(i - 1) : null) : undefined} onNext={lineup ? (next ? () => setI(i + 1) : null) : undefined}
         accessory={lineup ? null : <div style={{ width: 200 }}><SegmentedControl size="sm" options={['2/4', '3/4', '4/4', '6/8']} value={free.time} onChange={v => setFree(f => ({ ...f, time: v }))} /></div>} />
       {lineup && <>
-        <div style={{ display: 'flex', alignItems: 'center', padding: '0 6px' }}><span style={{ flex: 1, font: '600 13px/18px var(--font-sans)', color: 'var(--text-secondary)' }}>{window.PL.mode().eyebrow.split(' · ')[0]} · tap a song to load it</span></div>
+        <div style={{ display: 'flex', alignItems: 'center', padding: '0 6px' }}><span style={{ flex: 1, font: '600 13px/18px var(--font-sans)', color: 'var(--text-secondary)' }}>Tap a song to load it</span></div>
         <Card padding={6}>{PL.songs.map((x, k) => {
           const cur = k === i; const t = tempos[x.id] || x.bpm;
           return <button key={x.id} type="button" onClick={() => setI(k)} style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 12, padding: '12px 12px', border: 0, borderRadius: 14, cursor: 'pointer', textAlign: 'left',

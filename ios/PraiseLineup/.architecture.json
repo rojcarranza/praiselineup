@@ -234,7 +234,7 @@
     {
       "name": "tools metronome",
       "in": "Practice audio",
-      "about": "Which song or free tempo the Tools metronome plays. MetronomeWalk.handle is the one function every move goes through; it holds the loaded song by id and says whether a playing click restarts or stops. The page opens on Free when the next date has no songs on this phone or the player is Just me, until the person picks a side or starts the click.",
+      "about": "Which song or free tempo the Tools metronome plays. MetronomeWalk.handle is the one function every move goes through; it holds the loaded song by id and says whether a playing click restarts or stops. The page opens on Free when the next date has no songs on this phone or the player is Just me, until the person picks a side or starts the click. The Lineup side plays the next date or an earlier date the person picks in Choose a lineup, which only moves the loaded song.",
       "states": ["song loaded", "lineup empty", "free"],
       "moves": [
         { "from": "song loaded", "to": "song loaded", "why": "the person loads, steps to another song, or a sync moves the loaded song to its neighbour", "by": "Practice audio" },
@@ -242,8 +242,11 @@
         { "from": "lineup empty", "to": "song loaded", "why": "a sync gives This Sunday its first songs", "by": "Sync" },
         { "from": "song loaded", "to": "free", "why": "the person picks Free", "by": "Practice audio" },
         { "from": "lineup empty", "to": "free", "why": "the person picks Free", "by": "Practice audio" },
-        { "from": "free", "to": "song loaded", "why": "the person picks This Sunday and it has songs", "by": "Practice audio" },
-        { "from": "free", "to": "lineup empty", "why": "the person picks This Sunday and it has no songs", "by": "Practice audio" },
+        { "from": "free", "to": "song loaded", "why": "the person picks Lineup and its date has songs", "by": "Practice audio" },
+        { "from": "free", "to": "lineup empty", "why": "the person picks Lineup and its date has no songs", "by": "Practice audio" },
+        { "from": "song loaded", "to": "song loaded", "why": "the person picks another date in Choose a lineup, an earlier one included, and its first song loads", "by": "Practice audio" },
+        { "from": "lineup empty", "to": "song loaded", "why": "the person picks another date in Choose a lineup and it has songs", "by": "Practice audio" },
+        { "from": "free", "to": "song loaded", "why": "the person picks a date in Choose a lineup, which turns Lineup on", "by": "Practice audio" },
         { "from": "song loaded", "to": "free", "why": "the page opens with no side picked yet and the next date has no songs on this phone, or the player is Just me", "by": "Practice audio" },
         { "from": "lineup empty", "to": "free", "why": "the page opens with no side picked yet and the next date has no songs on this phone, or the player is Just me", "by": "Practice audio" },
         { "from": "free", "to": "song loaded", "why": "the page opens with no side picked yet and the next date now has songs on this phone, such as after a sync while the person was away from Tools", "by": "Practice audio" }
