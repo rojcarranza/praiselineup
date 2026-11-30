@@ -15,7 +15,8 @@ origin/release/X.Y); the change log is drafted after the upload, from the commit
                                        build and compare it with the build before (PLS-851 part 1: find a shipped build in one step)
   release.py bump VERSION              set the version main builds toward (the build number is untouched); merge it through the gate
   release.py changelog VERSION         after an upload: draft CHANGELOG.md's section from the commits the uploaded build holds
-  release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect
+  release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect, and that
+                                       docs/app-store/review-notes.md describes every feature switch the code holds
   release.py upload [--commit SHA] [--version X.Y.Z] [--build U.1] [--release] [--override REASON]
                                        check everything, ask for the captain's yes, archive a clean clone of SHA, upload to
                                        App Store Connect, then tag SHA and push the tag(s) to origin (the one step that uploads)
@@ -34,7 +35,9 @@ even with release files only, is not covered. docs/release-notes/<version>/en.tx
 commit (merged ahead, like any document). The version may not be below the newest version tag, release or build, the commit holds. `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else
 the file `remotes` in the nightly folder, lets the `result` of another Mac's nightly run, read over ssh, count too.
 `upload --override "reason"` builds anyway after a second typed "override" from the captain, and writes the reason into the tag's message.
-`upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes.
+`upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes. Every upload is a technical release (PLS-822): new
+features ship switched off. Before the yes, `upload` lists the switches the commit holds and their state, and the tag's message names them;
+it refuses when docs/app-store/review-notes.md has no text for one of them (App Store guideline 2.3.1).
 Before that yes, `upload` writes the three ids into the clone (the writer scripts in ios/Tools), and stops if any cannot be read.
 After the archive it reads the archived app's Info.plist and uploads nothing when any id is empty, removing that archive so the
 Organizer cannot offer it. The clone is removed when the command ends.
@@ -55,6 +58,10 @@ PBXPROJ = "ios/PraiseLineup.xcodeproj/project.pbxproj"
 CHANGELOG = "CHANGELOG.md"
 NOTES_DIR = "docs/release-notes"
 LANGUAGES = ("en", "nl")
+REVIEW_NOTES = "docs/app-store/review-notes.md"
+APP_SOURCE = "ios/PraiseLineup"
+SWITCH_LINE = re.compile(r'static\s+let\s+(switchKey\s*=\s*"([^"]+)"|releaseEnabled\s*=\s*(true|false))')
+TYPE_LINE = re.compile(r"^\s*(?:(?:public|private|fileprivate|internal|final)\s+)*(?:enum|struct|class)\s+(\w+)")
 NOTES_LIMIT = 4000  # App Store Connect's What's New and TestFlight's What to Test both stop at 4,000 characters.
 RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+\.\d+)$")
@@ -474,6 +481,76 @@ def newest_passed_commit(root, passed):
             return commit
     return None
 
+def swift_sources(root, ref=None):
+    """(path, text) of each Swift file of the app: from the working copy, or from `ref` (a commit or branch) in git."""
+    if ref:
+        listing = git(root, "ls-tree", "-r", "--name-only", ref, "--", APP_SOURCE).split("\n")
+        for rel in sorted(p for p in listing if p.endswith(".swift")):
+            shown = subprocess.run(["git", "show", f"{ref}:{rel}"], cwd=root, capture_output=True, text=True)
+            yield rel, shown.stdout
+    else:
+        for folder, _, names in sorted(os.walk(os.path.join(root, APP_SOURCE))):
+            for name in sorted(names):
+                if name.endswith(".swift"):
+                    path = os.path.join(folder, name)
+                    yield os.path.relpath(path, root), read(path)
+
+
+def build_switches(root, ref=None):
+    """The feature switches the app's code holds, as (name, state): a remote switch is a `static let switchKey = "key"` (off until the
+    owner turns it on in Owner admin; TECH-SPEC section 13) and a build-time switch is a `static let releaseEnabled = true|false`,
+    named `Type.releaseEnabled`. The state is "remote" or "build-time off" or "build-time on"."""
+    found = []
+    for rel, text in swift_sources(root, ref):
+        if "switchKey" not in text and "releaseEnabled" not in text:
+            continue
+        owner = None
+        for line in text.split("\n"):
+            typed = TYPE_LINE.match(line)
+            if typed:
+                owner = typed.group(1)
+            hit = SWITCH_LINE.search(line)
+            if hit and hit.group(2):
+                found.append((hit.group(2), "remote"))
+            elif hit:
+                found.append((f"{owner}.releaseEnabled", f"build-time {'on' if hit.group(3) == 'true' else 'off'}"))
+    return sorted(set(found))
+
+
+def describe_switches(switches):
+    return ", ".join(f"{name} ({state})" for name, state in switches) if switches else "none"
+
+
+def review_note_sections(text):
+    """The review notes by switch: each `## name` heading and the text under it."""
+    sections, name = {}, None
+    for line in text.split("\n"):
+        head = re.match(r"^##\s+(.+?)\s*$", line)
+        if head:
+            name = head.group(1).strip("`")
+            sections[name] = []
+        elif name is not None:
+            sections[name].append(line)
+    return {k: "\n".join(v).strip() for k, v in sections.items()}
+
+
+def check_review_notes(root, switches, ref=None):
+    """What is wrong with the App Review notes: each switch needs its own `## name` section with text in docs/app-store/review-notes.md
+    (App Store guideline 2.3.1 asks for new features to be described with specificity). Read from the working copy, or from `ref`."""
+    if not switches:
+        return []
+    if ref:
+        shown = subprocess.run(["git", "show", f"{ref}:{REVIEW_NOTES}"], cwd=root, capture_output=True, text=True)
+        text = shown.stdout if shown.returncode == 0 else None
+    else:
+        path = os.path.join(root, REVIEW_NOTES)
+        text = read(path) if os.path.exists(path) else None
+    if text is None:
+        return [f"{REVIEW_NOTES} is missing, and the build holds switches: {describe_switches(switches)}"]
+    sections = review_note_sections(text)
+    return [f"{REVIEW_NOTES} has no text for the switch {name} ({state}): add a `## {name}` section saying what App Review sees"
+            for name, state in switches if not sections.get(name)]
+
 
 def clone_at(root, commit, into):
     """A clean clone of `commit` in `into`, sharing the working copy's objects: nothing of the working copy's own files, branch or
@@ -517,9 +594,14 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
     if problems:
         raise ReleaseError(f"{version} is not ready: its What's New text merges ahead of the release, with the work, and is read from "
                            f"{branch}:\n- " + "\n- ".join(problems) + "\nNothing was built or uploaded.")
+    switches = build_switches(root, commit)
+    problems = check_review_notes(root, switches, ref=branch)
+    if problems:
+        raise ReleaseError(f"{version} is not ready: App Review needs a description of every feature switch, merged ahead of the release "
+                           f"and read from {branch}:\n- " + "\n- ".join(problems) + "\nNothing was built or uploaded.")
     subject = git(root, "log", "-1", "--format=%s", commit).strip()
     label = f"{commit[:8]} {subject}"
-    tag_message = f"PraiseLineup {version} ({build}), uploaded"
+    tag_message = f"PraiseLineup {version} ({build}), uploaded; switches: {describe_switches(switches)}"
     if commit in passed:
         tag_message += f"; nightly full run passed on {commit[:8]}"
     else:
@@ -537,6 +619,7 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
         clone_at(root, commit, clone)
         write_version(clone, version, build)
         write_ids(clone)
+        print(f"This build holds these feature switches (technical release, new features ship off): {describe_switches(switches)}")
         if not confirm(version, build, label):
             raise ReleaseError("not confirmed; nothing was built or uploaded")
         day = os.path.join(archives, datetime.date.today().isoformat())
@@ -629,10 +712,10 @@ def main(argv=None):
             print(f"Drafted into {CHANGELOG}. Edit it, then merge it through the gate.")
         elif args.cmd == "notes-check":
             version = args.version or read_version(root)[0]
-            problems = check_notes(root, version)
+            problems = check_notes(root, version) + check_review_notes(root, build_switches(root))
             if problems:
                 raise ReleaseError("\n".join(problems))
-            print(f"What's New for {version} is ready in {', '.join(LANGUAGES)}.")
+            print(f"What's New for {version} is ready in {', '.join(LANGUAGES)}; review notes cover: {describe_switches(build_switches(root))}.")
         elif args.cmd == "upload":
             tags = cmd_upload(root, args.commit, args.version, args.release, ask_yes, override=args.override,
                               confirm_override=ask_override, build=args.build)

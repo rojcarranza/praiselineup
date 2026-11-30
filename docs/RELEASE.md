@@ -31,7 +31,7 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 4. Run the release steps in [RELEASING.md](RELEASING.md): the What's New text is already merged to `main` (`notes-check`), then `upload` on a passed commit; the change log is drafted after the upload.
 5. Check that Infisical is signed in on this Mac (`infisical login`). `release.py upload` writes the Google and Spotify client ids and the TelemetryDeck app id from it into the build (`ios/Tools/write_google_config.sh`, `write_spotify_config.sh` and `write_telemetrydeck_config.sh`) and stops before the yes if any cannot be read. After the archive it reads the archived app's `PLGoogleClientID`, `PLSpotifyClientID` and `PLTelemetryDeckAppID`, and uploads nothing when any is empty: a build without them has no Sign in with Google, no in-app Spotify player or no anonymous usage signals. Secrets stay in Infisical; never commit them.
 6. Confirm which server the build talks to. Release builds use the live server and Debug builds keep the test server (PR #282). Never upload a build that points at the test server once the church pilot has moved to the live server.
-7. List the features that are behind a switch in this build (`docs/TECH-SPEC.md` section 13). Describe each in the review notes, and turn it on for the review account's group before submitting.
+7. Read the feature switches `release.py upload` lists before its yes (`docs/TECH-SPEC.md` section 13). Each one needs a section in [app-store/review-notes.md](app-store/review-notes.md), which `release.py notes-check` and `upload` enforce; paste that file into Notes for Review when you submit. A switch that the review should see on is turned on for the review account's group before submitting (see "Turning a feature on").
 
 ## TestFlight
 
@@ -43,6 +43,18 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 6. A TestFlight build stops opening after **90 days**. While testers are active, upload a new build before then.
 
 The church pilot (8 Sundays) runs on the live server, through TestFlight, before the public release.
+
+## Turning a feature on (the feature release)
+
+An upload is a technical release (the terms are in [RELEASING.md](RELEASING.md)): its new features ship switched off. A feature released this way needs no new build. For a remote switch (`release.py upload` lists them as `remote`):
+
+1. Check the build that holds the feature is installed on the owner's group's phones and, for the public, that it passed App Review with the feature described in the review notes.
+2. In Owner admin, Feature switches, turn the switch on for the owner's own group.
+3. Use it for one Sunday. If nothing goes wrong, turn it on for everyone (the global switch). If something does, turn it off again: that needs no new build either.
+4. Optionally post an announcement in Owner admin saying what is new.
+5. A switch that has been on for everyone for two releases is removed with its checks (`docs/TECH-SPEC.md` section 13). Each release names such a switch, and its task files the removal.
+
+A build-time switch (`Type.releaseEnabled`) is turned on by changing the constant in a later build, never by the server; payments are one (Apple's guideline 2.5.19), and stay off (PLS-320).
 
 ## Device check on each TestFlight build (about 10 minutes)
 
