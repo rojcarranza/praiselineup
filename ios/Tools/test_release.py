@@ -428,6 +428,41 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("last build tag: v0.2.0-b4.1", done.stdout)
         self.assertIn("next build number: 8.1", done.stdout)
 
+    def status_for(self, version):
+        script = os.path.join(TOOLS, "release.py")
+        return subprocess.run([sys.executable, script, "status", version], cwd=self.root, capture_output=True, text=True, env=self.script_env())
+
+    def test_status_of_a_version_lists_its_tags_commits_subjects_and_github_pages(self):
+        # PLS-851 part 1: "status 0.2.2" prints v0.2.2-b3.1, its short commit and both GitHub pages.
+        self.repo.git("remote", "add", "origin", "git@github.com:rojcarranza/praiselineup.git")
+        first = self.repo.git("rev-parse", "--short", "HEAD").strip()
+        self.repo.git("tag", "-a", "v0.2.1-b2.1", "-m", "x")
+        self.repo.commit("fix(tuner): fix the tuner")
+        second = self.repo.git("rev-parse", "--short", "HEAD").strip()
+        self.repo.git("tag", "-a", "v0.2.2-b3.1", "-m", "x")
+        self.repo.git("tag", "-a", "v0.2.2", "-m", "x")
+        done = self.status_for("0.2.2")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        base = "https://github.com/rojcarranza/praiselineup"
+        self.assertIn(f"v0.2.2-b3.1  {second}  fix(tuner): fix the tuner", done.stdout)
+        self.assertIn(f"{base}/tree/v0.2.2-b3.1", done.stdout)
+        self.assertIn(f"{base}/compare/v0.2.1-b2.1...v0.2.2-b3.1", done.stdout)
+        self.assertIn(f"v0.2.2  {second}", done.stdout)
+        self.assertNotIn("v0.2.1-b2.1  ", done.stdout)
+        self.assertNotEqual(first, second)
+
+    def test_status_of_a_version_nothing_was_uploaded_as_fails(self):
+        self.repo.git("remote", "add", "origin", "https://github.com/rojcarranza/praiselineup.git")
+        done = self.status_for("9.9.9")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("no tag names 9.9.9", done.stderr)
+
+    def test_github_pages_read_ssh_and_https_origins(self):
+        for url in ("git@github.com:rojcarranza/praiselineup.git", "https://github.com/rojcarranza/praiselineup"):
+            self.repo.git("remote", "add", "origin", url)
+            self.assertEqual(release.github_pages(self.root), "https://github.com/rojcarranza/praiselineup")
+            self.repo.git("remote", "remove", "origin")
+
     def test_changelog_is_drafted_after_the_upload_from_the_commits_the_build_holds(self):
         # PLS-813 part 2: the change log follows the upload; commits merged after the uploaded commit are not in the build.
         self.repo.commit("feat: old thing")
