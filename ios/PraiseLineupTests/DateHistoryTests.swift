@@ -27,6 +27,8 @@ final class DateHistoryTests: SyncTestCase {
         await engine.syncNow()
         guard case .ended(let past) = store.lookup(other) else { return XCTFail("the past date is kept") }
         XCTAssertEqual(store.lineup(for: past.id).entries.map(\.songID), [song], "with its setlist")
+        XCTAssertTrue(store.isPassedDate(other), "stage mode on it is practice")
+        XCTAssertFalse(store.isPassedDate(nil))
         XCTAssertEqual(store.earlierDates().map(\.date.id), [other])
         XCTAssertEqual(readCount(), 1)
         await engine.syncNow()
