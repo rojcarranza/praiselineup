@@ -122,12 +122,15 @@ struct MetronomeTool: View {
         }
     }
 
-    /// A date of another group opens that group, as Lineup does; its next date is the next date again, so it follows the schedule.
+    /// A date of another group opens that group, as Lineup does. Only the open group's own next date becomes the next date again
+    /// (nil), so it follows the schedule; a date of another group keeps its own id, since nil names whichever group is open and the
+    /// walk would take it for the date it already holds, keeping the old song and not restarting a playing click from the first song.
     private func pick(_ date: LineupDate) {
         choosing = false
-        if !date.group.isOpen { store.open(group: date.group.id) }
+        let wasOpen = date.group.isOpen
+        if !wasOpen { store.open(group: date.group.id) }
         let id = date.date.id
-        move(.dateChosen(id == store.thisSunday.id ? nil : id), lineup: entries(of: store.lineupSongs(for: id)))
+        move(.dateChosen(wasOpen && id == store.thisSunday.id ? nil : id), lineup: entries(of: store.lineupSongs(for: id)))
     }
 
     private func restartIfPlaying() {
