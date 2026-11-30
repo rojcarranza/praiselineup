@@ -53,6 +53,25 @@ final class GigTests: XCTestCase {
         XCTAssertEqual(store.lineup(for: gig.id).entries.compactMap(\.set).filter { $0 > 0 }.count, 0, "songs from a removed set move into the last set left")
     }
 
+    /// Intent (PLS-886): practising a passed band date keeps its "Set 1 · Song 2 of 5" lines, though a passed date is off the shown list.
+    func testStagePlacesStayForAPassedTwoSetDate() {
+        let store = makeStore()
+        let gig = store.planDate(kind: .gig, date: Date.now.addingTimeInterval(-86400 * 9), place: "", sets: twoSets, assignments: [:])
+        let ids = Array(SampleChurch.lineup.prefix(3))
+        var lineup = Lineup()
+        lineup.entries = [LineupEntry(songID: ids[0], set: 0), LineupEntry(songID: ids[1], set: 1), LineupEntry(songID: ids[2], set: 1)]
+        store.saveLineup(lineup, for: gig.id, publish: false)
+        // On a synced group the shown list drops the date once it has passed, though it is still stored.
+        let church = ChurchDTO(id: UUID(), name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .churchAdmin, kind: .band)
+        store.mutate {
+            $0.account = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Ruth", ageConfirmed16: true), church: church)
+            $0.sync = SyncState(churchID: church.id)
+        }
+        XCTAssertFalse(store.services.contains { $0.id == gig.id }, "the passed date is off the shown list")
+        let places = store.stagePlaces(for: gig.id)
+        XCTAssertEqual(places.map(\.set), [1, 2, 2]); XCTAssertEqual(places.map(\.number), [1, 1, 2])
+    }
+
     func testSundayBodyCarriesTheGigFieldsToTheServer() throws {
         let store = makeStore()
         let when = Date.now.addingTimeInterval(86400 * 6)
