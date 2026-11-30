@@ -32,6 +32,19 @@ final class LeaderFollowTests: SyncTestCase {
 
     private func here(_ session: StageSession) -> LivePosition { LivePosition(songID: songs[session.index], index: session.index, page: session.page) }
 
+    /// Intent (PLS-886): a run on a passed date plays alone, so a leader practising never sends turns to the team.
+    func testAPracticeRunNeverJoinsALeader() {
+        let run = StageRun()
+        run.start(dateID: "past", songIDs: songs, practice: true)
+        run.joinLeader(LeaderFollow(role: .leader, link: Slot()))
+        XCTAssertNil(run.follow)
+        XCTAssertTrue(run.isPractice)
+        run.exit()
+        run.start(dateID: "next", songIDs: songs)
+        run.joinLeader(LeaderFollow(role: .leader, link: Slot()))
+        XCTAssertNotNil(run.follow, "a coming date still follows")
+    }
+
     func testATeammateMovesToTheLeadersSongAndPage() async {
         let slot = Slot()
         slot.position = LivePosition(songID: "oceans", index: 2, page: 1)

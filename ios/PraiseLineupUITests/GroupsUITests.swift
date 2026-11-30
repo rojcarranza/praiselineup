@@ -76,6 +76,14 @@ final class GroupsUITests: UITestCase {
         XCTAssertFalse(app.buttons["edit-setlist"].exists)
         XCTAssertFalse(app.buttons["assign-parts"].exists)
         shoot("earlier-date-page")
+        // PLS-886: the captain asked to practise a passed date in stage mode; it plays alone and the top bar says Practice.
+        let practise = app.buttons["date-practise"]
+        XCTAssertTrue(practise.exists, "Practise in stage mode sits on a passed date")
+        practise.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["stage-mode"].waitForExistence(timeout: 5), "stage mode opens on the date's songs")
+        XCTAssertTrue(app.descendants(matching: .any)["stage-practice"].exists, "the top bar says Practice")
+        XCTAssertFalse(app.descendants(matching: .any)["stage-following"].exists)
+        shoot("earlier-date-practice")
     }
 
     /// Intent (the captain: "a way to delete the schedule for sun 15, as this is a mistake"): a leader opens a passed date from Earlier,

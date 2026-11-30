@@ -398,7 +398,7 @@
     {
       "name": "stage run",
       "in": "Stage mode",
-      "about": "One run of stage mode, from the request to the hold that ends it. Only exit ends a run; a changed lineup is followed and never strands it.",
+      "about": "One run of stage mode, from the request to the hold that ends it. Only exit ends a run; a changed lineup is followed and never strands it. A run on a passed date is practice: played alone, with no leader to follow.",
       "states": ["closed", "playing"],
       "moves": [
         { "from": "closed", "to": "playing", "why": "Start stage mode resolves to songs", "by": "Stage mode" },

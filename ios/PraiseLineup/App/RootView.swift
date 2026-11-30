@@ -265,7 +265,7 @@ struct RootView: View {
     private func startStage(on dateID: String?, index: Int = 0) {
         let date = store.isJustMe ? nil : (dateID ?? store.thisSunday.id)
         let ids = store.identity == nil ? [] : store.stageSongs(on: date).map(\.id)
-        let answer = run.start(dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index)
+        let answer = run.start(dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index, practice: store.isPassedDate(date))
         if answer == .refused(.noSongs) { nothingToPlay = true }
         guard answer == .none else { return }
         run.joinLeader(leaderFollow(for: date))
@@ -445,7 +445,7 @@ private struct StageRunHost: ViewModifier {
         content
             .fullScreenCover(isPresented: Binding(get: { run.isPlaying }, set: { if !$0 { run.exit() } })) {
                 if let play = run.play ?? shown {
-                    StageView(songs: StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song), places: places(for: play), session: run.session, follow: run.follow) { run.exit() }
+                    StageView(songs: StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song), places: places(for: play), session: run.session, follow: run.follow, practice: run.isPractice) { run.exit() }
                 }
             }
             // The lineup changes under a running set (a sync, a leader's edit): the run follows at once and keeps the song on screen.
