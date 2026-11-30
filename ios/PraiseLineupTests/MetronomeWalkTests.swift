@@ -159,6 +159,12 @@ final class MetronomeWalkTests: XCTestCase {
         XCTAssertEqual(walk.handle(.lineupChanged, lineup: [hope]), .none)
     }
 
+    func testAPickedDateLoadsItsFirstSongEvenWhenTheLoadedSongIsOnItToo() {
+        var walk = loaded("love", in: [grace, love])
+        XCTAssertEqual(walk.handle(.dateChosen("sun-past-1"), lineup: [grace, love, hope]), .restart)
+        XCTAssertEqual(walk.shown(in: [grace, love, hope])?.songID, "grace")
+    }
+
     func testPickingTheDateAlreadyShownChangesNothing() {
         var walk = MetronomeWalk()
         _ = walk.handle(.opened(hasSongs: true), lineup: [grace, love])
