@@ -16,6 +16,10 @@ struct MetronomeWalk: Equatable {
     }
 
     enum Event: Equatable {
+        /// The metronome page opened. `hasSongs` is whether the next date has songs on this phone (never for a Just me player).
+        case opened(hasSongs: Bool)
+        /// The person started the click.
+        case started
         case chose(Mode)
         case load(songID: String)
         case previous
@@ -35,6 +39,9 @@ struct MetronomeWalk: Equatable {
     }
 
     private(set) var mode: Mode = .lineup
+    /// Whether the person picked a side or started the click: from then on the page opens on that side while the app runs,
+    /// and a sync that fills or empties the lineup never moves it.
+    private var sideKept = false
     /// The loaded song; nil until the first lineup is read, and while the lineup is empty.
     private(set) var songID: String?
     private(set) var freeBpm = 72
@@ -51,7 +58,15 @@ struct MetronomeWalk: Equatable {
 
     mutating func handle(_ event: Event, lineup: [Entry]) -> Command {
         switch event {
+        case .opened(let hasSongs):
+            guard !sideKept else { return .none }
+            mode = hasSongs ? .lineup : .free
+            return .none
+        case .started:
+            sideKept = true
+            return .none
         case .chose(let chosen):
+            sideKept = true
             guard chosen != mode else { return .none }
             mode = chosen
             if chosen == .free { return .restart }
