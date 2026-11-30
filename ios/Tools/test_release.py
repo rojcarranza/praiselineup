@@ -348,6 +348,7 @@ class ReleaseTests(unittest.TestCase):
         self.repo.write("docs/release-notes/0.2.0/nl.txt", "Nieuw.\n")
         self.repo.commit("docs(release): the 0.2.0 notes")
         self.repo.git("push", "-q", "origin", "main")
+        self.repo.git("checkout", "-q", "--detach", self.passed)  # the working copy itself holds no notes either
         self.assertEqual(self.upload(False, lambda v, b, c: True, runner), ["v0.2.0-b1.1"])
         self.assertNotIn("docs/release-notes/0.2.0/en.txt", self.seen["files"], "the build is the passed commit, notes or not")
 
@@ -727,6 +728,8 @@ class RealCloneArchiveTests(unittest.TestCase):
         subprocess.run(["git", "clone", "-q", "--local", bare, root], check=True)
         passed = git("rev-parse", "origin/main~1").strip()  # the passed commit; origin/main has a newer merge
         version, build_floor = release.read_version_at(root, passed)
+        tagged = release.build_tags(root)  # read before the upload makes its own tag
+        expected = max([k for k in (release.build_key(build_floor), max(tagged) if tagged else None) if k])[0] + 1
         nightly = os.path.join(tmp.name, "nightly")
         os.makedirs(os.path.join(nightly, "runs", "1"))
         release.write(os.path.join(nightly, "runs", "1", "result"), f"passed {passed}\n")
@@ -760,10 +763,9 @@ class RealCloneArchiveTests(unittest.TestCase):
         tags = release.cmd_upload(root, passed, None, False, lambda v, b, c: True, runner, archives=os.path.join(tmp.name, "Archives"),
                                   nightly_home=nightly, nightly_remotes=[])
         info = seen["info"]
-        held = release.build_tags(root)
-        self.assertEqual(tags, [f"v{version}-b{max(held)[0]}.1"])
+        self.assertEqual(tags, [f"v{version}-b{expected}.1"])
         self.assertEqual(info["CFBundleShortVersionString"], version)
-        self.assertEqual(info["CFBundleVersion"], f"{max(held)[0]}.1")
+        self.assertEqual(info["CFBundleVersion"], f"{expected}.1")
         for _, setting, key in CONFIGS:
             self.assertEqual(info[key], known[{"PL_GOOGLE_CLIENT_ID": "GOOGLE_IOS_CLIENT_ID", "PL_SPOTIFY_CLIENT_ID": "SPOTIFY_CLIENT_ID",
                                                "PL_TELEMETRYDECK_APP_ID": "TELEMETRYDECK_APP_ID"}[setting]])
