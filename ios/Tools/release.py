@@ -14,7 +14,8 @@ origin/release/X.Y); the change log is drafted after the upload, from the commit
   release.py status VERSION            list that version's tags with their commits and subjects, and the GitHub pages that browse each
                                        build and compare it with the build before (PLS-851 part 1: find a shipped build in one step)
   release.py fix-branch X.Y [--dry-run]
-                                       make release/X.Y on GitHub at the line's newest App Store tag vX.Y.Z (its newest upload if the line never reached the App Store), for a fix to a released build that cannot
+                                       make release/X.Y on GitHub at the line's newest App Store tag vX.Y.Z (its newest
+                                       upload if the line never reached the App Store), for a fix to a released build that cannot
                                        wait (PLS-851 part 2). Run it only after the captain's yes on a card. It refuses when no
                                        such tag is on origin, when origin/release/X.Y exists or when a newer line has its App Store tag
   release.py bump VERSION              set the version main builds toward (the build number is untouched); merge it through the gate
@@ -32,8 +33,8 @@ Builds 1 and 352 stay under 0.1.0, as whole numbers. The upload options in ios/E
 The next upload number is one above the highest build tag on any branch (and the number the commit's project file holds);
 `--build` takes only a higher `U.1` that no tag holds.
 
-`upload` builds only a commit that is on origin/main, or on origin/release/X.Y for a version X.Y.Z (made by `fix-branch` from the
-the line's newest App Store tag vX.Y.Z (its newest upload if the line never reached the App Store), only when a released build needs a fix that cannot wait; the fix merges to main first). While origin/release/X.Y
+`upload` builds only a commit that is on origin/main, or on origin/release/X.Y for a version X.Y.Z (made by `fix-branch` from
+the line's newest App Store tag vX.Y.Z, or its newest upload if the line never reached the App Store, only when a released build needs a fix that cannot wait; the fix merges to main first). While origin/release/X.Y
 exists, a commit of main that is not on it cannot ship as X.Y.Z: main ships X.(Y+1).0 then. It also builds only a commit that the nightly full run passed itself
 (PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>") in its folder. A commit on top of a passed one,
 even with release files only, is not covered. docs/release-notes/<version>/en.txt and nl.txt must already be on that branch's newest
