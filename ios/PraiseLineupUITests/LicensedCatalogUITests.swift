@@ -207,7 +207,10 @@ final class LicensedCatalogUITests: UITestCase {
         openLibrary(app)
         refreshInFull(app)
         let river = app.buttons["song-\(riverID.uppercased())"]
-        XCTAssertTrue(river.waitForNonExistence(timeout: 30), "the song whose licence ended leaves the Library")
+        // While refreshInFull sends the app home and back, no element exists at all, so River of Mercy's absence alone passes before the
+        // refresh lands. Wait until the Library is back on screen, Morning Light listed, without River of Mercy.
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in morning.exists && !river.exists }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 30), .completed, "the song whose licence ended leaves the Library")
         XCTAssertTrue(morning.exists, "the running one stays")
         shoot(app, "library-after-end")
     }
