@@ -186,17 +186,19 @@ extension ChurchState {
                     licence: licence, addedAt: dto.createdAt ?? local?.addedAt)
     }
 
-    /// Takes the licensed catalog the server offers this church now. nil means none is offered: the switch is off for the group, the group
-    /// is a band, or the server has no catalog. A song whose licence ended, or that left the catalog, stays only while a date's lineup or
-    /// the Just me setlist plays it, archived so no list shows it and that setlist keeps playing it; every other one goes. The server may
-    /// send such a song with its ended licence, so a phone that never held it still plays a date that does.
-    mutating func applyCatalog(_ dtos: [SongDTO]?, now: Date) {
+    /// Takes the licensed catalog songs the server sent this church. nil means it sent none: the group is a band, or the server has no
+    /// catalog. A song is offered, so Library lists it, only while all three say so: the `licensed-catalog` switch as this phone read it
+    /// (`switchOn`), the server (it sends a song a date of the church holds but the church is no longer offered as archived) and the
+    /// licence's end. Every other song, sent now or kept from before, stays only while a date's lineup or the Just me setlist plays it,
+    /// archived so no list shows it and that setlist keeps playing it; the rest go. The server sends the songs a date holds with the switch
+    /// off too, so a new phone plays the date (PLS-731).
+    mutating func applyCatalog(_ dtos: [SongDTO]?, switchOn: Bool, now: Date) {
         guard sync != nil else { return }
         let sent = (dtos ?? []).filter { $0.deletedAt == nil && !($0.licensor ?? "").isEmpty }.map { song(from: $0) }
         let sentIDs = Set(sent.map(\.id))
         let held = (sync?.catalog ?? []).filter { !sentIDs.contains($0.id) }
         let all = (sent + held).compactMap { song -> Song? in
-            if sentIDs.contains(song.id), song.licence?.isRunning(at: now) == true { return song }
+            if switchOn, sentIDs.contains(song.id), song.archived != true, song.licence?.isRunning(at: now) == true { return song }
             guard isUsed(song.id) else { return nil }
             var s = song
             s.archived = true
