@@ -13,7 +13,9 @@
 #
 # --task defaults to the id in this working copy's folder name (Infinitary's <worktrees>/<8 hex digits>), else its branch
 # (fm/task-<id>). --device is a device type name as
-# `xcrun simctl list devicetypes` prints it, default "iPhone 18 Pro". PL_SIM_RUNTIME overrides the runtime (default iOS 27.0).
+# `xcrun simctl list devicetypes` prints it, default "iPhone 18 Pro". A new simulator runs the lowest iOS runtime this Mac
+# has, iOS 27.0 or later, that can make the device: iOS 27.0 where it is installed, else the next one up, and the iPhone Duo's
+# own runtime for an iPhone Duo. PL_SIM_RUNTIME names another runtime.
 # Only PL-<8 hex digits> simulators are touched, so PL-gate, the stock simulators and other names stay as they are.
 #
 # In a no-mistakes gate run, whose agents work in a run worktree on no branch, run, up, down and delete act on the run's own
@@ -31,7 +33,8 @@ set -e
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-runtime=${PL_SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}
+# The app's lowest iOS, IPHONEOS_DEPLOYMENT_TARGET in the project: a runtime below it cannot run the app.
+lowest_ios=27.0
 
 # The run id when this working copy is a gate run's worktree, <gate home>/worktrees/<repository id>/<run id>, or when the gate's
 # agent marker is set; empty otherwise. .claude/hooks/gate_simulators.py reads the run id the same way.
@@ -161,6 +164,26 @@ device_type_id() {
     match($0, / \([^ ()]+\)$/) && substr($0, 1, RSTART - 1) == n { print substr($0, RSTART + 2, RLENGTH - 3); exit }'
 }
 
+# Sets $runtime to the runtime to make device type $type_id with: PL_SIM_RUNTIME when set, else the lowest available runtime,
+# at or above $lowest_ios, whose supported device types include it, or to nothing when this Mac has none. It is read from
+# the Mac, never assumed: one Mac can lack iOS 27.0, and only the iPhone Duo's own runtimes make an iPhone Duo. Call it
+# directly, never inside $( ), so that a runtime list that cannot be read ends the script.
+pick_runtime() {
+  runtime=${PL_SIM_RUNTIME:-}
+  [ -z "$runtime" ] || return 0
+  runtimes=$(xcrun simctl list -j runtimes available)
+  runtime=$(printf '%s\n' "$runtimes" | python3 -I -c '
+import json, sys
+def version(text):
+    return tuple(int(part) for part in text.split("."))
+device_type, lowest = sys.argv[1], version(sys.argv[2])
+fits = [r for r in json.load(sys.stdin)["runtimes"]
+        if version(r["version"]) >= lowest and any(t["identifier"] == device_type for t in r["supportedDeviceTypes"])]
+if fits:
+    print(min(fits, key=lambda r: version(r["version"]))["identifier"])
+' "$type_id" "$lowest_ios")
+}
+
 # Deletes the simulators of gate runs that have finished: a PL-run <run id> simulator whose run worktree is gone from
 # every repository's folder of this gate, <gate home>/worktrees/*/<run id>, and that no build or test run is using.
 # Another run's simulator stays while that run lasts, also when the run is of another clone's gate on this Mac.
@@ -203,9 +226,14 @@ create_named() {
     echo "no device type named '$device' (see xcrun simctl list devicetypes)" >&2
     exit 1
   fi
+  pick_runtime
+  if [ -z "$runtime" ]; then
+    echo "no runtime on this Mac of iOS $lowest_ios or later can make the device type '$device' (see xcrun simctl list runtimes); $name was not created" >&2
+    exit 1
+  fi
   udid=$(xcrun simctl create "$name" "$type_id" "$runtime")
   new=1
-  echo "created $name" >&2
+  echo "created $name on $runtime" >&2
 }
 
 # Boots the simulator find_named found, or creates it when $udid is empty, leaving its id in $udid.
