@@ -79,6 +79,8 @@ struct SongScreen: View {
     /// What the last Save kept, read beside Save until the next change.
     @State var savedNote: String?
     @State var chartArea: CGSize = .zero
+    /// The room between the top bar and the tab bar: the chart's area and the controls under it together.
+    @State private var pageHeight: CGFloat = 0
     @State var headerHeight: CGFloat = 0
     @State var layout = ChartLayout(size: 18, pages: [[[]]])
     @State var largestSize = ChartFitter.largestSize
@@ -118,6 +120,10 @@ struct SongScreen: View {
     private static let readyBlock: CGFloat = 76
     private static let pageDots: CGFloat = 30
     private static let minimumFitHeight: CGFloat = 240
+    /// The most of the page, between the top bar and the tab bar, the controls under the chart take; past it they scroll in their own
+    /// area. At accessibility text sizes on a small iPhone or an iPhone turned sideways, the Listen strip and the dock otherwise filled
+    /// the page, and no line of the chart could be scrolled into view (PLS-827).
+    private static let controlsShare: CGFloat = 2.0 / 3
     static let barShowsFor: Duration = .seconds(3)
 
     init(songID: String, focus: Binding<Bool>? = nil, setlist: Setlist? = nil) {
@@ -290,7 +296,9 @@ struct SongScreen: View {
         // The inset keeps one height on either edge, so the chart's measured area (`chartArea`, which feeds the fit) does not change when Draw moves the controls.
         .safeAreaInset(edge: controlsOnTop ? .top : .bottom, spacing: 0) {
             controls(song, prefs, bpm: bpm, floats: floats).padding(.bottom, 8)
+                .scrollsPast(pageHeight * Self.controlsShare)
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { pageHeight = $0 }
         // Nothing here takes typing. On an iPad rotated after launch, UIKit can report a keyboard that is not there, which would lift the dock and shrink the chart.
         .ignoresSafeArea(.keyboard)
         .navigationBarTitleDisplayMode(.inline)
@@ -488,5 +496,30 @@ private extension View {
     /// with the Library beside the song (461 on an iPad Pro 11), where without the margin the dock touched both of its edges.
     func controlsWidth(wide: Bool) -> some View {
         frame(maxWidth: wide ? 500 : .infinity).padding(.horizontal, 12)
+    }
+
+    /// Shows the view at its own height while that is at most `limit`, and in a scrolling area `limit` tall, starting at its top, once
+    /// it is taller. Below the limit it is not in a scroll view at all: a scroll view clips, and stops touches beyond its edges, which
+    /// a drummer's tempo panel needs, as it opens over the chart above the dock.
+    func scrollsPast(_ limit: CGFloat) -> some View { modifier(ScrollsPastLimit(limit: limit)) }
+}
+
+private struct ScrollsPastLimit: ViewModifier {
+    var limit: CGFloat
+    /// The view's own height, read in either form: a vertical scroll view lets its content take its own height too.
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        let measured = content.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
+        if limit > 0, height > limit + 1 {
+            // Clipped: a scroll view draws on under the tab bar, which put the dock's glass under the tab bar's.
+            ScrollView { measured }
+                .frame(height: limit)
+                .clipped()
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicatorsFlash(onAppear: true)
+        } else {
+            measured
+        }
     }
 }

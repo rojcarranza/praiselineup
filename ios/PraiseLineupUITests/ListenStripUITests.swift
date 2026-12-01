@@ -49,6 +49,23 @@ final class ListenStripUITests: UITestCase {
         app.terminate()
     }
 
+    /// PLS-827: at accessibility text sizes on an iPhone turned sideways, the strip and the dock filled the page and no chord of the chart
+    /// could be scrolled into view, with either service's bar. The smallest accessibility size already failed, the largest most.
+    func testTurnedSidewaysEveryChordStillClearsTheStrip() throws {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for (service, size) in [("spotify", "AccessibilityXXXL"), ("appleMusic", "AccessibilityM")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "\(service)=demo",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]
+            app.launch()
+            let strip = app.descendants(matching: .any)["listen-strip"]
+            XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip for \(service) at \(size)")
+            try app.assertChartClearsTheStrip(strip)
+            app.terminate()
+        }
+    }
+
     /// PLS-786 piece 3 (the captain's light_rules answer): the click track pauses a streamed recording, and the bar offers Play for it.
     func testTheClickPausesTheRecording() throws {
         let app = XCUIApplication()
