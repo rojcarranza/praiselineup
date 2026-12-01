@@ -5,35 +5,70 @@ import Foundation
 /// needs no network, and does nothing when this person turned Live Activities off for the app, so stage mode never depends on it.
 @MainActor
 final class StageActivity {
-    static let shared = StageActivity()
+    static let shared = StageActivity(liveActivities: .system, marks: .standard)
 
-    private var activity: Activity<StageActivityAttributes>?
+    /// Set from just before this app requests an activity until no activity it started can be left on the Lock Screen.
+    private static let mayBeShowingKey = "stageActivityMayBeShowing"
+
+    private let liveActivities: LiveActivities
+    private let marks: UserDefaults
+    private var activityID: String?
     /// The last queued change: each next one waits for it, so the Lock Screen ends on the song stage mode shows.
     private var pending: Task<Void, Never>?
+
+    init(liveActivities: LiveActivities, marks: UserDefaults) {
+        self.liveActivities = liveActivities
+        self.marks = marks
+    }
 
     /// Shows song `index` of `songs`; starts the activity the first time and updates it afterwards.
     func show(groupName: String, songs: [(title: String, key: String)], index: Int) {
         guard let state = StageActivityAttributes.state(songs: songs, index: index) else { return }
-        if let id = activity?.id {
-            enqueue { await Self.update(id: id, to: state) }
+        if let id = activityID {
+            enqueue { [liveActivities] in await liveActivities.update(id, state) }
             return
         }
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        activity = try? Activity.request(attributes: StageActivityAttributes(groupName: groupName),
-                                         content: ActivityContent(state: state, staleDate: nil))
+        guard liveActivities.enabled() else { return }
+        // Marked before the request, so a run stopped straight after it still leaves the mark for the next launch.
+        marks.set(true, forKey: Self.mayBeShowingKey)
+        activityID = liveActivities.start(StageActivityAttributes(groupName: groupName), state)
         endLeftovers()
     }
 
     /// Ends it as stage mode closes.
     func end() {
-        guard let id = activity?.id else { return }
-        activity = nil
-        enqueue { await Self.end(id: id) }
+        guard let id = activityID else { return }
+        activityID = nil
+        enqueue { [weak self, liveActivities] in
+            await liveActivities.end(id)
+            self?.clearMarkIfNoneShowing()
+        }
     }
 
-    /// Ends any activity this run did not start, such as one left on the Lock Screen when the app was stopped during stage mode.
-    func endLeftovers() {
-        enqueue { [weak self] in await Self.end(allBut: self?.activity?.id) }
+    /// At launch, ends any activity an earlier run left on the Lock Screen, such as one left when the app was stopped during stage mode.
+    /// It asks nothing of Live Activities unless an earlier run started one: the app's first request to them makes iOS fetch a
+    /// push-to-start token for it, and a token that arrives while the app is stopped makes iOS start the app in the background to hand it
+    /// over, outside any launch the person or a test asked for (issue #937).
+    func endLeftoversAtLaunch() {
+        guard marks.bool(forKey: Self.mayBeShowingKey) else { return }
+        endLeftovers()
+    }
+
+    /// Waits until every queued change has reached Live Activities.
+    func finishQueuedChanges() async {
+        await pending?.value
+    }
+
+    /// Ends any activity this run did not start.
+    private func endLeftovers() {
+        enqueue { [weak self, liveActivities] in
+            await liveActivities.endAll(self?.activityID)
+            self?.clearMarkIfNoneShowing()
+        }
+    }
+
+    private func clearMarkIfNoneShowing() {
+        if activityID == nil { marks.removeObject(forKey: Self.mayBeShowingKey) }
     }
 
     private func enqueue(_ step: @escaping @MainActor @Sendable () async -> Void) {
@@ -42,19 +77,35 @@ final class StageActivity {
             await step()
         }
     }
+}
 
+/// What `StageActivity` asks of the system's Live Activities, so its order and its launch mark can be tested without them.
+struct LiveActivities: Sendable {
+    var enabled: @MainActor @Sendable () -> Bool
+    /// Requests an activity and answers its id, or nil when the system refused it.
+    var start: @MainActor @Sendable (StageActivityAttributes, StageActivityAttributes.ContentState) -> String?
+    var update: @Sendable (_ id: String, StageActivityAttributes.ContentState) async -> Void
+    var end: @Sendable (_ id: String) async -> Void
+    /// Ends every activity of this app except the one with that id.
+    var endAll: @Sendable (_ allBut: String?) async -> Void
+}
+
+extension LiveActivities {
     // An activity is looked up by id off the main actor, so no activity value crosses between actors.
-    private nonisolated static func update(id: String, to state: StageActivityAttributes.ContentState) async {
-        await Activity<StageActivityAttributes>.activities.first { $0.id == id }?.update(ActivityContent(state: state, staleDate: nil))
-    }
-
-    private nonisolated static func end(id: String) async {
-        await Activity<StageActivityAttributes>.activities.first { $0.id == id }?.end(nil, dismissalPolicy: .immediate)
-    }
-
-    private nonisolated static func end(allBut id: String?) async {
-        for activity in Activity<StageActivityAttributes>.activities where activity.id != id {
-            await activity.end(nil, dismissalPolicy: .immediate)
-        }
-    }
+    static let system = LiveActivities(
+        enabled: { ActivityAuthorizationInfo().areActivitiesEnabled },
+        start: { attributes, state in
+            try? Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: nil)).id
+        },
+        update: { id, state in
+            await Activity<StageActivityAttributes>.activities.first { $0.id == id }?.update(ActivityContent(state: state, staleDate: nil))
+        },
+        end: { id in
+            await Activity<StageActivityAttributes>.activities.first { $0.id == id }?.end(nil, dismissalPolicy: .immediate)
+        },
+        endAll: { id in
+            for activity in Activity<StageActivityAttributes>.activities where activity.id != id {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        })
 }
