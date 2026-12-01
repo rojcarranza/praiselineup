@@ -9,12 +9,14 @@ Run with: python3 ios/Tools/test_release_login.py
 """
 
 import contextlib
+import glob
 import io
 import os
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 import release
@@ -24,7 +26,7 @@ from release_fixture import FAKE_IDS, TOOLS, ReleaseCase
 TOKEN = "stand-in-access-token"
 CLIENT_ID, CLIENT_SECRET, PROJECT = "stand-in-client-id", "stand-in-client-secret", "00000000-0000-4000-8000-000000000001"
 P8 = "-----BEGIN PRIVATE KEY-----\nMIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQg\n-----END PRIVATE KEY-----"  # secret-scan:allow stand-in key text
-ASC = {"ASC_KEY_P8": P8, "ASC_KEY_ID": "ABCDE12345", "ASC_ISSUER_ID": "11111111-2222-4333-8444-555555555555"}
+ASC = {"ASC_API_KEY_P8": P8, "ASC_API_KEY_ID": "ABCDE12345", "ASC_API_ISSUER_ID": "11111111-2222-4333-8444-555555555555"}
 LOGIN = ({"INFISICAL_UNIVERSAL_AUTH_CLIENT_ID": CLIENT_ID, "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET": CLIENT_SECRET}, PROJECT)
 
 
@@ -48,6 +50,7 @@ if [ "$1" = login ]; then
   [ "$INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET" = "{CLIENT_SECRET}" ] || {{ echo 'Message: bad client secret' >&2; exit 1; }}
   echo {TOKEN}; exit 0
 fi
+[ -z "$INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET$PL_ASC_INFISICAL_PROJECT_ID" ] || {{ echo "stand-in infisical: the login leaked into a read" >&2; exit 1; }}
 [ "$INFISICAL_TOKEN" = "{TOKEN}" ] || {{ echo "stand-in infisical: not signed in" >&2; exit 1; }}
 [ -f "{self.answers}/$3" ] && exec cat "{self.answers}/$3"
 exit 1
@@ -86,6 +89,7 @@ exit 1
         with contextlib.redirect_stdout(out):
             self.assertEqual(self.upload(False, None, runner, dry_run=True), [])
         self.assertIn(f'--confirm "{self.expected()}"', out.getvalue())
+        self.assertIn("feature switches (technical release, new features ship off): none", out.getvalue())
         self.assert_nothing_built(calls)
         self.assertEqual(self.lines(), "", "a dry run reads nothing from Infisical")
 
@@ -106,7 +110,7 @@ exit 1
         self.assertEqual([c[1] for c in calls], ["archive", "-exportArchive"])
         for call in calls:
             self.assertEqual(call[call.index("-authenticationKeyID") + 1], "ABCDE12345")
-            self.assertEqual(call[call.index("-authenticationKeyIssuerID") + 1], ASC["ASC_ISSUER_ID"])
+            self.assertEqual(call[call.index("-authenticationKeyIssuerID") + 1], ASC["ASC_API_ISSUER_ID"])
             self.assertEqual(call[call.index("-authenticationKeyPath") + 1], seen[0][0])
             self.assertNotIn(P8, " ".join(call))
             self.assertNotIn(CLIENT_SECRET, " ".join(call))
@@ -131,7 +135,7 @@ exit 1
                 self.login_upload(runner, confirm_text=wrong)
             self.assertIn("nothing was built or uploaded", str(raised.exception))
             self.assertEqual((calls, self.repo.git("tag")), ([], ""), wrong)
-            self.assertNotIn("ASC_KEY", self.lines(), wrong)
+            self.assertEqual(self.lines(), "", f"{wrong!r} must refuse before the login is used for anything")
 
     def test_the_login_needs_a_confirmation_and_a_confirmation_needs_the_login(self):
         self.ready_repo()
@@ -157,10 +161,10 @@ exit 1
     def test_a_refused_login_or_a_missing_or_malformed_key_builds_nothing(self):
         self.ready_repo()
         cases = [("a wrong client secret", None, None, "bad client secret"),
-                 ("no key text", "ASC_KEY_P8", None, "ASC_KEY_P8"),
-                 ("text that is no key", "ASC_KEY_P8", "plain text", "not an App Store Connect private key"),
-                 ("a short key id", "ASC_KEY_ID", "short", "not shaped like Apple's"),
-                 ("an issuer that is no uuid", "ASC_ISSUER_ID", "not-a-uuid", "not shaped like Apple's")]
+                 ("no key text", "ASC_API_KEY_P8", None, "ASC_API_KEY_P8"),
+                 ("text that is no key", "ASC_API_KEY_P8", "plain text", "not an App Store Connect private key"),
+                 ("a short key id", "ASC_API_KEY_ID", "short", "not shaped like Apple's"),
+                 ("an issuer that is no uuid", "ASC_API_ISSUER_ID", "not-a-uuid", "not shaped like Apple's")]
         for name, key, bad, said in cases:
             for k, v in ASC.items():
                 release.write(os.path.join(self.answers, k), v + "\n")
@@ -178,6 +182,55 @@ exit 1
             self.assertNotIn(CLIENT_SECRET, str(raised.exception))
             self.assertEqual((calls, self.repo.git("tag")), ([], ""), name)
 
+    def test_an_override_run_must_name_the_override_in_its_confirmation(self):
+        self.ready_repo(passed=False)
+        calls, runner = self.fake_xcodebuild()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.upload(False, None, runner, override="fix for the church", dry_run=True)
+        expected = self.expected() + " override: fix for the church"
+        self.assertIn(f'--confirm "{expected}"', out.getvalue())
+        for wrong in (self.expected(), self.expected() + " override: another reason"):
+            with self.assertRaises(release.ReleaseError, msg=wrong):
+                self.login_upload(runner, override="fix for the church", confirm_text=wrong)
+            self.assertEqual((calls, self.repo.git("tag"), self.lines()), ([], "", ""), wrong)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.login_upload(runner, override="fix for the church", confirm_text=expected)
+        self.assertIn("fix for the church", self.repo.git("tag", "-n1", "v0.2.0-b1"))
+
+    def test_a_stopped_upload_removes_the_key_and_the_next_one_removes_what_a_killed_one_left(self):
+        self.ready_repo()
+        stale = os.path.join(tempfile.gettempdir(), f"praiselineup-upload-stale{os.getpid()}", "asc")
+        os.makedirs(stale)
+        release.write(os.path.join(stale, "AuthKey_STALE.p8"), "left behind\n")
+        self.addCleanup(subprocess.run, ["rm", "-rf", os.path.dirname(stale)])
+        calls, plain = self.fake_xcodebuild()
+        seen, watch = self.watching_runner(plain)
+        self.login_upload(watch)
+        self.assertFalse(os.path.exists(stale), "the next upload removes a key an earlier killed run left")
+        # The command turns SIGTERM into an exit, so the upload's finally removes the key of a run it stops.
+        folder = tempfile.mkdtemp()
+        self.addCleanup(subprocess.run, ["rm", "-rf", folder])
+        waiter = os.path.join(folder, "xcodebuild")
+        release.write(waiter, f'#!/bin/sh\nls -d "${{TMPDIR:-/tmp}}"/praiselineup-upload-*/asc > "{folder}/seen"\nsleep 30\n')
+        os.chmod(waiter, 0o755)
+        env = {**self.script_env(), **LOGIN[0], release_login.ASC_PROJECT_VAR: PROJECT, "TMPDIR": folder,
+               "PATH": folder + os.pathsep + os.environ["PATH"]}
+        self.repo.git("tag", "-d", "v0.2.0-b1")
+        proc = subprocess.Popen([sys.executable, os.path.join(TOOLS, "release.py"), "upload", "--commit", self.passed, "--confirm",
+                                 self.expected()], cwd=self.root, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+        for _ in range(200):
+            if os.path.exists(os.path.join(folder, "seen")) and release.read(os.path.join(folder, "seen")).strip():
+                break
+            proc.poll()
+            time.sleep(0.1)
+        self.assertTrue(release.read(os.path.join(folder, "seen")).strip(), "the key folder exists while xcodebuild runs")
+        proc.terminate()
+        proc.wait(timeout=20)
+        left = glob.glob(os.path.join(folder, "praiselineup-upload-*", "asc"))
+        self.assertEqual(left, [], "SIGTERM leaves no key behind")
+
     def test_the_login_comes_from_the_environment_and_a_half_login_is_refused(self):
         values = {**LOGIN[0], release_login.ASC_PROJECT_VAR: PROJECT}
         self.assertEqual(release_login.login_from_environ(values), LOGIN)
@@ -192,7 +245,13 @@ exit 1
     def test_the_command_takes_the_login_from_its_environment_and_keeps_it_from_what_it_starts(self):
         self.ready_repo()
         script = os.path.join(TOOLS, "release.py")
-        env = {**self.script_env(), **LOGIN[0], release_login.ASC_PROJECT_VAR: PROJECT}
+        # An xcodebuild that fails, and says what login values it was started with.
+        folder = tempfile.mkdtemp()
+        self.addCleanup(subprocess.run, ["rm", "-rf", folder])
+        release.write(os.path.join(folder, "xcodebuild"),
+                      f'#!/bin/sh\nprintf "%s" "$INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET$PL_ASC_INFISICAL_PROJECT_ID" > "{folder}/leak"\nexit 65\n')
+        os.chmod(os.path.join(folder, "xcodebuild"), 0o755)
+        env = {**self.script_env(), **LOGIN[0], release_login.ASC_PROJECT_VAR: PROJECT, "PATH": folder + os.pathsep + os.environ["PATH"]}
         run = lambda *a: subprocess.run([sys.executable, script, "upload", "--commit", self.passed, *a], cwd=self.root,
                                         stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env)
         done = run("--dry-run")
@@ -206,8 +265,21 @@ exit 1
         self.assertEqual(done.returncode, 1)
         self.assertIn("does not match", done.stderr)
         self.assertNotIn(CLIENT_SECRET, done.stdout + done.stderr)
+        done = run("--confirm", self.expected())
+        self.assertIn("the archive failed (exit 65)", done.stderr)
+        self.assertEqual(release.read(os.path.join(folder, "leak")), "", "xcodebuild and infisical's reads never hold the login")
         self.assertEqual(self.repo.git("tag"), "")
 
+    def test_a_half_login_or_a_refused_one_ends_the_command_in_one_line_not_a_traceback(self):
+        self.ready_repo()
+        script = os.path.join(TOOLS, "release.py")
+        for extra, said in (({"INFISICAL_UNIVERSAL_AUTH_CLIENT_ID": CLIENT_ID}, "is not set"),
+                            ({**LOGIN[0], "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET": "wrong", release_login.ASC_PROJECT_VAR: PROJECT}, "bad client secret")):
+            done = subprocess.run([sys.executable, script, "upload", "--commit", self.passed, "--confirm", self.expected()], cwd=self.root,
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, env={**self.script_env(), **extra})
+            self.assertEqual(done.returncode, 1, said)
+            self.assertNotIn("Traceback", done.stderr)
+            self.assertIn(said, done.stderr)
 
 if __name__ == "__main__":
     unittest.main()
