@@ -69,6 +69,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 
 - **Xcode:** version 27.1 or newer, from the Mac App Store or [developer.apple.com/xcode](https://developer.apple.com/xcode/). The command-line build expects `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` ([CLAUDE.md](../CLAUDE.md), "Build and test").
 - **Used for:** building, signing, archiving, running on devices, and the simulators the tests use.
+- **App Store Connect key (PLS-912):** `release.py upload` run with the release login signs and uploads with an App Store Connect team key (Admin role) instead of Xcode's Apple Account, so no sign-in is needed on the Mac; where it is kept and how it is made are in [SECRETS.md](SECRETS.md), "The release login and the App Store Connect key".
 - **Devices:** iPhone and iPad on iOS or iPadOS 27 or later. Pairing and Developer Mode are in [iphone-and-testflight.md](iphone-and-testflight.md) part 1.
 
 ### Sign in with Apple
