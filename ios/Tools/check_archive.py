@@ -28,6 +28,7 @@ import sys
 # The full run starts this with python3 -I, which leaves the script's own folder off the path.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import release  # noqa: E402
+import release_login  # noqa: E402
 
 APP = "Products/Applications/PraiseLineup.app"
 EXTENSIONS = ("PraiseLineupWidget", "PraiseLineupNotifications", "PraiseLineupShare")
@@ -41,10 +42,7 @@ SWITCH = re.compile(r"static\s+let\s+releaseEnabled\s*(?::\s*Bool\s*)?=\s*(\w+)"
 # The nightly's own Infisical login (a machine identity with Universal Auth, read-only on the app's project), kept in the nightly folder
 # as one KEY=value line for each of IDENTITY_KEYS, the names `infisical login --method=universal-auth` reads them under.
 IDENTITY = "infisical-identity"
-IDENTITY_KEYS = ("INFISICAL_UNIVERSAL_AUTH_CLIENT_ID", "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET")
-# Where the app's Infisical project lives (Infisical Cloud, EU). A person's sign-in remembers it; a token alone does not, and the
-# command reaches the US instance unless told.
-INFISICAL_DOMAIN = "https://eu.infisical.com"
+IDENTITY_KEYS = release_login.LOGIN_KEYS
 
 
 def load_plist(path):
@@ -147,18 +145,10 @@ def identity_env(nightly_home):
     missing = [key for key in IDENTITY_KEYS if not values.get(key)]
     if missing:
         return None, f"the nightly's Infisical login {path} has no {release.listed(missing, 'or')} line (docs/SECRETS.md)"
-    env = dict(os.environ, INFISICAL_DOMAIN=INFISICAL_DOMAIN)
     try:
-        done = subprocess.run(["infisical", "login", "--method=universal-auth", "--plain", "--silent"], stdin=subprocess.DEVNULL,
-                              capture_output=True, text=True, env=dict(env, **{key: values[key] for key in IDENTITY_KEYS}))
-    except OSError as e:
-        return None, f"the nightly's Infisical login could not be used: infisical cannot be run ({e.strerror})"
-    token = done.stdout.strip()
-    if done.returncode != 0 or not token or "\n" in token:
-        said = release.infisical_said(done.stderr, done.returncode)
-        return None, f"Infisical refused the nightly's own login in {path} ({said}); check it in Infisical (docs/SECRETS.md)"
-    env["INFISICAL_TOKEN"] = token
-    return env, None
+        return release_login.token_env({key: values[key] for key in IDENTITY_KEYS}, os.environ, f"the nightly's own login in {path}", "check it in Infisical (docs/SECRETS.md)"), None
+    except release.ReleaseError as e:
+        return None, str(e)
 
 
 def build(source, archive, derived_data, nightly_home, runner=subprocess.run):

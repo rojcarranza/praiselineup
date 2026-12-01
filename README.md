@@ -37,7 +37,7 @@ flowchart LR
 
 - **Two servers.** Debug builds from Xcode use the test server, `https://test.praiselineup.com`. TestFlight and App Store builds use the live server, `https://praiselineup.com`. The older `run.app` addresses keep serving app versions from before the switch (issue #314). See [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Bundle and team.** `com.rojcarranza.praiselineup`, team `GS774V78F4`, automatic signing, iOS and iPadOS 27.0 minimum.
-- **Secrets.** Kept in Infisical, never in git. See [SECRETS.md](docs/SECRETS.md).
+- **Secrets.** Kept in Infisical, never in git. See [SECRETS.md](docs/SECRETS.md). A TestFlight upload can run on its own login and an App Store Connect key, started by one tap on Infinitary's secret-approval card (`release.py upload --dry-run`, then `--confirm`).
 - **Stage mode works offline.** The app reads its own store on stage, so a missing connection never blocks a set.
 
 ## Repository layout

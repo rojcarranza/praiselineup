@@ -34,7 +34,7 @@ flowchart TD
 - The gate is `no-mistakes`, a remote in each clone. `.githooks/pre-push` refuses any push that does not go to it, and refuses any branch push to `origin`. The one push `origin` accepts is a new `refs/tags/v*` tag (`.githooks/pre-push`).
 - The gate's steps, in the order they ran on a recent pull request, are: intent, rebase, review, `gate.review.pr-agent-review`, test, document, lint, push, pr, ci. The step list is the gate's attestation in the pull request body. (Fact: the body of a recent pull request.) A push with `--skip pr` now skips the `pr` step.
 - The `review` step is followed by the `pr-agent-review` gate, which runs `~/.no-mistakes/review-gate/review-gate.py` from the owner's dotfiles. (Fact: `.no-mistakes.yaml`, the `gates` block.)
-- The `test` command runs the guard tests (`scripts/test-gate-guard.py`, `scripts/test-gate-simulator-guard.py`, `scripts/test-gate-evidence.py`), `ios/Tools/test_task_simulator.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, and then `ios/Tools/gate_unit_tests.sh`, the unit tests on a gate simulator. (Fact: `.no-mistakes.yaml`.)
+- The `test` command runs the guard tests (`scripts/test-gate-guard.py`, `scripts/test-gate-simulator-guard.py`, `scripts/test-gate-evidence.py`), `ios/Tools/test_task_simulator.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, `test_release_login.py`, and then `ios/Tools/gate_unit_tests.sh`, the unit tests on a gate simulator. (Fact: `.no-mistakes.yaml`.)
 - The `lint` command fails a file over 1000 lines (`ios/Tools/lint_file_length.sh`) and fails a push that adds a key, token or password (`ios/Tools/secret_scan.py`). (Fact: `.no-mistakes.yaml`.)
 - The gate keeps test pictures off the pull request (`test.evidence` in `.no-mistakes.yaml`).
 - The gate's agents may not commit or push: the git hooks in `.githooks/`, which `scripts/install-gate-guard.sh` copies into the gate's hooks folder, refuse both when `NO_MISTAKES_GATE` is set. (Fact: `scripts/install-gate-guard.sh`, `.githooks/pre-commit`, `.githooks/pre-push`.)
@@ -126,7 +126,7 @@ flowchart TD
     over -- "no" --> refuse["upload refuses before building"]
     over -- "yes" --> clone
     passed -- "yes" --> clone["Clean clone of the commit<br/>version, build number and ids stamped there only"]
-    clone --> yes["Owner types yes at the prompt"]
+    clone --> yes["Owner types yes at the prompt<br/>(a login run: --confirm names the build exactly)"]
     yes --> archive["Archive the clone into Xcode Archives"]
     archive --> send["Upload with ios/ExportOptions.plist"]
     send --> tag["After Upload succeeded: tag the passed commit vX.Y.Z-bN<br/>push only tags to origin"]
@@ -141,7 +141,7 @@ flowchart TD
 - The steps, in order, are `bump` (a version-only change through the gate; every upload needs a version above the last uploaded one, which `release.py status` proposes), the notes files merged with the work, `upload` on a passed commit (default: the newest on `origin/main`), then `changelog` after the upload. There is no release commit. (Fact: `docs/RELEASING.md`, "Each release".)
 - `upload` refuses unless the newest `origin/main` (or release branch) holds the notes, the version is above the newest version a tag the commit holds names and above every tag of its `X.Y` line that the commit does not hold, such as an older commit or a fix on `release/X.Y` beside a TestFlight upload of `main` (a build testers have received closes its version) and is not below the version `status` proposes, and no tag holds the build number, and takes the version from the commit's project file. It makes a clean clone of the commit, stamps the version and the next build number into it, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone and stops if it cannot, asks `Type yes`, archives the clone, refuses an archive whose app has an empty `PLGoogleClientID`, `PLSpotifyClientID` or `PLTelemetryDeckAppID`, uploads, and only after `Upload succeeded` tags the passed commit and pushes just those tags. (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
 - `upload` builds only a commit that a passed nightly run tested itself. A commit on top of a passed one is not covered, release files only or not; a failed run and a missing run refuse. (Fact: `docs/RELEASING.md`.)
-- The override is typed at a second prompt, before `Type yes`, and the tag's message records it. (Fact: `docs/RELEASING.md`.)
+- The override is typed at a second prompt, before `Type yes` (a login run names it in `--confirm` instead), and the tag's message records it. (Fact: `docs/RELEASING.md`.)
 - `release.py upload` builds only a commit on `origin/main` or `origin/release/X.Y`, and refuses an `X.Y.Z` build of a `main` commit that is not on it while `origin/release/X.Y` exists. `release.py status` names a fix branch that a newer version has replaced. (Fact: `docs/RELEASING.md`.)
 - The internal group gets builds by automatic distribution. An external group needs a build added and an App Review, and the first build of a version gets a full review. A TestFlight build stops opening after 90 days. (Fact: `docs/RELEASE.md`, "TestFlight".)
 - The App Store step is separate and comes after TestFlight use. (Fact: `docs/RELEASE.md`, "App Store submission".)

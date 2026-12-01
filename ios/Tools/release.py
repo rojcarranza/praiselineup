@@ -4,7 +4,7 @@
 A build is made from a commit the nightly full run passed, never from a release commit on top of it. `upload` makes a clean
 clone of that commit (default: the newest passed commit on origin/main) in a temporary folder, stamps the build number into the
 clone's project file only, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone,
-archives the clone, uploads after the captain's typed yes and tags that exact commit. The version is the one the commit's project
+archives the clone, uploads after the captain's yes (typed, or the --confirm text a login run is given) and tags that exact commit. The version is the one the commit's project
 file holds (MARKETING_VERSION, the version main builds toward); `bump` changes it as an ordinary change through the gate, and a
 release commit no longer exists. The checked-in CURRENT_PROJECT_VERSION is only a floor for the next build number: the real
 number is the highest build tag plus one. What's New text merges ahead of time with the work and is read from origin/main (or
@@ -25,9 +25,19 @@ origin/release/X.Y); the change log is drafted after the upload, from the commit
   release.py changelog VERSION         after an upload: draft CHANGELOG.md's section from the commits since the newest lower version's tag
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect, and that
                                        docs/app-store/review-notes.md describes every feature switch the code holds
-  release.py upload [--commit SHA] [--version X.Y.Z] [--build N] [--release] [--override REASON]
+  release.py upload [--commit SHA] [--version X.Y.Z] [--build N] [--release] [--override REASON] [--dry-run] [--confirm TEXT]
                                        check everything, ask for the captain's yes, archive a clean clone of SHA, upload to
                                        App Store Connect, then tag SHA and push the tag(s) to origin (the one step that uploads)
+
+PLS-912, the upload without typing: the release login (release_login.py) is an Infisical machine login of its own, read-only on the
+app's project and on a separate one that holds the App Store Connect team key (an Admin key, so Apple keeps the distribution
+certificate). Infinitary's secret-approval card hands its two values and the key project's id to one upload run as
+INFISICAL_UNIVERSAL_AUTH_CLIENT_ID, INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET and PL_ASC_INFISICAL_PROJECT_ID: the captain's tap. With them
+the upload reads the ids and the key with that login only, signs and uploads with the key (-authenticationKeyPath, -ID, -IssuerID),
+and takes --confirm "<version> (<build>) <commit>" in place of the typed yes, with " override: <reason>" added when --override is given
+(that text is the override's confirmation too); it must match exactly, before any clone or Infisical call, and `upload --dry-run`
+runs every check, prints the feature switches and that text, and builds nothing. Without the login a run is a hand run: the person's `infisical login`, Xcode's Apple
+account and the typed yes, and --confirm is refused. The key's .p8 lives in the run's temporary folder, mode 600, until it ends.
 
 A build number is one whole number, 7 in 0.3.0 (7): it counts every build made for TestFlight and keeps counting across versions
 (0.2.0 (1), 0.2.1 (2), 0.3.0 (3)); App Store Connect takes 1 to 9999 and wants it to rise within a version. The upload options in
@@ -49,7 +59,7 @@ even with release files only, is not covered. docs/release-notes/<version>/en.tx
 commit (merged ahead, like any document). `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else
 the file `remotes` in the nightly folder, lets the `result` of another Mac's nightly run, read over ssh, count too.
 `upload --override "reason"` builds anyway after a second typed "override" from the captain, and writes the reason into the tag's message.
-`upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes. Every upload is a technical release (PLS-822): new
+`upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes (or, in a login run, an exact --confirm). Every upload is a technical release (PLS-822): new
 features ship switched off. Before the yes, `upload` lists the switches the commit holds and their state, and the tag's message names them;
 it refuses when docs/app-store/review-notes.md has no text for one of them (App Store guideline 2.3.1).
 Before that yes, `upload` writes the three ids into the clone (the writer scripts in ios/Tools), and stops if any cannot be read.
@@ -64,9 +74,13 @@ import os
 import plistlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+
+import release_login
+from release_login import ReleaseError, infisical_said  # noqa: F401  (also read as release.ReleaseError and release.infisical_said)
 
 PBXPROJ = "ios/PraiseLineup.xcodeproj/project.pbxproj"
 CHANGELOG = "CHANGELOG.md"
@@ -123,10 +137,6 @@ BUILD_SCOPES = {"gate", "ci", "e2e", "install", "nightly", "tools", "release"}
 UNRELEASED = "## [Unreleased]"
 HEADER = ("# Change log\n\nEvery version of the PraiseLineup app, newest first. Each section is drafted by "
           "`ios/Tools/release.py changelog` from the commit subjects and then edited by hand.\n\n")
-
-
-class ReleaseError(Exception):
-    pass
 
 
 def read(path):
@@ -610,20 +620,6 @@ def all_passed_commits(home, remotes=()):
     return passed
 
 
-def infisical_said(output, code):
-    """The one line of a failed Infisical command, or of a writer around it, that says why. Infisical CLI 0.45.15 ends a request its
-    server refused with a line pointing to its support chat, after the line `Message: <reason>`, and puts a refused machine login's
-    reason inside one long line as [message="<reason>"]; otherwise the last line says why. None of these holds a value."""
-    lines = output.strip().splitlines()
-    for line in reversed(lines):
-        if line.startswith("Message: "):
-            return line[len("Message: "):]
-        found = re.search(r'\[message="([^"]*)"\]', line)
-        if found:
-            return found.group(1)
-    return lines[-1] if lines else f"exit {code}"
-
-
 def write_ids(root, env=None):
     """Write each id from Infisical into the working copy the archive builds. The writers put the id straight into its file and print
     only the file's name; when one fails, its message is Infisical's or the writer's own, which holds no id. `env` is the writers'
@@ -741,10 +737,18 @@ def clone_at(root, commit, into):
 
 
 def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARCHIVES, nightly_home=NIGHTLY_HOME, override=None,
-               confirm_override=None, nightly_remotes=NIGHTLY_REMOTES, build=None):
+               confirm_override=None, nightly_remotes=NIGHTLY_REMOTES, build=None, login=None, confirm_text=None, dry_run=False):
     """Archive a clean clone of `commit` into Xcode's Archives folder, upload, and only after "Upload succeeded" tag `commit` and push.
     `commit` defaults to the newest passed commit on origin/main. The version is the one the commit's project file holds; `version`,
-    when given, must match it. `confirm` is asked once, before anything is built."""
+    when given, must match it. `confirm` is asked once, before anything is built. With the release login (`login`, release_login.py:
+    its two values and the Infisical project of the App Store Connect key), `confirm_text` replaces the typed yes and must be exactly
+    "<version> (<build>) <commit>", which `dry_run` prints after every check and builds nothing."""
+    if confirm_text is not None and not login:
+        raise ReleaseError("--confirm belongs to the release login, which is not set; a hand run asks for the typed yes; "
+                           "nothing was built or uploaded")
+    if login and confirm_text is None and not dry_run:
+        raise ReleaseError("the release login needs --confirm \"<version> (<build>) <commit>\" (upload --dry-run prints it); "
+                           "nothing was built or uploaded")
     passed = all_passed_commits(nightly_home, nightly_remotes)
     if commit is None:
         commit = newest_passed_commit(root, passed)
@@ -772,6 +776,7 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
     except ReleaseError as e:
         raise ReleaseError(f"{e}; nothing was built or uploaded")
     build = next_build(root, commit, build)
+    expected = f"{version} ({build}) {commit}" + (f" override: {override}" if override else "")
     tags = tag_names(version, build, release)
     existing = [t for t in tags if t in git(root, "tag").split()]
     if existing:
@@ -796,25 +801,34 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
             raise ReleaseError(f"no passing nightly full run covers {commit[:8]} itself: nothing was built or uploaded. Build the commit "
                                f"the nightly run passed (read its result in {nightly_home}/latest/summary.md{remotes_hint}), or ask the captain "
                                "to allow it and run upload --override \"reason\".")
-        if confirm_override is None or not confirm_override(commit[:8], override):
+        # A login run has no terminal: its --confirm text names the override, and that is the captain's tap on it.
+        if not dry_run and not login and (confirm_override is None or not confirm_override(commit[:8], override)):
             raise ReleaseError("the override was not confirmed; nothing was built or uploaded")
         tag_message += f"; override by the captain, no passing nightly full run on {commit[:8]}: {override}"
-    work = tempfile.mkdtemp(prefix="praiselineup-upload-")
+    print(f"This build holds these feature switches (technical release, new features ship off): {describe_switches(switches)}")
+    if dry_run:
+        print(f"Dry run: everything checked; nothing was built, uploaded or tagged. To upload, run upload --confirm \"{expected}\"")
+        return []
+    if login and confirm_text != expected:
+        raise ReleaseError(f"--confirm does not match {expected!r}; nothing was built or uploaded")
+    release_login.remove_stale_keys()
+    work = tempfile.mkdtemp(prefix=release_login.upload_folder_prefix())
     try:
         clone = os.path.join(work, "clone")
         clone_at(root, commit, clone)
         write_version(clone, version, build)
-        write_ids(clone)
-        print(f"This build holds these feature switches (technical release, new features ship off): {describe_switches(switches)}")
-        if not confirm(version, build, label):
+        env = release_login.session_env(login[0]) if login else None
+        write_ids(clone, env)
+        if not login and not confirm(version, build, label):
             raise ReleaseError("not confirmed; nothing was built or uploaded")
+        key = release_login.key_options(release_login.write_asc_key(env, login[1], os.path.join(work, "asc"))) if login else []
         day = os.path.join(archives, datetime.date.today().isoformat())
         os.makedirs(day, exist_ok=True)
         archive = os.path.join(day, f"PraiseLineup {version} ({build}).xcarchive")
         export = os.path.join(work, "export")
         code, _ = runner(["xcodebuild", "archive", "-project", PROJECT, "-scheme", ARCHIVE_SCHEME,
                           "-destination", "generic/platform=iOS", "-archivePath", archive,
-                          "-derivedDataPath", os.path.join(work, "derived"), "-allowProvisioningUpdates"], clone)
+                          "-derivedDataPath", os.path.join(work, "derived"), "-allowProvisioningUpdates", *key], clone)
         if code != 0:
             raise ReleaseError(f"the archive failed (exit {code}); nothing was uploaded and nothing was tagged")
         empty = empty_ids(archive)
@@ -825,7 +839,7 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
                                f"{listed(features, 'or')}; nothing was uploaded and nothing was tagged, and the archive was removed. "
                                "Check the clone's ios/Config/*.local.xcconfig and the app's Info.plist keys, then run upload again.")
         code, out = runner(["xcodebuild", "-exportArchive", "-archivePath", archive, "-exportOptionsPlist", EXPORT_OPTIONS,
-                            "-exportPath", export, "-allowProvisioningUpdates"], clone)
+                            "-exportPath", export, "-allowProvisioningUpdates", *key], clone)
         if code != 0 or "Upload succeeded" not in out:
             raise ReleaseError(f"the upload did not report 'Upload succeeded' (exit {code}); nothing was tagged. "
                                "Check App Store Connect before trying again: the build may have arrived.")
@@ -882,6 +896,8 @@ def main(argv=None):
     u.add_argument("--build", metavar="N", help="a whole build number above every build tag (default: the next one)")
     u.add_argument("--release", action="store_true")
     u.add_argument("--override", metavar="REASON")
+    u.add_argument("--dry-run", action="store_true", help="run every check, print the --confirm text and build nothing")
+    u.add_argument("--confirm", metavar="TEXT", help='"<version> (<build>) <commit>" exactly, as --dry-run prints it; replaces the typed yes')
     args = p.parse_args(argv)
     root = root_of(os.getcwd())
     try:
@@ -917,9 +933,17 @@ def main(argv=None):
                 raise ReleaseError("\n".join(problems))
             print(f"What's New for {version} is ready in {', '.join(LANGUAGES)}; review notes cover: {describe_switches(build_switches(root))}.")
         elif args.cmd == "upload":
+            login = release_login.login_from_environ(os.environ)
+            # A stopped run (SIGTERM, SIGHUP) must still reach cmd_upload's finally, which removes the App Store Connect key.
+            for stopping in (signal.SIGTERM, signal.SIGHUP):
+                signal.signal(stopping, lambda number, frame: sys.exit(1))
+            for key in (*release_login.LOGIN_KEYS, release_login.ASC_PROJECT_VAR):
+                os.environ.pop(key, None)  # no program the upload starts needs them
             tags = cmd_upload(root, args.commit, args.version, args.release, ask_yes, override=args.override,
-                              confirm_override=ask_override, build=args.build)
-            print("Uploaded, tagged and pushed " + ", ".join(tags) + ".")
+                              confirm_override=ask_override, build=args.build, login=login if login[0] else None,
+                              confirm_text=args.confirm, dry_run=args.dry_run)
+            if tags:
+                print("Uploaded, tagged and pushed " + ", ".join(tags) + ".")
     except ReleaseError as e:
         print(e, file=sys.stderr)
         return 1

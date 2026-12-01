@@ -1,4 +1,4 @@
-"""The shared fixture of test_release.py: a throwaway repository with a stand-in shaped like the Xcode project's version lines, and stand-ins for
+"""The shared fixture of test_release.py and test_release_login.py: a throwaway repository with a stand-in shaped like the Xcode project's version lines, and stand-ins for
 Infisical, ssh, xcodebuild and the nightly run, so no test reads a real secret, reaches another Mac or builds the real app."""
 
 import os
@@ -76,6 +76,17 @@ class ReleaseCase(unittest.TestCase):
     def setUp(self):
         self.repo = Repo()
         self.addCleanup(self.repo.tmp.cleanup)
+        # Its own temporary folder, so an upload's key cleanup never reaches a real upload's folder or another test run's.
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.scratch = scratch.name
+        old_tempdir, old_tmpdir = tempfile.tempdir, os.environ.get("TMPDIR")
+        tempfile.tempdir = os.environ["TMPDIR"] = self.scratch
+
+        def restore_temp():
+            tempfile.tempdir = old_tempdir
+            os.environ.pop("TMPDIR", None) if old_tmpdir is None else os.environ.__setitem__("TMPDIR", old_tmpdir)
+        self.addCleanup(restore_temp)
         nightly = tempfile.TemporaryDirectory()
         self.addCleanup(nightly.cleanup)
         self.nightly = nightly.name
