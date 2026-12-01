@@ -164,6 +164,7 @@ python3 ios/Tools/test_old_names.py
 python3 ios/Tools/test_dutch_words.py
 python3 ios/Tools/secret_scan.py
 python3 ios/Tools/test_release.py
+python3 ios/Tools/test_release_changelog.py
 python3 ios/Tools/test_release_login.py
 ```
 
