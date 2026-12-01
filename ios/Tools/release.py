@@ -65,7 +65,7 @@ it refuses when docs/app-store/review-notes.md has no text for one of them (App 
 Before that yes, `upload` writes the three ids into the clone (the writer scripts in ios/Tools), and stops if any cannot be read.
 After the archive it reads the archived app's Info.plist and uploads nothing when any id is empty, removing that archive so the
 Organizer cannot offer it. The clone is removed when the command ends.
-Run the tests with: python3 ios/Tools/test_release.py
+Run the tests with: python3 ios/Tools/test_release.py and python3 ios/Tools/test_release_changelog.py
 """
 
 import argparse
@@ -133,7 +133,12 @@ SUBJECT = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[^)]*)\))?(?P<bang>!)?: (
 # Which commit types reach the change log, under which heading. Chores, docs, tests, refactors and gate fixes do not.
 SECTIONS = (("breaking", "Changed (breaking)"), ("feat", "Added"), ("fix", "Fixed"), ("perf", "Improved"))
 # Scopes that only change how the project is built, gated or installed on the developer's own devices.
-BUILD_SCOPES = {"gate", "ci", "e2e", "install", "nightly", "tools", "release"}
+BUILD_SCOPES = {"gate", "ci", "e2e", "install", "nightly", "release"}
+# `tools` names both the developer tools in ios/Tools and the app's Tools tab (the metronome), so the files a commit of that scope
+# changes decide it: it counts only when it changes a file in a folder the app's targets build from (the project's synchronized
+# folders, minus the test targets).
+TOOLS_SCOPE = "tools"
+APP_FOLDERS = ("ios/PraiseLineup/", "ios/PraiseLineupWidget/", "ios/PraiseLineupNotifications/", "ios/PraiseLineupShare/", "ios/Shared/")
 UNRELEASED = "## [Unreleased]"
 HEADER = ("# Change log\n\nEvery version of the PraiseLineup app, newest first. Each section is drafted by "
           "`ios/Tools/release.py changelog` from the commit subjects and then edited by hand.\n\n")
@@ -357,9 +362,9 @@ def propose_version(root, ref):
         return None
     base, tag = tags[-1]
     level, counts = None, {}
-    for subject in commit_subjects(root, tag, ref):
+    for subject in release_subjects(root, tag, ref):
         m = SUBJECT.match(subject)
-        if not m or m["scope"] in BUILD_SCOPES:
+        if not m:
             continue
         kind = "breaking" if m["bang"] else m["type"]
         step = {"breaking": 0 if base[0] >= 1 else 1, "feat": 1, "fix": 2, "perf": 2}.get(kind)
@@ -396,9 +401,21 @@ def check_version(root, ref, version):
                            f"(release.py bump {proposed[0]})")
 
 
-def commit_subjects(root, since, until="HEAD"):
+def release_subjects(root, since, until="HEAD"):
+    """The subjects of the commits after `since` up to `until`, newest first, leaving out those that change only how the project is
+    built: a build-only scope, or the scope `tools` on a commit that changes no file of the app."""
     rng = f"{since}..{until}" if since else until
-    return [s for s in git(root, "log", "--format=%s", rng).splitlines() if s]
+    subjects = []
+    # -z keeps each path whole and unquoted; with it a commit reads "\x1e<subject>\0\n<path>\0<path>\0...".
+    for record in git(root, "log", "-z", "--no-renames", "--name-only", "--format=%x1e%s", rng).split("\x1e")[1:]:
+        subject, *paths = record.split("\0")
+        m = SUBJECT.match(subject)
+        if m and m["scope"] in BUILD_SCOPES:
+            continue
+        if m and m["scope"] == TOOLS_SCOPE and not any(p.lstrip("\n").startswith(APP_FOLDERS) for p in paths):
+            continue
+        subjects.append(subject)
+    return subjects
 
 
 def draft_sections(subjects):
@@ -407,8 +424,6 @@ def draft_sections(subjects):
     for subject in subjects:
         m = SUBJECT.match(subject)
         if not m:
-            continue
-        if m["scope"] in BUILD_SCOPES:
             continue
         kind = "breaking" if m["bang"] else m["type"]
         heading = dict(SECTIONS).get(kind)
@@ -447,7 +462,7 @@ def cmd_changelog(root, version, date):
     if changelog_has(root, version):
         raise ReleaseError(f"{CHANGELOG} already has a section for {version}; edit it by hand")
     built = uploaded_build_tag(root, version)
-    section = render_section(version, date, draft_sections(commit_subjects(root, lower_version_tag(root, built, version), built)))
+    section = render_section(version, date, draft_sections(release_subjects(root, lower_version_tag(root, built, version), built)))
     path = os.path.join(root, CHANGELOG)
     text = read(path) if os.path.exists(path) else HEADER + UNRELEASED + "\n\n"
     if UNRELEASED not in text:
