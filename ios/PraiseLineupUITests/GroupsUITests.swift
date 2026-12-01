@@ -86,6 +86,36 @@ final class GroupsUITests: UITestCase {
         shoot("earlier-date-practice")
     }
 
+    /// Intent (issue #950): a date page with songs in a plain setlist, coming or passed, shows its Setlist heading once, its left edge in line
+    /// with the page's other section label, "Who plays what". New Life Church plans each Sunday as one setlist with no named sets; its coming
+    /// Sunday (today, with one song: `repro=church-songs`) and its last one are read. A leader's page is read, as it puts Edit setlist beside
+    /// the heading on the coming Sunday.
+    func testADatePageWithAPlainSetlistShowsItsSetlistHeadingOnce() {
+        continueAfterFailure = true
+        for passed in [false, true] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1,events=leader,repro=church-songs", "-smallestTextSize", "14",
+                                   "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1"]
+            app.launch()
+            let page = passed ? "passed" : "coming"
+            // The band's dates are first under Coming up and, on a Saturday or a Sunday, under Earlier (issue #857).
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS 'Church'", passed ? "earlier-date-" : "lineup-date-"))
+            XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 8), "Lineup did not open")
+            for _ in 0..<6 where !rows.firstMatch.isHittable { app.swipeUp() }
+            rows.firstMatch.tap()
+            let parts = app.staticTexts["Who plays what"]
+            XCTAssertTrue(parts.waitForExistence(timeout: 5), "the \(page) New Life Sunday's page did not open")
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch.exists, "the \(page) Sunday has no songs")
+            let headings = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Setlist'")).allElementsBoundByIndex
+            XCTAssertEqual(headings.count, 1, "the \(page) page's Setlist headings: \(headings.map(\.label))")
+            if let heading = headings.first {
+                XCTAssertEqual(heading.frame.minX, parts.frame.minX, accuracy: 0.5, "the \(page) page's \"\(heading.label)\" is out of line with Who plays what")
+            }
+            shoot("plain-setlist-\(page)")
+            app.terminate()
+        }
+    }
+
     /// Intent (the captain: "a way to delete the schedule for sun 15, as this is a mistake"): a leader opens a passed date from Earlier,
     /// removes it after one confirmation, and it is gone from Earlier.
     func testALeaderRemovesAPassedDateFromEarlier() {
