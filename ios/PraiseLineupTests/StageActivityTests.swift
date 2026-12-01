@@ -45,3 +45,87 @@ extension StageActivityTests {
         XCTAssertEqual(StageActivityAttributes.state(songs: songs, index: 0), StageActivityAttributes.state(songs: later, index: 0))
     }
 }
+
+/// Intent (issue #937): a launch asks nothing of Live Activities unless an earlier run started one that may still be on the Lock Screen.
+/// iOS starts an app that has asked for its Live Activities in the background to hand it a push token, and such a start once took the
+/// place of a test's own launch, without its arguments.
+extension StageActivityTests {
+    @MainActor
+    func testALaunchAfterRunsThatNeverOpenedStageModeAsksNothingOfLiveActivities() async {
+        let marks = freshMarks()
+        let asked = Asked()
+        let launch = StageActivity(liveActivities: recording(asked), marks: marks)
+        launch.endLeftoversAtLaunch()
+        await launch.finishQueuedChanges()
+        XCTAssertEqual(asked.calls, [])
+    }
+
+    @MainActor
+    func testALaunchAfterARunStoppedDuringStageModeEndsTheActivityItLeft() async {
+        let marks = freshMarks()
+        let stopped = StageActivity(liveActivities: recording(Asked()), marks: marks)
+        stopped.show(groupName: "Grace Church", songs: songs, index: 0)
+        await stopped.finishQueuedChanges()
+
+        let asked = Asked()
+        let launch = StageActivity(liveActivities: recording(asked), marks: marks)
+        launch.endLeftoversAtLaunch()
+        await launch.finishQueuedChanges()
+        XCTAssertEqual(asked.calls, ["end all but none"])
+    }
+
+    @MainActor
+    func testALaunchAfterARunThatClosedStageModeAsksNothingOfLiveActivities() async {
+        let marks = freshMarks()
+        let closed = StageActivity(liveActivities: recording(Asked()), marks: marks)
+        closed.show(groupName: "Grace Church", songs: songs, index: 0)
+        await closed.finishQueuedChanges()
+        closed.end()
+        await closed.finishQueuedChanges()
+
+        let asked = Asked()
+        let launch = StageActivity(liveActivities: recording(asked), marks: marks)
+        launch.endLeftoversAtLaunch()
+        await launch.finishQueuedChanges()
+        XCTAssertEqual(asked.calls, [])
+    }
+
+    @MainActor
+    func testOnlyTheFirstLaunchAfterAStoppedRunAsksForWhatItLeft() async {
+        let marks = freshMarks()
+        let stopped = StageActivity(liveActivities: recording(Asked()), marks: marks)
+        stopped.show(groupName: "Grace Church", songs: songs, index: 0)
+        await stopped.finishQueuedChanges()
+        let first = StageActivity(liveActivities: recording(Asked()), marks: marks)
+        first.endLeftoversAtLaunch()
+        await first.finishQueuedChanges()
+
+        let asked = Asked()
+        let second = StageActivity(liveActivities: recording(asked), marks: marks)
+        second.endLeftoversAtLaunch()
+        await second.finishQueuedChanges()
+        XCTAssertEqual(asked.calls, [])
+    }
+
+    private func freshMarks() -> UserDefaults {
+        let name = "StageActivityTests-\(UUID().uuidString)"
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        return UserDefaults(suiteName: name)!
+    }
+
+    /// Live Activities that write down what was asked of them; `start` answers an id, as the system does when it shows one.
+    @MainActor
+    private func recording(_ asked: Asked) -> LiveActivities {
+        LiveActivities(
+            enabled: { asked.calls.append("enabled"); return true },
+            start: { _, _ in asked.calls.append("start"); return "activity-1" },
+            update: { id, _ in await MainActor.run { asked.calls.append("update \(id)") } },
+            end: { id in await MainActor.run { asked.calls.append("end \(id)") } },
+            endAll: { allBut in await MainActor.run { asked.calls.append("end all but \(allBut ?? "none")") } })
+    }
+}
+
+@MainActor
+private final class Asked {
+    var calls: [String] = []
+}

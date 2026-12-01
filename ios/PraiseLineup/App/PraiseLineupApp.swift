@@ -41,7 +41,7 @@ struct PraiseLineupApp: App {
     init() {
         KeepKeysOnScreen.applyIfAsked()
         PLNavigationAppearance.apply()
-        StageActivity.shared.endLeftovers()
+        StageActivity.shared.endLeftoversAtLaunch()
         let settings = DisplaySettings()
         let store = ChurchStore(reset: LaunchState.resetsStore)
         let imports = LaunchState.importURLs
