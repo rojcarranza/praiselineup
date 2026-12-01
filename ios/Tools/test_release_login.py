@@ -200,14 +200,16 @@ exit 1
 
     def test_a_stopped_upload_removes_the_key_and_the_next_one_removes_what_a_killed_one_left(self):
         self.ready_repo()
-        stale = os.path.join(tempfile.gettempdir(), f"praiselineup-upload-stale{os.getpid()}", "asc")
-        os.makedirs(stale)
-        release.write(os.path.join(stale, "AuthKey_STALE.p8"), "left behind\n")
-        self.addCleanup(subprocess.run, ["rm", "-rf", os.path.dirname(stale)])
+        dead = subprocess.run([sys.executable, "-c", "import os; print(os.getpid())"], capture_output=True, text=True).stdout.strip()
+        stale, live = (os.path.join(tempfile.gettempdir(), f"praiselineup-upload-{pid}-x", "asc") for pid in (dead, os.getpid()))
+        for folder in (stale, live):
+            os.makedirs(folder)
+            release.write(os.path.join(folder, "AuthKey_STALE.p8"), "left behind\n")
         calls, plain = self.fake_xcodebuild()
         seen, watch = self.watching_runner(plain)
         self.login_upload(watch)
         self.assertFalse(os.path.exists(stale), "the next upload removes a key an earlier killed run left")
+        self.assertTrue(os.path.exists(live), "and leaves the key of an upload that is still running")
         # The command turns SIGTERM into an exit, so the upload's finally removes the key of a run it stops.
         folder = tempfile.mkdtemp()
         self.addCleanup(subprocess.run, ["rm", "-rf", folder])

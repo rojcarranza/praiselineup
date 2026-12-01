@@ -72,8 +72,8 @@ def login_from_environ(environ):
     return {key: environ[key] for key in LOGIN_KEYS}, environ[ASC_PROJECT_VAR]
 
 
-def session_env(login, base=None):
-    return token_env(login, os.environ if base is None else base, "the release login",
+def session_env(login):
+    return token_env(login, os.environ, "the release login",
                      "nothing was built or uploaded (docs/SECRETS.md)")
 
 
@@ -112,9 +112,26 @@ def key_options(key):
     return ["-authenticationKeyPath", path, "-authenticationKeyID", key_id, "-authenticationKeyIssuerID", issuer]
 
 
+UPLOAD_FOLDER = "praiselineup-upload-"
+
+
+def upload_folder_prefix():
+    """The prefix of this process's upload folder; the process id says whose it is, so a later upload can tell a dead run's key from a live one's."""
+    return f"{UPLOAD_FOLDER}{os.getpid()}-"
+
+
 def remove_stale_keys():
-    """Remove the key folder of an earlier upload that was stopped before it could clean up."""
+    """Remove the key folder of an earlier upload whose process has ended (killed before it could clean up); a running upload's stays."""
     root = tempfile.gettempdir()
     for name in os.listdir(root):
-        if name.startswith("praiselineup-upload-"):
-            shutil.rmtree(os.path.join(root, name, "asc"), ignore_errors=True)
+        pid = name[len(UPLOAD_FOLDER):].split("-", 1)[0] if name.startswith(UPLOAD_FOLDER) else ""
+        if not pid.isdigit():
+            continue
+        try:
+            os.kill(int(pid), 0)
+            continue
+        except ProcessLookupError:
+            pass
+        except OSError:  # the process exists but is not ours to signal
+            continue
+        shutil.rmtree(os.path.join(root, name, "asc"), ignore_errors=True)

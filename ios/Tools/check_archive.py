@@ -42,7 +42,7 @@ SWITCH = re.compile(r"static\s+let\s+releaseEnabled\s*(?::\s*Bool\s*)?=\s*(\w+)"
 # The nightly's own Infisical login (a machine identity with Universal Auth, read-only on the app's project), kept in the nightly folder
 # as one KEY=value line for each of IDENTITY_KEYS, the names `infisical login --method=universal-auth` reads them under.
 IDENTITY = "infisical-identity"
-IDENTITY_KEYS = ("INFISICAL_UNIVERSAL_AUTH_CLIENT_ID", "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET")
+IDENTITY_KEYS = release_login.LOGIN_KEYS
 
 
 def load_plist(path):

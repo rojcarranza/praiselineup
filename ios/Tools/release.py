@@ -812,7 +812,7 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
     if login and confirm_text != expected:
         raise ReleaseError(f"--confirm does not match {expected!r}; nothing was built or uploaded")
     release_login.remove_stale_keys()
-    work = tempfile.mkdtemp(prefix="praiselineup-upload-")
+    work = tempfile.mkdtemp(prefix=release_login.upload_folder_prefix())
     try:
         clone = os.path.join(work, "clone")
         clone_at(root, commit, clone)

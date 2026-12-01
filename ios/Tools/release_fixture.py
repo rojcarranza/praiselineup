@@ -76,6 +76,17 @@ class ReleaseCase(unittest.TestCase):
     def setUp(self):
         self.repo = Repo()
         self.addCleanup(self.repo.tmp.cleanup)
+        # Its own temporary folder, so an upload's key cleanup never reaches a real upload's folder or another test run's.
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.scratch = scratch.name
+        old_tempdir, old_tmpdir = tempfile.tempdir, os.environ.get("TMPDIR")
+        tempfile.tempdir = os.environ["TMPDIR"] = self.scratch
+
+        def restore_temp():
+            tempfile.tempdir = old_tempdir
+            os.environ.pop("TMPDIR", None) if old_tmpdir is None else os.environ.__setitem__("TMPDIR", old_tmpdir)
+        self.addCleanup(restore_temp)
         nightly = tempfile.TemporaryDirectory()
         self.addCleanup(nightly.cleanup)
         self.nightly = nightly.name
