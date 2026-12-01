@@ -113,6 +113,7 @@ final class SyncTests: SyncTestCase {
 
     // Intent (cost plan PLSB-8, piece 2): the half-minute round sends the queue and asks only for changes; the full refresh adds the
     // members, groups, starter songs, feed and blocks (and for a leader the unavailable list and the open reports), and runs when asked and every 5 minutes. Away dates (PLS-327) join the full refresh.
+    // A church's full refresh also reads its licensed catalog whatever the switch says (issue #946), so a date's catalog song still plays on a new phone.
     func testTheHalfMinuteRoundAsksOnlyForChangesAndAFullRefreshAddsTheRest() async {
         let (_, _, engine) = await signedIn()
         await engine.syncNow()
@@ -123,6 +124,7 @@ final class SyncTests: SyncTestCase {
                                    "GET churches/\(church)/teams/\(team)/posts", "GET blocks",
                                    "GET churches/\(church)/sundays/\(sunday)/unavailable", "GET churches/\(church)/reports",
                                    "GET me/away", "GET churches/\(church)/away",
+                                   "GET churches/\(church)/catalog-songs",
                                    "GET churches/\(church)/sundays", "GET churches/\(church)/events"], // the one-time reads of past dates and events, asked again while this stub answers 404
                        "a leader's full refresh also reads who cannot make the published date, the open reports (PLS-352) and who marked days away")
     }
