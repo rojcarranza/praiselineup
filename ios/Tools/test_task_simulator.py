@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests for task_simulator.sh: how it reads the simulator list (issue #137), what counts as a run using a simulator and
-the run command (issue #635), and a gate run's own simulator (issue #174).
+the run command (issue #635), a gate run's own simulator (issue #174), and the runtime a new simulator runs (issue #944).
 
 Intent (issue #137): `task_simulator.sh up`, `down` and `delete` stop with an error when the simulator list cannot
 be read, instead of acting as if the task's simulator did not exist. Under heavy load `down` printed
@@ -14,6 +14,7 @@ for the holder a run really starts. The lists below are copied from readings of
 device.plist. Run with: python3 ios/Tools/test_task_simulator.py
 """
 
+import json
 import os
 import plistlib
 import shutil
@@ -57,8 +58,9 @@ LIST_NO_DEVICES = """== Devices ==
 
 XCRUN = """#!/bin/sh
 # Stands in for xcrun simctl: prints $PL_LIST for `simctl list devices` (or fails as simctl does when
-# $PL_LIST_STATUS is set), and notes every other simctl command in $PL_MARKS. create, boot and shutdown change the
-# list as simctl's would: a new simulator is listed shut down, and boot and shutdown change its state.
+# $PL_LIST_STATUS is set) and $PL_RUNTIMES for `simctl list -j runtimes available`, and notes every other simctl
+# command in $PL_MARKS. create, boot and shutdown change the list as simctl's would: a new simulator is listed shut down,
+# and boot and shutdown change its state.
 case "$1 $2 $3" in
   "simctl list devices")
     if [ -n "$PL_LIST_STATUS" ]; then
@@ -67,9 +69,13 @@ case "$1 $2 $3" in
     fi
     cat "$PL_LIST"
     exit 0 ;;
+  "simctl list -j")
+    cat "$PL_RUNTIMES"
+    exit 0 ;;
   "simctl list devicetypes")
     echo "iPhone 18 Pro (com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro)"
     echo "iPhone 18 Pro Max (com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max)"
+    echo "iPhone Duo (com.apple.CoreSimulator.SimDeviceType.iPhone-Duo)"
     exit 0 ;;
 esac
 echo "$*" >> "$PL_MARKS"
@@ -112,6 +118,29 @@ esac
 """
 
 
+# Readings of `xcrun simctl list -j runtimes available` on Xcode 27.2, each runtime's supported device types cut to the ones
+# these tests make and its paths left out. Only the iPhone Duo's own runtimes, iOS 27.1 and its iOS 27.2, make an iPhone Duo.
+IPHONE_18_PRO = {"name": "iPhone 18 Pro", "productFamily": "iPhone",
+                 "identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro"}
+IPHONE_DUO = {"name": "iPhone Duo", "productFamily": "iPhone", "identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo"}
+
+
+def runtime(identifier, version, build, device_type):
+    return {"isAvailable": True, "version": version, "isInternal": False, "buildversion": build,
+            "supportedArchitectures": ["arm64"], "supportedDeviceTypes": [device_type],
+            "identifier": "com.apple.CoreSimulator.SimRuntime." + identifier, "platform": "iOS", "name": "iOS " + version}
+
+
+IOS_27_0 = runtime("iOS-27-0", "27.0", "24A434", IPHONE_18_PRO)
+IOS_27_1_DUO = runtime("iOS-27-1", "27.1", "24A94425", IPHONE_DUO)
+IOS_27_2 = runtime("iOS-27-2", "27.2", "24B8117", IPHONE_18_PRO)
+IOS_27_2_DUO = runtime("iOS-27-2-iPhone19-4", "27.2", "24B91016s", IPHONE_DUO)
+# A Mac with every iOS 27 runtime installed, as simctl orders them.
+RUNTIMES_ALL = [IOS_27_0, IOS_27_1_DUO, IOS_27_2, IOS_27_2_DUO]
+# A Mac with only the iOS 27.2 runtimes: its simulator list shows the iPhone Duo's iOS 27.2 before the other one.
+RUNTIMES_27_2 = [IOS_27_2_DUO, IOS_27_2]
+
+
 class ScratchSimulators(unittest.TestCase):
     """Stand-ins for xcrun, ps and xcodebuild on PATH and a scratch HOME whose device set holds the records."""
 
@@ -131,7 +160,9 @@ class ScratchSimulators(unittest.TestCase):
         open(self.marks, "w").close()
         self.list_file = os.path.join(self.tmp.name, "list.txt")
         self.ps_file = os.path.join(self.tmp.name, "ps.txt")
+        self.runtimes_file = os.path.join(self.tmp.name, "runtimes.json")
         self.runs([])
+        self.has_runtimes(RUNTIMES_ALL)
         self.env = dict(
             os.environ,
             PATH=bins + os.pathsep + os.environ["PATH"],
@@ -139,15 +170,20 @@ class ScratchSimulators(unittest.TestCase):
             PL_MARKS=self.marks,
             PL_LIST=self.list_file,
             PL_PS=self.ps_file,
+            PL_RUNTIMES=self.runtimes_file,
             PL_NEW_UDID=NEW_UDID,
         )
         for name in ("PL_LIST_STATUS", "NO_MISTAKES_GATE", "NM_HOME", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL",
-                     "PL_PS_REAL"):
+                     "PL_PS_REAL", "PL_SIM_RUNTIME"):
             self.env.pop(name, None)
 
     def reads(self, text):
         with open(self.list_file, "w") as f:
             f.write(text)
+
+    def has_runtimes(self, runtimes):
+        with open(self.runtimes_file, "w") as f:
+            json.dump({"runtimes": runtimes}, f, indent=2)
 
     def runs(self, processes):
         """The processes ps reads: (pid, program, command line) each, {home} standing for the scratch HOME."""
@@ -198,9 +234,10 @@ class TaskWorkingCopy(ScratchSimulators):
         super().setUp()
         self.script = self.copy_scripts(os.path.join(self.tmp.name, "clone", "ios", "Tools"))
 
-    def run_script(self, command):
+    def run_script(self, command, *options):
         return subprocess.run(
-            ["sh", self.script, command, "--task", TASK], env=self.env, capture_output=True, text=True, timeout=60
+            ["sh", self.script, command, "--task", TASK, *options], env=self.env, capture_output=True, text=True,
+            timeout=60
         )
 
 
@@ -576,6 +613,59 @@ class ClosedTaskSimulators(TaskWorkingCopy):
         result = subprocess.run(["sh", script, "down"], env=self.env, capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.changes(), f"simctl shutdown {UDID}\n")
+
+
+# The runtime a new simulator runs (issue #944): the script made every simulator on iOS 27.0, so on a Mac with only the
+# iOS 27.2 runtimes simctl answered "Invalid runtime" and no task could test there without setting PL_SIM_RUNTIME, and on
+# every Mac an iPhone Duo, which iOS 27.0 cannot make, failed with "Incompatible device". A new simulator now runs the
+# lowest runtime the Mac has, iOS 27.0 or later, that can make its device.
+
+
+class NewSimulatorRuntime(TaskWorkingCopy):
+    def setUp(self):
+        super().setUp()
+        self.reads(LIST_WITHOUT)
+
+    def created(self):
+        return [line for line in self.changes().splitlines() if line.startswith("simctl create ")]
+
+    def test_up_on_a_mac_without_ios_27_0_makes_the_simulator_on_ios_27_2(self):
+        self.has_runtimes(RUNTIMES_27_2)
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.created(), [f"simctl create {NAME} com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
+                                          "com.apple.CoreSimulator.SimRuntime.iOS-27-2"])
+
+    def test_up_makes_an_iphone_duo_on_the_lowest_runtime_that_can(self):
+        for runtimes, made_on in ((RUNTIMES_ALL, "iOS-27-1"), (RUNTIMES_27_2, "iOS-27-2-iPhone19-4")):
+            with self.subTest(made_on=made_on):
+                self.reads(LIST_WITHOUT)
+                self.has_runtimes(runtimes)
+                open(self.marks, "w").close()
+                result = self.run_script("up", "--device", "iPhone Duo")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.created(), [f"simctl create PL-{TASK} iPhone Duo "
+                                                  "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo "
+                                                  f"com.apple.CoreSimulator.SimRuntime.{made_on}"])
+
+    def test_a_mac_with_no_runtime_for_the_device_makes_nothing(self):
+        # No runtime listed, as on a Mac whose Xcode has no iOS runtime installed.
+        self.has_runtimes([])
+        for command in ("up", "run"):
+            with self.subTest(command=command):
+                program = ("--", "xcodebuild", "test") if command == "run" else ()
+                result = self.run_script(command, *program)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("no runtime on this Mac of iOS 27.0 or later can make the device type 'iPhone 18 Pro'",
+                              result.stderr)
+                self.assertEqual(self.changes(), "")
+
+    def test_pl_sim_runtime_names_the_runtime(self):
+        self.env["PL_SIM_RUNTIME"] = "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.created(), [f"simctl create {NAME} com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
+                                          "com.apple.CoreSimulator.SimRuntime.iOS-27-2"])
 
 
 if __name__ == "__main__":
