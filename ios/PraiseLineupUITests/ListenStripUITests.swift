@@ -66,6 +66,41 @@ final class ListenStripUITests: UITestCase {
         }
     }
 
+    /// PLS-827: once the controls scroll in their own area, a drummer's full tempo panel must still open whole over the chart, with
+    /// buttons that work, not inside the controls' scrolling area where it is clipped.
+    func testTurnedSidewaysTheDrummersPanelOpensWholeOverTheChart() throws {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14",
+                               "-plState", "spotify=demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let strip = app.descendants(matching: .any)["listen-strip"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
+        let start = app.buttons["Start click"], tap = app.buttons["Tap tempo"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
+        for _ in 0..<6 where !start.isHittable { strip.swipeUp() }
+        XCTAssertTrue(start.isHittable, "Start click could not be scrolled into view")
+        start.tap()
+        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5), "the click did not start")
+        XCTAssertTrue(tap.waitForNonExistence(timeout: 12), "the panel did not fold by itself")
+        let folded = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tempo panel, '")).firstMatch
+        XCTAssertTrue(folded.exists, "no strip while the click plays")
+        for _ in 0..<6 where !folded.isHittable { strip.swipeUp() }
+        let before = folded.label
+        folded.tap()
+        let faster = app.buttons["Faster"]
+        XCTAssertTrue(faster.waitForExistence(timeout: 2), "a tap on the strip did not open the full panel")
+        for name in ["Slower", "Stop click", "Tap tempo"] {
+            XCTAssertTrue(app.buttons[name].isHittable, "the full panel's \(name) is cut off")
+        }
+        faster.tap()
+        XCTAssertTrue(tap.waitForNonExistence(timeout: 6), "the full panel did not fold again")
+        let bpm = Int(before.split(separator: " ")[2]) ?? 0
+        XCTAssertEqual(folded.label, "Tempo panel, \(bpm + 1) beats per minute", "the full panel's Faster did not change the tempo")
+        app.terminate()
+    }
+
     /// PLS-786 piece 3 (the captain's light_rules answer): the click track pauses a streamed recording, and the bar offers Play for it.
     func testTheClickPausesTheRecording() throws {
         let app = XCUIApplication()

@@ -81,6 +81,8 @@ struct SongScreen: View {
     @State var chartArea: CGSize = .zero
     /// The room between the top bar and the tab bar: the chart's area and the controls under it together.
     @State private var pageHeight: CGFloat = 0
+    /// The folded drum strip's height, where the drummer's full panel opens from while Draw puts the controls on top.
+    @State private var drumStripHeight: CGFloat = 0
     @State var headerHeight: CGFloat = 0
     @State var layout = ChartLayout(size: 18, pages: [[[]]])
     @State var largestSize = ChartFitter.largestSize
@@ -243,14 +245,7 @@ struct SongScreen: View {
                 // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
                 drumStrip(song, prefs)
                     .opacity(barShown ? 0 : 1).accessibilityHidden(barShown)
-                    .overlay(alignment: controlsOnTop ? .top : .bottom) {
-                        if barShown {
-                            drumPanel(song, prefs, bpm: bpm)
-                                .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
-                                .fixedSize(horizontal: false, vertical: true)
-                                .transition(barTransition)
-                        }
-                    }
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { drumStripHeight = $0 }
             } else if part == .drums {
                 drumPanel(song, prefs, bpm: bpm)
             } else {
@@ -297,6 +292,19 @@ struct SongScreen: View {
         .safeAreaInset(edge: controlsOnTop ? .top : .bottom, spacing: 0) {
             controls(song, prefs, bpm: bpm, floats: floats).padding(.bottom, 8)
                 .scrollsPast(pageHeight * Self.controlsShare)
+                // Outside the controls' scrolling area, so a drummer's full panel opens whole over the chart when the controls scroll.
+                .overlay(alignment: .bottom) {
+                    if edit == nil, part == .drums, floats, barShown {
+                        drumPanel(song, prefs, bpm: bpm)
+                            .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
+                            .fixedSize(horizontal: false, vertical: true)
+                            .controlsWidth(wide: wide)
+                            // The drum strip is the last of the controls, 8 points above the inset's bottom: the panel opens from its chart-side edge,
+                            // upward over the chart under the chart, downward over it while Draw puts the controls on top.
+                            .alignmentGuide(.bottom) { d in controlsOnTop ? d[.top] + drumStripHeight + 8 : d[.bottom] + 8 }
+                            .transition(barTransition)
+                    }
+                }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { pageHeight = $0 }
         // Nothing here takes typing. On an iPad rotated after launch, UIKit can report a keyboard that is not there, which would lift the dock and shrink the chart.
@@ -499,8 +507,8 @@ private extension View {
     }
 
     /// Shows the view at its own height while that is at most `limit`, and in a scrolling area `limit` tall, starting at its top, once
-    /// it is taller. Below the limit it is not in a scroll view at all: a scroll view clips, and stops touches beyond its edges, which
-    /// a drummer's tempo panel needs, as it opens over the chart above the dock.
+    /// it is taller. Below the limit it is not in a scroll view at all, so the controls keep the layout they had before the limit, with
+    /// nothing clipped and no scroll view taking their drags.
     func scrollsPast(_ limit: CGFloat) -> some View { modifier(ScrollsPastLimit(limit: limit)) }
 }
 
