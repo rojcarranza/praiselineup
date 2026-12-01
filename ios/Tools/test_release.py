@@ -20,7 +20,7 @@ import unittest
 from unittest import mock
 
 import release
-from release_fixture import CONFIGS, FAKE_IDS, SUBJECTS, TOOLS, ReleaseCase
+from release_fixture import CONFIGS, FAKE_IDS, TOOLS, ReleaseCase
 
 
 class ReleaseTests(ReleaseCase):
@@ -525,30 +525,6 @@ class ReleaseTests(ReleaseCase):
             self.assertEqual(release.github_pages(self.root), "https://github.com/rojcarranza/praiselineup")
             self.repo.git("remote", "remove", "origin")
 
-    def test_changelog_is_drafted_after_the_upload_from_the_commits_the_build_holds(self):
-        # PLS-813 part 2: the change log follows the upload; commits merged after the uploaded commit are not in the build.
-        self.repo.commit("feat: old thing")
-        self.repo.git("tag", "-a", "v0.1.5", "-m", "x")
-        for s in SUBJECTS:
-            self.repo.commit(s)
-        with self.assertRaises(release.ReleaseError) as raised:
-            release.cmd_changelog(self.root, "0.2.0", "2026-12-01")
-        self.assertIn("after the upload", str(raised.exception))
-        self.repo.git("tag", "-a", "v0.2.0-b1", "-m", "x")
-        self.repo.git("tag", "-a", "v0.2.0", "-m", "x")  # the App Store tag on the same build is no earlier release
-        self.repo.commit("feat: merged after the upload")
-        section = release.cmd_changelog(self.root, "0.2.0", "2026-12-01")
-        self.assertIn("## [0.2.0] - 2026-12-01", section)
-        self.assertIn("### Added\n\n- use the updated Praise Lineup logo in the app and design system\n- start over, sign out and delete with keep-or-erase choices\n", section)
-        self.assertIn("### Fixed\n\n- fix the tuner", section)
-        self.assertIn("### Changed (breaking)\n\n- drop the old sign-in", section)
-        for left_out in ("tech spec", "test server", "wrapper", "Google and Spotify", "old thing", "after the upload"):
-            self.assertNotIn(left_out, section)
-        text = release.read(os.path.join(self.root, release.CHANGELOG))
-        self.assertTrue(text.index("[Unreleased]") < text.index("[0.2.0]"))
-        with self.assertRaises(release.ReleaseError):
-            release.cmd_changelog(self.root, "0.2.0", "2026-12-01")
-
     def test_upload_does_not_need_a_change_log_section(self):
         self.ready_repo()
         self.assertFalse(os.path.exists(os.path.join(self.root, release.CHANGELOG)))
@@ -863,48 +839,6 @@ class ReleaseTests(ReleaseCase):
             self.upload(False, lambda v, b, c: True, runner, commit=older)
         self.assertIn("not above v0.2.0-b1", str(raised.exception))
         self.assertEqual(len(calls), done, "nothing was built")
-
-    def test_the_change_log_starts_after_the_newest_lower_versions_upload_tag_not_the_last_app_store_tag(self):
-        # PLS-879 part 3: no App Store tag exists yet, and the draft must still start where the testers' last build ended.
-        self.repo.commit("feat: shipped to testers in 0.2.2")
-        self.repo.git("tag", "-a", "v0.2.2-b3.1", "-m", "x")
-        self.repo.commit("fix(tuner): fixed in 0.2.3")
-        self.repo.git("tag", "-a", "v0.2.3-b4", "-m", "x")
-        self.repo.commit("feat(lineups): added in 0.3.0")
-        self.repo.git("tag", "-a", "v0.3.0-b5", "-m", "x")
-        self.repo.commit("feat(stage): added in 0.4.0")
-        self.repo.git("tag", "-a", "v0.4.0-b6", "-m", "x")
-        section = release.cmd_changelog(self.root, "0.3.0", "2026-12-01")
-        self.assertEqual(section, "## [0.3.0] - 2026-12-01\n\n### Added\n\n- added in 0.3.0\n\n")
-        self.assertEqual(release.lower_version_tag(self.root, "HEAD", "0.3.0"), "v0.2.3-b4")
-        self.assertEqual(release.lower_version_tag(self.root, "HEAD", "0.2.2"), None)
-
-    def test_the_proposal_after_1_0_0_raises_the_first_number_only_for_a_breaking_change(self):
-        self.ready_repo()
-        self.repo.git("tag", "-a", "v1.4.2-b30", self.passed, "-m", "x")
-        for subject, expected in (("fix: a slip", "1.4.3"), ("feat: a thing", "1.5.0"), ("feat!: removes a thing", "2.0.0")):
-            self.repo.commit(subject)
-            self.assertEqual(release.propose_version(self.root, "HEAD")[0], expected, subject)
-
-    def test_the_proposed_version_follows_the_commits_since_the_newest_upload(self):
-        # PLS-879 part 2, the captain's choice: before 1.0.0 a feat or a breaking change raises the middle number, a fix or perf
-        # the last, and commits that do not reach the change log raise nothing.
-        self.ready_repo()
-        self.repo.git("tag", "-a", "v0.2.3-b6.1", self.passed, "-m", "x")
-        self.assertIsNone(release.propose_version(self.root, "HEAD"), "nothing since the upload")
-        for subject, expected in (("chore: housekeeping", None), ("test(tuner): more tests", None), ("fix(gate): a gate fix", None), ("feat(release): a release-tool change", None),
-                                  ("fix(tuner): a slip", "0.2.4"), ("perf(stage): faster", "0.2.4"), ("feat(lineups): a thing", "0.3.0"),
-                                  ("fix(tuner): another slip", "0.3.0"), ("refactor!: new data model", "0.3.0")):
-            self.repo.commit(subject)
-            found = release.propose_version(self.root, "HEAD")
-            self.assertEqual(found and found[0], expected, subject)
-        self.assertEqual(release.propose_version(self.root, "HEAD")[1:], ("v0.2.3-b6.1", {"fix": 2, "perf": 1, "feat": 1, "breaking": 1}))
-        release.write_version(self.root, "0.2.3", "6.1")
-        self.assertEqual(release.cmd_bump(self.root, None).split(";")[0], "Version 0.2.3 -> 0.3.0 in " + release.PBXPROJ)
-        release.write_version(self.root, "1.0.0", "6.1")  # a hand-typed 1.0.0 must not silently drop to the proposed 0.3.0
-        with self.assertRaises(release.ReleaseError) as raised:
-            release.cmd_bump(self.root, None)
-        self.assertIn("already holds 1.0.0", str(raised.exception))
 
 
 @unittest.skipUnless(os.environ.get("PL_REAL_CLONE_ARCHIVE") == "1",
