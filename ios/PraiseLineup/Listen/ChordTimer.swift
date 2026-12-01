@@ -10,9 +10,17 @@ struct ChordTimingStore {
         var at: Date
         /// Reached while the tempo service could not be read, so the chart was timed at its own tempo: kept for a day, like a not-timed answer.
         var withoutTempo: Bool?
+
+        /// When the answer is asked again: a day after it was reached for a chart that was not timed or was timed without the tempo, and never
+        /// (nil) for a timing reached with the tempo. The store stops reading it then, and the machine asks again on the song's next want.
+        var askAgain: Date? {
+            if case .timed = outcome, withoutTempo != true { return nil }
+            return at.addingTimeInterval(ChordTimingStore.retryAfter)
+        }
     }
 
-    /// A chart that was not timed is looked at again after this long (seconds): its lyrics may have been added, or the service was changing.
+    /// A chart that was not timed, or was timed without the tempo, is looked at again after this long (seconds): its lyrics may have been added,
+    /// or a service was changing.
     static let retryAfter: TimeInterval = 24 * 60 * 60
 
     let file: URL?
@@ -28,20 +36,21 @@ struct ChordTimingStore {
         return entries
     }
 
-    /// What was kept for exactly this key. A timing is kept for good; a chart that was not timed, or timed without the tempo, for a day.
-    func outcome(for key: ChordTimingMachine.Key, now: Date = Date()) -> ChordTimingMachine.Outcome? {
+    /// What was kept for exactly this key, until its `askAgain`.
+    func entry(for key: ChordTimingMachine.Key, now: Date = Date()) -> Entry? {
         guard let entry = all()[key.songID], entry.key == key else { return nil }
-        var expires = entry.withoutTempo == true
-        if case .notTimed = entry.outcome { expires = true }
-        if expires, now.timeIntervalSince(entry.at) >= Self.retryAfter { return nil }
-        return entry.outcome
+        if let askAgain = entry.askAgain, now >= askAgain { return nil }
+        return entry
     }
 
-    func keep(_ outcome: ChordTimingMachine.Outcome, for key: ChordTimingMachine.Key, now: Date = Date(), withoutTempo: Bool = false) {
-        guard let file else { return }
+    /// Keeps the answer reached `now` and returns it, with when it is asked again: returned with no file too, so the machine still asks again.
+    func keep(_ outcome: ChordTimingMachine.Outcome, for key: ChordTimingMachine.Key, now: Date = Date(), withoutTempo: Bool = false) -> Entry {
+        let entry = Entry(key: key, outcome: outcome, at: now, withoutTempo: withoutTempo ? true : nil)
+        guard let file else { return entry }
         var entries = all()
-        entries[key.songID] = Entry(key: key, outcome: outcome, at: now, withoutTempo: withoutTempo ? true : nil)
+        entries[key.songID] = entry
         if let data = try? JSONEncoder().encode(entries) { try? data.write(to: file, options: .atomic) }
+        return entry
     }
 }
 
@@ -138,16 +147,18 @@ final class ChordTimer {
         ChordTimingMachine.Key(songID: song.id, chart: chartHash(of: song), recording: pick.id)
     }
 
-    /// The song, as the library holds it, is wanted: from the phone's own store when it holds the answer, otherwise by asking the services.
+    /// The song, as the library holds it, is wanted: from the phone's own store when it holds the answer, otherwise by asking the services, and
+    /// again once an answer kept for a day is a day old, with the app open all the while.
     func want(_ song: Song, pick: TimingPick?, priority: ChordTimingMachine.Priority) {
         guard let pick, !LRCLib.Recording.plain(pick.recording.title).isEmpty else { return }
         let key = Self.key(for: song, pick: pick)
         requests[key] = Request(chordPro: song.chordPro, beatsPerBar: song.beatsPerBar, bpm: song.bpm, recording: pick.recording)
+        let at = now()
         let effect: ChordTimingMachine.Effect?
-        if machine.phase(of: key) == nil, let kept = store.outcome(for: key, now: now()) {
-            effect = machine.handle(.loaded(key, kept))
+        if machine.phase(of: key) == nil, let kept = store.entry(for: key, now: at) {
+            effect = machine.handle(.loaded(key, kept.outcome, askAgain: kept.askAgain))
         } else {
-            effect = machine.handle(.want(key, priority))
+            effect = machine.handle(.want(key, priority, at: at))
         }
         if case .run(let first)? = effect { start(first) }
     }
@@ -195,8 +206,8 @@ final class ChordTimer {
         } else {
             outcome = .notTimed(.noTimedLyrics)
         }
-        store.keep(outcome, for: key, now: now(), withoutTempo: tempoFailed)
-        return follow(machine.handle(.finished(key, outcome)))
+        let kept = store.keep(outcome, for: key, now: now(), withoutTempo: tempoFailed)
+        return follow(machine.handle(.finished(key, outcome, askAgain: kept.askAgain)))
     }
 
     private func follow(_ effect: ChordTimingMachine.Effect?) -> ChordTimingMachine.Key? {
@@ -208,7 +219,7 @@ final class ChordTimer {
     /// whether a song was timed, not only answered, before it is opened.
     var settledAnswers: [String] {
         machine.state.latest.compactMap { id, key -> String? in
-            guard case .settled(let outcome)? = machine.state.phases[key] else { return nil }
+            guard case .settled(let outcome, _)? = machine.state.phases[key] else { return nil }
             switch outcome {
             case .timed: return "\(id)=timed"
             case .notTimed(let reason):
@@ -221,7 +232,7 @@ final class ChordTimer {
     /// The chart each song's newest timing was made for, sorted, as `song=<chart hash>`: the debug readout shows it so a UI test sees a song timed again after its chart changed.
     var settledCharts: [String] {
         machine.state.latest.compactMap { id, key in
-            guard case .settled(_)? = machine.state.phases[key] else { return nil }
+            guard case .settled? = machine.state.phases[key] else { return nil }
             return "\(id)=\(key.chart)"
         }.sorted()
     }

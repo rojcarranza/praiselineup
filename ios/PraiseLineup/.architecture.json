@@ -640,7 +640,11 @@
         { "from": "running", "to": "not timed", "why": "the lyrics site has no timed lyrics (the tempo may still be far from the chart's), the words or tempo do not match, every chord already has beats, or the chart's tempo is too far from the recording's: the song is left as built", "by": "LRCLIB" },
         { "from": "running", "to": "unreachable", "why": "the lyrics site could not be reached: nothing is kept", "by": "LRCLIB" },
         { "from": "waiting", "to": "timed", "why": "this phone already kept the answer for this chart and recording", "by": "Song page" },
-        { "from": "waiting", "to": "not timed", "why": "this phone already kept a not-timed answer for this chart and recording, from the last day", "by": "Song page" }
+        { "from": "waiting", "to": "not timed", "why": "this phone already kept a not-timed answer for this chart and recording, from the last day", "by": "Song page" },
+        { "from": "not timed", "to": "waiting", "why": "a day after the answer was reached, the song is shown again: it asks again, with the app kept open too", "by": "Song page" },
+        { "from": "not timed", "to": "waiting", "why": "a day after the answer was reached, the song is on the next lineup and the app comes to the front: it asks again, with the app kept open too", "by": "App shell" },
+        { "from": "timed", "to": "waiting", "why": "a day after a timing reached without ReccoBeats' tempo, the song is shown again: it asks the tempo again; a timing with the tempo is kept for good", "by": "Song page" },
+        { "from": "timed", "to": "waiting", "why": "a day after a timing reached without ReccoBeats' tempo, the song is on the next lineup and the app comes to the front: it asks the tempo again", "by": "App shell" }
       ]
     },
     {

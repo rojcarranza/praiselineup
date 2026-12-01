@@ -4,6 +4,9 @@ import XCTest
 /// PLS-767 part 3: each phone times a song by itself when it shows and ahead of time for the next lineup, keeps what it found on the phone only,
 /// and a failed lookup changes nothing. Real chart and timed lyrics of Great Is Thy Faithfulness stand in for a song and its recording.
 final class ChordTimingMachineTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private var tomorrow: Date { now + ChordTimingStore.retryAfter }
+
     private func key(_ id: String, chart: String = "c", recording: String = "r", method: Int = ChordTimingMachine.method) -> ChordTimingMachine.Key {
         .init(songID: id, chart: chart, recording: recording, method: method)
     }
@@ -11,29 +14,29 @@ final class ChordTimingMachineTests: XCTestCase {
     func testOneRunAtATimeAndAShownSongBeforeOneThatIsOnlyComing() {
         var machine = ChordTimingMachine()
         let a = key("a"), b = key("b"), c = key("c")
-        XCTAssertEqual(machine.handle(.want(a, .ahead)), .run(a))
-        XCTAssertNil(machine.handle(.want(b, .ahead)), "a is running")
-        XCTAssertNil(machine.handle(.want(c, .shown)))
-        XCTAssertEqual(machine.handle(.finished(a, .notTimed(.noMatch))), .run(c), "the shown song goes first")
-        XCTAssertEqual(machine.handle(.finished(c, .notTimed(.noMatch))), .run(b))
-        XCTAssertNil(machine.handle(.finished(b, .notTimed(.noMatch))))
+        XCTAssertEqual(machine.handle(.want(a, .ahead, at: now)), .run(a))
+        XCTAssertNil(machine.handle(.want(b, .ahead, at: now)), "a is running")
+        XCTAssertNil(machine.handle(.want(c, .shown, at: now)))
+        XCTAssertEqual(machine.handle(.finished(a, .notTimed(.noMatch), askAgain: tomorrow)), .run(c), "the shown song goes first")
+        XCTAssertEqual(machine.handle(.finished(c, .notTimed(.noMatch), askAgain: tomorrow)), .run(b))
+        XCTAssertNil(machine.handle(.finished(b, .notTimed(.noMatch), askAgain: tomorrow)))
     }
 
     func testASongAlreadyWaitingMovesUpWhenItIsShown() {
         var machine = ChordTimingMachine()
         let a = key("a"), b = key("b"), c = key("c")
-        machine.handle(.want(a, .ahead))
-        machine.handle(.want(b, .ahead))
-        machine.handle(.want(c, .ahead))
-        machine.handle(.want(c, .shown))
-        XCTAssertEqual(machine.handle(.finished(a, .notTimed(.noMatch))), .run(c))
+        machine.handle(.want(a, .ahead, at: now))
+        machine.handle(.want(b, .ahead, at: now))
+        machine.handle(.want(c, .ahead, at: now))
+        machine.handle(.want(c, .shown, at: now))
+        XCTAssertEqual(machine.handle(.finished(a, .notTimed(.noMatch), askAgain: tomorrow)), .run(c))
     }
 
     func testAnAnswerForAKeyThatIsNotRunningChangesNothing() {
         var machine = ChordTimingMachine()
         let a = key("a")
         let before = machine
-        XCTAssertNil(machine.handle(.finished(a, .notTimed(.noMatch))))
+        XCTAssertNil(machine.handle(.finished(a, .notTimed(.noMatch), askAgain: tomorrow)))
         XCTAssertNil(machine.handle(.failed(a)))
         XCTAssertEqual(machine, before)
     }
@@ -42,29 +45,29 @@ final class ChordTimingMachineTests: XCTestCase {
     func testAFailedRunIsAskedAgainWhetherShownOrComing() {
         var machine = ChordTimingMachine()
         let a = key("a")
-        machine.handle(.want(a, .ahead))
+        machine.handle(.want(a, .ahead, at: now))
         machine.handle(.failed(a))
         XCTAssertEqual(machine.phase(of: a), .unreachable)
         XCTAssertNil(machine.outcome(forSong: "a", chart: "c"))
-        XCTAssertEqual(machine.handle(.want(a, .ahead)), .run(a))
+        XCTAssertEqual(machine.handle(.want(a, .ahead, at: now)), .run(a))
         machine.handle(.failed(a))
-        XCTAssertEqual(machine.handle(.want(a, .shown)), .run(a))
+        XCTAssertEqual(machine.handle(.want(a, .shown, at: now)), .run(a))
     }
 
     func testAnEditedChartAnotherRecordingOrANewMethodIsTimedAgain() {
         var machine = ChordTimingMachine()
         let a = key("a")
-        machine.handle(.want(a, .shown))
-        machine.handle(.finished(a, .notTimed(.noMatch)))
-        XCTAssertNil(machine.handle(.want(a, .shown)), "an answered key is not asked again")
+        machine.handle(.want(a, .shown, at: now))
+        machine.handle(.finished(a, .notTimed(.noMatch), askAgain: tomorrow))
+        XCTAssertNil(machine.handle(.want(a, .shown, at: now)), "an answered key is not asked again within its day")
         let edited = key("a", chart: "edited")
-        XCTAssertEqual(machine.handle(.want(edited, .shown)), .run(edited))
-        machine.handle(.finished(edited, .notTimed(.noMatch)))
+        XCTAssertEqual(machine.handle(.want(edited, .shown, at: now)), .run(edited))
+        machine.handle(.finished(edited, .notTimed(.noMatch), askAgain: tomorrow))
         XCTAssertNil(machine.outcome(forSong: "a", chart: "c"), "the song reads its newest key only")
         XCTAssertNotNil(machine.outcome(forSong: "a", chart: "edited"))
         for other in [key("a", recording: "other"), key("a", method: ChordTimingMachine.method + 1)] {
-            XCTAssertEqual(machine.handle(.want(other, .shown)), .run(other))
-            machine.handle(.finished(other, .notTimed(.noMatch)))
+            XCTAssertEqual(machine.handle(.want(other, .shown, at: now)), .run(other))
+            machine.handle(.finished(other, .notTimed(.noMatch), askAgain: tomorrow))
         }
     }
 }
@@ -250,6 +253,54 @@ final class ChordTimerTests: XCTestCase {
         nextDay.want(song, pick: pick, priority: .shown)
         await nextDay.settled()
         XCTAssertEqual(services.lyricsCalls, 2)
+    }
+
+    /// PLS-833: an app kept open asks again after the day, as a relaunch does: a chart with no timed lyrics is looked at again on the next want.
+    func testInALongSessionANotTimedAnswerIsAskedAgainAfterADay() async {
+        let services = Services()
+        services.lyrics = .failure(LRCLib.Failure.noTimedLyrics)
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+        let timer = timer(services, now: { clock })
+        let song = song()
+        timer.want(song, pick: pick, priority: .shown)
+        await timer.settled()
+        clock += 3600
+        timer.want(song, pick: pick, priority: .shown)
+        await timer.settled()
+        XCTAssertEqual(services.lyricsCalls, 1, "within the day the answer stands")
+        services.lyrics = .success(TimedLyrics(lrc: ChordTimingTests.lrc)!)
+        clock += ChordTimingStore.retryAfter
+        timer.want(song, pick: pick, priority: .ahead)
+        await timer.settled()
+        XCTAssertEqual(services.lyricsCalls, 2)
+        guard case .timed? = timer.outcome(for: song) else { return XCTFail("not timed: \(String(describing: timer.outcome(for: song)))") }
+    }
+
+    /// PLS-833: a timing reached without the tempo, read from the phone after a relaunch, has its tempo asked again a day after it was reached
+    /// while the app stays open; the timing with the tempo that replaces it is kept for good.
+    func testATimingWithoutTheTempoIsAskedAgainADayAfterItWasReachedWithTheAppOpenThenKeptForGood() async {
+        let services = Services()
+        services.tempoFails = true
+        let song = song()
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+        let first = timer(services, now: { clock })
+        first.want(song, pick: pick, priority: .shown)
+        await first.settled()
+        services.tempoFails = false
+        clock += 3600
+        let relaunched = timer(services, now: { clock })
+        relaunched.want(song, pick: pick, priority: .shown)
+        await relaunched.settled()
+        XCTAssertEqual(services.tempoCalls, 1, "within the day the phone reads what it kept")
+        clock += ChordTimingStore.retryAfter - 3600
+        relaunched.want(song, pick: pick, priority: .ahead)
+        await relaunched.settled()
+        XCTAssertEqual(services.tempoCalls, 2, "a day after it was reached, the tempo is asked again with the app still open")
+        guard case .timed? = relaunched.outcome(for: song) else { return XCTFail("not timed: \(String(describing: relaunched.outcome(for: song)))") }
+        clock += 30 * ChordTimingStore.retryAfter
+        relaunched.want(song, pick: pick, priority: .shown)
+        await relaunched.settled()
+        XCTAssertEqual(services.tempoCalls, 2, "a timing with the tempo is kept for good")
     }
 
     func testASongWithNoRecordingPickIsNotAsked() async {
