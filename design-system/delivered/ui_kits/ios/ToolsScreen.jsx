@@ -6,7 +6,10 @@ function Metronome() {
   const [on, setOn] = React.useState(false);
   const [tempos, setTempos] = React.useState({});
   const [free, setFree] = React.useState({ bpm: 72, time: '4/4' });
-  const s = PL.songs[i], next = PL.songs[i + 1];
+  // Just me has no dates: Lineup plays the player's setlist, as Start stage mode does.
+  const solo = !!window.PL.mode().solo;
+  const songs = solo ? PL.openMic.map(PL.findSong) : PL.songs;
+  const s = songs[i], next = songs[i + 1];
   const lineup = mode === 'Lineup';
   const bpm = lineup ? (tempos[s.id] || s.bpm) : free.bpm;
   const time = lineup ? s.time : free.time;
@@ -16,7 +19,12 @@ function Metronome() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <SegmentedControl size="sm" options={[{ value: 'Lineup', label: 'Lineup' }, { value: 'Free', label: 'Free' }]} value={mode} onChange={setMode} />
-      {lineup && <Card padding={14}><div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      {lineup && solo && <Card padding={14}>
+        <div style={{ font: 'var(--type-overline)', color: 'var(--accent)' }}>Setlist</div>
+        <div style={{ font: 'var(--type-headline)' }}>Open mic, Friday</div>
+        <div style={{ font: 'var(--type-subhead)', color: 'var(--text-secondary)' }}>{songs.length} songs · about {songs.length * 4} minutes</div>
+      </Card>}
+      {lineup && !solo && <Card padding={14}><div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ font: 'var(--type-overline)', color: 'var(--accent)' }}>Next date</div>
           <div style={{ font: 'var(--type-headline)' }}>{window.PL.mode().eyebrow.split(' · ')[0]}</div>
@@ -30,7 +38,7 @@ function Metronome() {
         accessory={lineup ? null : <div style={{ width: 200 }}><SegmentedControl size="sm" options={['2/4', '3/4', '4/4', '6/8']} value={free.time} onChange={v => setFree(f => ({ ...f, time: v }))} /></div>} />
       {lineup && <>
         <div style={{ display: 'flex', alignItems: 'center', padding: '0 6px' }}><span style={{ flex: 1, font: '600 13px/18px var(--font-sans)', color: 'var(--text-secondary)' }}>Tap a song to load it</span></div>
-        <Card padding={6}>{PL.songs.map((x, k) => {
+        <Card padding={6}>{songs.map((x, k) => {
           const cur = k === i; const t = tempos[x.id] || x.bpm;
           return <button key={x.id} type="button" onClick={() => setI(k)} style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 12, padding: '12px 12px', border: 0, borderRadius: 14, cursor: 'pointer', textAlign: 'left',
             background: cur ? 'var(--accent-soft)' : 'transparent', color: 'var(--text-primary)' }}>

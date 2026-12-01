@@ -68,6 +68,51 @@ final class MetronomeToolUITests: UITestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Amazing Grace,'")).firstMatch.exists)
     }
 
+    /// Whether a row of the sample church's lineup shows (Holy, Holy, Holy first and Amazing Grace last, PRD 7.6).
+    private func sampleChurchSongShown(_ app: XCUIApplication) -> Bool {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Holy, Holy, Holy,' OR label BEGINSWITH 'Amazing Grace,'")).firstMatch.exists
+    }
+
+    /// Intent (issue #948): a Just me player's metronome never shows the sample church's songs or date; its Lineup side plays the player's own
+    /// setlist, as Start stage mode does, and says so when the setlist has no songs.
+    func testAJustMePlayersLineupSidePlaysTheirOwnSetlist() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-plResetStore", "-showStarterSongs", "1",
+                               "-smallestTextSize", "14"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10), "the metronome did not open on Free")
+        let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
+        switchSides[0].tap()
+        shoot("justme-no-setlist")
+        XCTAssertTrue(app.staticTexts["No songs in your setlist yet. Free plays any tempo."].waitForExistence(timeout: 5), "the empty setlist is not named")
+        XCTAssertFalse(app.descendants(matching: .any)["metronome-date"].exists, "a Just me player sees the sample church's date")
+        XCTAssertFalse(sampleChurchSongShown(app), "a Just me player sees the sample church's songs")
+
+        app.tabBars.buttons["Practice"].tap()
+        app.buttons["build-setlist"].tap()
+        app.textFields["setlist-name"].tap()
+        app.textFields["setlist-name"].typeText("Open mic, Friday\n")
+        for id in ["mighty-fortress", "all-hail"] { app.buttons["setlist-pick-\(id)"].tap() }
+        app.buttons["save-setlist"].tap()
+        XCTAssertTrue(app.staticTexts["Open mic, Friday"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Tools"].tap()
+
+        let setlist = app.descendants(matching: .any)["metronome-setlist"]
+        XCTAssertTrue(setlist.waitForExistence(timeout: 10), "the Lineup side does not name the setlist")
+        shoot("justme-setlist")
+        XCTAssertTrue(setlist.label.contains("Open mic, Friday") && setlist.label.contains("2 songs"), setlist.label)
+        XCTAssertFalse(sampleChurchSongShown(app), "a Just me player sees the sample church's songs")
+        // StarterLibrary.json charts A Mighty Fortress Is Our God at 84 and All Hail the Power of Jesus' Name at 90.
+        XCTAssertTrue(app.staticTexts["A Mighty Fortress Is Our God"].exists, "the setlist's first song is not loaded")
+        XCTAssertEqual(panelTempo(app), "84")
+        let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "All Hail the Power of Jesus' Name,")).firstMatch
+        XCTAssertTrue(second.exists, "the setlist's second song is not listed")
+        second.tap()
+        app.scrollViews.firstMatch.swipeDown()
+        XCTAssertEqual(panelTempo(app), "90", "the second song does not play at its own tempo")
+        shoot("justme-setlist-second")
+    }
+
     /// Intent (PLS-888 piece 2, the captain: "can select the previous line up if needed if the drummers wants to practice previous line up"):
     /// Change opens Choose a lineup, a past date plays its own songs and offers no Save for team, and a date of another group opens that group.
     func testAPastLineupCanBeChosenAndPlaysItsOwnSongsWithoutSaveForTeam() {

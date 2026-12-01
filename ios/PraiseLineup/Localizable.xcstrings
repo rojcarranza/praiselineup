@@ -17267,6 +17267,16 @@
         }
       }
     },
+    "No songs in your setlist yet. Free plays any tempo.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen nummers in je setlist. Met Vrij speel je elk tempo."
+          }
+        }
+      }
+    },
     "Tap a song to load it": {
       "localizations": {
         "nl": {
