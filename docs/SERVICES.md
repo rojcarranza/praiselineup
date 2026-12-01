@@ -69,6 +69,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 
 - **Xcode:** version 27.1 or newer, from the Mac App Store or [developer.apple.com/xcode](https://developer.apple.com/xcode/). The command-line build expects `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` ([CLAUDE.md](../CLAUDE.md), "Build and test").
 - **Used for:** building, signing, archiving, running on devices, and the simulators the tests use.
+- **App Store Connect key (PLS-912):** `release.py upload` run with the release login signs and uploads with an App Store Connect team key (Admin role) instead of Xcode's Apple Account, so no sign-in is needed on the Mac; where it is kept and how it is made are in [SECRETS.md](SECRETS.md), "The release login and the App Store Connect key".
 - **Devices:** iPhone and iPad on iOS or iPadOS 27 or later. Pairing and Developer Mode are in [iphone-and-testflight.md](iphone-and-testflight.md) part 1.
 
 ### Sign in with Apple
@@ -165,7 +166,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 
 ### Infisical
 
-- **Dashboard:** the Infisical project with id `4629619f-7f76-42b5-b5e7-b1d139449c3d` (the id appears in the project's scripts, so it is not a secret). The instance is Infisical Cloud's EU region, `https://eu.infisical.com`: the owner's `infisical login` signs in there, and the nightly's own login uses it (`INFISICAL_DOMAIN` in `ios/Tools/check_archive.py`).
+- **Dashboard:** the Infisical project with id `4629619f-7f76-42b5-b5e7-b1d139449c3d` (the id appears in the project's scripts, so it is not a secret). The instance is Infisical Cloud's EU region, `https://eu.infisical.com`: the owner's `infisical login` signs in there, and the nightly's own login uses it (`INFISICAL_DOMAIN` in `ios/Tools/release_login.py`, which the nightly and the upload share).
 - **Used for:** every secret the iOS app needs at build time. The reader scripts call the `infisical` command-line tool. The `dev` environment holds the three values. [SECRETS.md](SECRETS.md) lists them. The nightly full run signs in with a machine identity of its own, read-only on the project ([SECRETS.md](SECRETS.md), "The nightly's own Infisical login").
 - **Set up from scratch:** create an account, get access to the project, install the `infisical` command-line tool, and run `infisical login`. Then add the three `dev` values. The owner's Mac is already set up. A Mac that runs the nightly also needs the nightly's own login ([SECRETS.md](SECRETS.md)).
 

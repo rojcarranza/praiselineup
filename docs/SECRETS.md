@@ -47,12 +47,27 @@ A person's `infisical login` session is never renewed: it ends after the session
 
 The app stores no signing key for the server.
 
+## The release login and the App Store Connect key
+
+`release.py upload` can run without a person at the terminal (PLS-912). It then uses a login of its own, so a tap on Infinitary's secret-approval card is the only step that gives a run the means to upload.
+
+| What | Where it is kept | Notes |
+|---|---|---|
+| The release login: an Infisical machine identity with Universal Auth, role Viewer on the app's project and on the App Store Connect key's project | Client id and client secret in Infinitary's Secrets (names to be chosen when the captain adds them) | A separate identity from the nightly's. Never on disk on any Mac and never on a command line: `infinitary-secrets-axi inject` hands them to one run as `INFISICAL_UNIVERSAL_AUTH_CLIENT_ID` and `INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET`. |
+| The App Store Connect key's Infisical project id | Infinitary's Secrets too, injected as `PL_ASC_INFISICAL_PROJECT_ID` | Not a secret, but the run needs it with the login. |
+| The App Store Connect team key (Admin role): the `.p8` text, key id and issuer id | A new, separate Infisical project, environment `prod`, keys `ASC_API_KEY_P8`, `ASC_API_KEY_ID` and `ASC_API_ISSUER_ID` | The project is not the app's, so the nightly's login cannot read it. The `.p8` is downloadable from Apple only once. **Unverified** until the first upload: that Apple takes an Admin key for cloud signing and that App Manager would not. |
+| The `.p8` file during a run | A mode 600 file in the upload's own temporary folder | Written after `--confirm` matched, removed when the run ends, never printed. |
+
+- The login's token lives in memory for the run. The key id and issuer id appear on the `xcodebuild` command line; they are identifiers, not secrets, and the `.p8` is passed by path.
+- To make it from zero: in App Store Connect, **Users and Access > Integrations > Team Keys**, make a key with the Admin role and download its `.p8`; in Infisical, make the new project with those three keys in `prod`; make a machine identity, give it Viewer on both projects, and add a client secret (Infisical can set it never to expire); add the two values and the project id with Infinitary's Add secret card. To rotate or revoke, delete the client secret in Infisical, or revoke the key in App Store Connect.
+- The free Infisical plan allows 5 identities; how many exist now is **unverified**.
+
 ## Secrets kept on the owner's Mac
 
 | Secret | Where | Notes |
 |---|---|---|
 | Apple signing certificates and private keys | The Mac's login Keychain, created by Xcode's automatic signing | Not in the repository. If the Keychain is lost, Xcode can make new ones after you sign in to the Apple Account again. **Unverified** here what Apple lets you recover. |
-| Apple Account password and two-factor codes | The owner | Never stored in the project. |
+| Apple Account password and two-factor codes | The owner | Never stored in the project. A hand run of `release.py upload` signs with Xcode's Apple Account; a run with the release login signs with the App Store Connect key instead (above). |
 | The `infisical` login | The Infisical command-line tool, after `infisical login` | Local to the Mac. The Mac that runs the nightly uses its own login instead (above). |
 | GitHub sign-in | The owner's SSH key and `gh` sign-in (the one place plain `gh` stays: `gh-axi` reads gh's token) | Local to the Mac. |
 | The no-mistakes review gate's settings | The owner's `~/.no-mistakes` folder | Local to the Mac; not in this repository. |
