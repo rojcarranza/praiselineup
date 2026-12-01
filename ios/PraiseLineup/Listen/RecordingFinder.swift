@@ -110,12 +110,12 @@ struct RecordingFinder {
     /// Kept on this phone only, never synced.
     struct Store {
         private let defaults: UserDefaults
-        private let key = "recordingFinder.v1"
+        static let key = "recordingFinder.v1"
 
         init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
         private func all() -> [String: Entry] {
-            guard let data = defaults.data(forKey: key), let entries = try? JSONDecoder().decode([String: Entry].self, from: data) else { return [:] }
+            guard let data = defaults.data(forKey: Self.key), let entries = try? JSONDecoder().decode([String: Entry].self, from: data) else { return [:] }
             return entries
         }
 
@@ -124,7 +124,7 @@ struct RecordingFinder {
         func keep(_ entry: Entry, _ id: String) {
             var entries = all()
             entries[id] = entry
-            if let data = try? JSONEncoder().encode(entries) { defaults.set(data, forKey: key) }
+            if let data = try? JSONEncoder().encode(entries) { defaults.set(data, forKey: Self.key) }
         }
     }
 

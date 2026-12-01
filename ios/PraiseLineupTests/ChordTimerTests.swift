@@ -70,6 +70,36 @@ final class ChordTimingMachineTests: XCTestCase {
             machine.handle(.finished(other, .notTimed(.noMatch), askAgain: tomorrow))
         }
     }
+
+    // Intent (the privacy page's "Start over erases everything on this device"): erasing this phone forgets every answer and every song waiting,
+    // as on a new install, so a song shown afterwards is asked again.
+    func testErasingThisPhoneForgetsEveryAnswerAndEverySongWaiting() {
+        var machine = ChordTimingMachine()
+        let a = key("a"), b = key("b"), c = key("c")
+        machine.handle(.want(a, .shown, at: now))
+        machine.handle(.finished(a, .timed(ChordTimingMachine.Timing(lines: [], setsOrder: false, tempo: 120, chords: 4, timedChords: 4)), askAgain: nil))
+        machine.handle(.want(b, .ahead, at: now))
+        machine.handle(.want(c, .ahead, at: now))
+        XCTAssertNil(machine.handle(.forgotten), "b's run is under way and cannot be called back")
+        XCTAssertNil(machine.outcome(forSong: "a", chart: "c"), "a's timing outlived the erase")
+        XCTAssertNil(machine.phase(of: c), "c was waiting and is forgotten")
+        XCTAssertNil(machine.handle(.finished(b, .notTimed(.noMatch), askAgain: tomorrow)), "nothing waits after the erase")
+        XCTAssertNil(machine.phase(of: b), "b's run was under way when the phone was erased and its song was not wanted since: it keeps nothing")
+        XCTAssertEqual(machine.handle(.want(a, .shown, at: now)), .run(a), "a shown again is asked again")
+    }
+
+    // Intent: a run under way when the phone is erased keeps the one place to run, so the services are still asked one song at a time; its answer
+    // counts only when its song was wanted again since.
+    func testARunUnderWayWhenThePhoneIsErasedCountsOnlyIfItsSongIsWantedAgain() {
+        var machine = ChordTimingMachine()
+        let a = key("a"), b = key("b")
+        machine.handle(.want(a, .shown, at: now))
+        machine.handle(.forgotten)
+        XCTAssertNil(machine.handle(.want(b, .shown, at: now)), "a's run still holds the one place to run")
+        XCTAssertNil(machine.handle(.want(a, .shown, at: now)), "a is running")
+        XCTAssertEqual(machine.handle(.finished(a, .notTimed(.noMatch), askAgain: tomorrow)), .run(b))
+        XCTAssertEqual(machine.outcome(forSong: "a", chart: "c"), .notTimed(.noMatch), "a was wanted again, so its answer counts")
+    }
 }
 
 @MainActor
@@ -77,7 +107,7 @@ final class ChordTimerTests: XCTestCase {
     private var file: URL!
     private let pick = TimingPick(recording: .init(title: "Great Is Thy Faithfulness", artist: "Traditional", duration: 200), id: "spotify:track:faithful")
 
-    override func setUp() {
+    override func setUp() async throws {
         file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
         addTeardownBlock { [file] in try? file.map(FileManager.default.removeItem) }
     }
@@ -91,6 +121,9 @@ final class ChordTimerTests: XCTestCase {
         var lyrics: Result<TimedLyrics, Error> = .success(TimedLyrics(lrc: ChordTimingTests.lrc)!)
         var tempo: Double? = 117.8
         var tempoFails = false
+        /// Set to keep the next lyrics call waiting until the test resumes `held`, so the test can act while a run is under way.
+        var holds = false
+        var held: CheckedContinuation<Void, Never>?
     }
 
     private func timer(_ services: Services, now: @escaping () -> Date = Date.init) -> ChordTimer {
@@ -100,6 +133,10 @@ final class ChordTimerTests: XCTestCase {
                        services.running += 1
                        services.mostRunning = max(services.mostRunning, services.running)
                        defer { services.running -= 1 }
+                       if services.holds {
+                           services.holds = false
+                           await withCheckedContinuation { services.held = $0 }
+                       }
                        try await Task.sleep(for: .milliseconds(10))
                        return try services.lyrics.get()
                    },
@@ -147,6 +184,37 @@ final class ChordTimerTests: XCTestCase {
         two.want(song, pick: pick, priority: .shown)
         XCTAssertEqual(two.outcome(for: song), one.outcome(for: song))
         XCTAssertEqual(offline.lyricsCalls + offline.tempoCalls, 0)
+    }
+
+    // Intent (the privacy page's "Start over erases everything on this device"): erasing this phone deletes the timings it kept, and a run under
+    // way when it is erased keeps nothing, so the phone holds no timing until a song is shown again, as on a new install.
+    func testErasingThisPhoneDeletesItsTimingsAndARunUnderWayKeepsNothing() async throws {
+        let services = Services()
+        let timer = timer(services)
+        let shown = song()
+        timer.want(shown, pick: pick, priority: .shown)
+        await timer.settled()
+        XCTAssertNotNil(timer.outcome(for: shown))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "the timing is kept on the phone")
+        services.holds = true
+        let coming = song("coming")
+        timer.want(coming, pick: pick, priority: .ahead)
+        while services.held == nil { try await Task.sleep(for: .milliseconds(5)) }
+
+        timer.forgetAll()
+        services.held?.resume()
+        await timer.settled()
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "the kept timings outlived the erase")
+        XCTAssertNil(timer.outcome(for: shown))
+        XCTAssertNil(timer.outcome(for: coming), "the run under way when the phone was erased kept its answer")
+        timer.want(shown, pick: pick, priority: .shown)
+        await timer.settled()
+        XCTAssertEqual(services.lyricsCalls, 3, "the song shown after the erase is asked again")
+        XCTAssertNotNil(timer.outcome(for: shown))
+        XCTAssertNotNil(ChordTimingStore(file: file).entry(for: ChordTimer.key(for: shown, pick: pick)), "its new answer is kept")
+        XCTAssertNil(ChordTimingStore(file: file).entry(for: ChordTimer.key(for: coming, pick: pick)))
+        XCTAssertEqual(services.mostRunning, 1, "the services are still asked for one song at a time")
     }
 
     /// A failed call changes nothing: no timing is kept, the song is read as built, and it is asked again the next time it shows.

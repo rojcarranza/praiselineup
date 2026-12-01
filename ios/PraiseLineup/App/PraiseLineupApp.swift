@@ -13,7 +13,7 @@ struct PraiseLineupApp: App {
     @State private var plus: PlusModel
     @State private var appStatus: AppStatusModel
     /// The charts opened last, on this device only (PLS-765), and where Library was left.
-    @State private var recentlyOpened = RecentlyOpened()
+    @State private var recentlyOpened: RecentlyOpened
     @State private var libraryNav = LibraryNav()
     /// Connect Spotify and the recording playing from it (PLS-64): kept on this device only, never sent to the server.
     @State private var spotify: SpotifyAccount
@@ -69,8 +69,12 @@ struct PraiseLineupApp: App {
         PlayAlongLeftovers.removeOnce()
         let recordings = RecordingSession()
         _recordings = State(initialValue: recordings)
-        _chordTimer = State(initialValue: Self.makeChordTimer())
+        let chordTimer = Self.makeChordTimer()
+        _chordTimer = State(initialValue: chordTimer)
+        let recentlyOpened = RecentlyOpened()
+        _recentlyOpened = State(initialValue: recentlyOpened)
         store.onSongRenamed = { old, new in recordings.handle(.songRenamed(from: old, to: new)) }
+        store.onWiped = { chordTimer.forgetAll(); recentlyOpened.forgetAll() }
         let spotifyDemo = LaunchState.current["spotify"]
         if spotifyDemo == "demo" || spotifyDemo == "lost" || spotifyDemo == "moved" {
             // A connected account with a recording playing, for the pictures and UI tests; nothing reaches Spotify.
