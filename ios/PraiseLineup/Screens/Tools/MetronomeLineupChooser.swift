@@ -32,6 +32,25 @@ struct MetronomeDateRow: View {
     }
 }
 
+/// A Just me player's setlist in the date row's place: they have no dates, and the Lineup side plays their setlist. It has no Change,
+/// since a Just me player keeps one setlist.
+struct MetronomeSetlistRow: View {
+    @Environment(ChurchStore.self) private var store
+
+    var body: some View {
+        PLCard(padding: PLSpace.s5) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Setlist").plText(.overline, color: PLColor.accent)
+                Text(store.setlist.name).plText(.headline)
+                Text(ChurchStore.setlistSummary(count: store.setlistSongs.count)).plText(.subhead, color: PLColor.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("metronome-setlist")
+        }
+    }
+}
+
 /// Choose a lineup: each group's next date, then every earlier date of every group, newest first under month headings, in the rows
 /// Lineup uses. A date with no songs on this phone is greyed, except the open group's next date. A date of another group opens that group, as Lineup does.
 struct MetronomeLineupChooser: View {

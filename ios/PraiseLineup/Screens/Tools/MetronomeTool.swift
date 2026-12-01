@@ -2,9 +2,10 @@ import SwiftUI
 
 /// The metronome (design ToolsScreen Metronome): Lineup runs through a date's songs at each song's tempo, your practice tempo over the
 /// team's where you set one. The date is the next one until Change picks another, an earlier date included, which plays its own songs,
-/// tempos, times and count-ins and offers no Save for team. Free is any tempo and time signature, and is where the page opens when the
-/// next date has no songs on this phone, or for a Just me player. Save for team on a coming date saves that date's tempo for the song,
-/// as Save for team on a chart opened from it does, and leaves the song's own tempo alone.
+/// tempos, times and count-ins and offers no Save for team. A Just me player has no dates: Lineup plays their setlist, as Start stage mode
+/// does, never the sample church's. Free is any tempo and time signature, and is where the page opens when the next date has no songs on
+/// this phone, or for a Just me player. Save for team on a coming date saves that date's tempo for the song, as Save for team on a chart
+/// opened from it does, and leaves the song's own tempo alone.
 struct MetronomeTool: View {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
@@ -27,7 +28,10 @@ struct MetronomeTool: View {
     private static func service(in lookup: DateLookup) -> Service? {
         switch lookup { case .here(let service), .ended(let service): service; default: nil }
     }
-    private var lineup: [Song] { store.lineupSongs(for: viewedID) }
+    /// The songs Start stage mode would play for this date, so a Just me player hears their setlist and never the sample church's lineup.
+    private var lineup: [Song] { store.stageSongs(on: viewedID) }
+    /// A Just me player's setlist has no tempos of its own, so Save for team writes where it does on their chart from the Library.
+    private var tempoPlace: TempoPlace { store.isJustMe ? .library : .date(viewedID) }
     /// What the click plays for each song of a date's lineup: the practice tempo over the date's or the team's where one is set.
     private func entries(of songs: [Song]) -> [MetronomeWalk.Entry] {
         songs.map { MetronomeWalk.Entry(songID: $0.id, bpm: store.prefs($0.id).practiceBpm ?? $0.bpm, time: $0.time, countInBars: $0.countInBars) }
@@ -51,13 +55,17 @@ struct MetronomeTool: View {
         VStack(spacing: PLSpace.s5) {
             PLSegmentedControl(options: [PLOption(value: MetronomeWalk.Mode.lineup, label: "Lineup"), PLOption(value: .free, label: "Free")],
                                selection: Binding(get: { walk.mode }, set: { move(.chose($0)) }), compact: true)
-            if isLineup {
+            if isLineup, store.isJustMe {
+                if !lineup.isEmpty { MetronomeSetlistRow() }
+            } else if isLineup {
                 MetronomeDateRow(service: viewed, past: isPast, onChange: store.groups.isEmpty ? nil : { choosing = true })
             }
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { context in
                 let beat = metronome.beatPosition(at: context.date)?.beatInBar ?? -1
                 if isLineup, song == nil {
-                    Text(isPast ? "No songs on this date on this phone. Free plays any tempo." : "No songs on the next date yet. Free plays any tempo.").plText(.body, color: PLColor.textSecondary)
+                    Text(store.isJustMe ? "No songs in your setlist yet. Free plays any tempo."
+                         : isPast ? "No songs on this date on this phone. Free plays any tempo." : "No songs on the next date yet. Free plays any tempo.")
+                        .plText(.body, color: PLColor.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else if isLineup, let song {
                     let prefs = store.prefs(song.id)
@@ -67,7 +75,7 @@ struct MetronomeTool: View {
                                  playing: clicking, beat: beat,
                                  onToggle: { toggle() }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
                                  onPrev: (position ?? 0) > 0 ? { move(.previous) } : nil, onNext: (position ?? lineup.count) + 1 < lineup.count ? { move(.next) } : nil,
-                                 onSaveTeam: store.tempoTarget(for: song.id, from: .date(viewedID)).isOffered ? { store.saveTeamTempo(prefs.practiceBpm ?? song.bpm, for: song.id, from: .date(viewedID)) } : nil)
+                                 onSaveTeam: store.tempoTarget(for: song.id, from: tempoPlace).isOffered ? { store.saveTeamTempo(prefs.practiceBpm ?? song.bpm, for: song.id, from: tempoPlace) } : nil)
                 } else {
                     VStack(spacing: PLSpace.s5) {
                         PLTempoPanel(title: "Free tempo", bpm: freeBpm, time: walk.freeTime, playing: clicking, beat: beat,
