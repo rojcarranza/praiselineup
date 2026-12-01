@@ -33,7 +33,7 @@ struct MetronomeDateRow: View {
 }
 
 /// Choose a lineup: each group's next date, then every earlier date of every group, newest first under month headings, in the rows
-/// Lineup uses. A date with no songs on this phone is greyed. A date of another group opens that group, as Lineup does.
+/// Lineup uses. A date with no songs on this phone is greyed, except the open group's next date. A date of another group opens that group, as Lineup does.
 struct MetronomeLineupChooser: View {
     /// The date shown now, by the id its page goes by.
     let current: String
@@ -41,13 +41,16 @@ struct MetronomeLineupChooser: View {
     var onClose: () -> Void
     @Environment(ChurchStore.self) private var store
 
-    /// A date whose song count this phone does not know yet stays pickable.
-    private func hasSongs(_ date: LineupDate) -> Bool { (date.date.songs ?? 1) > 0 }
+    /// A date whose song count this phone does not know yet stays pickable, and so does the open group's next date even with no songs:
+    /// it is the way back from an earlier date, and picking it shows the page's "No songs on the next date yet" message.
+    private func isPickable(_ date: LineupDate, earlier: Bool) -> Bool {
+        (date.date.songs ?? 1) > 0 || (!earlier && date.group.isOpen)
+    }
 
     private func row(_ date: LineupDate, earlier: Bool) -> some View {
         LineupDateRow(date: date, highlight: date.date.id == current && date.group.isOpen, earlier: earlier) { onPick(date) }
-            .disabled(!hasSongs(date))
-            .opacity(hasSongs(date) ? 1 : 0.4)
+            .disabled(!isPickable(date, earlier: earlier))
+            .opacity(isPickable(date, earlier: earlier) ? 1 : 0.4)
             .accessibilityAddTraits(date.date.id == current && date.group.isOpen ? .isSelected : [])
     }
 

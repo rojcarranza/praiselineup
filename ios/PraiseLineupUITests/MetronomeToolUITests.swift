@@ -105,6 +105,34 @@ final class MetronomeToolUITests: UITestCase {
         XCTAssertFalse(app.buttons["Save for team"].exists)
     }
 
+    /// Intent (PLS-899, the follow-up to PLS-888 piece 2): the open group's next date stays pickable in Choose a lineup even with no
+    /// songs, so after an earlier date a person can go back to it without switching to Free and reopening the page.
+    func testTheNextDateWithNoSongsIsPickableAgainAfterAnEarlierDate() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "tools-metronome", "-plSilentAudio", "-plResetStore", "-plState", "groups=2,earlier=1,me=leader",
+                               "-smallestTextSize", "14", "-myPart", "Drums", "-showStarterSongs", "1"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10), "the next date has no songs, so the page opens on Free")
+        let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
+        switchSides[0].tap()
+        let dateRow = app.descendants(matching: .any)["metronome-date"]
+        XCTAssertTrue(dateRow.waitForExistence(timeout: 10))
+        app.buttons["metronome-date-change"].tap()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-' AND identifier CONTAINS 'sun-past-1'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Great Is Thy Faithfulness"].waitForExistence(timeout: 5))
+        XCTAssertTrue(dateRow.label.hasPrefix("Earlier date"), dateRow.label)
+
+        app.buttons["metronome-date-change"].tap()
+        XCTAssertTrue(app.staticTexts["Choose a lineup"].waitForExistence(timeout: 5))
+        // The church is the open group; the band's next gig has songs, so only the church's next date (sun-1) tests this.
+        let next = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND identifier ENDSWITH '-sun-1'")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 5), "the next date row is listed")
+        XCTAssertTrue(next.isEnabled, "the open group's next date is pickable although it has no songs")
+        next.tap()
+        XCTAssertTrue(app.staticTexts["No songs on the next date yet. Free plays any tempo."].waitForExistence(timeout: 5))
+        XCTAssertTrue(dateRow.label.hasPrefix("Next date"), dateRow.label)
+    }
+
     /// Intent (review decision on #927): a person with no groups has only the sample schedule, so the date row offers no Change that would
     /// open an empty Choose a lineup, and the switch still reads Lineup | Free.
     func testWithoutGroupsTheDateRowOffersNoChange() {
