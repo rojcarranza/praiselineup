@@ -70,17 +70,19 @@ struct ChordTimingMachine: Equatable {
         /// Wanted, not started; `seq` is its place among those waiting.
         case waiting(Priority, seq: Int)
         case running
-        case settled(Outcome)
+        /// What the run came to. `askAgain` is when a chart that was not timed, or was timed without the tempo, is asked again on its next want,
+        /// so an app kept open asks again as a relaunch does; nil for a timing reached with the tempo, which is kept for good.
+        case settled(Outcome, askAgain: Date?)
         /// The services could not be reached: nothing was kept, and a song shown or on the next lineup asks again.
         case unreachable
     }
 
     enum Event: Equatable {
-        /// A song is shown (`.shown`), or is on the next lineup (`.ahead`).
-        case want(Key, Priority)
+        /// A song is shown (`.shown`), or is on the next lineup (`.ahead`); `at` is the time a settled answer's `askAgain` is read against.
+        case want(Key, Priority, at: Date)
         /// What this phone kept earlier is read for a key that was wanted.
-        case loaded(Key, Outcome)
-        case finished(Key, Outcome)
+        case loaded(Key, Outcome, askAgain: Date?)
+        case finished(Key, Outcome, askAgain: Date?)
         /// The run could not reach the services.
         case failed(Key)
     }
@@ -104,14 +106,14 @@ struct ChordTimingMachine: Equatable {
 
     /// What the newest key wanted for the song came to; nil while it waits or runs, or when it ended unreachable.
     func outcome(forSong id: String, chart: String) -> Outcome? {
-        guard let key = state.latest[id], key.chart == chart, case .settled(let outcome)? = state.phases[key] else { return nil }
+        guard let key = state.latest[id], key.chart == chart, case .settled(let outcome, _)? = state.phases[key] else { return nil }
         return outcome
     }
 
     @discardableResult
     mutating func handle(_ event: Event) -> Effect? {
         switch event {
-        case .want(let key, let priority):
+        case .want(let key, let priority, let at):
             state.latest[key.songID] = key
             switch state.phases[key] {
             case nil:
@@ -120,18 +122,20 @@ struct ChordTimingMachine: Equatable {
                 if priority > old { state.phases[key] = .waiting(priority, seq: seq) }
             case .unreachable?:
                 enqueue(key, priority)
+            case .settled(_, let askAgain?)? where at >= askAgain:
+                enqueue(key, priority)
             case .running?, .settled?:
                 break
             }
-        case .loaded(let key, let outcome):
+        case .loaded(let key, let outcome, let askAgain):
             state.latest[key.songID] = key
             switch state.phases[key] {
-            case nil, .waiting?, .unreachable?: state.phases[key] = .settled(outcome)
+            case nil, .waiting?, .unreachable?: state.phases[key] = .settled(outcome, askAgain: askAgain)
             case .running?, .settled?: break
             }
-        case .finished(let key, let outcome):
+        case .finished(let key, let outcome, let askAgain):
             guard state.phases[key] == .running else { return nil }
-            state.phases[key] = .settled(outcome)
+            state.phases[key] = .settled(outcome, askAgain: askAgain)
         case .failed(let key):
             guard state.phases[key] == .running else { return nil }
             state.phases[key] = .unreachable
