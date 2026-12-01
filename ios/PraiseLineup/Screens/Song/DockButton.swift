@@ -14,13 +14,18 @@ struct DockButton: View {
     var action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private static let valueFont = PLFont.sans(700, 17, relativeTo: .body)
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: 2) {
                 if let icon {
-                    PLIcon(name: icon, size: 21, color: active ? PLColor.textOnAccent : PLColor.textPrimary)
+                    // A value grows with the text size while an icon keeps its size, and the dock centres each button in its height, so an
+                    // icon sits on a value's line: values and icons stay level and the labels share one line at every text size.
+                    Text(verbatim: "G").font(Self.valueFont).hidden()
+                        .overlay { PLIcon(name: icon, size: 21, color: active ? PLColor.textOnAccent : PLColor.textPrimary) }
                 } else {
-                    Text(value ?? "").font(PLFont.sans(700, 17, relativeTo: .body)).foregroundStyle(active ? PLColor.textOnAccent : PLColor.chord)
+                    Text(value ?? "").font(Self.valueFont).foregroundStyle(active ? PLColor.textOnAccent : PLColor.chord)
                 }
                 plLocalized(label).font(PLFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(active ? PLColor.textOnAccent : PLColor.textPrimary).opacity(0.85)
                     .opacity(beats == nil ? 1 : 0)
