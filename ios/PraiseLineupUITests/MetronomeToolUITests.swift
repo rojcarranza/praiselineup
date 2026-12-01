@@ -113,6 +113,45 @@ final class MetronomeToolUITests: UITestCase {
         shoot("justme-setlist-second")
     }
 
+    /// Intent (issue #948): Save for team on a Just me player's setlist song never writes a tempo to the sample church's date. It saves where
+    /// Save for team on their chart from the Library does: the song's own tempo on this phone (TempoTarget.thisPhone), so the chart opened
+    /// from the Library plays the saved tempo. StarterLibrary.json charts A Mighty Fortress Is Our God at 84.
+    func testAJustMePlayersSaveForTeamOnTheirSetlistNeverWritesToTheSampleChurchsDate() {
+        var app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-plResetStore", "-showStarterSongs", "1",
+                               "-smallestTextSize", "14"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10), "the metronome did not open on Free")
+        app.tabBars.buttons["Practice"].tap()
+        app.buttons["build-setlist"].tap()
+        app.textFields["setlist-name"].tap()
+        app.textFields["setlist-name"].typeText("Hymns\n")
+        app.buttons["setlist-pick-mighty-fortress"].tap()
+        app.buttons["save-setlist"].tap()
+        XCTAssertTrue(app.staticTexts["Hymns"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Tools"].tap()
+        let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
+        switchSides[0].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["metronome-setlist"].waitForExistence(timeout: 10), "the Lineup side does not name the setlist")
+        XCTAssertFalse(app.descendants(matching: .any)["metronome-date"].exists, "a Just me player sees the sample church's date")
+        XCTAssertEqual(panelTempo(app), "84")
+        app.buttons["Faster"].tap()
+        let save = app.buttons["Save 85 for team"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "Save for team is not offered on a Just me player's setlist song")
+        shoot("justme-save-for-team-offered")
+        save.tap()
+        XCTAssertEqual(panelTempo(app), "85", "the saved tempo did not stay in the tool")
+        XCTAssertFalse(app.buttons["Back to 84"].exists, "85 is still a practice tempo after Save for team")
+        shoot("justme-save-for-team-saved")
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-mighty-fortress", "-plSilentAudio", "-myPart", "Drums", "-plState", "justMe=1", "-showStarterSongs", "1", "-smallestTextSize", "14"]
+        app.launch()
+        XCTAssertEqual(panelTempo(app), "85", "Save for team on a Just me setlist song did not save the song's own tempo on this phone")
+        shoot("justme-save-for-team-library-chart")
+    }
+
     /// Intent (PLS-888 piece 2, the captain: "can select the previous line up if needed if the drummers wants to practice previous line up"):
     /// Change opens Choose a lineup, a past date plays its own songs and offers no Save for team, and a date of another group opens that group.
     func testAPastLineupCanBeChosenAndPlaysItsOwnSongsWithoutSaveForTeam() {
