@@ -37,12 +37,15 @@ enum SpotifyListen {
     }
 }
 
-/// The device-only keys Listen keeps under a song's or a date's id. A rename of that id (a song's or date's first save gives it the
-/// server's id) moves them in this one step, so a saved recording, a pasted link, a sing-along pick or a playlist is not left under an id
-/// nothing reads. The one place to extend when a new key is added per song or per date.
+/// The device-only keys Listen keeps under a song's or a date's id, and the answers it keeps about recordings. A rename of that id (a song's
+/// or date's first save gives it the server's id) moves them in this one step, so a saved recording, a pasted link, a sing-along pick or a
+/// playlist is not left under an id nothing reads. The one place to extend when a new key is added per song or per date.
 enum DeviceKeys {
     static let songPrefixes = ["spotifyLink.", "spotifyTrack.", "appleMusicTrack.", "spotifySingAlong.", "appleMusicSingAlong.", "listenMode."]
     static let datePrefixes = ["appleMusicPlaylist."]
+    /// Kept whole, by recording rather than by id, so a rename leaves them: each recording's tempo, and the recording found for a song by its
+    /// lineup link or its title and artist.
+    static let recordingKeys = [RecordingTempo.Store.key, RecordingFinder.Store.key]
 
     /// Moves every key named by a song id. A key already kept under the new id stays as it is; the old one goes either way, except under
     /// a bundled starter's id, which Just me and other groups still show: those keys are copied, so the starter keeps its picks.
@@ -53,11 +56,14 @@ enum DeviceKeys {
     /// Moves every key named by a date id.
     static func renameDate(from old: String, to new: String, in defaults: UserDefaults) { move(datePrefixes, from: old, to: new, in: defaults) }
 
-    /// Forgets every key named by a song or a date id. A launch that starts from an empty store (`-plResetStore`, as the UI tests launch)
-    /// does, so a test starts with no pasted link, pick or playlist, however an earlier run on the same simulator ended.
+    /// Forgets every key named by a song or a date id, and the answers kept about recordings. Erasing this device does (`ChurchStore.wipe`):
+    /// a starter song has the same id on every start, so a pick kept under it would come back after Start over. So does a launch that starts
+    /// from an empty store (`-plResetStore`, as the UI tests launch), so a test starts with no pasted link, pick, playlist or kept tempo,
+    /// however an earlier run on the same simulator ended.
     static func forgetAll(in defaults: UserDefaults) {
         let prefixes = songPrefixes + datePrefixes
         for key in defaults.dictionaryRepresentation().keys where prefixes.contains(where: key.hasPrefix) { defaults.removeObject(forKey: key) }
+        for key in recordingKeys { defaults.removeObject(forKey: key) }
     }
 
     private static func move(_ prefixes: [String], from old: String, to new: String, in defaults: UserDefaults, keepOld: Bool = false) {

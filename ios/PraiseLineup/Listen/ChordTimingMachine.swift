@@ -85,11 +85,14 @@ struct ChordTimingMachine: Equatable {
         case finished(Key, Outcome, askAgain: Date?)
         /// The run could not reach the services.
         case failed(Key)
+        /// This device is erased (Start over, or a sign-out or delete that erases): every key and answer goes, as on a new install. A run under
+        /// way cannot be called back: it keeps the one place to run until it answers, and its answer counts only if its song was wanted again since.
+        case forgotten
     }
 
     enum Effect: Equatable {
-        /// Fetch the lyrics and the tempo, fit the chart, keep the answer on the phone, then answer `finished`; or answer `failed` when the lyrics
-        /// could not be reached, which keeps nothing.
+        /// Fetch the lyrics and the tempo, fit the chart and answer `finished`, keeping the answer on the phone when it settles the key; or answer
+        /// `failed` when the lyrics could not be reached, which keeps nothing.
         case run(Key)
     }
 
@@ -98,6 +101,8 @@ struct ChordTimingMachine: Equatable {
         /// The newest key wanted for each song: the one its chart reads.
         var latest: [String: Key] = [:]
         var arrivals = 0
+        /// The run that was under way when this device was erased.
+        var runBeforeErase: Key?
     }
 
     private(set) var state = State()
@@ -135,12 +140,26 @@ struct ChordTimingMachine: Equatable {
             }
         case .finished(let key, let outcome, let askAgain):
             guard state.phases[key] == .running else { return nil }
-            state.phases[key] = .settled(outcome, askAgain: askAgain)
+            state.phases[key] = answered(key) ? .settled(outcome, askAgain: askAgain) : nil
         case .failed(let key):
             guard state.phases[key] == .running else { return nil }
-            state.phases[key] = .unreachable
+            state.phases[key] = answered(key) ? .unreachable : nil
+        case .forgotten:
+            let running = state.phases.first { $0.value == .running }?.key
+            state = State()
+            if let running {
+                state.phases[running] = .running
+                state.runBeforeErase = running
+            }
         }
         return startNext()
+    }
+
+    /// Whether a run's answer counts: always, except for the run under way when this device was erased, whose song must have been wanted since.
+    private mutating func answered(_ key: Key) -> Bool {
+        guard state.runBeforeErase == key else { return true }
+        state.runBeforeErase = nil
+        return state.latest[key.songID] == key
     }
 
     private mutating func enqueue(_ key: Key, _ priority: Priority) {

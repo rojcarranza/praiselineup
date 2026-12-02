@@ -110,6 +110,39 @@ final class ListenFixesTests: XCTestCase {
         XCTAssertEqual(d.string(forKey: "myPart"), "Chords")
     }
 
+    // Intent (the privacy page's "Start over erases everything on this device"): erasing this device forgets every Listen record kept on it,
+    // as on a new install. A starter song keeps its id on every start, so a pick kept under it came back on the next start.
+    func testErasingThisDeviceForgetsEveryListenRecord() throws {
+        let d = defaults()
+        let store = ChurchStore(directory: nil, listenDefaults: d)
+        store.startJustMe()
+        let starter = try XCTUnwrap(store.songs.first { $0.id == "mighty-fortress" }, "Just me starts with the starter songs")
+        let remembered = RememberedRecordings(defaults: d)
+        fill(remembered, starter.id)
+        remembered.set(SpotifyListen.parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"), for: starter.id)
+        RememberedPlaylists(defaults: d).set("p1", for: store.thisSunday.id)
+        let recording = RecordingTempo.Recording(title: "A Mighty Fortress Is Our God", artist: "Chris Rice", duration: 186)
+        RecordingTempo.Store(defaults: d).keep(RecordingTempo.Entry(tempo: 92, asked: Date()), for: recording)
+        let found = RecordingFinder.Found(title: "A Mighty Fortress Is Our God", artist: "Chris Rice", duration: 186, id: "spotify:track:abc")
+        let searched = "search|a mighty fortress is our god|chris rice"
+        RecordingFinder.Store(defaults: d).keep(RecordingFinder.Entry(found: found, asked: Date()), searched)
+        var erasedOutside = 0
+        store.onWiped = { erasedOutside += 1 }
+
+        store.wipe()
+
+        XCTAssertNil(remembered.link(for: starter.id), "the pasted link outlived Start over")
+        XCTAssertNil(remembered.track(for: starter.id))
+        XCTAssertNil(remembered.appleTrack(for: starter.id))
+        XCTAssertNil(remembered.singAlongTrack(for: starter.id))
+        XCTAssertNil(remembered.appleSingAlongTrack(for: starter.id))
+        XCTAssertEqual(remembered.mode(for: starter.id), .recording)
+        XCTAssertNil(RememberedPlaylists(defaults: d).id(for: store.thisSunday.id))
+        XCTAssertNil(RecordingTempo.Store(defaults: d).entry(for: recording), "the recording's tempo outlived Start over")
+        XCTAssertNil(RecordingFinder.Store(defaults: d).entry(searched), "the recording found for the song outlived Start over")
+        XCTAssertEqual(erasedOutside, 1, "what keeps records outside the store hears of the erase once")
+    }
+
     // Intent: a recording playing when its song's first save answers keeps its strip, because the session follows the new id.
     func testAPlayingRecordingFollowsItsSongsNewID() {
         let session = RecordingSession()

@@ -43,14 +43,18 @@ struct ChordTimingStore {
         return entry
     }
 
-    /// Keeps the answer reached `now` and returns it, with when it is asked again: returned with no file too, so the machine still asks again.
-    func keep(_ outcome: ChordTimingMachine.Outcome, for key: ChordTimingMachine.Key, now: Date = Date(), withoutTempo: Bool = false) -> Entry {
-        let entry = Entry(key: key, outcome: outcome, at: now, withoutTempo: withoutTempo ? true : nil)
-        guard let file else { return entry }
+    /// Keeps the answer as its song's newest.
+    func keep(_ entry: Entry) {
+        guard let file else { return }
         var entries = all()
-        entries[key.songID] = entry
+        entries[entry.key.songID] = entry
         if let data = try? JSONEncoder().encode(entries) { try? data.write(to: file, options: .atomic) }
-        return entry
+    }
+
+    /// This device is erased: the file goes, as on a new install.
+    func forgetAll() {
+        guard let file else { return }
+        try? FileManager.default.removeItem(at: file)
     }
 }
 
@@ -206,8 +210,20 @@ final class ChordTimer {
         } else {
             outcome = .notTimed(.noTimedLyrics)
         }
-        let kept = store.keep(outcome, for: key, now: now(), withoutTempo: tempoFailed)
-        return follow(machine.handle(.finished(key, outcome, askAgain: kept.askAgain)))
+        let answer = ChordTimingStore.Entry(key: key, outcome: outcome, at: now(), withoutTempo: tempoFailed ? true : nil)
+        let effect = machine.handle(.finished(key, outcome, askAgain: answer.askAgain))
+        // The machine drops the answer of a run under way when this device was erased, unless its song was wanted again since: only what it
+        // took is kept.
+        if case .settled? = machine.phase(of: key) { store.keep(answer) }
+        return follow(effect)
+    }
+
+    /// This device is erased (Start over, or a sign-out or delete that erases): the kept file and every answer go, as on a new install, and a
+    /// run under way keeps nothing.
+    func forgetAll() {
+        requests = [:]
+        machine.handle(.forgotten)
+        store.forgetAll()
     }
 
     private func follow(_ effect: ChordTimingMachine.Effect?) -> ChordTimingMachine.Key? {
