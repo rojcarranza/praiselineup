@@ -12,7 +12,7 @@ A large, risky or unfinished feature merges behind a switch read through `AppSta
 
 ## Branches and releases
 
-`main` is the only long-lived branch. Each change is a task branch the gate checks and pushes, and its sender opens the pull request against `main`; the branch is deleted when the pull request merges. `release/X.Y` is made only with `ios/Tools/release.py fix-branch X.Y`, by the fleet and only after the captain's yes on a card naming the branch, for a fix to a released build that cannot wait; the fix merges to `main` first. Releases follow `docs/RELEASING.md` and `docs/RELEASE.md`.
+`main` is the only long-lived branch. Each change is a task branch the gate checks and its sender pushes, and its sender opens the pull request against `main`; the branch is deleted when the pull request merges. `release/X.Y` is made only with `ios/Tools/release.py fix-branch X.Y`, by the fleet and only after the captain's yes on a card naming the branch, for a fix to a released build that cannot wait; the fix merges to `main` first. Releases follow `docs/RELEASING.md` and `docs/RELEASE.md`.
 
 ## Keep the technical documentation current
 
@@ -50,7 +50,18 @@ Each task runs on its own simulator, named `PL-<task id> <device>`, so parallel 
 
 ## The no-mistakes gate
 
-Push a branch through the gate with `no-mistakes axi run --intent-file <file> --skip pr` (add `--base-branch release/X.Y` for a release fix), never straight to `origin` and never with `git push -o ...`: `axi run` ignores the saved `push.pushOption`, so `--skip pr` must be on the command. The gate checks its own copy of the branch, commits what its agents fixed and pushes the branch to GitHub, but opens no pull request: its sender opens it, after opening an issue that describes the problem, with a plain `Closes #<n>` in the pull request's text. The `gate-push` skill has the rest.
+Run the quick check first: `baseline lint .`, a few seconds, the same lint the gate runs.
+Then push in two steps, never straight to `origin` first and never with `git push -o ...`:
+
+1. `no-mistakes axi run --intent-file <file> --skip pr,document,ci,test,intent,review,push` (add `--base-branch release/X.Y` for a release fix).
+   The gate checks its own copy of the branch with no AI step and commits nothing: it brings the branch up to date, runs the test gates and lint, and stops.
+   `axi run` ignores the saved `push.pushOption`, so the whole list must be on the command.
+2. Once that run has passed, `git push origin <branch>`.
+   `.githooks/pre-push` lets `origin` take a branch only when the gate's newest run for it finished at that exact commit with lint and every gate passed.
+
+A failing check comes back to you to fix and push again.
+Open an issue that describes the problem first; the pull request's text carries a plain `Closes #<n>`.
+The `gate-push` skill has the rest.
 
 - A gate agent (`NO_MISTAKES_GATE` is set) follows the `gate-agent` skill, `.claude/skills/gate-agent/SKILL.md`: read it before the first command or edit of a gate run.
 - When you answer a gate finding with fix instructions, do not ask the agent to commit or give it a commit subject: it cannot commit.

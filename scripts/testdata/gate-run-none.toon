@@ -1,0 +1,10 @@
+schema: branch-publication.v1
+scope:
+  repository_id: aa9c07fa040a
+  branch: fm/task-0a1b2c3d
+inventory_complete: true
+creation_order: "created_at DESC, id DESC"
+newest_run_id: null
+run: null
+runs[0]:
+other_running_run_ids[0]:
