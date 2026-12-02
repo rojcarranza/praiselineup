@@ -3,8 +3,10 @@ import XCTest
 
 /// Intent (PLS-310, the owner's choice "Build it now off, shape guessed before terms"): songs the owner licensed are offered to every
 /// church as library layer 3, behind the `licensed-catalog` switch, off by default, with credits and the licence's end on each song. A
-/// church reads the catalog on a full refresh while its switch is on; a band never does. Nobody in a group can change or delete a catalog
-/// song. A song leaves Library when its licence ends or the switch goes off, and a date that already plays it keeps it.
+/// church reads the catalog on a full refresh; a band never does. Nobody in a group can change or delete a catalog song. A song leaves
+/// Library when its licence ends or the switch goes off, and a date that already plays it keeps it. Intent (PLS-731, decided from that
+/// rule): a date keeps its catalog song on every phone, so a new phone of the church asks for the catalog with the switch off too and
+/// plays the songs the server says a date holds, while no list offers them.
 @MainActor
 final class LicensedCatalogTests: SyncTestCase {
     /// A catalog song no date plays. `song` is the one the date of `sundayJSON()` plays.
@@ -17,9 +19,10 @@ final class LicensedCatalogTests: SyncTestCase {
     }
 
     /// One catalog song as `GET churches/{id}/catalog-songs` answers it.
-    func catalogSong(_ id: String, title: String, until: String? = nil) -> String {
+    /// `archived` is how the server sends a song a date of the church holds that the church is no longer offered.
+    func catalogSong(_ id: String, title: String, until: String? = nil, archived: Bool = false) -> String {
         let end = until.map { #","licensedUntil":"\#($0)""# } ?? ""
-        return #"{"publisher":"Probe Music Publishing","tempo":72,"timeSignature":"4\/4","id":"\#(id)","artist":"Probe Writers","stageNote":"","starter":false,"countIn":true,"key":"G","copyright":"© 2024 Probe Music","feel":"","version":1,"writers":"A. Writer, B. Writer","chordpro":"{title: \#(title)}\n[G]Holy [D]is the [Em]Lord","title":"\#(title)","archived":false,"licensor":"PraiseCharts"\#(end)}"#
+        return #"{"publisher":"Probe Music Publishing","tempo":72,"timeSignature":"4\/4","id":"\#(id)","artist":"Probe Writers","stageNote":"","starter":false,"countIn":true,"key":"G","copyright":"© 2024 Probe Music","feel":"","version":1,"writers":"A. Writer, B. Writer","chordpro":"{title: \#(title)}\n[G]Holy [D]is the [Em]Lord","title":"\#(title)","archived":\#(archived),"licensor":"PraiseCharts"\#(end)}"#
     }
 
     func answer(_ songs: String...) { SyncStub.routes[catalogRoute] = { _ in (200, "[\(songs.joined(separator: ","))]") } }
@@ -50,12 +53,12 @@ final class LicensedCatalogTests: SyncTestCase {
         XCTAssertFalse(light.contains(catalogRoute), "the half-minute round does not read the catalog")
     }
 
-    func testWhileTheSwitchIsOffThePhoneNeverAsksAndNoListOffersTheCatalog() async {
+    func testWhileTheSwitchIsOffNoListOffersTheCatalogEvenASongTheServerStillOffers() async {
         let (store, engine) = await signedInChurch(switchOn: false)
         answer(catalogSong(spare, title: "Probe Anthem"))
-        let keys = await requests { await engine.syncNow() }
-        XCTAssertFalse(keys.contains(catalogRoute))
+        await engine.syncNow()
         XCTAssertTrue(catalogIDs(store).isEmpty)
+        XCTAssertNil(store.song(spare), "a song no date plays is not kept")
     }
 
     func testTurningTheSwitchOffTakesTheCatalogAwayAndTheDateThatPlaysASongKeepsIt() async {
@@ -64,11 +67,30 @@ final class LicensedCatalogTests: SyncTestCase {
         await engine.syncNow()
         XCTAssertEqual(catalogIDs(store), [song, spare])
         engine.catalogSwitch = { _ in false }
-        let keys = await requests { await engine.syncNow() }
-        XCTAssertFalse(keys.contains(catalogRoute), "with the switch off the phone does not ask")
+        answer(catalogSong(song, title: "Probe Anthem", archived: true))
+        await engine.syncNow()
         XCTAssertTrue(catalogIDs(store).isEmpty, "no list offers a catalog song")
         XCTAssertNil(store.song(spare), "a song no date plays is gone")
         XCTAssertEqual(store.song(song)?.title, "Probe Anthem", "the date's setlist keeps playing the song it holds")
+    }
+
+    func testANewPhoneOfAChurchPlaysADateWhoseCatalogSongTheSwitchNoLongerOffers() async {
+        let (store, engine) = await signedInChurch(switchOn: false)
+        answer(catalogSong(song, title: "Probe Anthem", archived: true))
+        let keys = await requests { await engine.syncNow() }
+        XCTAssertTrue(keys.contains(catalogRoute), "with the switch off the phone still asks")
+        XCTAssertEqual(store.song(song)?.title, "Probe Anthem", "the date's song plays on a phone that never held it")
+        XCTAssertEqual(store.song(song)?.archived, true)
+        XCTAssertTrue(catalogIDs(store).isEmpty, "and no list offers it")
+    }
+
+    func testASongTheServerNoLongerOffersLeavesLibraryThoughThisPhoneStillReadsTheSwitchAsOn() async {
+        let (store, engine) = await signedInChurch(switchOn: true)
+        answer(catalogSong(song, title: "Probe Anthem", archived: true), catalogSong(spare, title: "Probe Hymn", archived: true))
+        await engine.syncNow()
+        XCTAssertTrue(catalogIDs(store).isEmpty, "Library lists neither")
+        XCTAssertEqual(store.song(song)?.title, "Probe Anthem", "the date keeps the song it holds")
+        XCTAssertNil(store.song(spare), "a song no date plays is not kept")
     }
 
     func testASongWhoseLicenceEndedLeavesLibraryAndTheDateThatPlaysItKeepsIt() async {
