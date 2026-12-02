@@ -1,5 +1,5 @@
 {
-  "memoryFiles": ["CLAUDE.md"],
+  "memoryFiles": ["AGENTS.md"],
   "skillsDir": ".claude/skills",
   "maxTranscripts": 40,
   "analysis": { "agent": "claude", "model": "claude-sonnet-5" },

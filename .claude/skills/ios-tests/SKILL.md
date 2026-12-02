@@ -5,7 +5,7 @@ description: Running PraiseLineup's UI tests, the suites that need a local serve
 
 # iOS tests and simulators
 
-CLAUDE.md, "Build and test" and "Simulators per task", holds the commands every build and test needs. This skill holds the rest. Details of every test suite are in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
+AGENTS.md, "Build and test" and "Simulators per task", holds the commands every build and test needs. This skill holds the rest. Details of every test suite are in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
 
 ## Running UI tests
 

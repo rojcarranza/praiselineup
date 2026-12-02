@@ -10,7 +10,13 @@
 # So the run holds a system-sleep assertion (-s, which macOS honours only on power; -i keeps idle sleep away on battery) until it ends,
 # for two hours at most, so a run that hangs cannot keep the Mac awake all night.
 #
-# Extra arguments go to xcodebuild: tsan_unit_tests.sh passes -enableThreadSanitizer YES for the nightly run.
+# Extra arguments go to xcodebuild: tsan_unit_tests.sh passes -enableThreadSanitizer YES for the nightly run, and the test picker
+# (baseline tests, .baseline/profile.json) passes -only-testing:PraiseLineupTests/<class> for the classes a change reaches. Without an
+# -only-testing argument the run takes the whole PraiseLineupTests target; with one, only what it names, since xcodebuild runs the union.
+#
+# Each test may run PL_TEST_TIME_ALLOWANCE seconds, 60 by default: a unit test stays in memory, so one that takes longer hangs.
+# xcodebuild rounds the allowance up to whole minutes. 0 sets no limit, which tsan_unit_tests.sh asks for: the Thread Sanitizer slows
+# every test by a factor no fixed allowance fits, and the nightly run bounds the whole stage instead.
 set -u
 
 caffeinate -i -s -t 7200 -w $$ < /dev/null > /dev/null 2>&1 &
@@ -30,7 +36,13 @@ udid=$(xcrun simctl clone "$source" "PL-gate run $$ iPhone 18 Pro") || exit 1
 trap 'xcrun simctl shutdown "$udid" 2> /dev/null; xcrun simctl delete "$udid"' EXIT
 trap 'exit 1' HUP INT TERM
 
+limit=${PL_TEST_TIME_ALLOWANCE:-60}
+[ "$limit" = 0 ] && limit=
+target=-only-testing:PraiseLineupTests
+for arg in "$@"; do
+  case "$arg" in -only-testing:*) target= ;; esac
+done
 xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "platform=iOS Simulator,id=$udid" \
-  -only-testing:PraiseLineupTests "$@" test
+  ${limit:+-test-timeouts-enabled YES -default-test-execution-time-allowance "$limit"} ${target:+"$target"} "$@" test
 status=$?
 exit $status

@@ -116,7 +116,7 @@ Plus (the in-app purchase) is **not** set up. Payment work is on hold, see [SERV
 
 ## 10. Run the app on a simulator
 
-Simulators are for checks and tests. The per-task simulator script creates one for each task and boots it only for the run, see [CLAUDE.md](../CLAUDE.md), "Simulators per task". It needs an iOS simulator runtime of iOS 27.0 or later in Xcode, and makes each simulator on the lowest installed one that can make the device.
+Simulators are for checks and tests. The per-task simulator script creates one for each task and boots it only for the run, see [AGENTS.md](../AGENTS.md), "Simulators per task". It needs an iOS simulator runtime of iOS 27.0 or later in Xcode, and makes each simulator on the lowest installed one that can make the device.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
@@ -168,7 +168,7 @@ python3 ios/Tools/test_release_changelog.py
 python3 ios/Tools/test_release_login.py
 ```
 
-Then push a branch through the gate: `no-mistakes axi run --intent-file <file> --skip pr`, never straight to `origin`. The gate opens no pull request; open it yourself with `Closes #<issue number>` in its text. The gate refuses any other push that names no issue.
+Run the quick check, `baseline lint .`, then the gate: `no-mistakes axi run --intent-file <file> --skip pr,document,ci,test,intent,review,push`. Once it has passed, push the same commit with `git push origin <branch>`; `.githooks/pre-push` refuses a branch the gate has not checked at that commit. The gate opens no pull request; open it yourself with `Closes #<issue number>` in its text. The gate refuses any other push that names no issue.
 
 ## 15. Run the nightly full run on a Mac (optional)
 

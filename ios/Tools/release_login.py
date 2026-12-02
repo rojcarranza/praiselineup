@@ -21,7 +21,7 @@ ASC_ENV = "prod"
 ASC_P8, ASC_KEY_ID, ASC_ISSUER = "ASC_API_KEY_P8", "ASC_API_KEY_ID", "ASC_API_ISSUER_ID"
 KEY_ID = re.compile(r"^[A-Z0-9]{10}$")
 ISSUER_ID = re.compile(r"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")
-P8_HEAD = "-----BEGIN PRIVATE KEY-----"  # secret-scan:allow the marker a key starts with, not a key
+P8_HEAD = "-----BEGIN PRIVATE KEY-----"  # secret-scan:allow the marker a key starts with, not a key; baseline:allow-secret
 
 
 class ReleaseError(Exception):

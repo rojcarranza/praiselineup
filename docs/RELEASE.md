@@ -11,7 +11,7 @@ Some steps depend on work that is planned but not built yet. Each is marked **(p
 | iOS app | This repository, `ios/` | Archived in Xcode on the owner's Mac, uploaded to App Store Connect |
 | Server | The backend repository (`praiselineup-backend`) | Deployed and rolled back from the owner's Mac with scripts in that repository (backend PR #100) |
 
-There is no hosted CI for releases. Changes reach `main` only through the no-mistakes gate (see `CLAUDE.md`); a release is cut from a `main` that has passed it.
+There is no hosted CI for releases. Changes reach `main` only through the no-mistakes gate (see `AGENTS.md`); a release is cut from a `main` that has passed it.
 
 ## Versions, change log and What's New
 
