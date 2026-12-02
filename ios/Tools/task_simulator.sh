@@ -24,7 +24,7 @@
 # task's app mid-test.
 # Outside a gate run, run and up first delete the simulators of closed tasks (prune_closed_tasks), so no task has to clean up
 # its own: a task's last simulator goes when the next task starts one on this Mac.
-# A simulator a build or test run is using is never shut down or deleted. See CLAUDE.md, "Simulators per task".
+# A simulator a build or test run is using is never shut down or deleted. See CLAUDE.md, "Simulators per task", and .claude/skills/ios-tests/SKILL.md.
 # run boots the simulator only when it starts, so a run that first waits in a line for the Mac's processors and memory, as
 # infinitary-load-axi run ... -- sh ios/Tools/task_simulator.sh run -- xcodebuild ... does, keeps none booted while it waits.
 # A simulator list that cannot be read stops every command with an error and changes nothing: under heavy load
