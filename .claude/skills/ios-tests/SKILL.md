@@ -1,0 +1,40 @@
+---
+name: ios-tests
+description: Running PraiseLineup's UI tests, the suites that need a local server or other set-up, the screenshot harnesses, crash failures, which UI suites a change needs as evidence, the tests before each TestFlight build, and how the per-task simulator script decides a simulator is in use. Read before running UI tests, photographing the app or changing ios/Tools/task_simulator.sh.
+---
+
+# iOS tests and simulators
+
+CLAUDE.md, "Build and test" and "Simulators per task", holds the commands every build and test needs. This skill holds the rest. Details of every test suite are in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
+
+## Running UI tests
+
+UI tests use the unit test command with `-only-testing:PraiseLineupUITests`, or one suite such as `-only-testing:PraiseLineupUITests/SettingsRowsUITests`, on an iPhone 18 Pro.
+
+- The scheme's pre-actions stop the simulator's pasteboard link and keep the keyboard up; without them the UI results are wrong. A simulator `task_simulator.sh` did not make needs `ios/Tools/close_pasteboard_link.sh <udid>` and `ios/Tools/keep_keys_on_screen.sh <udid>` run by hand first.
+- `PlusTests` buy with the StoreKit test session's `buyProduct`, never `Product.purchase()`: on a new simulator, a purchase in the launch that first loads `Plus.storekit` asks to sign in to a sandbox Apple Account and waits, so the run never ends.
+- Several simulators share the name `iPhone 18 Pro`. For a run outside `task_simulator.sh`, pick one with `xcrun simctl list devices available` and pass `platform=iOS Simulator,id=<udid>`, so parallel runs do not share a device. When another run brings its app to the front of the simulator the unit tests run on, `ScreenAwakeTests` finds this app in the background and fails.
+- `TunerUITests` expects the microphone permission undecided: run `xcrun simctl privacy <udid> reset microphone com.rojcarranza.praiselineup` first.
+- Some suites skip unless set up: `SyncLiveTests`, `FirstRunUITests`, `LineupServerChurchUITests`, `OwnerAdminUITests`, `LicensedCatalogUITests` and `TwoDeviceJourney` need a local server: run the test command inside `sh ios/Tools/with_local_server.sh ...`, which starts the backend's server on a throwaway Postgres database and sets their environment variables. They never use the shared test server, which holds the church's songs. For `OwnerAdminUITests` and `LicensedCatalogUITests`, also set `TEST_RUNNER_PL_OWNER_ID=<test id>` and start the server with `OWNER_APPLE_USER_ID=test:<test id>`. `PushDeliveryUITests` needs its environment variables, and `TwoDeviceJourney` needs its phases. Without them they skip, which is not a pass.
+- Screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`) run in one of three modes: `PL_SHOTS_DIR=<folder>` to photograph each state once into that folder; `PL_SHOTS_BASELINES=check` to photograph each steady state in four looks (light and dark, default and largest text sizes) and compare with approved pictures in `ios/ShotBaselines`; `PL_SHOTS_BASELINES=record` to write new approved pictures there. Without one of these they skip. For photography, point the folder at the task's evidence folder, never the repository.
+- The Mac's crash reporter tells XCTest of a crash of the app on any of its simulators, so a crash failure can come from another run's simulator. Make every UI test case a `UITestCase`: it records another simulator's crash as a warning naming where it was. Before trusting any other crash failure, run `python3 ios/Tools/crash_reports.py` and check that the crash names your run's simulator; it reads the Mac's log too, since the Mac stops saving the app's crash reports once it holds its limit of them (`ios/README.md` has the details).
+
+## When UI tests are the evidence
+
+Unit tests prove the model and the rules. They do not show a screen. Run the UI suite that covers the screen you changed, and take the pictures from it, when a change:
+
+- alters a page's layout, text size behaviour, navigation or the stage view: run its suite, and `StageModeUITests` for stage mode, on the iPhone 18 Pro. Add the iPad Pro 11 for the suites `ios/README.md` lists for it, and the iPhone Duo too when stage mode's layout changes;
+- changes Edit chart, its menus or a person's chord marks: run `ChartEditUITests`;
+- changes a sign-in, invite or onboarding flow: run `FirstRunUITests` or `WelcomeSignInUITests`;
+- changes the accessibility of a page: run `AccessibilityAuditTests`.
+
+Before each TestFlight build, run the stage mode test with networking off and the onboarding test with an invite code (`docs/TECH-SPEC.md` section 16). A change that only touches the domain, sync or import logic needs unit tests alone.
+
+## How the per-task simulator script works
+
+- For work between commands that needs the simulator booted, such as installing the app and photographing it by hand, `sh ios/Tools/task_simulator.sh up` boots it and prints its id, and `sh ios/Tools/task_simulator.sh down` shuts it down; run `down` as soon as that work is done.
+- When the task finishes, leave its simulator: `run` and `up` first delete every `PL-<task id>` simulator whose task has no working copy in Infinitary's worktrees folders on this Mac and that no build or test is using, so the next task to start a simulator on this Mac deletes yours once your task closes. `delete` still removes the simulator at once. The script reads the task id from the working copy's folder name, else from an `fm/task-<id>` branch.
+- A simulator counts as in use only while an xcodebuild, xctest or UI test runner program runs on it, or while a `task_simulator.sh run` holds it, from its boot until its own shutdown, the steps between its programs included, and the script never shuts down or deletes one that is. A run that only waits in a line does not count, though its command line already names the simulator, so `down` and `sweep` shut its simulator down.
+- When the script cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `run`, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this).
+- `sweep` shuts down every booted `PL-<task id>` simulator that no run is using, and `list` shows them.
+- In a no-mistakes gate run, `up`, `down` and `delete` give the run its own simulator, `PL-run <run id> <device>`, which every agent of that run shares: a run worktree is on no branch, so the script takes the run id from the worktree's folder. A gate agent passes xcodebuild the id `up` prints, not `run`'s `{udid}`, because the gate's guard counts only that id as the run's own simulator (the `gate-agent` skill). There the script refuses `--task` and `sweep`, because a gate agent that installs, tests or shuts down on a task's simulator ends that task's app mid-test. In a run worktree `up` also deletes the `PL-run` simulators of runs whose worktree the gate has removed.
