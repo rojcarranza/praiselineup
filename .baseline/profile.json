@@ -27,6 +27,7 @@
   "gate_command": "`no-mistakes axi run --intent-file <file> --skip pr,document,ci,test,intent,review,push`, then `git push origin <branch>`",
   "uses_secrets": true,
   "rule_files": [
+    "AGENTS.md",
     "CLAUDE.md"
   ],
   "hooks": [

@@ -22,6 +22,8 @@ TASK_BRANCH = "inf/baseline-rollout-de50"
 # branch the gate never ran. Both records were read from this project's gate (scripts/testdata).
 STAND_IN_NO_MISTAKES = """#!/bin/sh
 [ "$1 $2 $3" = "axi status --branch" ] || exit 2
+# Read whatever stdin holds, as a command may: the hook must not hand it git's list of refs.
+cat > /dev/null
 if [ -n "${NM_RECORD:-}" ] && [ "$4" = "${NM_RECORD_BRANCH:-}" ]; then cat "$NM_RECORD"; else cat "%s"; fi
 """
 TESTDATA = os.path.join(REPO, "scripts", "testdata")
@@ -154,6 +156,16 @@ class CloneHooks(Scratch):
             self.assertNotEqual(result.returncode, 0, branch)
             self.assertIn("main and release branches change only through a merged pull request", result.stderr)
             self.assertEqual(self.origin_head(branch), "")
+
+    def test_checks_every_branch_of_one_push(self):
+        # The gate review's finding: a command in the hook's loop that reads stdin would take the rest
+        # of git's list of refs, and the branches after the first would go to origin unchecked.
+        self.gate_ran(**self.CHECK_ONLY)
+        git(self.clone, "branch", "inf/unchecked", env=self.env)
+        result = git(self.clone, "push", "origin", TASK_BRANCH, "inf/unchecked", env=self.env_for(False), check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("refusing 'inf/unchecked' to origin: the newest gate run is missing", result.stderr)
+        self.assertEqual(self.origin_head("inf/unchecked"), "")
 
     def test_refuses_deleting_a_branch_on_origin(self):
         self.gate_ran()

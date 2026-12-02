@@ -78,7 +78,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       continue
       ;;
   esac
-  if ! run=$(no-mistakes axi status --branch "$branch" 2>&1); then
+  # Its stdin is /dev/null: the loop's stdin is git's list of refs, and a read there would skip the rest unchecked.
+  if ! run=$(no-mistakes axi status --branch "$branch" 2>&1 < /dev/null); then
     echo "pre-push: refusing '$branch' to origin: could not read the gate's runs for it." >&2
     status=1
     continue
