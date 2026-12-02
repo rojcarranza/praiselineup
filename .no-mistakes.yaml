@@ -1,38 +1,51 @@
 ---
-# Pilot for the PR-Agent review gate. Gates run locally; GitHub runs no checks
-# for this project. Its one workflow, .github/workflows/close-batched-issues.yml,
-# only closes issues after a batch merge. The review gate needs
-# ~/.no-mistakes/review-gate from dotfiles.
+# Gates run locally; GitHub runs no checks for this project. Its one workflow,
+# .github/workflows/close-batched-issues.yml, only closes issues after a batch
+# merge. The gate runs no AI step on crew pushes: they skip intent, review, the
+# AI test agent (test), the docs pass, the pull request and its checks watcher
+# (AGENTS.md, "The no-mistakes gate"), and auto_fix below keeps the gate from
+# committing fixes. A failing check goes back to the pusher.
 no_ci: true
 allow_repo_commands: false
 commands:
-  # The test step first runs the guard tests (scripts/test-gate-guard.py), which
-  # take about three minutes and check that gate agents cannot commit, push or stop
-  # processes another run started, that the gate's commits leave out the
-  # build and test output an agent leaves in the run worktree, and that the
-  # gate refuses a push that names no issue for its pull request to close. Then
+  # The lint step runs every lint step in .baseline/profile.json (swift-format,
+  # shellcheck and the secret scan, ios/Tools/secret_scan.py) and the baseline's
+  # own searches, size check and scan, and lists every failure. Findings that
+  # were there when a check was first listed sit in .baseline-lint-known and
+  # .baseline-long-files: a file may shrink its count but not grow it.
+  lint: "baseline lint ."
+gates:
+  # The tests are gates after the test step, never commands.test: crew pushes
+  # skip the test step, which is the AI test agent, and commands.test with it.
+  # A skip never skips a gate, and a failing gate stops the run.
+  #
+  # guard-tests first runs scripts/test-gate-guard.py, about three minutes,
+  # which checks that gate agents cannot commit, push or stop processes another
+  # run started, that the gate's commits leave out the build and test output an
+  # agent leaves in the run worktree, and that the gate refuses a push that
+  # names no issue for its pull request to close. Then
   # scripts/test-gate-simulator-guard.py and ios/Tools/test_task_simulator.py,
   # a few seconds each, check that a gate agent builds, installs and tests only
   # on its own run's simulator, never on a task's or another run's.
   # scripts/test-gate-evidence.py, under a second, checks that the gate puts
   # no test picture on the pull request (test.evidence below).
-  # Then each run tests on its own copy of a simulator kept for the gate
-  # (ios/Tools/gate_unit_tests.sh). The unit tests run inside the app, and on
-  # a simulator another run uses at the same time, that run's own app can come
-  # to the front: ScreenAwakeTests then finds this app in the background.
-  test: >-
-    python3 scripts/test-gate-guard.py && python3 scripts/test-gate-simulator-guard.py && python3 scripts/test-gate-evidence.py &&
-    python3 ios/Tools/test_task_simulator.py && python3 ios/Tools/test_old_names.py && python3 ios/Tools/test_dutch_words.py && python3 ios/Tools/test_release.py && python3 ios/Tools/test_release_changelog.py && python3 ios/Tools/test_release_login.py && sh ios/Tools/gate_unit_tests.sh
-  # The lint step fails any code file over 1000 lines (ios/Tools/lint_file_length.sh; files it exempts are listed in that script),
-  # then fails a push that adds a key, token or password (ios/Tools/secret_scan.py).
-  lint: sh ios/Tools/lint_file_length.sh && python3 ios/Tools/secret_scan.py
-gates:
-  # caffeinate keeps the Mac awake while the review runs, so a run that starts
-  # while the Mac sleeps does not wait out each sleep (gate_unit_tests.sh does
-  # the same for the unit tests).
-  - name: pr-agent-review
-    after: review
-    command: sh -c 'caffeinate -i -s -t 7200 -w $$ < /dev/null > /dev/null 2>&1 & python3 "$HOME/.no-mistakes/review-gate/review-gate.py"'
+  - name: guard-tests
+    after: test
+    command: >-
+      python3 scripts/test-gate-guard.py && python3 scripts/test-gate-simulator-guard.py && python3 scripts/test-gate-evidence.py &&
+      python3 ios/Tools/test_task_simulator.py && python3 ios/Tools/test_old_names.py && python3 ios/Tools/test_dutch_words.py && python3 ios/Tools/test_release.py && python3 ios/Tools/test_release_changelog.py && python3 ios/Tools/test_release_login.py
+  # unit-tests runs only the unit test files the change reaches, picked by
+  # baseline tests from the picker block in .baseline/profile.json on main:
+  # edited test files three times and alone once, everything when the change
+  # touches shared setup. Each run tests on its own copy of a simulator kept
+  # for the gate (ios/Tools/gate_unit_tests.sh). The unit tests run inside the
+  # app, and on a simulator another run uses at the same time, that run's own
+  # app can come to the front: ScreenAwakeTests then finds this app in the
+  # background. The nightly run (ios/Tools/nightly_ui_tests.sh) runs every unit
+  # test under the Thread Sanitizer.
+  - name: unit-tests
+    after: test
+    command: baseline tests
 test:
   # No test picture or video leaves this Mac. A test agent's screenshot of a
   # song's chart or check page shows the song's lyrics. With attach_media on,
