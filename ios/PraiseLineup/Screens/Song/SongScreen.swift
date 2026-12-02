@@ -83,6 +83,8 @@ struct SongScreen: View {
     @State private var pageHeight: CGFloat = 0
     /// The folded drum strip's height, where the drummer's full panel opens from while Draw puts the controls on top.
     @State private var drumStripHeight: CGFloat = 0
+    /// The controls' height on the page, their bottom margin included.
+    @State private var controlsHeight: CGFloat = 0
     @State var headerHeight: CGFloat = 0
     @State var layout = ChartLayout(size: 18, pages: [[[]]])
     @State var largestSize = ChartFitter.largestSize
@@ -126,6 +128,11 @@ struct SongScreen: View {
     /// area. At accessibility text sizes on a small iPhone or an iPhone turned sideways, the Listen strip and the dock otherwise filled
     /// the page, and no line of the chart could be scrolled into view (PLS-827).
     private static let controlsShare: CGFloat = 2.0 / 3
+
+    /// The drummer's full panel's room, its margin included: from the drum strip's chart-side edge to the page's far edge. Under the chart
+    /// it stops 8 points short of the top bar, so its scrolling area never meets the top bar's edge and reaches on under it.
+    private var drumPanelRoom: CGFloat { controlsOnTop ? pageHeight - (controlsHeight - drumStripHeight - 8) : pageHeight - 8 }
+
     static let barShowsFor: Duration = .seconds(3)
 
     init(songID: String, focus: Binding<Bool>? = nil, setlist: Setlist? = nil) {
@@ -292,6 +299,7 @@ struct SongScreen: View {
         .safeAreaInset(edge: controlsOnTop ? .top : .bottom, spacing: 0) {
             controls(song, prefs, bpm: bpm, floats: floats)
                 .scrollsPast(pageHeight * Self.controlsShare, endMargin: 8)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { controlsHeight = $0 }
                 // Outside the controls' scrolling area, so a drummer's full panel opens whole over the chart when the controls scroll.
                 .overlay(alignment: .bottom) {
                     if edit == nil, part == .drums, floats, barShown {
@@ -299,9 +307,14 @@ struct SongScreen: View {
                             .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
                             .fixedSize(horizontal: false, vertical: true)
                             .controlsWidth(wide: wide)
-                            // The drum strip is the last of the controls, 8 points above the inset's bottom: the panel opens from its chart-side edge,
-                            // upward over the chart under the chart, downward over it while Draw puts the controls on top.
-                            .alignmentGuide(.bottom) { d in controlsOnTop ? d[.top] + drumStripHeight + 8 : d[.bottom] + 8 }
+                            // Taller than its room (an iPhone turned sideways at the largest text sizes), the panel's first row opened off the
+                            // top of the screen; past its room it scrolls instead, ending softly 8 points short of the page's edge.
+                            // A drag that scrolls the panel is a touch on it too: the panel folded under the finger 3 s after it opened.
+                            .scrollsPast(drumPanelRoom, endMargin: 8) { barTouch += 1 }
+                            // The drum strip is the last of the controls, 8 points above the inset's bottom, where the panel's own 8-point margin
+                            // puts the panel's bottom: it opens from the strip's chart-side edge, upward over the chart under the chart, downward
+                            // over it while Draw puts the controls on top.
+                            .alignmentGuide(.bottom) { d in controlsOnTop ? d[.top] + drumStripHeight + 8 : d[.bottom] }
                             .transition(barTransition)
                     }
                 }
@@ -509,12 +522,16 @@ private extension View {
     /// Shows the view at its own height while that is at most `limit`, and in a scrolling area `limit` tall, starting at its top, once
     /// it is taller. Below the limit it is not in a scroll view at all, so the controls keep the layout they had before the limit, with
     /// nothing clipped and no scroll view taking their drags. `endMargin` is the empty space under the view, where its shadows fall.
-    func scrollsPast(_ limit: CGFloat, endMargin: CGFloat) -> some View { modifier(ScrollsPastLimit(limit: limit, endMargin: endMargin)) }
+    /// `onScroll` runs as a scroll starts, moves on its own or stops.
+    func scrollsPast(_ limit: CGFloat, endMargin: CGFloat, onScroll: @escaping () -> Void = {}) -> some View {
+        modifier(ScrollsPastLimit(limit: limit, endMargin: endMargin, onScroll: onScroll))
+    }
 }
 
 private struct ScrollsPastLimit: ViewModifier {
     var limit: CGFloat
     var endMargin: CGFloat
+    var onScroll: () -> Void
     /// The view's own height, read in either form: a vertical scroll view lets its content take its own height too.
     @State private var height: CGFloat = 0
     /// The edges of the scrolling area that have more of the view past them.
@@ -548,6 +565,7 @@ private struct ScrollsPastLimit: ViewModifier {
                     if geometry.visibleRect.maxY < geometry.contentSize.height - 1 { cut.insert(.bottom) }
                     return cut
                 }) { _, now in cut = now }
+                .onScrollPhaseChange { _, _ in onScroll() }
                 // A row the edge cuts through fades into the page, so it reads as more to scroll to; cut sharp, the strip's
                 // half rows read as a drawing fault, and a chart line just past the edge ran into them.
                 .overlay(alignment: .top) { fade(.top) }
@@ -564,6 +582,8 @@ private struct ScrollsPastLimit: ViewModifier {
         LinearGradient(colors: [PLColor.surfaceCard, PLColor.surfaceCard.opacity(0)],
                        startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
             .frame(height: 24)
+            // As wide as the shadows reach: stopping at the area's sides, it cut a hard notch into a tempo panel's shadow.
+            .padding(.horizontal, -Self.shadowReach)
             .opacity(cut.contains(Edge.Set(edge)) ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)

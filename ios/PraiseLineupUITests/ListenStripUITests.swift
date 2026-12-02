@@ -67,8 +67,9 @@ final class ListenStripUITests: UITestCase {
         }
     }
 
-    /// PLS-827: once the controls scroll in their own area, a drummer's full tempo panel must still open whole over the chart, with
-    /// buttons that work, not inside the controls' scrolling area where it is clipped.
+    /// PLS-827: once the controls scroll in their own area, a drummer's full tempo panel must still open over the chart, with buttons
+    /// that work, not inside the controls' scrolling area where it is clipped. Taller than the page, it opens at its first row, which
+    /// once opened off the top of the screen, and scrolls to the rest.
     func testTurnedSidewaysTheDrummersPanelOpensWholeOverTheChart() throws {
         XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
@@ -92,9 +93,20 @@ final class ListenStripUITests: UITestCase {
         folded.tap()
         let faster = app.buttons["Faster"]
         XCTAssertTrue(faster.waitForExistence(timeout: 2), "a tap on the strip did not open the full panel")
-        for name in ["Slower", "Stop click", "Tap tempo"] {
-            XCTAssertTrue(app.buttons[name].isHittable, "the full panel's \(name) is cut off")
+        for name in ["Show chords", "Sound", "Display"] {
+            XCTAssertTrue(app.buttons[name].isHittable, "the full panel's \(name) opened out of reach")
         }
+        let window = app.windows.firstMatch
+        func drag(from: CGFloat, to: CGFloat) {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        }
+        for name in ["Slower", "Stop click", "Tap tempo"] {
+            let button = app.buttons[name]
+            for _ in 0..<4 where !button.isHittable { drag(from: 0.7, to: 0.4) }
+            XCTAssertTrue(button.isHittable, "the full panel's \(name) is cut off")
+        }
+        for _ in 0..<4 where !faster.isHittable { drag(from: 0.4, to: 0.7) }
         faster.tap()
         XCTAssertTrue(tap.waitForNonExistence(timeout: 6), "the full panel did not fold again")
         let bpm = Int(before.split(separator: " ")[2]) ?? 0
