@@ -37,10 +37,5 @@
         ]
       }
     ]
-  },
-  "permissions": {
-    "deny": [
-      "Bash(git push:*)"
-    ]
   }
 }
