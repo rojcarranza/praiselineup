@@ -79,6 +79,12 @@ struct SongScreen: View {
     /// What the last Save kept, read beside Save until the next change.
     @State var savedNote: String?
     @State var chartArea: CGSize = .zero
+    /// The room between the top bar and the tab bar: the chart's area and the controls under it together.
+    @State private var pageHeight: CGFloat = 0
+    /// The folded drum strip's height, where the drummer's full panel opens from while Draw puts the controls on top.
+    @State private var drumStripHeight: CGFloat = 0
+    /// The controls' height on the page, their bottom margin included.
+    @State private var controlsHeight: CGFloat = 0
     @State var headerHeight: CGFloat = 0
     @State var layout = ChartLayout(size: 18, pages: [[[]]])
     @State var largestSize = ChartFitter.largestSize
@@ -118,6 +124,15 @@ struct SongScreen: View {
     private static let readyBlock: CGFloat = 76
     private static let pageDots: CGFloat = 30
     private static let minimumFitHeight: CGFloat = 240
+    /// The most of the page, between the top bar and the tab bar, the controls under the chart take; past it they scroll in their own
+    /// area. At accessibility text sizes on a small iPhone or an iPhone turned sideways, the Listen strip and the dock otherwise filled
+    /// the page, and no line of the chart could be scrolled into view (PLS-827).
+    private static let controlsShare: CGFloat = 2.0 / 3
+
+    /// The drummer's full panel's room, its margin included: from the drum strip's chart-side edge to the page's far edge. Under the chart
+    /// it stops 8 points short of the top bar, so its scrolling area never meets the top bar's edge and reaches on under it.
+    private var drumPanelRoom: CGFloat { controlsOnTop ? pageHeight - (controlsHeight - drumStripHeight - 8) : pageHeight - 8 }
+
     static let barShowsFor: Duration = .seconds(3)
 
     init(songID: String, focus: Binding<Bool>? = nil, setlist: Setlist? = nil) {
@@ -237,14 +252,7 @@ struct SongScreen: View {
                 // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
                 drumStrip(song, prefs)
                     .opacity(barShown ? 0 : 1).accessibilityHidden(barShown)
-                    .overlay(alignment: controlsOnTop ? .top : .bottom) {
-                        if barShown {
-                            drumPanel(song, prefs, bpm: bpm)
-                                .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
-                                .fixedSize(horizontal: false, vertical: true)
-                                .transition(barTransition)
-                        }
-                    }
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { drumStripHeight = $0 }
             } else if part == .drums {
                 drumPanel(song, prefs, bpm: bpm)
             } else {
@@ -289,8 +297,29 @@ struct SongScreen: View {
         .tabBarBesidePenButton(controlsOnTop)
         // The inset keeps one height on either edge, so the chart's measured area (`chartArea`, which feeds the fit) does not change when Draw moves the controls.
         .safeAreaInset(edge: controlsOnTop ? .top : .bottom, spacing: 0) {
-            controls(song, prefs, bpm: bpm, floats: floats).padding(.bottom, 8)
+            controls(song, prefs, bpm: bpm, floats: floats)
+                .scrollsPast(pageHeight * Self.controlsShare, endMargin: 8)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { controlsHeight = $0 }
+                // Outside the controls' scrolling area, so a drummer's full panel opens whole over the chart when the controls scroll.
+                .overlay(alignment: .bottom) {
+                    if edit == nil, part == .drums, floats, barShown {
+                        drumPanel(song, prefs, bpm: bpm)
+                            .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
+                            .fixedSize(horizontal: false, vertical: true)
+                            .controlsWidth(wide: wide)
+                            // Taller than its room (an iPhone turned sideways at the largest text sizes), the panel's first row opened off the
+                            // top of the screen; past its room it scrolls instead, ending softly 8 points short of the page's edge.
+                            // A drag that scrolls the panel is a touch on it too: the panel folded under the finger 3 s after it opened.
+                            .scrollsPast(drumPanelRoom, endMargin: 8) { barTouch += 1 }
+                            // The drum strip is the last of the controls, 8 points above the inset's bottom, where the panel's own 8-point margin
+                            // puts the panel's bottom: it opens from the strip's chart-side edge, upward over the chart under the chart, downward
+                            // over it while Draw puts the controls on top.
+                            .alignmentGuide(.bottom) { d in controlsOnTop ? d[.top] + drumStripHeight + 8 : d[.bottom] }
+                            .transition(barTransition)
+                    }
+                }
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { pageHeight = $0 }
         // Nothing here takes typing. On an iPad rotated after launch, UIKit can report a keyboard that is not there, which would lift the dock and shrink the chart.
         .ignoresSafeArea(.keyboard)
         .navigationBarTitleDisplayMode(.inline)
@@ -488,5 +517,75 @@ private extension View {
     /// with the Library beside the song (461 on an iPad Pro 11), where without the margin the dock touched both of its edges.
     func controlsWidth(wide: Bool) -> some View {
         frame(maxWidth: wide ? 500 : .infinity).padding(.horizontal, 12)
+    }
+
+    /// Shows the view at its own height while that is at most `limit`, and in a scrolling area `limit` tall, starting at its top, once
+    /// it is taller. Below the limit it is not in a scroll view at all, so the controls keep the layout they had before the limit, with
+    /// nothing clipped and no scroll view taking their drags. `endMargin` is the empty space under the view, where its shadows fall.
+    /// `onScroll` runs as a scroll starts, moves on its own or stops.
+    func scrollsPast(_ limit: CGFloat, endMargin: CGFloat, onScroll: @escaping () -> Void = {}) -> some View {
+        modifier(ScrollsPastLimit(limit: limit, endMargin: endMargin, onScroll: onScroll))
+    }
+}
+
+private struct ScrollsPastLimit: ViewModifier {
+    var limit: CGFloat
+    var endMargin: CGFloat
+    var onScroll: () -> Void
+    /// The view's own height, read in either form: a vertical scroll view lets its content take its own height too.
+    @State private var height: CGFloat = 0
+    /// The edges of the scrolling area that have more of the view past them.
+    @State private var cut: Edge.Set = []
+    /// How far past the scrolling area's sides a control's shadow still shows: the drum strip's raised shadow is 20 points soft.
+    private static let shadowReach: CGFloat = 40
+
+    func body(content: Content) -> some View {
+        let measured = content.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
+        if limit > 0, height + endMargin > limit + 1 {
+            ScrollView { measured }
+                // The scroll view's own clip cut the drum strip's shadow off at its sides and bottom, drawing a pale box around the strip.
+                .scrollClipDisabled()
+                .frame(height: limit - endMargin)
+                // Cut where rows scroll out of sight, at the top and bottom only. The sides stay open, and at the end the margin under the
+                // area fades out, so a shadow ends softly there.
+                .mask {
+                    VStack(spacing: 0) {
+                        Rectangle()
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: endMargin)
+                            .opacity(cut.contains(.bottom) ? 0 : 1)
+                    }
+                    .padding(.bottom, -endMargin)
+                    .padding(.horizontal, -Self.shadowReach)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicatorsFlash(onAppear: true)
+                .onScrollGeometryChange(for: Edge.Set.self, of: { geometry in
+                    var cut: Edge.Set = []
+                    if geometry.visibleRect.minY > 1 { cut.insert(.top) }
+                    if geometry.visibleRect.maxY < geometry.contentSize.height - 1 { cut.insert(.bottom) }
+                    return cut
+                }) { _, now in cut = now }
+                .onScrollPhaseChange { _, _ in onScroll() }
+                // A row the edge cuts through fades into the page, so it reads as more to scroll to; cut sharp, the strip's
+                // half rows read as a drawing fault, and a chart line just past the edge ran into them.
+                .overlay(alignment: .top) { fade(.top) }
+                .overlay(alignment: .bottom) { fade(.bottom) }
+                // The margin sits under the scrolling area, not in it. A scroll view whose edge meets the tab bar's reaches on under the
+                // tab bar: there a control scrolled out of sight took a tap meant for the chart beside the tab bar, and drew its glass.
+                .padding(.bottom, endMargin)
+        } else {
+            measured.padding(.bottom, endMargin)
+        }
+    }
+
+    private func fade(_ edge: Edge) -> some View {
+        LinearGradient(colors: [PLColor.surfaceCard, PLColor.surfaceCard.opacity(0)],
+                       startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
+            .frame(height: 24)
+            // As wide as the shadows reach: stopping at the area's sides, it cut a hard notch into a tempo panel's shadow.
+            .padding(.horizontal, -Self.shadowReach)
+            .opacity(cut.contains(Edge.Set(edge)) ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
