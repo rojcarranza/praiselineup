@@ -2,7 +2,9 @@ import Foundation
 
 /// A song of the licensed catalog (library layer 3, PRD section 8): the owner licensed it from a song provider or publisher, such as
 /// PraiseCharts, for every church that uses the app. The server offers it only to a church group (never a band), only while the
-/// `licensed-catalog` switch is on for that group, and only while its licence runs. Nobody in a group can change it, delete it or copy it.
+/// `licensed-catalog` switch is on for that group, and only while its licence runs. A date that holds it keeps playing it after either
+/// ends, on every phone of the group, new ones too, and no list shows it then (PLS-731). Nobody in a group can change it, delete it or
+/// copy it.
 /// No licence deal exists yet, so the switch stays off and the catalog is empty until the owner adds songs (PLS-310).
 struct SongLicence: Codable, Hashable {
     /// Who the owner licensed the song from, such as PraiseCharts.

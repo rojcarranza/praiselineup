@@ -241,8 +241,8 @@ extension ChurchStore {
         mutate { $0.sync?.starters = songs }
     }
 
-    /// The licensed catalog the server offers the open church now; nil when it offers none (`ChurchState.applyCatalog`).
-    func applyCatalog(_ dtos: [SongDTO]?, now: Date = Date()) { mutate { $0.applyCatalog(dtos, now: now) } }
+    /// The licensed catalog songs the server sent the open church; nil when it sent none (`ChurchState.applyCatalog`).
+    func applyCatalog(_ dtos: [SongDTO]?, switchOn: Bool, now: Date = Date()) { mutate { $0.applyCatalog(dtos, switchOn: switchOn, now: now) } }
 
     func recordConflict(mine: Song, theirs: SongDTO) { mutate { $0.recordConflict(mine: mine, theirs: theirs) } }
 

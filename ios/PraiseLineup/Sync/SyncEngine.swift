@@ -29,8 +29,8 @@ final class SyncEngine {
     private var starterPrefsMissing = false
     /// Whether this round dropped a change the server refused, so its refusal line stays.
     private var refusedInRound = false
-    /// Whether the licensed catalog is switched on for a group (`SongLicence.switchKey`, read from `AppStatusModel`). Off until the app
-    /// wires it, so a phone never asks for the catalog while the owner has not turned it on.
+    /// Whether the licensed catalog is switched on for a group (`SongLicence.switchKey`, read from `AppStatusModel`): Library lists the
+    /// catalog only while it is. Off until the app wires it.
     var catalogSwitch: (UUID) -> Bool = { _ in false }
 
     init(store: ChurchStore, account: AccountModel, clock: any AppClock = SystemClock()) {
@@ -421,18 +421,21 @@ final class SyncEngine {
         }
     }
 
-    /// The licensed catalog, on a full refresh of a church whose `licensed-catalog` switch is on (PLS-310). A band, a switch that is off and
-    /// a server without the route (404) all mean none is offered; offline or any other failure keeps what the phone holds.
+    /// The licensed catalog, on every full refresh of a church (PLS-310), whatever its `licensed-catalog` switch says: with the switch off
+    /// the server still sends the catalog songs a date of the church holds, so a new phone plays that date (PLS-731), and Library lists a
+    /// catalog song only while the switch is on (`ChurchState.applyCatalog`). A band never asks. A server without the route (404) sends
+    /// none; offline or any other failure keeps what the phone holds.
     private func pullCatalog(_ g: GroupScope) async {
-        guard g.on({ $0.kind == .church }) == true, catalogSwitch(g.id) else {
-            g.on { $0.applyCatalog(nil) }
+        let switchOn = catalogSwitch(g.id)
+        guard g.on({ $0.kind == .church }) == true else {
+            g.on { $0.applyCatalog(nil, switchOn: switchOn) }
             return
         }
         do {
             let songs: [SongDTO] = try await api.value(.get, "\(g.path)/catalog-songs")
-            g.on { $0.applyCatalog(songs) }
+            g.on { $0.applyCatalog(songs, switchOn: switchOn) }
         } catch let error as APIError where error.isNotFound {
-            g.on { $0.applyCatalog(nil) }
+            g.on { $0.applyCatalog(nil, switchOn: switchOn) }
         } catch {}
     }
 
