@@ -49,6 +49,94 @@ final class ListenStripUITests: UITestCase {
         app.terminate()
     }
 
+    /// PLS-827: at accessibility text sizes on an iPhone turned sideways, the strip and the dock filled the page and no chord of the chart
+    /// could be scrolled into view, with either service's bar. The smallest accessibility size already failed, the largest most.
+    func testTurnedSidewaysEveryChordStillClearsTheStrip() throws {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        // A teardown block, not a defer: a failure ends the test without running its defers, and the next suite ran sideways.
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        for (service, size) in [("spotify", "AccessibilityXXXL"), ("appleMusic", "AccessibilityM")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "\(service)=demo",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]
+            app.launch()
+            let strip = app.descendants(matching: .any)["listen-strip"]
+            XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip for \(service) at \(size)")
+            try app.assertChartClearsTheStrip(strip)
+            app.terminate()
+        }
+    }
+
+    /// PLS-827: once the controls scroll in their own area, a drummer's full tempo panel must still open over the chart, with buttons
+    /// that work, not inside the controls' scrolling area where it is clipped. Taller than the page, it opens at its first row, which
+    /// once opened off the top of the screen, and scrolls to the rest.
+    func testTurnedSidewaysTheDrummersPanelOpensWholeOverTheChart() throws {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14",
+                               "-plState", "spotify=demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let strip = app.descendants(matching: .any)["listen-strip"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
+        let start = app.buttons["Start click"], tap = app.buttons["Tap tempo"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
+        for _ in 0..<6 where !start.isHittable { strip.swipeUp() }
+        XCTAssertTrue(start.isHittable, "Start click could not be scrolled into view")
+        start.tap()
+        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5), "the click did not start")
+        XCTAssertTrue(tap.waitForNonExistence(timeout: 12), "the panel did not fold by itself")
+        let folded = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tempo panel, '")).firstMatch
+        XCTAssertTrue(folded.exists, "no strip while the click plays")
+        for _ in 0..<6 where !folded.isHittable { strip.swipeUp() }
+        let before = folded.label
+        folded.tap()
+        let faster = app.buttons["Faster"]
+        XCTAssertTrue(faster.waitForExistence(timeout: 2), "a tap on the strip did not open the full panel")
+        for name in ["Show chords", "Sound", "Display"] {
+            XCTAssertTrue(app.buttons[name].isHittable, "the full panel's \(name) opened out of reach")
+        }
+        let window = app.windows.firstMatch
+        func drag(from: CGFloat, to: CGFloat) {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        }
+        for name in ["Slower", "Stop click", "Tap tempo"] {
+            let button = app.buttons[name]
+            for _ in 0..<4 where !button.isHittable { drag(from: 0.7, to: 0.4) }
+            XCTAssertTrue(button.isHittable, "the full panel's \(name) is cut off")
+        }
+        for _ in 0..<4 where !faster.isHittable { drag(from: 0.4, to: 0.7) }
+        faster.tap()
+        XCTAssertTrue(tap.waitForNonExistence(timeout: 6), "the full panel did not fold again")
+        let bpm = Int(before.split(separator: " ")[2]) ?? 0
+        XCTAssertEqual(folded.label, "Tempo panel, \(bpm + 1) beats per minute", "the full panel's Faster did not change the tempo")
+        app.terminate()
+    }
+
+    /// PLS-827: once the controls scroll in their own area, a control scrolled out of sight must not take a tap. Sideways with Apple
+    /// Music's bar, the dock lies just past the area's bottom edge, where the chart shows beside the tab bar: a tap there belongs to the
+    /// chart's line, which opens its note.
+    func testTurnedSidewaysAControlOutOfSightTakesNoTap() throws {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+        app.launch()
+        let strip = app.descendants(matching: .any)["listen-strip"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
+        let key = app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH 'Key'")).firstMatch
+        XCTAssertTrue(key.waitForExistence(timeout: 5), "no dock")
+        let y = key.frame.minY + key.frame.height * 0.2, window = app.windows.firstMatch.frame
+        XCTAssertTrue(y > strip.frame.maxY && y < window.maxY, "Key at \(key.frame) is not just past the strip's edge (\(strip.frame)) on screen (\(window))")
+        key.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        shot("hidden-control-tap", of: app)
+        XCTAssertTrue(app.descendants(matching: .any)["line-note-field"].waitForExistence(timeout: 3),
+                      "a tap on the chart beside the tab bar did not open the line's note; Key, scrolled out of sight, may have taken it")
+        app.terminate()
+    }
+
     /// PLS-786 piece 3 (the captain's light_rules answer): the click track pauses a streamed recording, and the bar offers Play for it.
     func testTheClickPausesTheRecording() throws {
         let app = XCUIApplication()
