@@ -14,21 +14,25 @@ struct DockButton: View {
     var action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private static let valueFont = PLFont.sans(700, 17, relativeTo: .body)
+    private static let labelFont = PLFont.sans(600, 10, relativeTo: .caption)
+
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 2) {
+            DockLines(icon: icon != nil) {
+                Text(verbatim: "G").font(Self.valueFont).hidden()
                 if let icon {
                     PLIcon(name: icon, size: 21, color: active ? PLColor.textOnAccent : PLColor.textPrimary)
                 } else {
-                    Text(value ?? "").font(PLFont.sans(700, 17, relativeTo: .body)).foregroundStyle(active ? PLColor.textOnAccent : PLColor.chord)
+                    Text(value ?? "").font(Self.valueFont).foregroundStyle(active ? PLColor.textOnAccent : PLColor.chord)
                 }
-                plLocalized(label).font(PLFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(active ? PLColor.textOnAccent : PLColor.textPrimary).opacity(0.85)
+                Text(verbatim: "G").font(Self.labelFont).hidden()
+                plLocalized(label).font(Self.labelFont).foregroundStyle(active ? PLColor.textOnAccent : PLColor.textPrimary).opacity(0.85)
                     .opacity(beats == nil ? 1 : 0)
                     .overlay { if let beats { beatDots(beats) } }
             }
             // One line: where the dock has too little room, the words get smaller rather than break.
             .lineLimit(1).minimumScaleFactor(0.5)
-            .padding(.horizontal, 3)
             .frame(maxWidth: .infinity, minHeight: 50)
             // A large label nearly fills its button, and a capsule's curve would leave its first and last letters off the colour.
             .background(active ? PLColor.accentFill : .clear, in: typeSize.isAccessibilitySize ? AnyShape(RoundedRectangle(cornerRadius: 14, style: .continuous)) : AnyShape(Capsule()))
@@ -49,5 +53,55 @@ struct DockButton: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// A dock button's value or icon over its label. Each line is as tall as a letter of its font whatever it shows: an icon keeps its size
+/// while a value grows with the text size, and the dock centres each button in its height, so a shorter icon's button would lift its label
+/// off a value's. Where the dock is short of room it gives each button the same share of the width the button needs (`PLFitRow`'s
+/// shrink), and the button gets smaller as a whole by that share: values, labels, the lines and the space between them alike. A line that
+/// got smaller by itself, a wide key such as F♯m or a label wider than its value, made its button shorter and its label smaller than the rest.
+///
+/// Its parts, in order: a letter in the value's font, the value or icon, a letter in the label's font, the label.
+private struct DockLines: Layout {
+    /// Whether the second part is an icon, which stands in the middle of a value's line rather than on its baseline.
+    var icon: Bool
+    var spacing: CGFloat = 2
+    var padding: CGFloat = 3
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = idealWidth(subviews), scale = factor(width, proposal.width)
+        return CGSize(width: width * scale, height: height(subviews) * scale)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let scale = factor(idealWidth(subviews), bounds.width)
+        var top = bounds.midY - height(subviews) * scale / 2
+        for (index, (letter, part)) in [(subviews[0], subviews[1]), (subviews[2], subviews[3])].enumerated() {
+            let line = letter.sizeThatFits(.unspecified)
+            let size = ProposedViewSize(width: part.sizeThatFits(.unspecified).width * scale, height: nil)
+            letter.place(at: CGPoint(x: bounds.midX, y: top), anchor: .top, proposal: ProposedViewSize(width: line.width * scale, height: nil))
+            if icon && index == 0 {
+                part.place(at: CGPoint(x: bounds.midX, y: top + line.height * scale / 2), anchor: .center, proposal: size)
+            } else {
+                let baseline = letter.dimensions(in: .unspecified)[VerticalAlignment.lastTextBaseline] * scale
+                part.place(at: CGPoint(x: bounds.midX, y: top + baseline - part.dimensions(in: size)[VerticalAlignment.lastTextBaseline]), anchor: .top, proposal: size)
+            }
+            top += (line.height + spacing) * scale
+        }
+    }
+
+    private func idealWidth(_ subviews: Subviews) -> CGFloat {
+        max(subviews[1].sizeThatFits(.unspecified).width, subviews[3].sizeThatFits(.unspecified).width) + 2 * padding
+    }
+
+    /// The two letters' lines: as tall as their fonts at the full size, whatever the value or label in them.
+    private func height(_ subviews: Subviews) -> CGFloat {
+        subviews[0].sizeThatFits(.unspecified).height + spacing + subviews[2].sizeThatFits(.unspecified).height
+    }
+
+    private func factor(_ ideal: CGFloat, _ width: CGFloat?) -> CGFloat {
+        guard let width, width.isFinite, ideal > 0 else { return 1 }
+        return min(1, width / ideal)
     }
 }

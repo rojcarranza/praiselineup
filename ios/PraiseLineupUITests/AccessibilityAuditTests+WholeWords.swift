@@ -121,6 +121,80 @@ extension AccessibilityAuditTests {
         }
     }
 
+    /// Issue #943: "On an iPhone at the accessibility text sizes, the song page's dock shows Key, Capo, Click, Lyrics and Display with their
+    /// labels on one line and their values or icons lined up, each whole." A value grows with the text size while an icon keeps its size, and
+    /// the dock centres each button in its height, so a value that stands taller than an icon puts Key's and Capo's labels up to 19 points
+    /// below the others. A button's label holds its name and value whatever the screen shows, so the test reads a picture of
+    /// each button: the words, and where its name's letters start. With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), the screen
+    /// is kept at each size.
+    func testPhoneDockLinesUpItsLabelsAtTheAccessibilitySizes() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is the iPhone's dock")
+        continueAfterFailure = true
+        let names = ["Key", "Capo", "Click", "Lyrics", "Display"]
+        let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
+        let sizes = ["AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"]
+        // Amazing Grace in G, as the issue saw it, and The Three Kings in F♯m, a key wider than its label, which shrinks first where
+        // the dock is short of room.
+        let songs = [("song-grace", [String]()), ("song-three-kings", ["-plState", "key=F#m"])]
+        for (song, state, size) in songs.flatMap({ song in sizes.map { (song.0, song.1, $0) } }) {
+            let app = launch(route: song, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"] + state)
+            let place = "\(size) on \(song)"
+            let buttons = names.map { app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH %@", $0)).firstMatch }
+            // A cold launch on a busy Mac can take longer than 10 seconds to show the song page (testDockGrowsWithSystemTextSize).
+            XCTAssertTrue(buttons[0].waitForExistence(timeout: 30), "the song page did not show its dock at \(place)")
+            if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("\(song)-dock-\(size).png")) }
+            let key = buttons[0].frame
+            for (name, button) in zip(names, buttons) {
+                XCTAssertTrue(app.frame.contains(button.frame), "\(name) runs off the screen at \(place): \(button.frame)")
+                // The same top and bottom put each value or icon in the same place above its label.
+                XCTAssertEqual(button.frame.minY, key.minY, accuracy: 1, "\(name) starts at a different height from Key at \(place)")
+                XCTAssertEqual(button.frame.maxY, key.maxY, accuracy: 1, "\(name) ends at a different height from Key at \(place)")
+                let lines = try linesShown(in: button, of: app)
+                let word = name.lowercased()
+                let read = lines.contains { line in
+                    line.split(whereSeparator: \.isWhitespace).map { String($0.map { Self.latinLookAlikes[$0] ?? $0 }).lowercased() }
+                        .contains { word.count >= 4 ? Self.reads($0, as: word) : $0 == word }
+                }
+                XCTAssertTrue(read, "\(name) did not show whole at \(place); its picture reads \(lines)")
+            }
+            let tops = try buttons.map { try XCTUnwrap(labelTop(in: $0), "a picture of \($0.label) shows no label at \(place)") }
+            // Each name starts with a capital, so names on one line start within the height an ascender stands above a capital.
+            for (name, top) in zip(names, tops) {
+                XCTAssertEqual(top, tops[0], accuracy: 2, "\(name)'s label starts at \(top) and Key's at \(tops[0]) at \(place)")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Cyrillic letters drawn as Latin ones. Text recognition read the picture of Capo at the smallest accessibility size as "Саро", every
+    /// letter Cyrillic, and did so too when told to read English alone.
+    private static let latinLookAlikes: [Character: Character] = ["А": "A", "В": "B", "С": "C", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O",
+        "Р": "P", "Т": "T", "Х": "X", "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "у": "y", "х": "x", "і": "i"]
+
+    /// Where the label's letters start in a picture of a dock button, in the screen's points: the top of the lowest band of rows with a dark
+    /// pixel. The label is the button's last line, under its value or icon and the space between them, and its letters are darker than the dock.
+    private func labelTop(in button: XCUIElement) throws -> CGFloat? {
+        let image = try XCTUnwrap(button.screenshot().image.cgImage)
+        let (width, height) = (image.width, image.height)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                .map { $0.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height)); return true } ?? false
+        }
+        guard drawn else { return nil }
+        // Row 0 of the bitmap is the picture's top. A pixel is dark below half the luminance of white.
+        func dark(_ row: Int) -> Bool {
+            (0..<width).contains { column in
+                let i = (row * width + column) * 4
+                return 0.2126 * Double(pixels[i]) + 0.7152 * Double(pixels[i + 1]) + 0.0722 * Double(pixels[i + 2]) < 128
+            }
+        }
+        guard var row = (0..<height).reversed().first(where: dark) else { return nil }
+        while row > 0 && dark(row - 1) { row -= 1 }
+        return button.frame.minY + CGFloat(row) * button.frame.height / CGFloat(height)
+    }
+
     /// PREB-42: "At the largest system text size on an iPad, the Library's and the metronome's song rows, the Starter badge and the Key
     /// sheet ("Origina / l", "A / ♭") show their words without breaking one across lines, and so do the Team feed's "Acoustic guitar" and
     /// "ANNOUNCEMENT" in a narrow window." A song row is one element whose label holds every word whatever the screen shows, so the test
