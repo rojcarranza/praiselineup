@@ -13,6 +13,9 @@ import unittest
 
 from gate_guard_scratch import Scratch, clean_env, git, write, make_repo, REPO, GIT_HOOKS
 
+# A task branch as the crew names them.
+TASK_BRANCH = "inf/baseline-rollout-de50"
+
 
 # The stand-in for no-mistakes in a crewmate's clone: `no-mistakes axi status --branch <b>` prints
 # the gate's record for <b>, from $NM_RECORD when <b> is $NM_RECORD_BRANCH, else the record of a
@@ -39,6 +42,7 @@ class CloneHooks(Scratch):
             git(None, "init", "-q", "--bare", bare, env=self.env)
             git(self.clone, "remote", "add", name, bare, env=self.env)
         git(self.clone, "config", "core.hooksPath", GIT_HOOKS, env=self.env)
+        git(self.clone, "checkout", "-qb", TASK_BRANCH, env=self.env)
         self.bin = os.path.join(self.scratch, "bin")
         os.makedirs(self.bin)
         write(os.path.join(self.bin, "no-mistakes"), STAND_IN_NO_MISTAKES % os.path.join(TESTDATA, "gate-run-none.toon"))
@@ -52,7 +56,7 @@ class CloneHooks(Scratch):
             env["NM_RECORD"], env["NM_RECORD_BRANCH"] = self.record
         return env
 
-    def gate_ran(self, branch="main", **changes):
+    def gate_ran(self, branch=TASK_BRANCH, **changes):
         """The gate's newest run for `branch` checked the clone's HEAD: the passed run's record,
         at this commit, with the given lines changed (old line -> new line)."""
         with open(PASSED_RUN) as f:
@@ -65,9 +69,9 @@ class CloneHooks(Scratch):
         self.record = (path, branch)
 
     def push(self, remote, marker):
-        return git(self.clone, "push", remote, "main", env=self.env_for(marker), check=False)
+        return git(self.clone, "push", remote, TASK_BRANCH, env=self.env_for(marker), check=False)
 
-    def origin_head(self, branch="main"):
+    def origin_head(self, branch=TASK_BRANCH):
         origin = os.path.join(self.scratch, "origin.git")
         return git(None, "--git-dir", origin, "rev-parse", "--verify", "-q", "refs/heads/" + branch,
                    env=self.env, check=False).stdout.strip()
@@ -141,12 +145,22 @@ class CloneHooks(Scratch):
         self.assertOriginRefused(self.push("origin", marker=False),
                                  "checks not run or not passed: gate.test.unit-tests=skipped")
 
+    def test_refuses_main_and_release_branches_even_after_a_passed_run(self):
+        # The gate review's finding: main changes only through a merged pull request, and release/X.Y is
+        # made on GitHub by release.py fix-branch, yet the gate can hold a passed run for either.
+        for branch in ("main", "release/0.3"):
+            self.gate_ran(branch=branch)
+            result = git(self.clone, "push", "origin", "HEAD:refs/heads/" + branch, env=self.env_for(False), check=False)
+            self.assertNotEqual(result.returncode, 0, branch)
+            self.assertIn("main and release branches change only through a merged pull request", result.stderr)
+            self.assertEqual(self.origin_head(branch), "")
+
     def test_refuses_deleting_a_branch_on_origin(self):
         self.gate_ran()
         self.assertEqual(self.push("origin", marker=False).returncode, 0)
-        result = git(self.clone, "push", "origin", "--delete", "main", env=self.env_for(False), check=False)
+        result = git(self.clone, "push", "origin", "--delete", TASK_BRANCH, env=self.env_for(False), check=False)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("refusing to delete 'refs/heads/main'", result.stderr)
+        self.assertIn("refusing to delete 'refs/heads/%s'" % TASK_BRANCH, result.stderr)
         self.assertNotEqual(self.origin_head(), "")
 
     def push_refs(self, remote, *refs, marker=False):
@@ -160,7 +174,7 @@ class CloneHooks(Scratch):
         origin = os.path.join(self.scratch, "origin.git")
         result = self.push_refs("origin", "refs/tags/v0.2.0-b1.1", "refs/tags/v0.2.0")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for refs in (("refs/tags/nightly-1",), ("main",), ("refs/tags/v0.2.0-b1.1", "main"),
+        for refs in (("refs/tags/nightly-1",), (TASK_BRANCH,), ("refs/tags/v0.2.0-b1.1", TASK_BRANCH),
                      ("HEAD:refs/tags/v9.9.9-b1.1",), ("--delete", "refs/tags/v0.2.0")):
             result = self.push_refs("origin", *refs)
             self.assertNotEqual(result.returncode, 0, refs)

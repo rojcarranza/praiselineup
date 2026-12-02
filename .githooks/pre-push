@@ -39,7 +39,7 @@ fi
 #     gate as a check only (the AI steps and its own push skipped), then pushes
 #     that same version here. The test step may be skipped: it is only the AI
 #     test agent, and the test commands are gate.* steps, which a skip never skips.
-# Nothing else: no delete, no other ref.
+# Nothing else: no delete, no other ref, and never main or a release/* branch.
 zero=0000000000000000000000000000000000000000
 zero256=0000000000000000000000000000000000000000000000000000000000000000
 seen=0
@@ -62,6 +62,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         echo "pre-push: refusing '$remote_ref' to origin: only a new v* tag from a local tag may go there." >&2
         status=1
       fi
+      continue
+      ;;
+    refs/heads/main|refs/heads/release/*)
+      # main changes only through a merged pull request, and release/X.Y is made on GitHub by
+      # release.py fix-branch; the gate can hold a passed run for either, so the gate check is not enough.
+      echo "pre-push: refusing '$remote_ref' to origin: main and release branches change only through a merged pull request." >&2
+      status=1
       continue
       ;;
     refs/heads/*) branch=${remote_ref#refs/heads/} ;;
