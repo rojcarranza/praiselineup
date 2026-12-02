@@ -67,7 +67,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 
 ### Xcode, the Apple Account and devices
 
-- **Xcode:** version 27.1 or newer, from the Mac App Store or [developer.apple.com/xcode](https://developer.apple.com/xcode/). The command-line build expects `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` ([CLAUDE.md](../CLAUDE.md), "Build and test").
+- **Xcode:** version 27.1 or newer, from the Mac App Store or [developer.apple.com/xcode](https://developer.apple.com/xcode/). The command-line build expects `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` ([AGENTS.md](../AGENTS.md), "Build and test").
 - **Used for:** building, signing, archiving, running on devices, and the simulators the tests use.
 - **App Store Connect key (PLS-912):** `release.py upload` run with the release login signs and uploads with an App Store Connect team key (Admin role) instead of Xcode's Apple Account, so no sign-in is needed on the Mac; where it is kept and how it is made are in [SECRETS.md](SECRETS.md), "The release login and the App Store Connect key".
 - **Devices:** iPhone and iPad on iOS or iPadOS 27 or later. Pairing and Developer Mode are in [iphone-and-testflight.md](iphone-and-testflight.md) part 1.
@@ -178,9 +178,9 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 
 ### no-mistakes gate and review
 
-- **Where it lives:** a local tool on the owner's Mac. The project's `.no-mistakes.yaml` names the commands it runs (the guard tests, the file-length lint, the secret scan, the unit tests) and a PR-Agent review gate in the owner's `~/.no-mistakes/review-gate`, from the owner's dotfiles.
-- **Used for:** every change reaches `main` through it. It checks the change and pushes the branch to GitHub; the push skips its pull request step (`--skip pr`), so the sender opens the pull request with `Closes #<n>` in its text; it refuses any other push that names no issue (`-o no-mistakes.closes=<n>`). The review runs before a pull request is merged.
-- **Set up from scratch:** install no-mistakes and its review gate from the owner's dotfiles (**unverified** exact steps here), then run `sh scripts/install-gate-guard.sh` once in the repository, and again after `no-mistakes init` or a change to `.githooks`.
+- **Where it lives:** a local tool on the owner's Mac. The project's `.no-mistakes.yaml` names the checks it runs: the lint, `baseline lint .` (swift-format against the listed findings, shellcheck, the secret scan, the file-size limit), the guard tests and the unit tests the change reaches (`baseline tests`). `baseline` comes from the owner's dotfiles; the gate runs no AI review.
+- **Used for:** every change reaches `main` through it. It checks the change with no AI step and pushes nothing; the sender then pushes the same commit to GitHub (`git push origin <branch>`), which `.githooks/pre-push` allows only after a passed run at that commit, and opens the pull request with `Closes #<n>` in its text. The gate refuses any other push that names no issue (`-o no-mistakes.closes=<n>`).
+- **Set up from scratch:** install no-mistakes and `baseline` from the owner's dotfiles (**unverified** exact steps here), then run `sh scripts/install-gate-guard.sh` once in the repository, and again after `no-mistakes init` or a change to `.githooks`.
 
 ### Claude Design
 

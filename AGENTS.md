@@ -1,0 +1,77 @@
+# PraiseLineup: notes for Claude
+
+The iOS app is in `ios/` (SwiftUI, iPhone and iPad, iOS 27). The app's name is PraiseLineup (bundle id `com.rojcarranza.praiselineup`). The Xcode project, module and targets are `PraiseLineup`, `PraiseLineupTests`, `PraiseLineupUITests`, `PraiseLineupWidget`, `PraiseLineupNotifications` and `PraiseLineupShare`; the design-system prefix is `PL`, the helpers are `pl` (such as `plText`), settings are `PL_` and simulators are `PL-`. The old names (Jubal, JB, the lower-case `pe` helpers, Praise Everywhere, Play Skillfully) must not come back: `ios/Tools/test_old_names.py` checks. Details of every test suite are in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
+
+Before you judge or build a change, read `VISION.md`: it says what PraiseLineup accepts and resists. A review that returns findings, a verdict or a risk assessment is a judgement too: read `VISION.md` before you write one, not only the diff and the tests.
+
+Rules needed only for some work are in project skills: `ios-tests` (UI tests, suites that need set-up, screenshot harnesses, crash failures, which UI suites a change needs, the per-task simulator script's details), `gate-push` (the issue a push needs, batched merges, release fixes, the gate's guards) and `gate-agent` (a gate agent's rules).
+
+## Feature switches
+
+A large, risky or unfinished feature merges behind a switch read through `AppStatusModel.isEnabled`, off by default (`fallback: false`), turned on for the owner's group first, then removed within two releases once it is on for everyone. Never put stage mode's existing behaviour behind a switch. A feature for signed-out people uses a build-time switch. Describe every switched feature in the App Review notes. The rule is in `docs/TECH-SPEC.md` section 13.
+
+## Branches and releases
+
+`main` is the only long-lived branch. Each change is a task branch the gate checks and its sender pushes, and its sender opens the pull request against `main`; the branch is deleted when the pull request merges. `release/X.Y` is made only with `ios/Tools/release.py fix-branch X.Y`, by the fleet and only after the captain's yes on a card naming the branch, for a fix to a released build that cannot wait; the fix merges to `main` first. Releases follow `docs/RELEASING.md` and `docs/RELEASE.md`.
+
+## Keep the technical documentation current
+
+Every change that affects the app's architecture, an outside service or account, a capability, a secret or where it is kept, signing, the server addresses, the release path or the set-up steps also updates, in the same change: `README.md`, `docs/ARCHITECTURE.md`, `docs/SERVICES.md`, `docs/SECRETS.md` and `docs/SETUP-FROM-ZERO.md` where they are affected, plus `docs/TECH-SPEC.md` where its stated facts change. Facts come from the code, the project files and the scripts, and each one is checked before it is written. Never write a secret value into a document; name where it is kept (Infisical project, environment and key name). Mark any fact you could not check as unverified.
+
+Secrets live in Infisical, already set up on the Mac: read them from it when building or testing, and never commit one or put one on a command line.
+
+The design lives in the PraiseLineup design system in Claude Design (now a design-system page in Claude, which the old design project points to): https://claude.ai/artifact/4atLavLEZ54F9rBxemXhqE. Design and UI changes start there; its export is `design-system/delivered/` (see `design-system/README.md`).
+
+State machines: where one thing has a few named states, follow the four rules of `docs/state-machines/build-plan.md` and keep the list of machines in the `.architecture.json` map files (`ios/PraiseLineup/.architecture.json` for the app): (1) one value holds the state and one function makes every move (for a new machine, `after(_:)` for a pure step and `handle(_:)` when it returns effects; an existing machine keeps its name, such as `ChartEditSession.send` and `ChartFollow.send`); (2) the compiler refuses a write to that value from anywhere else (`private(set)`, or a private stored value behind the function); (3) a test first shows the fault, and tests pin only the moves the owner decided; (4) the same change adds or updates the machine in the map file.
+
+## Build and test
+
+Set the toolchain first: `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+
+Unit tests, as the gate runs them (`ios/Tools/gate_unit_tests.sh`), on a simulator of your own:
+
+```sh
+xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
+  -destination 'platform=iOS Simulator,id=<udid>' -only-testing:PraiseLineupTests test
+```
+
+UI tests use the same command with `-only-testing:PraiseLineupUITests`, or one suite, on an iPhone 18 Pro; read the `ios-tests` skill before running them. A change to a page's layout, navigation, the stage view, Edit chart, a sign-in or onboarding flow, or accessibility needs its UI suite and pictures from it as evidence; the skill names the suites.
+
+- Run through the scheme, never a bare `-xctestrun`: the scheme's pre-actions set the simulator up, and without them the UI results are wrong.
+- Never pick `PL-gate iPhone 18 Pro` or a `PL-gate run` copy: the gate runs each unit test run on its own copy of the first (`ios/Tools/make_gate_simulator.sh`) and deletes the copies.
+
+## Simulators per task
+
+Each task runs on its own simulator, named `PL-<task id> <device>`, so parallel runs never share one. It is booted only while a build or test runs on it, since every booted simulator holds gigabytes of the Mac's memory. `ios/Tools/task_simulator.sh` does the work:
+
+1. Run each build or test through `sh ios/Tools/task_simulator.sh run -- <command>`, writing `{udid}` where the command takes the simulator's id, as in `-destination 'platform=iOS Simulator,id={udid}'`. It creates the simulator the first time, boots it, runs the command, shuts the simulator down when the command ends or is stopped, and exits with the command's status. For an iPad run, add `--device "iPad Pro 11-inch (M5)"` before the `--`. Steps that need the simulator together, such as a build and then its tests, go in one `run`: `run -- sh -c '<steps using "$1">' sh {udid}`.
+2. A run that waits in a line for the Mac's processors and memory puts `task_simulator.sh run` inside the line's command, after its `--`, so the simulator boots only once the line lets the run start: `infinitary-load-axi run --processors <n> --memory-mib <n> -- sh ios/Tools/task_simulator.sh run -- xcodebuild ...`. Count the simulator's memory in the declaration. Never boot the simulator before a run that waits.
+3. Leave the simulator when the task finishes; a later task deletes it. The script never shuts down or deletes a simulator a build or test is using. Never shut down, delete or run tests on `PL-gate iPhone 18 Pro` or the stock simulators.
+
+## The no-mistakes gate
+
+Run the quick check first: `baseline lint .`, a few seconds, the same lint the gate runs.
+Then push in two steps, never straight to `origin` first and never with `git push -o ...`:
+
+1. `no-mistakes axi run --intent-file <file> --skip pr,document,ci,test,intent,review,push` (add `--base-branch release/X.Y` for a release fix).
+   The gate checks its own copy of the branch with no AI step and commits nothing: it brings the branch up to date, runs the test gates and lint, and stops.
+   `axi run` ignores the saved `push.pushOption`, so the whole list must be on the command.
+2. Once that run has passed, `git push origin <branch>`.
+   `.githooks/pre-push` lets `origin` take a branch only when the gate's newest run for it finished at that exact commit with lint and every gate passed.
+
+A failing check comes back to you to fix and push again.
+Open an issue that describes the problem first; the pull request's text carries a plain `Closes #<n>`.
+The `gate-push` skill has the rest.
+
+- A gate agent (`NO_MISTAKES_GATE` is set) follows the `gate-agent` skill, `.claude/skills/gate-agent/SKILL.md`: read it before the first command or edit of a gate run.
+- When you answer a gate finding with fix instructions, do not ask the agent to commit or give it a commit subject: it cannot commit.
+<!-- baseline:start v2 - kept current by baseline -->
+## Working rules
+- Find or create the issue first. Name the branch `<type>/<short-topic>`.
+- Run the quick check, then push once through the gate: `no-mistakes axi run --intent-file <file> --skip pr,document,ci,test,intent,review,push`, then `git push origin <branch>`.
+- Secrets live in Infisical. Never commit one or put one on a command line.
+- No code file over 1,000 lines.
+- Keep the README and documents current in the same pull request.
+- Read VISION.md before judging what is worth building, once it exists.
+- Write and fix tests by the test rules in `~/.baseline/rules/test-rules.md`.
+<!-- baseline:end -->

@@ -18,7 +18,7 @@ This repository is the **iOS app** (`ios/`). Its server is a separate repository
 | [docs/CI-CD.md](docs/CI-CD.md) | The CI and release workflow as it runs today, with diagrams: from a task branch through the gate and batched merges to the nightly run, the TestFlight upload and the server deploy. |
 | [docs/app-store/](docs/app-store/) | The App Store listing, the privacy label and the screenshots. |
 | [ios/README.md](ios/README.md) | Building and testing the iOS app, the test suites, and the simulators. |
-| [CLAUDE.md](CLAUDE.md) | Notes for the coding agent: build and test commands, the gate, and the simulators. |
+| [AGENTS.md](AGENTS.md) | Notes for the coding agent: build and test commands, the gate, and the simulators. `CLAUDE.md` holds one line that points to it. |
 | [Backend documentation](https://github.com/rojcarranza/praiselineup-backend) | The server's routes, database, deploys, secrets and its own set-up. |
 
 ## At a glance
@@ -66,12 +66,12 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 sh ios/Tools/install_on_iphone.sh     # build main and put it on your iPhone
 ```
 
-The unit tests run through the gate. To run them yourself, see [ios/README.md](ios/README.md) and [CLAUDE.md](CLAUDE.md). To set up from nothing, follow [docs/SETUP-FROM-ZERO.md](docs/SETUP-FROM-ZERO.md).
+The unit tests run through the gate. To run them yourself, see [ios/README.md](ios/README.md) and [AGENTS.md](AGENTS.md). To set up from nothing, follow [docs/SETUP-FROM-ZERO.md](docs/SETUP-FROM-ZERO.md).
 
 ## Reviewing the agent notes
 
-`.backpassrc.json` configures [backpass](https://github.com/kunchenguid/backpass), which reads saved agent sessions and proposes quoted edits to [CLAUDE.md](CLAUDE.md) that a person accepts or rejects. It is run on request, never in the gate: one pass costs about 3 million tokens of the Claude plan's allowance. Run it from a scratch clone, limited to sessions newer than the last change to `CLAUDE.md` (for example `backpass --since 69h`), and check each suggested edit's sessions against the date its rule was added: backpass judges old sessions against today's file. The gate folder in the settings is specific to one Mac.
+`.backpassrc.json` configures [backpass](https://github.com/kunchenguid/backpass), which reads saved agent sessions and proposes quoted edits to [AGENTS.md](AGENTS.md) that a person accepts or rejects. It is run on request, never in the gate: one pass costs about 3 million tokens of the Claude plan's allowance. Run it from a scratch clone, limited to sessions newer than the last change to `AGENTS.md` (for example `backpass --since 69h`), and check each suggested edit's sessions against the date its rule was added: backpass judges old sessions against today's file. The gate folder in the settings is specific to one Mac.
 
 ## Keeping this documentation current
 
-Every change that affects the architecture, a service, an account, a capability, a secret, signing, the server addresses, the release path or the set-up steps updates the pages above in the same change. [CLAUDE.md](CLAUDE.md) has the rule.
+Every change that affects the architecture, a service, an account, a capability, a secret, signing, the server addresses, the release path or the set-up steps updates the pages above in the same change. [AGENTS.md](AGENTS.md) has the rule.

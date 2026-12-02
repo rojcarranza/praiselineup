@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lint rule: no code file may be longer than 1000 lines. The no-mistakes lint step runs it (`lint` in .no-mistakes.yaml): lint_file_length.sh
+# Lint rule: no code file may be longer than 1000 lines: lint_file_length.sh. The gate reads its lint command from main, so it runs this script on any branch while main still names it; `baseline lint .` checks the same limit through .baseline-long-files.
 #
 # It checks every tracked code file (Swift, shell, Python, JavaScript and TypeScript) and fails, naming each file, when one has more
 # than MAX lines. A file listed in EXEMPT is skipped until someone splits it or drops it from the list, so each exemption is a decision
