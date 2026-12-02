@@ -307,7 +307,7 @@ class StackedOnTheChange(Scratch):
     def test_head_may_go_back_to_the_gates_later_commit(self):
         """The hook's own list of where HEAD has been starts at the agent's first ref update, and the
         gate commits a step's fixes after it, with hooks turned off. The next step's agent that looks at
-        the change's parent puts HEAD back on that commit, as CLAUDE.md asks."""
+        the change's parent puts HEAD back on that commit, as AGENTS.md asks."""
         for args in [("checkout", "-q", "--detach", self.beside), ("checkout", "-q", "--detach", self.reviewed)]:
             result = self.as_agent(*args)
             self.assertEqual(result.returncode, 0, result.stderr)
