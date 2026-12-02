@@ -29,7 +29,9 @@ extension SongScreen {
             DockButton(label: "Display", icon: "type") { sheet = .display }
         }
         .padding(5)
-        .plGlass(in: Capsule())
+        // At the accessibility sizes the labels reach the dock's ends on its low line, where a capsule's curve crosses the first and last
+        // letters; there its corners round like the buttons' own fill (DockButton), 14 points inside its 5 points of padding.
+        .plGlass(in: typeSize.isAccessibilitySize ? AnyShape(RoundedRectangle(cornerRadius: 19, style: .continuous)) : AnyShape(Capsule()))
         .accessibilityIdentifier("song-dock")
     }
 
