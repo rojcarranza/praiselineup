@@ -207,11 +207,10 @@ final class LicensedCatalogUITests: UITestCase {
         openLibrary(app)
         refreshInFull(app)
         let river = app.buttons["song-\(riverID.uppercased())"]
-        // While refreshInFull sends the app home and back, and while the app comes back, the list's elements can be missing even though
-        // the screen still shows both songs, so River of Mercy's absence alone can pass before the refresh lands. The Catalog chip's count
-        // line is drawn from the list's own songs and reads "1 song" only once the refresh took River of Mercy out. The full refresh makes
-        // several requests in turn, and on a Mac loaded with other runs one look at the screen took 12 s, so 30 s held two looks and ended
-        // before the refresh landed: the wait allows a minute.
+        // While refreshInFull sends the app home and back no element exists, so River of Mercy's absence alone passes before the refresh
+        // lands, and its id alone cannot tell this River of Mercy from another church's song of the same title. So the wait also needs the
+        // Catalog chip's count line, which reads "1 song" only once the refresh took River of Mercy out. The full refresh makes several
+        // requests in turn, and on a Mac loaded with other runs one look at the screen took 12 s: the wait allows a minute.
         let oneSong = app.staticTexts["1 song"]
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in morning.exists && !river.exists && oneSong.exists }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 60), .completed, "the song whose licence ended leaves the Library")
