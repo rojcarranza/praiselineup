@@ -32,9 +32,10 @@ extension AccessibilityAuditTests {
                 let caption = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Changes show'")).firstMatch
                 var cutFromCaption = Self.words(in: caption.label)
                 XCTAssertFalse(cutFromCaption.isEmpty, "the sheet did not have its caption")
+                cutFromCaption = try missing(from: cutFromCaption)
                 for _ in 0..<10 where !cutFromCaption.isEmpty {
-                    cutFromCaption = try missing(from: cutFromCaption)
                     drag(list, by: list.frame.height * 0.6)
+                    cutFromCaption = try missing(from: cutFromCaption)
                 }
                 XCTAssertTrue(cutFromCaption.isEmpty, "at \(size) the caption never showed these words whole: \(cutFromCaption)")
 
@@ -275,13 +276,18 @@ extension AccessibilityAuditTests {
         return Self.words(in: element.label).filter { word in !shown.contains { Self.reads($0, as: word) } }
     }
 
-    /// Drags a list by that distance in the margin beside its rows, as a person would, so no row takes the touch: up for a positive
-    /// distance, down for a negative one. On a phone on its side the margin starts inside the safe area, past the list's own edge.
+    /// Drags a list by that distance in the margin beside its rows, as a person would: up for a positive distance, down for a negative one.
+    /// On a phone on its side the margin starts inside the safe area, past the list's own edge.
     /// `reach` is how far along the list the touch starts, from the edge it moves away from.
+    /// The margin is within a row's reach, so the touch moves as soon as it lands: in a sheet, a row that gets a resting touch still opens
+    /// when it lifts, however far the list moved. A rest of 0.1 seconds opened the assign sheet's Add a role every time, and the 0.05 seconds
+    /// of `drag(from:by:)` did so once on a busy nightly run, whose keys then took every later drag. `drag(from:by:)` keeps its rest because
+    /// without one a drag of about 10 points lifted as a tap on Welcome's Get started; the drags here are at least 30 points.
     private func drag(_ list: XCUIElement, by distance: CGFloat, reach: CGFloat = 0.85) {
         let area = list.frame
         let margin = list.buttons.firstMatch.frame.minX - 8 - area.minX
-        drag(from: list.coordinate(withNormalizedOffset: CGVector(dx: margin / area.width, dy: distance > 0 ? reach : 1 - reach)), by: -distance)
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: margin / area.width, dy: distance > 0 ? reach : 1 - reach))
+        start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
     /// Drags a list until the element stands wholly inside it, and fails where the list is too short to show it whole.
