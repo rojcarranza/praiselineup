@@ -85,3 +85,10 @@ test:
     chart is fine as evidence. The pull request does show your summary, your scenario table, your artifact labels and the
     contents of text artifacts, so write no line of a song's lyrics in them: name a chart by its title, its section names
     and its line counts instead.
+auto_fix:
+  rebase: 0
+  lint: 0
+  test: 0
+  document: 0
+  ci: 0
+  review: 0

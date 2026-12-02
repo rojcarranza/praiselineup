@@ -54,3 +54,13 @@ Push a branch through the gate with `no-mistakes axi run --intent-file <file> --
 
 - A gate agent (`NO_MISTAKES_GATE` is set) follows the `gate-agent` skill, `.claude/skills/gate-agent/SKILL.md`: read it before the first command or edit of a gate run.
 - When you answer a gate finding with fix instructions, do not ask the agent to commit or give it a commit subject: it cannot commit.
+<!-- baseline:start v2 - kept current by baseline -->
+## Working rules
+- Find or create the issue first. Name the branch `<type>/<short-topic>`.
+- Run the quick check, then push once through the gate: `no-mistakes axi run --intent-file <file> --skip pr,document,ci,test,intent,review,push`, then `git push origin <branch>`.
+- Secrets live in Infisical. Never commit one or put one on a command line.
+- No code file over 1,000 lines.
+- Keep the README and documents current in the same pull request.
+- Read VISION.md before judging what is worth building, once it exists.
+- Write and fix tests by the test rules in `~/.baseline/rules/test-rules.md`.
+<!-- baseline:end -->
