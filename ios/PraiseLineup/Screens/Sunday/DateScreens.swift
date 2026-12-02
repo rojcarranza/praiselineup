@@ -219,9 +219,16 @@ struct DatePageScreen: View {
 
     private func setlist(_ service: Service) -> some View {
         let lineup = store.lineup(for: service.id)
-        return VStack(alignment: .leading, spacing: PLSpace.s4) {
+        let sets = (0..<service.setCount).map { lineup.entries(inSet: $0, of: service.setCount).compactMap { store.lineupSong($0) } }
+        // A setlist with no named sets says its count and length in the section's own label, as This Sunday's "Setlist · 5 songs" does,
+        // and its songs sit under it as the parts card sits under "Who plays what". A set header there would say "Setlist" a second time (issue #950).
+        let plain = service.sets.isEmpty && !lineup.entries.isEmpty
+        let heading = plain ? [String(localized: "Setlist"), PLSetHeader.detail(count: sets[0].count, planned: nil, estimate: SundayScreen.minutes(of: sets[0]))].joined(separator: " · ")
+            : String(localized: "Setlist")
+        return VStack(alignment: .leading, spacing: plain ? PLSpace.s3 : PLSpace.s4) {
             PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
-                Text("Setlist").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: heading).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
                 if store.isLeader, !isPast {
                     Button { editingSetlist = true } label: {
                         HStack(spacing: 4) {
@@ -236,12 +243,13 @@ struct DatePageScreen: View {
             if lineup.entries.isEmpty {
                 PLCard { Text("No setlist yet.").plText(.subhead, color: PLColor.textSecondary) }
             }
-            ForEach(0..<service.setCount, id: \.self) { set in
-                let songs = lineup.entries(inSet: set, of: service.setCount).compactMap { store.lineupSong($0) }
+            ForEach(sets.indices, id: \.self) { set in
+                let songs = sets[set]
                 if !(songs.isEmpty && lineup.entries.isEmpty) {
                     VStack(alignment: .leading, spacing: 6) {
-                        PLSetHeader(set: service.sets.isEmpty ? nil : set + 1, name: service.sets.isEmpty ? String(localized: "Setlist") : service.setName(set), count: songs.count,
-                                    planned: service.setMinutes(set), estimate: SundayScreen.minutes(of: songs))
+                        if !plain {
+                            PLSetHeader(set: set + 1, name: service.setName(set), count: songs.count, planned: service.setMinutes(set), estimate: SundayScreen.minutes(of: songs))
+                        }
                         PLListGroup(inset: false) {
                             ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in
                                 PLSongRow(index: i + 1, title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time) { open(song.id, on: service) }
