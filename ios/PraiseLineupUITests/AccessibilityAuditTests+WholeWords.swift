@@ -132,30 +132,35 @@ extension AccessibilityAuditTests {
         continueAfterFailure = true
         let names = ["Key", "Capo", "Click", "Lyrics", "Display"]
         let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
-        for size in ["AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"] {
-            let app = launch(route: "song-grace", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+        let sizes = ["AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"]
+        // Amazing Grace in G, as the issue saw it, and The Three Kings in F♯m, a key wider than its label, which shrinks first where
+        // the dock is short of room.
+        let songs = [("song-grace", [String]()), ("song-three-kings", ["-plState", "key=F#m"])]
+        for (song, state, size) in songs.flatMap({ song in sizes.map { (song.0, song.1, $0) } }) {
+            let app = launch(route: song, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"] + state)
+            let place = "\(size) on \(song)"
             let buttons = names.map { app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH %@", $0)).firstMatch }
             // A cold launch on a busy Mac can take longer than 10 seconds to show the song page (testDockGrowsWithSystemTextSize).
-            XCTAssertTrue(buttons[0].waitForExistence(timeout: 30), "the song page did not show its dock at \(size)")
-            if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("song-dock-\(size).png")) }
+            XCTAssertTrue(buttons[0].waitForExistence(timeout: 30), "the song page did not show its dock at \(place)")
+            if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("\(song)-dock-\(size).png")) }
             let key = buttons[0].frame
             for (name, button) in zip(names, buttons) {
-                XCTAssertTrue(app.frame.contains(button.frame), "\(name) runs off the screen at \(size): \(button.frame)")
+                XCTAssertTrue(app.frame.contains(button.frame), "\(name) runs off the screen at \(place): \(button.frame)")
                 // The same top and bottom put each value or icon in the same place above its label.
-                XCTAssertEqual(button.frame.minY, key.minY, accuracy: 1, "\(name) starts at a different height from Key at \(size)")
-                XCTAssertEqual(button.frame.maxY, key.maxY, accuracy: 1, "\(name) ends at a different height from Key at \(size)")
+                XCTAssertEqual(button.frame.minY, key.minY, accuracy: 1, "\(name) starts at a different height from Key at \(place)")
+                XCTAssertEqual(button.frame.maxY, key.maxY, accuracy: 1, "\(name) ends at a different height from Key at \(place)")
                 let lines = try linesShown(in: button, of: app)
                 let word = name.lowercased()
                 let read = lines.contains { line in
                     line.split(whereSeparator: \.isWhitespace).map { String($0.map { Self.latinLookAlikes[$0] ?? $0 }).lowercased() }
                         .contains { word.count >= 4 ? Self.reads($0, as: word) : $0 == word }
                 }
-                XCTAssertTrue(read, "\(name) did not show whole at \(size); its picture reads \(lines)")
+                XCTAssertTrue(read, "\(name) did not show whole at \(place); its picture reads \(lines)")
             }
-            let tops = try buttons.map { try XCTUnwrap(labelTop(in: $0), "a picture of \($0.label) shows no label at \(size)") }
+            let tops = try buttons.map { try XCTUnwrap(labelTop(in: $0), "a picture of \($0.label) shows no label at \(place)") }
             // Each name starts with a capital, so names on one line start within the height an ascender stands above a capital.
             for (name, top) in zip(names, tops) {
-                XCTAssertEqual(top, tops[0], accuracy: 2, "\(name)'s label starts at \(top) and Key's at \(tops[0]) at \(size)")
+                XCTAssertEqual(top, tops[0], accuracy: 2, "\(name)'s label starts at \(top) and Key's at \(tops[0]) at \(place)")
             }
             app.terminate()
         }
