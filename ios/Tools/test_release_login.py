@@ -23,9 +23,9 @@ import release
 import release_login
 from release_fixture import FAKE_IDS, TOOLS, ReleaseCase
 
-TOKEN = "stand-in-access-token"
+TOKEN = "stand-in-access-token"  # baseline:allow-secret: a made-up stand-in for this test
 CLIENT_ID, CLIENT_SECRET, PROJECT = "stand-in-client-id", "stand-in-client-secret", "00000000-0000-4000-8000-000000000001"
-P8 = "-----BEGIN PRIVATE KEY-----\nMIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQg\n-----END PRIVATE KEY-----"  # secret-scan:allow stand-in key text
+P8 = "-----BEGIN PRIVATE KEY-----\nMIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQg\n-----END PRIVATE KEY-----"  # secret-scan:allow stand-in key text; baseline:allow-secret
 ASC = {"ASC_API_KEY_P8": P8, "ASC_API_KEY_ID": "ABCDE12345", "ASC_API_ISSUER_ID": "11111111-2222-4333-8444-555555555555"}
 LOGIN = ({"INFISICAL_UNIVERSAL_AUTH_CLIENT_ID": CLIENT_ID, "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET": CLIENT_SECRET}, PROJECT)
 
