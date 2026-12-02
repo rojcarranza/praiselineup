@@ -1,0 +1,47 @@
+import Foundation
+
+/// Erasing this device (`ChurchStore.wipe`: Start over, and a sign-out or an account deletion that erases) leaves none of the person's
+/// choices behind, as the Start over dialog and the privacy page say: each owner forgets its own, on screen at once and on the device,
+/// so the app reads as a new install now and on the next launch. What stays on purpose is in TECH-SPEC section 7.
+@MainActor
+struct DeviceErase {
+    var chordTimer: ChordTimer
+    var recentlyOpened: RecentlyOpened
+    var settings: DisplaySettings
+    var metronome: MetronomeEngine
+    var stageFocus: StageFocusState
+    var calendar: CalendarSync
+    var push: PushModel
+    var spotify: SpotifyAccount
+    var playback: SpotifyPlayback
+    var appStatus: AppStatusModel
+    var analytics: Analytics
+    var defaults: UserDefaults = .standard
+    /// The app group's settings, which the share panel writes; nil on a build without the app group.
+    var groupDefaults: UserDefaults? = ShareHandOff.groupDefaults()
+    var appIcon: @MainActor (PLLightThemeToken) -> Void = { $0.useAppIcon() }
+
+    /// Answers the task that tells the push registration no kind is muted any more: a signed-out device has no registration, so it
+    /// sends nothing then, and the next sign-in registers with none muted.
+    @discardableResult
+    func run() -> Task<Void, Never> {
+        chordTimer.forgetAll()
+        recentlyOpened.forgetAll()
+        settings.forget()
+        appIcon(PLLightTheme.resolved(settings.lightTheme))
+        metronome.forgetChoices()
+        TunerChoice.forget(in: defaults)
+        TunerReference.forget(in: defaults)
+        stageFocus.forget()
+        calendar.forget()
+        // As Disconnect Spotify does: the recording stops before the sign-in is forgotten.
+        playback.stop()
+        spotify.disconnect()
+        appStatus.forget()
+        analytics.forgetInstall()
+        ShareHandOff.forgetLastPick(in: groupDefaults)
+        push.settings.forget()
+        let push = push
+        return Task { await push.mutesChanged() }
+    }
+}

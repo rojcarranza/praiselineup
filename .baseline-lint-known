@@ -74,7 +74,7 @@ step:swift-format	ios/PraiseLineup/Analytics/Analytics.swift	3
 step:swift-format	ios/PraiseLineup/App/DisplaySettings.swift	77
 step:swift-format	ios/PraiseLineup/App/KeepKeysOnScreen.swift	15
 step:swift-format	ios/PraiseLineup/App/LaunchState.swift	52
-step:swift-format	ios/PraiseLineup/App/PraiseLineupApp.swift	42
+step:swift-format	ios/PraiseLineup/App/PraiseLineupApp.swift	36
 step:swift-format	ios/PraiseLineup/App/RootView.swift	223
 step:swift-format	ios/PraiseLineup/App/SharedSongs.swift	5
 step:swift-format	ios/PraiseLineup/App/Shell.swift	183
@@ -455,7 +455,7 @@ step:swift-format	ios/PraiseLineupUITests/CrashReportsTests.swift	17
 step:swift-format	ios/PraiseLineupUITests/DeviceWordsUITests.swift	1
 step:swift-format	ios/PraiseLineupUITests/EditorScreenshots.swift	3
 step:swift-format	ios/PraiseLineupUITests/EditorUITests.swift	24
-step:swift-format	ios/PraiseLineupUITests/FirstRunUITests.swift	91
+step:swift-format	ios/PraiseLineupUITests/FirstRunUITests.swift	86
 step:swift-format	ios/PraiseLineupUITests/FixedDateUITests.swift	4
 step:swift-format	ios/PraiseLineupUITests/GigUITests.swift	46
 step:swift-format	ios/PraiseLineupUITests/GroupsUITests.swift	22

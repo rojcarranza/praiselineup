@@ -108,7 +108,17 @@ final class MetronomeEngine {
     /// Where the slider starts: the captain chose 80% when approving the plan; the sounds themselves are louder than before.
     nonisolated static let defaultVolume = 0.8
     nonisolated static func gain(volume: Double) -> Float { Float(volume * volume) }
+    nonisolated static let defaultSound = MetronomeSound.click
     nonisolated static let soundKey = "metronomeSound", volumeKey = "metronomeVolume"
+
+    /// This device is erased (`DeviceErase`): the sound and the volume go back to a new install's, and neither is kept.
+    func forgetChoices() {
+        sound = Self.defaultSound
+        volume = Self.defaultVolume
+        // Both setters wrote their value back; a new install keeps none.
+        defaults.removeObject(forKey: Self.soundKey)
+        defaults.removeObject(forKey: Self.volumeKey)
+    }
 
     private var ticksPerBeat: Int { storedMeter.ticksPerBeat(for: playingSound) }
     /// Where the click stands, including a stop by iOS (a call): one value, moved only by `AudioRun.after`.
@@ -137,7 +147,7 @@ final class MetronomeEngine {
         self.defaults = defaults
         self.engine = engine
         self.managesSession = managesSession
-        storedSound = defaults.string(forKey: Self.soundKey).flatMap(MetronomeSound.init(rawValue:)) ?? .click
+        storedSound = defaults.string(forKey: Self.soundKey).flatMap(MetronomeSound.init(rawValue:)) ?? Self.defaultSound
         if let saved = defaults.object(forKey: Self.volumeKey) as? Double { storedVolume = min(max(saved, Self.volumeRange.lowerBound), Self.volumeRange.upperBound) }
         configurationObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.engineConfigurationChanged() }

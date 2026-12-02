@@ -24,10 +24,10 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(reachable, "the server at \(address) does not answer /health")
     }
 
-    private func launch(_ id: String, name: String, extra: [String] = []) -> XCUIApplication {
+    func launch(_ id: String, name: String, extra: [String] = [], readsDeviceChoices: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name,
-                               "-plServer", server.absoluteString] + extra
+        let choices = readsDeviceChoices ? [] : ["-myPart", "Chords", "-smallestTextSize", "14"]
+        app.launchArguments = ["-plResetStore"] + choices + ["-plTestSignIn", id, "-plTestName", name, "-plServer", server.absoluteString] + extra
         app.launch()
         // Every journey here starts on Welcome. The first launch after an install can still be zooming in from the Home Screen when
         // launch() returns; a tap then finds no point to land on ({-1, -1}) and Welcome stays as it was (seen once in eighty runs).
@@ -38,7 +38,7 @@ final class FirstRunUITests: UITestCase {
     }
 
     /// With `TEST_RUNNER_PL_SHOTS_DIR` set, keeps a picture of the screen for the change's evidence.
-    private func shoot(_ app: XCUIApplication, _ name: String) {
+    func shoot(_ app: XCUIApplication, _ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] else { return }
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
@@ -59,9 +59,9 @@ final class FirstRunUITests: UITestCase {
 
     // MARK: A second person, through the API
 
-    private struct Session { var token: String; var userID: String }
+    struct Session { var token: String; var userID: String }
 
-    private func api(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) -> (Int, [String: Any]?) {
+    func api(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) -> (Int, [String: Any]?) {
         var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
         request.httpMethod = method
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
@@ -91,14 +91,14 @@ final class FirstRunUITests: UITestCase {
         return out
     }
 
-    private func signInThroughAPI(_ id: String, name: String) -> Session {
+    func signInThroughAPI(_ id: String, name: String) -> Session {
         let (_, json) = api("POST", "auth/test", body: ["appleUserID": id, "displayName": name])
         let user = json?["user"] as? [String: Any]
         return Session(token: json?["token"] as? String ?? "", userID: user?["id"] as? String ?? "")
     }
 
     /// A church on the server (New Life Church unless named) with this person as its admin, its one team and a live invite code.
-    private func makeChurch(for leader: Session, named name: String = "New Life Church") -> (id: String, teamID: String, code: String) {
+    func makeChurch(for leader: Session, named name: String = "New Life Church") -> (id: String, teamID: String, code: String) {
         _ = api("PATCH", "me", token: leader.token, body: ["ageConfirmed16": true])
         let (_, church) = api("POST", "churches", token: leader.token, body: ["name": name, "country": "Netherlands", "firstTeamName": "Sunday band"])
         let churchID = church?["id"] as? String ?? ""

@@ -76,6 +76,12 @@ final class NotificationSettings {
         defaults.set(muted.map(\.rawValue).sorted(), forKey: Self.key)
     }
 
+    /// This device is erased (`DeviceErase`): no kind is muted, as on a new install. `PushModel.mutesChanged` tells the registration.
+    func forget() {
+        muted = []
+        defaults.removeObject(forKey: Self.key)
+    }
+
     /// The push is shown unless its kind is muted.
     func allows(userInfo: [AnyHashable: Any]) -> Bool {
         NotificationKind.of(userInfo: userInfo).map { !muted.contains($0) } ?? true

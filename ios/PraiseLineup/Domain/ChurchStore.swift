@@ -151,8 +151,7 @@ final class ChurchStore {
     @ObservationIgnored let listenDefaults: UserDefaults
     /// Called after a song's id changes, so a recording playing under the old id follows it.
     @ObservationIgnored var onSongRenamed: ((_ old: String, _ new: String) -> Void)?
-    /// Called after this device is erased (`wipe`), so the device-only records kept outside the store forget themselves too: the chord
-    /// timings, and the charts opened last.
+    /// Called after this device is erased (`wipe`), so the choices and records kept outside the store forget themselves too (`DeviceErase`).
     @ObservationIgnored var onWiped: (() -> Void)?
     /// Moves each time a sync round ends, for the pages that show when it did; the one screen that reads it is the only one that redraws.
     let syncStamp = SyncStamp()
