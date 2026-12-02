@@ -209,10 +209,12 @@ final class LicensedCatalogUITests: UITestCase {
         let river = app.buttons["song-\(riverID.uppercased())"]
         // While refreshInFull sends the app home and back, and while the app comes back, the list's elements can be missing even though
         // the screen still shows both songs, so River of Mercy's absence alone can pass before the refresh lands. The Catalog chip's count
-        // line is drawn from the list's own songs and reads "1 song" only once the refresh took River of Mercy out.
+        // line is drawn from the list's own songs and reads "1 song" only once the refresh took River of Mercy out. The full refresh makes
+        // several requests in turn, and on a Mac loaded with other runs one look at the screen took 12 s, so 30 s held two looks and ended
+        // before the refresh landed: the wait allows a minute.
         let oneSong = app.staticTexts["1 song"]
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in morning.exists && !river.exists && oneSong.exists }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 30), .completed, "the song whose licence ended leaves the Library")
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 60), .completed, "the song whose licence ended leaves the Library")
         XCTAssertTrue(morning.exists, "the running one stays")
         shoot(app, "library-after-end")
     }
@@ -226,6 +228,9 @@ final class LicensedCatalogUITests: UITestCase {
         let made = api("POST", "churches/\(church)/sundays", token: owner,
                        body: ["teamID": teamID, "serviceAt": ISO8601DateFormatter().string(from: day), "title": "Sunday service"]).1 as? [String: Any]
         let dateID = try XCTUnwrap(made?["id"] as? String)
+        // The catalog is every church's: the server refuses to delete a song a date holds, so the date goes first (cleanup runs last to first),
+        // or the song stays offered to the next test's church and its Library lists a second River of Mercy.
+        cleanup.append { self.api("DELETE", "churches/\(church)/sundays/\(dateID)", token: owner) }
         XCTAssertEqual(api("PUT", "churches/\(church)/sundays/\(dateID)/songs", token: owner,
                            body: ["songs": [["songID": setup.riverID, "key": "D"], ["songID": setup.graceID, "key": "G"]]]).0, 200,
                        "the setlist takes the catalog song while the switch is on")
