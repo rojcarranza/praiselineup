@@ -516,6 +516,8 @@ private struct ScrollsPastLimit: ViewModifier {
     var limit: CGFloat
     /// The view's own height, read in either form: a vertical scroll view lets its content take its own height too.
     @State private var height: CGFloat = 0
+    /// The edges of the scrolling area that have more of the view past them.
+    @State private var cut: Edge.Set = []
 
     func body(content: Content) -> some View {
         let measured = content.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
@@ -526,8 +528,27 @@ private struct ScrollsPastLimit: ViewModifier {
                 .clipped()
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollIndicatorsFlash(onAppear: true)
+                .onScrollGeometryChange(for: Edge.Set.self, of: { geometry in
+                    var cut: Edge.Set = []
+                    if geometry.visibleRect.minY > 1 { cut.insert(.top) }
+                    if geometry.visibleRect.maxY < geometry.contentSize.height - 1 { cut.insert(.bottom) }
+                    return cut
+                }) { _, now in cut = now }
+                // A row the edge cuts through fades into the page, so it reads as more to scroll to; cut sharp, the strip's
+                // half rows read as a drawing fault, and a chart line just past the edge ran into them.
+                .overlay(alignment: .top) { fade(.top) }
+                .overlay(alignment: .bottom) { fade(.bottom) }
         } else {
             measured
         }
+    }
+
+    private func fade(_ edge: Edge) -> some View {
+        LinearGradient(colors: [PLColor.surfaceCard, PLColor.surfaceCard.opacity(0)],
+                       startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
+            .frame(height: 24)
+            .opacity(cut.contains(Edge.Set(edge)) ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
