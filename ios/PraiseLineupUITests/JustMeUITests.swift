@@ -213,6 +213,55 @@ final class JustMeUITests: UITestCase {
         shoot(app, "start-over-just-me")
     }
 
+    /// Intent (the privacy page's "Start over erases everything on this device"): a Spotify link pasted in Listen for a starter song is gone
+    /// after Start over. A starter song keeps its id on every start, so a link kept under that id came back on the next Just me start.
+    func testStartOverForgetsAListenLinkPastedForAStarterSong() {
+        let app = launch(state: "justMe=1", route: "song-mighty-fortress")
+        let listen = app.buttons["song-listen"]
+        XCTAssertTrue(listen.waitForExistence(timeout: 10), "the starter song opens")
+        listen.tap()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "Listen opens its sheet")
+        field.tap()
+        field.typeText("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5)) // the sheet rises with the keyboard; tap Save where it settles
+        app.buttons["listen-save"].tap()
+        XCTAssertTrue(app.buttons["listen-forget"].waitForExistence(timeout: 5), "the pasted link is kept")
+        shoot(app, "start-over-listen-link-kept")
+        app.buttons["Close"].tap()
+
+        app.tabBars.buttons["Practice"].tap()
+        let settings = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), "Practice's avatar opens Settings")
+        settings.tap()
+        let startOver = app.buttons["start-over"]
+        XCTAssertTrue(startOver.waitForExistence(timeout: 10))
+        app.reveal(startOver)
+        startOver.tap()
+        let confirm = app.buttons.matching(identifier: "start-over-confirm").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Start over asks first")
+        confirm.tap()
+        XCTAssertTrue(app.buttons["Get started"].waitForExistence(timeout: 10), "erasing shows Welcome")
+        app.buttons["Get started"].tap()
+        app.buttons["choice-just-me"].tap()
+        let skip = app.buttons["instrument-skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        skip.tap()
+
+        let library = app.tabBars.buttons["Library"]
+        XCTAssertTrue(library.waitForExistence(timeout: 10))
+        library.tap()
+        let song = app.buttons["song-mighty-fortress"]
+        XCTAssertTrue(song.waitForExistence(timeout: 10), "the new start lists the same starter song")
+        song.tap()
+        XCTAssertTrue(listen.waitForExistence(timeout: 10))
+        listen.tap()
+        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 5), "Listen opens its sheet")
+        shoot(app, "start-over-listen-after")
+        XCTAssertFalse(app.buttons["listen-forget"].exists, "the link pasted before Start over came back")
+        XCTAssertTrue(app.buttons["listen-save"].exists, "Listen opens on an empty field")
+    }
+
     /// Intent (PLS-265, "I meant to start a band"): a Just me player starts or joins a group from Settings; Back returns with nothing changed.
     func testStartOrJoinAGroupFromSettingsAndBack() {
         let app = launch(state: "justMe=1", route: "settings")

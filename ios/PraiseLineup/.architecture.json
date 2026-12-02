@@ -34,7 +34,8 @@
     { "from": "Song page", "to": "Domain", "why": "reads and saves a song" },
     { "from": "Song page", "to": "Practice audio", "why": "starts the click" },
     { "from": "Song page", "to": "Listen", "why": "plays a recording; has the song on screen timed" },
-    { "from": "App shell", "to": "Listen", "why": "has the next lineup's songs timed ahead" },
+    { "from": "App shell", "to": "Listen", "why": "has the next lineup's songs timed ahead; forgets the timings and the charts opened last when the phone is erased" },
+    { "from": "Domain", "to": "Listen", "why": "reads a pasted Spotify link; forgets Listen's picks and kept recording answers when the phone is erased" },
     { "from": "Stage mode", "to": "Domain", "why": "reads the set's songs" },
     { "from": "Stage mode", "to": "Practice audio", "why": "plays the click" },
     { "from": "Import", "to": "Domain", "why": "saves the songs it read" },
@@ -632,8 +633,8 @@
     {
       "name": "chord timing",
       "in": "Listen",
-      "about": "Which songs this phone times from their recordings, one at a time: a song on the screen before one on the next lineup, each answered once per chart, recording and method version. ChordTimingMachine.handle is the one function; ChordTimer runs the lookups it asks for, keeps the answers on the phone only and tells the song page what a song came to.",
-      "states": ["waiting", "running", "timed", "not timed", "unreachable"],
+      "about": "Which songs this phone times from their recordings, one at a time: a song on the screen before one on the next lineup, each answered once per chart, recording and method version. ChordTimingMachine.handle is the one function; ChordTimer runs the lookups it asks for, keeps the answers on the phone only and tells the song page what a song came to. Erasing the phone forgets every key and answer; a run under way keeps the one place to run until it answers.",
+      "states": ["waiting", "running", "timed", "not timed", "unreachable", "forgotten"],
       "moves": [
         { "from": "waiting", "to": "running", "why": "nothing else runs: the song on the screen goes first, then the earliest wanted", "by": "Song page" },
         { "from": "unreachable", "to": "waiting", "why": "the song is shown again: it asks again", "by": "Song page" },
@@ -646,7 +647,13 @@
         { "from": "not timed", "to": "waiting", "why": "a day after the answer was reached, the song is shown again: it asks again, with the app kept open too", "by": "Song page" },
         { "from": "not timed", "to": "waiting", "why": "a day after the answer was reached, the song is on the next lineup and the app comes to the front: it asks again, with the app kept open too", "by": "App shell" },
         { "from": "timed", "to": "waiting", "why": "a day after a timing reached without ReccoBeats' tempo, the song is shown again: it asks the tempo again; a timing with the tempo is kept for good", "by": "Song page" },
-        { "from": "timed", "to": "waiting", "why": "a day after a timing reached without ReccoBeats' tempo, the song is on the next lineup and the app comes to the front: it asks the tempo again", "by": "App shell" }
+        { "from": "timed", "to": "waiting", "why": "a day after a timing reached without ReccoBeats' tempo, the song is on the next lineup and the app comes to the front: it asks the tempo again", "by": "App shell" },
+        { "from": "waiting", "to": "forgotten", "why": "this phone is erased (Start over, or an erasing sign-out or delete): the song is no longer wanted, as on a new install", "by": "Domain" },
+        { "from": "timed", "to": "forgotten", "why": "this phone is erased: the answer and the file it was kept in go, as on a new install", "by": "Domain" },
+        { "from": "not timed", "to": "forgotten", "why": "this phone is erased: the answer and the file it was kept in go, as on a new install", "by": "Domain" },
+        { "from": "unreachable", "to": "forgotten", "why": "this phone is erased: the song is no longer wanted, as on a new install", "by": "Domain" },
+        { "from": "running", "to": "forgotten", "why": "the run under way when this phone was erased answers, and its song was not shown or on the next lineup since: nothing is kept (one that was keeps its answer)", "by": "LRCLIB" },
+        { "from": "forgotten", "to": "waiting", "why": "the song is shown again, or is on the next lineup: it is asked again", "by": "Song page" }
       ]
     },
     {

@@ -179,4 +179,10 @@ final class RecentlyOpened {
         ids = LibraryHome.recording(id, in: ids)
         defaults.set(ids, forKey: Self.key)
     }
+
+    /// This device is erased: no chart was opened yet, as on a new install.
+    func forgetAll() {
+        ids = []
+        defaults.removeObject(forKey: Self.key)
+    }
 }

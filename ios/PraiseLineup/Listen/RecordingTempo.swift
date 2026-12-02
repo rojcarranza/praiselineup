@@ -94,7 +94,7 @@ enum RecordingTempo {
     /// Kept on this phone only, never synced, per recording: its title, first performer and length.
     struct Store {
         private let defaults: UserDefaults
-        private let key = "recordingTempo.v1"
+        static let key = "recordingTempo.v1"
 
         init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
@@ -103,7 +103,7 @@ enum RecordingTempo {
         }
 
         private func all() -> [String: Entry] {
-            guard let data = defaults.data(forKey: key), let entries = try? JSONDecoder().decode([String: Entry].self, from: data) else { return [:] }
+            guard let data = defaults.data(forKey: Self.key), let entries = try? JSONDecoder().decode([String: Entry].self, from: data) else { return [:] }
             return entries
         }
 
@@ -112,7 +112,7 @@ enum RecordingTempo {
         func keep(_ entry: Entry, for recording: Recording) {
             var entries = all()
             entries[Self.id(for: recording)] = entry
-            if let data = try? JSONEncoder().encode(entries) { defaults.set(data, forKey: key) }
+            if let data = try? JSONEncoder().encode(entries) { defaults.set(data, forKey: Self.key) }
         }
     }
 

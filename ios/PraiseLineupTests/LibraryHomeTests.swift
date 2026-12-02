@@ -75,6 +75,19 @@ final class LibraryHomeTests: XCTestCase {
         XCTAssertEqual(RecentlyOpened(defaults: defaults).ids, ["b", "a"])
     }
 
+    // Intent (the privacy page's "Start over erases everything on this device"): erasing this device forgets the charts opened last, so a
+    // starter song opened before Start over is not listed after it.
+    func testErasingThisDeviceForgetsTheChartsOpenedLast() {
+        let suite = "pl-recently-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+        let recent = RecentlyOpened(defaults: defaults)
+        recent.opened("mighty-fortress"); recent.opened("all-hail")
+        recent.forgetAll()
+        XCTAssertEqual(recent.ids, [], "the list on screen still names the charts")
+        XCTAssertEqual(RecentlyOpened(defaults: defaults).ids, [], "the charts opened last come back on the next launch")
+    }
+
     func testASongSavedWithoutADateStillOpensAndANewOneIsStamped() throws {
         var song = SampleChurch.allStarters[0]
         song.addedAt = Date(timeIntervalSince1970: 1_700_000_000)
