@@ -58,17 +58,55 @@ final class DiagnosticsCollector: NSObject, MXMetricManagerSubscriber, @unchecke
     }
 
     func didReceive(_ payloads: [MXMetricPayload]) {
-        for payload in payloads {
-            if let body = DiagnosticsReport.body(kind: .metric, json: payload.jsonRepresentation(), appVersion: appVersion) { queue.add(body) }
-        }
-        flush()
+        file(.metric, payloads.map { payload in { payload.jsonRepresentation() } })
     }
 
     func didReceive(_ payloads: [MXDiagnosticPayload]) {
-        for payload in payloads {
-            if let body = DiagnosticsReport.body(kind: .diagnostic, json: payload.jsonRepresentation(), appVersion: appVersion) { queue.add(body) }
+        file(.diagnostic, payloads.map { payload in { payload.jsonRepresentation() } })
+    }
+
+    /// Queues a report for each payload's JSON, then sends what is waiting. MetricKit calls in on its own dispatch queue, whose
+    /// thread has a 512 KB stack, and a crash with a deep call stack made reading and writing its JSON overflow that stack and
+    /// crash the app again (issue #976). Making MetricKit's own JSON walks the same nesting, so the JSON is made and turned into
+    /// reports on a thread with room for them.
+    func file(_ kind: DiagnosticsReport.Kind, _ payloads: [() -> Data]) {
+        let appVersion = appVersion
+        let bodies = LargeStackThread.run {
+            payloads.compactMap { DiagnosticsReport.body(kind: kind, json: $0(), appVersion: appVersion) }
         }
+        for body in bodies { queue.add(body) }
         flush()
+    }
+}
+
+/// Runs work on a new thread with a large stack and waits for it.
+enum LargeStackThread {
+    /// The deepest report `DiagnosticsReport.body` keeps needs a little over 1 MB. The rest is room for MetricKit's own JSON writer,
+    /// which walks the whole call stack before `DiagnosticsReport.capped` can cut it.
+    static let stackSize = 16 * 1024 * 1024
+
+    static func run<Result>(_ work: @escaping () -> Result) -> Result {
+        let handoff = Handoff(work)
+        let thread = Thread { handoff.run() }
+        thread.stackSize = stackSize
+        thread.start()
+        handoff.finished.wait()
+        return handoff.result!
+    }
+
+    /// The thread writes `result` before it signals `finished`, and the caller reads it only after waiting for that signal,
+    /// so the semaphore orders every access; that is why it can cross to the thread unchecked.
+    private final class Handoff<Value>: @unchecked Sendable {
+        let work: () -> Value
+        var result: Value?
+        let finished = DispatchSemaphore(value: 0)
+
+        init(_ work: @escaping () -> Value) { self.work = work }
+
+        func run() {
+            result = work()
+            finished.signal()
+        }
     }
 }
 

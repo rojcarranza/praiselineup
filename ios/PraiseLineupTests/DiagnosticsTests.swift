@@ -56,6 +56,97 @@ final class DiagnosticsTests: XCTestCase {
         XCTAssertNil(DiagnosticsReport.body(kind: .diagnostic, json: Data(#"{"userName":"x"}"#.utf8), appVersion: "1"))
     }
 
+    // Issue #976: MetricKit handed the app the report of a crash 158 frames deep on its own queue, and writing that report
+    // overflowed the queue thread's stack, so the app crashed again on the next launch.
+    func testReportOfADeepCrashIsFiledWhole() throws {
+        let raw = try fixture("sheet-crash-158-frames")
+        let delivered = try crashedThreadAddresses(in: XCTUnwrap(JSONSerialization.jsonObject(with: raw) as? [String: Any]))
+        XCTAssertEqual(delivered.count, 158)
+
+        let payload = try fileOnMetricKitLikeQueue(raw)
+        XCTAssertEqual(try crashedThreadAddresses(in: payload), delivered)
+        XCTAssertNil(try diagnosticMetaData(in: payload)["regionFormat"])
+    }
+
+    // Issue #976: a report nested deeper than Foundation's JSON reader takes (512 levels, here and on the server) was dropped.
+    // This one is the stack overflow of the crash above: 747 frames.
+    func testReportDeeperThanFoundationReadsKeepsItsFirstFrames() throws {
+        let raw = try fixture("report-crash-747-frames")
+        XCTAssertThrowsError(try JSONSerialization.jsonObject(with: raw), "the delivered report is deeper than Foundation reads")
+        let delivered = try crashedThreadAddresses(inRaw: raw)
+        XCTAssertEqual(delivered.count, 747)
+
+        let payload = try fileOnMetricKitLikeQueue(raw)
+        // The first frame sits 8 levels deep in MetricKit's JSON (payload, crashDiagnostics, the crash, callStackTree, callStacks,
+        // the thread, callStackRootFrames, the frame) and each next frame 2 levels deeper; frames down to maxDepth are kept.
+        let kept = (DiagnosticsReport.maxDepth - 8) / 2 + 1
+        let filed = try crashedThreadAddresses(in: payload)
+        XCTAssertEqual(filed, Array(delivered.prefix(kept)))
+        let cut = try XCTUnwrap(lastCrashedFrame(in: payload)["subFrames"] as? [Any], "the cut shows as an empty subFrames")
+        XCTAssertTrue(cut.isEmpty)
+        XCTAssertNil(try diagnosticMetaData(in: payload)["regionFormat"])
+    }
+
+    /// Runs the collector's filing on a dispatch queue, whose thread has the same 512 KB stack as the one MetricKit calls the app
+    /// on, and returns the one report it queued, read back as the server reads it.
+    private func fileOnMetricKitLikeQueue(_ json: Data) throws -> [String: Any] {
+        let queue = try queue()
+        let collector = DiagnosticsCollector(queue: queue, baseURL: { URL(string: "https://example.test")! }, signedIn: { false })
+        let filed = expectation(description: "filed")
+        DispatchQueue(label: "metrickit-like").async {
+            collector.file(.diagnostic, [{ json }])
+            filed.fulfill()
+        }
+        wait(for: [filed], timeout: 30)
+        let reports = queue.pending()
+        XCTAssertEqual(reports.count, 1)
+        let body = try decode(Data(contentsOf: try XCTUnwrap(reports.first)))
+        return try XCTUnwrap(body["payload"] as? [String: Any])
+    }
+
+    private func fixture(_ name: String) throws -> Data {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/Diagnostics")
+        return try Data(contentsOf: folder.appendingPathComponent("\(name).json"))
+    }
+
+    private func crashedThread(in payload: [String: Any]) throws -> [String: Any] {
+        let crash = try XCTUnwrap((payload["crashDiagnostics"] as? [[String: Any]])?.first)
+        let threads = try XCTUnwrap((crash["callStackTree"] as? [String: Any])?["callStacks"] as? [[String: Any]])
+        let crashed = try XCTUnwrap(threads.first { $0["threadAttributed"] as? Bool == true })
+        return try XCTUnwrap((crashed["callStackRootFrames"] as? [[String: Any]])?.first)
+    }
+
+    private func diagnosticMetaData(in payload: [String: Any]) throws -> [String: Any] {
+        let crash = try XCTUnwrap((payload["crashDiagnostics"] as? [[String: Any]])?.first)
+        return try XCTUnwrap(crash["diagnosticMetaData"] as? [String: Any])
+    }
+
+    /// The crashed thread's frames from the top of the stack down, walked without recursion.
+    private func crashedThreadAddresses(in payload: [String: Any]) throws -> [Int] {
+        var frame: [String: Any]? = try crashedThread(in: payload)
+        var addresses: [Int] = []
+        while let current = frame {
+            addresses.append(try XCTUnwrap(current["address"] as? Int))
+            frame = (current["subFrames"] as? [[String: Any]])?.first
+        }
+        return addresses
+    }
+
+    private func lastCrashedFrame(in payload: [String: Any]) throws -> [String: Any] {
+        var frame = try crashedThread(in: payload)
+        while let next = (frame["subFrames"] as? [[String: Any]])?.first { frame = next }
+        return frame
+    }
+
+    /// Frame addresses of a report too deep for Foundation to read, read from its text: every `"address":` between the crashed
+    /// thread's `"threadAttributed":true` and the next thread. The fixtures write each frame's address before its subFrames,
+    /// so the order in the text is the chain's order.
+    private func crashedThreadAddresses(inRaw raw: Data) throws -> [Int] {
+        let threads = String(decoding: raw, as: UTF8.self).components(separatedBy: #""threadAttributed":"#)
+        let chain = try XCTUnwrap(threads.first { $0.hasPrefix("true") })
+        return chain.components(separatedBy: #""address":"#).dropFirst().compactMap { Int($0.prefix { $0.isNumber }) }
+    }
+
     private func queue() throws -> DiagnosticsQueue {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("diagnostics-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: dir) }

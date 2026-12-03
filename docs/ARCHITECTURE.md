@@ -131,7 +131,7 @@ Full rules: [TECH-SPEC.md](TECH-SPEC.md) section 6.
 
 ## Diagnostics and analytics
 
-- **Diagnostics:** MetricKit payloads are reduced to crash, hang, launch and disk-write data with the region removed, saved as files, and posted to `POST {server}/diagnostics` with no `Authorization` header. Only while a person is signed in, and in the background.
+- **Diagnostics:** MetricKit payloads are reduced to crash, hang, launch and disk-write data with the region removed, on a thread with a 16 MB stack so a deep call stack cannot overflow it, cut at 510 JSON levels so the server can read them, saved as files, and posted to `POST {server}/diagnostics` with no `Authorization` header. Only while a person is signed in, and in the background.
 - **Analytics:** four signals (screen opened, practice started, stage mode used, setlist published) posted to `https://nom.telemetrydeck.com/v2/`. No titles, text, names or ids. Sent only while signed in, and only when the app id is set in the build.
 - **App privacy:** [app-store/privacy-label.md](app-store/privacy-label.md) and `ios/PraiseLineup/PrivacyInfo.xcprivacy` must agree.
 
