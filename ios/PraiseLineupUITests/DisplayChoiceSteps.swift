@@ -73,19 +73,20 @@ extension XCUIApplication {
         XCTAssertTrue(smallestTextSize(14).exists, "the smallest text size is not back on 14 pt \(when)", file: file, line: line)
     }
 
-    /// In Tools: the metronome's Drum beat sound, then back to a Just me player's Practice, where Settings stays open.
+    /// In Tools: the metronome's Drum beat sound, then back to Settings: on an iPhone through Practice, on whose page stack Settings stays
+    /// open, and on an iPad through the sidebar's Settings row.
     func chooseDrumBeat(file: StaticString = #filePath, line: UInt = #line) {
-        tabBars.buttons["Tools"].tap()
+        section("Tools").tap()
         let drums = buttons["Drum beat"]
         XCTAssertTrue(drums.waitForExistence(timeout: 10), "Tools shows the metronome's sounds", file: file, line: line)
         drums.tap()
         XCTAssertTrue(drums.isSelected, "Drum beat took", file: file, line: line)
-        tabBars.buttons["Practice"].tap()
+        section(UIDevice.current.userInterfaceIdiom == .pad ? "Settings" : "Practice").tap()
     }
 
     /// In Tools: the metronome on Click, a new install's sound.
     func assertClickSound(_ when: String, file: StaticString = #filePath, line: UInt = #line) {
-        tabBars.buttons["Tools"].tap()
+        section("Tools").tap()
         let click = buttons["Click"]
         XCTAssertTrue(click.waitForExistence(timeout: 10), "Tools shows the metronome's sounds", file: file, line: line)
         XCTAssertTrue(click.isSelected, "the metronome is not back on Click \(when)", file: file, line: line)
