@@ -135,15 +135,17 @@ enum PictureSheet {
     // MARK: Recognition
 
     /// The lines of one page: the first look, then a second look at the ink it left, then lone marks matched to chords already read.
-    static func readLines(_ image: CGImage) -> [Line] {
-        blocking { await lines(of: image) }
+    /// `firstLook` stands in for the whole-page look with the lines another device's reader returned for the same picture: the Mac's
+    /// reader measures lines differently from the simulator's, and a test replays the Mac's reading through every later step.
+    static func readLines(_ image: CGImage, firstLook: [Line]? = nil) -> [Line] {
+        blocking { await lines(of: image, firstLook: firstLook) }
     }
 
     /// The looks that need nothing from each other run at the same time: the whole page, its six tiles and the search for ink, then
     /// every unread cluster. What each look adds is still decided in the order they ran one after another, so the page reads the same.
-    private static func lines(of image: CGImage) async -> [Line] {
+    private static func lines(of image: CGImage, firstLook: [Line]?) async -> [Line] {
         let tiles = tileRects(of: image)
-        async let whole = recognise(image)
+        async let whole = wholePage(image, given: firstLook)
         async let tileReads = recognise(tiles.map { image.cropping(to: $0) })
         let ink = Ink(image)
         var lines = await whole
@@ -165,6 +167,11 @@ enum PictureSheet {
         }
         lines += ink.matchLoneMarks(lines: lines)
         return droppingEchoes(lines)
+    }
+
+    private static func wholePage(_ image: CGImage, given: [Line]?) async -> [Line] {
+        if let given { return given }
+        return await recognise(image)
     }
 
     /// A second look can read the same mark the first look read, its box having missed the ink a little; a reread single chord

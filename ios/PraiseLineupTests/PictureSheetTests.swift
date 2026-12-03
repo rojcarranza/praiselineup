@@ -10,7 +10,7 @@ final class PictureSheetTests: XCTestCase {
     static let cross = ["C","F Am Gsus G","C C/E","Dm7 G F/A G/B","C C/E","F C/E Dm C G","C C/E Am A/C#","Dm7 Gsus G F/A G/B","C Am","Dm7","Gsus F/G C C/E","F Dm7 C Am7","Dm7 Gsus C",
       "C C/E","F Dm Gsus G","C C/E","Dm G C","Am C/E G/B A/C#","Dm G F G","C Am","A/C# Dm7","Dm Dm/C# Dm7","F/G C C7","F Dm7","C Am7","Gsus F/A G/B","Dm7","F","C","G Dm","C/E F C","G Dm F"]
 
-    private static let folder = "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect/"
+    private static let folder = "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Worship Chords/Not SongSelect/"
 
     /// Chords read against the chords read by eye off the page: how many are right, and which are not on the page.
     private func score(_ c: ImportCandidate, truth: [String]) -> (right: Int, total: Int, wrong: [String]) {
