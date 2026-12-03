@@ -15,7 +15,9 @@ struct ToolsScreen: View {
     @State private var tuner = Tuner.restored()
     @Environment(DisplaySettings.self) private var settings
     @State private var shown = false
-    @State private var walk = MetronomeWalk()
+    /// Held by the shell, not this page: an iPad's detail column builds this page again on each sidebar pick, and the side a person
+    /// picked stays while the app runs (PRD 7.3 screen 17), as an iPhone's Tools tab keeps it.
+    @Binding var walk: MetronomeWalk
 
     /// The tuner listens exactly while its page shows; it closes the microphone when the page is left, and listens again on return.
     /// The app going to the background is not part of this: stage mode covers Tools without leaving it and must never be interrupted.
