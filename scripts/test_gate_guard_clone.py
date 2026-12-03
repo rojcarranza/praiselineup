@@ -30,6 +30,10 @@ TESTDATA = os.path.join(REPO, "scripts", "testdata")
 # The gate's record of a run that passed, as it stood after the run: the commit it checked is its head_sha.
 PASSED_RUN = os.path.join(TESTDATA, "gate-run-passed.toon")
 PASSED_SHA = "24ecd7c68c5902f582f6755e99e3aa430bcbfa97"
+# A check-only run's record whose head_sha the gate printed in quotes, as its TOON output does for a
+# value that starts like a number (a commit starting with 0 and a digit).
+QUOTED_RUN = os.path.join(TESTDATA, "gate-run-passed-quoted.toon")
+QUOTED_SHA = "0601a74146362aba96288ae34c866a48b7d60181"
 
 
 class CloneHooks(Scratch):
@@ -58,11 +62,11 @@ class CloneHooks(Scratch):
             env["NM_RECORD"], env["NM_RECORD_BRANCH"] = self.record
         return env
 
-    def gate_ran(self, branch=TASK_BRANCH, **changes):
+    def gate_ran(self, branch=TASK_BRANCH, record=PASSED_RUN, sha=PASSED_SHA, **changes):
         """The gate's newest run for `branch` checked the clone's HEAD: the passed run's record,
         at this commit, with the given lines changed (old line -> new line)."""
-        with open(PASSED_RUN) as f:
-            text = f.read().replace(PASSED_SHA, git(self.clone, "rev-parse", "HEAD", env=self.env).stdout.strip())
+        with open(record) as f:
+            text = f.read().replace(sha, git(self.clone, "rev-parse", "HEAD", env=self.env).stdout.strip())
         for old, new in changes.items():
             self.assertIn(old, text)
             text = text.replace(old, new)
@@ -123,6 +127,22 @@ class CloneHooks(Scratch):
         write(os.path.join(self.clone, "README.md"), "after the gate\n")
         git(self.clone, "commit", "-qam", "fix: after the gate", env=self.env)
         self.assertOriginRefused(self.push("origin", marker=False), "the newest gate run checked")
+
+    # Issue #987: the hook compared the quoted head_sha with the bare commit and refused every such push.
+    def test_allows_origin_when_the_gate_quotes_the_commit_it_checked(self):
+        self.gate_ran(record=QUOTED_RUN, sha=QUOTED_SHA)
+        result = self.push("origin", marker=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.origin_head(), git(self.clone, "rev-parse", "HEAD", env=self.env).stdout.strip())
+
+    def test_refuses_origin_for_a_commit_the_gate_did_not_check_when_it_quotes_its_own(self):
+        self.gate_ran(record=QUOTED_RUN, sha=QUOTED_SHA)
+        checked = git(self.clone, "rev-parse", "HEAD", env=self.env).stdout.strip()
+        write(os.path.join(self.clone, "README.md"), "after the gate\n")
+        git(self.clone, "commit", "-qam", "fix: after the gate", env=self.env)
+        head = git(self.clone, "rev-parse", "HEAD", env=self.env).stdout.strip()
+        self.assertOriginRefused(self.push("origin", marker=False),
+                                 "the newest gate run checked %s, not %s" % (checked, head))
 
     def test_refuses_origin_for_another_branch_s_run(self):
         self.gate_ran(branch="other", **self.CHECK_ONLY)

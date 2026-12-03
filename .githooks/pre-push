@@ -86,10 +86,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   fi
   # The run block's fields sit two spaces in and its step rows four, so the
   # runs list below it, whose rows are two spaces in, is not read.
+  # The record is TOON, which quotes a value that starts like a number, such as
+  # a commit starting with 0 and a digit, and prints every other one bare.
   verdict=$(printf '%s\n' "$run" | awk -v sha="$local_sha" '
-    /^  status: /   { st = $2 }
-    /^  outcome: /  { oc = $2 }
-    /^  head_sha: / { hd = $2 }
+    function bare(v) { if (v ~ /^".*"$/) v = substr(v, 2, length(v) - 2); return v }
+    /^  status: /   { st = bare($2) }
+    /^  outcome: /  { oc = bare($2) }
+    /^  head_sha: / { hd = bare($2) }
     /^    [0-9]+,/ {
       split($1, f, ",")
       if (f[2] == "test" && f[4] != "completed" && f[4] != "skipped") bad = bad " test=" f[4]
