@@ -71,6 +71,9 @@ final class ListenStripUITests: UITestCase {
     /// that work, not inside the controls' scrolling area where it is clipped. Taller than the page, it opens at its first row, which
     /// once opened off the top of the screen, and scrolls to the rest.
     func testTurnedSidewaysTheDrummersPanelOpensWholeOverTheChart() throws {
+        // On an iPad Pro 11-inch on its side the strip and the folded drum strip fit the page while the click plays, and the full panel is
+        // never taller than its room; the window's middle, where the test drags, lies in the Library list beside the song.
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is an iPhone on its side, whose full panel is taller than the page")
         XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
@@ -91,8 +94,11 @@ final class ListenStripUITests: UITestCase {
         for _ in 0..<6 where !folded.isHittable { strip.swipeUp() }
         let before = folded.label
         folded.tap()
-        let faster = app.buttons["Faster"]
-        XCTAssertTrue(faster.waitForExistence(timeout: 2), "a tap on the strip did not open the full panel")
+        // A tap or a scroll on the full panel holds it open 3 s more. Faster, in sight as the panel opens, is pressed at once, which also
+        // shows the panel opened: the checks between the tap that opened it and the first scroll took up to those 3 s on a slow run, and
+        // the panel folded under them.
+        app.buttons["Faster"].tap()
+        XCTAssertTrue(tap.exists, "a tap on the strip did not open the full panel")
         for name in ["Show chords", "Sound", "Display"] {
             XCTAssertTrue(app.buttons[name].isHittable, "the full panel's \(name) opened out of reach")
         }
@@ -106,8 +112,6 @@ final class ListenStripUITests: UITestCase {
             for _ in 0..<4 where !button.isHittable { drag(from: 0.7, to: 0.4) }
             XCTAssertTrue(button.isHittable, "the full panel's \(name) is cut off")
         }
-        for _ in 0..<4 where !faster.isHittable { drag(from: 0.4, to: 0.7) }
-        faster.tap()
         XCTAssertTrue(tap.waitForNonExistence(timeout: 6), "the full panel did not fold again")
         let bpm = Int(before.split(separator: " ")[2]) ?? 0
         XCTAssertEqual(folded.label, "Tempo panel, \(bpm + 1) beats per minute", "the full panel's Faster did not change the tempo")
@@ -118,6 +122,9 @@ final class ListenStripUITests: UITestCase {
     /// Music's bar, the dock lies just past the area's bottom edge, where the chart shows beside the tab bar: a tap there belongs to the
     /// chart's line, which opens its note.
     func testTurnedSidewaysAControlOutOfSightTakesNoTap() throws {
+        // On an iPad Pro 11-inch on its side the strip and the dock stay under two thirds of the page at every accessibility text size, so
+        // they never scroll and Key stays in sight, where a tap on it rightly opens Key.
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is an iPhone on its side, whose dock scrolls out of sight")
         XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
