@@ -1,0 +1,41 @@
+schema: branch-publication.v1
+scope:
+  repository_id: aa9c07fa040a
+  branch: inf/fix-mac-scan-line-split-3740
+inventory_complete: true
+creation_order: "created_at DESC, id DESC"
+newest_run_id: "01M8Y3AGSM7A9KWTN0QCW1BNR5"
+run:
+  id: "01M8Y3AGSM7A9KWTN0QCW1BNR5"
+  repository_id: aa9c07fa040a
+  branch: inf/fix-mac-scan-line-split-3740
+  created_at: 1796306453
+  status: completed
+  current_step: null
+  outcome: passed
+  head_sha: "0601a74146362aba96288ae34c866a48b7d60181"
+  reviewed_head_sha: null
+  last_pushed_sha: null
+  last_pushed_at: null
+  push_generation: null
+  push_active: false
+  push_target_kind: null
+  push_target_fingerprint: null
+  push_ref: null
+  pr: null
+  steps[11]{position,step,recorded,status}:
+    1,intent,true,skipped
+    2,rebase,true,completed
+    3,review,true,skipped
+    4,test,true,skipped
+    5,gate.test.guard-tests,true,completed
+    6,gate.test.unit-tests,true,completed
+    7,document,true,skipped
+    8,lint,true,completed
+    9,push,true,skipped
+    10,pr,true,skipped
+    11,ci,true,skipped
+runs[2]{id,created_at,status,current_step}:
+  "01M8Y3AGSM7A9KWTN0QCW1BNR5",1796306453,completed,null
+  "01M8Y2CRH78Z4VC1JYTX60KP35",1796305478,completed,null
+other_running_run_ids[0]:
