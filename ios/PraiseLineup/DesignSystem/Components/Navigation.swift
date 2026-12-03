@@ -181,13 +181,101 @@ private struct KeyboardFittedDetent: ViewModifier {
     }
 }
 
+// MARK: Presenting
+
+/// What a sheet or full-screen cover is handed again from the screen that opens it.
+///
+/// An iPad app running on a Mac draws a sheet's or full-screen cover's content without the objects its presenter has in the environment,
+/// where an iPhone and an iPad pass them on: the first `@Environment(ChurchStore.self)` in the panel stops the app with "No Observable
+/// object of type ChurchStore found" (PLS-922, measured on macOS 27 running the iOS 27 app; Add a song of your own, Build a setlist and
+/// stage mode all closed the app). Each place that puts objects in the environment for the screens below adds a layer that puts them in
+/// again, and `plSheet` and `plFullScreenCover` apply every layer to what they present, so every panel goes through those two.
+/// This file also builds into the Share extension, which names none of the app's objects and adds no layer.
+struct PLPresentationCarry: Equatable {
+    /// One place's objects. A layer is made once and kept: carries compare by their layers' identity, so a redraw of the view that sets
+    /// one does not redraw every presenter below it.
+    final class Layer {
+        fileprivate let apply: @MainActor (AnyView) -> AnyView
+        init(_ apply: @escaping @MainActor (AnyView) -> AnyView) { self.apply = apply }
+    }
+
+    private var layers: [Layer] = []
+
+    /// This carry with `layer` inside it: where both put an object of the same type, the inner one's wins, as it does on the iPad.
+    func adding(_ layer: Layer) -> PLPresentationCarry {
+        var carry = self
+        carry.layers.append(layer)
+        return carry
+    }
+
+    /// `content` with every layer's objects and this carry, so a panel the presented content opens gets them in turn.
+    @MainActor func apply<Content: View>(to content: Content) -> some View {
+        layers.reversed().reduce(AnyView(content)) { view, layer in layer.apply(view) }
+            .environment(\.plPresentationCarry, self)
+    }
+
+    static func == (a: PLPresentationCarry, b: PLPresentationCarry) -> Bool { a.layers.elementsEqual(b.layers, by: ===) }
+}
+
+extension EnvironmentValues {
+    @Entry var plPresentationCarry = PLPresentationCarry()
+}
+
+private struct CarriedSheet<Sheet: View>: ViewModifier {
+    let isPresented: Binding<Bool>
+    let sheet: () -> Sheet
+    @Environment(\.plPresentationCarry) private var carry
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: isPresented) { carry.apply(to: sheet()) }
+    }
+}
+
+private struct CarriedItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
+    let item: Binding<Item?>
+    let sheet: (Item) -> Sheet
+    @Environment(\.plPresentationCarry) private var carry
+
+    func body(content: Content) -> some View {
+        content.sheet(item: item) { carry.apply(to: sheet($0)) }
+    }
+}
+
+private struct CarriedCover<Cover: View>: ViewModifier {
+    let isPresented: Binding<Bool>
+    let cover: () -> Cover
+    @Environment(\.plPresentationCarry) private var carry
+
+    func body(content: Content) -> some View {
+        content.fullScreenCover(isPresented: isPresented) { carry.apply(to: cover()) }
+    }
+}
+
+private struct CarriedItemCover<Item: Identifiable, Cover: View>: ViewModifier {
+    let item: Binding<Item?>
+    let cover: (Item) -> Cover
+    @Environment(\.plPresentationCarry) private var carry
+
+    func body(content: Content) -> some View {
+        content.fullScreenCover(item: item) { carry.apply(to: cover($0)) }
+    }
+}
+
 extension View {
     func plSheet<Sheet: View>(isPresented: Binding<Bool>, detent: PLSheetDetent = .medium, takesTyping: Bool = false, followsKeyboard: Bool = false, @ViewBuilder content: @escaping () -> Sheet) -> some View {
-        sheet(isPresented: isPresented) { content().plSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard) }
+        modifier(CarriedSheet(isPresented: isPresented) { content().plSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard) })
     }
 
     func plSheet<Item: Identifiable, Sheet: View>(item: Binding<Item?>, detent: PLSheetDetent = .medium, takesTyping: Bool = false, followsKeyboard: Bool = false, @ViewBuilder content: @escaping (Item) -> Sheet) -> some View {
-        sheet(item: item) { content($0).plSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard) }
+        modifier(CarriedItemSheet(item: item) { content($0).plSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard) })
+    }
+
+    func plFullScreenCover<Cover: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Cover) -> some View {
+        modifier(CarriedCover(isPresented: isPresented, cover: content))
+    }
+
+    func plFullScreenCover<Item: Identifiable, Cover: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> Cover) -> some View {
+        modifier(CarriedItemCover(item: item, cover: content))
     }
 
     /// A column's background, down to the bottom of the screen. As with a sheet, only a screen that takes typing leaves room for the keyboard;
