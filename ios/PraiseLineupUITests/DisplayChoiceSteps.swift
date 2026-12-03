@@ -32,6 +32,7 @@ extension XCUIApplication {
     }
 
     /// Closes iOS's "You have changed the icon" alert, which follows each change of the app icon; answers whether one came within 8 seconds.
+    /// It answers once the alert has gone: while it shows, iOS draws the status bar for the alert, black over Welcome's dark green.
     @discardableResult
     func closeIconAlert() -> Bool {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -39,7 +40,7 @@ extension XCUIApplication {
         while Date() < deadline {
             if let alert = [alerts.firstMatch, springboard.alerts.firstMatch].first(where: \.exists) {
                 alert.buttons.firstMatch.tap()
-                return true
+                return alert.waitForNonExistence(timeout: 5)
             }
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
         }
