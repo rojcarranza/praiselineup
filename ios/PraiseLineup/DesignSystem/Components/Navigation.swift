@@ -206,6 +206,7 @@ extension View {
     /// goes on reporting one that is not there, and a sheet that made room for it would leave its body no height at all.
     fileprivate func plSheetPresentation(_ detent: PLSheetDetent, takesTyping: Bool, followsKeyboard: Bool) -> some View {
         ignoresSafeArea(takesTyping ? [] : .keyboard)
+            .background { ScrollEndsPresses().allowsHitTesting(false).accessibilityHidden(true) }
             .modifier(SheetDetents(detent: detent, followsKeyboard: followsKeyboard))
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(PLRadius.sheet)
@@ -263,6 +264,95 @@ private struct SheetDetents: ViewModifier {
             content.modifier(KeyboardFittedDetent())
         } else {
             content.presentationDetents(detent == .large ? [.large] : detent == .medium ? [.medium, .large] : detent == .tall ? [.height(470), .large] : [.height(360), .large])
+        }
+    }
+}
+
+/// In a sheet, a press that turns into a scroll ends without acting, as it does on a page (#969).
+///
+/// SwiftUI runs a button's press as a gesture recognizer on the hosting view, above the scroll view, so the scroll view's own cancelling
+/// of its content's touches does not reach it. On a page SwiftUI cancels that press when the list starts scrolling. In a sheet it does
+/// not (iOS 27.0, iPhone 18 Pro simulator; the sheet's own drag recognizer begins and fails in the same instant as the scroll): a finger
+/// that rested on a row for a tenth of a second or more and then scrolled the list opened the row, or picked the key, when it lifted.
+/// This watches the sheet's touches and, when a scroll view one of them reaches starts scrolling, cancels the gestures that touch has
+/// started on the views between that scroll view and the sheet's hosting view. The sheet's own recognizers sit above the hosting view
+/// and are left alone. Only a gesture that has begun is cancelled: a SwiftUI press has begun from the moment the finger lands.
+private struct ScrollEndsPresses: UIViewRepresentable {
+    func makeUIView(context: Context) -> Anchor {
+        let anchor = Anchor()
+        anchor.isUserInteractionEnabled = false
+        return anchor
+    }
+
+    func updateUIView(_ uiView: Anchor, context: Context) {}
+
+    final class Anchor: UIView {
+        private let watcher = ScrollingTouchWatcher()
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            // The hosting view is its controller's view. A SwiftUI key-press responder sits between the two in the responder chain, so the
+            // hosting view's next responder is not the controller.
+            var responder: UIResponder? = self
+            while let next = responder, !(next is UIViewController) { responder = next.next }
+            guard let host = (responder as? UIViewController)?.viewIfLoaded, isDescendant(of: host), watcher.view !== host else { return }
+            watcher.view?.removeGestureRecognizer(watcher)
+            host.addGestureRecognizer(watcher)
+        }
+    }
+}
+
+/// Never recognizes, and never delays, cancels or blocks a touch: it keeps the touches in its view and listens for their scroll views to
+/// start scrolling.
+private final class ScrollingTouchWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    private var tracked = Set<UITouch>()
+    private let watchedPans = NSHashTable<UIGestureRecognizer>.weakObjects()
+
+    init() {
+        super.init(target: nil, action: nil)
+        delegate = self
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let host = view else { return }
+        for touch in touches {
+            tracked.insert(touch)
+            for pan in touch.gestureRecognizers ?? [] where !watchedPans.contains(pan) {
+                guard let scrollView = pan.view as? UIScrollView, scrollView.panGestureRecognizer === pan, scrollView.isDescendant(of: host) else { continue }
+                watchedPans.add(pan)
+                pan.addTarget(self, action: #selector(scrolled(_:)))
+            }
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { forget(touches) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { forget(touches) }
+    override func reset() { tracked.removeAll() }
+
+    private func forget(_ touches: Set<UITouch>) {
+        tracked.subtract(touches)
+        if tracked.isEmpty { state = .failed }
+    }
+
+    @objc private func scrolled(_ pan: UIGestureRecognizer) {
+        guard pan.state == .began, let scrollView = pan.view, let host = view else { return }
+        for touch in tracked where touch.gestureRecognizers?.contains(pan) == true {
+            for press in touch.gestureRecognizers ?? [] where press !== self && press !== pan && (press.state == .began || press.state == .changed) {
+                guard let pressView = press.view, pressView !== scrollView, scrollView.isDescendant(of: pressView), pressView.isDescendant(of: host) else {
+                    continue
+                }
+                // Turning a recognizer off cancels the gesture it is tracking; turning it back on readies it for the next touch.
+                press.isEnabled = false
+                press.isEnabled = true
+            }
         }
     }
 }
