@@ -321,7 +321,7 @@ struct AddSongSheet: View {
             onPhotos(items)
         }
         // The camera opens over this sheet, as the pickers do.
-        .fullScreenCover(isPresented: $showScanner) {
+        .plFullScreenCover(isPresented: $showScanner) {
             DocumentScanner(onScanned: { pages in
                 showScanner = false
                 if !pages.isEmpty { onScan(pages) }

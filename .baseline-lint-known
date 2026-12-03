@@ -45,6 +45,7 @@ one-sentence	docs/state-machines/build-plan-details.md	1525
 one-sentence	docs/state-machines/build-plan.md	74
 one-sentence	ios/PraiseLineupTests/Fixtures/Tuner/README.md	4
 one-sentence	ios/README.md	43
+step:presentations
 step:secret-scan
 step:shellcheck
 step:shellcheck	ios/Tools/app_store_screenshots.sh	2
@@ -74,7 +75,7 @@ step:swift-format	ios/PraiseLineup/Analytics/Analytics.swift	3
 step:swift-format	ios/PraiseLineup/App/DisplaySettings.swift	77
 step:swift-format	ios/PraiseLineup/App/KeepKeysOnScreen.swift	15
 step:swift-format	ios/PraiseLineup/App/LaunchState.swift	52
-step:swift-format	ios/PraiseLineup/App/PraiseLineupApp.swift	36
+step:swift-format	ios/PraiseLineup/App/PraiseLineupApp.swift	23
 step:swift-format	ios/PraiseLineup/App/RootView.swift	223
 step:swift-format	ios/PraiseLineup/App/SharedSongs.swift	5
 step:swift-format	ios/PraiseLineup/App/Shell.swift	183

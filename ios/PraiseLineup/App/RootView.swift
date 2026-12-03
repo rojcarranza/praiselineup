@@ -62,14 +62,25 @@ struct RootView: View {
     /// First run: which page is up and the way out of it. A Just me player who starts or joins a group opens it again from inside the app.
     @State private var firstRun: FirstRunFlow
     /// Where leaving a screen that holds unsaved work is asked (`LeaveGate`).
-    @State private var leaveGate = LeaveGate()
+    @State private var leaveGate: LeaveGate
     /// What the screens below call to start stage mode, open first run or show a tab. They are the same values on every redraw of this view:
     /// a new closure in the environment each time redrew every screen that reads one, hidden tabs included (PLS-567).
     @State private var actions = ShellActions()
     /// The one import run: its overlay, its held review and its open review outlive the Library screen (`ImportRun`).
-    @State private var imports = ImportRunHost()
+    @State private var imports: ImportRunHost
+    /// `leaveGate` and `imports`, given again to every sheet and full-screen cover below (`PLPresentationCarry`). State, as they are: a view
+    /// is made again on each redraw of the app, and a new layer would carry the new, unused objects of that init.
+    @State private var carry: PLPresentationCarry.Layer
+    @Environment(\.plPresentationCarry) private var outerCarry
 
-    init(firstRun: FirstRunFlow = FirstRunFlow()) { _firstRun = State(initialValue: firstRun) }
+    init(firstRun: FirstRunFlow = FirstRunFlow()) {
+        _firstRun = State(initialValue: firstRun)
+        let leaveGate = LeaveGate()
+        let imports = ImportRunHost()
+        _leaveGate = State(initialValue: leaveGate)
+        _imports = State(initialValue: imports)
+        _carry = State(initialValue: PLPresentationCarry.Layer { AnyView($0.environment(leaveGate).environment(imports)) })
+    }
 
     /// Every first-run change goes through here: the flow moves, and what it asks the app to do is done.
     private func send(_ event: FirstRunFlow.Event) {
@@ -129,7 +140,7 @@ struct RootView: View {
         let _ = actions.bind(startStage: { startStage(on: $0) }, openFirstRun: { send(.opened($0)) }, openSection: { next, arrive in leave(to: next) { arrive(); section = next } })
         shell
         .environment(leaveGate)
-        .environment(imports)
+        .environment(imports).environment(\.plPresentationCarry, outerCarry.adding(carry))
         .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
             Button("Discard changes", role: .destructive) { leaveGate.discard() }
             Button("Keep editing", role: .cancel) {}
@@ -443,7 +454,7 @@ private struct StageRunHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .fullScreenCover(isPresented: Binding(get: { run.isPlaying }, set: { if !$0 { run.exit() } })) {
+            .plFullScreenCover(isPresented: Binding(get: { run.isPlaying }, set: { if !$0 { run.exit() } })) {
                 if let play = run.play ?? shown {
                     StageView(songs: StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song), places: places(for: play), session: run.session, follow: run.follow, practice: run.isPractice) { run.exit() }
                 }

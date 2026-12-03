@@ -14,7 +14,7 @@ struct PraiseLineupApp: App {
     @State private var appStatus: AppStatusModel
     /// The charts opened last, on this device only (PLS-765), and where Library was left.
     @State private var recentlyOpened: RecentlyOpened
-    @State private var libraryNav = LibraryNav()
+    @State private var libraryNav: LibraryNav
     /// Connect Spotify and the recording playing from it (PLS-64): kept on this device only, never sent to the server.
     @State private var spotify: SpotifyAccount
     @State private var playback: SpotifyPlayback
@@ -26,6 +26,9 @@ struct PraiseLineupApp: App {
     @State private var appleMusic: AppleMusicPlayback
     /// Crash, hang, launch and disk-write reports from MetricKit for our own server (PLS-125): anonymous, and only while signed in.
     private let diagnostics: DiagnosticsCollector?
+    /// The objects above, in the environment of every screen and given again to every sheet and full-screen cover (`PLPresentationCarry`).
+    private let shared: SharedObjects
+    private let carry: PLPresentationCarry.Layer
 
     /// A launch that starts from an empty store keeps no timings either, so a test never meets one an earlier run kept; a debug launch can name the
     /// file (`-plTimingStore`) and make the services fail (`-plTimingServices`).
@@ -89,13 +92,14 @@ struct PraiseLineupApp: App {
         }
         _spotify = State(initialValue: spotify)
         _playback = State(initialValue: playback)
+        let appleMusic: AppleMusicPlayback
         if LaunchState.current["appleMusic"] == "demo" {
-            let apple = AppleMusicPlayback(service: DemoAppleMusic(), library: DemoAppleMusicLibrary(), releases: DemoAppleMusicReleases(), session: recordings)
-            if let id = LaunchRoute.current.songID { apple.showDemo(songID: id) }
-            _appleMusic = State(initialValue: apple)
+            appleMusic = AppleMusicPlayback(service: DemoAppleMusic(), library: DemoAppleMusicLibrary(), releases: DemoAppleMusicReleases(), session: recordings)
+            if let id = LaunchRoute.current.songID { appleMusic.showDemo(songID: id) }
         } else {
-            _appleMusic = State(initialValue: AppleMusicPlayback(session: recordings))
+            appleMusic = AppleMusicPlayback(session: recordings)
         }
+        _appleMusic = State(initialValue: appleMusic)
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)
         let account = AccountModel(store: store, storage: LaunchState.resetsStore ? MemorySessionStorage() : KeychainSessionStorage())
@@ -108,7 +112,8 @@ struct PraiseLineupApp: App {
         sync.catalogSwitch = { [weak appStatus] group in appStatus?.isEnabled(SongLicence.switchKey, in: group) ?? false }
         _sync = State(initialValue: sync)
         let fake = LaunchState.fakeStore
-        _plus = State(initialValue: PlusModel(store: store, account: account, storefront: fake.map { FakeStorefront(mode: $0) } ?? StoreKitStorefront(), reportsToServer: fake == nil))
+        let plus = PlusModel(store: store, account: account, storefront: fake.map { FakeStorefront(mode: $0) } ?? StoreKitStorefront(), reportsToServer: fake == nil)
+        _plus = State(initialValue: plus)
         let push = PushModel()
         push.onPush = { [weak sync] in await sync?.syncNow() }
         push.client = { account.api }
@@ -137,32 +142,66 @@ struct PraiseLineupApp: App {
             diagnostics = DiagnosticsCollector(baseURL: { ServerConfig.baseURL }, signedIn: { SessionMirror.shared.isSignedIn })
             diagnostics?.start()
         }
+        let libraryNav = LibraryNav()
+        _libraryNav = State(initialValue: libraryNav)
+        let shared = SharedObjects(
+            settings: settings, store: store, account: account, sync: sync, plus: plus, appStatus: appStatus, recentlyOpened: recentlyOpened,
+            libraryNav: libraryNav, push: push, calendar: calendar, spotify: spotify, playback: playback, appleMusic: appleMusic,
+            recordings: recordings, chordTimer: chordTimer)
+        self.shared = shared
+        carry = PLPresentationCarry.Layer { AnyView($0.modifier(shared)) }
     }
 
     var body: some Scene {
         WindowGroup {
             RootView(firstRun: FirstRunFlow(route: LaunchRoute.current.firstRun, identity: store.identity != nil, signedIn: store.account != nil,
                                             inviteCode: LaunchState.openLink.flatMap(ServerConfig.inviteCode(in:))))
-                .environment(settings)
-                .environment(store)
-                .environment(account)
-                .environment(account.photos)
-                .environment(sync)
-                .environment(plus)
-                .environment(appStatus)
-                .environment(recentlyOpened)
-                .environment(libraryNav)
-                .environment(push)
-                .environment(calendar)
-                .environment(spotify)
-                .environment(playback)
-                .environment(appleMusic)
-                .environment(recordings)
-                .environment(chordTimer)
+                .modifier(shared)
+                .environment(\.plPresentationCarry, PLPresentationCarry().adding(carry))
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(PLColor.accent)
                 .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { diagnostics?.flush() } }
         }
+    }
+}
+
+/// The objects every screen reads from the environment, put there in one place so the app's root and every sheet and full-screen cover
+/// (`PLPresentationCarry`) get the same list.
+private struct SharedObjects: ViewModifier {
+    let settings: DisplaySettings
+    let store: ChurchStore
+    let account: AccountModel
+    let sync: SyncEngine
+    let plus: PlusModel
+    let appStatus: AppStatusModel
+    let recentlyOpened: RecentlyOpened
+    let libraryNav: LibraryNav
+    let push: PushModel
+    let calendar: CalendarSync
+    let spotify: SpotifyAccount
+    let playback: SpotifyPlayback
+    let appleMusic: AppleMusicPlayback
+    let recordings: RecordingSession
+    let chordTimer: ChordTimer
+
+    func body(content: Content) -> some View {
+        content
+            .environment(settings)
+            .environment(store)
+            .environment(account)
+            .environment(account.photos)
+            .environment(sync)
+            .environment(plus)
+            .environment(appStatus)
+            .environment(recentlyOpened)
+            .environment(libraryNav)
+            .environment(push)
+            .environment(calendar)
+            .environment(spotify)
+            .environment(playback)
+            .environment(appleMusic)
+            .environment(recordings)
+            .environment(chordTimer)
     }
 }
 
