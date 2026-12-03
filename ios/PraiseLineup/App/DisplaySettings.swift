@@ -140,4 +140,28 @@ final class DisplaySettings {
         lastEditScope = defaults.string(forKey: "lastEditScope").flatMap(ChartEditSession.Scope.init) ?? .me
         diagramInstrument = defaults.string(forKey: "diagramInstrument").flatMap(DiagramInstrument.init) ?? .guitar
     }
+
+    /// Every key a choice is kept under, the old "stageAppearance" included: no longer read, but still the person's.
+    private static let keys = [
+        "appearance", stageKey, "stageAppearance", "lightTheme", "smallestTextSize", "myPart", "myPartPlays", "myPartLeaderHolds", "lastEditScope",
+        "diagramInstrument",
+    ]
+
+    /// This device is erased (`DeviceErase`): every choice goes back to what a new install starts with, on screen at once, and none is kept.
+    func forget() {
+        for key in Self.keys { defaults.removeObject(forKey: key) }
+        // A settings read with nothing kept takes each fallback as a launch does.
+        let fresh = DisplaySettings(defaults: defaults)
+        appearance = fresh.appearance
+        stageAppearance = fresh.stageAppearance
+        lightTheme = fresh.lightTheme
+        smallestTextSize = fresh.smallestTextSize
+        myPart = fresh.myPart
+        pickedPlays = fresh.pickedPlays
+        leaderHolds = fresh.leaderHolds
+        lastEditScope = fresh.lastEditScope
+        diagramInstrument = fresh.diagramInstrument
+        // Each assignment wrote its value back; a new install keeps none.
+        for key in Self.keys { defaults.removeObject(forKey: key) }
+    }
 }

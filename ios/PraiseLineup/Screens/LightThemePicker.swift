@@ -62,12 +62,10 @@ struct LightThemePicker: View {
         .accessibilityIdentifier("light-theme-\(theme.id)")
     }
 
-    /// Picks the theme and sets the app icon it names. iOS shows its own alert for a changed icon and refuses a second change while that alert
-    /// is up; the colors still change, and the icon is set again the next time a theme is picked.
+    /// Picks the theme and sets the app icon it names.
     private func choose(_ theme: PLLightThemeToken) {
         selection = theme.id
-        guard UIApplication.shared.supportsAlternateIcons, UIApplication.shared.alternateIconName != theme.alternateIconName else { return }
-        UIApplication.shared.setAlternateIconName(theme.alternateIconName) { _ in }
+        theme.useAppIcon()
     }
 }
 
@@ -109,5 +107,15 @@ private struct ThemeTiles: Layout {
             return CGRect(x: 0, y: y, width: width, height: height)
         }
         return (CGSize(width: width, height: frames.last?.maxY ?? 0), frames)
+    }
+}
+
+// The app alone sets its icon; the extensions that share the theme tokens may not.
+extension PLLightThemeToken {
+    /// Sets the app icon this theme names. iOS shows its own alert for a changed icon and refuses a second change while that alert is up;
+    /// the colors still change, and the icon is set again the next time a theme is picked.
+    @MainActor func useAppIcon() {
+        guard UIApplication.shared.supportsAlternateIcons, UIApplication.shared.alternateIconName != alternateIconName else { return }
+        UIApplication.shared.setAlternateIconName(alternateIconName) { _ in }
     }
 }

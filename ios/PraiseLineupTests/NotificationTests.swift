@@ -314,6 +314,49 @@ final class NotificationTests: XCTestCase {
         XCTAssertFalse(CalendarSync(writer: writer, defaults: suite).isOn)
     }
 
+    /// Intent (the Start over question and the privacy page: erasing this device leaves none of the person's choices behind): the switch
+    /// goes back off and nothing of it is kept, the services still to come leave the calendar, and a past one stays as the person's record.
+    func testErasingThisDeviceTurnsCalendarOffAndTakesAwayTheServicesToCome() async {
+        let writer = RecordingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: suite)
+        await calendar.turnOn()
+        let services = [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])]
+        calendar.refresh(services: services, me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertEqual(writer.events.count, 2)
+
+        calendar.forget(now: Service.sunday(year: 2026, month: 11, day: 4))
+
+        XCTAssertEqual(writer.events.values.map(\.start), [Service.sunday(year: 2026, month: 11, day: 1)], "the service on 1 November has passed and stays")
+        XCTAssertEqual(calendar.link, .off)
+        XCTAssertNil(suite.object(forKey: "calendarOn"))
+        XCTAssertNil(suite.object(forKey: "calendarWritten"))
+        XCTAssertEqual(CalendarSync(writer: writer, defaults: suite).link, .off, "the next launch finds the switch off")
+    }
+
+    /// Intent: an erase while Calendar access is off cannot reach the events, so the ones still to come are owed and leave once access is
+    /// back; nothing else of the switch is kept.
+    func testErasingWithoutCalendarAccessTakesTheServicesToComeAwayOnceAccessIsBack() async {
+        let writer = RecordingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: suite)
+        await calendar.turnOn()
+        let services = [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])]
+        calendar.refresh(services: services, me: "Daniel Bakker", team: "Sunday band", now: now)
+        writer.hasAccess = false
+        let afterTheFirst = Service.sunday(year: 2026, month: 11, day: 4)
+
+        calendar.forget(now: afterTheFirst)
+
+        XCTAssertEqual(calendar.link, .removalOwed)
+        XCTAssertNil(suite.object(forKey: "calendarOn"))
+        let relaunched = CalendarSync(writer: writer, defaults: suite)
+        XCTAssertEqual(relaunched.link, .removalOwed, "the owed removal outlives a relaunch")
+        writer.hasAccess = true
+        relaunched.refresh(services: [], me: "Daniel Bakker", team: "Sunday band", now: afterTheFirst)
+        XCTAssertEqual(writer.events.values.map(\.start), [Service.sunday(year: 2026, month: 11, day: 1)], "only the service still to come left")
+        XCTAssertEqual(relaunched.link, .off)
+        XCTAssertNil(suite.object(forKey: "calendarWritten"))
+    }
+
     func testCalendarStaysOffWithTheReasonWhenAccessIsRefused() async {
         let writer = RecordingCalendar()
         writer.allows = false
