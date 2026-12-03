@@ -74,13 +74,13 @@ struct ImportReviewScreen: View {
         .plScreenBackground()
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .holdsUnsavedWork(.importReview, !newSongs.isEmpty, in: gate)
-        .fullScreenCover(isPresented: Binding(get: { walk.phase != .reviewing }, set: { if !$0 { walk.skipToReview() } })) {
+        .plFullScreenCover(isPresented: Binding(get: { walk.phase != .reviewing }, set: { if !$0 { walk.skipToReview() } })) {
             NavigationStack {
                 PictureCheckScreen(songs: checkSongs, walk: walk,
                                    onLooksRight: { walk.looksRight() },
                                    onEdit: { walk.edit(); editing = $0 },
                                    onSkip: { walk.skipToReview() })
-                    .fullScreenCover(item: $editing) { item in
+                    .plFullScreenCover(item: $editing) { item in
                         NavigationStack {
                             SongEditorScreen(songID: nil, starting: item.song, target: target, onSaved: { saved in
                                 // The editor saved it: it leaves the check, and the walk goes on with the rest.
@@ -91,7 +91,6 @@ struct ImportReviewScreen: View {
                         }
                     }
             }
-            .environment(store).environment(gate)
         }
     }
 
