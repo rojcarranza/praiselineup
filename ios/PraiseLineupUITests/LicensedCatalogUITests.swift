@@ -205,6 +205,10 @@ final class LicensedCatalogUITests: UITestCase {
         shoot(app, "owner-catalog-ended")
         app.buttons["Close"].firstMatch.tap()
         openLibrary(app)
+        // An iPhone's Library tab is still on Catalog, but an iPad's sidebar builds the Library afresh when it opens, on All, so the
+        // count line read below would count every song. Picked before the refresh, while the list stands still under the tap.
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "the Library still has a Catalog chip")
+        chip.tap()
         refreshInFull(app)
         let river = app.buttons["song-\(riverID.uppercased())"]
         // While refreshInFull sends the app home and back no element exists, so River of Mercy's absence alone passes before the refresh
