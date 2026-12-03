@@ -1,0 +1,10 @@
+This build fixes what testers have found since 0.3.0 (7). On a Mac, adding a song, building a setlist and stage mode no longer close the app, and Start over now leaves none of your choices on the device.
+
+Fixes and changes
+- Mac: panels such as Add song and the setlist editor, and stage mode, open instead of closing the app.
+- Panels: resting a finger on a row and then scrolling the list only scrolls; the row no longer opens.
+- Start over, and a sign-out or account deletion that erases the device, puts everything back as on a new install: settings, the metronome and tuner, muted notifications and the recordings picked in Listen.
+- Metronome: for Just me, the Lineup side plays your own setlist, each song at its own tempo.
+- Metronome: the next date can be picked in Choose a lineup before it has songs.
+- Date pages: a setlist without a name shows one Setlist heading with its number of songs and length.
+- Song page at the largest text sizes: the labels of Key, Capo, Click and the buttons beside them sit on one line, and the chart always keeps a third of the page under the player bar.
