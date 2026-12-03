@@ -64,6 +64,8 @@ final class DeviceEraseTests: XCTestCase {
         let tokens = SpotifyTokens(accessToken: "access", refreshToken: "refresh", expiresAt: .distantFuture, signedInAt: Date(), displayName: "Roj")
         let spotifyStorage = MemorySpotifyStorage(tokens: tokens)
         let spotify = SpotifyAccount(clientID: "cid", storage: spotifyStorage)
+        let playback = SpotifyPlayback(remote: DemoRemote(), installed: { true })
+        playback.showDemo(songID: "amazing-grace")
         let store = ChurchStore(directory: nil, listenDefaults: defaults)
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), photosDirectory: nil)
         let appStatus = AppStatusModel(account: account, defaults: defaults)
@@ -76,10 +78,11 @@ final class DeviceEraseTests: XCTestCase {
         XCTAssertEqual(settings.myPart, .drums)
         XCTAssertEqual(calendar.link, .blocked)
         XCTAssertTrue(spotify.isConnected)
+        XCTAssertNotNil(playback.state, "a recording plays")
+        XCTAssertEqual(push.device.muted, ["rota"])
         XCTAssertTrue(appStatus.isEnabled("backing-band"))
         XCTAssertNotNil(ShareHandOff.lastPick(in: group))
 
-        let playback = SpotifyPlayback(remote: DemoRemote(), installed: { true })
         let erase = DeviceErase(
             chordTimer: chordTimer, recentlyOpened: recent, settings: settings, metronome: metronome, stageFocus: focus, calendar: calendar, push: push,
             spotify: spotify, playback: playback, appStatus: appStatus, analytics: analytics, defaults: defaults, groupDefaults: group,
@@ -110,6 +113,8 @@ final class DeviceEraseTests: XCTestCase {
         XCTAssertEqual(calendar.link, .off)
         XCTAssertNil(calendar.problem)
         XCTAssertEqual(notifications.muted, [])
+        XCTAssertEqual(push.device.muted, [], "the next sign-in would register the phone with the old muted kinds")
+        XCTAssertNil(playback.state, "the recording plays on after the erase")
         XCTAssertFalse(spotify.isConnected)
         XCTAssertNil(spotifyStorage.tokens, "the Spotify sign-in outlived the erase")
         XCTAssertNil(appStatus.ownerID)
