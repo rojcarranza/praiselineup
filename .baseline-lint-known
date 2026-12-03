@@ -158,7 +158,7 @@ step:swift-format	ios/PraiseLineup/Domain/Team.swift	19
 step:swift-format	ios/PraiseLineup/Domain/TempoTarget.swift	4
 step:swift-format	ios/PraiseLineup/Domain/WordFilter.swift	5
 step:swift-format	ios/PraiseLineup/Import/ImportRun.swift	8
-step:swift-format	ios/PraiseLineup/Import/PictureSheet.swift	262
+step:swift-format	ios/PraiseLineup/Import/PictureSheet.swift	252
 step:swift-format	ios/PraiseLineup/Import/SharedPage.swift	6
 step:swift-format	ios/PraiseLineup/Import/SongImport.swift	13
 step:swift-format	ios/PraiseLineup/Import/SongImportText.swift	30

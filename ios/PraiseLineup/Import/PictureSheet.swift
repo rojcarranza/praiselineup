@@ -135,36 +135,69 @@ enum PictureSheet {
     // MARK: Recognition
 
     /// The lines of one page: the first look, then a second look at the ink it left, then lone marks matched to chords already read.
-    static func readLines(_ image: CGImage) -> [Line] {
-        blocking { await lines(of: image) }
+    /// `firstLook` stands in for the whole-page look with the lines another device's reader returned for the same picture: the Mac's
+    /// reader measures lines differently from the simulator's, and a test replays the Mac's reading through every later step.
+    static func readLines(_ image: CGImage, firstLook: [Line]? = nil) -> [Line] {
+        blocking { await lines(of: image, firstLook: firstLook) }
     }
 
     /// The looks that need nothing from each other run at the same time: the whole page, its six tiles and the search for ink, then
     /// every unread cluster. What each look adds is still decided in the order they ran one after another, so the page reads the same.
-    private static func lines(of image: CGImage) async -> [Line] {
+    private static func lines(of image: CGImage, firstLook: [Line]?) async -> [Line] {
         let tiles = tileRects(of: image)
-        async let whole = recognise(image)
+        async let whole = wholePage(image, given: firstLook)
         async let tileReads = recognise(tiles.map { image.cropping(to: $0) })
         let ink = Ink(image)
         var lines = await whole
         guard !lines.isEmpty else { return [] }
+        lines = await rowByRow(lines, image: image, ink: ink)
         lines += kept(await tileReads, from: tiles, known: lines)
         let unread = ink.unreadClusters(covered: lines.flatMap(\.covered))
         let rereads = await recognise(unread.map { crop(image, $0, pad: Int($0.height)) })
-        for (cluster, got) in zip(unread, rereads) {
-            let pad = CGFloat(Int(cluster.height))
-            for var line in got {
-                // Back to page pixels: the crop is the cluster with a margin of `pad` all round.
-                line.letters = line.letters.map { Letter(char: $0.char, minX: $0.minX + cluster.minX - pad, maxX: $0.maxX + cluster.minX - pad) }
-                line.words = line.words.map { ($0.text, $0.rect.offsetBy(dx: cluster.minX - pad, dy: cluster.minY - pad)) }
-                line.minX += cluster.minX - pad; line.maxX += cluster.minX - pad
-                line.minY += cluster.minY - pad; line.maxY += cluster.minY - pad
-                line.reread = true
-                lines.append(line)
-            }
-        }
+        for (cluster, got) in zip(unread, rereads) { lines += onPage(got, readIn: cluster) }
         lines += ink.matchLoneMarks(lines: lines)
         return droppingEchoes(lines)
+    }
+
+    private static func wholePage(_ image: CGImage, given: [Line]?) async -> [Line] {
+        if let given { return given }
+        return await recognise(image)
+    }
+
+    /// An observation more than two usual lines tall has read writing from several rows as one line, as happens with chords typed
+    /// close above the words: the chords of the rows above and below are lost in it, and its words' boxes span rows. When its box
+    /// holds two or more rows of ink with clear paper between them, it is read again one row at a time and the rows take its place.
+    private static func rowByRow(_ lines: [Line], image: CGImage, ink: Ink) async -> [Line] {
+        let heights = lines.map { $0.maxY - $0.minY }.sorted()
+        let usual = heights[heights.count / 2]
+        var out: [Line] = []
+        var bands: [CGRect] = []
+        for line in lines {
+            let box = CGRect(x: line.minX, y: line.minY, width: line.maxX - line.minX, height: line.maxY - line.minY)
+            let rows = line.maxY - line.minY > usual * 2 ? ink.rows(in: box, least: usual * 0.4) : []
+            if rows.count >= 2 { bands += rows } else { out.append(line) }
+        }
+        let reads = await recognise(bands.map { crop(image, $0, pad: Int($0.height)) })
+        for (band, got) in zip(bands, reads) { out += onPage(got, readIn: band) }
+        return out
+    }
+
+    /// Lines read again in a crop of `rect` with a margin of its height all round (`crop(image, rect, pad: Int(rect.height))`),
+    /// moved back to page pixels and marked reread.
+    private static func onPage(_ got: [Line], readIn rect: CGRect) -> [Line] {
+        let dx = rect.minX - CGFloat(Int(rect.height))
+        let dy = rect.minY - CGFloat(Int(rect.height))
+        return got.map { read in
+            var line = read
+            line.letters = line.letters.map { Letter(char: $0.char, minX: $0.minX + dx, maxX: $0.maxX + dx) }
+            line.words = line.words.map { ($0.text, $0.rect.offsetBy(dx: dx, dy: dy)) }
+            line.minX += dx
+            line.maxX += dx
+            line.minY += dy
+            line.maxY += dy
+            line.reread = true
+            return line
+        }
     }
 
     /// A second look can read the same mark the first look read, its box having missed the ink a little; a reread single chord
@@ -331,7 +364,7 @@ enum PictureSheet {
             let sizes = runs.map(\.size).sorted()
             let typical = sizes[sizes.count / 2]
             let rows = rows(of: runs)
-            let boundary = columnBoundary(runs)
+            let boundary = columnBoundary(runs, gutter: typical / 2)
             // The sheet's heading: the rows from the top of the page up to the first that names a section or holds chords. On the first
             // page it holds the title and is read across the whole page; on a later page it repeats the title and is dropped.
             let heading = headingRowCount(rows, boundary: boundary, title: reading.title, firstPage: pageIndex == 0)
@@ -438,6 +471,10 @@ enum PictureSheet {
         let usual = heights[heights.count / 2]
         return lines.flatMap { line -> [Line] in
             guard line.maxY - line.minY > usual * 1.4, line.words.count > 1 else { return [line] }
+            // Two lines of writing put their words on two rows. Words that share one row are one line of tall writing, such as
+            // words with descenders read beside chords that have none: they stay one line.
+            let middles = line.words.map(\.rect.midY)
+            guard let top = middles.min(), let bottom = middles.max(), bottom - top > usual * 0.5 else { return [line] }
             return line.words.map { word in
                 var piece = Line(text: word.text, letters: [], minX: word.rect.minX, maxX: word.rect.maxX, minY: word.rect.minY, maxY: word.rect.maxY,
                                  confidence: line.confidence, reread: line.reread)
@@ -603,12 +640,15 @@ enum PictureSheet {
         return rows.map { $0.sorted { $0.minX < $1.minX } }
     }
 
-    /// Two columns: a gap down the middle of the page that few runs cross, with several runs starting just right of it.
-    private static func columnBoundary(_ runs: [SongSelectPDF.Run]) -> CGFloat? {
+    /// Two columns: a gap down the middle of the page that few runs cross, with several runs starting just right of it. The gap is
+    /// at least `gutter` wide: the spaces between the words of a typed sheet line up down the page, but the reader's word boxes
+    /// leave a point or two between words. The gutter is half a line's height, not a whole one: a handwritten sheet's lines are
+    /// tall and its columns can sit closer than a line is tall.
+    private static func columnBoundary(_ runs: [SongSelectPDF.Run], gutter: CGFloat) -> CGFloat? {
         var best: (x: CGFloat, score: Int)?
         var x: CGFloat = 612 * 0.4
         while x < 612 * 0.62 {
-            let crossing = runs.filter { $0.minX < x - 2 && $0.maxX > x + 2 }.count
+            let crossing = runs.filter { $0.minX < x - 2 && $0.maxX > x - gutter }.count
             let starting = runs.filter { $0.minX >= x && $0.minX < x + 25 }.count
             if crossing <= max(1, runs.count / 40), starting >= 4, best == nil || starting > best!.score { best = (x, starting) }
             x += 2
@@ -679,6 +719,29 @@ struct Ink {
             }) { clusters[i] = clusters[i].union(b) } else { clusters.append(b) }
         }
         return clusters.filter { $0.height >= 12 && $0.height < 200 && $0.width < 600 }
+    }
+
+    /// The rows of writing inside a box: bands of pixel rows that hold ink, split where a row holds none, each at least `least`
+    /// pixels tall, as wide as the box. The box is widened by `least` up and down so the ink of its top and bottom rows is whole.
+    func rows(in box: CGRect, least: CGFloat) -> [CGRect] {
+        let x0 = max(0, Int(box.minX))
+        let x1 = min(width - 1, Int(box.maxX))
+        let y0 = max(0, Int(box.minY - least))
+        let y1 = min(height - 1, Int(box.maxY + least))
+        guard x0 < x1, y0 < y1 else { return [] }
+        var bands: [CGRect] = []
+        var start: Int?
+        for y in y0...y1 {
+            let inked = (x0...x1).contains { dark[y * width + $0] }
+            if inked, start == nil { start = y }
+            if !inked || y == y1, let top = start {
+                let bottom = inked ? y : y - 1
+                if CGFloat(bottom - top + 1) >= least { bands.append(CGRect(x: x0, y: top, width: x1 - x0 + 1, height: bottom - top + 1)) }
+                start = nil
+            }
+        }
+        // A band cut at the widened edge is a neighbouring row's ink, not this box's.
+        return bands.filter { $0.minY > CGFloat(y0) && $0.maxY < CGFloat(y1 + 1) }
     }
 
     /// Coverage of a box on a 16 by 20 grid, to compare marks by shape.
