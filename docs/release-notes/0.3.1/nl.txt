@@ -1,0 +1,13 @@
+Deze build lost op wat testers sinds 0.3.0 (7) hebben gevonden. Op een Mac sluit de app niet meer bij een nummer toevoegen, een setlist maken of de podiummodus, en Opnieuw beginnen laat nu geen enkele keuze van je op het apparaat achter.
+
+Oplossingen en wijzigingen
+- Mac: panelen zoals Nummer toevoegen en de setlisteditor, en de podiummodus, openen in plaats van de app te sluiten.
+- Mac: een getypt akkoordenblad dat uit een foto wordt gelezen, houdt elke tekstregel heel met zijn eigen akkoorden, zoals op een iPad.
+- Als de app onverwacht sluit, sluit hij niet nog een keer terwijl hij het rapport van die crash verstuurt.
+- Panelen: een vinger op een rij laten rusten en dan de lijst scrollen scrolt alleen; de rij opent niet meer.
+- Opnieuw beginnen, en uitloggen of je account verwijderen als dat het apparaat wist, zet alles terug zoals bij een nieuwe installatie: instellingen, de metronoom en stemmer, gedempte meldingen en de opnames die in Luisteren zijn gekozen.
+- Metronoom: bij Alleen ik speelt de kant Programma je eigen setlist, elk nummer in zijn eigen tempo.
+- Metronoom: in Kies een programma is de volgende datum te kiezen voordat er nummers op staan.
+- Metronoom op een iPad: de kant die je koos, Programma of Vrij, blijft staan als je Gereedschap verlaat en terugkomt.
+- Datumpagina's: een setlist zonder naam toont één kop Setlist met het aantal nummers en de lengte.
+- Nummerpagina bij de grootste tekstgroottes: de labels van Toonsoort, Capo, Klik en de knoppen ernaast staan op één regel, en het akkoordenblad houdt altijd een derde van de pagina onder de speelbalk.
