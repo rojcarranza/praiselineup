@@ -2,7 +2,6 @@
 # A listed file may shrink but not grow. Remove a line when its file is under the warning line.
 .claude/hooks/gate-agent-guard.py	967
 .claude/hooks/gate_files.py	998
-design-system/delivered/_ds_bundle.js	8818
 ios/PraiseLineupUITests/FirstRunUITests.swift	950
 ios/Tools/release.py	969
 ios/Tools/test_nightly_stop.py	1000
