@@ -164,9 +164,19 @@
 		AA0000000000000000000907 /* JetBrainsMono-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = JetBrainsMono-Medium.ttf; path = PraiseLineup/DesignSystem/Fonts/JetBrainsMono-Medium.ttf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		AA0000000000000000000A07 /* Exceptions for "PraiseLineupTests" folder in "PraiseLineupTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Fixtures/Diagnostics,
+			);
+			target = AA0000000000000000000020 /* PraiseLineupTests */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		AA0000000000000000000006 /* PraiseLineup */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseLineup; sourceTree = "<group>"; };
-		AA0000000000000000000007 /* PraiseLineupTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseLineupTests; sourceTree = "<group>"; };
+		AA0000000000000000000007 /* PraiseLineupTests */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (AA0000000000000000000A07 /* Exceptions for "PraiseLineupTests" folder in "PraiseLineupTests" target */, ); path = PraiseLineupTests; sourceTree = "<group>"; };
 		AA0000000000000000000008 /* PraiseLineupUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseLineupUITests; sourceTree = "<group>"; };
 		AA0000000000000000000207 /* PraiseLineupWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseLineupWidget; sourceTree = "<group>"; };
 		AA0000000000000000000208 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };

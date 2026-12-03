@@ -112,7 +112,8 @@ final class DiagnosticsTests: XCTestCase {
     /// queue. macOS listed only its first 21 and last 24 frames; the recursion between them is the report's six-frame cycle
     /// repeated until the frame count and recursion depth match what the report states (747 frames, 123 recursions).
     /// `regionFormat` is `JP`, the value in Xcode's sample MetricKit payload, so a test can see it removed; nothing else names a
-    /// person or a computer. A README beside them would collide with `Fixtures/Tuner/README.md` in the test bundle.
+    /// person or a computer. They are read from the source folder: the test target leaves `Fixtures/Diagnostics` out of the test
+    /// bundle, where `ContractAnswersTests` reads every JSON file as a saved server answer.
     private func fixture(_ name: String) throws -> Data {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/Diagnostics")
         return try Data(contentsOf: folder.appendingPathComponent("\(name).json"))
