@@ -59,7 +59,7 @@ Folders inside the app target, as built:
 
 | Folder | Responsibility |
 |---|---|
-| `App/` | Launch, root view, the tab bar and iPad sidebar, Stage opening (App Intents, the `praiselineup://stage` link), Focus filter, Live Activity start and end, screen-awake control. |
+| `App/` | Launch, root view, the tab bar and iPad sidebar, Stage opening (App Intents, the `praiselineup://stage` link), Focus filter, Live Activity start and end, screen-awake control, and the erase of this device's choices (`DeviceErase`, TECH-SPEC section 7). |
 | `Domain/` | `ChurchStore` (the one state object, saved to `church.json`), the models, and the rules as plain functions: roles, schedule, chord marks, ink, song tags, word filter. |
 | `Sync/` | The outbox (`Outbox.swift`, one value: queued changes that name a thing, not a request body, and the one on its way), light and full sync rounds (a round keeps the group it started with and also sends every group's waiting changes), one first-save value per new item (`FirstSave.swift`), conflict handling. See [TECH-SPEC.md](TECH-SPEC.md) section 6. |
 | `Account/` | `APIClient` (hand-written, no generated client), account and session state (`Session`: signed out, loading groups, no groups, in group, ended), profile photos (`ProfilePhotos.swift`), Sign in with Apple, Google sign-in, the Keychain session store, server choice, app status and banners. |
@@ -88,7 +88,7 @@ The app's state machines (one thing with a few named states, such as first run, 
 | Songs, dates, groups, own songs, preferences, ink, chord marks | `church.json` in Application Support | One JSON file, written atomically by `ChurchStore`. A parked group's rows are saved under `rows` and carry the person they belong to (`owner`); a file saved before reads the old shape once and writes the new one, and a file with no saved `sessionState` reads as the session its account implies. GRDB was the plan ([TECH-SPEC.md](TECH-SPEC.md) section 2); it is not used. |
 | Changes waiting to be sent | The outbox, inside the same store | Sent in order when online. |
 | Session token | Keychain (`KeychainSessionStorage`) | Never in defaults or files. |
-| Spotify tokens | Keychain, marked "this device only" | Nothing reaches the server. |
+| Spotify tokens | Keychain, marked "this device only" | Nothing reaches the server. Erasing the phone removes them. |
 | This Sunday and reminder songs | App Group `group.com.rojcarranza.praiselineup`: `this-sunday.json`, `reminder-songs.json` | Written by the app, read by the widget and the extension. |
 | Diagnostics waiting to go | A folder in Application Support | Removed once the server answers 2xx, or 400, 404, 413 or 422. Any other answer keeps it for the next launch or sign-in. |
 | Small settings | User defaults | Includes the server override `plServer` (a launch argument `-plServer` sets it for tests) and the owner flag per account. |

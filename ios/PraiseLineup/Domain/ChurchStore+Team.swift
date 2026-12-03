@@ -99,7 +99,7 @@ extension ChurchStore {
     }
 
     /// Delete my account, or Start over: nothing of the church or the person stays on this device, as on a new install. Listen's device-only
-    /// records go with the rows (`DeviceKeys.forgetAll`), and `onWiped` tells what keeps such records in memory.
+    /// records go with the rows (`DeviceKeys.forgetAll`), and `onWiped` runs `DeviceErase`, which forgets every choice kept outside the store.
     func wipe() {
         mutate { $0 = ChurchState(); $0.membersByAccount = true; $0.team = TeamState(posts: SampleTeam.posts(now: PLClock.now)) }
         DeviceKeys.forgetAll(in: listenDefaults)

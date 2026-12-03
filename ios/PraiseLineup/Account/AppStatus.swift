@@ -185,6 +185,14 @@ final class AppStatusModel {
         clearStatus()
         if ownerID != nil { setOwner(nil) }
     }
+
+    /// This device is erased (`DeviceErase`): no switch, owner or closed announcement is kept, as on a new install, so an announcement
+    /// still running shows again after the next sign-in.
+    func forget() {
+        clear()
+        dismissed = []
+        for key in [Self.ownerKey, Self.dismissedKey, Self.switchesKey] { defaults.removeObject(forKey: key) }
+    }
 }
 
 // MARK: The owner

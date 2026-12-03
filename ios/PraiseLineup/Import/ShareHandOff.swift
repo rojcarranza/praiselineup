@@ -102,14 +102,20 @@ enum ShareHandOff {
         return found.sorted { $0.1.savedAt < $1.1.savedAt }.map { (url: $0.0, file: $0.1) }
     }
 
+    /// The app group's own settings, which the panel and the app both read; nil on a build that is not signed with the app group.
+    static func groupDefaults() -> UserDefaults? { UserDefaults(suiteName: groupID) }
+
     /// The last Add to pick, kept where the panel wrote it.
-    static func lastPick() -> ShareTarget? {
-        guard let data = UserDefaults(suiteName: groupID)?.data(forKey: lastPickKey) else { return nil }
+    static func lastPick(in defaults: UserDefaults? = groupDefaults()) -> ShareTarget? {
+        guard let data = defaults?.data(forKey: lastPickKey) else { return nil }
         return try? JSONDecoder().decode(ShareTarget.self, from: data)
     }
 
-    static func remember(_ pick: ShareTarget) {
+    static func remember(_ pick: ShareTarget, in defaults: UserDefaults? = groupDefaults()) {
         guard let data = try? JSONEncoder().encode(pick) else { return }
-        UserDefaults(suiteName: groupID)?.set(data, forKey: lastPickKey)
+        defaults?.set(data, forKey: lastPickKey)
     }
+
+    /// This device is erased (`DeviceErase`): the panel offers the person's own songs first again, as on a new install.
+    static func forgetLastPick(in defaults: UserDefaults? = groupDefaults()) { defaults?.removeObject(forKey: lastPickKey) }
 }

@@ -262,6 +262,44 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(app.buttons["listen-save"].exists, "Listen opens on an empty field")
     }
 
+    /// Intent (the Start over question's "This erases ... your settings from this iPhone", the privacy page's "Start over erases everything on
+    /// this device"): the choices made in Settings and the metronome's sound before Start over are gone after it, the app icon included, on
+    /// screen at once and when the app opens again, as on a new install. The launch leaves out the appearance and text size the other tests
+    /// pass, which would stand in for this device's own choices.
+    func testStartOverPutsEveryDisplayChoiceBackAsOnANewInstall() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-plResetStore", "-plServer", "http://127.0.0.1:9", "-showStarterSongs", "1", "-plState", "justMe=1", "-plRoute", "settings", "-plDesignSystem",
+            "0",
+        ]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        app.chooseDisplayChoices()
+        app.chooseDrumBeat()
+        shoot(app, "erase-settings-chosen")
+
+        let startOver = app.buttons["start-over"]
+        app.reveal(startOver)
+        startOver.tap()
+        let confirm = app.buttons.matching(identifier: "start-over-confirm").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Start over asks first")
+        confirm.tap()
+        XCTAssertTrue(app.buttons["Get started"].waitForExistence(timeout: 10), "erasing shows Welcome")
+        XCTAssertTrue(app.closeIconAlert(), "the app icon goes back to Volt by day's")
+        shoot(app, "erase-welcome")
+        app.openSettingsAsJustMe()
+        shoot(app, "erase-settings-after")
+        app.assertNewInstallChoices("after Start over")
+        app.assertClickSound("after Start over")
+
+        // A new launch reads what the device kept: nothing.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        app.assertNewInstallChoices("on the next launch")
+        app.assertClickSound("on the next launch")
+    }
+
     /// Intent (PLS-265, "I meant to start a band"): a Just me player starts or joins a group from Settings; Back returns with nothing changed.
     func testStartOrJoinAGroupFromSettingsAndBack() {
         let app = launch(state: "justMe=1", route: "settings")

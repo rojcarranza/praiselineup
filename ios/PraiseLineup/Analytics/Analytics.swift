@@ -45,7 +45,7 @@ final class Analytics: @unchecked Sendable {
     private let send: Send
     private let signedIn: @Sendable () -> Bool
     private let defaults: UserDefaults
-    private let session = UUID().uuidString
+    private var session = UUID().uuidString
     private let lock = NSLock()
     private var enabled: Bool
     private var lastScreen: AnalyticsScreen?
@@ -65,6 +65,16 @@ final class Analytics: @unchecked Sendable {
 
     /// Off in tests and routed launches (pictures), which must send nothing.
     func disable() { lock.withLock { enabled = false } }
+
+    /// This device is erased (`DeviceErase`): the install's random number is forgotten and the session ends, so the next signal counts
+    /// as a new install's and nothing ties it to the person before.
+    func forgetInstall() {
+        lock.withLock {
+            defaults.removeObject(forKey: Self.installKey)
+            session = UUID().uuidString
+            lastScreen = nil
+        }
+    }
 
     func signal(_ signal: AnalyticsSignal) {
         guard let body = body(for: signal) else { return }
@@ -90,8 +100,9 @@ final class Analytics: @unchecked Sendable {
     /// The JSON the intake takes, or nil when signals are off or no one is signed in.
     func body(for signal: AnalyticsSignal) -> Data? {
         guard lock.withLock({ enabled }), signedIn() else { return nil }
+        let (user, session) = lock.withLock { (clientUser, session) }
         let entry: [String: Any] = [
-            "appID": appID, "clientUser": clientUser, "sessionID": session, "type": signal.type, "payload": signal.payload
+            "appID": appID, "clientUser": user, "sessionID": session, "type": signal.type, "payload": signal.payload
         ]
         return try? JSONSerialization.data(withJSONObject: [entry])
     }

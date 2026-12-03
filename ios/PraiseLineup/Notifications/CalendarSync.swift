@@ -167,6 +167,23 @@ final class CalendarSync {
         removeEverything()
     }
 
+    /// This device is erased (`DeviceErase`): the switch goes back off and nothing of it is kept, as on a new install. The services still
+    /// to come leave the calendar, as when a group's dates leave the phone; past ones stay, as the person's own record. Without access the
+    /// ones to come are owed, and only that list is kept, until access is back.
+    func forget(now: Date = PLClock.now) {
+        wished = false
+        problem = nil
+        defaults.removeObject(forKey: "calendarOn")
+        written = written.filter { $0.value.entry.start >= now }
+        if writer.hasAccess {
+            link = .off
+            removeEverything()
+        } else {
+            link = written.isEmpty ? .off : .removalOwed
+            persist()
+        }
+    }
+
     private func removeEverything() {
         for item in written.values { writer.remove(item.eventID) }
         written = [:]
@@ -227,6 +244,10 @@ final class CalendarSync {
     }
 
     private func persist() {
+        if written.isEmpty {
+            defaults.removeObject(forKey: "calendarWritten")
+            return
+        }
         defaults.set(try? JSONEncoder().encode(written), forKey: "calendarWritten")
     }
 }

@@ -38,8 +38,20 @@ final class StageFocusState {
             }
         }
         isOn = shouldBeOn
-        opensStage = saved?["opensStage"] as? Bool ?? true
-        hidesBadges = saved?["hidesBadges"] as? Bool ?? true
+        opensStage = saved?["opensStage"] as? Bool ?? Self.opensStageUntilTold
+        hidesBadges = saved?["hidesBadges"] as? Bool ?? Self.hidesBadgesUntilTold
+    }
+
+    private static let opensStageUntilTold = true, hidesBadgesUntilTold = true
+
+    /// This device is erased (`DeviceErase`): the app keeps nothing of the Focus, as on a new install. The filter's own choices live in iOS
+    /// Settings, which hands them over again when the Focus next turns on or off.
+    func forget() {
+        isOn = false
+        opensStage = Self.opensStageUntilTold
+        hidesBadges = Self.hidesBadgesUntilTold
+        defaults.removeObject(forKey: Self.key)
+        defaults.removeObject(forKey: Self.onTimeKey)
     }
 
     /// Badges the app shows for new feed posts: none while the Focus is on and the person kept "Hide feed badges".

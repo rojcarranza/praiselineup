@@ -38,6 +38,22 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertNotEqual(raw, first)
     }
 
+    /// Intent (the privacy page: Start over erases everything on this device): after an erase the signals count as a new install's, under
+    /// a new number and a new session, so nothing ties them to the person before.
+    func testErasingThisDeviceStartsANewNumberAndSession() throws {
+        let (analytics, defaults) = make()
+        let before = try entry(analytics, .stageModeUsed)
+        let kept = try XCTUnwrap(defaults.string(forKey: "plAnalyticsInstall"))
+
+        analytics.forgetInstall()
+
+        XCTAssertNil(defaults.string(forKey: "plAnalyticsInstall"), "the install's number outlived the erase")
+        let after = try entry(analytics, .stageModeUsed)
+        XCTAssertNotEqual(after["clientUser"] as? String, before["clientUser"] as? String)
+        XCTAssertNotEqual(after["sessionID"] as? String, before["sessionID"] as? String)
+        XCTAssertNotEqual(defaults.string(forKey: "plAnalyticsInstall"), kept)
+    }
+
     func testNothingIsSentWithoutAnAppIDOrWhenDisabled() {
         XCTAssertNil(make(appID: "").0.body(for: .stageModeUsed))
         let (analytics, _) = make()

@@ -42,7 +42,7 @@ A person's `infisical login` session is never renewed: it ends after the session
 | Secret | Where | Scope |
 |---|---|---|
 | The app's session token (from the server) | Keychain, through `KeychainSessionStorage` (`ios/PraiseLineup/Account/SessionStorage.swift`) | Signed-in account. The erase option clears it ([TECH-SPEC.md](TECH-SPEC.md) section 7). |
-| Spotify access and refresh tokens | Keychain, marked "this device only" (`Listen/SpotifyAccount.swift`) | Never sent to the server ([TECH-SPEC.md](TECH-SPEC.md) section 8). |
+| Spotify access and refresh tokens | Keychain, marked "this device only" (`Listen/SpotifyAccount.swift`) | Never sent to the server ([TECH-SPEC.md](TECH-SPEC.md) section 8). Erasing the phone removes them (section 7). |
 | Apple's and Google's sign-in tokens | Used once, in the sign-in exchange with the server | The app does not keep them as a session. **Unverified** in code for every path. |
 
 The app stores no signing key for the server.
