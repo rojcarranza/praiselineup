@@ -230,7 +230,7 @@ final class JustMeUITests: UITestCase {
         shoot(app, "start-over-listen-link-kept")
         app.buttons["Close"].tap()
 
-        app.tabBars.buttons["Practice"].tap()
+        app.section("Practice").tap()
         let settings = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "Practice's avatar opens Settings")
         settings.tap()
@@ -248,7 +248,7 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(skip.waitForExistence(timeout: 5))
         skip.tap()
 
-        let library = app.tabBars.buttons["Library"]
+        let library = app.section("Library")
         XCTAssertTrue(library.waitForExistence(timeout: 10))
         library.tap()
         let song = app.buttons["song-mighty-fortress"]
