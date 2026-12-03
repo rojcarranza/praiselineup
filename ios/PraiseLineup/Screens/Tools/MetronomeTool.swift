@@ -10,7 +10,7 @@ struct MetronomeTool: View {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// Held by ToolsScreen, so it lives as long as the click it describes when the segment changes and this page is rebuilt.
+    /// Held by the shell, so it outlives this page when the segment changes or the person leaves Tools.
     @Binding var walk: MetronomeWalk
     private let metronome = MetronomeEngine.shared
     /// The click this page started: a click from the song page or stage mode is not its own.
