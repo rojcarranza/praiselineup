@@ -104,6 +104,15 @@ final class DiagnosticsTests: XCTestCase {
         return try XCTUnwrap(body["payload"] as? [String: Any])
     }
 
+    /// A crash report in the JSON MetricKit hands the app, made from the crash reports macOS wrote when TestFlight build 0.3.0 (7)
+    /// ran as the iPad app on a Mac. The crashed thread is one chain of frames nested through `subFrames` as MetricKit nests them,
+    /// the frame that crashed first; frames keep each binary's name, UUID, offset and address, and the other threads are as they were.
+    /// `sheet-crash-158-frames`: a sheet opened without the data it reads, 158 frames deep on the main thread.
+    /// `report-crash-747-frames`: the next launch, a stack overflow 747 frames deep in Foundation's JSON writer on MetricKit's
+    /// queue. macOS listed only its first 21 and last 24 frames; the recursion between them is the report's six-frame cycle
+    /// repeated until the frame count and recursion depth match what the report states (747 frames, 123 recursions).
+    /// `regionFormat` is `JP`, the value in Xcode's sample MetricKit payload, so a test can see it removed; nothing else names a
+    /// person or a computer. A README beside them would collide with `Fixtures/Tuner/README.md` in the test bundle.
     private func fixture(_ name: String) throws -> Data {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/Diagnostics")
         return try Data(contentsOf: folder.appendingPathComponent("\(name).json"))
