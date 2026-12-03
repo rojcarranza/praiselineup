@@ -75,6 +75,8 @@ final class MetronomeToolUITests: UITestCase {
 
     /// Intent (issue #948): a Just me player's metronome never shows the sample church's songs or date; its Lineup side plays the player's own
     /// setlist, as Start stage mode does, and says so when the setlist has no songs.
+    /// Intent (issue #978, PRD 7.3 screen 17): the Lineup side picked before the trip to Practice is still on when Tools opens again, on an
+    /// iPad's sidebar as on an iPhone's tabs.
     func testAJustMePlayersLineupSidePlaysTheirOwnSetlist() {
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-plResetStore", "-showStarterSongs", "1",
@@ -88,14 +90,14 @@ final class MetronomeToolUITests: UITestCase {
         XCTAssertFalse(app.descendants(matching: .any)["metronome-date"].exists, "a Just me player sees the sample church's date")
         XCTAssertFalse(sampleChurchSongShown(app), "a Just me player sees the sample church's songs")
 
-        app.tabBars.buttons["Practice"].tap()
+        app.section("Practice").tap()
         app.buttons["build-setlist"].tap()
         app.textFields["setlist-name"].tap()
         app.textFields["setlist-name"].typeText("Open mic, Friday\n")
         for id in ["mighty-fortress", "all-hail"] { app.buttons["setlist-pick-\(id)"].tap() }
         app.buttons["save-setlist"].tap()
         XCTAssertTrue(app.staticTexts["Open mic, Friday"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["Tools"].tap()
+        app.section("Tools").tap()
 
         let setlist = app.descendants(matching: .any)["metronome-setlist"]
         XCTAssertTrue(setlist.waitForExistence(timeout: 10), "the Lineup side does not name the setlist")
@@ -122,14 +124,14 @@ final class MetronomeToolUITests: UITestCase {
                                "-smallestTextSize", "14"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10), "the metronome did not open on Free")
-        app.tabBars.buttons["Practice"].tap()
+        app.section("Practice").tap()
         app.buttons["build-setlist"].tap()
         app.textFields["setlist-name"].tap()
         app.textFields["setlist-name"].typeText("Hymns\n")
         app.buttons["setlist-pick-mighty-fortress"].tap()
         app.buttons["save-setlist"].tap()
         XCTAssertTrue(app.staticTexts["Hymns"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["Tools"].tap()
+        app.section("Tools").tap()
         let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
         switchSides[0].tap()
         XCTAssertTrue(app.descendants(matching: .any)["metronome-setlist"].waitForExistence(timeout: 10), "the Lineup side does not name the setlist")
