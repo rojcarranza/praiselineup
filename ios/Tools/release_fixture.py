@@ -3,7 +3,9 @@ Infisical, ssh, xcodebuild and the nightly run, so no test reads a real secret, 
 
 import os
 import plistlib
+import shlex
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -114,29 +116,63 @@ class ReleaseCase(unittest.TestCase):
         self.addCleanup(os.environ.__setitem__, "PATH", old)
         return known
 
-    def fake_ssh(self, output, code=0, home=None, shell="sh"):
+    def fake_ssh(self, output, code=0, home=None, shell="sh", agent=None):
         """A stand-in `ssh` first on PATH that records its arguments. With `home` it runs the remote command in `shell` with that
-        HOME, as the other Mac would; without, it prints `output` and exits `code`."""
+        HOME, as the other Mac would; without, it prints `output` and exits `code`. With `agent`, it logs in only when SSH_AUTH_SOCK
+        names that socket, as for a key with a passphrase, and otherwise refuses as ssh did in the 0.3.1 one-tap upload. Everything it
+        needs is in its own folder, so it answers the same in a run started with no variables of this process."""
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         log = os.path.join(folder.name, "calls")
+        out = os.path.join(folder.name, "out")
+        with open(out, "w") as f:
+            f.write(output)
         script = os.path.join(folder.name, "ssh")
         with open(script, "w") as f:
-            f.write(f'#!/bin/sh\necho "$@" >> "{log}"\n'
-                    'if [ -n "$FAKE_HOME" ]; then for last; do :; done; HOME=$FAKE_HOME exec $FAKE_SHELL -c "$last"; fi\n'
-                    f'printf %s "$OUT"\nprintf "no route" >&2\nexit {code}\n')
+            f.write(f'#!/bin/sh\necho "$@" >> "{log}"\n')
+            if agent:
+                f.write(f'[ "$SSH_AUTH_SOCK" = {shlex.quote(agent)} ] || {{ echo "Permission denied (publickey)." >&2; exit 255; }}\n')
+            if home:
+                f.write(f'for last; do :; done; HOME={shlex.quote(home)} exec {shlex.quote(shell)} -c "$last"\n')
+            f.write(f'cat "{out}"\nprintf "no route" >&2\nexit {code}\n')
         os.chmod(script, 0o755)
-        env = {"PATH": folder.name + os.pathsep + os.environ["PATH"], "OUT": output, "FAKE_SHELL": shell}
-        if home:
-            env["FAKE_HOME"] = home
-        old = {k: os.environ.get(k) for k in (*env, "FAKE_HOME")}
-        os.environ.pop("FAKE_HOME", None)
-        os.environ.update(env)
+        self.first_on_path(folder.name)
+        return self.reader(log)
 
-        def restore():
-            for k, v in old.items():
-                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
-        self.addCleanup(restore)
+    def fake_launchctl(self, agent):
+        """A stand-in `launchctl` first on PATH: `getenv SSH_AUTH_SOCK` prints `agent`, the socket launchd keeps for the login session,
+        or nothing when `agent` is None, as launchctl does for a variable it does not hold. Returns a reader of its calls."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        log = os.path.join(folder.name, "calls")
+        script = os.path.join(folder.name, "launchctl")
+        with open(script, "w") as f:
+            f.write(f'#!/bin/sh\necho "$@" >> "{log}"\n')
+            if agent:
+                f.write(f'[ "$*" = "getenv SSH_AUTH_SOCK" ] && echo {shlex.quote(agent)}\n')
+            f.write("exit 0\n")
+        os.chmod(script, 0o755)
+        self.first_on_path(folder.name)
+        return self.reader(log)
+
+    def agent_socket(self):
+        """A listening Unix socket in this test's temporary folder, standing in for the ssh agent's."""
+        folder = tempfile.TemporaryDirectory()  # under the test's own TMPDIR, inside the 104 bytes a socket path may hold
+        self.addCleanup(folder.cleanup)
+        server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(server.close)
+        path = os.path.join(folder.name, "agent")
+        server.bind(path)
+        server.listen(1)
+        return path
+
+    def first_on_path(self, folder):
+        old = os.environ["PATH"]
+        os.environ["PATH"] = folder + os.pathsep + old
+        self.addCleanup(os.environ.__setitem__, "PATH", old)
+
+    @staticmethod
+    def reader(log):
         def calls_made():
             if not os.path.exists(log):
                 return ""

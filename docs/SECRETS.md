@@ -58,6 +58,8 @@ The app stores no signing key for the server.
 | The App Store Connect team key (Admin role): the `.p8` text, key id and issuer id | A new, separate Infisical project, environment `prod`, keys `ASC_API_KEY_P8`, `ASC_API_KEY_ID` and `ASC_API_ISSUER_ID` | The project is not the app's, so the nightly's login cannot read it. The `.p8` is downloadable from Apple only once. **Unverified** until the first upload: that Apple takes an Admin key for cloud signing and that App Manager would not. |
 | The `.p8` file during a run | A mode 600 file in the upload's own temporary folder | Written after `--confirm` matched, removed when the run ends, never printed. |
 
+- The run also logs in to the nightly Mac and to GitHub with the owner's SSH key, through the ssh agent launchd keeps for the Mac's login session, since Infinitary passes it no `SSH_AUTH_SOCK` ([RELEASING.md](RELEASING.md), step 3a).
+  The agent signs for the run and never hands it the key.
 - The login's token lives in memory for the run. The key id and issuer id appear on the `xcodebuild` command line; they are identifiers, not secrets, and the `.p8` is passed by path.
 - To make it from zero: in App Store Connect, **Users and Access > Integrations > Team Keys**, make a key with the Admin role and download its `.p8`; in Infisical, make the new project with those three keys in `prod`; make a machine identity, give it Viewer on both projects, and add a client secret (Infisical can set it never to expire); add the two values and the project id with Infinitary's Add secret card. To rotate or revoke, delete the client secret in Infisical, or revoke the key in App Store Connect.
 - The free Infisical plan allows 5 identities; how many exist now is **unverified**.
