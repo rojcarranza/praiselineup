@@ -209,6 +209,12 @@ final class FirstSongsUITests: UITestCase {
         let practice = try AccessibilityAuditTests.audit(app, route: "first-songs practice", types: .all.subtracting([.textClipped]))
         XCTAssertTrue(practice.isEmpty, practice.joined(separator: "; "))
         app.buttons["guide-pick-songbook"].tap()
+        XCTAssertTrue(app.staticTexts["songbook-picker-count"].waitForExistence(timeout: 10))
+        // With all the Songbook listed, the rows past the sheet's bottom edge and under its Add button are on the screen to the audit, which
+        // reads them on the pixels that cover them (on the iPad, every row title and writer there, and the button over them); searched down to
+        // one song, every row it reads is the one a person sees.
+        search(app, "Mighty Fortress")
+        app.typeText("\n")
         XCTAssertTrue(app.buttons["songbook-pick-mighty-fortress"].waitForExistence(timeout: 5))
         app.buttons["songbook-pick-mighty-fortress"].tap()
         // The picker's rows are built as they scroll, as the Library's are, and the Dynamic Type check fires on their words as it does on
