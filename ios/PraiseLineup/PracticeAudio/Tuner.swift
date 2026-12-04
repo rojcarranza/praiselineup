@@ -322,10 +322,7 @@ final class Tuner {
             // A note that was playing ends with the call. Its claim stays through the call: while a note sounds the tuner is a holder and no longer
             // a listener, and releasing it here would drop the handler, so the tuner would never hear iOS give the audio back.
             stopNote(reopen: false, keepClaim: true)
-            if phase == .listening {
-                engine.inputNode.removeTap(onBus: 0)
-                engine.stop()
-            }
+            if phase == .listening { closeInput() }
             phase = phase.after(.systemStopped)
         case .systemResumed(let shouldResume):
             guard phase == .suspended else { return }
@@ -337,9 +334,16 @@ final class Tuner {
 
     private func closeMicrophone() {
         tapGeneration += 1
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
+        closeInput()
         PlaybackSession.shared.stopListening(by: self)
+    }
+
+    /// Takes the tap off the node it was put on and stops the engine. Only `openMicrophone` reads `engine.inputNode`, because reading it makes the
+    /// audio unit: a tuner that never opened the microphone, as in the unit tests, must make none, since in a dark wake a made one aborts the app
+    /// 9 seconds later (ios/README.md).
+    private func closeInput() {
+        tapSource?.node.removeTap(onBus: 0)
+        engine.stop()
     }
 
     /// Puts the tap on `node`: the microphone's input in `start()`, and an engine that plays a recording in the unit tests.
