@@ -134,4 +134,7 @@ enum KeyNames {
     }
 
     static func usesFlats(_ key: String) -> Bool { flatKeys.contains(normalized(key)) }
+
+    /// The key as a ChordPro line writes it, in ASCII and keeping a minor key's "m": "E♭" gives "Eb", "F♯m" gives "F#m".
+    static func chordPro(_ key: String) -> String { note(key).name(ascii: true) + (isMinor(key) ? "m" : "") }
 }

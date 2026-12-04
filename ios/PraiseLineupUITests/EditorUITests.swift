@@ -98,6 +98,50 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #1006): the song editor's Key and Original key menus offer minor keys, so a song can be set to a key such as Em without
+    /// typing a key line in ChordPro. A new song is set to E minor from the Key menu, then its recording key to F♯ minor from the Original
+    /// key menu, which offers the keys in the song's mode; the chart and its Key sheet keep both as minor keys.
+    func testANewSongSetToAMinorKeyFromTheMenusKeepsItsMinorKeys() {
+        let app = launch(route: "song-editor")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        let key = element(app, "editor-key")
+        reveal(key, in: app)
+        key.tap()
+        XCTAssertTrue(app.staticTexts["Minor keys"].waitForExistence(timeout: 5), "the Key menu offers no minor keys")
+        app.buttons["Em"].tap()
+        XCTAssertEqual(key.label, "Key, Em", "the Key menu did not set the song to E minor")
+
+        let copyright = app.textFields["Public domain, or © and the publisher"]
+        reveal(copyright, in: app)
+        copyright.tap()
+        copyright.typeText("Public domain")
+        app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
+        editor.tap()
+        editor.typeText("{title: God Rest Ye Merry, Gentlemen}\n{lyricist: Traditional}\n[Em]God rest ye merry, gentlemen, let [C]nothing you dis[B7]may\n")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Key, Em"].waitForExistence(timeout: 10), "the saved song's chart is not in E minor")
+
+        app.openTextEditor()
+        XCTAssertTrue(key.waitForExistence(timeout: 10), "the song editor did not open again")
+        XCTAssertEqual(key.label, "Key, Em", "the editor did not open the saved song in E minor")
+        let original = element(app, "editor-original-key")
+        reveal(original, in: app)
+        original.tap()
+        XCTAssertTrue(app.buttons["F♯m"].waitForExistence(timeout: 5), "the Original key menu offers no minor keys on a song in a minor key")
+        XCTAssertFalse(app.buttons["F♯"].exists, "the Original key menu offers major keys on a song in a minor key")
+        app.buttons["F♯m"].tap()
+        XCTAssertEqual(original.label, "Original key, F♯m")
+        app.buttons["Save"].tap()
+
+        let chartKey = app.buttons["Key, Em"]
+        XCTAssertTrue(chartKey.waitForExistence(timeout: 10), "the chart lost its minor key")
+        chartKey.tap()
+        XCTAssertTrue(app.staticTexts["The original recording is in F♯m."].waitForExistence(timeout: 5), "the Key sheet does not name the minor recording key")
+        XCTAssertEqual(element(app, "key-play-in-original").label, "Play in F♯m, the original key")
+        app.terminate()
+    }
+
     /// Intent (PRD 6.1 J, piece 2): "Paste chords and lyrics ... text with chords on the line above the words ... becomes ChordPro, with a
     /// preview to check before saving", and a list of the lines the app could not read.
     func testPastingChordsAboveWordsShowsTheChartAndSavesIt() {

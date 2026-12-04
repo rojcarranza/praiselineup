@@ -73,12 +73,13 @@ struct Song: Identifiable, Hashable, Codable {
     var beatsPerBar: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }
     var chart: ChordProSong { ChordPro.parse(chordPro) }
     /// The key of the recording people play along with, when a leader has set it (`{original_key: ...}` in the chart, so it syncs with the song).
-    /// `key` stays the written key of the chart.
+    /// `key` stays the written key of the chart. A recording plays the song in the song's mode, so the key is read in that mode, as the singers'
+    /// keys are: before the song editor offered minor keys it saved a minor song's recording key as a major name ("F#" for a song in Em).
     var originalKey: String? {
         guard let raw = chart.meta["original_key"] else { return nil }
         let trimmed = raw.trimmingCharacters(in: .whitespaces)
         guard Note.parse(trimmed) != nil else { return nil }
-        return KeyNames.normalized(trimmed)
+        return KeyNames.inMode(trimmed, of: key)
     }
     /// The key each singer leads this song in ("Anna Visser: G"), kept in the chart like the original key so it syncs with the song.
     var singerKeys: [SingerKey] { chart.singerKeys.map { $0.inMode(of: key) } }

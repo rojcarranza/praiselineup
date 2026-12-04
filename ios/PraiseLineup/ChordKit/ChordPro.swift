@@ -308,10 +308,7 @@ struct SingerKey: Hashable {
     }
 
     /// The chart line, with the key in ChordPro's ASCII spelling: `{x_singer_key: Anna Visser: Bb}`.
-    var directive: String {
-        let minor = key.hasSuffix("m") ? "m" : ""
-        return "{\(ChordPro.singerKeyDirective): \(name): \(KeyNames.note(key).name(ascii: true))\(minor)}"
-    }
+    var directive: String { "{\(ChordPro.singerKeyDirective): \(name): \(KeyNames.chordPro(key))}" }
 
     /// The same singer with the key's tonic in the mode of `songKey`: minor when the song is in a minor key, major otherwise.
     func inMode(of songKey: String) -> SingerKey { SingerKey(name: name, key: KeyNames.inMode(key, of: songKey)) }
