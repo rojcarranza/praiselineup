@@ -152,8 +152,9 @@ final class FirstSongsUITests: UITestCase {
 
         // A Songbook pick made after it is listed under it: own songs come first.
         app.section("Library").tap()
-        // On the iPhone the saved song's chart opened inside the Library tab, so the tab shows it again; Back leads to the list.
-        let back = app.buttons["Back"]
+        // On the iPhone the saved song's chart opened inside the Library tab, so the tab shows it again; its back button, labelled
+        // Library, leads to the list.
+        let back = app.buttons["BackButton"]
         if back.waitForExistence(timeout: 2) { back.tap() }
         app.buttons["Songbook"].firstMatch.tap()
         app.buttons["library-pick-songbook"].tap()
