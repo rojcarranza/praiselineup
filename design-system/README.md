@@ -46,6 +46,7 @@ The delivered files sit one folder down so that this README stays the project's 
 - First songs (PLS-923): `delivered/components/lists/first-songs.card.html` draws a new player's first songs: Practice on a new start with Choose your first songs (Pick from the Songbook, Add your own), Practice after picking two, the Songbook picker (search by title, writer or key, a tick per row, Add N songs, Save when only unticks changed), the No songs yet card, the Add song sheet's Pick from the Songbook row, the setlist sheet with no songs, Add to my songs and In my songs on a Songbook song's page, and a leader's picker for a group (In the library, Add N songs to the group).
   It is on the Claude Design page as the First songs component (group Lists, `components/FirstSongs`).
   The app builds it behind the `first-songs` switch in `Screens/Practice/SongbookPicker.swift`, `GettingStartedCard.swift`, `PracticeScreen.swift`, `LibraryScreen.swift`, `SongScreen+Chart.swift` and `GroupGettingStartedCard.swift`; there the two buttons are small (`.sm`) and stack at the accessibility text sizes.
+  The app draws step one's two buttons without the design's file-music and plus icons: with them, the pair no longer fits side by side on an iPhone at the default text size.
 
 ## Light themes
 

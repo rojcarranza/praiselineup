@@ -47,6 +47,9 @@ struct SongbookPickerSheet: View {
     @State private var query = ""
     @State private var ticked: Set<String> = []
     @State private var opened = false
+    /// The Songbook A to Z, read once when the sheet opens: it does not change while the sheet is open, and sorting it on each redraw
+    /// would cost every letter typed.
+    @State private var songbook: [Song] = []
 
     private var groupInfo: GroupInfo? { group.flatMap { id in store.groups.first { $0.church.id == id } } }
     private var groupName: String { groupInfo?.church.name ?? store.churchName }
@@ -55,20 +58,9 @@ struct SongbookPickerSheet: View {
     private var added: Int { ticked.subtracting(earlier).count }
     private var removed: Int { earlier.subtracting(ticked).count }
 
-    private func rows(_ songs: [Song]) -> [Song] {
-        let q = query.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return songs }
-        let needle = q.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        let byKey = q.count <= 2 ? KeyNames.normalized(q) : nil
-        return songs.filter { song in
-            let words = (song.title + "\n" + song.artist).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-            return words.contains(needle) || song.key == byKey
-        }
-    }
-
     var body: some View {
-        let songbook = store.songbookSongs
-        let shown = rows(songbook)
+        let shown = songbook.filter { LibraryScreen.matches($0, query: query) }
+        let held = group.map { store.groupHeld(group: $0) } ?? []
         PLSheetContent(title: "Songbook", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 if group != nil {
@@ -81,7 +73,7 @@ struct SongbookPickerSheet: View {
                     .accessibilityIdentifier("songbook-picker-count")
                 LazyVStack(spacing: 0) {
                     ForEach(shown) { song in
-                        row(song)
+                        row(song, held: held.contains(ChurchStore.heldKey(song)))
                         Divider().overlay(PLColor.separator).padding(.leading, PLSpace.s6)
                     }
                 }
@@ -98,6 +90,7 @@ struct SongbookPickerSheet: View {
         .onAppear {
             guard !opened else { return }
             opened = true
+            songbook = store.songbookSongs
             ticked = earlier
         }
     }
@@ -108,8 +101,7 @@ struct SongbookPickerSheet: View {
         return removed > 0 ? String(localized: "Save") : String(localized: "Add songs")
     }
 
-    @ViewBuilder private func row(_ song: Song) -> some View {
-        let held = group.map { store.groupHolds(song, group: $0) } ?? false
+    @ViewBuilder private func row(_ song: Song, held: Bool) -> some View {
         let on = ticked.contains(song.id)
         Button {
             if on { ticked.remove(song.id) } else { ticked.insert(song.id) }
@@ -155,7 +147,7 @@ struct SongbookPickerSheet: View {
 
     private func save() {
         if let group {
-            let order = store.songbookSongs.map(\.id).filter(ticked.contains)
+            let order = songbook.map(\.id).filter(ticked.contains)
             store.copySongbookSongs(order, toGroup: group)
         } else {
             store.setSongbookPicks(ticked: ticked)

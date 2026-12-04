@@ -52,17 +52,10 @@ extension ChurchStore {
         return Array((songs.filter { $0.own == true } + picked + songs.filter { $0.own != true && !pickedIDs.contains($0.id) }).prefix(5))
     }
 
-    /// Whether a Songbook song is in this person's lists: picked, or every Songbook song is, with the Songbook switch on.
-    func isInMySongs(_ id: String) -> Bool { showStarterSongs || isPicked(id) }
-
     /// The Songbook as the picker and the Songbook tab list it: every Songbook song the app carries or the server sent, A to Z.
     var songbookSongs: [Song] {
         let songs = state.library.filter { $0.starter && $0.archived != true }
-        let titles = songs.map { String($0.title.drop { "’'\"“‘".contains($0) }) }
-        return songs.indices.sorted { a, b in
-            let order = titles[a].localizedStandardCompare(titles[b])
-            return order == .orderedSame ? songs[a].id < songs[b].id : order == .orderedAscending
-        }.map { songs[$0] }
+        return LibraryHome.alphabeticalOrder(songs.map { LibrarySong(song: $0, owner: .starter, groupID: nil) }).map { songs[$0] }
     }
 
     /// Saves the picker's ticks (`FirstSongs.picks`); an empty list is saved as none, so Start over and a store saved before read the same.
@@ -81,28 +74,21 @@ extension ChurchStore {
         }
     }
 
-    /// Whether the group's library already holds this Songbook song: a song of the group with the same title and writers, in any case.
-    func groupHolds(_ song: Song, group id: UUID) -> Bool {
-        let title = song.title.lowercased()
-        let artist = song.artist.lowercased()
-        return librarySongs.contains { $0.groupID == id && $0.song.title.lowercased() == title && $0.song.artist.lowercased() == artist }
+    /// The songs a group's library already holds, by title and writers in any case, so the picker marks a Songbook song the group has.
+    func groupHeld(group id: UUID) -> Set<String> {
+        Set(librarySongs.filter { $0.groupID == id }.map { Self.heldKey($0.song) })
     }
+
+    static func heldKey(_ song: Song) -> String { song.title.lowercased() + "\n" + song.artist.lowercased() }
 
     /// A leader's picks for a group: each Songbook song becomes the group's own song, a copy with an id of its own, so the group can edit or
     /// delete it and every member gets it from the server. Answers how many were added; a song refused by `add` (the limit) stops the rest.
     @discardableResult
     func copySongbookSongs(_ ids: [String], toGroup id: UUID) -> Int {
-        let previous = addTarget
-        addTarget = .group(id)
-        defer { addTarget = previous }
         var added = 0
         for songID in ids {
-            guard var copy = state.song(songID), copy.starter else { continue }
-            copy.id = "copy-\(UUID().uuidString.prefix(8).lowercased())"
-            copy.starter = false
-            copy.own = nil
-            copy.groupCopies = nil
-            guard add(copy) else { break }
+            guard let song = state.song(songID), song.starter else { continue }
+            guard addGroupCopy(of: song, group: id) != nil else { break }
             added += 1
         }
         return added

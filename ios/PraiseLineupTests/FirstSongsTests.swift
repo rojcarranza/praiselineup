@@ -34,7 +34,7 @@ final class FirstSongsTests: XCTestCase {
         XCTAssertEqual(store.guideSteps, [.chooseSongs, .openSong, .buildSetlist, .playStage])
         XCTAssertEqual(store.guideDoneCount, 0)
         XCTAssertEqual(store.library.count(in: "All"), 0)
-        XCTAssertEqual(store.library.count(in: "Starter"), 392, "the Songbook tab lists all 392 Songbook songs")
+        XCTAssertEqual(store.library.count(in: "Starter"), SampleChurch.allStarters.count, "the Songbook tab lists every Songbook song")
         XCTAssertEqual(store.libraryEntries.map(\.kind), [.mine, .songbook], "the Songbook is listed beside Mine")
         XCTAssertFalse(ChurchStore(directory: dir).showStarterSongs, "and after a relaunch")
     }
@@ -79,6 +79,7 @@ final class FirstSongsTests: XCTestCase {
         XCTAssertEqual(picking.guideDoneCount, 1)
         XCTAssertFalse(picking.isDone(.openSong), "picking opens no song")
 
+        try? FileManager.default.removeItem(at: dir)
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-first-songs-\(UUID().uuidString)", isDirectory: true)
         let adding = store()
         adding.startJustMe()
@@ -100,12 +101,12 @@ final class FirstSongsTests: XCTestCase {
     func testAPlayerWhoseSongbookIsAlreadyOnKeepsEverySong() {
         let before = ChurchStore(directory: dir)
         before.startJustMe(starterSongs: true)
-        XCTAssertEqual(before.songs.count, 392)
+        XCTAssertEqual(before.songs.count, SampleChurch.allStarters.count)
         let after = store()
         after.startJustMe()
         XCTAssertTrue(after.showStarterSongs)
-        XCTAssertEqual(after.songs.count, 392, "every Songbook song is still listed")
-        XCTAssertEqual(after.library.count(in: "All"), 392)
+        XCTAssertEqual(after.songs.count, SampleChurch.allStarters.count, "every Songbook song is still listed")
+        XCTAssertEqual(after.library.count(in: "All"), SampleChurch.allStarters.count)
         XCTAssertTrue(after.isDone(.chooseSongs), "with every Songbook song in their lists, step one is done")
     }
 
@@ -125,7 +126,7 @@ final class FirstSongsTests: XCTestCase {
         let band = ChurchDTO(id: group, name: "Hillside Band", country: "NL", ccliLicenceNumber: nil, role: .churchAdmin, kind: .band)
         store.setAccount(AccountSnapshot(user: user, church: band))
         let fortress = try XCTUnwrap(store.state.song("mighty-fortress"))
-        XCTAssertFalse(store.groupHolds(fortress, group: group))
+        XCTAssertFalse(store.groupHeld(group: group).contains(ChurchStore.heldKey(fortress)))
 
         XCTAssertEqual(store.copySongbookSongs(["mighty-fortress", "all-hail"], toGroup: group), 2)
         let copies = store.state.customSongs.filter { $0.title == "A Mighty Fortress Is Our God" || $0.title == "All Hail the Power of Jesus' Name" }
@@ -137,7 +138,7 @@ final class FirstSongsTests: XCTestCase {
             XCTAssertTrue(store.outbox.contains(.song(copy.id)), "queued for the server, so every member gets it")
             XCTAssertEqual(store.librarySongs.first { $0.song.id == copy.id }?.owner, .group("Hillside Band"))
         }
-        XCTAssertTrue(store.groupHolds(fortress, group: group), "the picker then reads In the library")
+        XCTAssertTrue(store.groupHeld(group: group).contains(ChurchStore.heldKey(fortress)), "the picker then reads In the library")
         XCTAssertTrue(store.songbookPicks.isEmpty, "a group's songs are not the person's picks")
         XCTAssertEqual(store.addTarget, .mine, "Add song's target is left as it was")
     }

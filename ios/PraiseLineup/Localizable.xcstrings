@@ -2048,6 +2048,16 @@
         }
       }
     },
+    "Combine songs needs two songs. Add a song in the Library, or pick some from the Songbook.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor nummers combineren heb je twee nummers nodig. Voeg een nummer toe in de bibliotheek, of kies er een paar uit de Songbook."
+          }
+        }
+      }
+    },
     "Combine songs needs two songs. Add a song in the Library, or turn on Songbook in Settings.": {
       "localizations": {
         "nl": {

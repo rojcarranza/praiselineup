@@ -29,7 +29,12 @@ struct CombineScreen: View {
         ScrollView {
             if store.songs.count < 2 {
                 PLCard(variant: .tint) {
-                    Text("Combine songs needs two songs. Add a song in the Library, or turn on Songbook in Settings.").plText(.body)
+                    // With a new player's first songs on (PLS-923), Songbook songs are picked one by one, not turned on all at once.
+                    if store.firstSongsOn {
+                        Text("Combine songs needs two songs. Add a song in the Library, or pick some from the Songbook.").plText(.body)
+                    } else {
+                        Text("Combine songs needs two songs. Add a song in the Library, or turn on Songbook in Settings.").plText(.body)
+                    }
                 }
                 .padding(.horizontal, PLLayout.screenMargin)
             } else if wide {

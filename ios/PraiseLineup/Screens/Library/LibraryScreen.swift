@@ -42,7 +42,7 @@ struct LibraryScreen: View {
     private var tagsOwners: Bool { several || store.account?.church != nil }
 
     /// The tabs, the songs each holds and the search text are built once per edit of the store (`ChurchStore.library`), not on each letter typed.
-    /// The Starter tab exists only while Starter songs is on. The Mine tab exists only while the person has a song of their own (PLS-524),
+    /// The Starter tab exists while Starter songs is on, or with a new player's first songs on (PLS-923), where it lists the Songbook to pick from. The Mine tab exists only while the person has a song of their own (PLS-524),
     /// in one group too: songs kept from playing alone, and a member's own new songs, stay apart from its Church or Band chip (PLS-493).
     /// The Catalog tab exists only while a church group lists songs of the licensed catalog (PLS-310), which keeps it away while its
     /// switch is off.
@@ -290,8 +290,12 @@ struct AddSongSheet: View {
     @State private var showSongbook = false
     @Environment(ChurchStore.self) private var store
 
-    /// The group the new song goes to, nil for the person's own songs.
-    private var targetGroup: UUID? { if case .group(let id) = store.addTarget { id } else { nil } }
+    /// The group the new song goes to, nil for the person's own songs: the chosen group, or for a leader of one group, the open group,
+    /// where every row of this sheet adds (`newSongIsMine`).
+    private var targetGroup: UUID? {
+        if case .group(let id) = store.addTarget { return id }
+        return store.newSongIsMine ? nil : store.account?.church?.id
+    }
 
     /// Pick from the Songbook (PLS-923): for the person's own songs while the Songbook switch leaves Songbook songs out of their lists, and
     /// for a group, whose picks become its own songs.

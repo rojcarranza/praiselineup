@@ -41,6 +41,12 @@ final class FirstSongsUITests: UITestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
     }
 
+    /// The number in a list's "N songs" line. The app counts the Songbook it carries, so no test types the Songbook's size.
+    private func songCount(_ line: XCUIElement) -> Int? {
+        guard line.waitForExistence(timeout: 5), line.label.hasSuffix(" songs") else { return nil }
+        return Int(line.label.dropLast(" songs".count))
+    }
+
     private func search(_ app: XCUIApplication, _ text: String) {
         let field = app.textFields["Title, writer or key"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "the picker has its search")
@@ -51,7 +57,7 @@ final class FirstSongsUITests: UITestCase {
         field.typeText(text)
     }
 
-    func testANewStartListsNoSongsThenPicksTwoFromTheSongbook() {
+    func testANewStartListsNoSongsThenPicksTwoFromTheSongbook() throws {
         let app = launch()
         startJustMe(app)
         XCTAssertEqual(app.staticTexts["guide-count"].label, "0 of 4 done")
@@ -70,7 +76,8 @@ final class FirstSongsUITests: UITestCase {
         app.buttons["Close"].tap()
 
         app.buttons["guide-pick-songbook"].tap()
-        XCTAssertTrue(app.staticTexts["392 songs"].waitForExistence(timeout: 5), "the picker lists the Songbook")
+        let songbookSize = try XCTUnwrap(songCount(app.staticTexts["songbook-picker-count"]), "the picker counts the Songbook")
+        XCTAssertGreaterThan(songbookSize, 2, "the picker lists the Songbook")
         XCTAssertEqual(app.buttons["songbook-picker-add"].label, "Add songs")
         XCTAssertFalse(app.buttons["songbook-picker-add"].isEnabled, "nothing to add yet")
         search(app, "fortress")
@@ -98,7 +105,7 @@ final class FirstSongsUITests: UITestCase {
         app.section("Library").tap()
         XCTAssertTrue(app.staticTexts["2 songs"].waitForExistence(timeout: 5), "All lists the two picks")
         app.buttons["Songbook"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["392 songs"].waitForExistence(timeout: 5), "the Songbook tab lists every Songbook song")
+        XCTAssertTrue(app.staticTexts["\(songbookSize) songs"].waitForExistence(timeout: 5), "the Songbook tab lists every Songbook song")
         shoot(app, "5-library-songbook")
 
         // Unticking one in the picker takes it out of every list.
@@ -142,6 +149,18 @@ final class FirstSongsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Keep practising"].waitForExistence(timeout: 5))
         XCTAssertTrue(row(app, "Zion Morning").exists, "the song is listed under Keep practising")
         XCTAssertEqual(app.staticTexts["guide-count"].label, "2 of 4 done", "a song of their own ticks step one, and saving it opened its chart")
+
+        // A Songbook pick made after it is listed under it: own songs come first.
+        app.section("Library").tap()
+        app.buttons["Songbook"].firstMatch.tap()
+        app.buttons["library-pick-songbook"].tap()
+        search(app, "fortress")
+        app.buttons["songbook-pick-mighty-fortress"].tap()
+        app.buttons["songbook-picker-add"].tap()
+        app.section("Practice").tap()
+        let pick = row(app, "A Mighty Fortress Is Our God")
+        XCTAssertTrue(pick.waitForExistence(timeout: 5), "the pick is listed under Keep practising")
+        XCTAssertLessThan(row(app, "Zion Morning").frame.minY, pick.frame.minY, "the song of their own is listed first")
         shoot(app, "7-practice-own")
     }
 
@@ -172,12 +191,15 @@ final class FirstSongsUITests: UITestCase {
     }
 
     /// A player whose Songbook switch is already on keeps every Songbook song.
-    func testAPlayerWithTheSongbookOnKeepsEverySong() {
+    func testAPlayerWithTheSongbookOnKeepsEverySong() throws {
         let app = launch(state: "justMe=1", route: "sunday", extra: ["-showStarterSongs", "1"])
         XCTAssertTrue(app.staticTexts["Keep practising"].waitForExistence(timeout: 10))
         XCTAssertTrue(row(app, "A Mighty Fortress Is Our God").exists)
         app.section("Library").tap()
-        XCTAssertTrue(app.staticTexts["392 songs"].waitForExistence(timeout: 5), "All still lists every Songbook song")
+        app.buttons["Songbook"].firstMatch.tap()
+        let songbookSize = try XCTUnwrap(songCount(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' songs'")).firstMatch))
+        app.buttons["All"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["\(songbookSize) songs"].waitForExistence(timeout: 5), "All still lists every Songbook song")
     }
 
     /// The picker and Practice pass the accessibility audit; the picker in Dark at the largest text size keeps its words.

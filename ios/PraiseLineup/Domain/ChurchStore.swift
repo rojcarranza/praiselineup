@@ -90,7 +90,8 @@ struct ChurchState: Codable {
     var plus: Bool?
     /// The setlist a Just me player practises and plays in stage mode.
     var setlist: PersonalSetlist?
-    /// The Starter songs switch: nil or false hides the bundled songs (and the server's starter list) from every list.
+    /// The Starter songs switch: nil or false hides the bundled songs (and the server's starter list) from every list but the ones picked
+    /// (`songbookPicks`).
     var showStarterSongs: Bool?
     /// The Songbook songs this person picked into their lists while the Songbook switch is off (PLS-923, `FirstSongs`), as Songbook ids in
     /// the order picked; ids, not copies, so a correction to a Songbook song reaches it. Kept on this device only. Optional so a store
@@ -277,7 +278,7 @@ final class ChurchStore {
 
     // MARK: Songs
 
-    /// The songs every list offers: starter songs only while Starter songs is on, then the songs added on this device.
+    /// The songs every list offers: starter songs while Starter songs is on, otherwise only the picked ones, then the songs added on this device.
     var songs: [Song] { state.listedSongs }
 
     /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off. A parked group's songs too.
