@@ -344,7 +344,7 @@ final class SongImportTests: XCTestCase {
     }
 
     func testMinorKeyAndBracketedChordsFollowTheKey() {
-        XCTAssertEqual(SongImport.libraryKey("C#m"), "D♭", "a minor key is filed under its tonic")
+        XCTAssertEqual(SongImport.libraryKey("Ebm"), "E♭m", "a minor key is filed under that minor key")
         XCTAssertEqual(SongImport.libraryKey("Bb"), "B♭")
         let display = ChordDisplay(writtenKey: "D", key: "E")
         XCTAssertEqual(display.name(for: "(D/F#)"), "(E/G♯)", "an optional chord in brackets moves with the key")

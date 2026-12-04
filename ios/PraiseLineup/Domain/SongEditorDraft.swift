@@ -200,7 +200,7 @@ struct SongEditorDraft: Equatable {
     /// shows them, then the 12 in the other mode.
     var keyGroups: [KeyGroup] {
         let major = KeyGroup(minor: false, keys: KeyNames.all)
-        let minor = KeyGroup(minor: true, keys: KeyNames.all.map { $0 + "m" })
+        let minor = KeyGroup(minor: true, keys: KeyNames.minor)
         return KeyNames.isMinor(key) ? [minor, major] : [major, minor]
     }
 
@@ -259,7 +259,7 @@ struct SongEditorDraft: Equatable {
 
     /// The song this draft saves: the fields as directives above the chart exactly as typed; what was not changed stays as it was.
     func song(existing: Song?, id: String) -> Song {
-        // The key as the song wrote it (an import's "C#m" stays) or the chosen key in ChordPro's ASCII spelling ("Eb", "F#m").
+        // The key as the song wrote it (an import's "Dbm" stays) or the chosen key in ChordPro's ASCII spelling ("Eb", "C#m").
         let writtenKey = loaded.flatMap { $0.key == key ? $0.writtenKey : nil } ?? KeyNames.chordPro(key)
         var head = ["{title: \(title.trimmingCharacters(in: .whitespaces))}"]
         if !writers.isEmpty { head.append("{artist: \(writers)}") }

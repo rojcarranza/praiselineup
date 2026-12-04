@@ -5,7 +5,9 @@ struct Song: Identifiable, Hashable, Codable {
     var id: String
     var title: String { didSet { if GodRule.text(title) != title { title = GodRule.text(title) } } }
     var artist: String
-    /// The written key, one of the design's 12 names.
+    /// The written key, in the design's names (`KeyNames.all`, or `KeyNames.minor` for a song in a minor key). Read through `KeyNames.normalized`
+    /// whenever a song is made, so a key saved in another spelling, such as "D♭m" by an older version or "Eb" in the starter library, reads as the
+    /// Key sheet names it.
     var key: String
     /// Time signature, "3/4".
     var time: String
@@ -44,7 +46,7 @@ struct Song: Identifiable, Hashable, Codable {
     init(id: String, title: String, artist: String, key: String, time: String, bpm: Int, starter: Bool = false, combined: Bool = false,
          credits: [String] = [], chordPro: String, stageNote: String? = nil, feel: String? = nil, subdivision: String? = nil, countInBars: Int = 1,
          own: Bool? = nil, changedAt: Date? = nil, groupCopies: [String: String]? = nil, archived: Bool? = nil, licence: SongLicence? = nil, addedAt: Date? = nil) {
-        self.id = id; self.title = GodRule.text(title); self.artist = artist; self.key = key; self.time = time; self.bpm = bpm
+        self.id = id; self.title = GodRule.text(title); self.artist = artist; self.key = KeyNames.normalized(key); self.time = time; self.bpm = bpm
         self.starter = starter; self.combined = combined; self.credits = credits
         self.chordPro = GodRule.chart(chordPro); tags = ChordPro.tags(in: self.chordPro)
         self.stageNote = stageNote.map(GodRule.text); self.feel = feel; self.subdivision = subdivision; self.countInBars = countInBars

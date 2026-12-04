@@ -93,12 +93,8 @@ struct ImportReview: Hashable {
 enum SongImport {}
 
 extension SongImport {
-    /// The design's name for a written key; a minor key keeps its tonic ("C#m" is filed under D♭, its chords stay as written).
-    static func libraryKey(_ written: String) -> String {
-        var tonic = written
-        if tonic.hasSuffix("m"), !tonic.hasSuffix("maj") { tonic.removeLast() }
-        return KeyNames.normalized(tonic)
-    }
+    /// The design's name for a written key; a minor key stays minor ("C#m" is filed under C♯m), so its Key sheet offers the minor keys.
+    static func libraryKey(_ written: String) -> String { KeyNames.normalized(written) }
 
     static func songID(ccli: String?, title: String, prefix: String) -> String {
         if let ccli { return "ccli-\(ccli)" }
