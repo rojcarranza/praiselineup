@@ -23,6 +23,7 @@ struct LibraryScreen: View {
     @State private var showPlus = false
     @State private var removing: Song?
     @State private var showName = false
+    @State private var showSongbook = false
     /// The one import run, held by the shell: its overlay and its review outlive this screen.
     @Environment(ImportRunHost.self) private var imports
 
@@ -106,7 +107,11 @@ struct LibraryScreen: View {
                          onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: Payments.enabled && (store.newSongIsMine || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
         }
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
+        .plSheet(isPresented: $showSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { showSongbook = false } }
     }
+
+    /// The Songbook tab picks from the Songbook while its songs are not all in the person's lists (PLS-923).
+    private var picksFromSongbook: Bool { store.firstSongsOn && !store.showStarterSongs }
 
     /// The library open now, nil on the home: where Library was left, else where it opens (a person in one group opens on that group, Just me on Mine).
     private func openLibrary(in entries: [LibraryEntry]) -> LibraryEntry? {
@@ -146,6 +151,12 @@ struct LibraryScreen: View {
                 }
             }
             if store.canAdd(to: entry) { addItem { addSong(to: entry) } }
+            if entry.kind == .songbook && picksFromSongbook {
+                ToolbarItem(placement: .topBarTrailing) {
+                    PLButton(title: "Pick songs", variant: .tinted, size: .sm) { showSongbook = true }.accessibilityIdentifier("library-pick-songbook")
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
         } else {
             addItem { store.addTarget = .mine; showAdd = true }
         }
@@ -181,6 +192,10 @@ struct LibraryScreen: View {
                 if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
                 let picked = SongTagFilter.active(pickedTags, among: tags)
                 let rows = library.rows(in: chip, query: query, picked: picked)
+                if chip == "Starter" && picksFromSongbook {
+                    PLButton(title: "Pick from the Songbook", variant: .tinted, icon: "plus", full: true) { showSongbook = true }
+                        .accessibilityIdentifier("library-pick-songbook")
+                }
                 PLLazyListGroup(header: String(localized: "\(rows.count) songs"), inset: false, items: rows) { entry in
                     songRow(entry)
                 } empty: {
@@ -256,7 +271,7 @@ struct LibraryScreen: View {
     }
 }
 
-/// Add song: paste chords and lyrics, type ChordPro, import song files, choose from Photos, scan a chord sheet or combine songs.
+/// Add song: pick from the Songbook (PLS-923), paste chords and lyrics, type ChordPro, import song files, choose from Photos, scan a chord sheet or combine songs.
 struct AddSongSheet: View {
     var onPaste: () -> Void
     var onType: () -> Void
@@ -272,7 +287,15 @@ struct AddSongSheet: View {
     @State private var showPhotos = false
     @State private var photos: [PhotosPickerItem] = []
     @State private var showScanner = false
+    @State private var showSongbook = false
     @Environment(ChurchStore.self) private var store
+
+    /// The group the new song goes to, nil for the person's own songs.
+    private var targetGroup: UUID? { if case .group(let id) = store.addTarget { id } else { nil } }
+
+    /// Pick from the Songbook (PLS-923): for the person's own songs while the Songbook switch leaves Songbook songs out of their lists, and
+    /// for a group, whose picks become its own songs.
+    private var offersSongbook: Bool { store.firstSongsOn && (targetGroup != nil || !store.showStarterSongs) }
 
     /// Add to: Mine or a group this person leads, asked first when they are in two or more groups (PRD L).
     private var addTo: some View {
@@ -291,6 +314,13 @@ struct AddSongSheet: View {
         PLSheetContent(title: "Add song", onClose: onClose) {
             if store.hasSeveralGroups { addTo.padding(.bottom, PLSpace.s5) }
             PLListGroup(inset: false, separatorInset: 58) {
+                if offersSongbook {
+                    let subtitle = "Free songs, ready to play: hymns and more"
+                    PLListRow(icon: "file-music", tile: .sky, title: "Pick from the Songbook", subtitle: subtitle, accessory: .chevron) {
+                        showSongbook = true
+                    }
+                    .accessibilityIdentifier("add-song-songbook")
+                }
                 PLListRow(icon: "clipboard-paste", tile: .green, title: "Paste chords and lyrics",
                           subtitle: "Chords above the words, as copied from any chord sheet", accessory: .chevron, action: onPaste)
                 PLListRow(icon: "pencil-line", title: "Type ChordPro", subtitle: "Chords in square brackets, with a live preview and the credits", accessory: .chevron, action: onType)
@@ -313,6 +343,9 @@ struct AddSongSheet: View {
                 Text("\(min(freeSongs, ChurchStore.freeSongLimit)) of \(ChurchStore.freeSongLimit) free songs used").plText(.subhead, color: PLColor.textSecondary)
                     .padding(.top, PLSpace.s4).accessibilityIdentifier("add-song-free-count")
             }
+        }
+        .plSheet(isPresented: $showSongbook, detent: .large, takesTyping: true) {
+            SongbookPickerSheet(group: targetGroup, onClose: { showSongbook = false }, onSaved: onClose)
         }
         .photosPicker(isPresented: $showPhotos, selection: $photos, matching: .images)
         .onChange(of: photos) { _, items in

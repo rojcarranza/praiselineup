@@ -12,6 +12,7 @@ struct GettingStartedCard: View {
         switch step {
         case .openSong: String(localized: "Open a song")
         case .addSong: String(localized: "Add a song of your own")
+        case .chooseSongs: String(localized: "Choose your first songs")
         case .buildSetlist: String(localized: "Build a setlist")
         case .playStage: String(localized: "Play it in stage mode")
         }
@@ -21,9 +22,25 @@ struct GettingStartedCard: View {
         switch step {
         case .openSong: String(localized: "See a chart in the Library.")
         case .addSong: String(localized: "Paste chords and lyrics, or import a file.")
+        case .chooseSongs: String(localized: "Pick from the Songbook, or add one of your own.")
         case .buildSetlist: String(localized: "Pick the songs you play, in order.")
         case .playStage: String(localized: "Play your setlist full screen.")
         }
+    }
+
+    /// Step one while it is still to do (PLS-923): its two ways in are buttons, so the step itself is not one.
+    private var chooseSongs: some View {
+        VStack(alignment: .leading, spacing: PLSpace.s4) {
+            VStack(alignment: .leading, spacing: 2) {
+                PLWholeWords(title(.chooseSongs)).plText(.body)
+                PLWholeWords(detail(.chooseSongs)).plText(.subhead, color: PLColor.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("guide-chooseSongs")
+            FirstSongsButtons(onPick: { onStep(.chooseSongs) }, onAddOwn: { onStep(.addSong) }, idPrefix: "guide")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s4)
     }
 
     var body: some View {
@@ -31,17 +48,22 @@ struct GettingStartedCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Getting started").plText(.headline).accessibilityAddTraits(.isHeader)
-                    Text("\(store.guideDoneCount) of \(GuideStep.allCases.count) done").plText(.subhead, color: PLColor.textSecondary)
+                    Text("\(store.guideDoneCount) of \(store.guideSteps.count) done").plText(.subhead, color: PLColor.textSecondary)
                         .accessibilityIdentifier("guide-count")
                 }
                 .padding(.horizontal, PLSpace.s6).padding(.top, PLSpace.s6).padding(.bottom, PLSpace.s3)
                 ForEach(store.guideSteps) { step in
                     let done = store.isDone(step)
-                    PLListRow(title: title(step), subtitle: detail(step), accessory: done ? .check : .chevron, wholeWords: true) { onStep(step) }
-                        .accessibilityValue(done ? Text("Done") : Text(""))
-                        .accessibilityIdentifier("guide-\(step.rawValue)")
+                    if step == .chooseSongs && !done {
+                        chooseSongs
+                    } else {
+                        PLListRow(title: title(step), subtitle: detail(step), accessory: done ? .check : .chevron, wholeWords: true) { onStep(step) }
+                            .accessibilityValue(done ? Text("Done") : Text(""))
+                            .accessibilityIdentifier("guide-\(step.rawValue)")
+                    }
                 }
-                if store.songs.isEmpty && !store.showStarterSongs {
+                // With a new player's first songs on, the Songbook is picked from instead: this button would put every Songbook song in every list.
+                if !store.firstSongsOn && store.songs.isEmpty && !store.showStarterSongs {
                     PLButton(title: "Turn on Songbook", variant: .tinted, full: true) { Task { await account.setStarterSongs(true) } }
                         .padding(.horizontal, PLSpace.s6).padding(.top, PLSpace.s3)
                         .accessibilityIdentifier("guide-starter-songs")

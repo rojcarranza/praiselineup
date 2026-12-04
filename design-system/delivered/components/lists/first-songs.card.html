@@ -1,0 +1,127 @@
+<!-- @dsCard group="Lists" viewport="780x1950" name="First songs" subtitle="A new start with no songs, the Songbook picker, No songs yet, Add to my songs and a leader's group picks" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
+.fs{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px;align-items:start}
+.lbl{font:600 11px/1.3 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);margin:0 0 8px}
+.phone{background:var(--bg-app);border:1px solid var(--border-subtle);border-radius:28px;padding:18px 16px 22px;display:flex;flex-direction:column;gap:14px}
+.ov{font:600 12px/1 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.ttl{font:500 32px/1.1 var(--font-display);margin:0}
+.card{background:var(--surface-card);border-radius:var(--radius-card);overflow:hidden}
+.tint{background:var(--surface-tint)}
+.pad{padding:16px}
+.hd b{display:block;font:600 17px/1.3 var(--font-sans)}.hd span{font:400 15px/1.3 var(--font-sans);color:var(--text-secondary)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:44px;border-top:1px solid var(--separator)}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font:400 17px/1.3 var(--font-sans)}.row .t span{display:block;font:400 15px/1.3 var(--font-sans);color:var(--text-secondary)}
+.chev{color:var(--text-tertiary)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{min-height:44px;border-radius:var(--radius-pill);border:0;padding:0 16px;font:600 15px/1 var(--font-sans);display:inline-flex;align-items:center;gap:6px}
+.btn.tinted{background:var(--accent-soft);color:var(--accent-soft-text)}
+.btn.sec{background:var(--surface-sunken);color:var(--text-primary)}
+.btn.pri{background:var(--accent-fill,var(--accent));color:var(--text-on-accent)}
+.btn.full{width:100%;justify-content:center}
+.btn.dis{opacity:.4}
+.foot{display:flex;justify-content:space-between;padding:8px 12px}.foot a{min-height:44px;display:flex;align-items:center;padding:0 6px;font:600 15px/1 var(--font-sans);color:var(--accent)}
+.sec-h{font:600 13px/1 var(--font-sans);color:var(--text-secondary);margin:6px 4px 0}
+.sheet{background:var(--surface-raised);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;border:1px solid var(--border-subtle);padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.sbar{display:flex;align-items:center;justify-content:space-between}.sbar b{font:600 17px/1 var(--font-sans)}
+.x{width:36px;height:36px;border-radius:50%;background:var(--surface-sunken);display:flex;align-items:center;justify-content:center;color:var(--text-secondary)}
+.search{display:flex;align-items:center;gap:8px;min-height:40px;border-radius:var(--radius-control);background:var(--surface-sunken);padding:0 12px;color:var(--text-tertiary);font:400 17px/1 var(--font-sans)}
+.key{min-width:32px;height:28px;border-radius:8px;background:var(--surface-sunken);font:700 14px/28px var(--font-sans);text-align:center;color:var(--text-primary)}
+.tick{width:26px;height:26px;border-radius:50%;border:2px solid var(--border-strong);flex:none;display:flex;align-items:center;justify-content:center}
+.tick.on{background:var(--accent);border-color:var(--accent);color:var(--text-on-accent)}
+.in{font:600 13px/1 var(--font-sans);color:var(--text-secondary)}
+.tile{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--look-sky-solid);color:var(--look-sky-glyph)}
+.tile.green{background:var(--look-green-solid);color:var(--look-green-glyph)}
+.note{margin:0;font:400 13px/1.4 var(--font-sans);color:var(--text-secondary)}
+.dim{opacity:.55}
+</style></head><body>
+<div class="fs"><div class="grid">
+
+<div><p class="lbl">Practice, a new start: no songs, step one first</p><div class="phone">
+<div><div class="ov">Your songs</div><h1 class="ttl">Practice</h1></div>
+<div class="card tint">
+ <div class="pad hd" style="padding-bottom:6px"><b>Getting started</b><span>0 of 4 done</span></div>
+ <div class="row" style="flex-direction:column;align-items:stretch;gap:0"><div class="t"><b>Choose your first songs</b><span>Pick from the Songbook, or add one of your own.</span></div>
+  <div class="btns"><button class="btn tinted"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v10.4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 20v-7l3 1.25"/><circle cx="6" cy="20" r="2"/></svg>Pick from the Songbook</button><button class="btn sec"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add your own</button></div></div>
+ <div class="row"><div class="t"><b>Open a song</b><span>See its chart, in your key.</span></div><span class="chev">&rsaquo;</span></div>
+ <div class="row"><div class="t"><b>Build a setlist</b><span>Pick the songs you play, in order.</span></div><span class="chev">&rsaquo;</span></div>
+ <div class="row"><div class="t"><b>Play it in stage mode</b><span>Play your setlist full screen.</span></div><span class="chev">&rsaquo;</span></div>
+ <div class="foot"><a>Where things are</a><a>Hide</a></div>
+</div>
+<div class="sec-h">Setlists</div>
+<div class="card pad hd"><b>No setlist yet</b><span>Pick the songs you play together, in order, then play them in stage mode.</span><div class="btns"><button class="btn tinted full">+ Build setlist</button></div></div>
+</div></div>
+
+<div><p class="lbl">Practice after picking two: step one ticked, picks under Keep practising</p><div class="phone">
+<div><div class="ov">Your songs</div><h1 class="ttl">Practice</h1></div>
+<div class="card tint">
+ <div class="pad hd" style="padding-bottom:6px"><b>Getting started</b><span>1 of 4 done</span></div>
+ <div class="row"><div class="t"><b>Choose your first songs</b><span>Pick from the Songbook, or add one of your own.</span></div><span style="color:var(--accent)">&#10003;</span></div>
+ <div class="row"><div class="t"><b>Open a song</b><span>See its chart, in your key.</span></div><span class="chev">&rsaquo;</span></div>
+ <div class="row dim"><div class="t"><b>&hellip;</b></div></div>
+</div>
+<div class="sec-h">Keep practising</div>
+<div class="card">
+ <div class="row" style="border-top:0"><div class="t"><b>Amazing Grace <span class="btn tinted" style="min-height:0;padding:2px 8px;font-size:12px;display:inline-flex">Songbook</span></b><span>John Newton &middot; 3/4 &middot; 72 BPM</span></div><span class="key">G</span><span class="tick"></span></div>
+ <div class="row"><div class="t"><b>Be Thou My Vision <span class="btn tinted" style="min-height:0;padding:2px 8px;font-size:12px;display:inline-flex">Songbook</span></b><span>Traditional Irish &middot; 3/4 &middot; 84 BPM</span></div><span class="key">D</span><span class="tick"></span></div>
+</div>
+<p class="note">Your own songs come first, then your Songbook picks in the order you picked them, up to five.</p>
+</div></div>
+
+<div><p class="lbl">Songbook picker (sheet): search, a tick per row, Add N songs</p><div class="sheet">
+ <div class="sbar"><span style="width:36px"></span><b>Songbook</b><span class="x">&times;</span></div>
+ <div class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Title, writer or key</div>
+ <div class="sec-h" style="margin:0 4px">392 songs</div>
+ <div class="card">
+  <div class="row" style="border-top:0"><div class="t"><b>A Mighty Fortress Is Our God</b><span>Martin Luther</span></div><span class="key">C</span><span class="tick"></span></div>
+  <div class="row"><div class="t"><b>Amazing Grace</b><span>John Newton</span></div><span class="key">G</span><span class="tick on">&#10003;</span></div>
+  <div class="row"><div class="t"><b>Be Thou My Vision</b><span>Traditional Irish</span></div><span class="key">D</span><span class="tick on">&#10003;</span></div>
+  <div class="row"><div class="t"><b>Come Thou Fount</b><span>Robert Robinson</span></div><span class="key">D</span><span class="tick"></span></div>
+ </div>
+ <button class="btn pri full">Add 2 songs</button>
+ <p class="note">The whole row is the tick (44 points or more); VoiceOver reads "Amazing Grace, John Newton, key G, picked". Songs picked earlier open ticked; unticking one and tapping Save takes it out of your lists. With nothing changed the button reads Add songs and is off.</p>
+</div></div>
+
+<div><p class="lbl">Practice, guide hidden and no songs: one card</p><div class="phone">
+<div><div class="ov">Your songs</div><h1 class="ttl">Practice</h1></div>
+<div class="card tint pad hd"><b>No songs yet</b><span>Pick songs from the Songbook, or add one of your own.</span>
+ <div class="btns"><button class="btn tinted">Pick from the Songbook</button><button class="btn sec">Add your own</button></div></div>
+<p class="note">It replaces "Tap Add song in the Library, or turn on Songbook in Settings". The guide's Turn on Songbook button is gone: it would put all 392 songs back in every list.</p>
+</div></div>
+
+<div><p class="lbl">Add song sheet: Pick from the Songbook first</p><div class="sheet">
+ <div class="sbar"><span style="width:36px"></span><b>Add song</b><span class="x">&times;</span></div>
+ <div class="card">
+  <div class="row" style="border-top:0"><span class="tile"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v10.4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 20v-7l3 1.25"/><circle cx="6" cy="20" r="2"/></svg></span><div class="t"><b>Pick from the Songbook</b><span>Free songs, ready to play: hymns and more</span></div><span class="chev">&rsaquo;</span></div>
+  <div class="row"><span class="tile green">&#9998;</span><div class="t"><b>Paste chords and lyrics</b><span>Chords above the words, as copied from any chord sheet</span></div><span class="chev">&rsaquo;</span></div>
+  <div class="row dim"><div class="t"><b>Type ChordPro, Import song files, &hellip;</b></div></div>
+ </div>
+</div></div>
+
+<div><p class="lbl">Setlist sheet with no songs</p><div class="sheet">
+ <div class="sbar"><span style="width:36px"></span><b>Setlist</b><span class="x">&times;</span></div>
+ <div class="card tint pad hd"><b>Add a song first</b><span>A setlist is made of songs. Pick some from the Songbook, or add your own in the Library.</span>
+  <div class="btns"><button class="btn tinted full">Pick from the Songbook</button><button class="btn sec full">Go to Library</button></div></div>
+</div></div>
+
+<div><p class="lbl">A Songbook song's page: Add to my songs, then In my songs</p><div class="phone">
+ <div><h1 class="ttl" style="font-size:26px">Be Thou My Vision</h1><span class="note" style="font-size:15px">Traditional Irish &middot; D &middot; 3/4 &middot; 84 BPM</span></div>
+ <div class="btns" style="margin-top:0"><button class="btn tinted">+ Add to my songs</button></div>
+ <div class="btns" style="margin-top:0"><button class="btn sec">&#10003; In my songs</button></div>
+ <p class="note">Shown only on a Songbook song while the Songbook switch in Settings is off. In my songs is a button too: a tap takes the song out of your lists again.</p>
+</div></div>
+
+<div><p class="lbl">A band or church leader: picks become the group's own songs</p><div class="sheet">
+ <div class="sbar"><span style="width:36px"></span><b>Songbook</b><span class="x">&times;</span></div>
+ <p class="note" style="margin:0">Songs you add go into Hillside Band's library for everyone in the band.</p>
+ <div class="card">
+  <div class="row" style="border-top:0"><div class="t"><b>Amazing Grace</b><span>John Newton</span></div><span class="in">In the library</span></div>
+  <div class="row"><div class="t"><b>Be Thou My Vision</b><span>Traditional Irish</span></div><span class="key">D</span><span class="tick on">&#10003;</span></div>
+  <div class="row"><div class="t"><b>Come Thou Fount</b><span>Robert Robinson</span></div><span class="key">D</span><span class="tick"></span></div>
+ </div>
+ <button class="btn pri full">Add 1 song to Hillside Band</button>
+ <p class="note">Opened from the group's Getting started step Add your songs, and from the Add song sheet when the song goes to the group. A copy is the group's own song: edits and deletes follow the group's rules, and a song the library already holds shows In the library instead of a tick.</p>
+</div></div>
+
+</div></div>
+</body></html>

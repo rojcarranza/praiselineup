@@ -17306,6 +17306,286 @@
           }
         }
       }
+    },
+    "Pick songs": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies nummers"
+          }
+        }
+      }
+    },
+    "Pick from the Songbook": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies uit het Songbook"
+          }
+        }
+      }
+    },
+    "Free songs, ready to play: hymns and more": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gratis nummers, klaar om te spelen: hymnes en meer"
+          }
+        }
+      }
+    },
+    "Choose your first songs": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies je eerste nummers"
+          }
+        }
+      }
+    },
+    "Pick from the Songbook, or add one of your own.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies uit het Songbook, of voeg er zelf een toe."
+          }
+        }
+      }
+    },
+    "A setlist is made of songs. Pick some from the Songbook, or add your own in the Library.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een setlist bestaat uit nummers. Kies er een paar uit het Songbook, of voeg je eigen nummers toe in de bibliotheek."
+          }
+        }
+      }
+    },
+    "%lld songs come with the app. On, every one is in your lists; off, only the ones you pick. The switch follows your sign-in.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nummers horen bij de app. Aan: ze staan allemaal in je lijsten; uit: alleen de nummers die je kiest. De schakelaar volgt je inlog."
+          }
+        }
+      }
+    },
+    "Add to my songs": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zet bij mijn nummers"
+          }
+        }
+      }
+    },
+    "In my songs": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In mijn nummers"
+          }
+        }
+      }
+    },
+    "Pick from the Songbook, or add your own.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies uit het Songbook, of voeg je eigen nummers toe."
+          }
+        }
+      }
+    },
+    "Add your own": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg je eigen toe"
+          }
+        }
+      }
+    },
+    "No songs yet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen nummers"
+          }
+        }
+      }
+    },
+    "Pick songs from the Songbook, or add one of your own.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies nummers uit het Songbook, of voeg er zelf een toe."
+          }
+        }
+      }
+    },
+    "Songs you add go into %@'s library, for everyone in it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummers die je toevoegt, komen in de bibliotheek van %@, voor iedereen daarin."
+          }
+        }
+      }
+    },
+    "Title, writer or key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel, schrijver of toonsoort"
+          }
+        }
+      }
+    },
+    "%lld of %lld songs": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld van %2$lld nummers"
+          }
+        }
+      }
+    },
+    "Add songs": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg nummers toe"
+          }
+        }
+      }
+    },
+    "Add %lld songs to %@": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld song to %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld songs to %@"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Voeg %lld nummer toe aan %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Voeg %lld nummers toe aan %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Add %lld songs": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld song"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld songs"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Voeg %lld nummer toe"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Voeg %lld nummers toe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "In the library": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In de bibliotheek"
+          }
+        }
+      }
+    },
+    "%@, %@, key %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, toonsoort %3$@"
+          }
+        }
+      }
+    },
+    "Picked": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekozen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

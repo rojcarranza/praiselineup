@@ -1,0 +1,205 @@
+import XCTest
+
+/// Intent (PLS-923, the captain's words): "kinda confusing that there already existing 5 songs below. the user should be the one selecting
+/// the songs he wants. we just help the user navigate the app. let's fix the bug and work flow for the new users navigating the app",
+/// answered "Start empty; pick from the Songbook or add your own". With the first-songs switch on (`-plFirstSongs`), a new Just me start
+/// lists no songs, step one of Getting started picks from the Songbook or adds a song of their own, and the picks fill Keep practising,
+/// the Library and the setlist picker. Runs on the iPhone and the iPad Pro 11-inch, whose layout the captain's report came from.
+final class FirstSongsUITests: UITestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private func launch(state: String? = nil, route: String? = nil, extra: [String] = [], appearance: String = "Light") -> XCUIApplication {
+        let app = XCUIApplication()
+        let base = ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", appearance]
+        app.launchArguments = base + ["-plFirstSongs"] + extra
+        if let state { app.launchArguments += ["-plState", state] }
+        if let route { app.launchArguments += ["-plRoute", route] }
+        app.launch()
+        return app
+    }
+
+    private func shoot(_ app: XCUIApplication, _ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] else { return }
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(name).png"))
+    }
+
+    /// Welcome, Just me and Skip, as a new install goes, to Practice.
+    private func startJustMe(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["Get started"].waitForExistence(timeout: 10), "a fresh app opens on Welcome")
+        app.buttons["Get started"].tap()
+        XCTAssertTrue(app.buttons["choice-just-me"].waitForExistence(timeout: 5))
+        app.buttons["choice-just-me"].tap()
+        XCTAssertTrue(app.buttons["instrument-skip"].waitForExistence(timeout: 5))
+        app.buttons["instrument-skip"].tap()
+        XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10), "Just me opens Practice")
+    }
+
+    private func row(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+    }
+
+    private func search(_ app: XCUIApplication, _ text: String) {
+        let field = app.textFields["Title, writer or key"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "the picker has its search")
+        field.tap()
+        if let typed = field.value as? String, !typed.isEmpty, typed != "Title, writer or key" {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count))
+        }
+        field.typeText(text)
+    }
+
+    func testANewStartListsNoSongsThenPicksTwoFromTheSongbook() {
+        let app = launch()
+        startJustMe(app)
+        XCTAssertEqual(app.staticTexts["guide-count"].label, "0 of 4 done")
+        XCTAssertTrue(app.descendants(matching: .any)["guide-chooseSongs"].exists, "step one is Choose your first songs")
+        XCTAssertTrue(app.buttons["guide-pick-songbook"].exists && app.buttons["guide-add-own"].exists, "with its two buttons")
+        XCTAssertFalse(app.staticTexts["Keep practising"].exists, "no songs are listed")
+        XCTAssertFalse(row(app, "A Mighty Fortress Is Our God").exists)
+        XCTAssertFalse(app.buttons["guide-starter-songs"].exists, "the guide no longer offers every Songbook song")
+        XCTAssertFalse(app.buttons["guide-openSong"].label.contains("Done"), "Open a song is not ticked")
+        shoot(app, "1-practice-new")
+
+        app.buttons["build-setlist"].tap()
+        XCTAssertTrue(app.buttons["setlist-pick-songbook"].waitForExistence(timeout: 5), "the setlist sheet offers the Songbook")
+        XCTAssertFalse(app.buttons["setlist-pick-mighty-fortress"].exists, "and lists no song to pick")
+        shoot(app, "2-setlist-no-songs")
+        app.buttons["Close"].tap()
+
+        app.buttons["guide-pick-songbook"].tap()
+        XCTAssertTrue(app.staticTexts["392 songs"].waitForExistence(timeout: 5), "the picker lists the Songbook")
+        XCTAssertEqual(app.buttons["songbook-picker-add"].label, "Add songs")
+        XCTAssertFalse(app.buttons["songbook-picker-add"].isEnabled, "nothing to add yet")
+        search(app, "fortress")
+        app.buttons["songbook-pick-mighty-fortress"].tap()
+        search(app, "praise to the")
+        app.buttons["songbook-pick-praise-to-the-lord"].tap()
+        XCTAssertEqual(app.buttons["songbook-pick-praise-to-the-lord"].value as? String, "Picked")
+        XCTAssertEqual(app.buttons["songbook-picker-add"].label, "Add 2 songs")
+        shoot(app, "3-picker")
+        app.buttons["songbook-picker-add"].tap()
+
+        XCTAssertTrue(app.staticTexts["Keep practising"].waitForExistence(timeout: 5), "the picks are listed")
+        XCTAssertEqual(app.staticTexts["guide-count"].label, "1 of 4 done", "step one ticked itself")
+        XCTAssertTrue(row(app, "A Mighty Fortress Is Our God").exists && row(app, "Praise to the Lord, the Almighty").exists)
+        XCTAssertFalse(row(app, "All Hail the Power of Jesus' Name").exists, "and no other Songbook song")
+        shoot(app, "4-practice-picked")
+
+        app.buttons["build-setlist"].tap()
+        XCTAssertTrue(app.buttons["setlist-pick-mighty-fortress"].waitForExistence(timeout: 5), "the setlist picker lists the picks")
+        XCTAssertTrue(app.buttons["setlist-pick-praise-to-the-lord"].exists)
+        XCTAssertFalse(app.buttons["setlist-pick-all-hail"].exists)
+        app.buttons["Close"].tap()
+
+        // The Library's All list holds the two; the Songbook tab holds the whole Songbook.
+        app.section("Library").tap()
+        XCTAssertTrue(app.staticTexts["2 songs"].waitForExistence(timeout: 5), "All lists the two picks")
+        app.buttons["Songbook"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["392 songs"].waitForExistence(timeout: 5), "the Songbook tab lists every Songbook song")
+        shoot(app, "5-library-songbook")
+
+        // Unticking one in the picker takes it out of every list.
+        app.buttons["library-pick-songbook"].tap()
+        XCTAssertTrue(app.buttons["songbook-pick-praise-to-the-lord"].waitForExistence(timeout: 5))
+        search(app, "praise to the")
+        XCTAssertEqual(app.buttons["songbook-pick-praise-to-the-lord"].value as? String, "Picked", "an earlier pick opens ticked")
+        app.buttons["songbook-pick-praise-to-the-lord"].tap()
+        XCTAssertEqual(app.buttons["songbook-picker-add"].label, "Save")
+        app.buttons["songbook-picker-add"].tap()
+        app.section("Practice").tap()
+        XCTAssertTrue(row(app, "A Mighty Fortress Is Our God").waitForExistence(timeout: 5))
+        XCTAssertFalse(row(app, "Praise to the Lord, the Almighty").exists, "the unticked song left Keep practising")
+    }
+
+    /// The captain's words: "clicking add a song of your own, nothing happen and crashed". Add your own opens Add song, whose first row picks
+    /// from the Songbook, and a pasted song is listed first under Keep practising.
+    func testAddYourOwnOpensAddSongAndTheSongIsListedFirst() {
+        let app = launch()
+        startJustMe(app)
+        app.buttons["guide-add-own"].tap()
+        let songbook = app.buttons["add-song-songbook"]
+        let paste = row(app, "Paste chords and lyrics")
+        XCTAssertTrue(songbook.waitForExistence(timeout: 5), "Add song opened, with Pick from the Songbook")
+        XCTAssertLessThan(songbook.frame.minY, paste.frame.minY, "Pick from the Songbook is the first row")
+        shoot(app, "6-add-song")
+        paste.tap()
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Paste chords and lyrics opened")
+        let copyright = app.textFields["Public domain, or © and the publisher"]
+        for _ in 0..<6 where !copyright.isHittable { app.swipeUp() }
+        copyright.tap()
+        copyright.typeText("Public domain")
+        for _ in 0..<6 where !editor.isHittable { app.swipeDown() }
+        editor.tap()
+        editor.typeText("{title: Zion Morning}\n{lyricist: Roj}\nG       C\nZion morning, sing\n")
+        XCTAssertTrue(app.buttons["Save"].isEnabled)
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the song's chart opened")
+        app.section("Practice").tap()
+        XCTAssertTrue(app.staticTexts["Keep practising"].waitForExistence(timeout: 5))
+        XCTAssertTrue(row(app, "Zion Morning").exists, "the song is listed under Keep practising")
+        XCTAssertEqual(app.staticTexts["guide-count"].label, "2 of 4 done", "a song of their own ticks step one, and saving it opened its chart")
+        shoot(app, "7-practice-own")
+    }
+
+    /// A Songbook song's page puts it in the person's lists and takes it out again.
+    func testASongbookSongsPageAddsItToMySongs() {
+        let app = launch(state: "justMe=1", route: "song-mighty-fortress")
+        let button = app.buttons["song-my-songs"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "a Songbook song offers Add to my songs")
+        XCTAssertEqual(button.label, "Add to my songs")
+        button.tap()
+        XCTAssertEqual(button.label, "In my songs")
+        shoot(app, "8-song-in-my-songs")
+        app.section("Practice").tap()
+        XCTAssertTrue(row(app, "A Mighty Fortress Is Our God").waitForExistence(timeout: 5), "the song joined Keep practising")
+    }
+
+    /// With Getting started hidden and no songs, Practice shows one No songs yet card with the same two buttons.
+    func testHiddenGuideLeavesOneNoSongsCard() {
+        let app = launch(state: "justMe=1", route: "sunday")
+        XCTAssertTrue(app.buttons["guide-hide"].waitForExistence(timeout: 10))
+        app.buttons["guide-hide"].tap()
+        XCTAssertTrue(app.buttons["no-songs-pick-songbook"].waitForExistence(timeout: 5), "the card offers the Songbook")
+        XCTAssertTrue(app.buttons["no-songs-add-own"].exists, "and a song of their own")
+        XCTAssertFalse(app.staticTexts["No songs yet. Tap Add song in the Library, or turn on Songbook in Settings."].exists, "the old line is gone")
+        shoot(app, "9-no-songs")
+        app.buttons["no-songs-pick-songbook"].tap()
+        XCTAssertTrue(app.buttons["songbook-picker-add"].waitForExistence(timeout: 5), "and opens the picker")
+    }
+
+    /// A player whose Songbook switch is already on keeps every Songbook song.
+    func testAPlayerWithTheSongbookOnKeepsEverySong() {
+        let app = launch(state: "justMe=1", route: "sunday", extra: ["-showStarterSongs", "1"])
+        XCTAssertTrue(app.staticTexts["Keep practising"].waitForExistence(timeout: 10))
+        XCTAssertTrue(row(app, "A Mighty Fortress Is Our God").exists)
+        app.section("Library").tap()
+        XCTAssertTrue(app.staticTexts["392 songs"].waitForExistence(timeout: 5), "All still lists every Songbook song")
+    }
+
+    /// The picker and Practice pass the accessibility audit; the picker in Dark at the largest text size keeps its words.
+    func testThePickerAndPracticePassTheAudit() throws {
+        let app = launch(state: "justMe=1", route: "sunday")
+        XCTAssertTrue(app.buttons["guide-pick-songbook"].waitForExistence(timeout: 10))
+        let practice = try AccessibilityAuditTests.audit(app, route: "first-songs practice", types: .all.subtracting([.textClipped]))
+        XCTAssertTrue(practice.isEmpty, practice.joined(separator: "; "))
+        app.buttons["guide-pick-songbook"].tap()
+        XCTAssertTrue(app.buttons["songbook-pick-mighty-fortress"].waitForExistence(timeout: 5))
+        app.buttons["songbook-pick-mighty-fortress"].tap()
+        let picker = try AccessibilityAuditTests.audit(app, route: "songbook picker", types: .all.subtracting([.textClipped]))
+        XCTAssertTrue(picker.isEmpty, picker.joined(separator: "; "))
+        app.terminate()
+
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let large = launch(state: "justMe=1", route: "sunday", extra: largest, appearance: "Dark")
+        XCTAssertTrue(large.buttons["guide-pick-songbook"].waitForExistence(timeout: 10))
+        shoot(large, "10-practice-largest-dark")
+        large.buttons["guide-pick-songbook"].tap()
+        XCTAssertTrue(large.buttons["songbook-pick-mighty-fortress"].waitForExistence(timeout: 5))
+        large.buttons["songbook-pick-mighty-fortress"].tap()
+        shoot(large, "11-picker-largest-dark")
+    }
+}

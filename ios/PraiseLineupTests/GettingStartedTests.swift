@@ -66,7 +66,8 @@ final class GettingStartedTests: XCTestCase {
         let store = justMe(starters: false)
         XCTAssertTrue(store.songs.isEmpty)
         XCTAssertEqual(store.guideSteps.first, .addSong)
-        XCTAssertEqual(Set(store.guideSteps), Set(GuideStep.allCases))
+        // Choose your first songs shows only with the first-songs switch on (FirstSongsTests).
+        XCTAssertEqual(Set(store.guideSteps), Set(GuideStep.allCases).subtracting([.chooseSongs]))
     }
 
     func testHideRemovesTheCardAndShowBringsItBackAfterARelaunch() {
