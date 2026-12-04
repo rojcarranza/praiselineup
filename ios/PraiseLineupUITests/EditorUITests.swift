@@ -124,7 +124,7 @@ final class EditorUITests: UITestCase {
     /// song". The sheet they scanned, Hosanna in the Not SongSelect folder, has no writers or copyright line. It is imported in place,
     /// renamed in the song editor and saved. Skipped where the folder is absent; no song text is printed.
     func testAnImportedSheetWithNoCreditsSavesANewTitle() throws {
-        let app = launch(route: "library", extra: ["-plImport", try Self.hosanna(), "-plImportSave"])
+        let app = launch(route: "library", extra: ["-plImport", try NotSongSelect.hosanna(), "-plImportSave"])
         let row = showChurchSongs(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the imported sheet is not in the Library")
         row.tap()
@@ -155,7 +155,7 @@ final class EditorUITests: UITestCase {
     /// The same sheet before it is saved: the check page's Edit opens the editor on it, and the editor saves it without the credits
     /// the sheet never had.
     func testASheetEditedOnItsCheckPageSavesWithoutCredits() throws {
-        let app = launch(route: "import", extra: ["-plImport", try Self.hosanna()])
+        let app = launch(route: "import", extra: ["-plImport", try NotSongSelect.hosanna()])
         let edit = element(app, "check-edit")
         XCTAssertTrue(edit.waitForExistence(timeout: 120), "the check page did not open on the sheet")
         edit.tap()
@@ -170,7 +170,7 @@ final class EditorUITests: UITestCase {
     /// Intent (PLS-50's goal): a song with no writers shows "4/4 · 80 BPM" under its title in the Library and on its chart, with no
     /// leading dot. The Hosanna sheet came without writers, as pictures often do.
     func testASheetWithoutWritersShowsTimeAndTempoUnderItsTitle() throws {
-        let app = launch(route: "library", extra: ["-plImport", try Self.hosanna(), "-plImportSave"])
+        let app = launch(route: "library", extra: ["-plImport", try NotSongSelect.hosanna(), "-plImportSave"])
         let row = showChurchSongs(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the imported sheet is not in the Library")
         reveal(row, in: app)
@@ -211,13 +211,6 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(element(app, "beats-clear-0.0").exists, "a corrected line offers to go back to the guess")
         shoot("beats-corrected", app)
         app.terminate()
-    }
-
-    /// The Hosanna sheet the captain scanned, read where it is on this Mac.
-    private static func hosanna() throws -> String {
-        let sheet = "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect/hosanna acoustic chords.pdf"
-        guard FileManager.default.fileExists(atPath: sheet) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
-        return sheet
     }
 
     /// The imported sheet's Library row, under the Church chip. The app reads the sheet at launch, before the Library shows, so the chip
