@@ -154,13 +154,19 @@ struct PraiseLineupApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(firstRun: FirstRunFlow(route: LaunchRoute.current.firstRun, identity: store.identity != nil, signedIn: store.account != nil,
-                                            inviteCode: LaunchState.openLink.flatMap(ServerConfig.inviteCode(in:))))
-                .modifier(shared)
-                .environment(\.plPresentationCarry, PLPresentationCarry().adding(carry))
-                .preferredColorScheme(settings.appearance.colorScheme)
-                .tint(PLColor.accent)
-                .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { diagnostics?.flush() } }
+            RootView(
+                firstRun: FirstRunFlow(
+                    route: LaunchRoute.current.firstRun, identity: store.identity != nil, signedIn: store.account != nil,
+                    inviteCode: LaunchState.openLink.flatMap(ServerConfig.inviteCode(in:)))
+            )
+            .modifier(shared)
+            .environment(\.plPresentationCarry, PLPresentationCarry().adding(carry))
+            .preferredColorScheme(settings.appearance.colorScheme)
+            .tint(PLColor.accent)
+            .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { diagnostics?.flush() } }
+            #if PL_HOT_RELOAD
+                .modifier(HotReloadRedraw())
+            #endif
         }
     }
 }
