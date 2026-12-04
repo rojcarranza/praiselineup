@@ -359,10 +359,10 @@ struct SongEditorScreen: View {
             HStack(spacing: PLSpace.s4) {
                 Menu {
                     Button("Not set") { draft.originalKey = "" }
-                    ForEach(KeyNames.all, id: \.self) { k in Button(k) { draft.originalKey = k } }
+                    ForEach(draft.originalKeyOptions, id: \.self) { k in Button(k) { draft.originalKey = k } }
                 } label: {
                     HStack(spacing: 6) {
-                        Text(verbatim: draft.originalKey.isEmpty ? String(localized: "Not set") : draft.originalKey).plText(.subhead)
+                        Text(verbatim: draft.originalKey.isEmpty ? String(localized: "Not set") : draft.originalKeyInMode).plText(.subhead)
                         Spacer(minLength: 0)
                         PLIcon(name: "chevrons-up-down", size: 14, color: PLColor.textSecondary)
                     }
@@ -370,7 +370,7 @@ struct SongEditorScreen: View {
                     .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).strokeBorder(PLColor.borderSubtle))
                 }
-                .accessibilityLabel("Original key, \(draft.originalKey.isEmpty ? String(localized: "not set") : draft.originalKey)")
+                .accessibilityLabel("Original key, \(draft.originalKey.isEmpty ? String(localized: "not set") : draft.originalKeyInMode)")
                 .accessibilityIdentifier("editor-original-key")
                 if let url = lookUpURL {
                     // The 44-point frame sits inside the link, so the link is as tall as the key menu beside it, not only its words.
@@ -394,7 +394,8 @@ struct SongEditorScreen: View {
         if !store.isJustMe {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Singers' keys").plText(.footnote, color: PLColor.textSecondary)
-                ForEach(draft.singerKeys, id: \.name) { sung in
+                // In the song's mode, as the song saves them: a song moved to a minor key shows its singers' keys as minor keys at once.
+                ForEach(draft.singerKeys.map { $0.inMode(of: draft.key) }, id: \.name) { sung in
                     PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
                         Text(verbatim: sung.name).plText(.body).frame(maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: PLSpace.s3) {
@@ -450,7 +451,11 @@ struct SongEditorScreen: View {
 
     private var keyPicker: some View {
         Menu {
-            ForEach(KeyNames.all, id: \.self) { k in Button(k) { draft.key = k } }
+            ForEach(draft.keyGroups, id: \.self) { group in
+                Section(group.minor ? "Minor keys" : "Major keys") {
+                    ForEach(group.keys, id: \.self) { k in Button(k) { draft.key = k } }
+                }
+            }
         } label: {
             HStack(spacing: 6) {
                 Text(draft.key).plText(.subhead)
@@ -462,6 +467,7 @@ struct SongEditorScreen: View {
             .overlay(RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).strokeBorder(PLColor.borderSubtle))
         }
         .accessibilityLabel("Key, \(draft.key)")
+        .accessibilityIdentifier("editor-key")
     }
 
     @ViewBuilder private var history: some View {

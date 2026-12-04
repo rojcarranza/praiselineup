@@ -3,8 +3,8 @@ import XCTest
 
 /// PLS-272: a song's original key is the recording's key; `key` stays the chart's written key.
 final class OriginalKeyTests: XCTestCase {
-    private func song(_ chordPro: String) -> Song {
-        Song(id: "x", title: "Holy Forever", artist: "Chris Tomlin", key: "G", time: "4/4", bpm: 72, chordPro: chordPro)
+    private func song(_ chordPro: String, key: String = "G") -> Song {
+        Song(id: "x", title: "Holy Forever", artist: "Chris Tomlin", key: key, time: "4/4", bpm: 72, chordPro: chordPro)
     }
 
     func testOriginalKeyReadsFromTheChartAndStaysApartFromTheWrittenKey() {
@@ -37,7 +37,8 @@ final class OriginalKeyTests: XCTestCase {
         let withTrailingSpace = song("{title: Holy Forever}\n{key: G}\n{original_key: F# }\n\n[G]Holy")
         XCTAssertEqual(withTrailingSpace.originalKey, "F♯")
 
-        let withBothSpaces = song("{title: Holy Forever}\n{key: G}\n{original_key:  Am  }\n\n[G]Holy")
+        // A recording key is read in the song's mode (issue #1006), so a minor recording key belongs to a song in a minor key.
+        let withBothSpaces = song("{title: Holy Forever}\n{key: Em}\n{original_key:  Am  }\n\n[Em]Holy", key: "Em")
         XCTAssertEqual(withBothSpaces.originalKey, "Am")
 
         let invalidAfterTrim = song("{title: Holy Forever}\n{key: G}\n{original_key:  X  }\n\n[G]Holy")
