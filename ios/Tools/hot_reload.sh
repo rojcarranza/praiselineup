@@ -116,7 +116,14 @@ case $cmd in
     ;;
   wait)
     [ $# -eq 1 ] || usage
-    exec python3 "$here/hot_reload_wait.py" reload "$1" --dir "$dir"
+    status=0
+    python3 "$here/hot_reload_wait.py" reload "$1" --dir "$dir" || status=$?
+    [ $status -eq 0 ] || exit $status
+    # The redraw runs before the reloaded line is written, so a view the app cannot draw has ended the app by now.
+    if ! xcrun simctl spawn "$(udid)" launchctl list | grep "UIKitApplication:$bundle" > /dev/null; then
+      echo "the app quit while drawing the reload: run hot_reload.sh start to rebuild and relaunch"
+      exit 2
+    fi
     ;;
   shot)
     [ $# -eq 1 ] || usage

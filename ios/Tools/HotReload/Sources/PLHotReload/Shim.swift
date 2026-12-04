@@ -36,9 +36,13 @@ final class HotReloadShim {
     private let log: FileHandle?
     private let warmup: String?
     private var compileStarted = Date()
-    /// The file whose new code InjectionLite compiled and has not loaded yet.
-    private var awaitingLoad: String?
+    /// The files whose new code InjectionLite compiled and has not loaded yet, in order: one watcher batch can hold several.
+    private var awaitingLoad: [String] = []
     private var lastFile = ""
+    /// Set once a check found a shape change. InjectionLite had already bound the app to that code, so the app is unsafe to redraw
+    /// until a rebuild, and every later save answers rebuild too.
+    private var unsafeAfter: String?
+    private let shapes = ShapeCheck()
     private let pill = StatusPill()
     private var hidePillToken: Int32 = 0
 
@@ -83,13 +87,14 @@ final class HotReloadShim {
         case "compiled":
             write(["event": "compiled", "file": file, "compileMs": milliseconds()])
             // InjectionLite loads the new code right after this, in the same main queue block, and posts its notification in a block it
-            // queues then. A block queued from a block queued now runs after that one: if no notification came by then, nothing loaded.
-            awaitingLoad = file
+            // queues then. A block queued from a block queued now runs after that one: if the file is still waiting by then, nothing
+            // loaded. InjectionLite refuses the first load of a type whose size changed (Reloader.loadAndPatch).
+            awaitingLoad.append(file)
             DispatchQueue.main.async {
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
-                        guard self.awaitingLoad == file else { return }
-                        self.awaitingLoad = nil
+                        guard let index = self.awaitingLoad.firstIndex(of: file) else { return }
+                        self.awaitingLoad.remove(at: index)
                         self.rebuild(file: file, reason: "InjectionLite did not load the new code, most often because a type's size changed", views: [])
                     }
                 }
@@ -103,11 +108,17 @@ final class HotReloadShim {
     }
 
     private func loaded() {
-        let file = awaitingLoad ?? lastFile
-        awaitingLoad = nil
-        let changed = ShapeCheck.changes()
+        let files = awaitingLoad.isEmpty ? [lastFile] : awaitingLoad
+        awaitingLoad = []
+        guard let changed = shapes.changesInNewCode() else { return }
+        if let earlier = unsafeAfter {
+            for file in files { rebuild(file: file, reason: "an earlier save of \(earlier) changed a view's shape; the app needs a rebuild first", views: []) }
+            return
+        }
         if !changed.isEmpty {
-            return rebuild(file: file, reason: "the edit changes what a view is made of or a type's stored properties", views: changed)
+            unsafeAfter = files.last
+            for file in files { rebuild(file: file, reason: "the edit changes what a view is made of or a type's stored properties", views: changed) }
+            return
         }
         // Only now does the app redraw (HotReloadRedraw): drawing a view whose body returns a type the app was not built with crashes it.
         // The new view identity is drawn in this turn of the main run loop, so the line is written in the next one.
@@ -115,8 +126,8 @@ final class HotReloadShim {
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
                 let ms = self.milliseconds()
-                self.pill.show(String(format: "Reloaded %@ in %.1f s", file, Double(ms) / 1000), tone: .done)
-                self.write(["event": "reloaded", "file": file, "ms": ms])
+                self.pill.show(String(format: "Reloaded %@ in %.1f s", files.joined(separator: ", "), Double(ms) / 1000), tone: .done)
+                for file in files { self.write(["event": "reloaded", "file": file, "ms": ms]) }
             }
         }
     }
@@ -139,44 +150,66 @@ final class HotReloadShim {
 
 /// Finds edits a reload cannot show. A SwiftUI view's body returns an opaque type, and the app was compiled against the type the body
 /// returned when it was built: new code returning another type, such as one with a modifier added, shows the old look at best and
-/// crashes the app when the view is drawn again. So for each `some` type the newly loaded code defines, the underlying type is compared with the app's; and for each struct and
-/// enum, its size, which a stored property or case changes.
-enum ShapeCheck {
-    /// Names of the views and types whose shape differs from the app's; empty when the reload can show the edit.
-    static func changes() -> [String] {
-        guard let image = injectedImage() else { return [] }
+/// crashes the app when the view is drawn again. So for each `some` type the newly loaded code defines, the underlying type is compared
+/// with the app's; for each struct and enum its size, which a stored property or case changes; and for each class its instance size.
+/// A field changed to another type of the same size passes. Anything it cannot read counts as changed.
+@MainActor
+final class ShapeCheck {
+    /// The images already checked, by dyld image number.
+    private var checked: Set<UInt32> = []
+    /// The app's own symbols, local ones included: a private type's symbols are not exported, so dlsym cannot find them.
+    private lazy var appSymbols: [String: UnsafeMutableRawPointer] = {
+        var symbols: [String: UnsafeMutableRawPointer] = [:]
+        for number in 0..<DLKit.imageCount where String(cString: _dyld_get_image_name(number)).contains(".app/") {
+            for entry in ImageSymbols(imageNumber: number) where symbols[entry.symbol] == nil {
+                if let value = entry.value { symbols[entry.symbol] = value }
+            }
+        }
+        return symbols
+    }()
+
+    /// Names of the views and types whose shape differs from the app's in every image InjectionLite loaded since the last call (one
+    /// watcher batch can load several, NSTemporaryDirectory()/eval<n>.dylib, Recompiler.tmpbase); empty when the reload can show the
+    /// edit, and nil when nothing new loaded.
+    func changesInNewCode() -> [String]? {
+        var images: [ImageSymbols] = []
+        for number in 0..<DLKit.imageCount where !checked.contains(number) {
+            let name = URL(fileURLWithPath: String(cString: _dyld_get_image_name(number))).lastPathComponent
+            guard name.hasPrefix("eval"), name.hasSuffix(".dylib") else { continue }
+            checked.insert(number)
+            images.append(ImageSymbols(imageNumber: number))
+        }
+        guard !images.isEmpty else { return nil }
+        return Array(Set(images.flatMap { changes(in: $0) })).sorted()
+    }
+
+    private func changes(in image: ImageSymbols) -> [String] {
         var defined: [String: UnsafeMutableRawPointer] = [:]
         for entry in image { if let value = entry.value { defined[entry.symbol] = value } }
         var changed: [String] = []
         for (symbol, new) in defined {
-            guard let old = dlsym(DLKit.RTLD_DEFAULT, symbol), old != new else { continue }
             if symbol.hasSuffix("QOMQ") {
-                if let newType = underlyingType(of: new), let oldType = underlyingType(of: old), newType != oldType {
-                    changed.append(describe(symbol, prefix: "opaque type descriptor for <<opaque return type of "))
+                let oldTypes = appSymbols[symbol].flatMap(Self.underlyingTypes)
+                let newTypes = Self.underlyingTypes(of: new)
+                if oldTypes == nil || newTypes == nil || newTypes != oldTypes {
+                    changed.append(Self.describe(symbol, prefix: "opaque type descriptor for <<opaque return type of "))
                 }
-            } else if symbol.hasSuffix("VN") || symbol.hasSuffix("ON") {
+            } else if let size = Self.sizeReaders.first(where: { symbol.hasSuffix($0.suffix) }) {
                 // A struct with a field of a resilient type, such as any SwiftUI view, finishes its metadata on first use, so the
                 // copy in the new code has no size yet: its accessor completes it.
                 let accessor = String(symbol.dropLast()) + "Ma"
-                guard let newAccessor = defined[accessor], let oldAccessor = dlsym(DLKit.RTLD_DEFAULT, accessor) else { continue }
-                if let newSize = valueSize(complete(newAccessor)), let oldSize = valueSize(complete(oldAccessor)), newSize != oldSize {
-                    changed.append(describe(symbol, prefix: "type metadata for "))
-                }
+                let newSize = defined[accessor].flatMap { size.read(Self.complete($0)) }
+                let oldSize = appSymbols[accessor].flatMap { size.read(Self.complete($0)) }
+                if newSize == nil || newSize != oldSize { changed.append(Self.describe(symbol, prefix: "type metadata for ")) }
             }
         }
-        return changed.sorted()
+        return changed
     }
 
-    /// The dylib InjectionLite loaded last, NSTemporaryDirectory()/eval<n>.dylib (Recompiler.tmpbase).
-    private static func injectedImage() -> ImageSymbols? {
-        var number = DLKit.imageCount
-        while number > 0 {
-            number -= 1
-            let name = URL(fileURLWithPath: String(cString: _dyld_get_image_name(number))).lastPathComponent
-            if name.hasPrefix("eval"), name.hasSuffix(".dylib") { return ImageSymbols(imageNumber: number) }
-        }
-        return nil
-    }
+    /// Type metadata symbols end in N after the kind: V a struct, O an enum, C a class.
+    private static let sizeReaders: [(suffix: String, read: (UnsafeMutableRawPointer) -> Int?)] = [
+        ("VN", valueSize), ("ON", valueSize), ("CN", instanceSize),
+    ]
 
     private static func describe(_ symbol: String, prefix: String) -> String {
         let text = symbol.swiftDemangle ?? symbol
@@ -184,63 +217,82 @@ enum ShapeCheck {
             .replacingOccurrences(of: ">>", with: "")
     }
 
-    /// The underlying type of an opaque type descriptor, as its mangled name with each symbolic reference spelled out, or nil when it
-    /// is not one. Layout (swift/ABI/Metadata.h, TargetOpaqueTypeDescriptor): flags (UInt32: kind 4 in the low five bits, generic bit
-    /// 0x80, the number of underlying type arguments in the top 16 bits), the parent (Int32), when generic a header (UInt16 counts of
-    /// parameters and requirements, then two more UInt16), one byte per parameter padded to four, 12 bytes per requirement, then one
-    /// relative pointer per mangled name: the underlying type first, the conformances it needs after it.
-    private static func underlyingType(of descriptor: UnsafeMutableRawPointer) -> String? {
+    /// The underlying types of an opaque type descriptor, as mangled names with each symbolic reference spelled out, or nil when it
+    /// cannot be read. Layout (swift/ABI/Metadata.h, TargetOpaqueTypeDescriptor): flags (UInt32: kind 4 in the low five bits, generic
+    /// bit 0x80, the number of underlying type arguments in the top 16 bits), the parent (Int32), when generic a header (UInt16
+    /// counts of parameters, requirements and key arguments, then UInt16 flags), one byte per parameter padded to four, 12 bytes per
+    /// requirement, then one relative pointer per mangled name. Header flags (type packs, inverted protocols, values) add more data
+    /// before the names, so such a descriptor is not read.
+    private static func underlyingTypes(of descriptor: UnsafeMutableRawPointer) -> [String]? {
         let flags = descriptor.load(as: UInt32.self)
-        guard flags & 0x1F == 4, flags >> 16 > 0 else { return nil }
+        let count = Int(flags >> 16)
+        guard flags & 0x1F == 4, count > 0 else { return nil }
         var offset = 8
         if flags & 0x80 != 0 {
+            guard descriptor.load(fromByteOffset: 14, as: UInt16.self) == 0 else { return nil }
             let parameters = Int(descriptor.load(fromByteOffset: 8, as: UInt16.self))
             let requirements = Int(descriptor.load(fromByteOffset: 10, as: UInt16.self))
             offset += 8 + (parameters + 3) / 4 * 4 + 12 * requirements
         }
-        let field = UnsafeRawPointer(descriptor + offset)
-        return spelled((field + Int(field.load(as: Int32.self))).assumingMemoryBound(to: UInt8.self))
+        var names: [String] = []
+        for index in 0..<count {
+            let field = UnsafeRawPointer(descriptor + offset + 4 * index)
+            let name = (field + Int(field.load(as: Int32.self))).assumingMemoryBound(to: UInt8.self)
+            // The types come first; a conformance after them is 0xFF and a reference to an unnamed function that makes its witness
+            // table, which the type decides.
+            if name[0] == 0xFF { continue }
+            guard let text = spelled(name) else { return nil }
+            names.append(text)
+        }
+        return names
     }
 
     /// A mangled name ends at a zero byte; bytes 1 to 0x17 start a 4-byte relative symbolic reference and 0x18 to 0x1F an absolute
     /// pointer (swift/docs/ABI/Mangling.rst, "Symbolic references"). A reference points into its own image, so the app's and the new
-    /// code's differ for the same type: each is spelled as the name of the context it reaches. Nothing is resolved, so no metadata is
-    /// made for a type the app never built.
-    private static func spelled(_ name: UnsafePointer<UInt8>) -> String {
+    /// code's differ for the same type: each is spelled as the name of what it reaches. Nothing is resolved, so no metadata is made for
+    /// a type the app never built. Nil when a reference cannot be named.
+    private static func spelled(_ name: UnsafePointer<UInt8>) -> String? {
         var text = ""
         var index = 0
         while name[index] != 0 {
             let byte = name[index]
             let at = UnsafeRawPointer(name + index + 1)
+            var reached: String?
             switch byte {
             case 0x01...0x17:
-                var target = at + Int(at.loadUnaligned(as: Int32.self))
+                var target: UnsafeRawPointer? = at + Int(at.loadUnaligned(as: Int32.self))
                 // 2 is an indirect reference: a pointer to the descriptor, often one in another library.
-                if byte == 0x02 { target = target.load(as: UnsafeRawPointer.self) }
-                text += "<\(byte):\(byte <= 0x02 ? contextName(target) : symbolName(target))>"
+                if byte == 0x02 { target = target?.load(as: UnsafeRawPointer?.self) }
+                reached = target.flatMap { byte <= 0x02 ? contextName($0) : symbolName($0) }
                 index += 5
             case 0x18...0x1F:
-                text += "<\(byte):\(symbolName(at.loadUnaligned(as: UnsafeRawPointer.self)))>"
+                reached = at.loadUnaligned(as: UnsafeRawPointer?.self).flatMap(symbolName)
                 index += 1 + MemoryLayout<UnsafeRawPointer>.size
             default:
                 text.unicodeScalars.append(UnicodeScalar(byte))
                 index += 1
+                continue
             }
+            guard let reached else { return nil }
+            text += "<\(byte):\(reached)>"
         }
         return text
     }
 
     /// A context descriptor's dotted name, from its module down. Modules, protocols and types keep their name at offset 8, after the
-    /// flags and the parent, which is a relative pointer whose low bit means it points to a pointer.
-    private static func contextName(_ descriptor: UnsafeRawPointer, depth: Int = 0) -> String {
+    /// flags and the parent, which is a relative pointer whose low bit means it points to a pointer. An opaque type has no name of its
+    /// own, and two modifiers' opaque types share their parent, so it is named by its symbol.
+    private static func contextName(_ descriptor: UnsafeRawPointer, depth: Int = 0) -> String? {
         let flags = descriptor.load(as: UInt32.self)
+        if flags & 0x1F == 4 { return symbolName(descriptor) }
         var prefix = ""
         let parentField = descriptor + 4
         let relative = Int(parentField.load(as: Int32.self))
         if relative != 0, depth < 16 {
-            var parent = parentField + (relative & ~1)
-            if relative & 1 != 0 { parent = parent.load(as: UnsafeRawPointer.self) }
-            prefix = contextName(parent, depth: depth + 1) + "."
+            var parent: UnsafeRawPointer? = parentField + (relative & ~1)
+            if relative & 1 != 0 { parent = parent?.load(as: UnsafeRawPointer?.self) }
+            guard let parent, let name = contextName(parent, depth: depth + 1) else { return nil }
+            prefix = name + "."
         }
         switch flags & 0x1F {
         case 0, 3, 16, 17, 18:
@@ -252,9 +304,10 @@ enum ShapeCheck {
         }
     }
 
-    private static func symbolName(_ address: UnsafeRawPointer) -> String {
+    /// The name of the symbol at exactly this address, or nil.
+    private static func symbolName(_ address: UnsafeRawPointer) -> String? {
         var info = Dl_info()
-        guard dladdr(address, &info) != 0, let name = info.dli_sname else { return "?" }
+        guard dladdr(address, &info) != 0, info.dli_saddr == UnsafeMutableRawPointer(mutating: address), let name = info.dli_sname else { return nil }
         return String(cString: name)
     }
 
@@ -271,6 +324,13 @@ enum ShapeCheck {
         guard let witnesses = metadata.load(fromByteOffset: -MemoryLayout<UnsafeRawPointer>.size, as: UnsafeRawPointer?.self) else { return nil }
         // size follows the eight function pointers of the value witness table.
         return witnesses.load(fromByteOffset: 8 * MemoryLayout<UnsafeRawPointer>.size, as: Int.self)
+    }
+
+    /// A Swift class's instance size (swift/ABI/Metadata.h, TargetClassMetadata on Apple platforms: isa, superclass, two cache words,
+    /// the data word whose low two bits mark a Swift class, UInt32 flags and instance address point, then the UInt32 instance size).
+    private static func instanceSize(_ metadata: UnsafeMutableRawPointer) -> Int? {
+        guard metadata.load(fromByteOffset: 32, as: UInt.self) & 3 != 0 else { return nil }
+        return Int(metadata.load(fromByteOffset: 48, as: UInt32.self))
     }
 }
 
