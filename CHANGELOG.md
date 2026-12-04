@@ -4,6 +4,38 @@ Every version of the PraiseLineup app, newest first. Each section is drafted by 
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-04
+
+### Fixed
+
+- read a typed chord sheet scanned on a Mac with every line whole
+- file crash reports with deep call stacks without crashing again
+- keep the metronome's picked side on an iPad after leaving Tools
+- give every panel and stage mode the app's shared data
+- leave none of the person's choices on the device after an erase
+- scrolling a sheet's list no longer opens the row the finger started on
+- keep a third of the page for the chart under a tall player bar
+- line up the dock's labels at the accessibility text sizes
+- play a date's licensed catalog song on a new phone after the switch goes off
+- show a plain setlist's heading once on a date page
+- erase Listen picks, recording answers and chord timings on Start over
+- play a Just me player's own setlist on the metronome's Lineup side
+- ask a day-old chord timing answer again with the app kept open
+- keep the open group's next date pickable in the metronome's Choose a lineup
+
+## [0.3.0] - 2026-12-04
+
+### Added
+
+- choose an earlier lineup in the metronome
+- practise a passed date in stage mode
+- the metronome opens on Free when the next date has no songs
+
+### Fixed
+
+- ask Live Activities at launch only after stage mode started one
+- a hum under the lowest string no longer reads as a note, and a number clears after quiet
+
 ## [0.2.3] - 2026-11-29
 
 ### Added
