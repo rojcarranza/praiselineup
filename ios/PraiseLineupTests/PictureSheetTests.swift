@@ -10,8 +10,6 @@ final class PictureSheetTests: XCTestCase {
     static let cross = ["C","F Am Gsus G","C C/E","Dm7 G F/A G/B","C C/E","F C/E Dm C G","C C/E Am A/C#","Dm7 Gsus G F/A G/B","C Am","Dm7","Gsus F/G C C/E","F Dm7 C Am7","Dm7 Gsus C",
       "C C/E","F Dm Gsus G","C C/E","Dm G C","Am C/E G/B A/C#","Dm G F G","C Am","A/C# Dm7","Dm Dm/C# Dm7","F/G C C7","F Dm7","C Am7","Gsus F/A G/B","Dm7","F","C","G Dm","C/E F C","G Dm F"]
 
-    private static let folder = "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Worship Chords/Not SongSelect/"
-
     /// Chords read against the chords read by eye off the page: how many are right, and which are not on the page.
     private func score(_ c: ImportCandidate, truth: [String]) -> (right: Int, total: Int, wrong: [String]) {
         let found = c.song?.chart.sections.flatMap { $0.lines.flatMap { $0.segments.compactMap(\.chord) } } ?? []
@@ -25,8 +23,7 @@ final class PictureSheetTests: XCTestCase {
 
     /// PLS-35 done-when 4: the typed sheet saved as pictures becomes one song with its 11 sections, at least 116 of 118 chords, none wrong.
     func testTheTypedChordSheetSavedAsPicturesReadsAsOneSongWithNoWrongChord() throws {
-        let url = URL(fileURLWithPath: Self.folder + "hosanna acoustic chords.pdf")
-        guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        let url = try RealSheets.notSongSelectSheet("hosanna acoustic chords.pdf")
         let c = RealSheets.candidate(for: url)
         XCTAssertTrue(c.isComplete, c.problems.joined(separator: ", "))
         XCTAssertEqual(c.song?.chart.sections.count, 11)
@@ -40,8 +37,7 @@ final class PictureSheetTests: XCTestCase {
     /// has no text layer, so its words are what the picture reader read; a word on the chart that the reader never read is two or
     /// more of its words run together. The failure names a line by its number and the joined word by its length, never the words.
     func testTheScannedSheetsLyricLinesKeepTheSpacesBetweenWords() throws {
-        let url = URL(fileURLWithPath: Self.folder + "hosanna acoustic chords.pdf")
-        guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        let url = try RealSheets.notSongSelectSheet("hosanna acoustic chords.pdf")
         let pages = try readPages(of: url)
         let read = Set(pages.flatMap { $0.lines.flatMap { $0.text.split(separator: " ").map(String.init) } })
         let chart = try XCTUnwrap(PictureSheet.chart(pages: pages, previews: []))
@@ -57,8 +53,7 @@ final class PictureSheetTests: XCTestCase {
     /// sections hold no word cut from that heading. The heading runs across both columns of the first page; the heading line is
     /// every word the reader read on the page's top row, left to right.
     func testTheScannedSheetsTitleIsItsWholeHeadingLine() throws {
-        let url = URL(fileURLWithPath: Self.folder + "hosanna acoustic chords.pdf")
-        guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        let url = try RealSheets.notSongSelectSheet("hosanna acoustic chords.pdf")
         let pages = try readPages(of: url)
         let top = try XCTUnwrap(pages[0].lines.min { $0.minY < $1.minY })
         let heading = pages[0].lines.filter { ($0.minY + $0.maxY) / 2 > top.minY && ($0.minY + $0.maxY) / 2 < top.maxY }
@@ -86,8 +81,7 @@ final class PictureSheetTests: XCTestCase {
     /// PLS-35, the captain's answer "Pages scanned together are one song (hosanna's two pages → one song)": the typed sheet's two pages,
     /// handed over as the camera hands over a scan, are read as one song with its 11 sections and chords and open on the check page with both pages.
     func testPagesScannedTogetherAreReadAsOneSong() throws {
-        let url = URL(fileURLWithPath: Self.folder + "hosanna acoustic chords.pdf")
-        guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        let url = try RealSheets.notSongSelectSheet("hosanna acoustic chords.pdf")
         let pages = DocumentScanner.standInScan([url])
         XCTAssertEqual(pages.count, 2)
         var counted: [Int] = []
@@ -121,8 +115,7 @@ final class PictureSheetTests: XCTestCase {
     /// PLS-35 done-when 5: the handwritten photo keeps its columns and sections apart and no chord is invented. The target of 44 of 88 is met
     /// by the reader on a Mac (48); the simulator's recogniser reads fewer handwritten chords, so here the floor is lower.
     func testThePhotoWithHandwrittenChordsReadsWithoutInventingChords() throws {
-        let url = URL(fileURLWithPath: Self.folder + "At The Cross (+ Love ran red, C. Tomlin).pdf")
-        guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        let url = try RealSheets.notSongSelectSheet("At The Cross (+ Love ran red, C. Tomlin).pdf")
         let c = RealSheets.candidate(for: url)
         let result = score(c, truth: Self.cross)
         XCTAssertGreaterThanOrEqual(result.right, 15)

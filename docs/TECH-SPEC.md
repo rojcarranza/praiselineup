@@ -347,7 +347,7 @@ English and Dutch. `ios/PraiseLineup/Localizable.xcstrings` holds the app's word
 - The review (`ImportReviewScreen`) lists one song per CCLI number: several keys of one song become one song in the first file's key, with the other keys named. Songs already in the library are marked and not saved again, so importing the same files twice adds nothing. Save adds the new songs to `ChurchStore` with the writers, copyright, CCLI song number and licence as credits.
 - ChordPro files go through the ChordPro parser; the credits directives of section 9 become song fields and credits.
 - The owner's church songs are its Worship Chords folder of SongSelect sheets (193 files and 140 songs when the import was built; the church keeps adding sheets), imported this way; nothing in Worship Lineup is read (PRD Q12), and the backend's `scripts/worship-lineup-import` is not needed for them.
-- `SongImportTests` read that folder in place on the owner's Mac (`PL_WORSHIP_CHORDS` points elsewhere) and are skipped where it is absent. No song file, lyric or chart from it is committed (CCLI licence).
+- `SongImportTests` read that folder in place on the owner's Mac (`PL_WORSHIP_CHORDS` points elsewhere) and are skipped where it is absent. The owner's chord sheets that are not SongSelect charts sit in its `Not SongSelect` folder, named once for the unit tests (`RealSheets.notSongSelect`) and once for the UI tests (`NotSongSelect.folder`); `PL_NOT_SONGSELECT` points elsewhere, and the tests that read it are skipped, naming where they looked, where it is absent. A sheet iCloud Drive keeps online-only is downloaded when a test or the app in the simulator reads it, so the first read takes longer. No song file, lyric or chart from either folder is committed (CCLI licence).
 
 ---
 
