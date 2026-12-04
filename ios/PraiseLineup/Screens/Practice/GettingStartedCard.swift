@@ -32,11 +32,11 @@ struct GettingStartedCard: View {
     private var chooseSongs: some View {
         VStack(alignment: .leading, spacing: PLSpace.s4) {
             VStack(alignment: .leading, spacing: 2) {
-                // Two texts, as a list row's title and subtitle are: on the iPad, the audit's Dynamic Type check read the two combined into
-                // one element as text it could not place.
-                PLWholeWords(title(.chooseSongs)).plText(.body).accessibilityIdentifier("guide-chooseSongs")
+                PLWholeWords(title(.chooseSongs)).plText(.body)
                 PLWholeWords(detail(.chooseSongs)).plText(.subhead, color: PLColor.textSecondary)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("guide-chooseSongs")
             FirstSongsButtons(onPick: { onStep(.chooseSongs) }, onAddOwn: { onStep(.addSong) }, idPrefix: "guide")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
