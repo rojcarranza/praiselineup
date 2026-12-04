@@ -48,6 +48,20 @@ Each task runs on its own simulator, named `PL-<task id> <device>`, so parallel 
 2. A run that waits in a line for the Mac's processors and memory puts `task_simulator.sh run` inside the line's command, after its `--`, so the simulator boots only once the line lets the run start: `infinitary-load-axi run --processors <n> --memory-mib <n> -- sh ios/Tools/task_simulator.sh run -- xcodebuild ...`. Count the simulator's memory in the declaration. Never boot the simulator before a run that waits.
 3. Leave the simulator when the task finishes; a later task deletes it. The script never shuts down or deletes a simulator a build or test is using. Never shut down, delete or run tests on `PL-gate iPhone 18 Pro` or the stock simulators.
 
+## Hot reload
+
+For quick looks at a SwiftUI edit on the task's simulator, without a rebuild (`ios/Tools/hot_reload.sh`, simulator only; nothing is linked into the app):
+
+1. `PL_HOT_DIR=<task temporary folder>/hot sh ios/Tools/hot_reload.sh start [launch arguments, such as -plRoute settings]` builds the app in hot reload mode, boots the task's simulator (`task_simulator.sh up`) and launches the app with the hot reload dylib; register `PL_HOT_DIR=... sh ios/Tools/hot_reload.sh stop` as the task's stop.
+2. Save a Swift file in this working copy, then `sh ios/Tools/hot_reload.sh wait <file>`: exit 0 reloaded (about 1 s for a small view, 2.5 s for the Settings screen), 1 compile errors as `file:line:column: error:` (about 16 s), 2 rebuild needed, 3 timeout with a hint.
+   `hot_reload.sh shot <picture.png>` takes the status pill off the screen and photographs the simulator.
+3. `sh ios/Tools/hot_reload.sh stop` when done.
+
+Reloads: text, numbers, colors and fonts in a view, spacing and sizes, conditions inside a view, method bodies (on their next call) and view model logic.
+After a reload the app goes back to the launched route and closes open sheets; launch on the screen you need.
+Needs a rebuild (`hot_reload.sh start` again; exit 2 says so for the first two): adding or removing a view or modifier, or changing what a view helper returns; stored properties and enum cases; function signatures and generics; design tokens (set at launch); assets and string catalogs; new files; packages, project settings and macros.
+Hot reload never replaces a change's evidence: the final pictures and UI suites come from a normal build.
+
 ## The no-mistakes gate
 
 Run the quick check first: `baseline lint .`, a few seconds, the same lint the gate runs.
