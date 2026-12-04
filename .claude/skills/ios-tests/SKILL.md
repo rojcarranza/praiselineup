@@ -30,6 +30,19 @@ Unit tests prove the model and the rules. They do not show a screen. Run the UI 
 
 Before each TestFlight build, run the stage mode test with networking off and the onboarding test with an invite code (`docs/TECH-SPEC.md` section 16). A change that only touches the domain, sync or import logic needs unit tests alone.
 
+## A hot reload session
+
+`ios/Tools/hot_reload.sh` (AGENTS.md, "Hot reload") is for quick looks while building, never for evidence.
+
+1. Start it inside the Mac's line, counting the simulator's memory: `PL_HOT_DIR=<task temporary folder>/hot infinitary-load-axi run --processors 8 --memory-mib 12000 -- sh ios/Tools/hot_reload.sh start`, and in the same command register `infinitary-stops-axi add --label "hot reload session" 'PL_HOT_DIR=... sh <working copy>/ios/Tools/hot_reload.sh stop'`.
+   `start` boots the task's simulator with `task_simulator.sh up`, so it stays booted until `stop` (`task_simulator.sh down`).
+2. Save, `hot_reload.sh wait <file>`, look with `hot_reload.sh shot <picture.png>`; run `start` again after exit 2 or a change on the rebuild list.
+3. `hot_reload.sh stop` and drop the stop as soon as the looks are done.
+   The final pictures and UI suites come from a normal build: the hot build has `PL_HOT_RELOAD` on, and a reloaded app is not the app a person installs.
+
+The first `start` on a Mac builds the dylib (InjectionLite 3.0.3, pinned in `ios/Tools/HotReload/Package.resolved`) into the Mac's per-user cache folder, about a minute; later starts take about 30 seconds.
+`python3 ios/Tools/test_hot_reload_wait.py` tests the wait command's exit codes.
+
 ## How the per-task simulator script works
 
 - For work between commands that needs the simulator booted, such as installing the app and photographing it by hand, `sh ios/Tools/task_simulator.sh up` boots it and prints its id, and `sh ios/Tools/task_simulator.sh down` shuts it down; run `down` as soon as that work is done.
