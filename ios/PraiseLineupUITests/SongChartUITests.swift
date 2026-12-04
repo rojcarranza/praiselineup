@@ -76,6 +76,33 @@ final class SongChartUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #1001, the bug this fixes): players write the minor keys on C sharp and G sharp as C♯m and G♯m. A key saved for We Three Kings
+    /// (in E minor) as D♭m read D♭m on the Key button and Key sheet and spelled the chart's B7 as A♭7; they now read C♯m, G♯7, and G♯m five half steps down.
+    func testAKeyOnCSharpOrGSharpOnASongInEMinorIsNamedAndSpelledWithSharps() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-plRoute", "song-three-kings", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "key=Dbm",
+        ]
+        app.launch()
+        XCTAssertTrue(app.buttons["Key, C♯m"].waitForExistence(timeout: 10), "the dock does not name the key as C♯m")
+        let segments = app.descendants(matching: .any)
+        func chord(_ name: String) -> XCUIElement { segments.matching(NSPredicate(format: "label BEGINSWITH %@", "chord \(name) ")).firstMatch }
+        XCTAssertTrue(chord("G♯7").waitForExistence(timeout: 5), "the chart's B7 is not spelled from C sharp")
+        XCTAssertFalse(chord("A♭7").exists, "the chart is spelled from D flat")
+
+        app.buttons["Key, C♯m"].tap()
+        // The chart's chords are buttons named for their chord too; of those only the sheet's key can be chosen.
+        func chosen(_ key: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label == %@ AND selected == true", key)).firstMatch }
+        XCTAssertTrue(chosen("C♯m").waitForExistence(timeout: 5), "the Key sheet does not show C♯m chosen")
+        XCTAssertFalse(app.buttons["D♭m"].exists, "the Key sheet offers D♭m")
+        for _ in 0..<5 { app.buttons["½ step down"].tap() }
+        XCTAssertTrue(app.buttons["Key, G♯m"].waitForExistence(timeout: 5), "five half steps down from C♯m did not reach the dock as G♯m")
+        XCTAssertTrue(chosen("G♯m").exists, "the Key sheet does not show G♯m chosen")
+        XCTAssertFalse(app.buttons["A♭m"].exists, "the Key sheet offers A♭m")
+        XCTAssertTrue(chord("D♯7").waitForExistence(timeout: 5), "the chart's B7 is not spelled from G sharp")
+        app.terminate()
+    }
+
     /// PLS-64 piece one, the captain's ask: a Listen button on the song page that opens the song in their own Spotify. The sheet offers
     /// Open in Spotify and keeps a pasted Spotify link for the song on the device. The Spotify app itself is not driven.
     func testListenSheetKeepsAPastedLink() throws {

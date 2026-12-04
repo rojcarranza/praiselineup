@@ -173,7 +173,8 @@ final class StarterLibraryTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(lines.count, 4, "\(song.id) has its words")
             XCTAssertTrue(lines.allSatisfy(\.hasChords), "\(song.id): a line has no chord")
             XCTAssertTrue(song.chart.sections.allSatisfy { !$0.lines.isEmpty || $0.repeatOf != nil }, song.id)
-            XCTAssertTrue(song.chart.chords.contains { $0 == song.key }, "\(song.id) uses its own key chord \(song.key)")
+            // The chart writes its chords in ChordPro's spelling ("Eb") and the song names its key as the Key button does ("E♭").
+            XCTAssertTrue(song.chart.chords.contains { Chord.parse($0)?.name() == song.key }, "\(song.id) uses its own key chord \(song.key)")
             for chord in song.chart.chords {
                 let name = ChordDisplay(writtenKey: song.key, key: song.key).name(for: chord)
                 XCTAssertFalse(shapes.shapes(forName: name).isEmpty, "\(song.id): \(chord) has no diagram")
