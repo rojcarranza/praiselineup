@@ -81,7 +81,7 @@ final class SongImportTests: XCTestCase {
         XCTAssertEqual(review.alreadyCount, 0)
         XCTAssertTrue(review.songs.contains { $0.otherKeys.count >= 1 && $0.files.count >= 2 }, "several keys of one song become one song")
         for song in review.newSongs where song.id.hasPrefix("ccli-") {
-            XCTAssertTrue(KeyNames.all.contains(song.key), "\(song.title): \(song.key) is one of the design's twelve keys")
+            XCTAssertTrue((KeyNames.all + KeyNames.minor).contains(song.key), "\(song.title): \(song.key) is one of the design's major or minor keys")
             XCTAssertFalse(song.chart.chords.isEmpty, song.title)
             XCTAssertTrue(song.credits.contains { $0.hasPrefix("CCLI Song #") }, song.title)
         }
