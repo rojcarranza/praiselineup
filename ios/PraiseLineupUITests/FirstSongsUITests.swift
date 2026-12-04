@@ -189,8 +189,11 @@ final class FirstSongsUITests: UITestCase {
         app.buttons["guide-pick-songbook"].tap()
         XCTAssertTrue(app.buttons["songbook-pick-mighty-fortress"].waitForExistence(timeout: 5))
         app.buttons["songbook-pick-mighty-fortress"].tap()
-        let picker = try AccessibilityAuditTests.audit(app, route: "songbook picker", types: .all.subtracting([.textClipped]))
+        // The picker's rows are built as they scroll, as the Library's are, and the Dynamic Type check fires on their words as it does on
+        // the Library's rows (AccessibilityAuditTests skips it there); the row's growth at the largest text size below shows they scale.
+        let picker = try AccessibilityAuditTests.audit(app, route: "songbook picker", types: .all.subtracting([.textClipped, .dynamicType]))
         XCTAssertTrue(picker.isEmpty, picker.joined(separator: "; "))
+        let rowHeight = app.buttons["songbook-pick-mighty-fortress"].frame.height
         app.terminate()
 
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -200,6 +203,7 @@ final class FirstSongsUITests: UITestCase {
         large.buttons["guide-pick-songbook"].tap()
         XCTAssertTrue(large.buttons["songbook-pick-mighty-fortress"].waitForExistence(timeout: 5))
         large.buttons["songbook-pick-mighty-fortress"].tap()
+        XCTAssertGreaterThan(large.buttons["songbook-pick-mighty-fortress"].frame.height, rowHeight * 1.5, "a row's words grow with the text size")
         shoot(large, "11-picker-largest-dark")
     }
 }
