@@ -108,9 +108,16 @@ final class HotReloadShim {
     }
 
     private func loaded() {
-        let files = awaitingLoad.isEmpty ? [lastFile] : awaitingLoad
+        let awaitingFiles = awaitingLoad
+        let files = awaitingFiles.isEmpty ? [lastFile] : awaitingFiles
         awaitingLoad = []
-        guard let changed = shapes.changesInNewCode() else { return }
+        guard let changed = shapes.changesInNewCode() else {
+            // A second notification for code already checked answers nothing; files still waiting get an answer all the same.
+            for file in awaitingFiles where !file.isEmpty {
+                rebuild(file: file, reason: "InjectionLite reported a load but no new code was found", views: [])
+            }
+            return
+        }
         if let earlier = unsafeAfter {
             for file in files { rebuild(file: file, reason: "an earlier save of \(earlier) changed a view's shape; the app needs a rebuild first", views: []) }
             return

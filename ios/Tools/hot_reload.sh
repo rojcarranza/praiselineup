@@ -93,7 +93,7 @@ launch() {
   SIMCTL_CHILD_DYLD_INSERT_LIBRARIES="$(cat "$dir/dylib")" SIMCTL_CHILD_PL_HOT_LOG="$dir/events.jsonl" \
     SIMCTL_CHILD_PL_HOT_WARMUP="$dir/watch/warmup.txt" SIMCTL_CHILD_INJECTION_DIRECTORIES="$root,$dir/watch" \
     xcrun simctl launch --terminate-running-process --stdout="$dir/output.txt" --stderr="$dir/errors.txt" "$udid" "$bundle" \
-    -HotReloadingBuildLogsDir "$buildlog" "$@" > /dev/null
+    -HotReloadingBuildLogsDir "$buildlog" "$@" | sed 's/.*: //' > "$dir/pid"
   python3 "$here/hot_reload_wait.py" event ready --dir "$dir" --since "$since" --timeout 60
   echo "ready: save a Swift file in $root, then run hot_reload.sh wait <file>; session folder $dir"
 }
@@ -119,8 +119,10 @@ case $cmd in
     status=0
     python3 "$here/hot_reload_wait.py" reload "$1" --dir "$dir" || status=$?
     [ $status -eq 0 ] || exit $status
-    # The redraw runs before the reloaded line is written, so a view the app cannot draw has ended the app by now.
-    if ! xcrun simctl spawn "$(udid)" launchctl list | grep "UIKitApplication:$bundle" > /dev/null; then
+    # A view the app cannot draw ends it while drawing, which can finish a frame after the reloaded line; launchctl keeps listing a
+    # crashed app for a moment without a process id, so the launched process id must still be there.
+    sleep 0.3
+    if ! xcrun simctl spawn "$(udid)" launchctl list | grep "^$(cat "$dir/pid")[[:space:]].*UIKitApplication:$bundle" > /dev/null; then
       echo "the app quit while drawing the reload: run hot_reload.sh start to rebuild and relaunch"
       exit 2
     fi

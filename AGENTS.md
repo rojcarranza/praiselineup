@@ -60,6 +60,7 @@ For quick looks at a SwiftUI edit on the task's simulator, without a rebuild (`i
 Reloads: text, numbers, colors and fonts in a view, spacing and sizes, conditions inside a view, method bodies (on their next call) and view model logic.
 After a reload the app goes back to the launched route and closes open sheets; launch on the screen you need.
 Needs a rebuild (`hot_reload.sh start` again; exit 2 says so for the first two): adding or removing a view or modifier, or changing what a view helper returns; stored properties and enum cases; function signatures and generics; design tokens (set at launch); assets and string catalogs; new files; packages, project settings and macros.
+The check does not see a stored property added to a generic type, or a field changed to another type of the same size: rebuild after those.
 After exit 2 the app runs code it cannot redraw, so every later save answers 2 until the next `start`.
 Hot reload never replaces a change's evidence: the final pictures and UI suites come from a normal build.
 
