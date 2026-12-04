@@ -179,7 +179,7 @@ The full run (`ios/Tools/nightly_ui_tests.sh`, see `ios/README.md`) needs a Mac 
 2. Make the nightly's own Infisical login and write its client id and client secret into `~/Library/Application Support/PraiseLineup/nightly/infisical-identity`, as [SECRETS.md](SECRETS.md) shows.
 3. Keep the Mac awake (the job does not run while it sleeps) and signed in to its user account.
 4. Record the speed baseline on this Mac before relying on its speed stage: `sh ios/Tools/nightly_ui_tests.sh --here --save-speed-baseline` on a quiet Mac, then commit `ios/Tools/speed_baseline.json`.
-5. On the Mac you cut releases on, `release.py upload` reads this Mac's results over ssh: put its ssh destination in `~/Library/Application Support/PraiseLineup/nightly/remotes` (or `PL_NIGHTLY_REMOTES`), with an ssh key that logs in without a prompt (`docs/RELEASING.md`).
+5. On the Mac you cut releases on, `release.py upload` reads this Mac's results over ssh: put its ssh destination in `~/Library/Application Support/PraiseLineup/nightly/remotes` (or `PL_NIGHTLY_REMOTES`), with an ssh key that logs in to this Mac without a prompt: one the releasing Mac's ssh agent holds (`ssh-add -l` there lists it), which a one-tap upload reaches through launchd, or one with no passphrase (`docs/RELEASING.md`, step 3a).
 
 ## When a step fails
 

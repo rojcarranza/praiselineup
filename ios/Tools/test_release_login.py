@@ -283,5 +283,51 @@ exit 1
             self.assertNotIn("Traceback", done.stderr)
             self.assertIn(said, done.stderr)
 
+    # PLS-953: Infinitary's secret-approval card starts the run with only the variables its recipient keeps from the host (this list,
+    # read from Infinitary's recipient) and the ones it injects. So the 0.3.1 run had no SSH_AUTH_SOCK, the nightly Mac refused its key
+    # and upload found no passing run. The ask: such a run reads the nightly Mac's result with nothing added to its command.
+    CARD_KEEPS = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE", "LC_MESSAGES", "TZ", "TMPDIR", "TERM")
+
+    def tap_run(self):
+        """`upload --confirm` started as the card starts it, with this test's nightly folder, other Mac and home in place of the real
+        ones. Its xcodebuild fails, so a run that passes every check before the archive ends there."""
+        folder, home = tempfile.TemporaryDirectory(), tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(home.cleanup)
+        folder = folder.name
+        release.write(os.path.join(folder, "xcodebuild"), f'#!/bin/sh\ntouch "{folder}/archived"\nexit 65\n')
+        os.chmod(os.path.join(folder, "xcodebuild"), 0o755)
+        env = {k: os.environ[k] for k in self.CARD_KEEPS if k in os.environ}
+        env.update(LOGIN[0], PATH=folder + os.pathsep + os.environ["PATH"], HOME=home.name, PL_NIGHTLY_HOME=self.nightly,
+                   PL_NIGHTLY_REMOTES="ci@build-mac", **{release_login.ASC_PROJECT_VAR: PROJECT})
+        command = [sys.executable, os.path.join(TOOLS, "release.py"), "upload", "--commit", self.passed, "--confirm", self.expected()]
+        # What is under test is the environment a started run gets, which only a started run shows.
+        done = subprocess.run(command, cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env)  # baseline:allow-test-process
+        return done, os.path.exists(os.path.join(folder, "archived"))
+
+    def test_a_tap_run_reads_the_nightly_mac_with_the_agent_launchd_keeps(self):
+        self.ready_repo(passed=False)
+        agent = self.agent_socket()
+        ssh_log = self.fake_ssh(f"passed {self.passed}\n", agent=agent)
+        self.fake_launchctl(agent)
+        done, archived = self.tap_run()
+        self.assertNotIn("no passing nightly full run", done.stderr)
+        self.assertIn("the archive failed (exit 65)", done.stderr)
+        self.assertTrue(archived)
+        self.assertIn("ci@build-mac", ssh_log())
+
+    def test_a_tap_run_with_no_agent_says_so_and_builds_nothing(self):
+        self.ready_repo(passed=False)
+        self.fake_ssh(f"passed {self.passed}\n", agent=self.agent_socket())
+        self.fake_launchctl(None)
+        done, archived = self.tap_run()
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("Permission denied (publickey).", done.stderr)
+        self.assertIn("This run has no ssh agent", done.stderr)
+        self.assertIn(f"no passing nightly full run covers {self.passed[:8]}", done.stderr)
+        self.assertFalse(archived)
+        self.assertEqual(self.repo.git("tag"), "")
+
+
 if __name__ == "__main__":
     unittest.main()

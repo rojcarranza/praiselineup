@@ -57,7 +57,9 @@ exists, a commit of main that is not on it cannot ship as X.Y.Z: main ships X.(Y
 (PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>") in its folder. A commit on top of a passed one,
 even with release files only, is not covered. docs/release-notes/<version>/en.txt and nl.txt must already be on that branch's newest
 commit (merged ahead, like any document). `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else
-the file `remotes` in the nightly folder, lets the `result` of another Mac's nightly run, read over ssh, count too.
+the file `remotes` in the nightly folder, lets the `result` of another Mac's nightly run, read over ssh, count too. A run with no
+SSH_AUTH_SOCK, such as one Infinitary's secret-approval card starts, uses the ssh agent launchd keeps for this Mac's login
+(PLS-953). The results are read in release_nightly.py.
 `upload --override "reason"` builds anyway after a second typed "override" from the captain, and writes the reason into the tag's message.
 `upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes (or, in a login run, an exact --confirm). Every upload is a technical release (PLS-822): new
 features ship switched off. Before the yes, `upload` lists the switches the commit holds and their state, and the tag's message names them;
@@ -80,7 +82,10 @@ import sys
 import tempfile
 
 import release_login
+import release_nightly
 from release_login import ReleaseError, infisical_said  # noqa: F401  (also read as release.ReleaseError and release.infisical_said)
+from release_nightly import (NIGHTLY_HOME, NIGHTLY_REMOTES, all_passed_commits,  # noqa: F401  (also read as release.<name>)
+                             read_nightly_remotes, remote_passed_commits)
 
 PBXPROJ = "ios/PraiseLineup.xcodeproj/project.pbxproj"
 CHANGELOG = "CHANGELOG.md"
@@ -94,27 +99,6 @@ NOTES_LIMIT = 4000  # App Store Connect's What's New and TestFlight's What to Te
 RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 MAJOR_MINOR = re.compile(r"^\d+\.\d+$")
 BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+)(?:\.\d+)?$")  # v0.3.0-b7; v0.2.3-b6.1 is from before whole numbers
-NIGHTLY_HOME = os.environ.get("PL_NIGHTLY_HOME") or os.path.expanduser("~/Library/Application Support/PraiseLineup/nightly")
-# ssh destinations (space separated, such as "ci@build-mac") of other Macs whose nightly run may cover an upload: their `result` files
-# are read over ssh, in the same folder as here. They come from PL_NIGHTLY_REMOTES, which wins when set, else from the `remotes` file
-# in the nightly folder (so the Mac that cuts releases keeps them without an environment variable). Neither, nothing is run.
-def read_nightly_remotes(home, environ=None):
-    """The ssh destinations to read, from PL_NIGHTLY_REMOTES when it is set (even empty: no remote), else from the file `remotes` in
-    the nightly folder, one destination or more on a line, blank lines and `#` comments ignored. No file, nothing is read."""
-    environ = os.environ if environ is None else environ
-    if "PL_NIGHTLY_REMOTES" in environ:
-        return environ["PL_NIGHTLY_REMOTES"].split()
-    try:
-        with open(os.path.join(home, "remotes")) as f:
-            return [word for line in f for word in line.split("#", 1)[0].split()]
-    except OSError:
-        return []
-
-
-NIGHTLY_REMOTES = read_nightly_remotes(NIGHTLY_HOME)
-REMOTE_RUNS = '"$HOME/Library/Application Support/PraiseLineup/nightly/runs"'
-SSH_DESTINATION = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.@:-]*$")
-FULL_COMMIT = re.compile(r"^[0-9a-f]{40}$")
 ARCHIVE_SCHEME = "PraiseLineup"
 PROJECT = "ios/PraiseLineup.xcodeproj"
 EXPORT_OPTIONS = "ios/ExportOptions.plist"
@@ -586,55 +570,6 @@ def run(cmd, cwd, tee=True):
     return proc.wait(), "".join(lines)
 
 
-def passed_commit(text):
-    """The commit in a `result` file that reads "passed <full commit>"; None for anything else."""
-    try:
-        status, commit = text.split()
-    except ValueError:
-        return None
-    return commit if status == "passed" and FULL_COMMIT.match(commit) else None
-
-
-def nightly_passed_commits(home):
-    """Every commit a full nightly run passed, from the `result` files in its runs folder."""
-    found = []
-    runs = os.path.join(home, "runs")
-    for name in sorted(os.listdir(runs)) if os.path.isdir(runs) else []:
-        try:
-            commit = passed_commit(read(os.path.join(runs, name, "result")))
-        except OSError:
-            continue
-        if commit:
-            found.append(commit)
-    return found
-
-
-def remote_passed_commits(destination):
-    """Every commit a full nightly run passed on another Mac, read over ssh (keys only, never a prompt). A Mac that cannot be
-    reached, or a destination that is not a plain ssh destination, covers nothing."""
-    if not SSH_DESTINATION.match(destination):
-        print(f"ignoring PL_NIGHTLY_REMOTES entry {destination!r}: not an ssh destination", file=sys.stderr)
-        return []
-    try:
-        done = subprocess.run(["ssh", "-n", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "--", destination,
-                               f'for f in {REMOTE_RUNS}/*/result; do cat "$f"; done'],
-                              capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        print(f"could not read the nightly results of {destination}: {e}", file=sys.stderr)
-        return []
-    if done.returncode != 0:
-        print(f"reading the nightly results of {destination} failed (ssh exit {done.returncode}): {done.stderr.strip()}", file=sys.stderr)
-    return [c for c in map(passed_commit, done.stdout.splitlines()) if c]
-
-
-def all_passed_commits(home, remotes=()):
-    """Every commit a passing nightly full run tested, here or on one of the `remotes`, each place read once."""
-    passed = set(nightly_passed_commits(home))
-    for destination in remotes:
-        passed.update(remote_passed_commits(destination))
-    return passed
-
-
 def write_ids(root, env=None):
     """Write each id from Infisical into the working copy the archive builds. The writers put the id straight into its file and print
     only the file's name; when one fails, its message is Infisical's or the writer's own, which holds no id. `env` is the writers'
@@ -954,6 +889,7 @@ def main(argv=None):
                 signal.signal(stopping, lambda number, frame: sys.exit(1))
             for key in (*release_login.LOGIN_KEYS, release_login.ASC_PROJECT_VAR):
                 os.environ.pop(key, None)  # no program the upload starts needs them
+            release_nightly.use_launchd_ssh_agent(os.environ)  # for the nightly Macs' results and the tag push
             tags = cmd_upload(root, args.commit, args.version, args.release, ask_yes, override=args.override,
                               confirm_override=ask_override, build=args.build, login=login if login[0] else None,
                               confirm_text=args.confirm, dry_run=args.dry_run)
