@@ -290,12 +290,7 @@ struct AddSongSheet: View {
     @State private var showSongbook = false
     @Environment(ChurchStore.self) private var store
 
-    /// The group the new song goes to, nil for the person's own songs: the chosen group, or for a leader of one group, the open group,
-    /// where every row of this sheet adds (`newSongIsMine`).
-    private var targetGroup: UUID? {
-        if case .group(let id) = store.addTarget { return id }
-        return store.newSongIsMine ? nil : store.account?.church?.id
-    }
+    private var targetGroup: UUID? { store.newSongGroup }
 
     /// Pick from the Songbook (PLS-923): for the person's own songs while the Songbook switch leaves Songbook songs out of their lists, and
     /// for a group, whose picks become its own songs.

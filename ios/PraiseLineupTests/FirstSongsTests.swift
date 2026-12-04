@@ -141,5 +141,9 @@ final class FirstSongsTests: XCTestCase {
         XCTAssertTrue(store.groupHeld(group: group).contains(ChurchStore.heldKey(fortress)), "the picker then reads In the library")
         XCTAssertTrue(store.songbookPicks.isEmpty, "a group's songs are not the person's picks")
         XCTAssertEqual(store.addTarget, .mine, "Add song's target is left as it was")
+
+        // A leader of one group opening Add song from the Library's plus (Add to Mine) adds to the group, so its Pick from the Songbook
+        // copies into the group too.
+        XCTAssertEqual(store.newSongGroup, group)
     }
 }
