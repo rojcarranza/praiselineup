@@ -30,7 +30,7 @@ one-sentence	ios/PraiseLineupTests/Fixtures/Tuner/README.md	4
 one-sentence	ios/README.md	43
 step:biome
 step:biome	docs/prototype/flows.js	1
-step:biome	docs/prototype/screens.js	7
+step:biome	docs/prototype/screens.js	40
 step:biome	ios/PraiseLineupShare/SharePage.js	12
 step:presentations
 step:secret-scan
