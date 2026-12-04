@@ -13,9 +13,7 @@ private typealias PlatformFontForTests = UIFont
 
 @MainActor
 final class SongImportTests: XCTestCase {
-    /// The church's own SongSelect folder, read in place. PL_WORSHIP_CHORDS points elsewhere.
-    static let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["PL_WORSHIP_CHORDS"]
-        ?? "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Worship Chords", isDirectory: true)
+    static let folder = RealSheets.worshipChords
 
     /// The folder's files without SongSelect's key line and footer: two other chord sheets with no CCLI number, and one that does
     /// not read in full.
@@ -288,12 +286,11 @@ final class SongImportTests: XCTestCase {
 
     // MARK: No CCLI number, copyright line or key; pictures ("we should be able to import without ccli, also ... picture with chords and lyrics")
 
-    /// The files PLSB-12 found the importer rejecting; PL_NOT_SONGSELECT points elsewhere. Skipped where the folder is absent.
+    /// The files PLSB-12 found the importer rejecting. Skipped where the folder is absent.
     func testEverySheetInTheNotSongSelectFolderImportsWithoutCCLIOrCopyright() throws {
-        let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["PL_NOT_SONGSELECT"]
-            ?? "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect", isDirectory: true)
+        let folder = RealSheets.notSongSelect
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path), !names.isEmpty else {
-            throw XCTSkip("The Not SongSelect folder is not on this computer")
+            throw XCTSkip("The Not SongSelect folder is not on this computer (\(folder.path))")
         }
         let files = names.filter { $0.lowercased().hasSuffix(".pdf") }.sorted()
         for name in files {

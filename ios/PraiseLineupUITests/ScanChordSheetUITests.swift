@@ -6,8 +6,6 @@ import XCTest
 /// The sheet is read in place from the Not SongSelect folder, so the test is skipped where it is absent. PL_SHOTS_DIR
 /// (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild) keeps a picture of each step.
 final class ScanChordSheetUITests: UITestCase {
-    private static let sheet = "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect/hosanna acoustic chords.pdf"
-
     override func setUpWithError() throws { continueAfterFailure = false }
 
     private func shoot(_ app: XCUIApplication, _ name: String) {
@@ -17,10 +15,10 @@ final class ScanChordSheetUITests: UITestCase {
     }
 
     func testTwoScannedPagesOpenOnTheCheckPageAsOneSongAndSave() throws {
-        guard FileManager.default.fileExists(atPath: Self.sheet) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        let sheet = try NotSongSelect.hosanna()
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", "library", "-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light",
-                               "-plScan", Self.sheet]
+                               "-plScan", sheet]
         app.launch()
         XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 30))
         app.buttons["Add song"].tap()

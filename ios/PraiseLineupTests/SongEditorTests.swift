@@ -98,8 +98,7 @@ final class SongEditorTests: XCTestCase {
     /// Intent (PLS-46, the captain's words): "i want to change the title, i can't save to change the title of the song". The Hosanna
     /// sheet they scanned came without writers or a copyright line; renamed in the editor, it saves with its chart and credits as they were.
     func testASheetImportedWithoutCreditsSavesANewTitle() throws {
-        let url = URL(fileURLWithPath: "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect/hosanna acoustic chords.pdf")
-        guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        let url = try RealSheets.notSongSelectSheet("hosanna acoustic chords.pdf")
         let song = try XCTUnwrap(RealSheets.candidate(for: url).song, "the sheet did not import")
         var draft = SongEditorDraft(song: song)
         XCTAssertTrue(draft.writers.isEmpty && draft.copyright.isEmpty, "the fixture is a sheet without writers or a copyright line")
