@@ -61,13 +61,11 @@ enum KeyFinder {
     /// `heard` and `chart` are 12 pitch-class weights, C first. Nil when either holds nothing to compare.
     static func estimate(heard: [Double], chart: [Double], writtenKey: String) -> Estimate? {
         guard heard.count == 12, chart.count == 12, heard.contains(where: { $0 > 0 }), chart.contains(where: { $0 > 0 }) else { return nil }
-        let minor = writtenKey.hasSuffix("m")
-        let tonic = minor ? String(writtenKey.dropLast()) : writtenKey
         let candidates = (0..<12).compactMap { shift -> Candidate? in
             // Playing the chart `shift` semitones higher moves the chart's pitch class p to p + shift.
             let moved = (0..<12).map { chart[(($0 - shift) % 12 + 12) % 12] }
             guard let score = correlation(heard, moved) else { return nil }
-            return Candidate(key: KeyNames.shifted(tonic, by: shift) + (minor ? "m" : ""), score: score)
+            return Candidate(key: KeyNames.shifted(writtenKey, by: shift), score: score)
         }
         guard candidates.count == 12 else { return nil }
         return Estimate(candidates: candidates.sorted { $0.score > $1.score })

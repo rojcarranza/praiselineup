@@ -7,7 +7,8 @@ import XCTest
 /// minor. Expected keys and ChordPro lines are written by hand.
 final class EditorMinorKeysTests: XCTestCase {
     private static let major = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
-    private static let minor = ["Cm", "D♭m", "Dm", "E♭m", "Em", "Fm", "F♯m", "Gm", "A♭m", "Am", "B♭m", "Bm"]
+    // C♯m and G♯m, as players write them, not D♭m and A♭m (issue #1001).
+    private static let minor = ["Cm", "C♯m", "Dm", "E♭m", "Em", "Fm", "F♯m", "Gm", "G♯m", "Am", "B♭m", "Bm"]
 
     /// A song typed in the editor in E minor, with the editor's default key, as a person starts one.
     private func typedInEMinor() -> SongEditorDraft {

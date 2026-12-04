@@ -88,34 +88,34 @@ struct Transposition: Hashable {
     }
 }
 
-/// The 12 keys the design shows (KeyPicker): C D♭ D E♭ E F F♯ G A♭ A B♭ B.
+/// The 12 keys the design shows (KeyPicker): C D♭ D E♭ E F F♯ G A♭ A B♭ B, and the 12 minor keys as players write them.
 enum KeyNames {
     static let all = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
+    /// The minor keys by the key signature charts are written in: C♯m (four sharps) and G♯m (five), never D♭m or A♭m, which would need eight and
+    /// seven flats; E♭m and B♭m keep their flats like E♭ and B♭ (issue #1001).
+    static let minor = ["Cm", "C♯m", "Dm", "E♭m", "Em", "Fm", "F♯m", "Gm", "G♯m", "Am", "B♭m", "Bm"]
     static let flatKeys: Set<String> = ["F", "B♭", "E♭", "A♭", "D♭"]
 
     static func name(pitchClass: Int) -> String { all[((pitchClass % 12) + 12) % 12] }
 
-    /// The design's name for any key spelling: "Gb" and "F#" both give "F♯"; a minor key keeps its "m".
+    /// The design's name for any key spelling: "Gb" and "F#" both give "F♯"; a minor key keeps its "m", so "Dbm" and "C#m" both give "C♯m".
     static func normalized(_ key: String) -> String {
         guard let (note, rest) = Note.parse(key.trimmingCharacters(in: .whitespaces)) else { return key }
         let minor = rest.hasPrefix("m") && !rest.hasPrefix("maj")
-        return name(pitchClass: note.pitchClass) + (minor ? "m" : "")
+        return (minor ? self.minor : all)[note.pitchClass]
     }
 
-    /// The note a key name stands for, in the design's spelling.
+    /// The tonic a key name stands for, spelled as the key is named: C♯ for "C♯m" and "Dbm", D♭ for "D♭" and "C#". Text that is not a key gives C.
     static func note(_ key: String) -> Note {
-        let base = key.hasSuffix("m") ? String(key.dropLast()) : key
-        guard let (parsed, _) = Note.parse(base) else { return Note(letter: .c) }
-        let design = name(pitchClass: parsed.pitchClass)
-        return Note.parse(design)!.note
+        Note.parse(normalized(key))?.note ?? Note(letter: .c)
     }
 
     static func isMinor(_ key: String) -> Bool { normalized(key).hasSuffix("m") }
 
-    /// The 12 keys in the mode of `key`: the design's names, with an "m" on each when `key` is minor.
-    static func names(like key: String) -> [String] { isMinor(key) ? all.map { $0 + "m" } : all }
+    /// The 12 keys a picker offers for a chart in `key`: minor keys for a minor key, so the key chosen names the chords the chart shows.
+    static func names(like key: String) -> [String] { isMinor(key) ? minor : all }
 
-    /// Where the key's tonic sits in `all`, so "Em" and "E" both give 4. Text that is not a key gives 0.
+    /// Where the key's tonic sits in `all` and `minor`, so "Em" and "E" both give 4. Text that is not a key gives 0.
     static func index(of key: String) -> Int {
         guard let (note, _) = Note.parse(key.trimmingCharacters(in: .whitespaces)) else { return 0 }
         return note.pitchClass
