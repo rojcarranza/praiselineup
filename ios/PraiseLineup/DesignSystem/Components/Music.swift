@@ -455,6 +455,8 @@ struct PLTempoPanel: View {
     var showsPrev = true
     var showsNext = true
     var onSaveTeam: (() -> Void)?
+    /// Drawn at the top right, on the panel's own card, such as the song page's icon buttons (`TempoPanel`'s `accessory` in the design).
+    var accessory: AnyView?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var personal: Bool { teamBpm != nil && teamBpm != bpm }
@@ -462,12 +464,19 @@ struct PLTempoPanel: View {
 
     var body: some View {
         VStack(spacing: large ? PLSpace.s6 : PLSpace.s5 - 2) {
-            if let title {
-                VStack(alignment: .leading, spacing: 2) {
-                    PLWholeWords(title).font(PLFont.sans(700, large ? 24 : 18, relativeTo: .title2)).foregroundStyle(PLColor.textPrimary).lineLimit(2)
-                    if let feel { PLWholeWords(feel).plText(.footnote, color: PLColor.textSecondary) }
+            if title != nil || accessory != nil {
+                HStack(spacing: 10) {
+                    if let title {
+                        VStack(alignment: .leading, spacing: 2) {
+                            PLWholeWords(title).font(PLFont.sans(700, large ? 24 : 18, relativeTo: .title2)).foregroundStyle(PLColor.textPrimary).lineLimit(2)
+                            if let feel { PLWholeWords(feel).plText(.footnote, color: PLColor.textSecondary) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Spacer(minLength: 0)
+                    }
+                    accessory
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             PLTempoBeats(beats: meter.lights, current: playing ? beat : -1, large: large, group: meter.lightGroup)
             HStack(spacing: PLSpace.s5) {
@@ -499,6 +508,8 @@ struct PLTempoPanel: View {
         .padding(large ? 20 : 14)
         .background(PLColor.surfaceRaised, in: RoundedRectangle(cornerRadius: large ? 28 : 24, style: .continuous))
         .plShadow(.raised)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tempo-panel")
     }
 
     // At the accessibility text sizes the panel keeps every word whole on an iPhone (PREB-53): the tempo's words take the panel's width under

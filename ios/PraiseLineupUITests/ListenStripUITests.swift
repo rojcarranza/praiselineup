@@ -118,6 +118,34 @@ final class ListenStripUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #1004): with a recording in the strip, a drummer's full tempo panel opens upward over the strip, and its Show chords,
+    /// Sound and Display sat in a row with nothing behind it, on the strip's title and its Stop and Play. They sit on the panel's own card,
+    /// as the design's tempo panel draws them. The strip also goes out of sight while the panel is open, which this cannot read: the
+    /// test's reading of the screen keeps a view hidden that way, as it keeps the folded drum strip under the panel.
+    func testTheDrummersFullPanelDrawsItsButtonsOnItsCardNotOnTheStrip() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "spotify=demo",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
+        ]
+        app.launch()
+        let strip = app.descendants(matching: .any)["listen-strip"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
+        let start = app.buttons["Start click"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
+        start.tap()
+        XCTAssertTrue(app.buttons["Tap tempo"].waitForNonExistence(timeout: 12), "the panel did not fold by itself")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tempo panel, '")).firstMatch.tap()
+        // One reading of the whole screen: the panel folds 3 s after the last touch, which separate queries could outlast on a busy Mac.
+        let screen = try app.snapshot()
+        let panel = try XCTUnwrap(screen.firstElement { $0.identifier == "tempo-panel" }, "a tap on the folded strip did not open the full panel")
+        for name in ["Show chords", "Sound", "Display"] {
+            let button = try XCTUnwrap(screen.firstElement { $0.elementType == .button && $0.label == name }, "the full panel has no \(name)")
+            XCTAssertTrue(panel.frame.contains(button.frame), "\(name) at \(button.frame) is off the panel's card at \(panel.frame)")
+        }
+        app.terminate()
+    }
+
     /// PLS-827: once the controls scroll in their own area, a control scrolled out of sight must not take a tap. Sideways with Apple
     /// Music's bar, the dock lies just past the area's bottom edge, where the chart shows beside the tab bar: a tap there belongs to the
     /// chart's line, which opens its note.
@@ -292,5 +320,14 @@ final class ListenStripUITests: UITestCase {
         sleep(2)
         XCTAssertFalse(app.buttons["strip-part-0"].exists, "parts showed with the switch off")
         app.terminate()
+    }
+}
+
+extension XCUIElementSnapshot {
+    /// This element or the first of its descendants, depth first, that matches.
+    fileprivate func firstElement(where match: (XCUIElementSnapshot) -> Bool) -> XCUIElementSnapshot? {
+        if match(self) { return self }
+        for child in children { if let found = child.firstElement(where: match) { return found } }
+        return nil
     }
 }
