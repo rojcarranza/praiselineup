@@ -11,7 +11,8 @@ struct PhoneShell: View {
     @Binding var sundayNav: NavigationPath
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
-    /// The Tools metronome's song and side (`ToolsScreen`), kept for as long as this shell shows.
+    /// Whether Tools shows the Metronome or the Tuner, and the metronome's song and side (`ToolsScreen`), kept for as long as this shell shows.
+    @State private var toolSegment = LaunchRoute.current.toolSegment ?? .metronome
     @State private var walk = MetronomeWalk()
 
     var body: some View {
@@ -69,7 +70,7 @@ struct PhoneShell: View {
                                 .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
                         }
                     } else if s == .tools {
-                        NavigationStack { ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome, walk: $walk) }
+                        NavigationStack { ToolsScreen(segment: $toolSegment, walk: $walk) }
                     } else if s == .team && store.hasSeveralGroups {
                         GroupsTab(onGroups: onGroups)
                     } else if s == .team && store.isJustMe {
@@ -117,7 +118,9 @@ struct PadShell: View {
     @State private var portrait = false
     /// The group a sidebar row opened on the Groups section; nil shows the list of groups.
     @State private var openGroup: UUID?
-    /// The Tools metronome's song and side (`ToolsScreen`), kept here because the detail column builds Tools again on each sidebar pick.
+    /// Whether Tools shows the Metronome or the Tuner, and the metronome's song and side (`ToolsScreen`), kept here because the detail
+    /// column builds Tools again on each sidebar pick.
+    @State private var toolSegment = LaunchRoute.current.toolSegment ?? .metronome
     @State private var walk = MetronomeWalk()
 
     /// Full screen chart hides the sidebar and the song list (design: focus).
@@ -284,7 +287,7 @@ struct PadShell: View {
                     Group {
                         switch section {
                         case .settings: SettingsScreen()
-                        case .tools: ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome, walk: $walk)
+                        case .tools: ToolsScreen(segment: $toolSegment, walk: $walk)
                         case .team where store.isJustMe: JustMeGroupsScreen(onGroups: onGroups)
                         case .team: TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed)
                         case .sunday: PadPractice(onStage: onStage, onGroups: onGroups, onLibrary: { section = .library })
