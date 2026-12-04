@@ -8,16 +8,11 @@ struct FirstSongsButtons: View {
     var idPrefix: String
 
     var body: some View {
-        // At the accessibility text sizes the two buttons stack, so neither title is cut.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: PLSpace.s4) { buttons }
-            VStack(alignment: .leading, spacing: PLSpace.s4) { buttons }
+        // Where the two do not fit side by side, as at the accessibility text sizes, the second goes under the first, so neither title is cut.
+        PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s4) {
+            PLButton(title: "Pick from the Songbook", variant: .tinted, size: .sm, action: onPick).accessibilityIdentifier("\(idPrefix)-pick-songbook")
+            PLButton(title: "Add your own", variant: .secondary, size: .sm, action: onAddOwn).accessibilityIdentifier("\(idPrefix)-add-own")
         }
-    }
-
-    @ViewBuilder private var buttons: some View {
-        PLButton(title: "Pick from the Songbook", variant: .tinted, size: .sm, action: onPick).accessibilityIdentifier("\(idPrefix)-pick-songbook")
-        PLButton(title: "Add your own", variant: .secondary, size: .sm, action: onAddOwn).accessibilityIdentifier("\(idPrefix)-add-own")
     }
 }
 

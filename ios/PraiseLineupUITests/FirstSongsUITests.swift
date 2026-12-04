@@ -103,7 +103,7 @@ final class FirstSongsUITests: UITestCase {
 
         // Unticking one in the picker takes it out of every list.
         app.buttons["library-pick-songbook"].tap()
-        XCTAssertTrue(app.buttons["songbook-pick-praise-to-the-lord"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["songbook-picker-count"].waitForExistence(timeout: 5), "the Songbook tab opens the picker")
         search(app, "praise to the")
         XCTAssertEqual(app.buttons["songbook-pick-praise-to-the-lord"].value as? String, "Picked", "an earlier pick opens ticked")
         app.buttons["songbook-pick-praise-to-the-lord"].tap()
