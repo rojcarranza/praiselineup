@@ -8,23 +8,6 @@ one-sentence	AGENTS.md	11
 one-sentence	README.md	8
 one-sentence	VISION.md	1
 one-sentence	design-system/README.md	23
-one-sentence	design-system/delivered/README.md	38
-one-sentence	design-system/delivered/SKILL.md	1
-one-sentence	design-system/delivered/assets/logos/README.md	4
-one-sentence	design-system/delivered/components/core/Avatar.prompt.md	1
-one-sentence	design-system/delivered/components/core/Badge.prompt.md	1
-one-sentence	design-system/delivered/components/core/Button.prompt.md	1
-one-sentence	design-system/delivered/components/core/IconButton.prompt.md	1
-one-sentence	design-system/delivered/components/feed/PostCard.prompt.md	2
-one-sentence	design-system/delivered/components/groups/ChoiceCard.prompt.md	1
-one-sentence	design-system/delivered/components/groups/PlusSheet.prompt.md	1
-one-sentence	design-system/delivered/components/music/BeatLights.prompt.md	1
-one-sentence	design-system/delivered/components/music/ChordChart.prompt.md	1
-one-sentence	design-system/delivered/components/music/KeyPicker.prompt.md	2
-one-sentence	design-system/delivered/components/music/ReadyCheck.prompt.md	1
-one-sentence	design-system/delivered/components/navigation/Sheet.prompt.md	1
-one-sentence	design-system/delivered/github.md	1
-one-sentence	design-system/delivered/ui_kits/ios/README.md	8
 one-sentence	docs/ARCHITECTURE.md	22
 one-sentence	docs/CI-CD.md	59
 one-sentence	docs/DESIGN-BRIEF.md	16
@@ -45,6 +28,10 @@ one-sentence	docs/state-machines/build-plan-details.md	1525
 one-sentence	docs/state-machines/build-plan.md	74
 one-sentence	ios/PraiseLineupTests/Fixtures/Tuner/README.md	4
 one-sentence	ios/README.md	43
+step:biome
+step:biome	docs/prototype/flows.js	1
+step:biome	docs/prototype/screens.js	40
+step:biome	ios/PraiseLineupShare/SharePage.js	12
 step:presentations
 step:secret-scan
 step:shellcheck
