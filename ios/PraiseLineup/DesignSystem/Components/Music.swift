@@ -245,8 +245,8 @@ struct PLKeyPicker: View {
     /// Six keys to a row at every text size, each name on one line, scaled down if its share is too narrow (PREB-42). "Chart" sits inside the
     /// key's bottom edge; at the accessibility text sizes it would cover the name, so there it takes its own line and its row grows to match,
     /// inset from the key's rounded sides and bottom so it scales down inside the key rather than running past its corners. The name is inset
-    /// from the key's sides too, so a minor key's name such as "Fm" scales down before it touches the key's edge; at the largest text size a name such
-    /// as "C♯m" needs about 30% of its size to fit inside that inset whole.
+    /// from the key's sides too, so a minor key's name such as "Fm" scales down before it touches the key's edge; at the largest text size the names
+    /// with a sharp or a flat, such as "C♯m", shrink the most, and the 30% floor lets them fit inside that inset whole.
     private func keyLabel(_ k: String, on: Bool, orig: Bool) -> some View {
         let name = Text(k).font(PLFont.sans(700, 19, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.3)
             .foregroundStyle(on ? PLColor.textOnAccent : PLColor.textPrimary)
