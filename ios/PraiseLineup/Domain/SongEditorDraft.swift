@@ -186,7 +186,30 @@ struct SongEditorDraft: Equatable {
     mutating func removeSingerKey(_ name: String) { singerKeys.removeAll { $0.isFor(name) } }
 
     /// The keys a singer's key can be: the 12 major keys, or the 12 minor ones for a song in a minor key.
-    var singerKeyOptions: [String] { key.hasSuffix("m") ? KeyNames.all.map { $0 + "m" } : KeyNames.all }
+    var singerKeyOptions: [String] { KeyNames.names(like: key) }
+
+    // MARK: The key and the original key
+
+    /// One group of the Key menu: the 12 major keys or the 12 minor ones.
+    struct KeyGroup: Hashable {
+        var minor: Bool
+        var keys: [String]
+    }
+
+    /// The Key menu sets the song's mode as well as its tonic, so it offers all 24 keys: the 12 in the song's own mode first, as the Key sheet
+    /// shows them, then the 12 in the other mode.
+    var keyGroups: [KeyGroup] {
+        let major = KeyGroup(minor: false, keys: KeyNames.all)
+        let minor = KeyGroup(minor: true, keys: KeyNames.all.map { $0 + "m" })
+        return KeyNames.isMinor(key) ? [minor, major] : [major, minor]
+    }
+
+    /// The keys the recording can be in: the 12 in the song's mode, as for the singers' keys.
+    var originalKeyOptions: [String] { KeyNames.names(like: key) }
+
+    /// The original key in the song's mode, "" when not set: what the Original key menu shows and the song saves. A key picked before the
+    /// song's own key moved to the other mode follows it there.
+    var originalKeyInMode: String { originalKey.isEmpty ? "" : KeyNames.inMode(originalKey, of: key) }
 
     /// `freshLines` is nil for a paste, which sets every field it names; for typing it holds the key, tempo and time lines not read yet.
     private mutating func absorb(_ chart: ChordProSong, fillOnly: Bool, takesTags: Bool = true, freshLines: Set<String>? = nil) {
@@ -236,14 +259,14 @@ struct SongEditorDraft: Equatable {
 
     /// The song this draft saves: the fields as directives above the chart exactly as typed; what was not changed stays as it was.
     func song(existing: Song?, id: String) -> Song {
-        // The key as the song wrote it (an import's "C#m" stays) or the chosen key in ChordPro's ASCII spelling ("Eb").
-        let writtenKey = loaded.flatMap { $0.key == key ? $0.writtenKey : nil } ?? KeyNames.note(key).name(ascii: true)
+        // The key as the song wrote it (an import's "C#m" stays) or the chosen key in ChordPro's ASCII spelling ("Eb", "F#m").
+        let writtenKey = loaded.flatMap { $0.key == key ? $0.writtenKey : nil } ?? KeyNames.chordPro(key)
         var head = ["{title: \(title.trimmingCharacters(in: .whitespaces))}"]
         if !writers.isEmpty { head.append("{artist: \(writers)}") }
         if !copyright.isEmpty { head.append("{copyright: \(copyright)}") }
         if !ccli.isEmpty { head.append("{ccli: \(ccli)}") }
         head.append("{key: \(writtenKey)}")
-        if !originalKey.isEmpty { head.append("{original_key: \(KeyNames.note(originalKey).name(ascii: true))}") }
+        if !originalKey.isEmpty { head.append("{original_key: \(KeyNames.chordPro(originalKeyInMode))}") }
         head += singerKeys.map { $0.inMode(of: key).directive }
         let tags = ChordPro.tags(in: text).reduce(self.tags) { SongTags.adding($1, to: $0) }
         head += ["{tempo: \(bpm)}", "{time: \(time)}"] + tags.map { "{\(SongTags.directive): \($0)}" } + [""]

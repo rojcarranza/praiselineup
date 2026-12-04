@@ -3453,6 +3453,16 @@
         }
       }
     },
+    "Major keys": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Majeur"
+          }
+        }
+      }
+    },
     "Make Apple Music playlist": {
       "localizations": {
         "nl": {
@@ -3542,6 +3552,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Microfoon staat uit"
+          }
+        }
+      }
+    },
+    "Minor keys": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mineur"
           }
         }
       }
