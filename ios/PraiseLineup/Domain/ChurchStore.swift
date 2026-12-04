@@ -341,9 +341,12 @@ final class ChurchStore {
             song.addedAt = existing?.addedAt
         }
         if song.own == true { song.changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
-        state.customSongs.removeAll { $0.id == song.id }
-        state.customSongs.append(song)
-        save()
+        // Through `mutate`, which counts the write: Library builds its list again only after a counted write, and playing alone or
+        // before sign-in no sync write follows the save to count it (issue #1000).
+        mutate { state in
+            state.customSongs.removeAll { $0.id == song.id }
+            state.customSongs.append(song)
+        }
         if song.own != true { enqueue(.song(song.id)) }
         return true
     }

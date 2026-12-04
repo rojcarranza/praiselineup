@@ -78,4 +78,22 @@ final class LibraryModelTests: XCTestCase {
         XCTAssertEqual(next.songs(in: "All").count, before)
         XCTAssertEqual(next.rows(in: "All", query: "brand new", picked: []).map(\.id), [song.id])
     }
+
+    /// Intent (issue #1000, the scan test's "the library holds the one scanned song"): a song saved from Import songs is in Library as
+    /// soon as Library shows again. Playing alone and in the sample church before sign-in no sync write follows the save, so the save
+    /// itself must build the list again.
+    func testASongSavedFromTheImportReviewIsListedAtOnce() {
+        for start in ["Just me", "the sample church's leader"] {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-library-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let store = ChurchStore(directory: dir, reset: true)
+            if start == "Just me" { store.startJustMe(starterSongs: false) } else { store.setIdentity(.leader) }
+            XCTAssertEqual(store.library.songs(in: "All").map(\.id), [], "\(start): Library is shown, and empty, before the save")
+            var song = SampleChurch.allStarters[0]
+            song.id = "typed-\(song.id)"
+            song.starter = false
+            XCTAssertTrue(store.add(song, to: .mine), "\(start): Save keeps the song")
+            XCTAssertEqual(store.library.songs(in: "All").map(\.id), [song.id], "\(start): Library lists the saved song")
+        }
+    }
 }
