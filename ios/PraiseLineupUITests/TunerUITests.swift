@@ -50,6 +50,26 @@ final class TunerUITests: UITestCase {
         XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "On", "Auto is a menu: its Auto item goes back to listening for any string")
     }
 
+    /// Intent (issue #998): Tools opens again on the Tuner a person picked after they leave for another section and come back, through an
+    /// iPad's sidebar as through an iPhone's tabs. The iPad's detail column builds Tools again on each sidebar pick, and the page went back
+    /// to the metronome. `tuner=demo` keeps the microphone out of it.
+    func testToolsStaysOnTheTunerAfterATripToTheLibrary() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-plRoute", "tools", "-plResetStore", "-plState", "tuner=demo", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
+        ]
+        app.launch()
+        XCTAssertTrue(app.buttons["Start click"].waitForExistence(timeout: 5), "Tools opens on the metronome")
+        app.buttons["Tuner"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForExistence(timeout: 5), "the Tuner did not open")
+        app.section("Library").tap()
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 5), "the Library did not open")
+        app.section("Tools").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForExistence(timeout: 5), "Tools went back to the metronome")
+        XCTAssertTrue(app.buttons["Tuner"].isSelected, "the Tuner is not the picked side")
+        XCTAssertFalse(app.buttons["Start click"].exists, "the metronome shows under the Tuner")
+    }
+
     /// Piece 2 of PLS-844: the live demo shows the number in a fixed slot and no Last reading tag; the held demo's status line, which VoiceOver reads, starts with Last reading.
     func testHeldDemoSaysLastReadingAndLiveDoesNot() {
         func launch(_ state: String) -> XCUIApplication {
