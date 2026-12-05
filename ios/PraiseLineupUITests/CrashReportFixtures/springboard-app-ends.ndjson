@@ -1,0 +1,2 @@
+{"timestamp": "2026-12-05 13:21:57.486791+0100", "eventMessage": "[app<com.rojcarranza.praiselineup>:76643] Process exited: <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:frontboard(10) code:force-quit(0xfbfbfbfb)>>."}
+{"timestamp": "2026-12-05 13:22:06.921163+0100", "eventMessage": "[app<com.rojcarranza.praiselineup>:76844] Process exited: <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGABRT(6)>>."}
