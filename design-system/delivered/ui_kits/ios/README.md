@@ -13,7 +13,7 @@ Scenario switches in the left panel: **View as** Leader (Anna) or Member (Daniel
 Library switches in the left panel: **Library home shows** the shelf under the libraries (Recently opened, Coming up, Recently added, or Only libraries); **Library search results** grouped By library or as One list; **iPad libraries** in the Sidebar under Library or in the Songs column; **Licensed catalog switch** off or on. The jumps **Library: all libraries**, **Library: one library** and **Library: search all** open those states.
 
 **My part** (Chords / Drums / Vocals; in Settings, seven part tiles each choose one of these) changes what each screen shows:
-- Drums: song screen docks a `TempoPanel` (big BPM, beat cells, feel, subdivision, count-in, tap, prev/next song, personal vs team tempo); lineup rows show BPM; Tools > Metronome has a This Sunday mode that loads each song's tempo; stage mode shows a locked TempoPanel (tap Adjust to change) beside a lyrics-only chart with notes.
+- Drums: song screen docks a `TempoPanel` (big BPM, beat cells, feel, subdivision, count-in, tap, prev/next song, personal vs team tempo; Show chords, Sound and Display at its top right, on its card; Sound opens the click's sound and band, which this kit does not draw); lineup rows show BPM; Tools > Metronome has a This Sunday mode that loads each song's tempo; stage mode shows a locked TempoPanel (tap Adjust to change) beside a lyrics-only chart with notes.
 - Vocals: lyrics only by default (Chords toggle in the dock), no capo, bigger stage text.
 - `ClickHooks.jsx` — shared mock click and tap-tempo hooks.
 
