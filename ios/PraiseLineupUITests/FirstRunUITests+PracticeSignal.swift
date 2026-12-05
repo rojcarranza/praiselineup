@@ -59,23 +59,19 @@ extension FirstRunUITests {
         hymn.tap()
         XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 10), "the song page opened")
         app.buttons["Click"].tap()
-        XCTAssertTrue(wait { practice().count == 2 }, "the song page click sent no practice signal")
-        // The Sound button sits on the click's bar, which shows while the click plays; turning the band on does not restart the click.
+        // The Sound button sits on the click's bar, which shows while the click plays and hides 3 seconds after the last touch, so it is
+        // tapped at once; turning the band on does not restart the click.
         app.buttons["Sound"].tap()
+        XCTAssertTrue(wait { practice().count == 2 }, "the song page click sent no practice signal")
         let bandSwitch = app.switches["band-switch"]
         XCTAssertTrue(bandSwitch.waitForExistence(timeout: 10), "the Sound sheet offers the band")
         bandSwitch.tap()
         app.buttons["Close"].tap()
-        // The bar hides a few seconds after the last touch; while the click plays, the Click button brings it back.
-        let stop = app.buttons["Stop click"]
-        if !stop.waitForExistence(timeout: 2) { app.buttons["Click"].tap() }
-        XCTAssertTrue(stop.waitForExistence(timeout: 5), "the click kept playing with the band turned on")
-        stop.tap()
-        XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 5))
+        stopSongClick(app)
         XCTAssertEqual(practice().count, 2, "changing the sound counted as a practice start")
         app.buttons["Click"].tap()
         XCTAssertTrue(wait { practice().count == 3 }, "the backing band sent no practice signal")
-        app.buttons["Stop click"].tap()
+        stopSongClick(app)
 
         app.section("Tools").tap()
         app.buttons["Tuner"].tap()
@@ -114,6 +110,19 @@ extension FirstRunUITests {
         // The click and the tuner sent before this line if they sent at all: a signal leaves at once, on a background task.
         XCTAssertFalse(wait(timeout: 5) { !listener.bodies.isEmpty }, "a signed-out Just me player sent \(listener.bodies)")
         listener.keep(as: "practice-signals-just-me")
+    }
+
+    /// Stops the song page's click with its dock button alone: while the click plays the button reads "Click, <tempo>", and a tap stops
+    /// the click when the bar shows or brings the bar back when it has hidden. A tap on the bar's own Stop button could land on the
+    /// chart if the bar hid between finding the button and the tap.
+    private func stopSongClick(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let stopped = app.buttons["Click"]
+        let playing = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Click, '")).firstMatch
+        for _ in 0..<4 where !stopped.exists {
+            if playing.exists { playing.tap() }
+            _ = stopped.waitForExistence(timeout: 1.5)
+        }
+        XCTAssertTrue(stopped.exists, "the song page's click did not stop", file: file, line: line)
     }
 
     private func apiList(_ path: String, token: String) -> [[String: Any]] {
