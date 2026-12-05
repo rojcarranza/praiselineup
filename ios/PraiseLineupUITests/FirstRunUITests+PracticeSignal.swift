@@ -151,7 +151,10 @@ final class SignalListener: @unchecked Sendable {
     private(set) var address = ""
 
     init() throws {
-        listener = try NWListener(using: .tcp, on: .any)
+        // Bound to the loopback address only, so no other device on the Mac's network can reach it.
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        listener = try NWListener(using: parameters)
         let ready = DispatchSemaphore(value: 0)
         listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
         listener.newConnectionHandler = { [weak self] connection in
@@ -159,9 +162,12 @@ final class SignalListener: @unchecked Sendable {
             self?.read(connection, Data())
         }
         listener.start(queue: .global())
-        guard ready.wait(timeout: .now() + 10) == .success, let port = listener.port else { throw XCTSkip("the signal listener did not start") }
+        guard ready.wait(timeout: .now() + 10) == .success, let port = listener.port else { throw ListenerFailed() }
         address = "http://127.0.0.1:\(port.rawValue)/v2/"
     }
+
+    /// Thrown, not skipped: a test whose listener never started has checked nothing and must fail.
+    struct ListenerFailed: Error {}
 
     deinit { listener.cancel() }
 

@@ -79,7 +79,7 @@ final class Analytics: @unchecked Sendable {
         (Bundle.main.object(forInfoDictionaryKey: "PLTelemetryDeckAppID") as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
     }
 
-    /// Off in tests and routed launches (pictures), which must send nothing.
+    /// Off in tests and routed launches (pictures), which must send nothing, except to a `-plAnalyticsEcho` listener in a Debug build.
     func disable() { lock.withLock { enabled = false } }
 
     /// This device is erased (`DeviceErase`): the install's random number is forgotten and the session ends, so the next signal counts
