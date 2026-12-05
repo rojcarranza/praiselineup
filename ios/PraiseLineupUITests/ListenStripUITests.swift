@@ -175,7 +175,7 @@ final class ListenStripUITests: UITestCase {
     /// PLS-786 piece 3 (the captain's light_rules answer): the click track pauses a streamed recording, and the bar offers Play for it.
     func testTheClickPausesTheRecording() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-plState", "spotify=demo,playing=1"]
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-plState", "spotify=demo,playing=1"]
         app.launch()
         let toggle = app.buttons["strip-toggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10), "no bar for the recording")
