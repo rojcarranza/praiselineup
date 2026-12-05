@@ -1,0 +1,153 @@
+<!-- @dsCard group="Music" viewport="780x2200" name="Song order" subtitle="The order a song is played in, as a strip of section tags under the song's title; the team's order a leader sets, and the Display switch" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
+.so{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px;align-items:start}
+.lbl{font:600 11px/1.3 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);margin:0 0 8px}
+.phone{background:var(--bg-app);border:1px solid var(--border-subtle);border-radius:28px;padding:18px 16px 22px;display:flex;flex-direction:column;gap:10px}
+.ttl{font:500 28px/1.1 var(--font-display);margin:0}
+.by{font:400 15px/1.3 var(--font-sans);color:var(--text-secondary);margin:2px 0 0}
+/* The strip: one soft tag per time a section is played, joined by arrows; it wraps, and a tap anywhere opens Song order. */
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;padding:6px 0 4px;min-height:32px}
+.tag{font:700 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:5px;white-space:nowrap}
+.tag .n{font-weight:600;letter-spacing:0;text-transform:none;margin-left:3px;opacity:.85}
+.verse{background:var(--look-sky-soft);color:var(--look-sky-text)}
+.pre{background:var(--look-violet-soft);color:var(--look-violet-text)}
+.chorus{background:var(--look-berry-soft);color:var(--look-berry-text)}
+.bridge{background:var(--look-earth-soft);color:var(--look-earth-text)}
+.other{background:var(--surface-sunken);color:var(--text-secondary)}
+.solid.verse{background:var(--look-sky-solid);color:var(--look-sky-glyph)}
+.solid.chorus{background:var(--look-berry-solid);color:var(--look-berry-glyph)}
+.solid.bridge{background:var(--look-earth-solid);color:var(--look-earth-glyph)}
+.solid.other{background:var(--text-secondary);color:var(--look-sky-glyph)}
+.ar{color:var(--text-tertiary);font:600 13px/1 var(--font-sans)}
+.chart{font:400 17px/1.5 var(--font-sans);display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.chart .ch{font:700 14px/1 var(--font-sans);color:var(--chord,var(--accent))}
+.chart .gap{height:8px}
+.card{background:var(--surface-card);border-radius:var(--radius-card);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:44px;border-top:1px solid var(--separator)}
+.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font:400 17px/1.3 var(--font-sans)}.row .t span{display:block;font:400 13px/1.3 var(--font-sans);color:var(--text-secondary)}
+.row .t .tag{display:inline-block;font-size:12px}
+.num{width:22px;font:500 15px/1 var(--font-mono);color:var(--text-tertiary);text-align:right;flex:none}
+.grip{color:var(--text-tertiary);display:inline-flex;flex:none}
+.rm{width:32px;height:32px;color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.sheet{background:var(--surface-raised);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;border:1px solid var(--border-subtle);padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.sbar{display:flex;align-items:center;justify-content:space-between}.sbar b{font:600 22px/1.1 var(--font-sans)}
+.x{width:36px;height:36px;border-radius:50%;background:var(--surface-sunken);display:flex;align-items:center;justify-content:center;color:var(--text-secondary)}
+.btn{min-height:44px;border-radius:var(--radius-pill);border:0;padding:0 16px;font:600 15px/1 var(--font-sans);display:inline-flex;align-items:center;gap:6px}
+.btn.tinted{background:var(--accent-soft);color:var(--accent-soft-text)}
+.btn.sec{background:var(--surface-sunken);color:var(--text-primary)}
+.btn.pri{background:var(--accent-fill,var(--accent));color:var(--text-on-accent);justify-content:center;width:100%}
+.btn.dis{opacity:.4}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.note{margin:0;font:400 13px/1.4 var(--font-sans);color:var(--text-secondary)}
+.src{font:400 13px/1.3 var(--font-sans);color:var(--text-secondary);margin:0}
+.sw{width:51px;height:31px;border-radius:16px;background:var(--accent);position:relative;flex:none}.sw::after{content:"";position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff}
+.sw.off{background:var(--surface-sunken)}.sw.off::after{right:auto;left:2px}
+.menu{background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.12);overflow:hidden;width:220px;align-self:flex-start}
+.menu div{padding:11px 14px;font:400 17px/1.2 var(--font-sans);border-top:1px solid var(--separator)}.menu div:first-child{border-top:0}
+.stage{background:var(--bg-app);border:1px solid var(--border-subtle);color:var(--text-primary);border-radius:28px;padding:18px 16px 22px;display:flex;flex-direction:column;gap:8px}
+.stage .strip .tag{font-size:12px}
+.kick{font:600 12px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0 0 4px}
+.phone[data-theme="dark"]{background:var(--bg-app);color:var(--text-primary)}
+.chip{font:600 15px/1.35 var(--font-sans);color:var(--note,#8a5a12);background:var(--note-bg,rgba(183,121,31,.1));padding:10px 14px;border-radius:14px}
+.wide{grid-column:1/-1}
+</style></head><body>
+<div class="so"><div class="grid">
+
+<div><p class="lbl">Song page: the order as written, under the title</p><div class="phone">
+<div><h1 class="ttl">It Is Well with My Soul</h1><p class="by">Horatio Spafford &middot; C &middot; 76 BPM</p></div>
+<div class="strip" role="button" aria-label="Song order: Verse 1, Chorus, Verse 3, Chorus">
+ <span class="tag verse">Verse 1</span><span class="ar">&rarr;</span>
+ <span class="tag chorus">Chorus</span><span class="ar">&rarr;</span>
+ <span class="tag verse">Verse 3</span><span class="ar">&rarr;</span>
+ <span class="tag chorus">Chorus</span>
+</div>
+<div class="chart">
+ <span class="tag solid verse" style="align-self:flex-start">Verse 1</span>
+ <div><span class="ch">C</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ch">F</span><br>When peace like a river attendeth my way,</div>
+ <div class="gap"></div>
+ <span class="tag solid chorus" style="align-self:flex-start">Chorus</span>
+ <div><span class="ch">C</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ch">G</span><br>It is well with my soul,</div>
+</div>
+<p class="note">The strip lists each time a section is played, in order, with the chart's section colours on a soft fill so the chart's own tags stay the strongest. A section played twice in a row reads once with &times;2.</p>
+</div></div>
+
+<div><p class="lbl">Song page, dark: the team's order, wrapping onto two lines</p><div class="phone" data-theme="dark">
+<div><h1 class="ttl">New Every Morning</h1><p class="by">Hillside Band &middot; D &middot; 104 BPM</p></div>
+<div class="strip" role="button" aria-label="Song order: Intro, Verse 1, Chorus, Verse 2, Chorus 2 times, Bridge, Chorus, Ending">
+ <span class="tag other">Intro</span><span class="ar">&rarr;</span>
+ <span class="tag verse">Verse 1</span><span class="ar">&rarr;</span>
+ <span class="tag chorus">Chorus</span><span class="ar">&rarr;</span>
+ <span class="tag verse">Verse 2</span><span class="ar">&rarr;</span>
+ <span class="tag chorus">Chorus<span class="n">&times;2</span></span><span class="ar">&rarr;</span>
+ <span class="tag bridge">Bridge</span><span class="ar">&rarr;</span>
+ <span class="tag chorus">Chorus</span><span class="ar">&rarr;</span>
+ <span class="tag other">Ending</span>
+</div>
+<p class="note">VoiceOver reads the strip as one button: Song order, then each section, a repeat as Chorus 2 times. Double-tap opens Song order.</p>
+</div></div>
+
+<div><p class="lbl">Song order sheet, a leader: drag to reorder, Save for the team</p><div class="sheet">
+ <div class="sbar"><b>Song order</b><span class="x">&times;</span></div>
+ <p class="src">The team's order</p>
+ <div class="card">
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">1</span><div class="t"><span class="tag other">Intro</span></div></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">2</span><div class="t"><span class="tag verse">Verse 1</span></div></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">3</span><div class="t"><span class="tag chorus">Chorus</span></div></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">4</span><div class="t"><span class="tag verse">Verse 2</span></div></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">5</span><div class="t"><span class="tag chorus">Chorus</span></div><span class="rm" aria-label="Remove this Chorus"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg></span></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">6</span><div class="t"><span class="tag bridge">Bridge</span></div></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">7</span><div class="t"><span class="tag chorus">Chorus</span></div><span class="rm" aria-label="Remove this Chorus"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg></span></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">8</span><div class="t"><span class="tag other">Ending</span></div></div>
+ </div>
+ <div class="btns"><button class="btn tinted">+ Add a section</button><button class="btn sec">&#8634; Back to written order</button></div>
+ <p class="note">The click, the band and the chord light play this order too.</p>
+ <button class="btn pri">Save</button>
+ <p class="note">Press and hold a row, anywhere on it, then drag it to move it. Only a section played more than once has a remove button, so every part of the song stays in the order. The two buttons wrap onto two lines when they do not fit on one. On the written order, Back to written order is off; Save is off until something changed. A save that no longer fits the chart, because a sync changed it while the sheet was open, shows a Could not save banner above Save.</p>
+</div></div>
+
+<div><p class="lbl">Add a section: the song's parts, in written order</p><div class="sheet">
+ <div class="sbar"><b>Song order</b><span class="x">&times;</span></div>
+ <div class="btns"><button class="btn tinted">+ Add a section</button></div>
+ <div class="menu"><div>Intro</div><div>Verse 1</div><div>Chorus</div><div>Verse 2</div><div>Bridge</div><div>Ending</div></div>
+ <p class="note">A picked section goes on the end of the order; drag it from there. With VoiceOver each row has Move up, Move down and, where allowed, Remove as actions.</p>
+</div></div>
+
+<div><p class="lbl">Song order sheet, a member: read only</p><div class="sheet">
+ <div class="sbar"><b>Song order</b><span class="x">&times;</span></div>
+ <p class="src">As the song is written</p>
+ <div class="card">
+  <div class="row"><span class="num">1</span><div class="t"><span class="tag verse">Verse 1</span></div></div>
+  <div class="row"><span class="num">2</span><div class="t"><span class="tag chorus">Chorus</span></div></div>
+  <div class="row"><span class="num">3</span><div class="t"><span class="tag verse">Verse 3</span></div></div>
+  <div class="row"><span class="num">4</span><div class="t"><span class="tag chorus">Chorus</span></div></div>
+ </div>
+ <p class="note">Songbook songs keep the order they are written in.</p>
+ <p class="note" style="color:var(--text-tertiary)">The line says why the order cannot be changed here. A group's song for a member: Your team's leader can change the order (in a band: Your band's leader). A catalog song: Catalog songs keep the order they are written in. A song of a group that is not open: Open its group to change its order. For a leader, a chart whose parts are not each named once: Give each part of this chart its own name in Edit as text to change its order.</p>
+</div></div>
+
+<div><p class="lbl">Display sheet: the personal switch</p><div class="sheet">
+ <div class="sbar"><b>Display</b><span class="x">&times;</span></div>
+ <div class="card">
+  <div class="row"><div class="t"><b>Fit to screen</b></div><span class="sw"></span></div>
+  <div class="row"><div class="t"><b>Lyrics only</b></div><span class="sw off"></span></div>
+  <div class="row"><div class="t"><b>Chord diagrams</b></div><span class="sw off"></span></div>
+  <div class="row"><div class="t"><b>Song order</b><span>On every song</span></div><span class="sw"></span></div>
+  <div class="row"><div class="t"><b>Nashville numbers</b></div><span class="sw off"></span></div>
+  <div class="row"><div class="t"><b>Show notes</b></div><span class="sw"></span></div>
+ </div>
+ <p class="note">On by default. Off hides the strip on the song page and in stage mode for this person, on every song; the team's order still plays.</p>
+</div></div>
+
+<div class="wide"><p class="lbl">Stage mode: the same strip under the song's title, read only</p><div class="stage">
+ <div><p class="kick">Song 4 of 5</p><h1 class="ttl">It Is Well with My Soul</h1><p class="by">C &middot; 4/4 &middot; 76</p></div>
+ <div class="strip" aria-label="Song order: Verse 1, Chorus, Verse 3, Chorus">
+  <span class="tag verse">Verse 1</span><span class="ar">&rarr;</span><span class="tag chorus">Chorus</span><span class="ar">&rarr;</span><span class="tag verse">Verse 3</span><span class="ar">&rarr;</span><span class="tag chorus">Chorus</span>
+ </div>
+ <span class="chip">Last chorus a cappella. Watch Anna for the cut-off.</span>
+ <p class="note">In stage mode the strip is a reminder only: no tap, nothing to change mid-service. Its tags are a size larger than the song page's, and the chart below still fits the screen.</p>
+</div></div>
+
+</div></div>
+</body></html>
