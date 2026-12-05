@@ -245,20 +245,25 @@ struct SongScreen: View {
             if let edit {
                 editBar(song, edit)
             } else {
-            ListenStrip(song: song, chartKey: song.chartKey(prefs), onOpenListen: { listenOpening = ($0, $1); sheet = .listen }, onPlayInOriginal: {
-                if let original = song.originalKey { store.update(song.id) { $0.choose(original, on: song) } }
-            }, parts: parts)
-            if part == .drums && floats {
-                // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
-                drumStrip(song, prefs)
-                    .opacity(barShown ? 0 : 1).accessibilityHidden(barShown)
-                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { drumStripHeight = $0 }
-            } else if part == .drums {
-                drumPanel(song, prefs, bpm: bpm)
-            } else {
-                if clicking && !floats { metronomeBar(song, prefs, bpm: bpm) }
-                dock(song, prefs)
-            }
+                // A drummer's full panel opens upward over the strip but does not always cover it: at large text sizes the strip's top
+                // showed above the panel, cut through its title. So the strip goes out of sight with the folded drum strip while the panel
+                // is open; with the controls on top the panel opens downward from the folded strip and leaves the Listen strip in sight.
+                let stripCovered = part == .drums && floats && barShown && !controlsOnTop
+                ListenStrip(song: song, chartKey: song.chartKey(prefs), onOpenListen: { listenOpening = ($0, $1); sheet = .listen }, onPlayInOriginal: {
+                    if let original = song.originalKey { store.update(song.id) { $0.choose(original, on: song) } }
+                }, parts: parts)
+                    .opacity(stripCovered ? 0 : 1).accessibilityHidden(stripCovered)
+                if part == .drums && floats {
+                    // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
+                    drumStrip(song, prefs)
+                        .opacity(barShown ? 0 : 1).accessibilityHidden(barShown)
+                        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { drumStripHeight = $0 }
+                } else if part == .drums {
+                    drumPanel(song, prefs, bpm: bpm)
+                } else {
+                    if clicking && !floats { metronomeBar(song, prefs, bpm: bpm) }
+                    dock(song, prefs)
+                }
             }
         }
         .controlsWidth(wide: wide)
