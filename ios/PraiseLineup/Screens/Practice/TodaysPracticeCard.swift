@@ -62,10 +62,14 @@ struct TodaysPracticeCard: View {
     }
 
     private func subtitle(_ target: PracticeTarget) -> String {
-        guard case .date(_, _, let date) = target.source else { return String(localized: "From your setlist") }
-        let day = Service(id: "", date: date).shortDate
-        if target.songs.isEmpty { return String(localized: "Every song for \(day) is ready.") }
-        return String(localized: "\(target.songs.count) songs to go before \(day)")
+        switch target.source {
+        case .learning: return String(localized: "Songs you're learning")
+        case .setlist: return String(localized: "From your setlist")
+        case .date(_, _, let date):
+            let day = Service(id: "", date: date).shortDate
+            if target.songs.isEmpty { return String(localized: "Every song for \(day) is ready.") }
+            return String(localized: "\(target.songs.count) songs to go before \(day)")
+        }
     }
 
     // MARK: Songs

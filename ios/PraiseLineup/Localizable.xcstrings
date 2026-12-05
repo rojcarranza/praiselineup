@@ -18217,6 +18217,16 @@
         }
       }
     },
+    "Songs you're learning": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummers die je aan het leren bent"
+          }
+        }
+      }
+    },
     "From your setlist": {
       "localizations": {
         "nl": {

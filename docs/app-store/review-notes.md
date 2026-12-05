@@ -94,7 +94,7 @@ While off, signed-out people see no Loop.
 ## practice-today
 
 Off in this build until the owner turns it on, for the owner's own group first.
-When on, the first tab (This Sunday, Next gig, Lineup or Practice) shows a Today's practice card under the next date with one or two songs to practise today, chosen from the date's songs the person has not marked Ready yet (with no date, from their own setlist).
+When on, the first tab (This Sunday, Next gig, Lineup or Practice) shows a Today's practice card under the next date with one or two songs to practise today, chosen from the date's songs the person has not marked Ready yet (with no date, from the songs they marked Learning, else their own setlist).
 A tap opens the song's page.
 The card also shows this week's practice days against a weekly goal the person picks (3 days a week until changed).
 A day counts once the click or the band plays on one song's page for 2 minutes.

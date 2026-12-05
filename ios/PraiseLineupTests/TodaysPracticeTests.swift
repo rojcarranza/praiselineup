@@ -3,7 +3,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// Intent (PLS-751's approved plan, part Today's practice): the first tab shows one or two songs to practise today, spread over the days left
-/// so every song of the next date not yet marked Ready gets its turn (with no date, the person's own setlist); this week's practice days
+/// so every song of the next date not yet marked Ready gets its turn (with no date, the songs marked Learning, else the own setlist); this week's practice days
 /// against a weekly goal the person sets (default 3; weeks start on the region's first weekday); the app logs practice on the device by itself
 /// when the click, band or loop plays on a song for at least 2 minutes; an optional daily reminder names today's songs and never comes while
 /// stage mode runs or in the 3 hours before a date.
@@ -105,7 +105,7 @@ final class TodaysPracticeTests: XCTestCase {
 
     // MARK: What the card practises toward
 
-    func testTheNextDatesSongsNotYetReadyOrTheOwnSetlistWithNoDate() {
+    func testTheNextDatesSongsNotYetReadyOrWithNoDateTheLearningSongsThenTheOwnSetlist() {
         let church = ChurchStore(directory: dir)
         let lineup = church.lineup
         XCTAssertFalse(lineup.isEmpty, "the sample church has a setlist this Sunday")
@@ -122,6 +122,14 @@ final class TodaysPracticeTests: XCTestCase {
         justMe.saveSetlist(PersonalSetlist(name: "Sunday", songIDs: ["own-1"]))
         XCTAssertEqual(justMe.practiceTarget()?.source, .setlist)
         XCTAssertEqual(justMe.practiceTarget()?.songs.map(\.title), ["Morning Song"])
+
+        _ = justMe.add(song("own-2", "Evening Song"))
+        justMe.setProgress(.learning, for: "own-2")
+        justMe.songProgressSwitch = { false }
+        XCTAssertEqual(justMe.practiceTarget()?.source, .setlist, "with song progress marks off, a Learning mark is not read")
+        justMe.songProgressSwitch = { true }
+        XCTAssertEqual(justMe.practiceTarget()?.source, .learning, "the songs marked Learning come before the setlist")
+        XCTAssertEqual(justMe.practiceTarget()?.songs.map(\.title), ["Evening Song"])
     }
 
     func testSeveralGroupsPractiseForTheNextDateWhoseSongsThisDeviceKnows() throws {

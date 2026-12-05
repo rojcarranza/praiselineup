@@ -60,12 +60,15 @@ enum TodaysPractice {
     static func practisedDays(in week: [PracticeDay], log: PracticeLog) -> Int { week.filter(log.isPractiseDay).count }
 }
 
-/// What the card practises toward: the next date's songs not yet marked Ready, or, with no date coming, the person's own setlist.
+/// What the card practises toward: the next date's songs not yet marked Ready, or, with no date coming, the songs the person marked Learning,
+/// else their own setlist.
 struct PracticeTarget: Equatable {
     enum Source: Equatable {
         /// The next date: its group, its id (a song opens as that date's setlist plays it) and when it is.
         case date(group: UUID?, id: String, date: Date)
-        /// No date: this person's own setlist.
+        /// No date: the songs this person marked Learning (song progress marks).
+        case learning
+        /// No date and no song marked Learning: this person's own setlist.
         case setlist
     }
 
@@ -83,8 +86,8 @@ extension ChurchStore {
     var practiceTodayOn: Bool { practiceTodaySwitch() }
 
     /// What Today's practice works toward on the first tab. A person in several groups practises for Lineup's next date in any group whose songs this device knows; one
-    /// group practises for its next date; a band with nothing planned and a Just me player practise their own setlist. nil when there is
-    /// nothing to practise from: no date with songs and an empty setlist.
+    /// group practises for its next date; a band with nothing planned and a Just me player practise the songs they marked Learning, else
+    /// their own setlist. nil when there is nothing to practise from: no date with songs, no song marked Learning and an empty setlist.
     func practiceTarget(now: Date = PLClock.now) -> PracticeTarget? {
         if hasSeveralGroups {
             // A parked group this device never opened knows only how many songs its date has, so the card practises for the next
@@ -99,6 +102,8 @@ extension ChurchStore {
                     songs: songs.filter { !isReady($0.id) }, total: songs.count)
             }
         }
+        let learning = songProgressOn ? songs.filter { prefs($0.id).progress == .learning } : []
+        if !learning.isEmpty { return PracticeTarget(source: .learning, songs: learning, total: learning.count) }
         let own = setlistSongs
         return own.isEmpty ? nil : PracticeTarget(source: .setlist, songs: own, total: own.count)
     }
