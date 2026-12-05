@@ -284,6 +284,29 @@ final class SongChartUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #1022): a drummer's tempo panel on the song page shows the song's feel at its top left, beside Show chords, Sound
+    /// and Display, as the design's tempo panel draws it. The panel has no title, and the feel showed only under a title.
+    func testTheDrummersPanelShowsTheSongsFeelBesideItsButtons() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
+        ]
+        app.launch()
+        let panel = app.descendants(matching: .any)["tempo-panel"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
+        // Amazing Grace's feel in the sample church.
+        let feel = panel.staticTexts["Cross-stick waltz · drums out verse 3"]
+        XCTAssertTrue(feel.exists, "the drummer's tempo panel shows no feel line")
+        let showChords = panel.buttons["Show chords"]
+        XCTAssertTrue(showChords.exists, "the drummer's tempo panel has no Show chords")
+        XCTAssertLessThanOrEqual(feel.frame.maxX, showChords.frame.minX, "the feel at \(feel.frame) is not left of Show chords at \(showChords.frame)")
+        XCTAssertTrue(
+            feel.frame.minY < showChords.frame.maxY && feel.frame.maxY > showChords.frame.minY,
+            "the feel at \(feel.frame) is not on the row of Show chords at \(showChords.frame)")
+        app.terminate()
+    }
+
     /// PLS-31 (captain), the drummer's half of the approved plan: while the click plays, the drummer's tempo panel folds into a strip of
     /// the beat blocks, the tempo and stop by the same rule as the click's bar; a tap on the strip opens the full panel, and the full
     /// panel shows when the click is stopped.
