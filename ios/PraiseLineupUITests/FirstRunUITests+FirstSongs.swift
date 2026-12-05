@@ -4,21 +4,6 @@ import XCTest
 /// Songbook songs into the band's library, and each becomes the band's own song on the server, from Getting started's Add your songs and
 /// from the Library's Add song. Against the local server, as the rest of FirstRunUITests.
 extension FirstRunUITests {
-    /// The server's answer to a list request, its rows as dictionaries.
-    private func apiRows(_ path: String, token: String) -> [[String: Any]] {
-        let server = URL(string: ProcessInfo.processInfo.environment["PL_FIRSTRUN_SERVER"] ?? "")!
-        var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        let done = DispatchSemaphore(value: 0)
-        var rows: [[String: Any]] = []
-        URLSession.shared.dataTask(with: request) { data, _, _ in
-            rows = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] } ?? []
-            done.signal()
-        }.resume()
-        done.wait()
-        return rows
-    }
-
     /// Waits until the server lists every one of `titles` among the band's songs (the app sends them on its next round), and answers
     /// what it lists.
     private func serverSongTitles(of church: String, token: String, holding titles: Set<String>) -> Set<String> {
@@ -33,13 +18,7 @@ extension FirstRunUITests {
 
     /// Searches the picker for `query` and answers the row of the song `id`.
     private func pickerRow(_ app: XCUIApplication, _ query: String, id: String) -> XCUIElement {
-        let field = app.textFields["Title, writer or key"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "the picker has its search")
-        field.tap()
-        if let typed = field.value as? String, !typed.isEmpty, typed != "Title, writer or key" {
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count))
-        }
-        field.typeText(query)
+        app.searchSongbookPicker(query)
         let row = app.buttons["songbook-pick-\(id)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the picker lists \(id)")
         return row
@@ -66,10 +45,7 @@ extension FirstRunUITests {
         XCTAssertTrue(app.navigationBars["Next gig"].waitForExistence(timeout: 10))
 
         let leader = signInThroughAPI(id, name: "Sam Mulder")
-        let me = api("GET", "me", token: leader.token).1
-        let churches = (me?["churches"] as? [[String: Any]]) ?? apiRows("churches", token: leader.token)
-        let first = churches.first
-        let church = try XCTUnwrap((first?["id"] as? String) ?? ((first?["church"] as? [String: Any])?["id"] as? String), "the server holds the band")
+        let church = try XCTUnwrap(apiRows("churches", token: leader.token).first?["id"] as? String, "the server holds the band")
 
         // Getting started's Add your songs: Pick from the Songbook, two songs, into the band.
         let pick = app.buttons["guide-pick-songbook"]

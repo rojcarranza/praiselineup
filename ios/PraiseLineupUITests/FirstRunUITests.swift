@@ -658,7 +658,7 @@ final class FirstRunUITests: UITestCase {
     }
 
     /// The rows of a list answer, such as away ranges.
-    private func apiRows(_ path: String, token: String) -> [[String: Any]] {
+    func apiRows(_ path: String, token: String) -> [[String: Any]] {
         var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         let done = DispatchSemaphore(value: 0)

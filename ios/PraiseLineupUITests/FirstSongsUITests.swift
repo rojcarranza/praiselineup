@@ -47,16 +47,6 @@ final class FirstSongsUITests: UITestCase {
         return Int(line.label.dropLast(" songs".count))
     }
 
-    private func search(_ app: XCUIApplication, _ text: String) {
-        let field = app.textFields["Title, writer or key"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "the picker has its search")
-        field.tap()
-        if let typed = field.value as? String, !typed.isEmpty, typed != "Title, writer or key" {
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count))
-        }
-        field.typeText(text)
-    }
-
     func testANewStartListsNoSongsThenPicksTwoFromTheSongbook() throws {
         let app = launch()
         startJustMe(app)
@@ -80,9 +70,9 @@ final class FirstSongsUITests: UITestCase {
         XCTAssertGreaterThan(songbookSize, 2, "the picker lists the Songbook")
         XCTAssertEqual(app.buttons["songbook-picker-add"].label, "Add songs")
         XCTAssertFalse(app.buttons["songbook-picker-add"].isEnabled, "nothing to add yet")
-        search(app, "fortress")
+        app.searchSongbookPicker("fortress")
         app.buttons["songbook-pick-mighty-fortress"].tap()
-        search(app, "praise to the")
+        app.searchSongbookPicker("praise to the")
         app.buttons["songbook-pick-praise-to-the-lord"].tap()
         XCTAssertEqual(app.buttons["songbook-pick-praise-to-the-lord"].value as? String, "Picked")
         XCTAssertEqual(app.buttons["songbook-picker-add"].label, "Add 2 songs")
@@ -111,7 +101,7 @@ final class FirstSongsUITests: UITestCase {
         // Unticking one in the picker takes it out of every list.
         app.buttons["library-pick-songbook"].tap()
         XCTAssertTrue(app.staticTexts["songbook-picker-count"].waitForExistence(timeout: 5), "the Songbook tab opens the picker")
-        search(app, "praise to the")
+        app.searchSongbookPicker("praise to the")
         XCTAssertEqual(app.buttons["songbook-pick-praise-to-the-lord"].value as? String, "Picked", "an earlier pick opens ticked")
         app.buttons["songbook-pick-praise-to-the-lord"].tap()
         XCTAssertEqual(app.buttons["songbook-picker-add"].label, "Save")
@@ -158,7 +148,7 @@ final class FirstSongsUITests: UITestCase {
         if back.waitForExistence(timeout: 2) { back.tap() }
         app.buttons["Songbook"].firstMatch.tap()
         app.buttons["library-pick-songbook"].tap()
-        search(app, "fortress")
+        app.searchSongbookPicker("fortress")
         app.buttons["songbook-pick-mighty-fortress"].tap()
         app.buttons["songbook-picker-add"].tap()
         app.section("Practice").tap()
@@ -222,7 +212,7 @@ final class FirstSongsUITests: UITestCase {
         // With all the Songbook listed, the rows past the sheet's bottom edge and under its Add button are on the screen to the audit, which
         // reads them on the pixels that cover them (on the iPad, every row title and writer there, and the button over them); searched down to
         // one song, every row it reads is the one a person sees.
-        search(app, "Mighty Fortress")
+        app.searchSongbookPicker("Mighty Fortress")
         app.typeText("\n")
         XCTAssertTrue(app.buttons["songbook-pick-mighty-fortress"].waitForExistence(timeout: 5))
         app.buttons["songbook-pick-mighty-fortress"].tap()
