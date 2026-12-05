@@ -11,12 +11,12 @@ Answers for App Store Connect's App Privacy section, read from the app's code an
 | Photos or videos: the optional profile photo (PLS-569) | Yes, when a person adds one while signed in | Yes | No | App functionality |
 | User content: songs, setlists, dates, posts, notes | Yes, when signed in or synced to a team | Yes | No | App functionality |
 | Diagnostics: crash data, performance data | Yes | No | No | App functionality |
-| Usage data: product interaction (which screen, that practice, stage mode or a published setlist was used) | Yes, when signed in (`release.py upload` writes TELEMETRYDECK_APP_ID into every build it uploads) | No | No | Analytics |
+| Usage data: product interaction (which screen, which practice tool was started with the kind of group and a bucket of days to the next date, that stage mode or a published setlist was used) | Yes, when signed in (`release.py upload` writes TELEMETRYDECK_APP_ID into every build it uploads) | No | No | Analytics |
 
 Notes:
 - "Just me" without signing in sends nothing, so it adds no entries.
 - Tracking: No. The app has no tracking domains and no ads (docs/PRIVACY-POLICY.md, "Who sees it").
-- Analytics: the privacy policy says anonymous usage is counted with TelemetryDeck while signed in. The app sends four TelemetryDeck signals (screen opened, practice started, stage mode used, setlist published) through `Analytics/Analytics.swift`; they carry no title, text, name or id, and the person is a hashed random number made on the install. The label row above is for them.
+- Analytics: the privacy policy says anonymous usage is counted with TelemetryDeck while signed in. The app sends four TelemetryDeck signals (screen opened, practice started, stage mode used, setlist published) through `Analytics/Analytics.swift`; they carry no title, text, name or id, and the person is a hashed random number made on the install. Practice started names the tool (song page click, backing band, Tools metronome or tuner), the kind of group open (just me, band or church) and the days to the person's next date as none, 0, 1, 2-3 or 4+, all fixed words; the row stays product interaction, not linked, not tracking, so the answers in App Store Connect do not change. The label row above is for them.
 
 ## Manifest and label
 

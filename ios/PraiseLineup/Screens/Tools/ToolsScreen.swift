@@ -18,6 +18,7 @@ struct ToolsScreen: View {
     @Binding var walk: MetronomeWalk
     @State private var tuner = Tuner.restored()
     @Environment(DisplaySettings.self) private var settings
+    @Environment(ChurchStore.self) private var store
     @State private var shown = false
 
     /// The tuner listens exactly while its page shows; it closes the microphone when the page is left, and listens again on return.
@@ -43,7 +44,10 @@ struct ToolsScreen: View {
         .onChange(of: wantsTuner, initial: true) { _, wants in
             if wants {
                 MetronomeEngine.shared.stop()
-                if Tuner.demoState == nil { Task { await tuner.start() } }
+                if Tuner.demoState == nil {
+                    store.countPracticeStart(.tuner)
+                    Task { await tuner.start() }
+                }
             } else {
                 tuner.stop()
             }

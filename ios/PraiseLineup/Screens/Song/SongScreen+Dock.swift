@@ -89,7 +89,9 @@ extension SongScreen {
             barShown = false
         } else {
             catchUp = ChordCatchUp()
-            metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars, band: bandArranger(song, prefs, drummer: settings.myPart == .drums))
+            let band = bandArranger(song, prefs, drummer: settings.myPart == .drums)
+            store.countPracticeStart(band == nil ? .songClick : .backingBand)
+            metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars, band: band)
             // The bar shows where it is, without moving in, so a drummer's panel stays under the finger that started the click.
             barShown = true; barTouch += 1
         }

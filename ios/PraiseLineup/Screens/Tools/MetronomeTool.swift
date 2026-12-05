@@ -164,7 +164,7 @@ struct MetronomeTool: View {
 
     private func toggle() {
         if clicking { metronome.stop(); return }
-        Analytics.shared.signal(.practiceStarted(.metronome))
+        store.countPracticeStart(.metronome)
         move(.started)
         start()
     }

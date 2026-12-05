@@ -154,13 +154,21 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 ### TelemetryDeck
 
 - **Dashboard:** [telemetrydeck.com](https://telemetrydeck.com). **Unverified:** the exact dashboard address for this app.
-- **Used for:** four anonymous signals while a person is signed in: screen opened, practice started, stage mode used, setlist published. The app posts them to `https://nom.telemetrydeck.com/v2/` with no SDK.
+- **Used for:** four anonymous signals while a person is signed in: screen opened, practice started (with the tool, the kind of group and a bucket of days to the next date), stage mode used, setlist published. The app posts them to `https://nom.telemetrydeck.com/v2/` with no SDK.
 - **Set up from scratch:**
   1. Create a TelemetryDeck app and copy its app id.
   2. Put the id into Infisical as `TELEMETRYDECK_APP_ID` in the `dev` environment.
   3. Run `sh ios/Tools/write_telemetrydeck_config.sh`, which writes the git-ignored `ios/Config/TelemetryDeck.local.xcconfig`. `release.py upload` runs it before each TestFlight build; the install scripts do not, so a device build from a clean copy of `main` sends nothing, while a build from a working copy that holds the file (written there by hand with the writer) does. `upload` writes it only into its own clean clone, which it removes.
 - **Without the id:** nothing is sent. Tests and launches with a route send nothing.
 - **Privacy:** the label and the manifest list the signal as product interaction, not linked, not used for tracking.
+- **Practice days per active install per week** (PLS-751 part 1): the baseline the practice features are judged against.
+  A practice day is one day (UTC, as TelemetryDeck counts days) on which an install sent at least one `PraiseLineup.practiceStarted`.
+  Run the two queries below in the TelemetryDeck query editor over the same whole weeks.
+  For each week, divide the sum of the first query's daily counts by the second query's count.
+  **Unverified:** neither query has been run against this app's data yet; check that the editor accepts them before reading a baseline.
+  1. Installs practising each day: `{"queryType": "timeseries", "dataSource": "telemetry-signals", "granularity": "day", "relativeIntervals": [{"beginningDate": {"component": "week", "offset": -4, "position": "beginning"}, "endDate": {"component": "week", "offset": -1, "position": "end"}}], "filter": {"type": "selector", "dimension": "type", "value": "PraiseLineup.practiceStarted"}, "aggregations": [{"type": "thetaSketch", "name": "practisingInstalls", "fieldName": "clientUser"}]}`
+  2. Active installs each week: the same query with `"granularity": "week"`, no `filter`, and the aggregation named `activeInstalls`.
+  To see who practises and how close to a date, run the first query as a `groupBy` on the `group` or `nextDate` payload key.
 
 ## Secrets and tooling
 
