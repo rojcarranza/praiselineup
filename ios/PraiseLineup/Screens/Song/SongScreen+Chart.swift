@@ -140,7 +140,7 @@ extension SongScreen {
         }
         return PLChordChart(sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                             size: layout.size, columns: columns.count, columnsContent: columns, lineRows: layout.lineRows, credits: credits ? song.credits : [],
-                            footer: credits && showsReady(song) ? AnyView(readyRow(song)) : nil,
+                            footer: credits && (showsReady(song) || showsProgress) ? AnyView(footerRows(song, prefs)) : nil,
                             onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
                             onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing,
                             // The chord sounding lights only while the light is on: by default for a song whose chords all have timing, never for one the app only guesses.
@@ -152,6 +152,25 @@ extension SongScreen {
 
     /// Whether a tap on a section's name catches the light up to it: the click plays and its light is on.
     func lightFollowsClick(_ prefs: SongPrefs) -> Bool { lightOn(prefs) && clicking && timeline != nil }
+
+    /// Under the chart's last page: the person's progress mark (PLS-975), then Mark ready for a date's song.
+    func footerRows(_ song: Song, _ prefs: SongPrefs) -> some View {
+        VStack(spacing: 0) {
+            if showsProgress {
+                SongProgressRow(
+                    progress: prefs.progress,
+                    practiceBpm: prefs.practiceBpm,
+                    songBpm: song.bpm,
+                    offer: prefs.shownOffer,
+                    onMark: { store.setProgress($0, for: song.id) },
+                    onDismissOffer: { store.dismissCanPlayOffer(for: song.id) }
+                )
+            }
+            if showsReady(song) {
+                readyRow(song)
+            }
+        }
+    }
 
     func readyRow(_ song: Song) -> some View {
         HStack {

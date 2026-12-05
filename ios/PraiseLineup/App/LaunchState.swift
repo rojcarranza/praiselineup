@@ -133,13 +133,20 @@ struct LaunchState {
     func int(_ key: String) -> Int? { values[key].flatMap(Int.init) }
 
     /// Sets who this person is and how This Sunday stands, for every route: `me=member` is Daniel Bakker (keys), any other
-    /// value a member's name; `readySongs` lists song ids joined by +; `offline=1` forces the offline banner; `announce=0`
+    /// value a member's name; `readySongs` lists song ids joined by +; `progress` lists song progress marks as id:mark joined by +, such as
+    /// `holy:by-heart+fount:learning`; `offline=1` forces the offline banner; `announce=0`
     /// dismisses the leader's announcement; `unscheduled=1` takes this person off this Sunday.
     @MainActor func applyChurch(to store: ChurchStore, settings: DisplaySettings) {
         if let part = values["part"].flatMap({ PLPart(rawValue: $0.capitalized) }) { settings.myPart = part }
         if let size = int("smallest") { settings.smallestTextSize = size }
         if let me = values["me"] { store.setMe(me == "member" ? "Daniel Bakker" : me == "leader" ? "Anna Visser" : me) }
         if let ready = values["readySongs"] { for id in ready.split(separator: "+") { store.setReady(true, for: String(id)) } }
+        if let marks = values["progress"] {
+            for pair in marks.split(separator: "+") {
+                let parts = pair.split(separator: ":", maxSplits: 1).map(String.init)
+                if parts.count == 2, let mark = SongProgress(rawValue: parts[1]) { store.setProgress(mark, for: parts[0]) }
+            }
+        }
         if flag("offline") == true { Connectivity.shared.forcedOffline = true }
         if flag("announce") == false { store.dismissAnnouncement() }
         if flag("unscheduled") == true { store.unscheduleMeThisSunday() }

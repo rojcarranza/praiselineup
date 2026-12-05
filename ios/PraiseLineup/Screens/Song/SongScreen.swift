@@ -187,7 +187,7 @@ struct SongScreen: View {
     private struct FitInputs: Equatable {
         var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, diagrams: Bool, nashville: Bool, fit: Bool, size: Int?, columns: Int
         var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, wide: Bool
-        var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote], ready: Bool
+        var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote], ready: Bool, progressTail: CGFloat
     }
 
     private var wide: Bool { sizeClass == .regular }
@@ -198,10 +198,23 @@ struct SongScreen: View {
                   fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
                   smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
                   added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil,
-                  notes: edit == nil ? store.shownLineNotes(song.id) : [], ready: showsReady(song))
+                  notes: edit == nil ? store.shownLineNotes(song.id) : [], ready: showsReady(song), progressTail: progressBlock(song, prefs))
     }
 
     func showsReady(_ song: Song) -> Bool { fromThisSunday && edit == nil && store.isOnThisSunday(song.id) }
+
+    /// The person's progress mark shows at the end of the chart while its switch is on, never while editing.
+    var showsProgress: Bool { store.songProgressOn && edit == nil }
+
+    /// The height `SongProgressRow` takes under the chart, kept free when the chart is fitted, as `readyBlock` is for Mark ready. Worked out
+    /// from the row's parts at the person's text size, since the fit runs before the row is drawn. The Can play offer takes the marks' row.
+    func progressBlock(_ song: Song, _ prefs: SongPrefs) -> CGFloat {
+        guard showsProgress else { return 0 }
+        let scale = UIFontMetrics(forTextStyle: .body).scaledValue(for: 1, compatibleWith: UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory))
+        var height = 16 + 11 * 1.4 * scale + 10 + max(44, 15 * 1.3 * scale + 12)
+        if let practice = prefs.practiceBpm, practice < song.bpm { height += 10 + 15 * 1.4 * scale }
+        return height
+    }
 
     /// Editing, the chords are what is edited, so they show whatever the person reads otherwise.
     func lyricsOnly(_ prefs: SongPrefs) -> Bool { edit == nil && (prefs.lyricsOnly ?? (settings.myPart != .chords)) }
@@ -230,7 +243,7 @@ struct SongScreen: View {
         let fit = prefs.fit && height >= Self.minimumFitHeight && !editing
         let fixed = prefs.fit && !editing ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
         let area = CGSize(width: width, height: max(height, 100))
-        let new = fitter.layout(in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: showsReady(song) ? Self.readyBlock : 0,
+        let new = fitter.layout(in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: (showsReady(song) ? Self.readyBlock : 0) + progressBlock(song, prefs),
                                pageInset: Self.pageDots, maxColumns: 3, linesStayWhole: true,
                                largest: UIDevice.current.userInterfaceIdiom == .phone ? ChartFitter.iphoneFitLimit : ChartFitter.largestSize)
         if new != layout { layout = new; page = min(page, max(new.pages.count - 1, 0)) }

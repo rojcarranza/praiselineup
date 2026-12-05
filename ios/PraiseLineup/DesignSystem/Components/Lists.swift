@@ -270,6 +270,8 @@ struct PLSongRow: View {
     var lastUsedRecent = false
     /// What the key chip reads as when it holds something else (a drummer's tempo).
     var keyLabel: String?
+    /// The person's own progress mark on the song (PLS-975), shown under its line; nil shows nothing.
+    var progress: PLProgressLabel?
     var action: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -279,6 +281,12 @@ struct PLSongRow: View {
         [artist, time, tempo.map { "\($0) BPM" }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
+    /// The row with the person's progress mark under its line (PLS-975).
+    func progress(_ label: PLProgressLabel?) -> PLSongRow {
+        var row = self
+        row.progress = label
+        return row
+    }
     var body: some View {
         // At the largest text size the key and ready mark go under the song, which then has the row's width and shows its words whole (PREB-44).
         let large = typeSize >= .accessibility5
@@ -313,6 +321,7 @@ struct PLSongRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     if !subtitle.isEmpty { PLWholeWords(subtitle).plText(.subhead, color: PLColor.textSecondary) }
                     if let lastUsed { PLBadge(text: lastUsed, tone: lastUsedRecent ? .warning : .neutral, compact: true) }
+                    if let progress { PLProgressBadge(progress: progress) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: PLSpace.s5) {
@@ -343,5 +352,23 @@ struct PLSongRow: View {
         } else {
             row
         }
+    }
+}
+
+/// A person's own progress mark on a song row (PLS-975), as the row draws it: the app's `SongProgress` names the mark and its tone (Learning
+/// neutral, Can play the accent's soft fill, By heart the accent fill). The share extension compiles this file without the app's model.
+struct PLProgressLabel: Hashable {
+    let title: String
+    let tone: PLBadgeTone
+}
+
+struct PLProgressBadge: View {
+    let progress: PLProgressLabel
+
+    var body: some View {
+        PLBadge(text: progress.title, tone: progress.tone, compact: true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "Your progress, \(progress.title)"))
+            .accessibilityIdentifier("song-progress-badge")
     }
 }

@@ -219,7 +219,7 @@ struct LibraryScreen: View {
         PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
                   starter: ownerTag && song.starter, combined: song.combined, owner: ownerTag && tagsOwners ? ownerName : nil, ownerLook: ownerTag && tagsOwners ? entry.groupID.map(store.look(of:)) : nil,
                   ownerSpoken: ownerTag && tagsOwners ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil, ownerVerbatim: entry.owner == .mine,
-                  ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
+                  ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }.progress(store.shownProgress(song.id))
             .background(selection == song.id ? PLColor.surfaceTint : .clear)
             .accessibilityIdentifier("song-\(song.id)")
             .contextMenu {

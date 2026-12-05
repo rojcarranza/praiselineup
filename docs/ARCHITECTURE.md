@@ -176,6 +176,15 @@ A chart whose sections cannot all be named once (`ChordTiming.isOrderable`), or 
 `DisplaySettings.showSongOrder` (on by default, kept on the device, erased by Start over) hides the strip on every song.
 Nothing new goes to the server: the order rides in the chart's text.
 
+## A song's progress mark (PLS-975)
+
+Behind the `song-progress` switch (`SongProgress.isOn`: the server switch for a signed-in person, `SongProgress.releaseEnabled` for a signed-out one, read through `ChurchStore.songProgressSwitch`), each song carries the person's own mark, `SongPrefs.progress` (Learning, Can play or By heart).
+It is a person-set value like capo, not a state machine: the person's tap sets it through `ChurchStore.setProgress`, and nothing else writes it.
+It travels with the person's other song preferences as `progress` on the prefs body ("" is no mark; a server that leaves the field out keeps the device's mark).
+`ChurchStore.setReady` offers Can play (`SongPrefs.canPlayOffer`, kept on the device only) while the song is unmarked or Learning, and `SongPrefs.ladderReached` does the same for the tempo ladder; `shownOffer` hides an offer below the mark.
+`SongProgressRow` draws the marks, the offer and the practice tempo against the song's at the end of the chart, above Mark ready; `SongScreen.progressBlock` keeps its height free when the chart is fitted, as `readyBlock` does for Mark ready.
+`PLSongRow` shows the mark as `PLProgressBadge` from a `PLProgressLabel`, so the design system, which the share extension also builds, needs no app type.
+
 ## Library, libraries first (PLS-765)
 
 Behind the `library-home` switch (`LibraryHome.isOn`: the server switch for a signed-in person, `LibraryHome.releaseEnabled` for a signed-out one), `LibraryScreen` shows `LibraryHomeView` (one search across every library, the libraries, the Recently opened shelf) or `LibraryListView` (one library: its own search, A to Z or Recently added, tags). `ChurchStore.libraryEntries` lists the libraries from `LibraryModel`'s tabs (each group, Mine, Catalog, Songbook). Where Library was left is `LibraryNav`, shared with the iPad sidebar's library rows (`SidebarItem.library`); `RecentlyOpened` keeps the shelf's chart ids on the device in user defaults, and forgets them when the phone is erased. Nothing new is stored on the server or synced except the song's `createdAt`, read when the server sends it.

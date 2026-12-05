@@ -33,7 +33,7 @@ struct PracticeScreen: View {
                     PLListGroup(header: "Keep practising", inset: false) {
                         ForEach(store.practisingSongs) { song in
                             PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                                      starter: song.starter, combined: song.combined, ready: store.isReady(song.id)) { onOpen(song.id) }
+                                      starter: song.starter, combined: song.combined, ready: store.isReady(song.id)) { onOpen(song.id) }.progress(store.shownProgress(song.id))
                         }
                     }
                 }
