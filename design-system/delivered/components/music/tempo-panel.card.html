@@ -1,0 +1,97 @@
+<!-- @dsCard group="Components" viewport="1320x960" name="Drummer's tempo panel" subtitle="On the song page while a recording plays: click stopped, folded to a strip, opened over the Listen strip" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script><style>
+body{margin:0;padding:20px;background:var(--bg-app)}
+.sp{font-family:var(--font-sans);color:var(--text-primary)}
+.sp-h{font:600 13px/1.3 var(--font-sans);color:var(--text-secondary);margin:0 0 14px}
+.sp-pages{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.sp-lbl{font:600 11px/1.35 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);margin:0 0 8px;width:402px;min-height:30px}
+.sp-page{position:relative;width:402px;height:720px;display:flex;flex-direction:column;background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:28px;overflow:hidden}
+.sp-chart{flex:1;min-height:0;overflow:hidden;padding:18px 20px 0;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+.sp-chart h1{margin:0;font:var(--type-display-m);letter-spacing:-.01em}
+.sp-sub{font:var(--type-subhead);color:var(--text-secondary);margin:4px 0 10px}
+.sp-stage{font:italic 500 14px/1.35 var(--font-sans);color:var(--note);background:var(--note-bg);padding:8px 12px;border-radius:12px;margin-bottom:12px}
+.sp-controls{position:relative;display:flex;flex-direction:column;gap:8px;padding:8px 12px}
+.sp-gone{visibility:hidden}
+.sp-over{position:absolute;left:12px;right:12px;bottom:8px}
+.sp-ls{background:var(--surface-card);border:1px solid var(--surface-sunken);border-radius:var(--radius-md);padding:12px;display:flex;flex-direction:column;gap:8px}
+.sp-top{display:flex;align-items:center;gap:10px}
+.sp-cover{width:44px;height:44px;border-radius:4px;background:var(--surface-sunken);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;flex:none}
+.sp-txt{flex:1;display:flex;flex-direction:column;min-width:0}.sp-txt b{font:500 15px/1.3 var(--font-sans)}.sp-txt span{font:400 12.5px/1.3 var(--font-sans);color:var(--text-secondary)}
+.sp-ib{width:40px;height:40px;border-radius:50%;border:0;padding:0;background:var(--accent-soft);color:var(--accent-soft-text);display:flex;align-items:center;justify-content:center;flex:none}
+.sp-track{height:4px;border-radius:2px;background:var(--surface-sunken)}.sp-track i{display:block;height:100%;width:25%;background:var(--accent);border-radius:2px}
+.sp-links{display:flex;flex-wrap:wrap;column-gap:14px;font:600 13px/1 var(--font-sans);color:var(--accent)}.sp-links span{min-height:44px;display:flex;align-items:center;gap:6px;padding:0 6px}
+.sp-mark{width:24px;height:24px;border-radius:50%;background:#000;display:inline-block;flex:none}
+[data-theme="dark"] .sp-mark{background:#fff}
+.sp-drum{display:flex;align-items:center;gap:8px;padding:10px;border-radius:999px;background:var(--surface-raised);box-shadow:var(--shadow-raised),inset 0 0 0 .5px var(--border-subtle)}
+.sp-open{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 0 0 6px;border:0;background:none;color:inherit;cursor:pointer;font:inherit}
+.sp-cells{flex:1;display:grid;gap:6px}
+.sp-cell{height:22px;border-radius:9px;background:var(--surface-sunken)}
+.sp-bpm{font:700 22px/1 var(--font-sans);font-variant-numeric:tabular-nums}
+.sp-stop{width:44px;height:44px;border-radius:50%;border:0;padding:0;background:var(--accent);color:var(--text-on-accent);display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+.sp-note{margin:16px 0 0;font:400 13px/1.45 var(--font-sans);color:var(--text-secondary);max-width:1250px}
+</style></head><body><div id="root"></div>
+<script>
+(function(){
+const h=React.createElement;
+const NS=window.PraiseLineupDesignSystem_3c8864;
+const useBeat=(n,ms)=>{const [b,setB]=React.useState(0);React.useEffect(()=>{const i=setInterval(()=>setB(x=>(x+1)%n),ms);return()=>clearInterval(i)},[]);return b;};
+const {TempoPanel,IconButton,ChordChart,Badge,Icon}=NS;
+const GRACE=[{label:'Verse 1',lines:['A[G]mazing [G7]grace, how [C]sweet the [G]sound',{text:'That [G]saved a [Em]wretch like [D]me!',note:'softly here'},'I [G]once was [G7]lost, but [C]now am [G]found;','Was [G]blind, but [D]now I [G]see.']},
+ {label:'Verse 2',lines:['\'Twas [G]grace that [G7]taught my [C]heart to [G]fear,','And [G]grace my [Em]fears re[D]lieved;','How [G]precious [G7]did that [C]grace ap[G]pear','The [G]hour I [D]first be[G]lieved.']}];
+const tap=()=>{};
+// The song page's accessory: Show chords is lit while chords show; Sound opens the click's sound and band; Display the chart's text.
+const accessory=h('div',{style:{display:'flex',gap:6}},
+ h(IconButton,{icon:'music-2',label:'Show chords',variant:'secondary',size:34,active:false,onClick:tap}),
+ h(IconButton,{icon:'audio-lines',label:'Sound',variant:'secondary',size:34,onClick:tap}),
+ h(IconButton,{icon:'type',label:'Display',variant:'secondary',size:34,onClick:tap}));
+const panel=(playing,beat)=>h(TempoPanel,{bpm:72,teamBpm:72,time:'3/4',subdivision:'8ths',countIn:1,playing,beat,onToggle:tap,onTempo:tap,onTap:tap,onPrev:null,onNext:tap,
+ nextLabel:'Be Thou My Vision · 84 · 3/4',accessory});
+const chart=()=>h('div',{className:'sp-chart'},
+ h('h1',null,'Amazing Grace'),
+ h('div',{className:'sp-sub'},'John Newton · 3/4 · 72 BPM'),
+ h('div',{className:'sp-stage'},'Anna on capo 2. Slow and gentle.'),
+ h('div',{style:{marginBottom:12}},h(Badge,null,'Lyrics only')),
+ h(ChordChart,{sections:GRACE,lyricsOnly:true,size:17,columns:1}));
+const listen=(playing)=>h('div',{className:'sp-ls'},
+ h('div',{className:'sp-top'},
+  h('div',{className:'sp-cover'},h(Icon,{name:'music',size:18})),
+  h('div',{className:'sp-txt'},h('b',null,'Who You Say I Am'),h('span',null,'Hillsong Worship')),
+  h('button',{type:'button',className:'sp-ib','aria-label':'Stop'},h(Icon,{name:'square',size:16})),
+  h('button',{type:'button',className:'sp-ib','aria-label':playing?'Pause':'Play'},h(Icon,{name:playing?'pause':'play',size:18}))),
+ h('div',{className:'sp-track'},h('i')),
+ h('div',{className:'sp-links'},h('span',null,'Sing along'),h('span',null,'Change recording'),h('span',null,h('i',{className:'sp-mark',title:'Spotify icon: the app uses Spotify’s own file'}),'Open in Spotify')));
+const drumStrip=(beat,onOpen)=>h('div',{className:'sp-drum'},
+ h('button',{type:'button',className:'sp-open','aria-label':'Tempo panel, 72 beats per minute',onClick:onOpen},
+  h('span',{className:'sp-cells',style:{gridTemplateColumns:'repeat(3,minmax(0,1fr))'},'aria-hidden':'true'},
+   [0,1,2].map(i=>{const on=i===beat,first=i===0;return h('span',{key:i,className:'sp-cell',style:{background:on?(first?'var(--dawn-400)':'var(--accent)'):'var(--surface-sunken)',boxShadow:first&&!on?'inset 0 3px 0 var(--dawn-400)':'none'}});})),
+  h('span',{className:'sp-bpm'},'72')),
+ h('button',{type:'button',className:'sp-stop','aria-label':'Stop click'},h(Icon,{name:'square',size:18})));
+const page=(label,controls)=>h('div',null,h('p',{className:'sp-lbl'},label),h('div',{className:'sp-page'},chart(),controls));
+function SongPage(){
+ const b=useBeat(3,833);
+ // The middle page is live: a tap on the strip opens the panel, which folds 3 s after the last touch on it.
+ const [open,setOpen]=React.useState(false);
+ const [touch,setTouch]=React.useState(0);
+ React.useEffect(()=>{if(!open)return;const t=setTimeout(()=>setOpen(false),3000);return()=>clearTimeout(t);},[open,touch]);
+ const opened=(hidden,onTouch)=>[
+  h('div',{key:'ls',className:hidden?'sp-gone':null,'aria-hidden':hidden?'true':null},listen(false)),
+  h('div',{key:'ds',className:hidden?'sp-gone':null,'aria-hidden':hidden?'true':null},drumStrip(b,onTouch)),
+  hidden&&h('div',{key:'p',className:'sp-over',onClick:onTouch},panel(true,b))];
+ return h('div',{className:'sp'},
+  h('p',{className:'sp-h'},'On the song page, for a drummer, while a recording plays'),
+  h('div',{className:'sp-pages'},
+   page('Click stopped: the panel sits under the Listen strip, its buttons on its own card',
+    h('div',{className:'sp-controls'},listen(true),panel(false,-1))),
+   page('Click playing: the panel folds to a strip under the Listen strip (tap the strip)',
+    h('div',{className:'sp-controls'},...opened(open,()=>{setOpen(true);setTouch(x=>x+1);}))),
+   page('Strip tapped: the panel opens over the chart; the Listen strip is out of sight until it folds',
+    h('div',{className:'sp-controls'},...opened(true,tap)))),
+  h('p',{className:'sp-note'},'On the song page a drummer’s panel has no title. Show chords (lit while the chart shows chords), Sound (the click’s sound and the band that plays with it) and Display sit at its top right as its accessory, 34-point secondary buttons on the panel’s own card, never in a row above it. Starting the click pauses the recording and folds the panel to a strip under the Listen strip: the beat cells, the tempo (gold when it is a personal tempo) and Stop. A tap on the strip opens the whole panel upward over the chart, its bottom edge where the strip’s was, and the chart keeps its fit. While the panel is open the Listen strip steps out of sight and out of VoiceOver, so no part of it shows above or beside the panel at any text size. 3 seconds after the count-in or the last touch on the panel, it folds and the Listen strip comes back. With VoiceOver on the panel never folds: it stays whole under the Listen strip, as with the click stopped.'));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(SongPage));
+})();
+</script>
+</body></html>
