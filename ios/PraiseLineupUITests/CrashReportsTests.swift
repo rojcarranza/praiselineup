@@ -22,8 +22,11 @@ final class CrashReportsTests: UITestCase {
     /// The failure XCTest recorded in the nightly run's UI tests for testmanagerd, in its own words.
     private let serviceCrash = XCTIssue(type: .system, compactDescription: "Critical process testmanagerd crashed in (null)")
 
-    private func reports(on simulator: String) -> CrashReports {
-        CrashReports(folder: Self.fixtures, simulators: Self.fixtures, simulator: simulator)
+    /// A reading of the Mac's log that names no crash since the test started.
+    private static let quietLog: @Sendable (Date) -> String? = { _ in "" }
+
+    private func reports(on simulator: String, log: @escaping @Sendable (Date) -> String? = quietLog) -> CrashReports {
+        CrashReports(folder: Self.fixtures, simulators: Self.fixtures, simulator: simulator, log: log)
     }
 
     private func at(_ time: String) throws -> Date {
@@ -54,8 +57,7 @@ final class CrashReportsTests: UITestCase {
     /// The Mac saves no crash report once it holds its limit of an app's reports, so a crash can leave none. The test runner stands in
     /// for the app: it runs on this simulator, so a crash of a process of its name must have been on another one.
     func testACrashWithNoReportOfAProcessStillRunningHereIsAWarning() throws {
-        let here = CrashReports(folder: Self.fixtures, simulators: Self.fixtures,
-                                simulator: try XCTUnwrap(ProcessInfo.processInfo.environment["SIMULATOR_UDID"]))
+        let here = reports(on: try XCTUnwrap(ProcessInfo.processInfo.environment["SIMULATOR_UDID"]))
         let runner = try XCTUnwrap(Bundle.main.executableURL?.lastPathComponent)
         let issue = here.issue(for: XCTIssue(type: .system, compactDescription: "Critical process \(runner) crashed in (null)"), since: Date())
         XCTAssertFalse(issue.isFailure, issue.compactDescription)
@@ -82,8 +84,7 @@ final class CrashReportsTests: UITestCase {
     /// With no report, the testmanagerd this test's own simulator runs shows no crash here when it has run since before the test
     /// started. The window opens now: this simulator's testmanagerd has served this test runner since earlier.
     func testATestmanagerdCrashWithNoReportWhileThisSimulatorsCopyRunsOnIsAWarning() throws {
-        let here = CrashReports(folder: Self.fixtures, simulators: Self.fixtures,
-                                simulator: try XCTUnwrap(ProcessInfo.processInfo.environment["SIMULATOR_UDID"]))
+        let here = reports(on: try XCTUnwrap(ProcessInfo.processInfo.environment["SIMULATOR_UDID"]))
         let issue = here.issue(for: serviceCrash, since: Date().addingTimeInterval(CrashReports.margin))
         XCTAssertFalse(issue.isFailure, issue.compactDescription)
         XCTAssertTrue(issue.compactDescription.contains("testmanagerd has run on this simulator since"), issue.compactDescription)
@@ -93,8 +94,7 @@ final class CrashReportsTests: UITestCase {
     /// The simulator starts testmanagerd again after it crashes, so a copy that started after the test began may be that restart: the
     /// failure stands. The test here began before this simulator's testmanagerd started.
     func testATestmanagerdCrashWithNoReportWhileThisSimulatorsCopyStartedSinceStaysAFailure() throws {
-        let here = CrashReports(folder: Self.fixtures, simulators: Self.fixtures,
-                                simulator: try XCTUnwrap(ProcessInfo.processInfo.environment["SIMULATOR_UDID"]))
+        let here = reports(on: try XCTUnwrap(ProcessInfo.processInfo.environment["SIMULATOR_UDID"]))
         let issue = here.issue(for: serviceCrash, since: try at("2026-11-19 05:00:00 +0100"))
         XCTAssertTrue(issue.isFailure, issue.compactDescription)
         XCTAssertTrue(issue.compactDescription.contains("after the test started, as it does when the simulator starts it again after a crash"),
