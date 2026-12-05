@@ -51,23 +51,22 @@ extension SongScreen {
         let index = songs.firstIndex { $0.id == song.id } ?? 0
         let next = index + 1 < songs.count ? songs[index + 1] : nil
         let lyricsOnly = lyricsOnly(prefs)
-        return VStack(spacing: 8) {
-            HStack(spacing: 6) {
-                Spacer()
-                PLIconButton(icon: "music-2", variant: .secondary, size: 34, label: "Show chords", active: !lyricsOnly) { store.update(song.id) { $0.lyricsOnly = !lyricsOnly } }
-                PLIconButton(icon: "audio-lines", variant: .secondary, size: 34, label: "Sound") { sheet = .sound } // A drummer has no tempo bar.
-                PLIconButton(icon: "type", variant: .secondary, size: 34, label: "Display") { sheet = .display }
-            }
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
-                let position = metronome.beatPosition(at: ctx.date)
-                PLTempoPanel(feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
-                             playing: clicking, beat: position?.beatInBar ?? -1,
-                             nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" },
-                             onToggle: { toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
-                             onPrev: index > 0 ? { currentID = songs[index - 1].id } : nil,
-                             onNext: next.map { n in { currentID = n.id } },
-                             onSaveTeam: saveTeam(song, bpm: bpm, from: tempoPlace))
-            }
+        // On the panel's card: in a bare row above it, the panel open over the Listen strip showed the strip's title and its Stop and Play
+        // between and behind these buttons.
+        let accessory = HStack(spacing: 6) {
+            PLIconButton(icon: "music-2", variant: .secondary, size: 34, label: "Show chords", active: !lyricsOnly) { store.update(song.id) { $0.lyricsOnly = !lyricsOnly } }
+            PLIconButton(icon: "audio-lines", variant: .secondary, size: 34, label: "Sound") { sheet = .sound } // A drummer has no tempo bar.
+            PLIconButton(icon: "type", variant: .secondary, size: 34, label: "Display") { sheet = .display }
+        }
+        return TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
+            let position = metronome.beatPosition(at: ctx.date)
+            PLTempoPanel(feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
+                         playing: clicking, beat: position?.beatInBar ?? -1,
+                         nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" },
+                         onToggle: { toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
+                         onPrev: index > 0 ? { currentID = songs[index - 1].id } : nil,
+                         onNext: next.map { n in { currentID = n.id } },
+                         onSaveTeam: saveTeam(song, bpm: bpm, from: tempoPlace), accessory: AnyView(accessory))
         }
     }
 
