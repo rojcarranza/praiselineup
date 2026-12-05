@@ -68,7 +68,8 @@ struct PraiseLineupApp: App {
             default: store.setIdentity(.leader)
             }
         }
-        if LaunchState.resetsStore { DeviceKeys.forgetAll(in: .standard); TunerChoice.forget(); TunerReference.forget() }
+        if LaunchState.resetsStore { DeviceKeys.forgetAll(in: .standard); TunerChoice.forget(); TunerReference.forget(); PracticeModel.shared.forget() }
+        LaunchState.current.seedPractice(.shared)
         PlayAlongLeftovers.removeOnce()
         let recordings = RecordingSession()
         _recordings = State(initialValue: recordings)
@@ -118,6 +119,10 @@ struct PraiseLineupApp: App {
         // Song progress marks follow their switch the same way (TECH-SPEC section 13).
         store.songProgressSwitch = { [weak appStatus, weak account, weak store] in
             SongProgress.isOn(signedIn: account?.isSignedIn ?? false) { appStatus?.isEnabled(SongProgress.switchKey, in: store?.account?.church?.id) ?? false }
+        }
+        // Today's practice follows its switch the same way (TECH-SPEC section 13).
+        store.practiceTodaySwitch = { [weak appStatus, weak account, weak store] in
+            TodaysPractice.isOn(signedIn: account?.isSignedIn ?? false) { appStatus?.isEnabled(TodaysPractice.switchKey, in: store?.account?.church?.id) ?? false }
         }
         let sync = SyncEngine(store: store, account: account)
         // The licensed catalog follows its switch, the group's own setting first (TECH-SPEC section 13).
@@ -171,6 +176,8 @@ struct PraiseLineupApp: App {
                     route: LaunchRoute.current.firstRun, identity: store.identity != nil, signedIn: store.account != nil,
                     inviteCode: LaunchState.openLink.flatMap(ServerConfig.inviteCode(in:)))
             )
+            // Inside the shared objects: it reads the store, the practice model and push.
+            .schedulesPracticeReminder()
             .modifier(shared)
             .environment(\.plPresentationCarry, PLPresentationCarry().adding(carry))
             .preferredColorScheme(settings.appearance.colorScheme)
@@ -211,6 +218,7 @@ private struct SharedObjects: ViewModifier {
             .environment(sync)
             .environment(plus)
             .environment(appStatus)
+            .environment(PracticeModel.shared)
             .environment(recentlyOpened)
             .environment(libraryNav)
             .environment(push)

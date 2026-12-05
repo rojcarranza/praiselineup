@@ -4,6 +4,8 @@ import UIKit
 /// Settings > Notifications (PRD 7.3 screen 22): whether this phone may notify, and each kind muted on its own.
 struct NotificationsScreen: View {
     @Environment(PushModel.self) private var push
+    @Environment(ChurchStore.self) private var store
+    @Environment(PracticeModel.self) private var practice
     @Environment(\.openURL) private var openURL
 
     private var accessRow: some View {
@@ -17,6 +19,48 @@ struct NotificationsScreen: View {
             PLListRow(icon: "bell", tile: .red, title: "Turn on notifications", subtitle: "You choose which kinds below", accessory: .chevron, wholeWords: true,
                       action: { Task { await push.turnOn() } })
         }
+    }
+
+    /// Today's practice's daily reminder (PRD 6.2): made on this device, off until the person turns it on. Turning it on asks for notifications
+    /// when the app may not send them yet.
+    private var practiceReminder: some View {
+        PLListGroup(
+            header: "Practice",
+            footer: String(localized: "Only on this \(plDeviceWord). Never while stage mode runs or in the 3 hours before a date.")
+        ) {
+            PLListRow(
+                icon: "clock", tile: .sky, title: "Daily practice reminder",
+                subtitle: push.access == .denied ? "Allow notifications in the Settings app" : "Names today's songs", wholeWords: true
+            ) {
+                PLSwitch(isOn: reminderOn, label: "Daily practice reminder")
+            }
+            .accessibilityIdentifier("practice-reminder")
+            if practice.reminderOn {
+                PLListRow(title: "Time", wholeWords: true) {
+                    DatePicker("Time", selection: Binding(get: { reminderTime }, set: { setReminderTime($0) }), displayedComponents: .hourAndMinute)
+                        .labelsHidden().environment(\.locale, Service.displayLocale)
+                }
+                .accessibilityIdentifier("practice-reminder-time")
+            }
+        }
+    }
+
+    private var reminderOn: Binding<Bool> {
+        Binding(
+            get: { practice.reminderOn },
+            set: { on in
+                practice.setReminder(on: on)
+                if on && push.access != .allowed { Task { await push.turnOn() } }
+            })
+    }
+
+    private var reminderTime: Date {
+        Calendar.current.date(bySettingHour: practice.reminderMinutes / 60, minute: practice.reminderMinutes % 60, second: 0, of: PLClock.now) ?? PLClock.now
+    }
+
+    private func setReminderTime(_ date: Date) {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        practice.setReminderMinutes((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
     }
 
     var body: some View {
@@ -33,6 +77,7 @@ struct NotificationsScreen: View {
                         }
                     }
                 }
+                if store.practiceTodayOn { practiceReminder }
             }
             .padding(.vertical, PLSpace.s4).padding(.bottom, PLSpace.s9)
         }

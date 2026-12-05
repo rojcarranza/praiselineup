@@ -1,0 +1,115 @@
+<!-- @dsCard group="Lists" viewport="780x1700" name="Today's practice" subtitle="One or two songs to practise today before the next date, this week's practice days against the person's goal, and the daily reminder" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"></head><body>
+<style>
+.tp{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px;align-items:start}
+.lbl{font:600 11px/1.3 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);margin:0 0 8px}
+.phone{color:var(--text-primary);background:var(--bg-app);border:1px solid var(--border-subtle);border-radius:28px;padding:18px 16px 22px;display:flex;flex-direction:column;gap:14px}
+.ov{font:700 12px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0}
+.card{background:var(--surface-card);border-radius:var(--radius-card);padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.head{display:flex;align-items:center;gap:8px}.head b{flex:1;font:600 17px/1.25 var(--font-sans)}
+.goal{font:600 14px/1 var(--font-sans);color:var(--accent);min-height:44px;display:flex;align-items:center}
+.sub{margin:-8px 0 0;font:400 15px/1.35 var(--font-sans);color:var(--text-secondary)}
+.songs{display:flex;flex-direction:column}
+.song{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--separator)}
+.song:first-child{border-top:0}
+.play{width:36px;height:36px;border-radius:50%;background:var(--accent-soft);color:var(--accent-soft-text);display:flex;align-items:center;justify-content:center;flex:none}
+.song .t{flex:1;min-width:0}.song .t b{display:block;font:600 17px/1.25 var(--font-sans)}.song .t span{display:block;font:400 15px/1.3 var(--font-sans);color:var(--text-secondary)}
+.done{display:flex;align-items:center;gap:6px;font:600 13px/1 var(--font-sans);color:var(--text-secondary)}
+.dot{width:22px;height:22px;border-radius:50%;background:var(--ready,#2f8f5b);display:flex;align-items:center;justify-content:center;color:#fff}
+.chev{color:var(--text-tertiary)}
+.week{display:flex;flex-direction:column;align-items:flex-start;gap:8px;border-top:1px solid var(--separator);padding-top:12px}
+.days{display:flex;gap:8px}
+.day{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 11px/1 var(--font-sans);color:var(--text-secondary)}
+.day i{width:28px;height:28px;border-radius:50%;background:var(--surface-sunken);display:flex;align-items:center;justify-content:center;font-style:normal;color:var(--text-on-accent)}
+.day.on i{background:var(--accent)}
+.day.today i{box-shadow:0 0 0 2px var(--accent) inset}
+.day.on.today i{box-shadow:none}
+.count{font:400 15px/1.3 var(--font-sans);color:var(--text-secondary)}
+.note{margin:0;font:400 13px/1.4 var(--font-sans);color:var(--text-secondary)}
+.menu{background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.12);overflow:hidden;width:220px;align-self:flex-end}
+.menu div{padding:11px 14px;font:400 17px/1.2 var(--font-sans);border-top:1px solid var(--separator);display:flex;justify-content:space-between}.menu div:first-child{border-top:0}
+.list{background:var(--surface-card);border-radius:var(--radius-card);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:52px;border-top:1px solid var(--separator)}
+.row:first-child{border-top:0}
+.tile{width:30px;height:30px;border-radius:8px;background:var(--look-sky-solid);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.row .t{flex:1}.row .t b{display:block;font:400 17px/1.3 var(--font-sans)}.row .t span{display:block;font:400 13px/1.3 var(--font-sans);color:var(--text-secondary)}
+.sw{width:51px;height:31px;border-radius:16px;background:var(--accent);position:relative;flex:none}.sw::after{content:"";position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff}
+.sw.off{background:var(--surface-sunken)}.sw.off::after{right:auto;left:2px}
+.time{font:400 17px/1 var(--font-sans);background:var(--surface-sunken);padding:7px 11px;border-radius:8px}
+.gh{font:600 13px/1 var(--font-sans);color:var(--text-secondary);margin:4px 16px 6px;text-transform:uppercase;letter-spacing:.04em}
+.gf{font:400 13px/1.4 var(--font-sans);color:var(--text-secondary);margin:6px 16px 0}
+.banner{background:var(--surface-card);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.banner .ic{width:22px;height:22px;border-radius:6px;background:var(--accent);flex:none}
+.banner b{display:block;font:600 15px/1.3 var(--font-sans)}.banner span{display:block;font:400 15px/1.3 var(--font-sans)}
+.wide{grid-column:1/-1}
+</style>
+<div class="tp"><div class="grid">
+
+<div><p class="lbl">Sunday (church), under the date's ready card</p><div class="phone">
+<p class="ov">Sunday 15 November &middot; 10:00</p>
+<div class="card" aria-label="Today's practice">
+ <div class="head"><b>Today's practice</b><span class="goal">Goal: 3 days</span></div>
+ <p class="sub">4 songs to go before Sun 15 Nov</p>
+ <div class="songs">
+  <div class="song"><span class="play">&#9654;</span><div class="t"><b>Be Thou My Vision</b><span>Traditional &middot; D &middot; 76 BPM</span></div><span class="done"><span class="dot">&#10003;</span>Played</span></div>
+  <div class="song"><span class="play">&#9654;</span><div class="t"><b>It Is Well with My Soul</b><span>Horatio Spafford &middot; C &middot; 76 BPM</span></div><span class="chev">&rsaquo;</span></div>
+ </div>
+ <div class="week" aria-label="2 of 3 days this week">
+    <span class="count">2 of 3 days this week</span>
+<div class="days">
+   <span class="day on"><i>&#10003;</i>M</span><span class="day"><i></i>T</span><span class="day on today"><i>&#10003;</i>W</span><span class="day"><i></i>T</span><span class="day"><i></i>F</span><span class="day"><i></i>S</span><span class="day"><i></i>S</span>
+  </div>
+ </div>
+</div>
+<p class="note">One or two songs a day, spread so every song not yet marked Ready gets a turn before the date: the ones played longest ago first. A song played for two minutes today (click, band or loop) shows Played and stays on the card until tomorrow. A tap on a song opens its page from the setlist, ready to play.</p>
+</div></div>
+
+<div><p class="lbl">Just me, Practice: no date, so the person's own setlist</p><div class="phone" data-theme="dark">
+<p class="ov">Your songs</p>
+<div class="card" aria-label="Today's practice">
+ <div class="head"><b>Today's practice</b><span class="goal">Goal: 4 days</span></div>
+ <p class="sub">From your setlist</p>
+ <div class="songs">
+  <div class="song"><span class="play">&#9654;</span><div class="t"><b>Amazing Grace</b><span>John Newton &middot; G &middot; 80 BPM</span></div><span class="chev">&rsaquo;</span></div>
+ </div>
+ <div class="week" aria-label="0 of 4 days this week">
+    <span class="count">0 of 4 days this week</span>
+<div class="days">
+   <span class="day"><i></i>S</span><span class="day"><i></i>M</span><span class="day"><i></i>T</span><span class="day today"><i></i>W</span><span class="day"><i></i>T</span><span class="day"><i></i>F</span><span class="day"><i></i>S</span>
+  </div>
+ </div>
+</div>
+<p class="note">Weeks start on the first weekday of the person's region (Sunday here). Days are only counted: a week short of the goal shows the count and nothing else, no warning and no streak.</p>
+</div></div>
+
+<div><p class="lbl">Every song ready, and the goal menu</p><div class="phone">
+<p class="ov">Next gig &middot; Friday 13 November</p>
+<div class="card" aria-label="Today's practice">
+ <div class="head"><b>Today's practice</b><span class="goal">Goal: 3 days</span></div>
+ <p class="sub">Every song for Fri 13 Nov is ready.</p>
+ <div class="week" aria-label="3 of 3 days this week">
+    <span class="count">3 of 3 days this week</span>
+<div class="days">
+   <span class="day on"><i>&#10003;</i>M</span><span class="day on"><i>&#10003;</i>T</span><span class="day on today"><i>&#10003;</i>W</span><span class="day"><i></i>T</span><span class="day"><i></i>F</span><span class="day"><i></i>S</span><span class="day"><i></i>S</span>
+  </div>
+ </div>
+</div>
+<div class="menu"><div>1 day a week</div><div>2 days a week</div><div>3 days a week <span>&#10003;</span></div><div>4 days a week</div><div>5 days a week</div><div>6 days a week</div><div>Every day</div></div>
+<p class="note">Goal opens a menu of 1 to 7 days a week; 3 is the default. The goal is the person's own and stays on this device.</p>
+</div></div>
+
+<div><p class="lbl">Settings &rsaquo; Notifications: the daily reminder</p><div class="phone">
+<p class="gh">Practice</p>
+<div class="list">
+ <div class="row"><span class="tile">&#9200;</span><div class="t"><b>Daily practice reminder</b><span>Names today's songs</span></div><span class="sw"></span></div>
+ <div class="row"><div class="t"><b>Time</b></div><span class="time">18:00</span></div>
+</div>
+<p class="gf">Only on this device. Never while stage mode runs or in the 3 hours before a date.</p>
+<p class="note">Off until the person turns it on; turning it on asks for notifications if the app may not send them yet. The Time row shows only while the reminder is on.</p>
+<div class="banner"><span class="ic"></span><div><b>Today's practice</b><span>Be Thou My Vision and It Is Well with My Soul</span></div></div>
+<p class="note">The reminder names today's songs and nothing else. A day with no song to practise gets no reminder.</p>
+</div></div>
+
+</div></div>
+</body></html>

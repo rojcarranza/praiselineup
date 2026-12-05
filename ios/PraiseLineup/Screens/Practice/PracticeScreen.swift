@@ -21,6 +21,7 @@ struct PracticeScreen: View {
                 AppStatusBanners()
                 Text("Your songs").plText(.overline, color: PLColor.accent)
                 if store.showsGuide { GettingStartedCard(onStep: step, onWhere: { showWhere = true }) }
+                TodaysPracticeCard { song, _ in onOpen(song.id) }
                 freeSongs
                 if store.songs.isEmpty && store.firstSongsOn {
                     // With the guide showing, its first step already offers both.

@@ -16,6 +16,7 @@ struct DeviceErase {
     var playback: SpotifyPlayback
     var appStatus: AppStatusModel
     var analytics: Analytics
+    var practice: PracticeModel = .shared
     var defaults: UserDefaults = .standard
     /// The app group's settings, which the share panel writes; nil on a build without the app group.
     var groupDefaults: UserDefaults? = ShareHandOff.groupDefaults()
@@ -41,6 +42,7 @@ struct DeviceErase {
         analytics.forgetInstall()
         ShareHandOff.forgetLastPick(in: groupDefaults)
         push.settings.forget()
+        practice.forget()
         let push = push
         return Task { await push.mutesChanged() }
     }
