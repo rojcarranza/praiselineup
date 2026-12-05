@@ -110,7 +110,7 @@ struct SongOrderSheet: View {
         let place = (draft.items.firstIndex(of: item) ?? 0) + 1
         return HStack(spacing: PLSpace.s4) {
             if editable { PLIcon(name: "grip", size: 16, color: PLColor.textTertiary).frame(width: 24, height: 36).accessibilityHidden(true) }
-            Text("\(place)").font(PLText.mono.font).foregroundStyle(PLColor.textTertiary).frame(width: 22, alignment: .trailing)
+            Text("\(place)").font(PLText.mono.font).foregroundStyle(PLColor.textSecondary).frame(width: 22, alignment: .trailing)
             SongOrderTag(name: item.name, size: 12).frame(maxWidth: .infinity, alignment: .leading)
             if editable, draft.canRemove(item.id) {
                 PLIconButton(icon: "minus", size: 32, label: String(localized: "Remove this \(item.name)")) { draft.remove(item.id) }

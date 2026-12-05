@@ -4,7 +4,7 @@ import XCTest
 /// bridge. I can also modify the ordering based on the agreement with the team. This would consider as a guide, this can be enabled and
 /// disabled feature. The ordering by default based on the song written." The song page shows the order under the title and opens Song
 /// order on a tap; someone who may change the chart drags, adds and saves it; a Songbook song's order is read only; the Display switch
-/// hides it on every song, stage mode included.
+/// hides it on every song, stage mode included; the page and the sheet pass the accessibility audit.
 final class SongOrderUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
@@ -112,6 +112,24 @@ final class SongOrderUITests: UITestCase {
         save.tap()
         XCTAssertTrue(source.waitForNonExistence(timeout: 5))
         XCTAssertEqual(strip.label, "Song order: Intro, Verse 1, Chorus, Verse 2, Chorus, Bridge")
+    }
+
+    // PRE-9 (captain): "an accessibility audit passes on each page": the song page with its order, and Song order as someone who may change it.
+    // The page skips the checks AccessibilityAuditTests skips on every song, for the chart's reasons; the sheet runs the whole audit.
+    func testTheOrderAndItsSheetPassTheAccessibilityAudit() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
+        try Self.blessedAssurance.write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let app = launch(route: "song-cho-blessedassurance", extra: ["-plImport", file.path, "-plImportSave"])
+        let strip = app.buttons["song-order"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 15), "the song page shows no song order")
+        let page = try AccessibilityAuditTests.audit(app, route: "song-order-page", types: .all.subtracting([.contrast, .dynamicType, .textClipped]))
+        XCTAssertTrue(page.isEmpty, page.joined(separator: "; "))
+
+        strip.tap()
+        XCTAssertTrue(app.buttons["song-order-save"].waitForExistence(timeout: 5), "Song order did not open")
+        let sheet = try AccessibilityAuditTests.audit(app, route: "song-order-sheet", types: .all)
+        XCTAssertTrue(sheet.isEmpty, sheet.joined(separator: "; "))
     }
 
     func testASongbookSongsOrderIsReadOnly() {
