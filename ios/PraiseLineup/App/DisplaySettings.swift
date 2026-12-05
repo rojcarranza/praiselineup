@@ -110,6 +110,8 @@ final class DisplaySettings {
     var lastEditScope: ChartEditSession.Scope { didSet { defaults.set(lastEditScope.rawValue, forKey: "lastEditScope") } }
     /// The instrument a tapped chord and the diagram strip show (PLS-332), chosen in the chord sheet.
     var diagramInstrument: DiagramInstrument { didSet { defaults.set(diagramInstrument.rawValue, forKey: "diagramInstrument") } }
+    /// The song order strip above every chart and in stage mode (PLS-750), on until this person turns it off in Display.
+    var showSongOrder: Bool { didSet { defaults.set(showSongOrder, forKey: "songOrder") } }
 
     /// What this person plays. A saved My part from before the tiles, or one set by a launch argument, carries over by `PLPlays.carriedOver`.
     var plays: PLPlays {
@@ -139,12 +141,13 @@ final class DisplaySettings {
         leaderHolds = defaults.string(forKey: "myPartLeaderHolds").flatMap(PLLeaderHolds.init) ?? .guitar
         lastEditScope = defaults.string(forKey: "lastEditScope").flatMap(ChartEditSession.Scope.init) ?? .me
         diagramInstrument = defaults.string(forKey: "diagramInstrument").flatMap(DiagramInstrument.init) ?? .guitar
+        showSongOrder = defaults.object(forKey: "songOrder") == nil || defaults.bool(forKey: "songOrder")
     }
 
     /// Every key a choice is kept under, the old "stageAppearance" included: no longer read, but still the person's.
     private static let keys = [
         "appearance", stageKey, "stageAppearance", "lightTheme", "smallestTextSize", "myPart", "myPartPlays", "myPartLeaderHolds", "lastEditScope",
-        "diagramInstrument",
+        "diagramInstrument", "songOrder",
     ]
 
     /// This device is erased (`DeviceErase`): every choice goes back to what a new install starts with, on screen at once, and none is kept.
@@ -161,6 +164,7 @@ final class DisplaySettings {
         leaderHolds = fresh.leaderHolds
         lastEditScope = fresh.lastEditScope
         diagramInstrument = fresh.diagramInstrument
+        showSongOrder = fresh.showSongOrder
         // Each assignment wrote its value back; a new install keeps none.
         for key in Self.keys { defaults.removeObject(forKey: key) }
     }

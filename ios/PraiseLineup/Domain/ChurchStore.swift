@@ -235,6 +235,8 @@ final class ChurchStore {
     /// Whether a new player's first songs are on (`FirstSongs.isOn`). The app reads the account and the server's switches through it; tests
     /// set it. Not observed itself: a screen that reads it observes what the closure reads.
     @ObservationIgnored var firstSongsSwitch: () -> Bool = { FirstSongs.forced || FirstSongs.releaseEnabled }
+    /// Whether the song order guide is on (`SongOrder.isOn`), read as `firstSongsSwitch` is.
+    @ObservationIgnored var songOrderSwitch: () -> Bool = { SongOrder.forced || SongOrder.releaseEnabled }
 
     /// Changes the state and saves it without telling the screens. For bookkeeping no screen draws, such as when the last sync ended: the state is
     /// one observed value, so a plain `mutate` redraws every screen that reads any of it, which froze the open screen for up to 1.6 s at the end of

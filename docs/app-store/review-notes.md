@@ -43,6 +43,22 @@ Off in this build.
 This is the setting that decides a new player's first songs (see first-songs) for signed-out people, who have no server switch to read.
 While off, a new Just me player starts with every Songbook song, as before.
 
+## song-order
+
+Off in this build until the owner turns it on, for the owner's own group first.
+When on, a song's page shows the order the song is played in under its title, as section names joined by arrows (for example Intro, Verse 1, Chorus, Verse 2, Chorus, Bridge), and stage mode shows the same line under the song's title.
+The order is the one the chart is written in until the team sets its own.
+A tap on the line opens Song order: someone who may change the song for the group (the person's own songs, or the group's songs for its leader) drags the sections into another order, adds a section again or takes out an extra time of one, and saves; the order is written into the song's chart, so everyone in the group sees it and the click and the chord light follow it.
+Everyone else reads the order with a line saying why they cannot change it; the Songbook's songs keep their written order.
+A Song order switch in a song's Display sheet hides the line on every song on that device.
+With the switch off, the song page and stage mode are as before.
+
+## SongOrder.releaseEnabled
+
+Off in this build.
+This is the setting that decides the song order (see song-order) for signed-out people, who have no server switch to read.
+While off, signed-out people see no song order.
+
 ## Payments.releaseEnabled
 
 Off in this build. PraiseLineup is free for now: there is no purchase, no song limit, no Plus screen and no App Store check at launch, so there is nothing to buy in review.

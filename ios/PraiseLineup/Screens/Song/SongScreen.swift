@@ -3,13 +3,15 @@ import UIKit
 
 enum SongSheet: Identifiable, Hashable {
     case key, capo, display, listen, sound, chord(String)
+    /// Song order (PLS-750): the order the song is played in, which a leader changes for the team.
+    case order
     /// Edit chart (PLS-112): a chord's menu, a word's menu, the chord picker, the word editor and the saved versions.
     case chordMenu(ChartChordTarget), pickChord(ChartChordPick), editWord(ChartWordTarget), versions
     /// A typed note on a line or a section's heading: its section and line (`LineNote.heading`).
     case note(section: Int, line: Int)
     var id: String {
         switch self {
-        case .key: "key"; case .capo: "capo"; case .display: "display"; case .listen: "listen"; case .sound: "sound"; case .chord(let c): "chord-\(c)"
+        case .key: "key"; case .capo: "capo"; case .display: "display"; case .listen: "listen"; case .sound: "sound"; case .order: "order"; case .chord(let c): "chord-\(c)"
         case .chordMenu(let t): "chord-menu-\(t.anchor.id)"
         case .pickChord(let p): "pick-\(p.id)"
         case .editWord(let w): "edit-word-\(w.anchor.id)-\(w.offset)"
@@ -429,7 +431,7 @@ struct SongScreen: View {
             }
         }
         // A sheet that takes typing is full height, so it stands still when the keyboard comes up under its field.
-        .plSheet(item: shownSheet, detent: openSheet == .key || openSheet == .sound ? .medium : openSheet == .listen || openSheet == .versions || openSheet == .display || openSheet?.takesTyping == true || chordSheetNeedsRoom ? .large : chordSheetIsTall ? .tall : .auto,
+        .plSheet(item: shownSheet, detent: openSheet == .key || openSheet == .sound ? .medium : openSheet == .listen || openSheet == .versions || openSheet == .display || openSheet == .order || openSheet?.takesTyping == true || chordSheetNeedsRoom ? .large : chordSheetIsTall ? .tall : .auto,
                  takesTyping: openSheet?.takesTyping == true) { item in sheetView(item, song: song, prefs: prefs) }
         // An alert, not a dialog: a dialog opens as a popover over the chart and leaves out Keep editing.
         .alert("Save your changes?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } })) {
@@ -508,6 +510,7 @@ struct SongScreen: View {
             case "capo": .capo
             case "display": .display
             case "sound": .sound
+            case "order": .order
             case "chord": parts.count > 1 ? .chord(parts[1]) : nil
             default: nil
             }

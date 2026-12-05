@@ -17596,6 +17596,206 @@
           }
         }
       }
+    },
+    "Song order": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Songvolgorde"
+          }
+        }
+      }
+    },
+    "On every song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bij elk nummer"
+          }
+        }
+      }
+    },
+    "As the song is written": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoals het nummer geschreven is"
+          }
+        }
+      }
+    },
+    "The team's order": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgorde van het team"
+          }
+        }
+      }
+    },
+    "The band's order": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgorde van de band"
+          }
+        }
+      }
+    },
+    "Add a section": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sectie toevoegen"
+          }
+        }
+      }
+    },
+    "Back to written order": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terug naar geschreven volgorde"
+          }
+        }
+      }
+    },
+    "The click, the band and the chord light play this order too.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De klik, de band en het akkoordlicht spelen ook in deze volgorde."
+          }
+        }
+      }
+    },
+    "The chart changed while this was open. Close and open Song order again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het akkoordenblad is veranderd terwijl dit open stond. Sluit Songvolgorde en open het opnieuw."
+          }
+        }
+      }
+    },
+    "Remove this %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze %@ verwijderen"
+          }
+        }
+      }
+    },
+    "Opens the song order": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opent de songvolgorde"
+          }
+        }
+      }
+    },
+    "%@ ×%lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ×%2$lld"
+          }
+        }
+      }
+    },
+    "%@ %lld times": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld keer"
+          }
+        }
+      }
+    },
+    "Song order: %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Songvolgorde: %@"
+          }
+        }
+      }
+    },
+    "Give each part of this chart its own name in Edit as text to change its order.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geef elk deel van dit akkoordenblad een eigen naam in Als tekst bewerken om de volgorde te wijzigen."
+          }
+        }
+      }
+    },
+    "Songbook songs keep the order they are written in.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Songbook-nummers houden de volgorde waarin ze geschreven zijn."
+          }
+        }
+      }
+    },
+    "Catalog songs keep the order they are written in.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalogusnummers houden de volgorde waarin ze geschreven zijn."
+          }
+        }
+      }
+    },
+    "Open its group to change its order.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open de groep van dit nummer om de volgorde te wijzigen."
+          }
+        }
+      }
+    },
+    "Your team's leader can change the order.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De leider van je team kan de volgorde wijzigen."
+          }
+        }
+      }
+    },
+    "Your band's leader can change the order.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De leider van je band kan de volgorde wijzigen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
