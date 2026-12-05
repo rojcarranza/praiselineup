@@ -85,6 +85,8 @@ struct PrefBody: Encodable, Equatable {
     var addedChords: [AddedChord]?
     /// The diagram strip switch; a server that does not know the field ignores it.
     var showDiagrams: Bool?
+    /// The person's progress mark (PLS-975), "" for none so a clear reaches their other devices; a server that does not know the field ignores it.
+    var progress: String?
 }
 
 struct PrefDTO: Codable, Hashable {
@@ -103,6 +105,8 @@ struct PrefDTO: Codable, Hashable {
     var addedChords: [AddedChord]?
     /// Missing from a server that does not keep the switch yet; the device's then stays as it is.
     var showDiagrams: Bool?
+    /// Left out while no device has sent a mark, and by a server from before progress marks; the device's mark then stays as it is.
+    var progress: String?
 }
 
 /// A person's settings for one of the starter songs the app carries itself (`PUT me/starter-prefs/{id}`, and `starterPrefs` in `/changes`).
@@ -120,6 +124,7 @@ struct StarterPrefDTO: Codable, Hashable {
     var chordMarks: [ChordMark]?
     var addedChords: [AddedChord]?
     var showDiagrams: Bool?
+    var progress: String?
 }
 
 /// The settings a person keeps on a song as the server sends them, the same for a group's song (`PrefDTO`) and for a starter song the app
@@ -136,6 +141,7 @@ protocol SongPrefValues {
     var chordMarks: [ChordMark]? { get }
     var addedChords: [AddedChord]? { get }
     var showDiagrams: Bool? { get }
+    var progress: String? { get }
 }
 
 extension PrefDTO: SongPrefValues {}

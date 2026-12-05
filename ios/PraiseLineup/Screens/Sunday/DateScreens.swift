@@ -252,7 +252,7 @@ struct DatePageScreen: View {
                         }
                         PLListGroup(inset: false) {
                             ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in
-                                PLSongRow(index: i + 1, title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time) { open(song.id, on: service) }
+                                PLSongRow(index: i + 1, title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time) { open(song.id, on: service) }.progress(store.shownProgress(song.id))
                                     // The tint keeps the grey artist line at AA, as This Sunday's open song does.
                                     .background(isOpenBeside(song.id, on: service) ? PLColor.surfaceTint : .clear)
                                     .accessibilityIdentifier("song-\(song.id)")

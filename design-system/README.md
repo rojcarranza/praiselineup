@@ -53,6 +53,9 @@ The delivered files sit one folder down so that this README stays the project's 
 - Song order (PLS-750): `delivered/components/music/song-order.card.html` draws the order a song is played in as a strip of soft section tags joined by arrows under the song's title (the written order, or the team's), the Song order sheet for someone who may change the team's chart (drag to move, Add a section, remove a section played more than once, Back to written order, Save) and read only for everyone else, the Display sheet's Song order switch (On every song) and the strip in stage mode.
   It is on the Claude Design page as the Song order component (group Music, `components/SongOrder`).
   The app builds it behind the `song-order` switch in `Domain/SongOrder.swift`, `Screens/Song/SongOrderStrip.swift`, `Screens/Song/SongOrderSheet.swift`, `SongScreen+Chart.swift`, `SongSheets.swift` and `Screens/Stage/StageView.swift`.
+- Song progress (PLS-975): `delivered/components/music/song-progress.card.html` draws a person's own mark on a song (Learning, Can play, By heart) as a small label on Library and This Sunday rows, the Your progress row at the end of the song page's chart with the practice tempo against the song's (64 of 76 BPM), its one-menu form in a narrow column, and the one-tap Mark Can play offer that takes the marks' place after Mark ready.
+  It is on the Claude Design page as the Song progress component (group Music, `components/SongProgress`).
+  The app builds it behind the `song-progress` switch in `Domain/SongProgress.swift`, `Screens/Song/SongProgressRow.swift`, `SongScreen+Chart.swift` and `DesignSystem/Components/Lists.swift` (`PLProgressBadge`).
 
 ## Light themes
 
