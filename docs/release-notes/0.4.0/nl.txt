@@ -1,0 +1,11 @@
+Deze build voegt mineurtonaarten toe aan de songeditor en lost op wat testers sinds 0.3.1 (8) hebben gevonden. Mineurtonaarten zijn te kiezen in de menu's Toonsoort en Oorspronkelijke toonsoort, en een mineurtonaart die je in een akkoordenblad typt of opslaat, blijft mineur.
+
+Toegevoegd
+- Songeditor: het menu Toonsoort biedt de 12 mineurtonaarten naast de majeurtonaarten, en het menu Oorspronkelijke toonsoort biedt de toonsoorten van de eigen modus van het lied.
+- Mineurtonaarten zoals cis-mineur en gis-mineur heten C♯m en G♯m, zoals spelers ze schrijven.
+
+Oplossingen en wijzigingen
+- Een lied toevoegen uit een gescand akkoordenblad: het opgeslagen lied staat meteen in de Bibliotheek.
+- iPad: Gereedschap houdt de Stemmer of Metronoom vast die je koos, ook als je Gereedschap verlaat en terugkomt.
+- Stemmer: het sluiten van de stemmer stopt de app niet meer als de microfoon nooit geopend is.
+- Paneel met tempo voor drummers: Akkoorden tonen, Geluid en Weergave staan op het eigen kaartje van het paneel, en de Luister-strook blijft uit beeld zolang het volledige paneel open is.
