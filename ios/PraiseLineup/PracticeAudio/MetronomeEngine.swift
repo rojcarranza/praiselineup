@@ -138,6 +138,10 @@ final class MetronomeEngine {
     @ObservationIgnored private var configurationObserver: NSObjectProtocol?
     /// The song beats played before the click last resumed from the top of a bar, which start its schedule again at beat 0.
     @ObservationIgnored private var resumedAtSongBeat = 0
+    /// The song beats a practice loop plays over and over (PLS-751), or nil while the song plays through. `start` and `stop` end it.
+    private(set) var loopBeats: Range<Int>?
+    /// The loop's passes played before the click last resumed, which starts its beats again from the loop's first beat.
+    @ObservationIgnored private var loopPassesBefore = 0
     /// The beat last heard sounding, read while the engine runs: a route change stops the engine before the click resumes, and a stopped engine has no render time.
     @ObservationIgnored private var lastSounding: BeatPosition?
 
@@ -162,6 +166,7 @@ final class MetronomeEngine {
         self.band = band
         resumedAtSongBeat = 0
         lastSounding = nil
+        endLoop()
         soundOverride = sound
         if let bpm { self.bpm = bpm }
         if let time { self.time = time }
@@ -177,6 +182,7 @@ final class MetronomeEngine {
         self.player = player
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
         player.band = band
+        player.loopTicks = nil
         player.gain = Self.gain(volume: storedVolume)
         player.prepare()
         player.outputLatency = outputLatency
@@ -206,6 +212,7 @@ final class MetronomeEngine {
         engine.stop()
         run = run.after(.stop)
         state = state.after(.stopAll)
+        endLoop()
         releaseSession()
     }
 
@@ -244,8 +251,49 @@ final class MetronomeEngine {
     /// The beat of the song sounding at `date`, counted in beat lights from the first beat after the count-in (0 is the first beat of the song);
     /// nil while the click is stopped or counting in. `ChordTimeline` looks the chord up by it.
     func songBeat(at date: Date = .now) -> Int? {
+        rawSongBeat(at: date).map { beat in loopBeats.map { Self.wrapped(beat, in: $0) } ?? beat }
+    }
+
+    /// The song beat counted on from the last start or resume, before a loop takes it back to its first beat.
+    private func rawSongBeat(at date: Date = .now) -> Int? {
         guard isPlaying, let player, let schedule = player.schedule, let position = player.currentBeat(at: date), !position.isCountIn else { return nil }
         return resumedAtSongBeat + Self.songBeat(index: position.index, countInTicks: schedule.countInBeats, meter: storedMeter, sound: playingSound)
+    }
+
+    // MARK: Practice loop (PLS-751)
+
+    /// Plays song beats `beats` over and over: the click, the band and the light go from the range's first beat at the top of the next bar,
+    /// and back to it after its last beat with no gap. nil ends the loop, and the song plays on from the next bar of the section it was in.
+    func loop(_ beats: Range<Int>?) {
+        let beats = beats.flatMap { $0.isEmpty ? nil : $0 }
+        guard beats != loopBeats else { return }
+        let carryOn = songBeat()
+        loopBeats = beats
+        loopPassesBefore = 0
+        guard isPlaying, player?.schedule != nil else { return }
+        if let beats {
+            resume(atSongBeat: beats.lowerBound)
+        } else if let carryOn {
+            let bar = max(storedMeter.lights, 1)
+            resume(atSongBeat: (carryOn / bar + 1) * bar)
+        }
+    }
+
+    /// How many times the loop has been played through since it started, while `owner`'s click plays it; nil with no loop.
+    func loopPasses(for owner: ClickOwner, at date: Date = .now) -> Int? {
+        guard isPlaying(for: owner), let loop = loopBeats else { return nil }
+        guard let raw = rawSongBeat(at: date), raw >= loop.lowerBound else { return loopPassesBefore }
+        return loopPassesBefore + (raw - loop.lowerBound) / loop.count
+    }
+
+    /// `beat` inside `loop`: past its end it counts again from its first beat.
+    nonisolated static func wrapped(_ beat: Int, in loop: Range<Int>) -> Int {
+        beat < loop.upperBound ? beat : loop.lowerBound + (beat - loop.lowerBound) % loop.count
+    }
+
+    private func endLoop() {
+        loopBeats = nil
+        loopPassesBefore = 0
     }
 
     /// The song beat of click step `index` (the count-in's steps come first): a step is a beat light, or a part of one for a drum beat's
@@ -265,8 +313,8 @@ final class MetronomeEngine {
     /// Keeps the beat last heard and stops the click once the band is done. The player schedules its own beats.
     private func followPlayer() {
         guard isPlaying, let player, let now = player.currentSampleTime else { return }
-        // The band plays the song once, rings the last chord and stops with the click.
-        if let end = player.bandEndSampleTime, now > end + Int64(BandLanes.ringSeconds * player.sampleRate) { stop(); return }
+        // The band plays the song once, rings the last chord and stops with the click. A loop has no end.
+        if loopBeats == nil, let end = player.bandEndSampleTime, now > end + Int64(BandLanes.ringSeconds * player.sampleRate) { stop(); return }
         if let beat = player.currentBeat() { lastSounding = beat }
     }
 
@@ -305,17 +353,25 @@ final class MetronomeEngine {
         resume()
     }
 
-    /// Carries on from the top of a bar with the current sound, without a count-in.
-    private func resume(bandFromTopPastEnd: Bool = false) {
+    /// Carries on from the top of a bar with the current sound, without a count-in, or from song beat `atSongBeat`.
+    private func resume(bandFromTopPastEnd: Bool = false, atSongBeat: Int? = nil) {
         guard let player else { return }
-        if let schedule = player.schedule, let sounding = player.currentBeat() ?? lastSounding, !sounding.isCountIn {
+        if let atSongBeat {
+            resumedAtSongBeat = atSongBeat
+        } else if let schedule = player.schedule, let sounding = player.currentBeat() ?? lastSounding, !sounding.isCountIn {
             resumedAtSongBeat += ((sounding.index - schedule.countInBeats) / schedule.beatsPerBar + 1) * storedMeter.lights
         }
         if bandFromTopPastEnd, let band, bandTick(songBeat: resumedAtSongBeat) >= band.totalTicks { resumedAtSongBeat = 0 }
+        // The band's first step must be inside the loop: it strikes the chord held there, and the loop wraps the steps after it.
+        if let loop = loopBeats, resumedAtSongBeat >= loop.upperBound {
+            loopPassesBefore += (resumedAtSongBeat - loop.lowerBound) / loop.count
+            resumedAtSongBeat = Self.wrapped(resumedAtSongBeat, in: loop)
+        }
         lastSounding = nil
         player.stop()
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
         player.band = band
+        player.loopTicks = loopBeats.map { bandTick(songBeat: $0.lowerBound)..<bandTick(songBeat: $0.upperBound) }
         player.prepare()
         do {
             if !engine.isRunning { try engine.start() }

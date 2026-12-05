@@ -34,6 +34,8 @@ struct PLChordChart: View {
     var lit: InkAnchor?
     /// While the light follows the click, a tap on a section's name (its `origin`) catches the light up to it instead of opening a note.
     var onSectionTap: ((Int) -> Void)?
+    /// What VoiceOver says a section tap does, when the page says more than moving the light (a practice loop, PLS-751): the name in, the action out.
+    var sectionTapLabel: ((String) -> String)?
     /// The sections (their `origin`) the recording that plays sings, from its parts, and what a tap on one of their names does: moves the
     /// recording there. A section it does not sing keeps its note tap.
     var partSections: Set<Int> = []
@@ -75,7 +77,10 @@ struct PLChordChart: View {
 
     private func headingLabel(_ s: ChartSectionModel) -> LocalizedStringKey {
         let name = s.label ?? String(localized: "this section")
-        if onSectionTap != nil { return "Move the chord light to \(name)" }
+        if onSectionTap != nil {
+            if let sectionTapLabel { return LocalizedStringKey(sectionTapLabel(name)) }
+            return "Move the chord light to \(name)"
+        }
         if partTap(s.origin) != nil { return "Move the recording to \(name)" }
         return "Add a note to \(name)"
     }

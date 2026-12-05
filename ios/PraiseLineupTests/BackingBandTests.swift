@@ -362,6 +362,42 @@ final class BackingBandTests: XCTestCase {
         XCTAssertEqual(engine.songBeat(), 2, "the band starts the song again from its first beat, with no count-in")
     }
 
+    // Intent (PLS-751): a section loops while the backing band plays: the band goes back to the section's first beat after its last one, and
+    // the song's end no longer stops the click. The song is two bars (4 s at 120 bpm from 0.1 s); the second bar loops from about 0.6 s.
+    @MainActor func testTheBandPlaysALoopedSectionPastTheSongsEnd() throws {
+        let suite = "band-tests-loop"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let offline = AVAudioEngine()
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2))
+        try offline.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
+        let block = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_096))
+        var loudest: Float = 0
+        func render(seconds: Double) throws {
+            var left = AVAudioFrameCount(seconds * sampleRate)
+            loudest = 0
+            while left > 0 {
+                let frames = min(left, 4_096)
+                XCTAssertEqual(try offline.renderOffline(frames, to: block), .success)
+                for i in 0..<Int(block.frameLength) { loudest = max(loudest, abs(block.floatChannelData![0][i])) }
+                left -= frames
+                RunLoop.main.run(until: .now + MetronomeEngine.schedulingInterval * 1.5)
+            }
+        }
+        let engine = MetronomeEngine(defaults: defaults, engine: offline, managesSession: false)
+        let song = "{start_of_verse}\n[G]a [C]b\n{x_beats: 4 4}\n{end_of_verse}"
+        engine.start(owner: .song, bpm: 120, time: "4/4", countInBars: 0, band: try arranger(song, bpm: 120))
+        defer { engine.stop() }
+        try render(seconds: 0.5)
+        engine.loop(4..<8)
+        try render(seconds: 8)
+        XCTAssertTrue(engine.bandPlays, "the song's end does not stop a loop")
+        XCTAssertEqual(engine.loopPasses(for: .song), 3)
+        XCTAssertGreaterThan(loudest, 0.05, "the band still sounds long after the song's two bars")
+        XCTAssertTrue((4..<8).contains(try XCTUnwrap(engine.songBeat())))
+    }
+
     // Intent: the Band choice is kept with the person's song preferences; a store saved before the band still reads.
     func testTheBandChoiceIsKeptWithSongPreferencesAndOldStoresStillRead() throws {
         var prefs = SongPrefs()

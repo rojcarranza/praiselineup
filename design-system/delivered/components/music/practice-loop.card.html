@@ -1,0 +1,133 @@
+<!-- @dsCard group="Music" viewport="780x1900" name="Loop and tempo ladder" subtitle="Loop one section while the click or band plays on the song page, and climb to the song's tempo a pass at a time" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<style>
+.pl{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px;align-items:start}
+.lbl{font:600 11px/1.3 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);margin:0 0 8px}
+.phone{background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:28px;padding:18px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.chart{padding:0 8px;font:400 17px/1.5 var(--font-sans);display:flex;flex-direction:column;gap:2px}
+.chart .ch{font:700 14px/1 var(--font-sans);color:var(--accent)}
+.chart .lit{background:var(--accent-soft);color:var(--accent-soft-text);border-radius:5px;padding:1px 4px}
+.tag{font:700 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:5px;white-space:nowrap;align-self:flex-start;display:inline-block}
+.solid.verse{background:var(--look-sky-solid);color:var(--look-sky-glyph)}
+.solid.chorus{background:var(--look-berry-solid);color:var(--look-berry-glyph)}
+.soft.chorus{background:var(--look-berry-soft);color:var(--look-berry-text)}
+.ring{outline:2px solid var(--accent);outline-offset:2px}
+/* The loop panel: glass card over the chart on the dock's side, as the click's bar floats. */
+.panel{background:var(--surface-raised);box-shadow:var(--shadow-raised),inset 0 0 0 .5px var(--border-subtle);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.head{display:flex;align-items:center;gap:8px;min-height:44px}
+.head .what{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.head .what b{font:600 15px/1.25 var(--font-sans)}
+.head .what span{font:400 13px/1.3 var(--font-sans);color:var(--text-secondary)}
+.x{width:44px;height:44px;border-radius:50%;background:var(--surface-sunken);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);flex:none;font:600 13px/1 var(--font-sans)}
+.row{display:flex;align-items:center;gap:10px;min-height:44px}
+.row .t{flex:1;font:400 15px/1.3 var(--font-sans)}
+.row .t span{display:block;font:400 13px/1.3 var(--font-sans);color:var(--text-secondary)}
+.sw{width:51px;height:31px;border-radius:16px;background:var(--accent);position:relative;flex:none}.sw::after{content:"";position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff}
+.sw.off{background:var(--surface-sunken)}.sw.off::after{right:auto;left:2px}
+.tempo{display:flex;align-items:baseline;gap:8px}
+.tempo b{font:700 34px/1 var(--font-sans);font-variant-numeric:tabular-nums}
+.tempo span{font:500 15px/1.2 var(--font-sans);color:var(--text-secondary)}
+.track{height:6px;border-radius:3px;background:var(--surface-sunken)}.track i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.btn{min-height:56px;border-radius:var(--radius-pill);border:0;padding:0 18px;font:600 17px/1 var(--font-sans);display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.btn.sec{background:var(--surface-sunken);color:var(--text-primary)}
+.btn.on{background:var(--accent-soft);color:var(--accent-soft-text)}
+.small{min-height:44px;font-size:15px;width:auto;align-self:flex-start;background:none;color:var(--accent);padding:0 4px}
+.offer{align-self:center;min-height:48px;border-radius:999px;background:var(--accent);color:var(--text-on-accent);font:600 17px/1 var(--font-sans);display:flex;align-items:center;gap:8px;padding:0 20px;box-shadow:var(--shadow-raised)}
+.dock{display:flex;justify-content:space-around;background:var(--surface-raised);border-radius:999px;padding:8px;box-shadow:inset 0 0 0 .5px var(--border-subtle);font:600 11px/1.2 var(--font-sans);color:var(--text-secondary)}
+.dock span{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:52px}
+.dock b{font:700 15px/1 var(--font-sans);color:var(--text-primary)}
+.dock .act b{color:var(--accent)}
+.reached{font:600 15px/1.3 var(--font-sans);color:var(--success)}
+.sheet{background:var(--surface-raised);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;border:1px solid var(--border-subtle);padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.sbar{display:flex;align-items:center;justify-content:space-between}.sbar b{font:600 22px/1.1 var(--font-sans)}
+.card{background:var(--surface-card);border-radius:var(--radius-card);overflow:hidden}
+.card .row{padding:6px 16px;border-top:1px solid var(--separator)}.card .row:first-child{border-top:0}
+.step{display:flex;align-items:center;border-radius:999px;background:var(--surface-sunken);flex:none}
+.step i{font-style:normal;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font:600 20px/1 var(--font-sans);color:var(--accent)}
+.step b{min-width:48px;text-align:center;font:600 17px/1 var(--font-sans);font-variant-numeric:tabular-nums}
+.note{margin:0;font:400 13px/1.4 var(--font-sans);color:var(--text-secondary)}
+.big .head .what b{font-size:24px}.big .head .what span{font-size:20px}.big .tempo b{font-size:44px}.big .tempo span{font-size:22px}.big .btn{font-size:24px;min-height:64px}.big .row .t{font-size:22px}
+.wide{grid-column:1/-1}
+</style>
+</head><body>
+<div class="pl"><div class="grid">
+
+<div><p class="lbl">1. The click plays: a tap on a section's tag moves the light there and offers Loop</p><div class="phone">
+ <div class="chart">
+  <span class="tag solid verse">Verse 2</span>
+  <div><span class="ch">G</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ch">D</span><br>Through many dangers, toils and snares</div>
+  <span class="tag solid chorus ring" style="margin-top:8px">Chorus</span>
+  <div><span class="ch lit">C</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ch">G</span><br>My chains are gone, I've been set free</div>
+ </div>
+ <div class="offer" role="button" aria-label="Loop Chorus">&#8635; Loop Chorus</div>
+ <div class="dock"><span><b>G</b>Key</span><span><b>2</b>Capo</span><span class="act"><b>104</b>Click</span><span><b>&#9835;</b>Lyrics</span><span><b>Aa</b>Display</span></div>
+ <p class="note">The light goes to the section at the next bar, as before. Loop Chorus floats above the dock for 5 seconds; with VoiceOver it stays until the click stops or another tag is tapped. Only the page's own click or band offers it; stage mode never does.</p>
+</div></div>
+
+<div><p class="lbl">2. Looping: the click and the band play the section again and again</p><div class="phone">
+ <div class="chart"><span class="tag solid chorus">Chorus</span><div><span class="ch">C</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ch lit">G</span><br>My chains are gone, I've been set free</div></div>
+ <div class="panel" aria-label="Loop">
+  <div class="head"><span class="tag soft chorus">Chorus</span><div class="what"><b>Looping</b><span>Pass 3 &middot; 104 BPM</span></div><span class="x" aria-label="Stop the loop">&#10005;</span></div>
+  <div class="row"><div class="t">Tempo ladder<span>Start slower, climb to 104</span></div><span class="sw off"></span></div>
+ </div>
+ <div class="dock"><span><b>G</b>Key</span><span><b>2</b>Capo</span><span class="act"><b>104</b>Click</span><span><b>&#9835;</b>Lyrics</span><span><b>Aa</b>Display</span></div>
+ <p class="note">At the end of the section the click, the band and the light go back to its first beat with no gap. The close button ends the loop and the song plays on from where it is. Stopping the click, another song or leaving the page ends it too.</p>
+</div></div>
+
+<div><p class="lbl">3. Tempo ladder: from 80% of the song's tempo, 2 BPM more after each pass</p><div class="phone">
+ <div class="panel">
+  <div class="head"><span class="tag soft chorus">Chorus</span><div class="what"><b>Pass 4</b><span>Climbing to 104 BPM</span></div><span class="x" aria-label="Stop the loop">&#10005;</span></div>
+  <div class="tempo"><b>89</b><span>BPM &rarr; 104</span></div>
+  <div class="track" aria-hidden="true"><i style="width:29%"></i></div>
+  <div class="btn sec" role="button" aria-label="Again: play 89 once more">&#8634; Again</div>
+  <div class="row"><div class="t">Tempo ladder<span>From 83 &middot; +2 each pass</span></div><span class="sw"></span></div>
+  <div class="btn small">Ladder settings</div>
+ </div>
+ <p class="note">The ladder starts at the practice tempo saved last time when it is below the target, else at 80% of the target: the song's tempo, or the date's tempo for a song opened from a setlist. Each pass played through adds the step and saves the tempo as this person's practice tempo, so the next session starts there. The team's tempo never changes.</p>
+</div></div>
+
+<div><p class="lbl">4. Again, or a page-turner pedal press: keep this tempo one more pass</p><div class="phone">
+ <div class="panel">
+  <div class="head"><span class="tag soft chorus">Chorus</span><div class="what"><b>Pass 4</b><span>Climbing to 104 BPM</span></div><span class="x">&#10005;</span></div>
+  <div class="tempo"><b>89</b><span>BPM &rarr; 104</span></div>
+  <div class="track"><i style="width:29%"></i></div>
+  <div class="btn on" role="button" aria-label="Again, on: 89 plays once more">&#8634; 89 once more</div>
+  <div class="row"><div class="t">Tempo ladder<span>From 83 &middot; +2 each pass</span></div><span class="sw"></span></div>
+ </div>
+ <p class="note">A mistake: press Again (or the pedal) any time during the pass; the next pass stays at 89, then the climb carries on. Pressing it twice in one pass holds one pass, not two. The button is the full width of the panel, 56 points tall, so it can be hit without looking.</p>
+</div></div>
+
+<div><p class="lbl">5. The target reached</p><div class="phone">
+ <div class="panel">
+  <div class="head"><span class="tag soft chorus">Chorus</span><div class="what"><b>Pass 12</b><span>At the song's tempo</span></div><span class="x">&#10005;</span></div>
+  <div class="tempo"><b>104</b><span>BPM</span></div>
+  <div class="track"><i style="width:100%"></i></div>
+  <p class="reached">You reached 104 BPM.</p>
+  <div class="row"><div class="t">Tempo ladder<span>From 83 &middot; +2 each pass</span></div><span class="sw"></span></div>
+ </div>
+ <p class="note">The ladder stops climbing at the target and the loop plays on at it. Again stays out of the way once there is nothing to hold.</p>
+</div></div>
+
+<div><p class="lbl">6. Ladder settings</p><div class="sheet">
+ <div class="sbar"><b>Tempo ladder</b><span class="x">&#10005;</span></div>
+ <div class="card">
+  <div class="row"><div class="t">Start<span>Climbs to 104</span></div><div class="step"><i>&minus;</i><b>83</b><i>+</i></div></div>
+  <div class="row"><div class="t">Each pass</div><div class="step"><i>&minus;</i><b>+2</b><i>+</i></div></div>
+ </div>
+ <p class="note">Start runs from 40 BPM to the target; each pass adds 1 to 10 BPM. A new start plays from the next beat. VoiceOver reads each as an adjustable value.</p>
+</div></div>
+
+<div class="wide"><p class="lbl">7. Largest text size: the panel stacks, nothing is cut</p><div class="phone big" style="max-width:420px">
+ <div class="panel">
+  <div class="head"><span class="tag soft chorus">Chorus</span><span class="x" style="margin-left:auto">&#10005;</span></div>
+  <div class="head"><div class="what"><b>Pass 4</b><span>Climbing to 104 BPM</span></div></div>
+  <div class="tempo"><b>89</b><span>BPM &rarr; 104</span></div>
+  <div class="btn sec">&#8634; Again</div>
+  <div class="row"><div class="t">Tempo ladder</div><span class="sw"></span></div>
+ </div>
+ <p class="note">At the accessibility sizes the tag and close sit on one line and the words under them, the ladder's subtitle goes, and the panel scrolls if it would take more than half the page.</p>
+</div></div>
+
+</div></div>
+</body></html>

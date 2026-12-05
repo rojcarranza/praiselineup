@@ -43,6 +43,8 @@ extension SongScreen {
             let teamOrder = store.words.isBand ? String(localized: "The band's order") : String(localized: "The team's order")
             SongOrderSheet(
                 chart: song.chart, teamOrder: teamOrder, readOnly: songOrderReadOnly(song), onSave: { store.saveSongOrder($0, for: song.id) }, onClose: close)
+        case .ladder:
+            ladderSheet(song)
         case .chord(let name):
             ChordSheet(name: name, sound: CapoSound(song, prefs, sections(song)), onClose: close)
         case .chordMenu(let target):

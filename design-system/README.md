@@ -56,6 +56,9 @@ The delivered files sit one folder down so that this README stays the project's 
 - Song progress (PLS-975): `delivered/components/music/song-progress.card.html` draws a person's own mark on a song (Learning, Can play, By heart) as a small label on Library and This Sunday rows, the Your progress row at the end of the song page's chart with the practice tempo against the song's (64 of 76 BPM), its one-menu form in a narrow column, and the one-tap Mark Can play offer that takes the marks' place after Mark ready.
   It is on the Claude Design page as the Song progress component (group Music, `components/SongProgress`).
   The app builds it behind the `song-progress` switch in `Domain/SongProgress.swift`, `Screens/Song/SongProgressRow.swift`, `SongScreen+Chart.swift` and `DesignSystem/Components/Lists.swift` (`PLProgressBadge`).
+- Practice loop (PLS-751): `delivered/components/music/practice-loop.card.html` draws the Loop <section> offer over the dock, the loop's panel (the section's soft tag, Looping or Pass N, a close button), the tempo ladder (the tempo large with its target, a progress track, a full-width Again, Ladder settings), Again held, the target reached, the Ladder settings sheet (Start and Each pass steppers) and the panel at the largest text size.
+  It is on the Claude Design page as the Practice loop component (group Music, `components/PracticeLoop`).
+  The app builds it behind the `practice-loop` switch in `Screens/Song/PracticeLoop.swift`, `Screens/Song/LoopPanel.swift` and `Screens/Song/SongScreen+Loop.swift`.
 
 ## Light themes
 

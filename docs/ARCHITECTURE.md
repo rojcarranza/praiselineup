@@ -185,6 +185,15 @@ It travels with the person's other song preferences as `progress` on the prefs b
 `SongProgressRow` draws the marks, the offer and the practice tempo against the song's at the end of the chart, above Mark ready; `SongScreen.progressBlock` keeps its height free when the chart is fitted, as `readyBlock` does for Mark ready.
 `PLSongRow` shows the mark as `PLProgressBadge` from a `PLProgressLabel`, so the design system, which the share extension also builds, needs no app type.
 
+## Looping a section and the tempo ladder (PLS-751)
+
+Behind the `practice-loop` switch (`PracticeLoop.isOn`: the server switch for a signed-in person, `PracticeLoop.releaseEnabled` for a signed-out one, read through `ChurchStore.practiceLoopSwitch`), a tap on a section's tag while the song page's click plays offers Loop (`LoopOffer`), and the loop's panel (`LoopPanel`, with `LadderSheet` for the ladder's start and step) floats over the chart on the dock's side.
+`PracticeLoop` is the state machine (off, offered, looping with an optional ladder): `handle` is its only move and returns effects that `SongScreen+Loop.swift` carries out.
+Looping sets `MetronomeEngine.loop(_:)` to the section's song beats (`ChordTimeline.sectionBeats`): the engine resumes at the section's first beat once, then `ClickPlayer` wraps the band's ticks inside `loopTicks` as it schedules them, so every later pass follows with no gap, and `songBeat` wraps the light the same way.
+`MetronomeEngine.loopPasses(for:)` counts the passes played from the audio clock; the page reads it and tells the machine each one. The ladder's start goes through `setPractice`, and each climb at the end of a pass through `SongPrefs.ladderReached`, which offers Can play when it reaches the target: either way it is the song's personal practice tempo and never the team's.
+Ending the loop resumes the song at the next bar after the beat playing; starting or stopping the click, another song or leaving the page end it, and stage mode has no loop.
+Nothing new is kept or sent: the practice tempo is the one the song page already keeps.
+
 ## Library, libraries first (PLS-765)
 
 Behind the `library-home` switch (`LibraryHome.isOn`: the server switch for a signed-in person, `LibraryHome.releaseEnabled` for a signed-out one), `LibraryScreen` shows `LibraryHomeView` (one search across every library, the libraries, the Recently opened shelf) or `LibraryListView` (one library: its own search, A to Z or Recently added, tags). `ChurchStore.libraryEntries` lists the libraries from `LibraryModel`'s tabs (each group, Mine, Catalog, Songbook). Where Library was left is `LibraryNav`, shared with the iPad sidebar's library rows (`SidebarItem.library`); `RecentlyOpened` keeps the shelf's chart ids on the device in user defaults, and forgets them when the phone is erased. Nothing new is stored on the server or synced except the song's `createdAt`, read when the server sends it.

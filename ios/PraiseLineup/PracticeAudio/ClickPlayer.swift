@@ -35,6 +35,7 @@ final class ClickPlayer: @unchecked Sendable {
     private var storedBand: BandArranger?
     private var storedGain: Float = 1
     private var storedBandStartTick = 0
+    private var storedLoopTicks: Range<Int>?
     /// Which of a lane's two nodes plays its next hit.
     private var turn = [Int](repeating: 0, count: DrumKit.Voice.laneCount)
     private var storedSchedule: ClickSchedule?
@@ -87,6 +88,12 @@ final class ClickPlayer: @unchecked Sendable {
     var band: BandArranger? {
         get { lock.withLock { storedBand } }
         set { lock.withLock { storedBand = newValue; applyGain() } }
+    }
+    /// The band's steps it plays over and over, a practice loop (PLS-751): past the range's end the band carries on from its start, with no gap.
+    /// nil plays the song through. Change it only while stopped.
+    var loopTicks: Range<Int>? {
+        get { lock.withLock { storedLoopTicks } }
+        set { lock.withLock { storedLoopTicks = newValue.flatMap { $0.isEmpty ? nil : $0 } } }
     }
     /// The volume as a gain, 0...1.
     var gain: Float {
@@ -159,7 +166,8 @@ final class ClickPlayer: @unchecked Sendable {
             let when = AVAudioTime(sampleTime: schedule.sampleTime(ofBeat: storedNextBeatIndex), atRate: sampleRate)
             var hits = position.isCountIn ? storedPattern.countInHits(tick: position.beatInBar) : storedBand == nil ? storedPattern.hits(tick: position.beatInBar) : []
             if let band = storedBand, !position.isCountIn {
-                let tick = storedNextBeatIndex - schedule.countInBeats + storedBandStartTick
+                var tick = storedNextBeatIndex - schedule.countInBeats + storedBandStartTick
+                if let loop = storedLoopTicks, tick >= loop.upperBound { tick = loop.lowerBound + (tick - loop.lowerBound) % loop.count }
                 let step = band.step(tick: tick, first: storedBandStartTick)
                 hits = step.drums
                 storedHitsHandedOver += lanes.schedule(step, at: when, tickSeconds: 60 / schedule.bpm)
@@ -233,7 +241,7 @@ final class ClickPlayer: @unchecked Sendable {
     /// When the band's last step is done, on the click's clock; nil without a band or a schedule.
     var bandEndSampleTime: Int64? {
         lock.withLock {
-            guard let band = storedBand, let schedule = storedSchedule else { return nil }
+            guard let band = storedBand, let schedule = storedSchedule, storedLoopTicks == nil else { return nil }
             return schedule.sampleTime(ofBeat: schedule.countInBeats + band.totalTicks - storedBandStartTick)
         }
     }
