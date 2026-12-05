@@ -149,7 +149,7 @@ struct PraiseLineupApp: App {
         // Not in tests or routed launches (pictures): they have no real session and must send nothing.
         if LaunchState.resetsStore || LaunchRoute.isRouted || NSClassFromString("XCTestCase") != nil {
             diagnostics = nil
-            Analytics.shared.disable()
+            if Analytics.echoEndpoint == nil { Analytics.shared.disable() }
         } else {
             diagnostics = DiagnosticsCollector(baseURL: { ServerConfig.baseURL }, signedIn: { SessionMirror.shared.isSignedIn })
             diagnostics?.start()
