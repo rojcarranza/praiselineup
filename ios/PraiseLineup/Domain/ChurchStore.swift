@@ -32,6 +32,10 @@ struct SongPrefs: Codable, Hashable {
     var band: BandPrefs?
     /// One line about marks the team's change took away, shown once on the song page and kept on this device only.
     var markNotice: String?
+    /// How well the person knows the song (PLS-975); nil is no mark. Private, sent only with their own settings.
+    var progress: SongProgress?
+    /// The song page's one-tap Can play offer, kept on this device only; read it through `shownOffer`.
+    var canPlayOffer: CanPlayOffer?
 }
 
 extension Song {
@@ -237,6 +241,8 @@ final class ChurchStore {
     @ObservationIgnored var firstSongsSwitch: () -> Bool = { FirstSongs.forced || FirstSongs.releaseEnabled }
     /// Whether the song order guide is on (`SongOrder.isOn`), read as `firstSongsSwitch` is.
     @ObservationIgnored var songOrderSwitch: () -> Bool = { SongOrder.forced || SongOrder.releaseEnabled }
+    /// Whether song progress marks are on (`SongProgress.isOn`), read as `firstSongsSwitch` is.
+    @ObservationIgnored var songProgressSwitch: () -> Bool = { SongProgress.forced || SongProgress.releaseEnabled }
 
     /// Changes the state and saves it without telling the screens. For bookkeeping no screen draws, such as when the last sync ended: the state is
     /// one observed value, so a plain `mutate` redraws every screen that reads any of it, which froze the open screen for up to 1.6 s at the end of
@@ -388,8 +394,26 @@ final class ChurchStore {
     func setReady(_ ready: Bool, for id: String) {
         let date = thisSunday.id
         state.readyEvent(ready ? .marked(date: date, song: id) : .unmarked(date: date, song: id))
+        if ready { offerCanPlay(.ready, for: id) }
         save()
         if lineup(for: date).contains(id) { enqueue(.ready(date, id)) }
+    }
+
+    /// Offers Can play on the song page. The offer stays on this device and is not one of the settings sent to the server.
+    func offerCanPlay(_ offer: CanPlayOffer, for id: String) {
+        var p = prefs(id)
+        guard p.progress == nil || p.progress == .learning else { return }
+        p.canPlayOffer = offer
+        state.prefs[id] = p
+        save()
+    }
+
+    /// The person closed the offer without taking it.
+    func dismissCanPlayOffer(for id: String) {
+        guard var p = state.prefs[id], p.canPlayOffer != nil else { return }
+        p.canPlayOffer = nil
+        state.prefs[id] = p
+        save()
     }
 
     // MARK: This Sunday, the team and the schedule

@@ -243,6 +243,17 @@ Song chart, practice song and stage mode share one toolbar.
   Stage mode shows the same line under the song's title.
   The Song order switch in the Display sheet (On every song) turns it off on every song on this device; it is on until turned off.
   Lyrics only keeps it; Edit chart hides it.
+- **Song progress (PLS-975, behind the `song-progress` switch, off until the owner turns it on).**
+  Each song carries the person's own progress mark: Learning, Can play or By heart.
+  It is private, like capo and text size: leaders and teammates never see it, and it follows the person to their other devices with their other song settings.
+  The end of the song page's chart shows Your progress with the three marks; a tap sets one, and a tap on the chosen one clears it.
+  In a narrow column the three marks are one menu.
+  While the person's practice tempo is below the song's tempo (the date's tempo for a setlist song), a line under the marks reads it against the song's, such as 64 of 72 BPM.
+  No other numbers, scores, streaks or percentages (7.1).
+  Marking a song ready for a date offers Can play in one tap in the marks' place, with a close button, only while the song is unmarked or Learning; reaching the song's tempo on the tempo ladder (PLS-973) will offer it the same way.
+  The app never lowers a mark by itself.
+  Library and This Sunday song rows show the mark as a small label under the song's line; a song with no mark shows nothing.
+  Stage mode shows nothing of it.
 - **Nashville numbers.** The Nashville numbers switch in the Display sheet shows each chord as its number in the song's written key ("4", "6m", "5/7"), on the song page and in stage mode. Numbers stay the same in any key or capo. The switch is remembered per song on this device. Edit chart and the chord sheet keep the chord names.
 - **Who sees a change** (assumption 13):
   - In the library, a key change is for that person's view only.
@@ -464,7 +475,7 @@ Screen numbers are stable, because the app's code and tests refer to them. New s
 - **Offline is normal.** A small "offline" badge, never a blocking error, on every screen that works from the device.
 - **Big, calm controls.** Apple's minimum control size on iPhone and iPad is 28 by 28 points, with about 12 points of padding around bezelled controls; stage controls go well beyond that (source 33).
 - **Text grows.** Support Dynamic Type; Apple suggests text that can enlarge to at least 200% (source 33). VoiceOver labels on every control.
-- **Warm, plain words.** Ready marks are a check mark, not a score. No streaks or leaderboards.
+- **Warm, plain words.** Ready marks are a check mark, not a score. No streaks or leaderboards. A song's progress mark (Learning, Can play, By heart) is the person's own and private, and the practice tempo against the song's tempo is the only number beside it (PLS-975).
 - **iPhone and iPad.** iPhone uses a tab bar. iPad uses a sidebar and detail view and works in landscape on a music stand.
 
 ### 7.2 Navigation

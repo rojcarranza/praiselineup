@@ -240,7 +240,7 @@ struct SundayScreen: View {
     private func plainSongRow(_ i: Int, _ song: Song, drums: Bool) -> some View {
         PLSongRow(index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
                   keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
-                  ready: store.isReady(song.id), keyLabel: drums ? String(localized: "\(song.bpm) beats per minute") : nil) { onOpen(.song(song.id)) }
+                  ready: store.isReady(song.id), keyLabel: drums ? String(localized: "\(song.bpm) beats per minute") : nil) { onOpen(.song(song.id)) }.progress(store.shownProgress(song.id))
             // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
             .background(selection == song.id ? PLColor.surfaceTint : .clear)
             .accessibilityIdentifier("song-\(song.id)")

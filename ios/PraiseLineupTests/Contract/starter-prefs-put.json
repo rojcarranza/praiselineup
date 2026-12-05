@@ -24,6 +24,7 @@
   "fitOn" : false,
   "lyricsOnly" : false,
   "practiceTempo" : 70,
+  "progress" : "by-heart",
   "scrollSpeed" : 3,
   "showDiagrams" : true,
   "showNotes" : false,

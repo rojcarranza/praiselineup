@@ -17796,6 +17796,166 @@
           }
         }
       }
+    },
+    "Learning": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aan het leren"
+          }
+        }
+      }
+    },
+    "Can play": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kan ik spelen"
+          }
+        }
+      }
+    },
+    "By heart": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uit mijn hoofd"
+          }
+        }
+      }
+    },
+    "Your progress": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je voortgang"
+          }
+        }
+      }
+    },
+    "Only you see it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen jij ziet het"
+          }
+        }
+      }
+    },
+    "No mark": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen markering"
+          }
+        }
+      }
+    },
+    "Set a mark": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markeer"
+          }
+        }
+      }
+    },
+    "Mark Can play": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markeer als Kan ik spelen"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet nu"
+          }
+        }
+      }
+    },
+    "Marked ready. Mark it Can play?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemarkeerd als klaar. Markeren als Kan ik spelen?"
+          }
+        }
+      }
+    },
+    "You reached %lld BPM. Mark it Can play?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je haalde %lld BPM. Markeren als Kan ik spelen?"
+          }
+        }
+      }
+    },
+    "%lld of %lld BPM": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld van %2$lld BPM"
+          }
+        }
+      }
+    },
+    "Practising at %lld of %lld BPM": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oefenen op %1$lld van %2$lld BPM"
+          }
+        }
+      }
+    },
+    "Your progress, %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je voortgang, %@"
+          }
+        }
+      }
+    },
+    "Double-tap to clear your mark": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tik twee keer om je markering te wissen"
+          }
+        }
+      }
+    },
+    "no mark": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geen markering"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

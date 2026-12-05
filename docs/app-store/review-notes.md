@@ -59,6 +59,23 @@ Off in this build.
 This is the setting that decides the song order (see song-order) for signed-out people, who have no server switch to read.
 While off, signed-out people see no song order.
 
+## song-progress
+
+Off in this build until the owner turns it on, for the owner's own group first.
+When on, each song carries the person's own progress mark: Learning, Can play or By heart.
+It is private: no leader or teammate sees it.
+The end of a song's chart shows Your progress with the three marks, and, while the person practises slower than the song, their practice tempo against the song's (for example 64 of 72 BPM).
+Marking a song ready for a date offers Can play in one tap; the app never lowers a mark.
+Library and This Sunday song rows show the mark as a small label.
+There are no points, scores or streaks.
+With the switch off, the song page and the song rows are as before.
+
+## SongProgress.releaseEnabled
+
+Off in this build.
+This is the setting that decides song progress marks (see song-progress) for signed-out people, who have no server switch to read.
+While off, signed-out people see no progress marks.
+
 ## Payments.releaseEnabled
 
 Off in this build. PraiseLineup is free for now: there is no purchase, no song limit, no Plus screen and no App Store check at launch, so there is nothing to buy in review.

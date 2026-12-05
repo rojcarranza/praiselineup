@@ -1,0 +1,101 @@
+<!-- @dsCard group="Music" viewport="780x1900" name="Song progress" subtitle="A person's own mark on a song (Learning, Can play, By heart): the row label, the song page's progress row with the practice tempo, and the one-tap Can play offer" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
+.sp{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px;align-items:start}
+.lbl{font:600 11px/1.3 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);margin:0 0 8px}
+.phone{background:var(--bg-app);border:1px solid var(--border-subtle);border-radius:28px;padding:18px 16px 22px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--surface-card);border-radius:var(--radius-card);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:64px;border-top:1px solid var(--separator)}
+.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.row .t b{font:600 17px/1.3 var(--font-sans)}
+.row .t span.sub{font:400 15px/1.3 var(--font-sans);color:var(--text-secondary)}
+.key{font:700 15px/1 var(--font-sans);color:var(--accent-soft-text);background:var(--accent-soft);border-radius:8px;min-width:34px;min-height:28px;display:flex;align-items:center;justify-content:center;padding:0 8px}
+/* The progress label: a compact badge under the song's line, where Last used sits while planning. */
+.badge{display:inline-flex;align-self:flex-start;align-items:center;font:600 11px/1 var(--font-sans);min-height:18px;padding:0 8px;border-radius:9px}
+.learning{background:var(--surface-sunken);color:var(--text-primary)}
+.canplay{background:var(--accent-soft);color:var(--accent-soft-text)}
+.byheart{background:var(--accent-fill,var(--accent));color:var(--text-on-accent)}
+.num{width:20px;font:500 15px/1 var(--font-mono);color:var(--text-secondary);text-align:right;flex:none}
+.ready{width:22px;height:22px;border-radius:50%;background:var(--ready,var(--accent));flex:none}
+.ready.off{background:transparent;border:1.5px solid var(--text-tertiary)}
+.chart{font:400 17px/1.5 var(--font-sans);color:var(--text-secondary)}
+.credits{font:400 12px/1.4 var(--font-sans);color:var(--text-tertiary)}
+/* The song page's progress row sits at the end of the chart, beside Mark ready, so the fitted chart keeps its room. */
+.prog{display:flex;flex-direction:column;gap:8px;align-items:center;padding-top:16px}
+.over{font:600 11px/1.3 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.chip{min-height:44px;padding:0 16px;border-radius:var(--radius-pill);border:0;font:600 15px/1 var(--font-sans);background:var(--surface-sunken);color:var(--text-primary);display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--accent-soft);color:var(--accent-soft-text)}
+.tempo{font:400 15px/1.3 var(--font-sans);color:var(--text-secondary)}
+.tempo b{font-weight:600;color:var(--text-primary)}
+.offer{display:flex;align-items:center;gap:8px}
+.btn.tint{background:var(--accent-soft);color:var(--accent-soft-text)}
+.narrow{width:170px;align-self:flex-end}
+.btn{min-height:44px;border-radius:var(--radius-pill);border:0;padding:0 16px;font:600 15px/1 var(--font-sans);display:inline-flex;align-items:center;gap:6px}
+.btn.pri{background:var(--accent-fill,var(--accent));color:var(--text-on-accent)}
+.x{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--accent-soft-text);flex:none}
+.readybtn{min-height:56px;border-radius:var(--radius-pill);background:var(--surface-sunken);display:inline-flex;align-items:center;gap:10px;padding:0 18px 0 8px;font:600 16px/1 var(--font-sans)}
+.readybtn.on{background:var(--accent-soft);color:var(--accent-soft-text)}
+.readybtn i{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--text-tertiary);display:block}
+.readybtn.on i{background:var(--ready,var(--accent));border:0}
+.note{margin:0;font:400 13px/1.4 var(--font-sans);color:var(--text-secondary)}
+.wide{grid-column:1/-1}
+</style></head><body>
+<div class="sp"><div class="grid">
+
+<div><p class="lbl">Library: the mark under each song's line</p><div class="card">
+ <div class="row"><div class="t"><b>Amazing Grace</b><span class="sub">John Newton &middot; 3/4 &middot; 72 BPM</span><span class="badge byheart">By heart</span></div><span class="key">G</span></div>
+ <div class="row"><div class="t"><b>Be Thou My Vision</b><span class="sub">Traditional Irish &middot; 3/4 &middot; 84 BPM</span><span class="badge canplay">Can play</span></div><span class="key">D</span></div>
+ <div class="row"><div class="t"><b>It Is Well with My Soul</b><span class="sub">Horatio Spafford &middot; 4/4 &middot; 76 BPM</span><span class="badge learning">Learning</span></div><span class="key">C</span></div>
+ <div class="row"><div class="t"><b>Holy, Holy, Holy</b><span class="sub">Reginald Heber &middot; 4/4 &middot; 96 BPM</span></div><span class="key">D</span></div>
+</div>
+<p class="note">A song with no mark shows nothing. The label is the person's own: leaders and teammates never see it. Learning is neutral, Can play the accent's soft fill, By heart the accent fill. VoiceOver reads it after the song: Your progress, Can play.</p></div>
+
+<div><p class="lbl">First tab: the date's songs keep the ready mark beside the key</p><div class="card">
+ <div class="row"><span class="num">1</span><div class="t"><b>Holy, Holy, Holy</b><span class="sub">Reginald Heber &middot; 4/4 &middot; 92 BPM</span><span class="badge canplay">Can play</span></div><span class="key">D</span><span class="ready"></span></div>
+ <div class="row"><span class="num">2</span><div class="t"><b>Come Thou Fount</b><span class="sub">Robert Robinson &middot; 3/4 &middot; 90 BPM</span><span class="badge learning">Learning</span></div><span class="key">D</span><span class="ready off"></span></div>
+</div>
+<p class="note">The ready mark says this date; the progress label says the song. They never merge into one score.</p></div>
+
+<div><p class="lbl">Song page: the end of the chart, practising slower</p><div class="phone">
+ <div class="chart">It is well, it is well with my soul.</div>
+ <div class="credits">Horatio Spafford &middot; Public domain</div>
+ <div class="prog">
+  <span class="over">Your progress</span>
+  <div class="seg" role="radiogroup" aria-label="Your progress"><button class="chip on" aria-checked="true">Learning</button><button class="chip">Can play</button><button class="chip">By heart</button></div>
+  <span class="tempo" aria-label="Practising at 64 of 76 BPM"><b>64 of 76 BPM</b></span>
+ </div>
+ <p class="note">Tap a mark to set it; tap the chosen one again to clear it. The tempo line shows only while the person's practice tempo is below the song's (the date's tempo for a setlist song). No other numbers, scores or percentages.</p>
+</div></div>
+
+<div><p class="lbl">Song page: marked ready for the date, the Can play offer</p><div class="phone">
+ <div class="credits">Robert Robinson &middot; Public domain</div>
+ <div class="prog">
+  <span class="over">Your progress</span>
+  <div class="offer" aria-label="Marked ready. Mark it Can play?"><button class="btn tint">&#10003; Mark Can play</button><span class="x" aria-label="Not now">&times;</span></div>
+  <span class="readybtn on"><i></i>Ready</span>
+ </div>
+ <p class="note">Marking a song ready, or the practice tempo reaching the song's tempo ("You reached 76 BPM. Mark it Can play?"), offers Can play in one tap, only when the song is unmarked or Learning. The offer takes the marks' row at the same 44-point height, so the end of the chart stays on its page; VoiceOver reads the reason on the button. The app never lowers a mark. Close dismisses the offer for that event; nothing pops up and stage mode shows nothing of this.</p>
+</div></div>
+
+<div><p class="lbl">Song page, a narrow column: the marks as one menu</p><div class="phone">
+ <div class="prog narrow">
+  <span class="over">Your progress</span>
+  <button class="chip">Set a mark &#8964;</button>
+  <span class="tempo"><b>76 of 92 BPM</b></span>
+  <span class="readybtn"><i></i>Mark ready</span>
+ </div>
+ <p class="note">When the three marks do not fit the column on one line, one button opens them as a menu (No mark, Learning, Can play, By heart); the offer shortens to Can play. No word ever breaks across lines.</p>
+</div></div>
+
+<div class="wide"><p class="lbl">Song page, dark, By heart: nothing more to offer</p><div class="phone" data-theme="dark">
+ <div class="prog">
+  <span class="over">Your progress</span>
+  <div class="seg"><button class="chip">Learning</button><button class="chip">Can play</button><button class="chip on">By heart</button></div>
+ </div>
+ <p class="note">At the accessibility text sizes the three marks stack, each a full-width 44-point button. The row shows only while the song progress switch is on.</p>
+</div></div>
+
+</div></div>
+</body></html>
