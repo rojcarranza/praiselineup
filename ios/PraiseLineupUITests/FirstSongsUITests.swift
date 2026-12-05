@@ -235,7 +235,7 @@ final class FirstSongsUITests: UITestCase {
         large.buttons["guide-pick-songbook"].tap()
         XCTAssertTrue(large.staticTexts["songbook-picker-count"].waitForExistence(timeout: 10))
         // At this size only the first rows of the full list are built, so the row is searched for, as above.
-        search(large, "Mighty Fortress")
+        large.searchSongbookPicker("Mighty Fortress")
         large.typeText("\n")
         XCTAssertTrue(large.buttons["songbook-pick-mighty-fortress"].waitForExistence(timeout: 5))
         large.buttons["songbook-pick-mighty-fortress"].tap()
