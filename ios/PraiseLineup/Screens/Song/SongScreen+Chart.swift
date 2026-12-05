@@ -74,7 +74,10 @@ extension SongScreen {
                 // Without this the label cross-fades as the button narrows, and the wider "Add to my songs" shows outside the button for a moment.
                 // The title changes as the press ends, so PLPressStyle's animation of the press would animate it too; only disablesAnimations
                 // keeps that inner .animation from adding it back.
-                .transaction(value: picked) { $0.animation = nil; $0.disablesAnimations = true }
+                .transaction(value: picked) {
+                    $0.animation = nil
+                    $0.disablesAnimations = true
+                }
                 .padding(.bottom, 6)
             }
             if prefs.showDiagrams == true, edit == nil, !lyricsOnly {
