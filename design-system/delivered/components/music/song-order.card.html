@@ -20,6 +20,8 @@
 .solid.bridge{background:var(--look-earth-solid);color:var(--look-earth-glyph)}
 .solid.other{background:var(--text-secondary);color:var(--look-sky-glyph)}
 .ar{color:var(--text-tertiary);font:600 13px/1 var(--font-sans)}
+/* Each arrow goes with the tag after it, as in the app, so a line never starts or ends on a lone arrow. */
+.step{display:inline-flex;align-items:center;gap:4px}
 .chart{font:400 17px/1.5 var(--font-sans);display:flex;flex-direction:column;gap:2px;margin-top:4px}
 .chart .ch{font:700 14px/1 var(--font-sans);color:var(--chord,var(--accent))}
 .chart .gap{height:8px}
@@ -58,10 +60,10 @@
 <div><p class="lbl">Song page: the order as written, under the title</p><div class="phone">
 <div><h1 class="ttl">It Is Well with My Soul</h1><p class="by">Horatio Spafford &middot; C &middot; 76 BPM</p></div>
 <div class="strip" role="button" aria-label="Song order: Verse 1, Chorus, Verse 3, Chorus">
- <span class="tag verse">Verse 1</span><span class="ar">&rarr;</span>
- <span class="tag chorus">Chorus</span><span class="ar">&rarr;</span>
- <span class="tag verse">Verse 3</span><span class="ar">&rarr;</span>
- <span class="tag chorus">Chorus</span>
+ <span class="tag verse">Verse 1</span>
+ <span class="step"><span class="ar">&rarr;</span><span class="tag chorus">Chorus</span></span>
+ <span class="step"><span class="ar">&rarr;</span><span class="tag verse">Verse 3</span></span>
+ <span class="step"><span class="ar">&rarr;</span><span class="tag chorus">Chorus</span></span>
 </div>
 <div class="chart">
  <span class="tag solid verse" style="align-self:flex-start">Verse 1</span>
@@ -76,14 +78,14 @@
 <div><p class="lbl">Song page, dark: the team's order, wrapping onto two lines</p><div class="phone" data-theme="dark">
 <div><h1 class="ttl">New Every Morning</h1><p class="by">Hillside Band &middot; D &middot; 104 BPM</p></div>
 <div class="strip" role="button" aria-label="Song order: Intro, Verse 1, Chorus, Verse 2, Chorus 2 times, Bridge, Chorus, Ending">
- <span class="tag other">Intro</span><span class="ar">&rarr;</span>
- <span class="tag verse">Verse 1</span><span class="ar">&rarr;</span>
- <span class="tag chorus">Chorus</span><span class="ar">&rarr;</span>
- <span class="tag verse">Verse 2</span><span class="ar">&rarr;</span>
- <span class="tag chorus">Chorus<span class="n">&times;2</span></span><span class="ar">&rarr;</span>
- <span class="tag bridge">Bridge</span><span class="ar">&rarr;</span>
- <span class="tag chorus">Chorus</span><span class="ar">&rarr;</span>
- <span class="tag other">Ending</span>
+ <span class="tag other">Intro</span>
+ <span class="step"><span class="ar">&rarr;</span><span class="tag verse">Verse 1</span></span>
+ <span class="step"><span class="ar">&rarr;</span><span class="tag chorus">Chorus</span></span>
+ <span class="step"><span class="ar">&rarr;</span><span class="tag verse">Verse 2</span></span>
+ <span class="step"><span class="ar">&rarr;</span><span class="tag chorus">Chorus<span class="n">&times;2</span></span></span>
+ <span class="step"><span class="ar">&rarr;</span><span class="tag bridge">Bridge</span></span>
+ <span class="step"><span class="ar">&rarr;</span><span class="tag chorus">Chorus</span></span>
+ <span class="step"><span class="ar">&rarr;</span><span class="tag other">Ending</span></span>
 </div>
 <p class="note">VoiceOver reads the strip as one button: Song order, then each section, a repeat as Chorus 2 times. Double-tap opens Song order.</p>
 </div></div>
@@ -143,7 +145,7 @@
 <div class="wide"><p class="lbl">Stage mode: the same strip under the song's title, read only</p><div class="stage">
  <div><p class="kick">Song 4 of 5</p><h1 class="ttl">It Is Well with My Soul</h1><p class="by">C &middot; 4/4 &middot; 76</p></div>
  <div class="strip" aria-label="Song order: Verse 1, Chorus, Verse 3, Chorus">
-  <span class="tag verse">Verse 1</span><span class="ar">&rarr;</span><span class="tag chorus">Chorus</span><span class="ar">&rarr;</span><span class="tag verse">Verse 3</span><span class="ar">&rarr;</span><span class="tag chorus">Chorus</span>
+  <span class="tag verse">Verse 1</span><span class="step"><span class="ar">&rarr;</span><span class="tag chorus">Chorus</span></span><span class="step"><span class="ar">&rarr;</span><span class="tag verse">Verse 3</span></span><span class="step"><span class="ar">&rarr;</span><span class="tag chorus">Chorus</span></span>
  </div>
  <span class="chip">Last chorus a cappella. Watch Anna for the cut-off.</span>
  <p class="note">In stage mode the strip is a reminder only: no tap, nothing to change mid-service. Its tags are a size larger than the song page's, and the chart below still fits the screen.</p>
