@@ -64,7 +64,7 @@ struct SongbookPickerSheet: View {
         PLSheetContent(title: "Songbook", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 if group != nil {
-                    Text("Songs you add go into \(groupName)'s library, for everyone in it.").plText(.subhead, color: PLColor.textSecondary)
+                    Text("Songs you add go into the library of \(groupName), for everyone in it.").plText(.subhead, color: PLColor.textSecondary)
                         .accessibilityIdentifier("songbook-picker-group")
                 }
                 PLSearchField(text: $query, placeholder: "Title, writer or key")

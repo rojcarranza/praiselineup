@@ -71,6 +71,8 @@ extension SongScreen {
                     store.togglePick(song.id)
                 }
                 .accessibilityIdentifier("song-my-songs")
+                // Without this the label cross-fades as the button narrows, and the wider "Add to my songs" shows outside the button for a moment.
+                .transaction(value: picked) { $0.animation = nil }
                 .padding(.bottom, 6)
             }
             if prefs.showDiagrams == true, edit == nil, !lyricsOnly {
