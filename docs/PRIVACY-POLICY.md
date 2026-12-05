@@ -6,6 +6,9 @@ The same words are in the app (Settings > Contact and privacy > Privacy policy, 
 
 If you use PraiseLineup without signing in, your songs, setlists and settings stay on this device. Nothing is sent to us.
 
+Where Today's practice is turned on, the days you practised, your weekly goal and your daily practice reminder stay on this device, signed in or not.
+They are never sent to us or to your team, and Start over erases them.
+
 ## What we keep when you sign in
 
 When you sign in to start or join a team, or to buy Plus, we keep your display name, a profile photo if you choose to add one, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add. If you buy Plus, the songs of your own sync between your devices.

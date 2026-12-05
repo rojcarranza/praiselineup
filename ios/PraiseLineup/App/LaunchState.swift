@@ -159,6 +159,10 @@ struct LaunchState {
                                chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la [G]la\n{end_of_verse}"))
             }
         }
+        // `ownSetlist=1` puts those songs in the Just me player's setlist, for Today's practice with no date.
+        if flag("ownSetlist") == true, let own = int("own"), store.isJustMe, store.setlist.songIDs.isEmpty {
+            store.saveSetlist(PersonalSetlist(name: "Sunday", songIDs: (1...max(own, 1)).map { "own-\($0)" }))
+        }
         // `artistSong=1` adds a song of the group's own by a named artist, so New releases has an artist to ask about.
         if flag("artistSong") == true {
             store.add(Song(id: "artist-song", title: "Living Hope", artist: "Phil Wickham, Brian Johnson", key: "G", time: "4/4", bpm: 72,

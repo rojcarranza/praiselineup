@@ -91,6 +91,24 @@ Off in this build.
 This is the setting that decides the practice loop (see practice-loop) for signed-out people, who have no server switch to read.
 While off, signed-out people see no Loop.
 
+## practice-today
+
+Off in this build until the owner turns it on, for the owner's own group first.
+When on, the first tab (This Sunday, Next gig, Lineup or Practice) shows a Today's practice card under the next date with one or two songs to practise today, chosen from the date's songs the person has not marked Ready yet (with no date, from their own setlist).
+A tap opens the song's page.
+The card also shows this week's practice days against a weekly goal the person picks (3 days a week until changed).
+A day counts once the click or the band plays on one song's page for 2 minutes.
+This record stays on the device and is never sent anywhere.
+Settings > Notifications gets a Daily practice reminder switch, off until the person turns it on, with a time: a notification made on the device that names today's songs.
+It never comes while stage mode runs or in the 3 hours before a date.
+With the switch off, the first tab and Settings > Notifications are as before.
+
+## TodaysPractice.releaseEnabled
+
+Off in this build.
+This is the setting that decides Today's practice (see practice-today) for signed-out people, who have no server switch to read.
+While off, signed-out people see no Today's practice card and no practice reminder.
+
 ## Payments.releaseEnabled
 
 Off in this build. PraiseLineup is free for now: there is no purchase, no song limit, no Plus screen and no App Store check at launch, so there is nothing to buy in review.
