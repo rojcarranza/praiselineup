@@ -47,7 +47,8 @@ The delivered files sit one folder down so that this README stays the project's 
   It is on the Claude Design page as the First songs component (group Lists, `components/FirstSongs`).
   The app builds it behind the `first-songs` switch in `Screens/Practice/SongbookPicker.swift`, `GettingStartedCard.swift`, `PracticeScreen.swift`, `LibraryScreen.swift`, `SongScreen+Chart.swift` and `GroupGettingStartedCard.swift`; there the two buttons are small (`.sm`) and stack at the accessibility text sizes.
   Step one's two buttons carry no icons, in the app and in `delivered/`: with the file-music and plus icons, the pair no longer fits side by side on an iPhone at the default text size.
-  The Claude Design page still draws the icons, and has to be brought in line.
+  A leader's picker for a group reads "Songs you add go into the library of <group>, for everyone in it.", as the app does, so the line also works for a church and for a name ending in s.
+  The Claude Design page's First songs component matches: no icons on step one's buttons, and the same group line.
 
 ## Light themes
 
