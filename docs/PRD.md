@@ -299,7 +299,7 @@ Song chart, practice song and stage mode share one toolbar.
   The first tab (This Sunday, Next gig, Lineup or Practice) shows a Today's practice card under the next date with one or two songs to practise today.
   They come from the next date's songs not yet marked Ready, spread over the days left before it, so each gets its turn: a song never played or played longest ago comes first, at least one a day and never more than two.
   With several groups the date is Lineup's next date whose songs this device knows; a group this device never opened knows only how many songs its date has.
-  With no date (Just me, or a band with nothing planned) the songs come from the person's own setlist. Songs marked Learning come first once Song progress exists; it does not yet.
+  With no date (Just me, or a band with nothing planned) the songs come from the ones the person marked Learning (song progress marks), else from their own setlist.
   A tap opens the song's page as the date plays it, ready to play.
   The card also shows this week's practice days against a weekly goal the person picks (1 to 7 days, Every day; 3 until changed), as one circle for each day of the week, starting on the first weekday of the person's region.
   A week short of the goal shows the count and nothing else: no warning, no streak and no score (7.1).
