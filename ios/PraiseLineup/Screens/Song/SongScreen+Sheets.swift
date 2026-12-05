@@ -39,6 +39,10 @@ extension SongScreen {
             ListenSheet(song: song, chartKey: song.chartKey(prefs), singerKeys: song.singerKeys.map(\.key), initialMode: listenOpening.mode, startsChanging: listenOpening.changing, onClose: close)
         case .sound:
             soundSheet(song, prefs, drummer: settings.myPart == .drums, onClose: { close(); barTouch += 1 })
+        case .order:
+            let teamOrder = store.words.isBand ? String(localized: "The band's order") : String(localized: "The team's order")
+            SongOrderSheet(
+                chart: song.chart, teamOrder: teamOrder, readOnly: songOrderReadOnly(song), onSave: { store.saveSongOrder($0, for: song.id) }, onClose: close)
         case .chord(let name):
             ChordSheet(name: name, sound: CapoSound(song, prefs, sections(song)), onClose: close)
         case .chordMenu(let target):
@@ -67,5 +71,18 @@ extension SongScreen {
         case .versions:
             VersionsSheet(deviceVersions: store.revisions(of: song.id), loadServer: { await sync.serverRevisions(of: song.id) }, onRestore: { version in withEdit { $0.restore(version.song) }; close() }, onClose: close)
         }
+    }
+
+    /// Why this person cannot change the song's order in Song order, the same people as may change everyone's chart; nil when they can.
+    func songOrderReadOnly(_ song: Song) -> String? {
+        if canEditTeam(song) {
+            if ChordTiming.isOrderable(song.chart.sections) { return nil }
+            return String(localized: "Give each part of this chart its own name in Edit as text to change its order.")
+        }
+        if song.starter { return String(localized: "Songbook songs keep the order they are written in.") }
+        if song.isCatalog { return String(localized: "Catalog songs keep the order they are written in.") }
+        if store.isParkedSong(song.id) { return String(localized: "Open its group to change its order.") }
+        if store.words.isBand { return String(localized: "Your band's leader can change the order.") }
+        return String(localized: "Your team's leader can change the order.")
     }
 }

@@ -267,6 +267,7 @@ struct StageView: View {
         return VStack(spacing: 0) {
             topBar
             header(song, bpm: bpm)
+            songOrder(song)
             if let note = song.stageNote { noteChip(note) }
             if drums && wide && !pageScrolls {
                 HStack(alignment: .top, spacing: 24) {
@@ -399,6 +400,15 @@ struct StageView: View {
     /// A song detail: each word stays whole, with as many lines as it needs, on a page that has the room to scroll (PREB-59, PREB-60).
     @ViewBuilder private func detailText(_ text: String, whole: Bool) -> some View {
         if whole { PLWholeWords(text) } else { Text(text) }
+    }
+
+    /// The order the song is played in (PLS-750), as the song page shows it, a reminder only: a tap on the stage turns the page. The chart's
+    /// room is measured under it, so the chart fits what is left.
+    @ViewBuilder private func songOrder(_ song: Song) -> some View {
+        let order = SongOrder.shown(song.chart)
+        if store.songOrderOn, settings.showSongOrder, order.count >= 2 {
+            SongOrderStrip(order: order, size: wide ? 13 : 12).padding(.horizontal, margin).padding(.bottom, 8)
+        }
     }
 
     private func noteChip(_ note: String) -> some View {

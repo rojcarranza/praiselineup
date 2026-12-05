@@ -20,7 +20,7 @@ struct PLIcon: View {
         "layers": "square.3.layers.3d", "photo-on-rectangle": "photo.on.rectangle", "scan-line": "doc.viewfinder", "file-down": "arrow.down.doc", "pencil-line": "pencil.line", "chevrons-up-down": "chevron.up.chevron.down",
         "chevron-up": "chevron.up", "chevron-down": "chevron.down", "maximize-2": "arrow.up.left.and.arrow.down.right",
         "minimize-2": "arrow.down.right.and.arrow.up.left", "a-arrow-down": "textformat.size.smaller", "a-arrow-up": "textformat.size.larger",
-        "undo-2": "arrow.uturn.backward", "redo-2": "arrow.uturn.forward", "eye-off": "eye.slash", "strikethrough": "strikethrough", "swap": "arrow.left.arrow.right", "move": "arrow.right", "history": "clock.arrow.circlepath", "clipboard-paste": "doc.on.clipboard",
+        "undo-2": "arrow.uturn.backward", "redo-2": "arrow.uturn.forward", "eye-off": "eye.slash", "strikethrough": "strikethrough", "swap": "arrow.left.arrow.right", "move": "arrow.right", "arrow-right": "arrow.right", "history": "clock.arrow.circlepath", "clipboard-paste": "doc.on.clipboard",
         "refresh-cw": "arrow.triangle.2.circlepath", "folder-open": "folder", "share": "square.and.arrow.up",
         // This Sunday, the schedule and stage mode (SF Symbols has no drum; a cylinder stands in).
         "flag": "flag", "piano": "pianokeys", "drum": "cylinder", "clock": "clock", "list-music": "music.note.list",

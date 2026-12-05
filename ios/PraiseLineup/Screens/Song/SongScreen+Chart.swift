@@ -80,6 +80,11 @@ extension SongScreen {
                 }
                 .padding(.bottom, 6)
             }
+            // The order the song is played in (PLS-750), above the chord diagrams: it is read before the song starts, the diagrams while it plays.
+            if store.songOrderOn, settings.showSongOrder, edit == nil {
+                let order = SongOrder.shown(song.chart)
+                if order.count >= 2 { SongOrderStrip(order: order) { sheet = .order }.padding(.bottom, 6) }
+            }
             if prefs.showDiagrams == true, edit == nil, !lyricsOnly {
                 let shown = sections(song), names = ChordDiagramStrip.names(in: shown, display: display(song, prefs))
                 if !names.isEmpty { ChordDiagramStrip(names: names, sound: CapoSound(song, prefs, shown)) { sheet = .chord($0) }.padding(.bottom, 6) }
