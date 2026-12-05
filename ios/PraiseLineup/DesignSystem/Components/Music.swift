@@ -466,15 +466,15 @@ struct PLTempoPanel: View {
         VStack(spacing: large ? PLSpace.s6 : PLSpace.s5 - 2) {
             if title != nil || accessory != nil {
                 HStack(spacing: 10) {
-                    if let title {
-                        VStack(alignment: .leading, spacing: 2) {
+                    // The feel shows with or without a title, as the design's TempoPanel draws it: the song page's drummer panel has no title
+                    // and still carries the song's playing note.
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let title {
                             PLWholeWords(title).font(PLFont.sans(700, large ? 24 : 18, relativeTo: .title2)).foregroundStyle(PLColor.textPrimary).lineLimit(2)
-                            if let feel { PLWholeWords(feel).plText(.footnote, color: PLColor.textSecondary) }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    } else {
-                        Spacer(minLength: 0)
+                        if let feel, !feel.isEmpty { PLWholeWords(feel).plText(.footnote, color: PLColor.textSecondary) }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     accessory
                 }
             }
