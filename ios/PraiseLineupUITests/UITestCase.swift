@@ -306,14 +306,20 @@ struct CrashReports {
     /// `log` cannot read the Mac's log from a simulator: it reaches the log service by name, and a simulator's processes look names up in
     /// the simulator, whose log service is the simulator's own. Reading a few minutes of the log takes a few seconds.
     static func simulatorLog(since start: Date) -> String? {
+        let runner = ProcessInfo.processInfo.environment
         // The simulator runtime's folder: dyld starts a simulator's program only when DYLD_ROOT_PATH names it.
-        guard let runtime = ProcessInfo.processInfo.environment["DYLD_ROOT_PATH"] else { return nil }
+        guard let runtime = runner["DYLD_ROOT_PATH"] else { return nil }
+        // A simulator's program is ended at once without the rest of this runner's description of the simulator, but the variables that
+        // load XCTest and this test bundle's frameworks into every program started with them are left out.
+        let environment = runner.filter { name, _ in
+            !name.hasPrefix("XC") && !["DYLD_INSERT_LIBRARIES", "DYLD_LIBRARY_PATH", "DYLD_FRAMEWORK_PATH"].contains(name)
+        }
         let seconds = Int(Date().timeIntervalSince(start).rounded(.up)) + 1
         return output(
             of: [
                 runtime + "/usr/bin/log", "show", "--last", "\(max(seconds, 1))s", "--style", "ndjson", "--predicate",
                 #"process == "SpringBoard" AND eventMessage CONTAINS "] Process exited: <RBSProcessExitContext""#,
-            ], environment: ["DYLD_ROOT_PATH=" + runtime], within: 60)
+            ], environment: environment.map { "\($0.key)=\($0.value)" }, within: 60)
     }
 
     /// What the program `arguments[0]` prints when run with the rest and `environment` ("NAME=value"), or nil when it does not start,
@@ -329,7 +335,6 @@ struct CrashReports {
         posix_spawn_file_actions_addclose(&actions, ends[0])
         posix_spawn_file_actions_addclose(&actions, ends[1])
         let argv = arguments.map { strdup($0) } + [nil]
-        // Not this runner's environment: its DYLD_INSERT_LIBRARIES loads XCTest's test bundle injector into every program started with it.
         let envp = environment.map { strdup($0) } + [nil]
         defer {
             for value in argv + envp { free(value) }
