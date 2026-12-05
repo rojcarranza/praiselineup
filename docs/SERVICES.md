@@ -159,7 +159,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
   1. Create a TelemetryDeck app and copy its app id.
   2. Put the id into Infisical as `TELEMETRYDECK_APP_ID` in the `dev` environment.
   3. Run `sh ios/Tools/write_telemetrydeck_config.sh`, which writes the git-ignored `ios/Config/TelemetryDeck.local.xcconfig`. `release.py upload` runs it before each TestFlight build; the install scripts do not, so a device build from a clean copy of `main` sends nothing, while a build from a working copy that holds the file (written there by hand with the writer) does. `upload` writes it only into its own clean clone, which it removes.
-- **Without the id:** nothing is sent. Tests and launches with a route send nothing.
+- **Without the id:** nothing is sent. Tests and launches with a route send nothing, except to a `-plAnalyticsEcho` listener in a Debug build.
 - **Privacy:** the label and the manifest list the signal as product interaction, not linked, not used for tracking.
 - **Practice days per active install per week** (PLS-751 part 1): the baseline the practice features are judged against.
   A practice day is one day (UTC, as TelemetryDeck counts days) on which an install sent at least one `PraiseLineup.practiceStarted`.
