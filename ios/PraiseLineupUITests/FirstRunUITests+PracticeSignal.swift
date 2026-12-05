@@ -67,11 +67,15 @@ extension FirstRunUITests {
         XCTAssertTrue(bandSwitch.waitForExistence(timeout: 10), "the Sound sheet offers the band")
         bandSwitch.tap()
         app.buttons["Close"].tap()
-        stopSongClick(app)
+        // Leaving the song page stops its click, which the bar's own Stop button cannot do reliably once the bar hides; the band choice is
+        // kept for the song, so the next start on it plays the band.
+        app.navigationBars.buttons["Library"].tap()
+        XCTAssertTrue(hymn.waitForExistence(timeout: 10), "the Library still lists the band's song")
         XCTAssertEqual(practice().count, 2, "changing the sound counted as a practice start")
+        hymn.tap()
+        XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 10), "the song page opened again with its click stopped")
         app.buttons["Click"].tap()
         XCTAssertTrue(wait { practice().count == 3 }, "the backing band sent no practice signal")
-        stopSongClick(app)
 
         app.section("Tools").tap()
         app.buttons["Tuner"].tap()
@@ -110,19 +114,6 @@ extension FirstRunUITests {
         // The click and the tuner sent before this line if they sent at all: a signal leaves at once, on a background task.
         XCTAssertFalse(wait(timeout: 5) { !listener.bodies.isEmpty }, "a signed-out Just me player sent \(listener.bodies)")
         listener.keep(as: "practice-signals-just-me")
-    }
-
-    /// Stops the song page's click with its dock button alone: while the click plays the button reads "Click, <tempo>", and a tap stops
-    /// the click when the bar shows or brings the bar back when it has hidden. A tap on the bar's own Stop button could land on the
-    /// chart if the bar hid between finding the button and the tap.
-    private func stopSongClick(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let stopped = app.buttons["Click"]
-        let playing = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Click, '")).firstMatch
-        for _ in 0..<4 where !stopped.exists {
-            if playing.exists { playing.tap() }
-            _ = stopped.waitForExistence(timeout: 1.5)
-        }
-        XCTAssertTrue(stopped.exists, "the song page's click did not stop", file: file, line: line)
     }
 
     private func apiList(_ path: String, token: String) -> [[String: Any]] {
