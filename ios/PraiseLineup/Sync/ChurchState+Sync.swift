@@ -137,11 +137,12 @@ extension ChurchState {
         return base + customSongs
     }
 
-    /// What lists offer: the library without the starter songs while the Starter songs switch is off, and without a catalog song whose
-    /// licence has ended since the catalog was last read.
+    /// What lists offer: the library without the starter songs while the Starter songs switch is off, except the ones picked into the lists
+    /// (`songbookPicks`), and without a catalog song whose licence has ended since the catalog was last read.
     var listedSongs: [Song] {
         let now = PLClock.now
-        return (showStarterSongs == true ? library : library.filter { !$0.starter })
+        let picks = Set(songbookPicks ?? [])
+        return (showStarterSongs == true ? library : library.filter { !$0.starter || picks.contains($0.id) })
             .filter { $0.archived != true && $0.licence?.isRunning(at: now) != false }
     }
 

@@ -100,7 +100,7 @@ final class AccessibilityAuditTests: UITestCase {
             if route == "combine" { XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 10), "combine did not show its Save button") }
             if route.hasPrefix("stage") { XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "\(route) did not open stage mode") }
             try XCTContext.runActivity(named: "Audit \(route)") { _ in
-                let findings = try audit(app, route: route, types: Self.auditTypes(route))
+                let findings = try Self.audit(app, route: route, types: Self.auditTypes(route))
                 XCTAssertTrue(findings.isEmpty, "\(route): \(findings.joined(separator: "; "))")
             }
             app.terminate()
@@ -108,7 +108,7 @@ final class AccessibilityAuditTests: UITestCase {
     }
 
     /// Runs the audit and returns every finding on the page, so a page fails once with the whole list.
-    private func audit(_ app: XCUIApplication, route: String, types: XCUIAccessibilityAuditType) throws -> [String] {
+    static func audit(_ app: XCUIApplication, route: String, types: XCUIAccessibilityAuditType) throws -> [String] {
         // The floating tab bar blurs whatever scrolls under it (system glass, not the page's colours), so text there is read
         // after a scroll; a contrast reading inside the bar's band is ignored.
         let bar = app.tabBars.firstMatch
@@ -166,7 +166,7 @@ final class AccessibilityAuditTests: UITestCase {
         XCTAssertTrue(lookUp.waitForExistence(timeout: 10), "the sample song's editor has no Look it up link")
         for _ in 0..<8 where !lookUp.isHittable { app.swipeUp() }
         XCTAssertTrue(lookUp.isHittable, "the Look it up link did not scroll into view")
-        let findings = try audit(app, route: "song-editor at its original key", types: Self.auditTypes("song-editor"))
+        let findings = try Self.audit(app, route: "song-editor at its original key", types: Self.auditTypes("song-editor"))
         XCTAssertTrue(findings.isEmpty, "song editor at its original key: \(findings.joined(separator: "; "))")
     }
 
@@ -179,7 +179,7 @@ final class AccessibilityAuditTests: UITestCase {
             let nameCard = UIDevice.current.userInterfaceIdiom == .pad && ["settings", "gallery-core"].contains(route)
             let types = nameCard ? Self.auditTypes(route).subtracting([.dynamicType, .textClipped]) : Self.auditTypes(route)
             try XCTContext.runActivity(named: "Audit \(route) at accessibility XL") { _ in
-                let findings = try audit(app, route: "\(route) at accessibility XL", types: types)
+                let findings = try Self.audit(app, route: "\(route) at accessibility XL", types: types)
                 XCTAssertTrue(findings.isEmpty, "\(route) at accessibility XL: \(findings.joined(separator: "; "))")
             }
             app.terminate()
@@ -202,7 +202,7 @@ final class AccessibilityAuditTests: UITestCase {
             XCTAssertTrue(app.buttons["sign-in-google"].waitForExistence(timeout: 5), "the sign-in sheet did not open")
             let name = "sign-in sheet in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
             try XCTContext.runActivity(named: "Audit \(name)") { _ in
-                let findings = try audit(app, route: name, types: .all.subtracting(.textClipped))
+                let findings = try Self.audit(app, route: name, types: .all.subtracting(.textClipped))
                 XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
             }
             app.terminate()
@@ -223,7 +223,7 @@ final class AccessibilityAuditTests: UITestCase {
                 // testEveryPagePassesTheAuditAtAccessibilityTextSize; only the Dynamic Type check is left out, and only there.
                 let sidebarCard = UIDevice.current.userInterfaceIdiom == .pad && !size.isEmpty
                 let types: XCUIAccessibilityAuditType = sidebarCard ? .all.subtracting([.contrast, .textClipped, .dynamicType]) : .all.subtracting([.contrast, .textClipped])
-                let findings = try audit(app, route: name, types: types)
+                let findings = try Self.audit(app, route: name, types: types)
                 XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
             }
             app.terminate()
@@ -244,14 +244,14 @@ final class AccessibilityAuditTests: UITestCase {
             XCTAssertTrue(app.descendants(matching: .any)["tuner-kind-ukulele"].waitForExistence(timeout: 5), "the picker did not open")
             var name = "tuner picker in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
             try XCTContext.runActivity(named: "Audit \(name)") { _ in
-                let findings = try audit(app, route: name, types: types)
+                let findings = try Self.audit(app, route: name, types: types)
                 XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
             }
             app.descendants(matching: .any)["tuner-kind-bass4"].tap()
             XCTAssertTrue(app.descendants(matching: .any)["tuner-tuning-bass4.dropD"].waitForExistence(timeout: 5), "the bass tunings page did not open")
             name = "tuner tunings in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
             try XCTContext.runActivity(named: "Audit \(name)") { _ in
-                let findings = try audit(app, route: name, types: types)
+                let findings = try Self.audit(app, route: name, types: types)
                 XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
             }
             app.terminate()
@@ -271,14 +271,14 @@ final class AccessibilityAuditTests: UITestCase {
             XCTAssertTrue(toggle.waitForExistence(timeout: 10), "the strip has no switch")
             let tag = size.isEmpty ? look : "accessibility XL"
             try XCTContext.runActivity(named: "Audit the strip in \(tag)") { _ in
-                let findings = try audit(app, route: "strip in \(tag)", types: Self.auditTypes("song-grace"))
+                let findings = try Self.audit(app, route: "strip in \(tag)", types: Self.auditTypes("song-grace"))
                 XCTAssertTrue(findings.isEmpty, "strip in \(tag): \(findings.joined(separator: "; "))")
             }
             toggle.tap()
             XCTAssertTrue(app.buttons["listen-result"].firstMatch.waitForExistence(timeout: 10), "the sing-along versions did not list")
             let pageBehind: XCUIAccessibilityAuditType = UIDevice.current.userInterfaceIdiom == .pad ? .elementDetection : []
             try XCTContext.runActivity(named: "Audit the Sing-along choice in \(tag)") { _ in
-                let findings = try audit(app, route: "sing-along choice in \(tag)", types: .all.subtracting(.textClipped).subtracting(pageBehind))
+                let findings = try Self.audit(app, route: "sing-along choice in \(tag)", types: .all.subtracting(.textClipped).subtracting(pageBehind))
                 XCTAssertTrue(findings.isEmpty, "sing-along choice in \(tag): \(findings.joined(separator: "; "))")
             }
             app.terminate()
@@ -296,7 +296,7 @@ final class AccessibilityAuditTests: UITestCase {
             XCTAssertEqual(app.buttons["strip-toggle"].label, "Play", "the bar is not the lost-link bar")
             let tag = size.isEmpty ? look : "accessibility XL"
             try XCTContext.runActivity(named: "Audit the lost-link bar in \(tag)") { _ in
-                let findings = try audit(app, route: "lost-link bar in \(tag)", types: Self.auditTypes("song-grace"))
+                let findings = try Self.audit(app, route: "lost-link bar in \(tag)", types: Self.auditTypes("song-grace"))
                 XCTAssertTrue(findings.isEmpty, "lost-link bar in \(tag): \(findings.joined(separator: "; "))")
             }
             app.terminate()
@@ -320,7 +320,7 @@ final class AccessibilityAuditTests: UITestCase {
             let name = "Away dates sheet in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
             let pageBehind: XCUIAccessibilityAuditType = UIDevice.current.userInterfaceIdiom == .pad ? .elementDetection : []
             try XCTContext.runActivity(named: "Audit \(name)") { _ in
-                let findings = try audit(app, route: name, types: Self.auditTypes("schedule").subtracting(pageBehind))
+                let findings = try Self.audit(app, route: name, types: Self.auditTypes("schedule").subtracting(pageBehind))
                 XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
             }
             app.terminate()
@@ -358,7 +358,7 @@ final class AccessibilityAuditTests: UITestCase {
                 if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent(name.replacingOccurrences(of: " ", with: "-") + ".png")) }
                 let types = passed ? Self.auditTypes("sunday") : Self.auditTypes("sunday").subtracting(.dynamicType)
                 try XCTContext.runActivity(named: "Audit the \(name)") { _ in
-                    let findings = try audit(app, route: name, types: types)
+                    let findings = try Self.audit(app, route: name, types: types)
                     XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
                 }
                 app.terminate()
@@ -384,7 +384,7 @@ final class AccessibilityAuditTests: UITestCase {
             // The sheet floats over the chart, whose words the element check reads from a picture with no element, as with the Away dates sheet.
             let pageBehind: XCUIAccessibilityAuditType = .elementDetection
             try XCTContext.runActivity(named: "Audit \(name)") { _ in
-                let findings = try audit(app, route: name, types: Self.auditTypes("song-grace").subtracting(pageBehind))
+                let findings = try Self.audit(app, route: name, types: Self.auditTypes("song-grace").subtracting(pageBehind))
                 XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
             }
             app.terminate()
@@ -462,7 +462,7 @@ final class AccessibilityAuditTests: UITestCase {
                 if page.rises, let last = page.rows.last { _ = scrollAboveTabBar(row(app, last), in: app) }
                 try XCTContext.runActivity(named: "Read the row tiles on \(page.name) in \(mode) mode") { _ in
                     if dark {
-                        let findings = try audit(app, route: "\(page.name) in dark mode", types: .contrast)
+                        let findings = try Self.audit(app, route: "\(page.name) in dark mode", types: .contrast)
                         XCTAssertTrue(findings.isEmpty, "\(page.name) in dark mode: \(findings.joined(separator: "; "))")
                     }
                     var tiles: [RowTileReading] = [], pictures = 0

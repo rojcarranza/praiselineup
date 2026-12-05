@@ -13,11 +13,7 @@ struct PracticeScreen: View {
     @State private var showPlus = false
     @State private var editingSetlist = false
     @State private var showWhere = false
-
-    /// Their own songs first, then the other songs as the Library lists them, up to five.
-    private var practising: [Song] {
-        Array((store.songs.filter { $0.own == true } + store.songs.filter { $0.own != true }).prefix(5))
-    }
+    @State private var pickingSongbook = false
 
     var body: some View {
         ScrollView {
@@ -26,13 +22,16 @@ struct PracticeScreen: View {
                 Text("Your songs").plText(.overline, color: PLColor.accent)
                 if store.showsGuide { GettingStartedCard(onStep: step, onWhere: { showWhere = true }) }
                 freeSongs
-                if store.songs.isEmpty {
+                if store.songs.isEmpty && store.firstSongsOn {
+                    // With the guide showing, its first step already offers both.
+                    if !store.showsGuide { NoSongsCard(onPick: { pickingSongbook = true }, onAddOwn: { step(.addSong) }) }
+                } else if store.songs.isEmpty {
                     PLCard(variant: .tint) {
                         Text("No songs yet. Tap Add song in the Library, or turn on Songbook in Settings.").plText(.body)
                     }
                 } else {
                     PLListGroup(header: "Keep practising", inset: false) {
-                        ForEach(practising) { song in
+                        ForEach(store.practisingSongs) { song in
                             PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
                                       starter: song.starter, combined: song.combined, ready: store.isReady(song.id)) { onOpen(song.id) }
                         }
@@ -47,6 +46,7 @@ struct PracticeScreen: View {
         .navigationTitle("Practice")
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .plSheet(isPresented: $editingSetlist, detent: .large, takesTyping: true) { SetlistEditorSheet(onClose: { editingSetlist = false }, onLibrary: { editingSetlist = false; onLibrary() }) }
+        .plSheet(isPresented: $pickingSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { pickingSongbook = false } }
         .plSheet(isPresented: $showWhere, detent: .large) { WhereThingsSheet { showWhere = false } }
     }
 
@@ -55,6 +55,7 @@ struct PracticeScreen: View {
         switch step {
         case .openSong: onLibrary()
         case .addSong: store.pendingAddSong = true; onLibrary()
+        case .chooseSongs: pickingSongbook = true
         case .buildSetlist: editingSetlist = true
         case .playStage: if store.setlistSongs.isEmpty { editingSetlist = true } else { onStage() }
         }
@@ -128,6 +129,7 @@ struct SetlistEditorSheet: View {
     var onLibrary: () -> Void = {}
     @Environment(ChurchStore.self) private var store
     @State private var draft = PersonalSetlist()
+    @State private var pickingSongbook = false
 
     var body: some View {
         PLSheetContent(title: "Setlist", onClose: onClose) {
@@ -138,15 +140,27 @@ struct SetlistEditorSheet: View {
             }
         }
         .onAppear { draft = store.setlist; if draft.name == "My setlist" && draft.songIDs.isEmpty { draft.name = "" } }
+        .plSheet(isPresented: $pickingSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { pickingSongbook = false } }
     }
 
-    /// A setlist is made of songs: with none to pick, the sheet says so instead of showing an empty list (PLS-435).
+    /// A setlist is made of songs: with none to pick, the sheet says so instead of showing an empty list (PLS-435). With a new player's first
+    /// songs on, the Songbook picker opens over the sheet, and the picked songs are then listed to pick from (PLS-923).
     private var noSongs: some View {
         PLCard(variant: .tint) {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text("Add a song first").plText(.headline)
-                Text("A setlist is made of songs. Add one in the Library, then come back.").plText(.subhead, color: PLColor.textSecondary)
-                PLButton(title: "Go to Library", variant: .tinted, full: true, action: onLibrary).accessibilityIdentifier("setlist-go-library")
+                if store.firstSongsOn {
+                    Text("A setlist is made of songs. Pick some from the Songbook, or add your own in the Library.")
+                        .plText(.subhead, color: PLColor.textSecondary)
+                    PLButton(title: "Pick from the Songbook", variant: .tinted, full: true) {
+                        pickingSongbook = true
+                    }
+                    .accessibilityIdentifier("setlist-pick-songbook")
+                    PLButton(title: "Go to Library", variant: .secondary, full: true, action: onLibrary).accessibilityIdentifier("setlist-go-library")
+                } else {
+                    Text("A setlist is made of songs. Add one in the Library, then come back.").plText(.subhead, color: PLColor.textSecondary)
+                    PLButton(title: "Go to Library", variant: .tinted, full: true, action: onLibrary).accessibilityIdentifier("setlist-go-library")
+                }
             }
         }
     }

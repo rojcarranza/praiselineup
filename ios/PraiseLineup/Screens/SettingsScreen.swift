@@ -80,6 +80,15 @@ struct SettingsScreen: View {
         }
     }
 
+    /// With a new player's first songs on (PLS-923), the switch off means only the Songbook songs the person picked, not none.
+    private var songbookFooter: String {
+        let count = SampleChurch.allStarters.count
+        if store.firstSongsOn {
+            return String(localized: "\(count) songs come with the app. On, every one is in your lists; off, only the ones you pick. The switch follows your sign-in.")
+        }
+        return String(localized: "\(count) songs come with the app. The switch follows your sign-in. A Sunday or setlist that already uses one still plays it.")
+    }
+
     var body: some View {
         @Bindable var settings = settings
         ScrollView {
@@ -157,7 +166,7 @@ struct SettingsScreen: View {
                     })
                     .accessibilityIdentifier("language-row")
                 }
-                PLListGroup(header: "Library", footer: String(localized: "\(SampleChurch.allStarters.count) songs come with the app. The switch follows your sign-in. A Sunday or setlist that already uses one still plays it.")) {
+                PLListGroup(header: "Library", footer: songbookFooter) {
                     PLListRow(icon: "file-music", tile: .dawn, title: "Songbook") {
                         PLSwitch(isOn: Binding(get: { store.showStarterSongs }, set: { on in Task { await account.setStarterSongs(on) } }), label: "Songbook")
                     }

@@ -24,7 +24,8 @@ final class JustMeUITests: UITestCase {
     }
 
     func testJustMeStartsWithNoSignInAndReachesPractice() {
-        // No -showStarterSongs here: choosing Just me itself turns the Starter songs on (PLS-435).
+        // No -showStarterSongs here: choosing Just me itself turns the Starter songs on (PLS-435) while the first-songs switch is off;
+        // FirstSongsUITests starts with it on (PLS-923).
         let app = launch(starterSwitch: nil)
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 10), "a fresh app opens on Welcome")
         XCTAssertFalse(app.buttons["sign-in-apple"].exists || app.buttons["sign-in-google"].exists, "Welcome asks for no sign-in")
