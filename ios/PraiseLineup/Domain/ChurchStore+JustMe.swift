@@ -34,10 +34,14 @@ extension ChurchStore {
     /// Add song and `add(_:)` share this check, so the sheet offers Plus exactly when a save would be refused.
     var canAddNewSong: Bool { newSongIsMine ? canAddMine : canAddOwnSong }
 
-    /// Just me: this device is the whole app, no sign-in, no network. Starter songs start on for a new start (PLS-435), so Practice and
-    /// the Library are not empty; a switch already set, on or off, keeps its value.
+    /// Just me: this device is the whole app, no sign-in, no network. A new start lists no songs and the person picks their own (PLS-923,
+    /// `FirstSongs`); while that feature is off, Starter songs start on instead (PLS-435), so Practice and the Library are not empty. A
+    /// switch already set, on or off, keeps its value, so no existing player loses a song.
     /// Test launches and pictures start with `starterSongs: false` so their lists stay as they were.
-    func startJustMe(starterSongs: Bool = true) { mutate { $0.justMe = true; if starterSongs, $0.showStarterSongs == nil { $0.showStarterSongs = true } } }
+    func startJustMe(starterSongs: Bool? = nil) {
+        let turnOn = starterSongs ?? !firstSongsOn
+        mutate { $0.justMe = true; if turnOn, $0.showStarterSongs == nil { $0.showStarterSongs = true } }
+    }
 
     /// Plus is on: the App Store holds the purchase (or restored it), or a launch argument set it for a picture.
     func grantPlus() { if !hasPlus { mutate { $0.plus = true } } }

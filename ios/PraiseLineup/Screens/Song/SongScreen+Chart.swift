@@ -63,6 +63,23 @@ extension SongScreen {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            // A Songbook song the person can put in their lists or take out again (PLS-923), while the Songbook switch leaves Songbook songs out.
+            if edit == nil, song.starter, store.firstSongsOn, !store.showStarterSongs {
+                let picked = store.isPicked(song.id)
+                let icon = picked ? "check" : "plus"
+                PLButton(title: picked ? "In my songs" : "Add to my songs", variant: picked ? .secondary : .tinted, size: .sm, icon: icon) {
+                    store.togglePick(song.id)
+                }
+                .accessibilityIdentifier("song-my-songs")
+                // Without this the label cross-fades as the button narrows, and the wider "Add to my songs" shows outside the button for a moment.
+                // The title changes as the press ends, so PLPressStyle's animation of the press would animate it too; only disablesAnimations
+                // keeps that inner .animation from adding it back.
+                .transaction(value: picked) {
+                    $0.animation = nil
+                    $0.disablesAnimations = true
+                }
+                .padding(.bottom, 6)
+            }
             if prefs.showDiagrams == true, edit == nil, !lyricsOnly {
                 let shown = sections(song), names = ChordDiagramStrip.names(in: shown, display: display(song, prefs))
                 if !names.isEmpty { ChordDiagramStrip(names: names, sound: CapoSound(song, prefs, shown)) { sheet = .chord($0) }.padding(.bottom, 6) }

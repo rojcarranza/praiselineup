@@ -157,6 +157,14 @@ The app does not link ChordSheetJS or any other GPL code ([TECH-SPEC.md](TECH-SP
 - Release steps: [RELEASE.md](RELEASE.md) and [RELEASING.md](RELEASING.md). Testing layers: [TECH-SPEC.md](TECH-SPEC.md) section 16.
 - Every change reaches `main` through the no-mistakes gate on the owner's Mac ([AGENTS.md](../AGENTS.md)). GitHub runs no checks; its one workflow, `.github/workflows/close-batched-issues.yml`, closes the issues of changes Infinitary merges through a batch pull request, calling `gh-axi` at the version the workflow pins, never plain `gh`.
 
+## A new player's first songs (PLS-923)
+
+Behind the `first-songs` switch (`FirstSongs.isOn`: the server switch for a signed-in person, `FirstSongs.releaseEnabled` for a signed-out one, read through `ChurchStore.firstSongsSwitch`), a new Just me start leaves the Songbook switch off.
+The person picks Songbook songs in `SongbookPickerSheet`, and `ChurchState.songbookPicks` keeps them on the device as Songbook ids in the order picked, never copies, so a correction to a Songbook song reaches them; `listedSongs` lists a Songbook song while it is picked, and Start over erases the picks.
+While the Songbook switch is off, `LibraryModel` still lists every Songbook song under the Songbook tab, browse-only: they stay out of All and every other list until picked.
+A leader picking for a group adds each song as the group's own copy (`copySongbookSongs`, through `addGroupCopy`), sent to the server like any other group song.
+Nothing new goes to the server for a person's own picks.
+
 ## Library, libraries first (PLS-765)
 
 Behind the `library-home` switch (`LibraryHome.isOn`: the server switch for a signed-in person, `LibraryHome.releaseEnabled` for a signed-out one), `LibraryScreen` shows `LibraryHomeView` (one search across every library, the libraries, the Recently opened shelf) or `LibraryListView` (one library: its own search, A to Z or Recently added, tags). `ChurchStore.libraryEntries` lists the libraries from `LibraryModel`'s tabs (each group, Mine, Catalog, Songbook). Where Library was left is `LibraryNav`, shared with the iPad sidebar's library rows (`SidebarItem.library`); `RecentlyOpened` keeps the shelf's chart ids on the device in user defaults, and forgets them when the phone is erased. Nothing new is stored on the server or synced except the song's `createdAt`, read when the server sends it.

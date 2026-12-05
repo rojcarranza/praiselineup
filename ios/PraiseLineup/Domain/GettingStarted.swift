@@ -1,8 +1,9 @@
 import Foundation
 
-/// The four steps of the Getting started card on a Just me player's Practice (PLS-435, piece 3).
+/// The four steps of the Getting started card on a Just me player's Practice (PLS-435, piece 3). With a new player's first songs on
+/// (PLS-923), Choose your first songs takes Add a song's place.
 enum GuideStep: String, CaseIterable, Identifiable {
-    case openSong, addSong, buildSetlist, playStage
+    case openSong, addSong, chooseSongs, buildSetlist, playStage
     var id: String { rawValue }
 }
 
@@ -26,23 +27,27 @@ extension ChurchStore {
         switch step {
         case .openSong: state.guide?.openedSong == true
         case .addSong: ownSongCount > 0
+        // One song of their own or one Songbook song in their lists; with the Songbook switch on every Songbook song is.
+        case .chooseSongs: ownSongCount > 0 || !songbookPicks.isEmpty || showStarterSongs
         case .buildSetlist: !setlistSongs.isEmpty
         case .playStage: state.guide?.playedStage == true
         }
     }
 
-    /// The steps in the order the card lists them: with no songs in the Library, Add a song comes first.
+    /// The steps in the order the card lists them: Choose your first songs first while a new player's first songs are on; otherwise, with
+    /// no songs in the Library, Add a song comes first.
     var guideSteps: [GuideStep] {
-        songs.isEmpty ? [.addSong, .openSong, .buildSetlist, .playStage] : [.openSong, .addSong, .buildSetlist, .playStage]
+        if firstSongsOn { return [.chooseSongs, .openSong, .buildSetlist, .playStage] }
+        return songs.isEmpty ? [.addSong, .openSong, .buildSetlist, .playStage] : [.openSong, .addSong, .buildSetlist, .playStage]
     }
 
-    var guideDoneCount: Int { GuideStep.allCases.filter(isDone).count }
+    var guideDoneCount: Int { guideSteps.filter(isDone).count }
 
     /// The card shows for a Just me player with steps left, until they hide it.
-    var showsGuide: Bool { isJustMe && state.guide?.hidden != true && state.guide?.finished != true && guideDoneCount < GuideStep.allCases.count }
+    var showsGuide: Bool { isJustMe && state.guide?.hidden != true && state.guide?.finished != true && guideDoneCount < guideSteps.count }
 
     /// Settings offers the card again only while it is hidden with steps left.
-    var guideIsHidden: Bool { isJustMe && state.guide?.hidden == true && state.guide?.finished != true && guideDoneCount < GuideStep.allCases.count }
+    var guideIsHidden: Bool { isJustMe && state.guide?.hidden == true && state.guide?.finished != true && guideDoneCount < guideSteps.count }
 
     func hideGuide() { mutate { var g = $0.guide ?? GettingStartedState(); g.hidden = true; $0.guide = g } }
     func showGuide() { mutate { var g = $0.guide ?? GettingStartedState(); g.hidden = nil; $0.guide = g } }

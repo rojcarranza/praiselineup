@@ -107,6 +107,10 @@ struct PraiseLineupApp: App {
         SessionMirror.shared.set(account.isSignedIn)
         let appStatus = AppStatusModel(account: account)
         _appStatus = State(initialValue: appStatus)
+        // A new player's first songs follow their switch, the open group's own setting first (TECH-SPEC section 13).
+        store.firstSongsSwitch = { [weak appStatus, weak account, weak store] in
+            FirstSongs.isOn(signedIn: account?.isSignedIn ?? false) { appStatus?.isEnabled(FirstSongs.switchKey, in: store?.account?.church?.id) ?? false }
+        }
         let sync = SyncEngine(store: store, account: account)
         // The licensed catalog follows its switch, the group's own setting first (TECH-SPEC section 13).
         sync.catalogSwitch = { [weak appStatus] group in appStatus?.isEnabled(SongLicence.switchKey, in: group) ?? false }

@@ -73,7 +73,7 @@ extension ChurchStore {
     /// only in the context it shows in: Just me's, or the open group's once the person's card is on.
     func settleGuides() {
         if isJustMe {
-            guard state.guide?.finished != true, guideDoneCount == GuideStep.allCases.count else { return }
+            guard state.guide?.finished != true, guideDoneCount == guideSteps.count else { return }
             markGuideFinished(group: nil)
         } else if inGroup, guideEnrolled, guideState?.finished != true, !groupGuideHasStepsLeft {
             markGuideFinished(group: state.guideKey)

@@ -53,6 +53,7 @@ final class StarterSongsTests: XCTestCase {
     }
 
     /// PLS-435, the captain's words: "there's no songs so let's all disabled the starter by default now", answered "Turn them on for everyone new".
+    /// This holds while the first-songs switch is off; with it on, a new start lists no songs (PLS-923, `FirstSongsTests`).
     func testChoosingJustMeTurnsTheStarterSongsOnAndListsAllOfThem() {
         let store = ChurchStore(directory: dir)
         store.startJustMe()

@@ -587,20 +587,28 @@ extension ChurchStore {
     @discardableResult
     func copyToGroup(_ songID: String, group id: UUID) -> Song? {
         guard let original = state.customSongs.first(where: { $0.id == songID && $0.own == true }) else { return nil }
-        let previous = addTarget
-        addTarget = .group(id)
-        defer { addTarget = previous }
-        var copy = original
-        copy.id = "copy-\(UUID().uuidString.prefix(8).lowercased())"
-        copy.own = nil
-        copy.groupCopies = nil
-        guard add(copy) else { return nil }
+        guard let copy = addGroupCopy(of: original, group: id) else { return nil }
         mutate { state in
             guard let i = state.customSongs.firstIndex(where: { $0.id == songID && $0.own == true }) else { return }
             state.customSongs[i].groupCopies = (state.customSongs[i].groupCopies ?? [:]).merging([id.uuidString: copy.id]) { _, new in new }
             state.customSongs[i].changedAt = Self.now()
         }
         return copy
+    }
+
+    /// Adds a copy of a song as the group's own: an id of its own, no owner mark, no links to other copies and never a Songbook song, so
+    /// the group can edit or delete it and the server sends it to every member. Add song's target is left as it was. nil when `add`
+    /// refuses it (the limit).
+    func addGroupCopy(of song: Song, group id: UUID) -> Song? {
+        let previous = addTarget
+        addTarget = .group(id)
+        defer { addTarget = previous }
+        var copy = song
+        copy.id = "copy-\(UUID().uuidString.prefix(8).lowercased())"
+        copy.starter = false
+        copy.own = nil
+        copy.groupCopies = nil
+        return add(copy) ? copy : nil
     }
 
     /// The open group's copy of a song of this person's, while the group still lists it; nil for any other song.

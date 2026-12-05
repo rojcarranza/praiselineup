@@ -19,6 +19,10 @@ struct GroupGettingStartedCard: View {
     @Environment(ChurchStore.self) private var store
     @Environment(\.openSection) private var openSection
     @State private var showWhere = false
+    @State private var pickingSongbook = false
+
+    /// With a new player's first songs on (PLS-923), Add your songs offers the Songbook too: a leader picks songs into the group's library.
+    private var picksFromSongbook: Bool { store.firstSongsOn && store.account?.church != nil }
 
     private func title(_ step: GroupGuideStep) -> String {
         let band = store.words.isBand
@@ -40,7 +44,9 @@ struct GroupGettingStartedCard: View {
         let band = store.words.isBand
         switch step {
         case .invite: return String(localized: "Share the invite link or the code.")
-        case .addSongs: return String(localized: "Paste chords and lyrics, or import a file.")
+        case .addSongs:
+            if picksFromSongbook { return String(localized: "Pick from the Songbook, or add your own.") }
+            return String(localized: "Paste chords and lyrics, or import a file.")
         case .choosePlayers: return String(localized: "Fill the parts for a Sunday.")
         case .planDate: return String(localized: "Pick a date, a place and its sets.")
         case .buildSetlist: return String(localized: "Pick the songs, in order.")
@@ -68,7 +74,9 @@ struct GroupGettingStartedCard: View {
                 .padding(.horizontal, PLSpace.s6).padding(.top, PLSpace.s6).padding(.bottom, PLSpace.s3)
                 ForEach(steps) { step in
                     let done = store.isGroupStepDone(step)
-                    if waiting(step) {
+                    if step == .addSongs && !done && picksFromSongbook {
+                        addSongs
+                    } else if waiting(step) {
                         PLListRow(title: title(step), subtitle: String(localized: "When the setlist is published"), wholeWords: true)
                             .accessibilityIdentifier("guide-\(step.rawValue)")
                     } else {
@@ -86,6 +94,24 @@ struct GroupGettingStartedCard: View {
             }
         }
         .plSheet(isPresented: $showWhere, detent: .large) { GroupWhereThingsSheet { showWhere = false } }
+        .plSheet(isPresented: $pickingSongbook, detent: .large, takesTyping: true) {
+            SongbookPickerSheet(group: store.account?.church?.id) { pickingSongbook = false }
+        }
+    }
+
+    /// Add your songs while it is still to do, with its two ways in as buttons.
+    private var addSongs: some View {
+        VStack(alignment: .leading, spacing: PLSpace.s4) {
+            VStack(alignment: .leading, spacing: 2) {
+                PLWholeWords(title(.addSongs)).plText(.body)
+                PLWholeWords(detail(.addSongs)).plText(.subhead, color: PLColor.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("guide-addSongs")
+            FirstSongsButtons(onPick: { pickingSongbook = true }, onAddOwn: { go(.addSongs) }, idPrefix: "guide")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s4)
     }
 
     /// A step goes to where it happens.
