@@ -294,10 +294,14 @@ final class SongChartUITests: UITestCase {
         return lowest
     }
 
-    /// Every chart text on the page in reading order: its lyric, without the chord it reads first, and where its text ends.
+    /// Every chart text on the page in reading order: its lyric, without the chord it reads first, and where its text ends. A wrapped line's
+    /// chord is a button hidden from VoiceOver, as its word speaks it; the test's tree still holds it, on some launches with its name as a
+    /// text inside. When the chord's frame starts a fraction of a point above its word's, that text comes between the two sides of the word
+    /// ("a", "D", "round"), so no button is read.
     private func chartTexts(_ app: XCUIApplication) throws -> [(lyric: String, bottom: CGFloat)] {
         var texts: [(lyric: String, bottom: CGFloat)] = []
         func walk(_ element: XCUIElementSnapshot) {
+            if element.elementType == .button { return }
             if element.elementType == .staticText {
                 let lyric = element.label.replacingOccurrences(of: "^chord \\S+ ", with: "", options: .regularExpression)
                 texts.append((lyric.trimmingCharacters(in: .whitespaces), element.frame.maxY))
