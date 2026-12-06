@@ -6,7 +6,7 @@ import SwiftUI
 private struct LogsPractice: ViewModifier {
     /// The song on screen, as the store keeps its id.
     var songID: String
-    /// The song page's own click or band is sounding.
+    /// The song page's own click or band is sounding. A section loop plays through the click, so its time counts too.
     var playing: Bool
 
     @Environment(ChurchStore.self) private var store

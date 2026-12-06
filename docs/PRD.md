@@ -313,7 +313,7 @@ Song chart, practice song and stage mode share one toolbar.
   A tap opens the song's page as the date plays it, ready to play.
   The card also shows this week's practice days against a weekly goal the person picks (1 to 7 days, Every day; 3 until changed), as one circle for each day of the week, starting on the first weekday of the person's region.
   A week short of the goal shows the count and nothing else: no warning, no streak and no score (7.1).
-  The app logs practice by itself: a day counts once the click or the band plays on one song's page for 2 minutes in all that day (the loop counts too once it exists). The log stays on the device, is never sent to the group or the server, and goes with Start over.
+  The app logs practice by itself: a day counts once the click or the band plays on one song's page for 2 minutes in all that day (a section loop counts too, since it plays through the click). The log stays on the device, is never sent to the group or the server, and goes with Start over.
   An optional daily reminder at a time the person picks names today's songs. It has its own switch in Settings > Notifications, under Practice, off until the person turns it on; it never comes while stage mode runs or in the 3 hours before a date.
 - Acceptance:
   - [ ] A ready mark reaches the leader's app within a minute when both are online, and syncs later when offline.
