@@ -26,7 +26,8 @@ extension FirstRunUITests {
             "POST", "churches/\(bandID)/sundays", token: leader.token, body: ["teamID": teamID, "serviceAt": ISO8601DateFormatter().string(from: gig)])
         let dateID = try XCTUnwrap(date?["id"] as? String, "the server made no date")
         XCTAssertEqual(api("POST", "churches/\(bandID)/sundays/\(dateID)/publish", token: leader.token).0, 200)
-        // The band's own song, its chords in time (x_beats), so its click can carry the backing band and its verse can be looped.
+        // The band's own song, its chords in time (x_beats), so its click can carry the backing band and its verse can be looped. The band
+        // stops the click at the song's end, so the song has 48 beats (40 s at 72 BPM) and still plays when Loop is pressed.
         XCTAssertEqual(
             api(
                 "POST", "churches/\(bandID)/songs", token: leader.token,
@@ -34,7 +35,10 @@ extension FirstRunUITests {
                     "title": "Evening Hymn", "artist": "John Newton", "writers": "John Newton", "copyright": "Public domain", "key": "G", "tempo": 72,
                     "timeSignature": "3/4",
                     "chordpro":
-                        "{title: Evening Hymn}\n{key: G}\n\n{start_of_verse: Verse 1}\nA[G]bide with [G7]me, fast [C]falls the [G]eventide\n{x_beats: 3 3 3 3}\n{end_of_verse}",
+                        "{title: Evening Hymn}\n{key: G}\n\n{start_of_verse: Verse 1}\nA[G]bide with [G7]me, fast [C]falls the [G]eventide\n{x_beats: 3 3 3 3}\n"
+                        + "The [Em]darkness [C]deepens, [D]Lord with [G]me abide\n{x_beats: 3 3 3 3}\n"
+                        + "When [G]other helpers [D]fail and [Em]comforts [C]flee\n{x_beats: 3 3 3 3}\n"
+                        + "Help [G]of the helpless, [D]O a[D7]bide with [G]me\n{x_beats: 3 3 3 3}\n{end_of_verse}",
                 ]
             ).0, 200, "the server takes the band's song")
 
@@ -79,6 +83,9 @@ extension FirstRunUITests {
         app.buttons["Click"].tap()
         XCTAssertTrue(wait { practice().count == 3 }, "the backing band sent no practice signal")
 
+        // Loop is offered just above the click's bar, which hides 3 s after the count-in and takes the offer down with it, so the tag is
+        // tapped once the bar has gone and the tap on Loop lands where Loop stays.
+        XCTAssertTrue(app.buttons["Stop click"].waitForNonExistence(timeout: 10), "the click's bar did not hide")
         let verse = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'chart-section-name' AND label CONTAINS 'Verse 1'"))
             .firstMatch
         XCTAssertTrue(verse.waitForExistence(timeout: 5), "the chart shows the verse's tag")
