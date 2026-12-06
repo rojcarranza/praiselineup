@@ -27,7 +27,8 @@
 #      live server address, the privacy manifest, the three extensions, and Payments.releaseEnabled and LibraryHome.releaseEnabled are false.
 #      It stops the night a commit would reach TestFlight without them, not on upload day (0.2.1 and 0.2.2 shipped without the ids).
 #   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
-#   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
+#   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh, built in the kept folder PL_TEST_SCRATCH,
+#      default ~/Library/Caches/PraiseLineup/server-tests), and
 #   7. every UI suite on an iPhone 18 Pro and, at the same time, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
 #      Each stage is one simulator (PL_NIGHTLY_UI_WORKERS, default 1), two in use at once: four did not fit a 24 GB Mac (issue #716).
 #      Both clones are booted and settled (settle_simulator.py), one after the other, before either stage starts its tests.
@@ -787,7 +788,12 @@ if wanted tsan; then
   record_script "App unit tests, Thread Sanitizer" "$run/tsan-app.log" "$run/tsan-app.xcresult"
   if [ -f "$backend_src/scripts/test-tsan.sh" ]; then
     log "server tests under the Thread Sanitizer"
-    bounded "$run/tsan-server.log" sh "$backend_src/scripts/test-tsan.sh"
+    # The run's backend checkout is new each night and its own .build empty, so a build there fetched every package from GitHub again.
+    # PL_TEST_SCRATCH (the backend's scripts/run-tests.sh, which builds in its tsan/ subfolder) keeps the build in a folder that outlives
+    # the checkout, so with an unchanged Package.resolved nothing is fetched. The folder sits beside with_local_server.sh's server-build,
+    # not inside it, since that one is a SwiftPM build folder of its own.
+    bounded "$run/tsan-server.log" env PL_TEST_SCRATCH="${PL_TEST_SCRATCH:-$HOME/Library/Caches/PraiseLineup/server-tests}" \
+      sh "$backend_src/scripts/test-tsan.sh"
     record_script "Server tests, Thread Sanitizer" "$run/tsan-server.log"
   else
     printf 'Server tests, Thread Sanitizer\tfailed\t0\t0\t0\tno scripts/test-tsan.sh in %s\n' "$backend_src" >> "$rows"
