@@ -25,7 +25,8 @@
 # The two UI stages take over an hour each, so they go last and side by side: a slow night cuts them short, never the short stages,
 # which before ran behind them and on 19 November 2026 never ran at all (issue #596).
 # Stages 1, 2 and 7 run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
-# port, a throwaway database), never the shared test server; the UI suites' FirstRunUITests and LineupServerChurchUITests take its address.
+# port, a throwaway database), never the shared test server; the UI suites' FirstRunUITests, LineupServerChurchUITests, OwnerAdminUITests
+# and LicensedCatalogUITests take its address. When both UI stages run, the iPad's has a second server of its own (see use_ipad_server).
 # Nothing is retried: a test that fails once is a failure in the result, and the run never passes -retry-tests-on-failure.
 # A skipped test is counted and shown, never counted as a pass; the journey phases count only when their one test passed.
 #
@@ -150,12 +151,14 @@ work=""
 backend_work=""
 backend_repo=${PL_BACKEND_DIR:-$HOME/Dev/github.com/rojcarranza/praiselineup-backend}
 spid=""
+ipad_spid=""   # the iPad UI stage's own server, when both UI stages run
 server_url=""
 side_pids=""   # the slow proxy and the share page's server, which live as long as the local server
-# Stops the local server, which drops its database as it goes, and the two small servers beside it.
+# Stops the local servers, which drop their databases as they go, and the two small servers beside them.
 stop_server() {
   for p in $side_pids; do kill "$p" 2> /dev/null; wait "$p" 2> /dev/null; done
   side_pids=""
+  [ -z "$ipad_spid" ] || { touch "$run/ipad-server.stop"; wait "$ipad_spid" 2> /dev/null; ipad_spid=""; }
   [ -n "$spid" ] || return 0
   touch "$run/server.stop"
   wait "$spid" 2> /dev/null
@@ -434,8 +437,24 @@ record_script() { # $1 name, $2 log, $3 the result bundle when the script's xcod
 
 # --- The two UI stages, which run side by side in the background ---
 lane_name() { case $1 in iphone) echo "UI suites, iPhone 18 Pro" ;; *) echo "UI suites, iPad Pro 11-inch" ;; esac; }
-# Starts the UI suites on clone $2 from derived data $3. The stage's row waits in lane-$1.tsv until both stages have ended, so
-# stages.tsv keeps the iPhone's row before the iPad's whichever ends first.
+# The two stages never share a server. One server has one owner account, licensed catalog, announcement list and set of switches,
+# and each stage runs OwnerAdminUITests and LicensedCatalogUITests on them: on 4 and 5 December 2026 the iPad's OwnerAdminUITests
+# deleted the owner's account while the iPhone's LicensedCatalogUITests was signed in to it, so both catalog tests failed.
+# So when both run, the iPad's has a server of its own, and this points the run's server settings at it once the iPhone's has
+# started. When it did not start, a failed row says so and the iPad's stage runs with none, so its server suites skip rather than
+# reach the iPhone's server.
+use_ipad_server() {
+  server_url=$(address_of ipad-server "$ipad_spid")
+  if [ -n "$server_url" ]; then
+    log "the iPad UI stage's local server $server_url"
+    export TEST_RUNNER_PL_SYNC_SERVER="$server_url" TEST_RUNNER_PL_FIRSTRUN_SERVER="$server_url" TEST_RUNNER_PL_JOURNEY_SERVER="$server_url"
+  else
+    unset TEST_RUNNER_PL_SYNC_SERVER TEST_RUNNER_PL_FIRSTRUN_SERVER TEST_RUNNER_PL_LINEUP_SERVER TEST_RUNNER_PL_JOURNEY_SERVER
+    printf 'Local server of the iPad UI stage\tfailed\t0\t0\t0\tit did not start, so the first-run, lineup-server, owner admin and licensed catalog tests of the iPad UI stage did not run; see ipad-server.log\n' >> "$rows"
+  fi
+}
+# Starts the UI suites on clone $2 from derived data $3, against the server at $server_url. The stage's row waits in lane-$1.tsv
+# until both stages have ended, so stages.tsv keeps the iPhone's row before the iPad's whichever ends first.
 ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
   log "$(lane_name "$1"): started"
   (
@@ -505,14 +524,25 @@ lane_rows() {
 
 # --- A server of this run's own, started while the app builds: with_local_server.sh holds it up until server.stop appears ---
 # It builds the server from the backend's source first, which took 2 to 14 minutes on November 2026 nights.
+# serve <name>: starts a server in the background, its log in $run/<name>.log and its address in $run/<name>.url once it answers;
+# with_local_server.sh holds it up until $run/<name>.stop appears. $! is its pid.
+serve() {
+  sh "$here/with_local_server.sh" sh -c 'echo "$TEST_RUNNER_PL_SYNC_SERVER" > "$1"; while [ ! -e "$2" ]; do sleep 2; done' sh "$run/$1.url" "$run/$1.stop" \
+    > "$run/$1.log" 2>&1 &
+}
+# address_of <name> <pid>: prints the server's address once it answers, or nothing when it ended first or after 15 minutes.
+address_of() {
+  n=0
+  while [ ! -s "$run/$1.url" ] && [ $n -lt 450 ] && kill -0 "$2" 2> /dev/null; do sleep 2; n=$((n + 1)); done
+  [ -s "$run/$1.url" ] && cat "$run/$1.url"
+}
 need_server=""
 for st in phones ipad live journey; do wanted $st && need_server=1; done
 if [ -n "$need_server" ]; then
   log "starting the local server"
   # OwnerAdminUITests and LicensedCatalogUITests need the server to treat this id as its owner (with_local_server.sh reads it).
   export TEST_RUNNER_PL_OWNER_ID="nightly-owner-$$-$(date +%s)"
-  sh "$here/with_local_server.sh" sh -c 'echo "$TEST_RUNNER_PL_SYNC_SERVER" > "$1"; while [ ! -e "$2" ]; do sleep 2; done' sh "$run/server.url" "$run/server.stop" \
-    > "$run/server.log" 2>&1 &
+  serve server
   spid=$!
 fi
 
@@ -524,14 +554,17 @@ if [ $built -ne 0 ]; then
   printf 'build\tfailed\t0\t0\t0\tthe app or its tests did not build; see build.log\n' >> "$rows"
   stop_server
 elif [ -n "$spid" ]; then
-  n=0
-  while [ ! -s "$run/server.url" ] && [ $n -lt 450 ] && kill -0 "$spid" 2> /dev/null; do sleep 2; n=$((n + 1)); done
-  if [ -s "$run/server.url" ]; then
-    server_url=$(cat "$run/server.url")
+  server_url=$(address_of server "$spid")
+  if [ -n "$server_url" ]; then
     export TEST_RUNNER_PL_SYNC_SERVER="$server_url" TEST_RUNNER_PL_FIRSTRUN_SERVER="$server_url" TEST_RUNNER_PL_LINEUP_SERVER="$server_url" \
       TEST_RUNNER_PL_JOURNEY_SERVER="$server_url"
     log "local server $server_url"
-    # slow_proxy.py for the slow-connection tests is started per UI stage (ui_lane): the two stages run side by side against this one server.
+    # The iPad UI stage's own server (use_ipad_server says why), started now that the first has built the backend, so it starts in seconds.
+    if wanted phones && wanted ipad; then
+      serve ipad-server
+      ipad_spid=$!
+    fi
+    # slow_proxy.py for the slow-connection tests is started per UI stage (ui_lane), in front of that stage's server.
     free_port() { python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])'; }
     # ShareFromSafariUITests shares the saved chord page, which a web server of this run serves (as with_share_page.sh does).
     share_port=$(free_port)
@@ -706,6 +739,9 @@ if [ $built -eq 0 ] && { wanted phones || wanted ipad; }; then
     cp -c -R "$dd" "$run/DerivedData-ipad" 2> /dev/null || { rm -rf "$run/DerivedData-ipad"; cp -R "$dd" "$run/DerivedData-ipad"; }
   fi
   wanted phones && ui_lane iphone "$phone_sim" "$dd"
+  if [ -n "$ipad_spid" ]; then
+    use_ipad_server
+  fi
   wanted ipad && ui_lane ipad "$ipad_sim" "$run/DerivedData-ipad"
   for lane in $lanes; do wait "${lane%%:*}"; done
   lane_rows "it ended without a result"
