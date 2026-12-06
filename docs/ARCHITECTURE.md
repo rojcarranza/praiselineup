@@ -188,6 +188,8 @@ It travels with the person's other song preferences as `progress` on the prefs b
 ## Looping a section and the tempo ladder (PLS-751)
 
 Behind the `practice-loop` switch (`PracticeLoop.isOn`: the server switch for a signed-in person, `PracticeLoop.releaseEnabled` for a signed-out one, read through `ChurchStore.practiceLoopSwitch`), a tap on a section's tag while the song page's click plays offers Loop (`LoopOffer`), and the loop's panel (`LoopPanel`, with `LadderSheet` for the ladder's start and step) floats over the chart on the dock's side.
+The offer and the panel share the floating stack with the click's bar, which `hideBarLater` hides 3 s after the count-in or the last touch, so anything above the bar drops by its height when it goes.
+`sectionTapped` therefore sets `barShown` to false as an offer appears, and `hideBarLater` keeps a bar brought back over an offer until the offer goes; a drummer's panel opens over the offer instead and folds on time (issue #1038).
 `PracticeLoop` is the state machine (off, offered, looping with an optional ladder): `handle` is its only move and returns effects that `SongScreen+Loop.swift` carries out.
 Looping sets `MetronomeEngine.loop(_:)` to the section's song beats (`ChordTimeline.sectionBeats`): the engine resumes at the section's first beat once, then `ClickPlayer` wraps the band's ticks inside `loopTicks` as it schedules them, so every later pass follows with no gap, and `songBeat` wraps the light the same way.
 `MetronomeEngine.loopPasses(for:)` counts the passes played from the audio clock; the page reads it and tells the machine each one.

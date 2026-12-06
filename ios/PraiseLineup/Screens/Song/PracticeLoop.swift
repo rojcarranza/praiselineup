@@ -97,6 +97,7 @@ struct PracticeLoop: Equatable {
     }
 
     var ladder: Ladder? { if case .looping(_, _, let ladder) = state { ladder } else { nil } }
+    var isOffered: Bool { if case .offered = state { true } else { false } }
     var isLooping: Bool { if case .looping = state { true } else { false } }
 
     @discardableResult

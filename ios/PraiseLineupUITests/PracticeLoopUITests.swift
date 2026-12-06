@@ -127,6 +127,84 @@ final class PracticeLoopUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #1038): Loop stays where it appeared for as long as it shows, so a tap aimed at it lands on it. The click's bar hides
+    /// 3 s after the count-in or the last touch on it, and an offer that sat on the bar went down with it, under the finger reaching for it.
+    func testTheLoopOfferStaysWhereItAppearedWhileTheBarWasUp() {
+        let app = launch()
+        // A touch on the bar once the count-in is over keeps it up for 3 s more, so the tag is tapped while it shows.
+        let caption = playingCaption(app)
+        XCTAssertTrue(caption.waitForExistence(timeout: 15), "the count-in did not end")
+        caption.tap()
+        let touched = Date()
+        XCTAssertTrue(app.buttons["Stop click"].exists, "the click's bar is not up when the tag is tapped")
+        let frame = offerVerse(app, "offer-while-bar-was-up")
+        assertOfferStays(app, at: frame, pastTheBarsTimeFrom: touched, "offer-while-bar-was-up")
+    }
+
+    /// Intent (issue #1038): with Loop offered, the bar brought back with the dock's Click button does not take the offer down when its
+    /// own 3 s are over.
+    func testTheLoopOfferStaysWhenTheBarIsBroughtBack() {
+        let app = launch()
+        XCTAssertTrue(playingCaption(app).waitForExistence(timeout: 15), "the count-in did not end")
+        tag(app, "Verse 2").tap()
+        XCTAssertTrue(element(app, "loop-offer").waitForExistence(timeout: 3), "a tag tap while the click plays offered no loop")
+        let bar = app.buttons["Stop click"]
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "the click's bar did not hide")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Click'")).firstMatch.tap()
+        let touched = Date()
+        // The offer's 5 s start again, so it outlasts the steps until its place is read.
+        tag(app, "Verse 2").tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 3), "the dock's Click button did not bring the click's bar back")
+        let frame = settledFrame(element(app, "loop-offer"))
+        shot(app, "offer-with-bar-brought-back-appeared")
+        assertOfferStays(app, at: frame, pastTheBarsTimeFrom: touched, "offer-with-bar-brought-back")
+    }
+
+    /// The bar's line under its beat lights once the count-in is over: "Practising at 36, team tempo 72".
+    private func playingCaption(_ app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'team tempo'")).firstMatch
+    }
+
+    /// Taps Verse 2's tag and reads where Loop settles.
+    private func offerVerse(_ app: XCUIApplication, _ name: String) -> CGRect {
+        tag(app, "Verse 2").tap()
+        let offer = element(app, "loop-offer")
+        XCTAssertTrue(offer.waitForExistence(timeout: 3), "a tag tap while the click plays offered no loop")
+        let frame = settledFrame(offer)
+        shot(app, "\(name)-appeared")
+        return frame
+    }
+
+    /// Where Loop is once two reads in a row agree: it grows in from 90% of its size, and over a bar that comes back it rises with the bar.
+    private func settledFrame(_ offer: XCUIElement) -> CGRect {
+        var last = offer.frame
+        for _ in 0..<20 {
+            let now = offer.frame
+            if now == last { return now }
+            last = now
+        }
+        XCTFail("Loop kept moving: \(last)")
+        return last
+    }
+
+    /// Until the bar's 3 s from `touched` are over, Loop stays at `frame`, and a tap there loops the verse.
+    private func assertOfferStays(_ app: XCUIApplication, at frame: CGRect, pastTheBarsTimeFrom touched: Date, _ name: String) {
+        // Another tap on the tag starts the offer's 5 s again, so it still shows once the bar's time is over.
+        tag(app, "Verse 2").tap()
+        let offer = element(app, "loop-offer")
+        // Loop moving or leaving is the fault, so it is waited for and must not come before the bar's time, with a margin, is over.
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !offer.exists || offer.frame != frame }, object: nil)
+        moved.isInverted = true
+        let result = XCTWaiter().wait(for: [moved], timeout: max(0.1, touched.addingTimeInterval(4.2).timeIntervalSinceNow))
+        shot(app, "\(name)-later")
+        XCTAssertTrue(offer.exists, "Loop left before the bar's time was over")
+        XCTAssertEqual(offer.frame, frame, "Loop moved while it showed")
+        XCTAssertEqual(result, .completed, "Loop moved or left for a moment while it showed")
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+        XCTAssertTrue(element(app, "loop-panel").waitForExistence(timeout: 3), "a tap where Loop appeared started no loop")
+        app.terminate()
+    }
+
     /// The switch off: a tag tap moves the light as before and offers nothing.
     func testWithTheSwitchOffATagTapOffersNoLoop() {
         let app = launch(loop: false)
