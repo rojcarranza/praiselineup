@@ -13,8 +13,11 @@ final class PadLibrarySearchUITests: UITestCase {
 
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "library", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
-                               "-showStarterSongs", "1", "-plSilentAudio"] + extra
+        let base = [
+            "-plRoute", "library", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1",
+            "-plSilentAudio",
+        ]
+        app.launchArguments = base + extra
         app.launch()
         return app
     }
@@ -25,8 +28,9 @@ final class PadLibrarySearchUITests: UITestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
-    /// Types `words` into `search`, taps the starter song `id` it finds, and starts the click from that song's dock at the song's `tempo`.
-    private func open(_ id: String, tempo: Int, typing words: String, into search: XCUIElement, in app: XCUIApplication, shot: String) {
+    /// Types `words` into `search`, taps the starter song `id` it finds, and photographs the song once its keys have had time to go.
+    /// Returns whether they went.
+    private func open(_ id: String, typing words: String, into search: XCUIElement, in app: XCUIApplication, shot: String) -> Bool {
         XCTAssertTrue(search.waitForExistence(timeout: 15), "the Library has no search")
         search.tap()
         search.typeText(words)
@@ -35,21 +39,25 @@ final class PadLibrarySearchUITests: UITestCase {
         // Without keys up while typing, the song would open with no keys over its dock however the Library behaved.
         XCTAssertTrue(app.keyboards.firstMatch.exists, "no keys came up for the search")
         song.tap()
-        let click = app.buttons["Click"]
-        XCTAssertTrue(click.waitForExistence(timeout: 10), "\(id) did not open")
+        XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 10), "\(id) did not open")
         let keysGone = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
         shoot(shot)
-        XCTAssertTrue(keysGone, "the keys stayed up over the song's dock")
-        click.tap()
+        return keysGone
+    }
+
+    /// Taps the dock's Click and returns whether the click started at `tempo`.
+    private func clickStarts(at tempo: Int, in app: XCUIApplication) -> Bool {
+        app.buttons["Click"].tap()
         // While the click plays, the dock's Click shows its tempo. The bar's Stop click hides 3 s after the count-in, and now and then the
         // keys going down leave XCTest waiting 60 s before and after each later step (ios/README.md), so by then it has gone.
-        XCTAssertTrue(app.buttons["Click, \(tempo)"].waitForExistence(timeout: 5), "a tap on the dock's Click did not start the click")
+        return app.buttons["Click, \(tempo)"].waitForExistence(timeout: 5)
     }
 
     func testASongFoundInTheLibrarySearchOpensWithItsDockInReach() {
         let app = launch()
         let search = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Title, artist or key'")).firstMatch
-        open("mighty-fortress", tempo: 84, typing: "Mighty", into: search, in: app, shot: "library-search-song")
+        XCTAssertTrue(open("mighty-fortress", typing: "Mighty", into: search, in: app, shot: "library-search-song"), "the keys stayed up over the song's dock")
+        XCTAssertTrue(clickStarts(at: 84, in: app), "a tap on the dock's Click did not start the click")
         app.terminate()
     }
 
@@ -63,7 +71,9 @@ final class PadLibrarySearchUITests: UITestCase {
 
     func testASongFoundInTheSearchOfEveryLibraryOpensWithItsDockInReach() {
         let app = launchLibrariesFirst()
-        open("mighty-fortress", tempo: 84, typing: "Mighty", into: searchOfEveryLibrary(in: app), in: app, shot: "every-library-search-song")
+        let opened = open("mighty-fortress", typing: "Mighty", into: searchOfEveryLibrary(in: app), in: app, shot: "every-library-search-song")
+        XCTAssertTrue(opened, "the keys stayed up over the song's dock")
+        XCTAssertTrue(clickStarts(at: 84, in: app), "a tap on the dock's Click did not start the click")
         app.terminate()
     }
 
@@ -80,7 +90,9 @@ final class PadLibrarySearchUITests: UITestCase {
         XCTAssertTrue(seeAll.waitForExistence(timeout: 10), "the Songbook's Mighty songs end with no See all")
         seeAll.tap()
         let songbook = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Search Songbook'")).firstMatch
-        open("i-sing-the-mighty-power-of-god", tempo: 100, typing: " Power", into: songbook, in: app, shot: "songbook-search-song")
+        let opened = open("i-sing-the-mighty-power-of-god", typing: " Power", into: songbook, in: app, shot: "songbook-search-song")
+        XCTAssertTrue(opened, "the keys stayed up over the song's dock")
+        XCTAssertTrue(clickStarts(at: 100, in: app), "a tap on the dock's Click did not start the click")
         app.terminate()
     }
 }
