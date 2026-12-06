@@ -327,9 +327,10 @@ final class StarterLibraryTests: XCTestCase {
         "when-jesus-comes-to-reward-his-servants", "with-grateful-heart-my-thanks-i-bring",
         "yesterday-today-forever-jesus-is-the",
     ]
-    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 86 of its 215 songs. Each is here because
-    /// its Cyber Hymnal page, a source other than the hymnal index, prints the same text and names writers, translators and a tune whose composer all
-    /// died by 1955, printed by 1930. The page's tune is the one charted, which can differ from the index's. Thine Is the Glory stays out until its 1930 printing is read.
+    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 81 of its 215 songs. Each is here
+    /// because its Cyber Hymnal page prints the same text and names writers, translators and a tune whose composer all died by 1955, printed by
+    /// 1930; where the page gives no lifespan the exceptions are named in docs/PRD.md. Key, time, tempo and chords come from that page's tune
+    /// (its MIDI melody), which can differ from the index's. Thine Is the Glory stays out until its 1930 printing is read.
     private let batch4: [String] = [
         "have-mercy-on-us-god-most-high", "o-love-divine-what-hast-thou-done", "jesus-the-name-high-over-all-in-hell-or",
         "now-the-light-has-gone-away", "captains-of-the-saintly-band", "jesus-with-thy-church-abide",
@@ -337,12 +338,12 @@ final class StarterLibraryTests: XCTestCase {
         "all-my-hope-on-god-is-founded", "o-god-thou-faithful-god", "comfort-comfort-now-my-people",
         "praise-we-the-lord-this-day", "call-jehovah-thy-salvation", "thou-hidden-source-of-calm-repose",
         "thine-forever-god-of-love", "before-jehovahs-awful-throne", "come-holy-ghost-our-hearts-inspire-let-u",
-        "holy-ghost-dispel-our-sadness", "sing-to-the-lord-of-harvest", "when-in-the-hour-of-utmost-need",
-        "now-blessed-be-the-lord-our-god-the-god", "o-god-of-bethel-by-whose-hand", "how-sweet-how-heavenly-is-the-sight",
+        "sing-to-the-lord-of-harvest", "when-in-the-hour-of-utmost-need",
+        "o-god-of-bethel-by-whose-hand", "how-sweet-how-heavenly-is-the-sight",
         "my-heart-is-full-of-christ-and-longs", "lo-what-a-glorious-sight-appears", "creator-spirit-by-whose-aid",
-        "come-dearest-lord-descend-and-dwell", "god-is-our-refuge-and-our-strength-our-e", "i-hunger-and-i-thirst",
+        "come-dearest-lord-descend-and-dwell", "i-hunger-and-i-thirst",
         "how-shall-i-sing-that-majesty", "if-god-himself-be-for-me-i-may-a-host", "come-o-thou-traveller-unknown",
-        "o-sing-a-new-song-to-the-lord-for-marvel", "spread-o-spread-thou-mighty-winkworth",
+        "spread-o-spread-thou-mighty-winkworth",
         "the-heavens-declare-thy-glory-the-firm", "what-shall-i-do-my-god-to-love", "sweet-the-moments-rich-in-blessing",
         "thou-art-the-christ-o-lord", "lord-god-the-holy-ghost", "o-the-bitter-shame-and-sorrow",
         "sing-my-tongue-the-saviors-glory-of-his", "one-sweetly-solemn-thought", "nature-with-open-volume-stands",
@@ -354,7 +355,7 @@ final class StarterLibraryTests: XCTestCase {
         "o-saving-victim-opening-wide", "awake-my-soul-in-joyful-lays", "god-who-madest-earth-and-heaven-darknes",
         "father-of-everlasting-grace-thy-goodness", "jesus-these-eyes-have-never-seen",
         "may-the-grace-of-christ-our-savior-newto", "what-various-hindrances-we-meet", "o-christ-our-true-and-only-light",
-        "let-earth-and-heaven-agree-angels-and", "i-need-thee-precious-jesus-for-i-am-full",
+        "i-need-thee-precious-jesus-for-i-am-full",
         "the-eternal-gates-lift-up-their-heads", "early-my-god-without-delay", "i-think-when-i-read-that-sweet-story-of",
         "all-praise-to-our-redeeming-lord", "how-shall-the-young-secure-their-hearts", "the-lord-ascendeth-up-on-high",
         "the-lord-is-king-lift-up-thy-voice", "my-shepherd-will-supply-my-need", "the-lord-my-shepherd-is-i-shall-be-well-",
@@ -364,7 +365,9 @@ final class StarterLibraryTests: XCTestCase {
     ]
     /// Held (three until 1 January 2027, Thine Be the Glory until its 1930 printing is confirmed) and not free: never bundled.
     private let leftOut: [String] = [
-        "thine-glory", "thine-is-the-glory-risen-conquering", "hopefulness", "one-day", "lift-high",
+        "thine-glory", "thine-is-the-glory-risen-conquering", "god-is-our-refuge-and-our-strength-our-e",
+        "now-blessed-be-the-lord-our-god-the-god", "holy-ghost-dispel-our-sadness", "let-earth-and-heaven-agree-angels-and",
+        "o-sing-a-new-song-to-the-lord-for-marvel", "hopefulness", "one-day", "lift-high",
         "faithfulness", "how-great", "rugged-cross", "be-still", "turn-eyes", "wonderful-grace",
         "living-for-jesus", "precious-memories", "love-of-god", "hold-me-fast", "before-throne", "chains-gone",
         "cornerstone", "townend-shepherd", "wonderful-cross", "glorious-day", "lord-of-dance", "happy-day",
