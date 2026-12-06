@@ -218,7 +218,7 @@ Route names the app calls are the server's contract. The backend's `openapi.yaml
 
 ## What the app does not use
 
-- **Worship Lineup**, the church's older web app and its database. The app never reads or changes them ([VISION.md](../VISION.md), [TECH-SPEC.md](TECH-SPEC.md) section 15).
+- **Worship Lineup**, the church's older web app and its database. The app never reads or changes them ([TECH-SPEC.md](TECH-SPEC.md) section 15).
 - **Analytics SDKs, ad networks, crash SDKs.** Crash and hang data come from Apple's MetricKit.
 - **A generated API client or a package for the backend.** `APIClient` is written by hand over URLSession.
 - **Spotify's audio analysis and recordings' sound.** Spotify closed bar and beat analysis to new apps on 27 November 2024 and gives no app a recording's sound, so chord timing reads LRCLIB's timed lyrics and ReccoBeats' tempo instead.

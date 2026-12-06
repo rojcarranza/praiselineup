@@ -35,7 +35,7 @@ enum PLPlays: String, CaseIterable, Identifiable {
     case guitar = "Guitar", piano = "Piano or keys", ukulele = "Ukulele", bass = "Bass", drums = "Drums", vocals = "Vocals", songLeader = "Song leader"
     var id: String { rawValue }
 
-    /// The tiles a person sees: Song leader is for church groups (VISION.md keeps church words inside church groups), or for a person who already chose it.
+    /// The tiles a person sees: Song leader is for church groups, or for a person who already chose it.
     static func listed(inChurch: Bool, current: PLPlays) -> [PLPlays] {
         allCases.filter { $0 != .songLeader || inChurch || current == .songLeader }
     }
