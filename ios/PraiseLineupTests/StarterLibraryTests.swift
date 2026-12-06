@@ -344,23 +344,6 @@ final class StarterLibraryTests: XCTestCase {
         "on-christmas-night-all-christians-sing", "upon-the-mountain-when-my-lord-spoke", "god-is-love-let-heaven-adore-him",
         "the-love-of-god-is-greater-far",
     ]
-    /// Held (three until 1 January 2027, Thine Be the Glory until its 1930 printing is confirmed) and not free: never bundled.
-    private let leftOut: [String] = [
-        "thine-glory", "hopefulness", "one-day", "lift-high",
-        "faithfulness", "how-great", "rugged-cross", "be-still", "turn-eyes", "wonderful-grace",
-        "living-for-jesus", "precious-memories", "love-of-god", "hold-me-fast", "before-throne", "chains-gone",
-        "cornerstone", "townend-shepherd", "wonderful-cross", "glorious-day", "lord-of-dance", "happy-day",
-        "fly-away", "he-lives", "spirit-living", "precious-lord", "closer-walk", "morning-broken",
-        "wonder-wander", "drummer-boy", "seek-first", "give-thanks", "father-adore", "little-light",
-        "kumbaya", "decided",
-        // PLS-726: the 16 of the 26 popular songs that stay out. Failing or undated: I Have Decided, Alleluia, I Want Jesus to Walk with Me, Kyrie, Lord Have Mercy, Lamb of God, Dona Nobis Pacem, King of Kings, Rejoice in the Lord Always, Amen (no dated printing or a modern writer or translation); held for a later check: The Love of God (1919 printing unverified), Blessed Quietness (tune writer's death unknown), God Is Love, Come My Way; held to 2029: Sussex Carol; Every Time I Feel the Spirit (melody not matched to its 1907 printing).
-        "i-have-decided-to-follow-jesus", "alleluia", "i-want-jesus-to-walk-with-me",
-        "kyrie-eleison-christe-eleison", "lord-have-mercy-christ-have-mercy-kyrie", "lamb-of-god-you-take-away-the-sin-of-the",
-        "dona-nobis-pacem-canon", "king-of-kings-and-lord-of-lords-glory", "rejoice-in-the-lord-always-and-again-i-s",
-        "amens", "joys-are-flowing-like-a-river", "come-my-way-my-truth-my-life",
-        "on-christmas-night-all-christians-sing", "upon-the-mountain-when-my-lord-spoke", "god-is-love-let-heaven-adore-him",
-        "the-love-of-god-is-greater-far",
-    ]
     private var added123: Set<String> { Set(batch1 + batch2 + settled + batch3) }
     private var library: [Song] { StarterLibrary.songs }
 
