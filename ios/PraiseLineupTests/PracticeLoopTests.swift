@@ -11,7 +11,7 @@ final class PracticeLoopTests: XCTestCase {
     private func looping() -> PracticeLoop {
         var loop = PracticeLoop()
         loop.handle(.tagTapped(section: 1))
-        XCTAssertEqual(loop.handle(.loop), [.loop(section: 1)])
+        XCTAssertEqual(loop.handle(.loop), [.loop(section: 1), .count(.loop)])
         return loop
     }
 
@@ -22,13 +22,13 @@ final class PracticeLoopTests: XCTestCase {
         loop.handle(.offerExpired)
         XCTAssertEqual(loop.state, .off)
         loop.handle(.tagTapped(section: 1))
-        XCTAssertEqual(loop.handle(.loop), [.loop(section: 1)])
+        XCTAssertEqual(loop.handle(.loop), [.loop(section: 1), .count(.loop)])
         XCTAssertEqual(loop.state, .looping(section: 1, passes: 0, ladder: nil))
     }
 
     func testTheLadderStartsAtEightyPercentOfTheTargetAndClimbsTwoAPassToTheTarget() {
         var loop = looping()
-        XCTAssertEqual(loop.handle(.ladder(on: true, target: 100, saved: nil)), [.tempo(80)])
+        XCTAssertEqual(loop.handle(.ladder(on: true, target: 100, saved: nil)), [.tempo(80), .count(.ladder)])
         var heard: [Int] = []
         for _ in 0..<12 {
             heard += loop.handle(.passEnded).compactMap { if case .reached(let bpm) = $0 { bpm } else { nil } }
@@ -39,7 +39,7 @@ final class PracticeLoopTests: XCTestCase {
 
     func testTheNextSessionStartsAtTheTempoReachedLastTime() {
         var loop = looping()
-        XCTAssertEqual(loop.handle(.ladder(on: true, target: 100, saved: 90)), [.tempo(90)])
+        XCTAssertEqual(loop.handle(.ladder(on: true, target: 100, saved: 90)), [.tempo(90), .count(.ladder)])
     }
 
     func testAgainKeepsTheTempoForOneMorePassOnly() {
@@ -71,6 +71,33 @@ final class PracticeLoopTests: XCTestCase {
         loop.handle(.passEnded)
         XCTAssertEqual(loop.handle(.tagTapped(section: 2)), [.loop(section: 2)])
         XCTAssertEqual(loop.state, .looping(section: 2, passes: 0, ladder: nil))
+    }
+
+    /// Intent (PLS-751 part 1, measure practice): each practice start sends one anonymous count, the loop and the ladder among them. A count
+    /// is a start: Loop pressed, or the ladder turned on. A pass, Again, a new start or step, or a move to another section is not one.
+    func testEachLoopAndLadderStartIsCountedOnceAndNothingElseIs() {
+        var loop = PracticeLoop()
+        var counted: [AnalyticsPractice] = []
+        func send(_ event: PracticeLoop.Event) {
+            counted += loop.handle(event).compactMap { if case .count(let tool) = $0 { tool } else { nil } }
+        }
+        send(.tagTapped(section: 1))
+        send(.loop)
+        send(.passEnded)
+        send(.tagTapped(section: 2))
+        send(.ladder(on: true, target: 100, saved: nil))
+        send(.again)
+        send(.passEnded)
+        send(.setStart(70))
+        send(.setStep(4))
+        send(.passEnded)
+        send(.tagTapped(section: 0))
+        send(.ladder(on: false, target: 100, saved: nil))
+        send(.ladder(on: true, target: 100, saved: nil))
+        send(.stop)
+        send(.tagTapped(section: 0))
+        send(.loop)
+        XCTAssertEqual(counted, [.loop, .ladder, .ladder, .loop])
     }
 
     // MARK: The click and band
