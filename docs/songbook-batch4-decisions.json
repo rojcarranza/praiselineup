@@ -1,0 +1,831 @@
+{
+ "note": "Second-source lifespans for the batch 4 hymns of the Songbook (PLS-723). Words writers and translators: the Cyber Hymnal person page unless another source is named. Tune composers: the hymnary.org person page named. Dates are as those pages print them.",
+ "hymns": [
+  {
+   "id": "have-mercy-on-us-god-most-high",
+   "decision": "kept",
+   "credit": "Words: Frederick W. Faber (1849) · Music: LINCOLN, Thomas Ravenscroft",
+   "people": [
+    {
+     "name": "Frederick W. Faber",
+     "role": "words or translation",
+     "born": "1814",
+     "died": "1863",
+     "source": "https://hymntime.com/tch/bio/f/a/b/e/faber_fw.htm"
+    },
+    {
+     "name": "Thomas Ravenscroft",
+     "role": "tune LINCOLN",
+     "born": "1592",
+     "died": "1635",
+     "source": "https://hymnary.org/person/Ravenscroft_T"
+    }
+   ],
+   "basis": "list tune LINCOLN"
+  },
+  {
+   "id": "o-love-divine-what-hast-thou-done",
+   "decision": "kept",
+   "credit": "Words: Charles Wesley (1742) · Music: COLCHESTER, Samuel S. Wesley",
+   "people": [
+    {
+     "name": "Charles Wesley",
+     "role": "words or translation",
+     "born": "1707",
+     "died": "1788",
+     "source": "https://hymntime.com/tch/bio/w/e/s/l/wesley_c.htm"
+    },
+    {
+     "name": "Samuel S. Wesley",
+     "role": "tune COLCHESTER",
+     "born": "1810",
+     "died": "1876",
+     "source": "https://hymnary.org/result/161762515/15754/person/Wesley_SamuelSebastian"
+    }
+   ],
+   "basis": "list tune COLCHESTER"
+  },
+  {
+   "id": "now-the-light-has-gone-away",
+   "decision": "kept",
+   "credit": "Words: Frances R. Havergal (1870) · Music: DIJON, Johann G. Witthauer",
+   "people": [
+    {
+     "name": "Frances R. Havergal",
+     "role": "words or translation",
+     "born": "1836",
+     "died": "1879",
+     "source": "https://hymntime.com/tch/bio/h/a/v/e/havergal_fr.htm"
+    },
+    {
+     "name": "Johann G. Witthauer",
+     "role": "tune DIJON",
+     "born": "1750",
+     "died": "1802",
+     "source": "https://hymnary.org/person/Witthauer_JG"
+    }
+   ],
+   "basis": "list tune DIJON"
+  },
+  {
+   "id": "jesus-with-thy-church-abide",
+   "decision": "kept",
+   "credit": "Words: Thomas B. Pollock (1871) · Music: GOWER'S LITANY, John H. Gower",
+   "people": [
+    {
+     "name": "Thomas B. Pollock",
+     "role": "words or translation",
+     "born": "1836",
+     "died": "1896",
+     "source": "https://hymntime.com/tch/bio/p/o/l/l/pollock_tb.htm"
+    },
+    {
+     "name": "John H. Gower",
+     "role": "tune GOWER'S LITANY",
+     "born": "1855",
+     "died": "1922",
+     "source": "https://hymnary.org/person/Gower_JH"
+    }
+   ],
+   "basis": "list tune GOWER'S LITANY"
+  },
+  {
+   "id": "we-sing-the-praise-of-him-who-died",
+   "decision": "kept",
+   "credit": "Words: Thomas Kelly (1815) · Music: ACH BLEIB BEI UNS, Seth Calvisius",
+   "people": [
+    {
+     "name": "Thomas Kelly",
+     "role": "words or translation",
+     "born": "1769",
+     "died": "1855",
+     "source": "https://hymntime.com/tch/bio/k/e/l/l/kelly_t.htm"
+    },
+    {
+     "name": "Seth Calvisius",
+     "role": "tune ACH BLEIB BEI UNS",
+     "born": "1556",
+     "died": "1615",
+     "source": "https://hymnary.org/person/Calvisius_S"
+    }
+   ],
+   "basis": "list tune ACH BLEIB BEI UNS"
+  },
+  {
+   "id": "praise-we-the-lord-this-day",
+   "decision": "kept",
+   "credit": "Words: Unknown (1846) · Music: DOMINICA, Herbert S. Oakeley",
+   "people": [
+    {
+     "name": "unknown writer",
+     "role": "words",
+     "rule": "unsigned text first printed in 1846; no writer to date"
+    },
+    {
+     "name": "Herbert S. Oakeley",
+     "role": "tune DOMINICA",
+     "born": "1830",
+     "died": "1903",
+     "source": "https://hymnary.org/person/Oakeley_HS"
+    }
+   ],
+   "basis": "list tune DOMINICA"
+  },
+  {
+   "id": "thou-hidden-source-of-calm-repose",
+   "decision": "kept",
+   "credit": "Words: Charles Wesley (1749) · Music: ST. CHRYSOSTOM, Joseph Barnby",
+   "people": [
+    {
+     "name": "Charles Wesley",
+     "role": "words or translation",
+     "born": "1707",
+     "died": "1788",
+     "source": "https://hymntime.com/tch/bio/w/e/s/l/wesley_c.htm"
+    },
+    {
+     "name": "Joseph Barnby",
+     "role": "tune ST. CHRYSOSTOM",
+     "born": "1838",
+     "died": "1896",
+     "source": "https://hymnary.org/person/Barnby_J"
+    }
+   ],
+   "basis": "list tune ST. CHRYSOSTOM"
+  },
+  {
+   "id": "thine-forever-god-of-love",
+   "decision": "kept",
+   "credit": "Words: Mary F. Maude (1847) · Music: NEWINGTON, William D. Maclagan",
+   "people": [
+    {
+     "name": "Mary F. Maude",
+     "role": "words or translation",
+     "born": "1819",
+     "died": "1913",
+     "source": "https://hymntime.com/tch/bio/m/a/u/d/maude_mfh.htm"
+    },
+    {
+     "name": "William D. Maclagan",
+     "role": "tune NEWINGTON",
+     "born": "1826",
+     "died": "1910",
+     "source": "https://hymnary.org/person/Maclagan_WD"
+    }
+   ],
+   "basis": "list tune NEWINGTON"
+  },
+  {
+   "id": "how-sweet-how-heavenly-is-the-sight",
+   "decision": "kept",
+   "credit": "Words: Joseph Swain (1792) · Music: BROWN, William B. Bradbury",
+   "people": [
+    {
+     "name": "Joseph Swain",
+     "role": "words or translation",
+     "born": "1761",
+     "died": "1796",
+     "source": "https://hymntime.com/tch/bio/s/w/a/i/swain_j.htm"
+    },
+    {
+     "name": "William B. Bradbury",
+     "role": "tune BROWN",
+     "born": "1816",
+     "died": "1868",
+     "source": "https://hymnary.org/person/Bradbury_WB"
+    }
+   ],
+   "basis": "list tune BROWN"
+  },
+  {
+   "id": "come-dearest-lord-descend-and-dwell",
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1707) · Music: ETON, C. Hubert H. Parry",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words or translation",
+     "born": "1674",
+     "died": "1748",
+     "source": "https://hymntime.com/tch/bio/w/a/t/t/watts_i.htm"
+    },
+    {
+     "name": "C. Hubert H. Parry",
+     "role": "tune ETON",
+     "born": "1848",
+     "died": "1918",
+     "source": "https://hymnary.org/person/Parry_CH"
+    }
+   ],
+   "basis": "list tune ETON"
+  },
+  {
+   "id": "sweet-the-moments-rich-in-blessing",
+   "decision": "kept",
+   "credit": "Words: James Allen (1757), recast by Walter Shirley (1770) · Music: RINGE RECHT",
+   "people": [
+    {
+     "name": "James Allen",
+     "role": "words or translation",
+     "born": "1734",
+     "died": "1804",
+     "source": "https://hymntime.com/tch/bio/a/l/l/e/allen_j.htm"
+    },
+    {
+     "name": "Walter Shirley",
+     "role": "words or translation",
+     "born": "1725",
+     "died": "1786",
+     "source": "Cyber Hymnal person page for William Walter Shirley (hymntime.com)"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "tune RINGE RECHT",
+     "rule": "folk or anonymous tune published by 1930"
+    }
+   ],
+   "basis": "list tune RINGE RECHT"
+  },
+  {
+   "id": "thou-art-the-christ-o-lord",
+   "decision": "kept",
+   "credit": "Words: William W. How (1871) · Music: LAWES'S PSALM 47, Henry Lawes",
+   "people": [
+    {
+     "name": "William W. How",
+     "role": "words or translation",
+     "born": "1823",
+     "died": "1897",
+     "source": "https://hymntime.com/tch/bio/h/o/w/w/how_ww.htm"
+    },
+    {
+     "name": "Henry Lawes",
+     "role": "tune LAWES'S PSALM 47",
+     "born": "1596",
+     "died": "1662",
+     "source": "https://hymnary.org/person/Lawes_H"
+    }
+   ],
+   "basis": "list tune LAWES'S PSALM 47"
+  },
+  {
+   "id": "lord-god-the-holy-ghost",
+   "decision": "kept",
+   "credit": "Words: James Montgomery (1819) · Music: CAMBRIDGE (Harrison), Ralph Harrison",
+   "people": [
+    {
+     "name": "James Montgomery",
+     "role": "words or translation",
+     "born": "1771",
+     "died": "1854",
+     "source": "https://hymntime.com/tch/bio/m/o/n/t/montgomery_j.htm"
+    },
+    {
+     "name": "Ralph Harrison",
+     "role": "tune CAMBRIDGE (Harrison)",
+     "born": "1748",
+     "died": "1810",
+     "source": "https://hymnary.org/person/Harrison_R"
+    }
+   ],
+   "basis": "list tune CAMBRIDGE (Harrison)"
+  },
+  {
+   "id": "o-the-bitter-shame-and-sorrow",
+   "decision": "kept",
+   "credit": "Words: Theodore Monod (1874) · Music: ST JUDE, Charles J. Vincent",
+   "people": [
+    {
+     "name": "Theodore Monod",
+     "role": "words or translation",
+     "born": "1836",
+     "died": "1921",
+     "source": "Cyber Hymnal person page for Théodore Monod (hymntime.com)"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "tune [O the bitter pain and sorrow]",
+     "rule": "folk or anonymous tune published by 1930"
+    }
+   ],
+   "basis": "page tune: the list names a first line"
+  },
+  {
+   "id": "father-of-peace-and-god-of-love",
+   "decision": "kept",
+   "credit": "Words: Philip Doddridge (1755) · Music: ST PAUL, Andrew Tait",
+   "people": [
+    {
+     "name": "Philip Doddridge",
+     "role": "words or translation",
+     "born": "1702",
+     "died": "1751",
+     "source": "https://hymntime.com/tch/bio/d/o/d/d/doddridge_p.htm"
+    },
+    {
+     "name": "Andrew Tait",
+     "role": "tune ST PAUL",
+     "born": "1710",
+     "died": "1778",
+     "source": "https://hymnary.org/person/Tait_A"
+    }
+   ],
+   "basis": "list tune ST PAUL"
+  },
+  {
+   "id": "a-little-child-the-savior-came",
+   "decision": "kept",
+   "credit": "Words: William Robertson (1861) · Music: WENN WIR IN HÖCHSTEN NÖTEN SEIN, Louis Bourgeois",
+   "people": [
+    {
+     "name": "William Robertson",
+     "role": "words or translation",
+     "born": "1820",
+     "died": "1864",
+     "source": "https://hymntime.com/tch/bio/r/o/b/e/robertson_w_1820.htm"
+    },
+    {
+     "name": "Louis Bourgeois",
+     "role": "tune WENN WIR IN HÖCHSTEN NÖTEN SEIN",
+     "born": "1510",
+     "died": "1561",
+     "source": "https://hymnary.org/person/Bourgeois_L"
+    },
+    {
+     "name": "Claude Goudimel (harmoniser)",
+     "role": "tune WENN WIR IN HÖCHSTEN NÖTEN SEIN",
+     "born": "1514",
+     "died": "1572",
+     "source": "https://hymnary.org/person/Goudimel_C"
+    }
+   ],
+   "basis": "list tune WENN WIR IN HÖCHSTEN NÖTEN SEIN"
+  },
+  {
+   "id": "awake-my-soul-in-joyful-lays",
+   "decision": "kept",
+   "credit": "Words: Samuel Medley (1782) · Music: HEBRON, Lowell Mason",
+   "people": [
+    {
+     "name": "Samuel Medley",
+     "role": "words or translation",
+     "born": "1738",
+     "died": "1799",
+     "source": "https://hymntime.com/tch/bio/m/e/d/l/medley_s.htm"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "tune [Awake, my soul, to joyful lays]",
+     "rule": "folk or anonymous tune published by 1930"
+    }
+   ],
+   "basis": "page tune: the list names a first line"
+  },
+  {
+   "id": "god-who-madest-earth-and-heaven-darknes",
+   "decision": "kept",
+   "credit": "Words: Reginald Heber (1827), Frederick L. Hosmer (1914), William Mercer (1864), Richard Whately (1838) · Music: AR HYD Y NOS",
+   "people": [
+    {
+     "name": "Reginald Heber",
+     "role": "words or translation",
+     "born": "1783",
+     "died": "1826",
+     "source": "https://hymntime.com/tch/bio/h/e/b/e/heber_r.htm"
+    },
+    {
+     "name": "Frederick L. Hosmer",
+     "role": "words or translation",
+     "born": "1840",
+     "died": "1929",
+     "source": "https://hymntime.com/tch/bio/h/o/s/m/hosmer_fl.htm"
+    },
+    {
+     "name": "William Mercer",
+     "role": "words or translation",
+     "born": "1811",
+     "died": "1873",
+     "source": "https://hymntime.com/tch/bio/m/e/r/c/mercer_w.htm"
+    },
+    {
+     "name": "Richard Whately",
+     "role": "words or translation",
+     "born": "1787",
+     "died": "1863",
+     "source": "https://hymntime.com/tch/bio/w/h/a/t/whately_r.htm"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "tune AR HYD Y NOS",
+     "rule": "folk or anonymous tune published by 1930"
+    }
+   ],
+   "basis": "list tune AR HYD Y NOS"
+  },
+  {
+   "id": "father-of-everlasting-grace-thy-goodness",
+   "decision": "kept",
+   "credit": "Words: Charles Wesley (1746) · Music: STAMFORD, Samuel Reay",
+   "people": [
+    {
+     "name": "Charles Wesley",
+     "role": "words or translation",
+     "born": "1707",
+     "died": "1788",
+     "source": "https://hymntime.com/tch/bio/w/e/s/l/wesley_c.htm"
+    },
+    {
+     "name": "Samuel Reay",
+     "role": "tune STAMFORD",
+     "born": "1822",
+     "died": "1905",
+     "source": "https://hymnary.org/person/Reay_S"
+    }
+   ],
+   "basis": "list tune STAMFORD"
+  },
+  {
+   "id": "i-need-thee-precious-jesus-for-i-am-full",
+   "decision": "kept",
+   "credit": "Words: Frederick Whitfield (1855) · Music: MEIRIONYDD, William Lloyd",
+   "people": [
+    {
+     "name": "Frederick Whitfield",
+     "role": "words or translation",
+     "born": "1829",
+     "died": "1904",
+     "source": "https://hymntime.com/tch/bio/w/h/i/t/f/whitfield_f.htm"
+    },
+    {
+     "name": "William Lloyd",
+     "role": "tune MEIRIONYDD",
+     "born": "1786",
+     "died": "1852",
+     "source": "https://hymnary.org/person/Lloyd_W"
+    }
+   ],
+   "basis": "list tune MEIRIONYDD"
+  },
+  {
+   "id": "i-think-when-i-read-that-sweet-story-of",
+   "decision": "kept",
+   "credit": "Words: Jemima T. Luke (1841) · Music: SWEET STORY, William B. Bradbury",
+   "people": [
+    {
+     "name": "Jemima T. Luke",
+     "role": "words or translation",
+     "born": "1813",
+     "died": "1906",
+     "source": "https://hymntime.com/tch/bio/l/u/k/e/luke_jt.htm"
+    },
+    {
+     "name": "William B. Bradbury",
+     "role": "tune SWEET STORY",
+     "born": "1816",
+     "died": "1868",
+     "source": "https://hymnary.org/person/Bradbury_WB"
+    }
+   ],
+   "basis": "list tune SWEET STORY"
+  },
+  {
+   "id": "lord-while-for-all-mankind-we-pray",
+   "decision": "kept",
+   "credit": "Words: John R. Wreford (1837) · Music: ST PAUL, Andrew Tait",
+   "people": [
+    {
+     "name": "John R. Wreford",
+     "role": "words or translation",
+     "born": "1770",
+     "died": "1858",
+     "source": "https://hymntime.com/tch/bio/w/r/e/f/wreford_jr.htm"
+    },
+    {
+     "name": "Andrew Tait",
+     "role": "tune ST PAUL",
+     "born": "1710",
+     "died": "1778",
+     "source": "https://hymnary.org/person/Tait_A"
+    }
+   ],
+   "basis": "list tune ST PAUL"
+  },
+  {
+   "id": "hail-gladdening-light-of-his-pure-glory-",
+   "decision": "kept",
+   "credit": "Words: Anonymous Greek hymn (Phos Hilaron), English by John Keble (1834) · Music: SEBASTE, John Stainer",
+   "people": [
+    {
+     "name": "Anonymous Greek hymn",
+     "role": "words",
+     "rule": "early Greek text with no writer to date; published long before 1930"
+    },
+    {
+     "name": "John Keble",
+     "role": "words or translation",
+     "born": "1792",
+     "died": "1866",
+     "source": "https://hymntime.com/tch/bio/k/e/b/l/keble_j.htm"
+    },
+    {
+     "name": "John Stainer",
+     "role": "tune SEBASTE",
+     "born": "1840",
+     "died": "1901",
+     "source": "https://hymnary.org/person/Stainer_J"
+    }
+   ],
+   "basis": "list tune SEBASTE"
+  },
+  {
+   "id": "jesus-the-name-high-over-all-in-hell-or",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: verse 1 ends on G; verse 2 opens on G"
+  },
+  {
+   "id": "captains-of-the-saintly-band",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: chords differ between verses at verse 6 line 2, verse 1 line 3"
+  },
+  {
+   "id": "the-king-shall-come-when-morning-dawns",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "spirit-divine-attend-our-prayers",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "all-my-hope-on-god-is-founded",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "o-god-thou-faithful-god",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "comfort-comfort-now-my-people",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "call-jehovah-thy-salvation",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "before-jehovahs-awful-throne",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: verse 1 ends on D; verse 2 ends on D"
+  },
+  {
+   "id": "come-holy-ghost-our-hearts-inspire-let-u",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "sing-to-the-lord-of-harvest",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "when-in-the-hour-of-utmost-need",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: chords differ between verses at verse 3 line 4"
+  },
+  {
+   "id": "o-god-of-bethel-by-whose-hand",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "my-heart-is-full-of-christ-and-longs",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "lo-what-a-glorious-sight-appears",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "creator-spirit-by-whose-aid",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: verse 1 ends on G; verse 2 ends on G"
+  },
+  {
+   "id": "i-hunger-and-i-thirst",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: verse 1 ends on Em; verse 2 opens on Em"
+  },
+  {
+   "id": "how-shall-i-sing-that-majesty",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "if-god-himself-be-for-me-i-may-a-host",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "come-o-thou-traveller-unknown",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "spread-o-spread-thou-mighty-winkworth",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "the-heavens-declare-thy-glory-the-firm",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "what-shall-i-do-my-god-to-love",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "sing-my-tongue-the-saviors-glory-of-his",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "one-sweetly-solemn-thought",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "nature-with-open-volume-stands",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "praise-ye-the-lord-tis-good-to-raise",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "captain-of-israels-host-and-guide",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "god-is-the-refuge-of-his-saints-when-sto",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "lord-be-thy-word-my-rule",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "and-are-we-yet-alive",
+   "decision": "left-out",
+   "reason": "list tune composer has no confirmed lifespan"
+  },
+  {
+   "id": "lord-i-have-made-thy-word-my-choice",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "let-all-the-world-in-every-corner-sing",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "behold-the-throne-of-grace",
+   "decision": "left-out",
+   "reason": "list tune composer has no confirmed lifespan"
+  },
+  {
+   "id": "come-away-to-the-skies",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "blest-are-the-humble-souls-that-see",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: chords differ between verses at verse 4 line 2"
+  },
+  {
+   "id": "let-every-heart-rejoice-and-sing-let-cho",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: verse 2 ends on Dm"
+  },
+  {
+   "id": "i-asked-the-lord-that-i-might-grow",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: chords differ between verses at verse 4 line 2"
+  },
+  {
+   "id": "lamp-of-our-feet-whereby-we-trace",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "lo-round-the-throne-a-glorious-band",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: verse 1 opens on Dm; verse 2 opens on Dm"
+  },
+  {
+   "id": "o-saving-victim-opening-wide",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "jesus-these-eyes-have-never-seen",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "may-the-grace-of-christ-our-savior-newto",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: verse 2 opens on Em"
+  },
+  {
+   "id": "what-various-hindrances-we-meet",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "o-christ-our-true-and-only-light",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "the-eternal-gates-lift-up-their-heads",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "early-my-god-without-delay",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: chords differ between verses at verse 1 line 3"
+  },
+  {
+   "id": "all-praise-to-our-redeeming-lord",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "how-shall-the-young-secure-their-hearts",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "the-lord-ascendeth-up-on-high",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: verse 1 ends on D; verse 2 ends on D"
+  },
+  {
+   "id": "the-lord-is-king-lift-up-thy-voice",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: chords differ between verses at verse 3 line 3"
+  },
+  {
+   "id": "my-shepherd-will-supply-my-need",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "the-lord-my-shepherd-is-i-shall-be-well-",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "ye-gates-lift-up-your-heads-on-high",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "thy-broken-body-gracious-lord",
+   "decision": "left-out",
+   "reason": "chart did not fit the list tune score"
+  },
+  {
+   "id": "o-holy-spirit-grant-us-grace-that-we",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: verse 1 ends on C; verse 2 ends on D"
+  },
+  {
+   "id": "eternal-light-eternal-light",
+   "decision": "left-out",
+   "reason": "no readable score of the list tune"
+  },
+  {
+   "id": "jesus-my-lord-my-god-my-all-hear-me-bles",
+   "decision": "left-out",
+   "reason": "chart does not fit the tune: verse 2 ends on Bb; verse 4 ends on Bb"
+  }
+ ]
+}
