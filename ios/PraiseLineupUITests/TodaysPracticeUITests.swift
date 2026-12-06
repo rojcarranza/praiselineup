@@ -156,12 +156,14 @@ final class TodaysPracticeUITests: UITestCase {
     }
 
     /// The card and the reminder row pass Apple's accessibility audit, with every check the first tab and Settings run
-    /// (`AccessibilityAuditTests`).
+    /// (`AccessibilityAuditTests`). On the iPad that leaves out the contrast check on the first tab, where the song chart and its dock
+    /// sit beside the card.
     func testTheCardAndTheReminderPassTheAccessibilityAudit() throws {
         let app = launch(state: "readySongs=holy,practiceDays=2,played=fount")
         let card = card(app)
         XCTAssertTrue(card.isHittable, "the card is not on screen to audit")
-        let findings = try AccessibilityAuditTests.audit(app, route: "sunday with Today's practice", types: .all)
+        let findings = try AccessibilityAuditTests.audit(
+            app, route: "sunday with Today's practice", types: AccessibilityAuditTests.auditTypes("sunday"))
         XCTAssertTrue(findings.isEmpty, findings.joined(separator: "; "))
         app.terminate()
 
@@ -173,7 +175,8 @@ final class TodaysPracticeUITests: UITestCase {
             settings.swipeUp()
             swipes += 1
         }
-        let rows = try AccessibilityAuditTests.audit(settings, route: "notifications with the practice reminder", types: .all)
+        let rows = try AccessibilityAuditTests.audit(
+            settings, route: "notifications with the practice reminder", types: AccessibilityAuditTests.auditTypes("notifications"))
         XCTAssertTrue(rows.isEmpty, rows.joined(separator: "; "))
     }
 }

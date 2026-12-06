@@ -17,7 +17,7 @@ final class AccessibilityAuditTests: UITestCase {
     /// so their contrast is the design team's call and those pages skip it. The audit's text-clipped check also fires on single-line
     /// specimens inside fixed-width gallery panels, and its Dynamic Type check fires on the tab bar and repeat-marker labels although the
     /// text does scale (see testTextGrowsWithSystemTextSize); those gallery pages skip them. Every other page runs the full audit.
-    private static func auditTypes(_ route: String) -> XCUIAccessibilityAuditType {
+    static func auditTypes(_ route: String) -> XCUIAccessibilityAuditType {
         // On the iPad, This Sunday, the Schedule and the lineup editor show the song chart beside them, with the dock on glass,
         // the part tags and the credits whose contrast the song page skips; those three pages skip it there too (captain,
         // PRE-27). That also leaves out Start stage mode, which the check fails on the iPad only, at about 6:1.
@@ -108,7 +108,9 @@ final class AccessibilityAuditTests: UITestCase {
     }
 
     /// Runs the audit and returns every finding on the page, so a page fails once with the whole list.
-    static func audit(_ app: XCUIApplication, route: String, types: XCUIAccessibilityAuditType) throws -> [String] {
+    /// `besidePage` is the frame of another page drawn beside the audited one, as the Library is beside a song on the iPad; a finding on an
+    /// element wholly inside it is left to that page's own audit and its rules.
+    static func audit(_ app: XCUIApplication, route: String, types: XCUIAccessibilityAuditType, besidePage: CGRect = .null) throws -> [String] {
         // The floating tab bar blurs whatever scrolls under it (system glass, not the page's colours), so text there is read
         // after a scroll; a contrast reading inside the bar's band is ignored.
         let bar = app.tabBars.firstMatch
@@ -139,6 +141,7 @@ final class AccessibilityAuditTests: UITestCase {
             if issue.auditType == .contrast, issue.element?.label == "Start stage mode" { return true }
             if issue.auditType == .contrast, let frame = issue.element?.frame, frame.intersects(barBand) { return true }
             if issue.auditType == .contrast, unplacedUnderBar, issue.element.map({ $0.frame.minY >= screenBottom }) ?? true { return true }
+            if let frame = issue.element?.frame, besidePage.contains(frame) { return true }
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "nil"
             findings.append("\(issue.auditType) \(issue.detailedDescription) element=\(element)")
             print("AUDIT-ISSUE \(route): \(findings.last!)")

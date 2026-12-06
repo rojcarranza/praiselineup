@@ -124,9 +124,14 @@ final class PracticeLoopUITests: UITestCase {
         startLooping(app)
         element(app, "loop-ladder").tap()
         XCTAssertTrue(element(app, "loop-again").waitForExistence(timeout: 3))
+        // On the iPad the Library sits beside the song, left of the panel's column. The Library's own audit (route library) skips the
+        // text-clipped check, which reads its search field's placeholder as cut although it draws whole, so that column is left to it.
+        let panel = element(app, "loop-panel").frame
+        let library = UIDevice.current.userInterfaceIdiom == .pad ? CGRect(x: 0, y: 0, width: panel.minX, height: app.frame.height) : .null
         // The shared audit's rules for the chart under the panel apply here too.
         let findings = try AccessibilityAuditTests.audit(
-            app, route: "song-grace looping", types: [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped])
+            app, route: "song-grace looping", types: [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped],
+            besidePage: library)
         XCTAssertEqual(findings, [], findings.joined(separator: "\n"))
         app.terminate()
     }
