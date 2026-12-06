@@ -119,6 +119,7 @@ final class StarterLibraryTests: XCTestCase {
         "let-us-break-bread-together-on-our-knees", "not-my-brother-nor-my-sister-but-its-me", "in-the-morning-when-i-rise-in-the-morn",
         "theres-a-star-in-the-east-on-christmas", "youll-hear-the-trumpet-sound", "lift-every-voice-and-sing", "we-walk-by-faith-and-not-by-sight",
         "o-splendor-of-gods-glory-bright-from-lig", "while-by-my-sheep-i-watched-at-night", "the-angel-gabriel-from-heaven-came",
+    ]
     /// Batch 3 of PLS-708's list of free songs (status A in 2 to 4 hymnals, both sources agreeing): 389 of its 392 songs. Three stay out: a
     /// carol whose first printing is not shown on its page and two hymns of 28 and 32 stanzas, too long for a chart.
     private let batch3: [String] = [
