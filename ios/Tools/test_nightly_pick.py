@@ -14,6 +14,10 @@ full run, on a Mac that is free when it begins. So:
   holds the commit;
 - a scheduled start that cannot reach GitHub does not start, and says so in a notification and in last-start.
 
+Intent (PLS-1003): on 6 December 2026 a run on request measured Library's first open at 0.587 and 0.641 s, failing the 0.5 s limit,
+while other tasks' builds and tests loaded the Mac; on the idle Mac main read 0.229 s. So the speed stage measures once the Mac is free
+by the same reading, its own clones aside, waiting for it up to a limit, and when it is still busy the speed row says why.
+
 The readings are a 64 GB Mac's own: top, sysctl, ps and simctl as they answered on 6 December 2026, once with another build's iPad
 simulator booted and its xcodebuild running, and once with twelve busy processes taking the CPU. GitHub is a stand-in gh-axi that keeps
 the commit statuses in a file, in the shape GitHub's API gives them, and filters them through jq as gh-axi's --jq does; nothing reaches
@@ -428,6 +432,73 @@ class TwoMacsAtOneAM(ScratchCheckouts):
             self.assertIn("mac-a could not reach GitHub to claim", f.read())
         with open(os.path.join(self.tmp.name, "marks-mac-a.txt")) as f:
             self.assertIn("notification: ", f.read())
+
+
+class QuietForSpeed(unittest.TestCase):
+    """nightly_pick's quiet, with the Mac's tools answering the readings, on a clock the test moves."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        bins = os.path.join(tmp.name, "bin")
+        os.mkdir(bins)
+        for name, body in READERS.items():
+            write(os.path.join(bins, name), body)
+        self.readings = os.path.join(tmp.name, "readings")
+        env = mock.patch.dict(os.environ, {"PATH": bins + ":" + os.environ["PATH"], "PL_READINGS": self.readings})
+        env.start()
+        self.addCleanup(env.stop)
+        self.night = Night()
+
+    def quiet(self, readings, wait):
+        put_readings(self.readings, readings)
+        with contextlib.redirect_stderr(io.StringIO()):
+            return nightly_pick.quiet(wait, "PL-nightly run 56983 ", 60, clock=self.night.clock, sleep=self.night.sleep)
+
+    def test_the_runs_own_clone_does_not_make_the_mac_busy(self):
+        own = dict(QUIET, **{"simctl.json": SIMCTL_ONE_BOOTED.replace("PL-be4b9f3c iPad Pro 11-inch (M5)", "PL-nightly run 56983 speedtabs")})
+        self.assertEqual(self.quiet(own, 900), (0, "the Mac is quiet for the speed measurement after 0 s"))
+        self.assertEqual(self.night.now, self.night.start, "a quiet Mac must be measured at once")
+
+    def test_a_busy_mac_is_measured_once_it_is_quiet(self):
+        self.night.meanwhile.append(lambda: put_readings(self.readings, QUIET))
+        self.assertEqual(self.quiet(CPU_TAKEN, 900), (0, "the Mac is quiet for the speed measurement after 60 s"))
+
+    def test_a_mac_still_busy_after_the_wait_is_measured_and_named_busy(self):
+        self.assertEqual(self.quiet(BUSY, 900), (1, "the Mac was still busy after 900 s: 1 simulator is booted "
+                                                    "(PL-be4b9f3c iPad Pro 11-inch (M5)); xcodebuild running"))
+        self.assertEqual(self.night.now - self.night.start, 900, "the wait must end at its limit")
+
+
+# speed_baseline.py check in front of the tested commit's results: a passing row whose detail is its fifth argument, the words the run
+# gave it about the Mac's load.
+SPEED_ROW_OF_BUSY = ("#!/usr/bin/env python3\nimport sys\nprint('Speed: launch, memory, stage opening, tab switches, Library at 2,000 and "
+                     "5,000 songs\\tpassed\\t10\\t0\\t0\\t' + sys.argv[5])\n")
+
+
+class SpeedStageOnTheMacsLoad(ScratchCheckouts):
+    """The real nightly_ui_tests.sh --only speed, reading this Mac's load from its tools; every build and test passes at once. The
+    stop tests run with no quiet wait, PL_NIGHTLY_QUIET_WAIT 0, so each measurement reads the Mac once."""
+    only = "speed"
+    xcrun = READERS["xcrun"]
+    app_files = {"ios/Tools/speed_baseline.py": SPEED_ROW_OF_BUSY}
+
+    def speed_row(self, readings):
+        bins = os.path.join(self.tmp.name, "bin")
+        for name in ("top", "sysctl", "ps"):
+            write(os.path.join(bins, name), READERS[name])
+        env = dict(self.env, PL_READINGS=put_readings(os.path.join(self.tmp.name, "readings"), readings))
+        status, out = self.finish(self.start(env))
+        self.assertEqual(status, 0, out)
+        [row] = [r for r in self.stages() if r[0].startswith("Speed")]
+        return row[5] if len(row) > 5 else ""
+
+    def test_a_speed_measured_on_a_busy_mac_says_why(self):
+        self.assertEqual(self.speed_row(CPU_TAKEN), "speed: the Mac was still busy after 0 s: CPU 2% idle, under 50%; "
+                                                    "speed-tabs: the Mac was still busy after 0 s: CPU 2% idle, under 50%")
+
+    def test_a_speed_measured_on_a_quiet_mac_says_nothing_of_load(self):
+        self.assertEqual(self.speed_row(QUIET), "")
 
 
 if __name__ == "__main__":

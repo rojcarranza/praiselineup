@@ -275,7 +275,7 @@ class ScratchCheckouts(unittest.TestCase):
         with open(self.devices, "w") as f:
             f.write(DEVICE_BASE)
         self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PL_NIGHTLY_HOME=self.home, PL_MARKS=self.marks,
-                        PL_DEVICES=self.devices, GIT_CONFIG_GLOBAL=gitconfig, GIT_CONFIG_NOSYSTEM="1")
+                        PL_DEVICES=self.devices, GIT_CONFIG_GLOBAL=gitconfig, GIT_CONFIG_NOSYSTEM="1", PL_NIGHTLY_QUIET_WAIT="0")
         for name in ("NO_MISTAKES_GATE", "PL_NIGHTLY_ISSUE", "PL_NIGHTLY_TOTAL_LIMIT", "PL_NIGHTLY_END_RESERVE", "PL_NIGHTLY_STAGE_LIMIT",
                      "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)

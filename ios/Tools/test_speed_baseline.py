@@ -5,6 +5,10 @@ Intent (the nightly speed stage passes on the Mac that runs it): the baseline wa
 three trials on a 24 GB Mac under its ordinary load read 5.28, 5.46 and 5.67 s, +46% where +25% is allowed (issue #740). The baseline
 is now saved from several runs: each measurement is the median of the runs' medians. The medians below are those three trials' launch
 times; the other measurements stand in with one number each.
+
+Intent (PLS-1003): a speed row measured while the Mac was still busy says so first, and the load changes no verdict: on 6 December 2026
+the run measured Library's first open on a loaded Mac and failed it, and that night's medians, against the baseline of that night,
+still fail the same two measurements with the same words.
 Run with: python3 ios/Tools/test_speed_baseline.py
 """
 import json
@@ -12,6 +16,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import speed_baseline
@@ -31,18 +36,61 @@ def run(launch):
 class SaveFromSeveralRuns(unittest.TestCase):
     def test_the_baseline_is_the_median_of_the_runs(self):
         results = {"a": run(5.283), "b": run(5.46), "c": run(5.674)}
-        speed_baseline.measurements = lambda path: results[path]
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(speed_baseline, "measurements", lambda path: results[path]):
             out = os.path.join(d, "baseline.json")
             speed_baseline.save(["a", "b", "c"], out)
-            saved = json.load(open(out))
+            with open(out) as f:
+                saved = json.load(f)
         self.assertEqual(saved["Launch time"], {"median": 5.46, "unit": "s", "allowedSlowdownPercent": 25})
         self.assertEqual(saved["Stage opening"]["median"], 1.859)
 
     def test_a_measurement_no_run_has_fails_the_save(self):
-        speed_baseline.measurements = lambda path: {k: v for k, v in run(5.0).items() if k != "Launch time"}
-        with tempfile.TemporaryDirectory() as d, self.assertRaises(SystemExit):
+        without_launch = {k: v for k, v in run(5.0).items() if k != "Launch time"}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(speed_baseline, "measurements", lambda path: without_launch), \
+                self.assertRaises(SystemExit):
             speed_baseline.save(["a"], os.path.join(d, "baseline.json"))
+
+
+# speed_baseline.json as it was on 6 December 2026: each median and allowed slowdown in percent.
+BASELINE_OF_THE_NIGHT = {"Launch time": (5.851, "s", 25), "Peak memory in stage mode": (68667.936, "kB", 15), "Stage opening": (1.8526, "s", 30),
+                         "Tab switch to Library": (0.0727, "s", 100), "Tab switch to Tools": (0.0583, "s", 100),
+                         "Tab switch to Lineup": (0.0566, "s", 100), "Library first open at 2,000 songs": (0.2631, "s", 100),
+                         "Library search per letter at 2,000 songs": (0.074, "s", 100), "Library first open at 5,000 songs": (0.2945, "s", 100),
+                         "Library search per letter at 5,000 songs": (0.0719, "s", 100)}
+# The medians that night's speed.xcresult and speed-tabs.xcresult hold, read with speed_baseline.measurements.
+MEDIANS_OF_THE_NIGHT = {"Launch time": 3.983985, "Peak memory in stage mode": 70617.656, "Stage opening": 1.833715,
+                        "Tab switch to Library": 0.115493, "Tab switch to Tools": 0.115392, "Tab switch to Lineup": 0.099337,
+                        "Library first open at 2,000 songs": 0.586826, "Library search per letter at 2,000 songs": 0.091253,
+                        "Library first open at 5,000 songs": 0.641397, "Library search per letter at 5,000 songs": 0.10089}
+# The detail of the speed row that night printed, in stages.tsv.
+ROW_OF_THE_NIGHT = ("ok: Launch time 3.984 s against 5.851 (-32%, allowed +25%) | ok: Peak memory in stage mode 70617.656 kB against 68667.936 "
+                    "(+3%, allowed +15%) | ok: Stage opening 1.834 s against 1.853 (-1%, allowed +30%) | ok: Tab switch to Library 0.115 s "
+                    "against 0.073 (+59%, allowed +100%, at most 0.25 s) | ok: Tab switch to Tools 0.115 s against 0.058 (+98%, allowed +100%, "
+                    "at most 0.25 s) | ok: Tab switch to Lineup 0.099 s against 0.057 (+76%, allowed +100%, at most 0.25 s) | slower: Library "
+                    "first open at 2,000 songs 0.587 s against 0.263 (+123%, allowed +100%, at most 0.5 s) | ok: Library search per letter at "
+                    "2,000 songs 0.091 s against 0.074 (+23%, allowed +100%, at most 0.15 s) | slower: Library first open at 5,000 songs 0.641 s "
+                    "against 0.294 (+118%, allowed +100%, at most 0.5 s) | ok: Library search per letter at 5,000 songs 0.101 s against 0.072 "
+                    "(+40%, allowed +100%, at most 0.15 s)")
+
+
+class CheckOnABusyMac(unittest.TestCase):
+    def check(self, busy):
+        units = {n: u for n, (_, u, _) in BASELINE_OF_THE_NIGHT.items()}
+        found = {n: {"median": m, "unit": units[n], "runs": 5} for n, m in MEDIANS_OF_THE_NIGHT.items()}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(speed_baseline, "measurements", lambda paths: found):
+            baseline = os.path.join(d, "speed_baseline.json")
+            with open(baseline, "w") as f:
+                json.dump({n: {"median": m, "unit": u, "allowedSlowdownPercent": pct} for n, (m, u, pct) in BASELINE_OF_THE_NIGHT.items()}, f)
+            return speed_baseline.check("speed.xcresult,speed-tabs.xcresult", baseline, "0", busy)
+
+    def test_the_row_opens_with_why_the_mac_was_busy_and_keeps_its_verdict(self):
+        busy = "speed-tabs: the Mac was still busy after 900 s: CPU 2% idle, under 50%"
+        row = self.check(busy)
+        self.assertEqual(row[1:5], ["failed", 8, 2, 0])
+        self.assertEqual(row[5], f"measured while the Mac was busy ({busy}) | {ROW_OF_THE_NIGHT}")
+
+    def test_a_row_measured_on_a_quiet_mac_is_the_nights_row(self):
+        self.assertEqual(self.check("")[5], ROW_OF_THE_NIGHT)
 
 
 if __name__ == "__main__":

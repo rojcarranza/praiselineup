@@ -5,6 +5,9 @@
                                                                     prints what it decided; exits 0 when this Mac runs the commit, 3 when
                                                                     another run has it, 4 when GitHub could not be reached
   nightly_pick.py release <owner/repo> <commit> <target url> <mac>  ends this Mac's claim when its run ended without a result
+  nightly_pick.py quiet --wait <s> [--poll <s>] [--own <name>]      waits while the Mac is busy, before a speed measurement; prints
+                                                                    what it found; exits 0 once the Mac is quiet, 1 when it was still
+                                                                    busy after --wait seconds
 
 Every Mac with the nightly job starts it at 1:00 AM. They share no folder, so they meet on GitHub, in the commit status nightly/full-run
 that each run already puts on the commit it tested. Before it starts, a run puts a pending one there, "Running on <mac>, claim <id>": its
@@ -17,6 +20,13 @@ turn --wait <s> is the scheduled start: while this Mac is busy it claims nothing
 as soon as another Mac claims the commit or a run finishes it. When <s> seconds have gone and no Mac has claimed it, it claims it busy or
 not, so the night still gets its run. Without --wait, a run on request, it does not look at the Mac's load. --again claims the commit
 whatever GitHub says. A Mac that cannot reach GitHub claims nothing: its run could not fetch main, post its result or build the server.
+
+quiet is the speed stage's (PLS-1003): a speed is a time, and other work on the Mac adds to it. On 6 December 2026 a run on request
+measured Library's first open at 2,000 and 5,000 songs while other tasks' builds and tests kept the Mac heavily loaded: 0.587 and
+0.641 s against the 0.5 s limit, and every tab switch twice its usual time. On an idle Mac the first open read 0.229 s, both with
+the 402-song Songbook of the night before and with 1,013 songs, more than that night's. So before each speed measurement the run waits up to
+--wait seconds for the Mac to be free by the same reading as the start, its own simulators aside (booted ones whose names start
+with --own), and when it stays busy the speed row says why.
 """
 
 import argparse
@@ -88,13 +98,15 @@ def reading():
             "available_gib": None if level is None else round(memory * level / 100 / 2**30, 1), "pressure": pressure}
 
 
-def why_busy(r):
-    """The reasons a reading is too busy for the run, in words; empty when the Mac is free."""
+def why_busy(r, own=None):
+    """The reasons a reading is too busy for the run, in words; empty when the Mac is free. A booted simulator whose name starts with own
+    is the run's own and does not count."""
     why = []
-    if r["booted"] is None:
+    booted = r["booted"] if r["booted"] is None or own is None else [n for n in r["booted"] if not n.startswith(own)]
+    if booted is None:
         why.append("simctl did not list the booted simulators")
-    elif r["booted"]:
-        why.append(f"{len(r['booted'])} {'simulator is' if len(r['booted']) == 1 else 'simulators are'} booted ({', '.join(r['booted'])})")
+    elif booted:
+        why.append(f"{len(booted)} {'simulator is' if len(booted) == 1 else 'simulators are'} booted ({', '.join(booted)})")
     if r["builds"] is None:
         why.append("ps did not list the processes")
     elif r["builds"]:
@@ -203,6 +215,21 @@ def turn(slug, commit, url, mac, claim_life, wait=None, poll=300, again=False, c
         sleep(max(0, min(poll, deadline - clock())))
 
 
+def quiet(wait, own=None, poll=60, clock=time.time, sleep=time.sleep, read=reading):
+    """Waits until the Mac is free for a speed measurement, looking every poll seconds; returns (0, the line that says so) once it is, or
+    (1, the line naming why) when it is still busy after wait seconds."""
+    start = clock()
+    while True:
+        busy = why_busy(read(), own)
+        waited = round(clock() - start)
+        if not busy:
+            return 0, f"the Mac is quiet for the speed measurement after {waited} s"
+        if waited >= wait:
+            return 1, f"the Mac was still busy after {waited} s: {'; '.join(busy)}"
+        print(f"the Mac is busy: {'; '.join(busy)}; it looks again in {poll} s", file=sys.stderr)
+        sleep(max(0, min(poll, start + wait - clock())))
+
+
 def main(argv):
     parser = argparse.ArgumentParser(prog="nightly_pick.py", description="Which Mac runs the night's full run.")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -216,6 +243,10 @@ def main(argv):
     t.add_argument("--poll", type=int, default=300)
     t.add_argument("--claim-life", type=int, required=True)
     t.add_argument("--again", action="store_true")
+    q = sub.add_parser("quiet")
+    q.add_argument("--wait", type=int, required=True)
+    q.add_argument("--poll", type=int, default=60)
+    q.add_argument("--own")
     a = parser.parse_args(argv)
     if a.cmd == "free":
         r = reading()
@@ -223,6 +254,10 @@ def main(argv):
         print(json.dumps(r))
         print("busy: " + "; ".join(busy) if busy else "free")
         return 1 if busy else 0
+    if a.cmd == "quiet":
+        status, said = quiet(a.wait, a.own, a.poll)
+        print(said)
+        return status
     if a.cmd == "turn":
         status, said = turn(a.slug, a.commit, a.url, a.mac, a.claim_life, wait=a.wait, poll=a.poll, again=a.again)
         print(said)
