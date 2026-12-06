@@ -1,6 +1,6 @@
 import Foundation
 
-/// The bigger starter library (PLS-347, from PLS-341's approved list, 283 hymns of PLS-708's batch 1 and 10 popular songs of PLS-726): public-domain hymns, carols and spirituals, a few songs
+/// The bigger starter library (PLS-347, from PLS-341's approved list, 283 hymns of PLS-708's batch 1, 215 of its batch 2 and 10 popular songs of PLS-726): public-domain hymns, carols and spirituals, a few songs
 /// that are free in one version only, C. Michael Pilato's CC BY 3.0 worship songs, and (PLS-724) Keith T Hopkins's CC BY 4.0 song and three
 /// modern songs their writers put in the public domain. The chords are written by us from the public melody, or for the modern songs taken
 /// from the writer's own chart or score; `StarterLibrary.json` holds the charts. It is the whole starter library: the eight first starter songs (`SampleChurch.songs`)
