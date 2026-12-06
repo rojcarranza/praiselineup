@@ -220,6 +220,80 @@ final class SongChartUITests: UITestCase {
         XCTAssertTrue(wrapped, "no line with a chord inside a word needed a second row, so this run proved nothing")
     }
 
+    /// Intent (#1047, the owner's goal): on an iPhone at Accessibility XXXL every line of a paged song chart stands clear of the page dots, as it
+    /// does at Accessibility XXL. At XXXL four of Amazing Grace's 13 pages held a verse's name and one line wrapped into three rows, and the
+    /// lowest row stood behind the dots; at XXL and XXXL Come Thou Fount's credits ran on under them from its last line. On every page shown,
+    /// each text of the chart must end above the dots; a chart that scrolls has none.
+    func testEveryLineOfAPagedChartStandsClearOfThePageDots() throws {
+        var pagedAtXXL: Set<String> = []
+        let songs = [("grace", "Amazing Grace", "Words: John Newton (1779)"), ("fount", "Come Thou Fount", "Words: Robert Robinson (1758)")]
+        for (song, title, credit) in songs {
+            for size in ["AccessibilityXXL", "AccessibilityXXXL"] {
+                let app = XCUIApplication()
+                app.launchArguments = [
+                    "-plRoute", "song-\(song)", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
+                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)",
+                ]
+                app.launch()
+                let markers = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'chart-section-name', 'chart-continued'}"))
+                XCTAssertTrue(markers.firstMatch.waitForExistence(timeout: 10), "\(title)'s chart did not show at \(size)")
+                let pager = app.collectionViews.matching(NSPredicate(format: "label BEGINSWITH 'Chart page '")).firstMatch
+                guard pager.exists, let count = Int(pager.label.split(separator: " ").last ?? "") else {
+                    XCTAssertFalse(app.pageIndicators.firstMatch.exists, "\(title)'s chart scrolls at \(size), yet page dots show")
+                    app.terminate()
+                    continue
+                }
+                if size == "AccessibilityXXL" { pagedAtXXL.insert(song) }
+                let margin = app.staticTexts[title].frame.minX
+                for page in 1...count {
+                    if page > 1 { pager.swipeLeft() }
+                    // A page has come to rest once its label names it and a section's name, the name carried on from the page before, or
+                    // the credits, which can stand on a page of their own, stand at its left margin. Each check reads the chart in one
+                    // snapshot: on a busy Mac a query takes a second or two, and a query per text outlasted the wait.
+                    let resting = NSPredicate { _, _ in
+                        guard let chart = try? pager.snapshot(), chart.label.hasPrefix("Chart page \(page) of ") else { return false }
+                        return Self.contains(chart) { text in
+                            (["chart-section-name", "chart-continued"].contains(text.identifier) || text.label == credit)
+                                && abs(text.frame.minX - margin) < 1
+                        }
+                    }
+                    XCTAssertEqual(
+                        XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: resting, object: nil)], timeout: 20), .completed,
+                        "page \(page) of \(count) of \(title) did not come to rest at \(size)")
+                    let dots = app.pageIndicators.firstMatch.frame
+                    let lowest = try lowestChartText(app)
+                    XCTAssertGreaterThan(lowest.bottom, 0, "no text of \(title)'s chart shows on page \(page) of \(count) at \(size)")
+                    XCTAssertLessThanOrEqual(
+                        lowest.bottom, dots.minY,
+                        "\(title) at \(size), page \(page) of \(count): \"\(lowest.label)\" ends at \(lowest.bottom), behind the page dots from \(dots.minY)")
+                }
+                app.terminate()
+            }
+        }
+        XCTAssertEqual(pagedAtXXL, ["grace", "fount"], "a chart did not page at Accessibility XXL, so this run proved less than it should")
+    }
+
+    private static func contains(_ element: XCUIElementSnapshot, where match: (XCUIElementSnapshot) -> Bool) -> Bool {
+        match(element) || element.children.contains { contains($0, where: match) }
+    }
+
+    /// The text of the chart's page on the screen that ends lowest, the credits included: the paged chart holds its texts, and the pages beside
+    /// the one shown stand off the screen.
+    private func lowestChartText(_ app: XCUIApplication) throws -> (label: String, bottom: CGFloat) {
+        let screen = app.windows.firstMatch.frame
+        var lowest: (label: String, bottom: CGFloat) = ("", 0)
+        func walk(_ element: XCUIElementSnapshot, inChart: Bool) {
+            let chart = inChart || element.elementType == .collectionView && element.label.hasPrefix("Chart page ")
+            let f = element.frame
+            if chart, element.elementType == .staticText, f.minX >= screen.minX, f.maxX <= screen.maxX, f.maxY > lowest.bottom {
+                lowest = (element.label, f.maxY)
+            }
+            for child in element.children { walk(child, inChart: chart) }
+        }
+        walk(try app.snapshot(), inChart: false)
+        return lowest
+    }
+
     /// Every chart text on the page in reading order: its lyric, without the chord it reads first, and where its text ends.
     private func chartTexts(_ app: XCUIApplication) throws -> [(lyric: String, bottom: CGFloat)] {
         var texts: [(lyric: String, bottom: CGFloat)] = []

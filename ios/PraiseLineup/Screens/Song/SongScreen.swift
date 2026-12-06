@@ -243,15 +243,18 @@ struct SongScreen: View {
         let width = chartArea.width - margin * 2
         let height = chartArea.height - headerHeight - 12
         let smallest = CGFloat(settings.smallestTextSize)
-        // Too little room to fit anything (the drummer's panel on an iPhone): scroll at the smallest size instead of paging.
+        // Too little room to fit anything (the drummer's panel on an iPhone): scroll at the smallest size instead of paging. The fit does the
+        // same where a page would be too short for one of its lines (`shortPagesScroll`), which would run on under the page dots.
         // Editing, the chart scrolls in one column at the person's size, like a document, so every chord stays in reach.
         let editing = edit != nil
         let fit = prefs.fit && height >= Self.minimumFitHeight && !editing
         let fixed = prefs.fit && !editing ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
         let area = CGSize(width: width, height: max(height, 100))
-        let new = fitter.layout(in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: (showsReady(song) ? Self.readyBlock : 0) + progressBlock(song, prefs),
-                               pageInset: Self.pageDots, maxColumns: 3, linesStayWhole: true,
-                               largest: UIDevice.current.userInterfaceIdiom == .phone ? ChartFitter.iphoneFitLimit : ChartFitter.largestSize)
+        let tail = (showsReady(song) ? Self.readyBlock : 0) + progressBlock(song, prefs)
+        let largest = UIDevice.current.userInterfaceIdiom == .phone ? ChartFitter.iphoneFitLimit : ChartFitter.largestSize
+        let new = fitter.layout(
+            in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: tail, pageInset: Self.pageDots,
+            maxColumns: 3, linesStayWhole: true, largest: largest, shortPagesScroll: true)
         if new != layout { layout = new; page = min(page, max(new.pages.count - 1, 0)) }
         largestSize = fitter.largestWholeSize(from: ChartFitter.largestSize, smallest: smallest, columns: prefs.columns, in: area)
     }
