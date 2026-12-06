@@ -7,6 +7,10 @@
 # only the newest main. A run on request is the same script started by hand on this Mac (sh ios/Tools/nightly_ui_tests.sh), which also
 # tests the newest main; release.py upload keeps defaulting to the newest passed commit. launchd does not start a job while the Mac
 # sleeps and runs it once on waking; for a Mac that sleeps, keeping it awake is the captain's step, nothing here does it.
+# More than one Mac may have the job (PLS-993). The job starts the script with --scheduled: each Mac's 1:00 AM start waits while that
+# Mac is busy and claims the newest main on GitHub once it is free, and the Macs that find it claimed or finished there stand down, so
+# the night has one run, on a Mac that was free when it began (nightly_ui_tests.sh says how long a busy Mac waits). Install the job on
+# each Mac that should share the nights; status shows what the last start decided on this Mac.
 # Each run's summary is commented on GitHub issue #690 ("Nightly full run results"), where the fleet picks up a failure to fix forward.
 # Set PL_NIGHTLY_ISSUE=<issue number> in the environment of `install` to use another issue. The job comments through the gh-axi the shell
 # that runs `install` finds (gh-axi runs gh underneath, so gh must be found too), so run it where `gh-axi` works; status says when the newest run's summary did not reach the issue, and why.
@@ -48,7 +52,7 @@ case ${1:-} in
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>$label</string>
-  <key>ProgramArguments</key><array><string>/bin/sh</string><string>$(escape_xml "$here/nightly_ui_tests.sh")</string></array>
+  <key>ProgramArguments</key><array><string>/bin/sh</string><string>$(escape_xml "$here/nightly_ui_tests.sh")</string><string>--scheduled</string></array>
   <key>EnvironmentVariables</key><dict>
     <key>PATH</key><string>$(escape_xml "$job_path")</string>
     <key>PL_NIGHTLY_ISSUE</key><string>$(escape_xml "${PL_NIGHTLY_ISSUE:-690}")</string>
@@ -64,7 +68,7 @@ PLIST
     # The runner Mac that took over the job on 28 November 2026 had no infisical, and nothing said so until every run's archive row failed.
     command -v infisical > /dev/null ||
       echo "warning: this shell finds no infisical, so each run's \"Release archive, unsigned\" row will fail. Install the Infisical command, give the nightly its own Infisical login (docs/SECRETS.md) and run install again." >&2
-    echo "starts a run at 1:00 AM when main has a new commit; results in ~/Library/Application Support/PraiseLineup/nightly/latest/summary.md"
+    echo "starts at 1:00 AM when main has a new commit and runs it unless another Mac claimed it first; results in ~/Library/Application Support/PraiseLineup/nightly/latest/summary.md"
     ;;
   uninstall)
     launchctl bootout "gui/$(id -u)/$label" 2> /dev/null || true
@@ -73,7 +77,9 @@ PLIST
     ;;
   status)
     launchctl print "gui/$(id -u)/$label" 2> /dev/null | grep -E 'state|last exit|calendarinterval|Hour|Minute|run interval|spawn type' || echo "not scheduled"
-    # The newest full run's result, and the reason its summary did not reach the results issue when it did not.
+    # What the newest start decided (ran here, stood down for another Mac, or could not reach GitHub), the newest full run's result, and
+    # the reason its summary did not reach the results issue when it did not.
+    if [ -f "$nightly_home/last-start" ]; then echo "last start: $(cat "$nightly_home/last-start")"; fi
     if [ -f "$nightly_home/latest/result" ]; then echo "latest run: $(cat "$nightly_home/latest/result")"; fi
     if [ -f "$nightly_home/latest/not-posted" ]; then cat "$nightly_home/latest/not-posted"; fi
     ;;

@@ -24,11 +24,11 @@ Where every secret the PraiseLineup app needs is kept, how it reaches a build, a
 
 ## The nightly's own Infisical login
 
-A person's `infisical login` session is never renewed: it ends after the session length the Infisical server sets (10 days by default; **unverified** for Infisical Cloud), and then `infisical` waits for a sign-in in a browser that nobody gives at night. So the Mac that runs the nightly signs in with a login of its own: an Infisical machine identity with Universal Auth, added to the project `4629619f-…` with the read-only Viewer role.
+A person's `infisical login` session is never renewed: it ends after the session length the Infisical server sets (10 days by default; **unverified** for Infisical Cloud), and then `infisical` waits for a sign-in in a browser that nobody gives at night. So each Mac that runs the nightly signs in with a login of its own: an Infisical machine identity with Universal Auth, added to the project `4629619f-…` with the read-only Viewer role.
 
 | What | Where | Notes |
 |---|---|---|
-| Its client id and client secret | The file `~/Library/Application Support/PraiseLineup/nightly/infisical-identity` on the Mac that runs the nightly, mode 600, outside every checkout. The owner also keeps both in Infinitary's Secrets as `Infisical nightly client id` and `Infisical nightly client secret`. | Two lines: `INFISICAL_UNIVERSAL_AUTH_CLIENT_ID=<client id>` and `INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET=<client secret>`. Never in git, never on another Mac. |
+| Its client id and client secret | The file `~/Library/Application Support/PraiseLineup/nightly/infisical-identity` on each Mac that runs the nightly, mode 600, outside every checkout. The owner also keeps both in Infinitary's Secrets as `Infisical nightly client id` and `Infisical nightly client secret`. | Two lines: `INFISICAL_UNIVERSAL_AUTH_CLIENT_ID=<client id>` and `INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET=<client secret>`. Never in git, and on no Mac that does not run the nightly. |
 | The access token it is traded for | Only in the memory of the archive stage, for that stage | `check_archive.py build` runs `infisical login --method=universal-auth` against `https://eu.infisical.com` with the two values in its environment, never on its command line, and gives the writers only the token, as `INFISICAL_TOKEN`. Neither is printed. |
 
 - The Viewer role can read every value in the project and change none. The `dev` environment holds the three ids above and nothing else (seen in Infisical on 29 November 2026). **Unverified:** whether `staging` or `production` hold anything.
