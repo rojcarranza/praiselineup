@@ -94,7 +94,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    timer["launchd job every 15 minutes<br/>on the nightly Mac, Interactive class"] --> check{"Newest origin/main already has a result,<br/>or a run holds the lock?"}
+    timer["launchd job once a night at 1:00 AM<br/>(or the script started by hand)<br/>on the nightly Mac, Interactive class"] --> check{"Newest origin/main already has a result,<br/>or a run holds the lock?"}
     check -- "yes" --> idle["Stop: nothing to do"]
     check -- "no" --> ff["Fast-forward a clean clone of main"]
     ff --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Thread Sanitizer stages, every UI suite on an iPhone and an iPad"]
@@ -105,7 +105,7 @@ flowchart TD
 
 **Facts**
 
-- `ios/Tools/nightly_install.sh` installs a launchd agent that runs `nightly_ui_tests.sh` every 900 seconds, as an Interactive process. (Fact: the script.)
+- `ios/Tools/nightly_install.sh` installs a launchd agent that runs `nightly_ui_tests.sh` once a night at 1:00 AM, the Mac's local time (`StartCalendarInterval`), as an Interactive process; before PLS-994 it ran every 900 seconds and so tested each new main commit. A night with no new commit runs nothing. A run on request is the same script started by hand on the nightly Mac (`sh ios/Tools/nightly_ui_tests.sh`); it tests the newest main and skips a commit that already has a result unless given `--again`. `release.py upload` still defaults to the newest passed commit. (Fact: the script, `nightly_ui_tests.sh`.)
 - The script stops when the newest `origin/main` already has a result, or when a run holds the lock. A full run tests the newest `origin/main` once, and merges made during a run wait for the next one (the script's header).
 - The stages are listed in `docs/TECH-SPEC.md` section 16 ("Nightly full run" and the other rows): the live sync tests, the two-person journey, the speed stage, the unsigned release archive (`ios/Tools/check_archive.py build`: the upload's id writers, then checks that the three ids are not empty, the live server address, the privacy manifest, the three extensions, and that `Payments.releaseEnabled` and `LibraryHome.releaseEnabled` are false; PLS-813, part 3), both Thread Sanitizer stages, and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
 - The run writes `result` (`passed <commit>` or `failed <commit>`) and `summary.md` in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs`. It posts the summary to GitHub issue #690 (`PL_NIGHTLY_ISSUE`, default 690) and shows a macOS notification. (Fact: `nightly_ui_tests.sh`, `docs/RELEASING.md`.)
