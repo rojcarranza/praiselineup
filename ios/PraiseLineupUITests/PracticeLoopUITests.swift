@@ -98,8 +98,8 @@ final class PracticeLoopUITests: UITestCase {
     func testTheLoopPanelAtTheLargestTextSize() {
         let app = launch(
             extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        // At this size the chart pages (13 pages) and shows only the shown page's tags, and the click's bar covers nearly all of the chart
-        // until it hides 3 s after the count-in. Once it is gone, Verse 1's tag on page 1 takes a finger tap like at any other size.
+        // At this size a page would be too short for one of the song's lines, so the chart scrolls, and the click's bar covers nearly all of
+        // the chart until it hides 3 s after the count-in. Once it is gone, Verse 1's tag at the top takes a finger tap like at any other size.
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
         XCTAssertTrue(app.buttons["Stop click"].waitForNonExistence(timeout: 10), "the click's bar did not hide")
         startLooping(app, "Verse 1", clickBarShows: false)

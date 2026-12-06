@@ -248,13 +248,17 @@ final class SongChartUITests: UITestCase {
                 for page in 1...count {
                     if page > 1 { pager.swipeLeft() }
                     // A page has come to rest once its label names it and a section's name, the name carried on from the page before, or
-                    // the credits, which can stand on a page of their own, stand at its left margin.
+                    // the credits, which can stand on a page of their own, stand at its left margin. Each check reads the chart in one
+                    // snapshot: on a busy Mac a query takes a second or two, and a query per text outlasted the wait.
                     let resting = NSPredicate { _, _ in
-                        pager.label.hasPrefix("Chart page \(page) of ")
-                            && (markers.allElementsBoundByIndex + [app.staticTexts[credit]]).contains { $0.exists && abs($0.frame.minX - margin) < 1 }
+                        guard let chart = try? pager.snapshot(), chart.label.hasPrefix("Chart page \(page) of ") else { return false }
+                        return Self.contains(chart) { text in
+                            (["chart-section-name", "chart-continued"].contains(text.identifier) || text.label == credit)
+                                && abs(text.frame.minX - margin) < 1
+                        }
                     }
                     XCTAssertEqual(
-                        XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: resting, object: nil)], timeout: 10), .completed,
+                        XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: resting, object: nil)], timeout: 20), .completed,
                         "page \(page) of \(count) of \(title) did not come to rest at \(size)")
                     let dots = app.pageIndicators.firstMatch.frame
                     let lowest = try lowestChartText(app)
@@ -267,6 +271,10 @@ final class SongChartUITests: UITestCase {
             }
         }
         XCTAssertEqual(pagedAtXXL, ["grace", "fount"], "a chart did not page at Accessibility XXL, so this run proved less than it should")
+    }
+
+    private static func contains(_ element: XCUIElementSnapshot, where match: (XCUIElementSnapshot) -> Bool) -> Bool {
+        match(element) || element.children.contains { contains($0, where: match) }
     }
 
     /// The text of the chart's page on the screen that ends lowest, the credits included: the paged chart holds its texts, and the pages beside
