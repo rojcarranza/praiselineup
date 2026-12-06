@@ -366,8 +366,19 @@ final class StarterLibraryTests: XCTestCase {
         "amens", "joys-are-flowing-like-a-river", "come-my-way-my-truth-my-life",
         "on-christmas-night-all-christians-sing", "upon-the-mountain-when-my-lord-spoke", "god-is-love-let-heaven-adore-him",
         "the-love-of-god-is-greater-far",
+        "the-king-shall-come-when-morning-dawns", "spirit-divine-attend-our-prayers", "all-my-hope-on-god-is-founded", "o-god-thou-faithful-god",
+        "comfort-comfort-now-my-people", "call-jehovah-thy-salvation", "come-holy-ghost-our-hearts-inspire-let-u", "sing-to-the-lord-of-harvest",
+        "my-heart-is-full-of-christ-and-longs", "lo-what-a-glorious-sight-appears", "how-shall-i-sing-that-majesty", "if-god-himself-be-for-me-i-may-a-host",
+        "come-o-thou-traveller-unknown", "spread-o-spread-thou-mighty-winkworth", "the-heavens-declare-thy-glory-the-firm",
+        "what-shall-i-do-my-god-to-love", "sing-my-tongue-the-saviors-glory-of-his", "one-sweetly-solemn-thought", "nature-with-open-volume-stands",
+        "praise-ye-the-lord-tis-good-to-raise", "captain-of-israels-host-and-guide", "god-is-the-refuge-of-his-saints-when-sto",
+        "lord-be-thy-word-my-rule", "lord-i-have-made-thy-word-my-choice", "let-all-the-world-in-every-corner-sing", "behold-the-throne-of-grace",
+        "come-away-to-the-skies", "lamp-of-our-feet-whereby-we-trace", "o-saving-victim-opening-wide", "jesus-these-eyes-have-never-seen",
+        "what-various-hindrances-we-meet", "o-christ-our-true-and-only-light", "the-eternal-gates-lift-up-their-heads", "all-praise-to-our-redeeming-lord",
+        "how-shall-the-young-secure-their-hearts", "my-shepherd-will-supply-my-need", "the-lord-my-shepherd-is-i-shall-be-well-",
+        "ye-gates-lift-up-your-heads-on-high", "thy-broken-body-gracious-lord", "eternal-light-eternal-light",
     ]
-    private var added123: Set<String> { Set(batch1 + batch2 + settled + batch3) }
+    private var added123: Set<String> { Set(batch1 + batch2 + settled + batch3 + batch4) }
     private var library: [Song] { StarterLibrary.songs }
 
     func testEveryApprovedSongIsBundledOnceAndNoOtherIsAdded() {
@@ -380,15 +391,18 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertTrue(Set(batch2).isDisjoint(with: batch1 + batch3), "no id is in two batches")
         XCTAssertEqual(batch3.count, 389)
         XCTAssertEqual(Set(batch3).count, batch3.count, "no batch 3 id repeats")
-        XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + batch2 + settled + batch3).sorted())
+        XCTAssertEqual(batch4.count, 41)
+        XCTAssertEqual(Set(batch4).count, batch4.count, "no batch 4 id repeats")
+        XCTAssertTrue(Set(batch4).isDisjoint(with: batch1 + batch2 + settled + batch3), "no id is in two batches")
+        XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + batch2 + settled + batch3 + batch4).sorted())
         XCTAssertEqual(Set(SampleChurch.bundled.map(\.id)).count, SampleChurch.bundled.count, "no id repeats across the eight retired songs and the library")
     }
 
-    /// PLS-708's spec: every batch 1, 2 and 3 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
+    /// PLS-708's spec: every batch 1 to 4 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
     /// printing years, some after the composer died), and its chart opens on words.
-    func testEveryBatch1To3SongNamesATuneOrComposerAndStartsWithItsWords() {
+    func testEveryBatch1To4SongNamesATuneOrComposerAndStartsWithItsWords() {
         let added = library.filter { added123.contains($0.id) }
-        XCTAssertEqual(added.count, batch1.count + batch2.count + settled.count + batch3.count)
+        XCTAssertEqual(added.count, batch1.count + batch2.count + settled.count + batch3.count + batch4.count)
         for song in added {
             XCTAssertFalse(song.isOpenLicence, song.id)
             let parts = song.credits[0].components(separatedBy: " · Music: ")
@@ -404,7 +418,7 @@ final class StarterLibraryTests: XCTestCase {
     /// In compound time the tempo counts dotted quarters (`Meter.isCompound`), so a hymn sung at a walking pace sits near 60 there; a
     /// quarter-note value such as 100 would play the click about 1.5 times too fast. In 2/2 and 3/2 the click plays one beat per numerator
     /// unit, so the tempo counts half notes and the same value would play twice too fast. 75 is above every sensible hymn tempo in either.
-    /// Batches 1 to 3 only: 75 is a ceiling for hymns. A contemporary song in compound time, such as Where You Lead, is correctly marked above it (93 dotted quarters).
+    /// Batches 1 to 4 only: 75 is a ceiling for hymns. A contemporary song in compound time, such as Where You Lead, is correctly marked above it (93 dotted quarters).
     func testCompoundAndHalfNoteTimeSongsCountTheirTempoInTheirBeat() {
         for song in library where added123.contains(song.id) && (Meter(time: song.time).isCompound || Meter(time: song.time).denominator == 2) {
             XCTAssertLessThanOrEqual(song.bpm, 75, "\(song.id): \(song.time) at \(song.bpm) BPM is set in quarter notes")
