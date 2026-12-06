@@ -50,6 +50,7 @@ struct SundayScreen: View {
                     }
                     banner(roles: roles)
                     readyCard(songs: songs, roles: roles)
+                    TodaysPracticeCard { song, _ in onOpen(.song(song.id)) }
                     lineup(songs)
                     SetlistPlaylistButton(serviceID: service.id)
                     NewReleasesButton()

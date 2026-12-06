@@ -511,6 +511,8 @@ struct SongScreen: View {
         .task(id: playing ? timeline : nil) { await followClick() }
         // The recording's parts, for the bar's buttons: read while a recording plays, with the switch on.
         .task(id: partsWanted(song)) { await loadParts(song) }
+        // Two minutes of the click or the band on this song in a day count as practice (Today's practice).
+        .logsPractice(songID: store.currentSongID(currentID), playing: clicking)
         .onChange(of: lit) { _, new in followChordPage(new) }
         .onChange(of: voiceOver) { _, on in
             if on { barShown = true }

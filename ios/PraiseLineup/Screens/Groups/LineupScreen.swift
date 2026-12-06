@@ -89,6 +89,7 @@ struct LineupScreen: View {
                 Text("This week").plText(.overline, color: PLColor.accent)
                 if !items.isEmpty {
                     if let next = dates.first { nextCard(next) }
+                    TodaysPracticeCard(onOpen: openPractice)
                     PLListGroup(header: "Coming up", inset: false) {
                         ForEach(items) { item in
                             switch item {
@@ -102,6 +103,7 @@ struct LineupScreen: View {
                         Text("Nothing is planned in any of your groups yet. A leader plans a date in the group's Schedule.").plText(.body)
                     }
                     .accessibilityIdentifier("lineup-empty")
+                    TodaysPracticeCard(onOpen: openPractice)
                 }
                 EarlierDatesBlock(onOpen: onOpen, onAll: onAll)
             }
@@ -111,6 +113,16 @@ struct LineupScreen: View {
         .plScreenBackground()
         .plRefreshable { await sync.syncNow() }
         .navigationTitle("Lineup")
+    }
+
+    /// A song of Today's practice opens in its date's group, as that date's setlist plays it.
+    private func openPractice(_ song: Song, _ target: PracticeTarget) {
+        guard case .date(let group, let id, _) = target.source else {
+            onRoute(.song(song.id))
+            return
+        }
+        if let group { store.open(group: group) }
+        onRoute(.song(song.id, from: .date(id)))
     }
 
     private func nextCard(_ next: LineupDate) -> some View {

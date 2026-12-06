@@ -59,6 +59,9 @@ The delivered files sit one folder down so that this README stays the project's 
 - Practice loop (PLS-751): `delivered/components/music/practice-loop.card.html` draws the Loop <section> offer over the dock, the loop's panel (the section's soft tag, Looping or Pass N, a close button), the tempo ladder (the tempo large with its target, a progress track, a full-width Again, Ladder settings), Again held, the target reached, the Ladder settings sheet (Start and Each pass steppers) and the panel at the largest text size.
   It is on the Claude Design page as the Practice loop component (group Music, `components/PracticeLoop`).
   The app builds it behind the `practice-loop` switch in `Screens/Song/PracticeLoop.swift`, `Screens/Song/LoopPanel.swift` and `Screens/Song/SongScreen+Loop.swift`.
+- Today's practice: `delivered/components/lists/todays-practice.card.html` draws the first tab's card with one or two songs to practise today before the next date (a Played mark on a song played today), this week's practice days as seven circles against the person's goal with the Goal menu (1 to 7 days a week), the card with no date (Songs you're learning for songs marked Learning, else From your setlist) and the Daily practice reminder in Settings > Notifications.
+  It is on the Claude Design page as the Today's practice component (group Lists, `components/TodaysPractice`).
+  The app builds it behind the `practice-today` switch in `Screens/Practice/TodaysPracticeCard.swift`, `Screens/NotificationsScreen.swift` and `Notifications/PracticeReminder.swift`.
 
 ## Light themes
 
