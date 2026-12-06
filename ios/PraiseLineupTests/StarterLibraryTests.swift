@@ -327,27 +327,25 @@ final class StarterLibraryTests: XCTestCase {
         "when-jesus-comes-to-reward-his-servants", "with-grateful-heart-my-thanks-i-bring",
         "yesterday-today-forever-jesus-is-the",
     ]
-    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 41 of its 215 songs. Each is here
-    /// because its Cyber Hymnal page prints the same text, every writer, translator and tune composer is dated 1955 or earlier in a second source
-    /// and the words and the tune were published by 1930. Key, time, tempo and chords come from the score of the tune the list names, with each
-    /// bar's chord on the syllable sung at the bar's first note; the three hymns whose list entry is a first line keep the page's tune.
-    /// docs/PRD.md says how each of the other hymns was left out. Thine Is the Glory stays out until its 1930 printing is read.
+    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 30 of its 215 songs. Each is here
+    /// because its Cyber Hymnal page prints the same text with its writers and translator, a second source dates each of them and the tune's
+    /// composer to 1955 or earlier (two texts have no writer to date and pass on a publication date of 1930 or earlier), and the words and tune
+    /// were published by 1930. Key, time, tempo and chords come from the score of the tune the list names (the two hymns whose list entry is a
+    /// first line keep the page's tune), with each bar's chord on the syllable sung at the bar's first note. docs/PRD.md says how the others
+    /// were left out. Thine Is the Glory stays out until its 1930 printing is read.
     private let batch4: [String] = [
-        "have-mercy-on-us-god-most-high", "o-love-divine-what-hast-thou-done", "jesus-the-name-high-over-all-in-hell-or",
-        "now-the-light-has-gone-away", "captains-of-the-saintly-band", "jesus-with-thy-church-abide", "we-sing-the-praise-of-him-who-died",
-        "praise-we-the-lord-this-day", "thou-hidden-source-of-calm-repose", "thine-forever-god-of-love", "before-jehovahs-awful-throne",
-        "when-in-the-hour-of-utmost-need", "o-god-of-bethel-by-whose-hand", "how-sweet-how-heavenly-is-the-sight", "creator-spirit-by-whose-aid",
-        "come-dearest-lord-descend-and-dwell", "i-hunger-and-i-thirst", "sweet-the-moments-rich-in-blessing", "thou-art-the-christ-o-lord",
-        "lord-god-the-holy-ghost", "o-the-bitter-shame-and-sorrow", "father-of-peace-and-god-of-love", "a-little-child-the-savior-came",
-        "and-are-we-yet-alive", "blest-are-the-humble-souls-that-see", "let-every-heart-rejoice-and-sing-let-cho", "i-asked-the-lord-that-i-might-grow",
-        "lo-round-the-throne-a-glorious-band", "awake-my-soul-in-joyful-lays", "god-who-madest-earth-and-heaven-darknes",
-        "father-of-everlasting-grace-thy-goodness", "may-the-grace-of-christ-our-savior-newto", "i-need-thee-precious-jesus-for-i-am-full",
-        "early-my-god-without-delay", "i-think-when-i-read-that-sweet-story-of", "the-lord-ascendeth-up-on-high", "the-lord-is-king-lift-up-thy-voice",
-        "o-holy-spirit-grant-us-grace-that-we", "lord-while-for-all-mankind-we-pray", "jesus-my-lord-my-god-my-all-hear-me-bles",
+        "have-mercy-on-us-god-most-high", "o-love-divine-what-hast-thou-done", "now-the-light-has-gone-away", "captains-of-the-saintly-band",
+        "jesus-with-thy-church-abide", "we-sing-the-praise-of-him-who-died", "praise-we-the-lord-this-day", "thou-hidden-source-of-calm-repose",
+        "thine-forever-god-of-love", "when-in-the-hour-of-utmost-need", "how-sweet-how-heavenly-is-the-sight", "come-dearest-lord-descend-and-dwell",
+        "sweet-the-moments-rich-in-blessing", "thou-art-the-christ-o-lord", "lord-god-the-holy-ghost", "o-the-bitter-shame-and-sorrow",
+        "father-of-peace-and-god-of-love", "a-little-child-the-savior-came", "and-are-we-yet-alive", "blest-are-the-humble-souls-that-see",
+        "i-asked-the-lord-that-i-might-grow", "awake-my-soul-in-joyful-lays", "god-who-madest-earth-and-heaven-darknes",
+        "father-of-everlasting-grace-thy-goodness", "i-need-thee-precious-jesus-for-i-am-full", "early-my-god-without-delay",
+        "i-think-when-i-read-that-sweet-story-of", "the-lord-is-king-lift-up-thy-voice", "lord-while-for-all-mankind-we-pray",
         "hail-gladdening-light-of-his-pure-glory-",
     ]
     /// Never bundled: held (three until 1 January 2027, Thine Is the Glory until its 1930 printing is confirmed), not free, or batch 4 hymns left out
-    /// for a different page text, an altered psalter text, an unnamed editor, a list tune with no score I could read or no confirmed composer, or a
+    /// for a different page text, an altered psalter text, an unnamed editor, a list tune with no readable score or no confirmed composer, or a
     /// chart that did not fit the list tune's score.
     private let leftOut: [String] = [
         "thine-glory", "thine-is-the-glory-risen-conquering", "god-is-our-refuge-and-our-strength-our-e",
@@ -377,6 +375,11 @@ final class StarterLibraryTests: XCTestCase {
         "what-various-hindrances-we-meet", "o-christ-our-true-and-only-light", "the-eternal-gates-lift-up-their-heads", "all-praise-to-our-redeeming-lord",
         "how-shall-the-young-secure-their-hearts", "my-shepherd-will-supply-my-need", "the-lord-my-shepherd-is-i-shall-be-well-",
         "ye-gates-lift-up-your-heads-on-high", "thy-broken-body-gracious-lord", "eternal-light-eternal-light",
+        // Batch 4 hymns that a later check left out: a chart that ends or opens off its tune, or that did not fit it.
+        "jesus-the-name-high-over-all-in-hell-or", "before-jehovahs-awful-throne", "o-god-of-bethel-by-whose-hand", "creator-spirit-by-whose-aid",
+        "i-hunger-and-i-thirst", "let-every-heart-rejoice-and-sing-let-cho", "lo-round-the-throne-a-glorious-band",
+        "may-the-grace-of-christ-our-savior-newto", "the-lord-ascendeth-up-on-high", "o-holy-spirit-grant-us-grace-that-we",
+        "jesus-my-lord-my-god-my-all-hear-me-bles",
     ]
     private var added123: Set<String> { Set(batch1 + batch2 + settled + batch3 + batch4) }
     private var library: [Song] { StarterLibrary.songs }
@@ -391,7 +394,7 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertTrue(Set(batch2).isDisjoint(with: batch1 + batch3), "no id is in two batches")
         XCTAssertEqual(batch3.count, 389)
         XCTAssertEqual(Set(batch3).count, batch3.count, "no batch 3 id repeats")
-        XCTAssertEqual(batch4.count, 41)
+        XCTAssertEqual(batch4.count, 30)
         XCTAssertEqual(Set(batch4).count, batch4.count, "no batch 4 id repeats")
         XCTAssertTrue(Set(batch4).isDisjoint(with: batch1 + batch2 + settled + batch3), "no id is in two batches")
         XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + batch2 + settled + batch3 + batch4).sorted())

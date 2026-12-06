@@ -52,7 +52,7 @@ final class StarterSongsUITests: UITestCase {
             app.staticTexts["\(songbook.count.formatted(.number.locale(Self.region))) songs"].exists,
             "the Library lists the starter library and not the eight old starter songs")
         // The list builds a row as it scrolls near the screen (PLS-567), so the last song is found by scrolling to it.
-        for _ in 0..<80 where !app.buttons["song-hail-gladdening-light-of-his-pure-glory-"].exists { app.swipeUp() }
+        for _ in 0..<150 where !app.buttons["song-hail-gladdening-light-of-his-pure-glory-"].exists { app.swipeUp(velocity: .fast) }
         XCTAssertTrue(app.buttons["song-hail-gladdening-light-of-his-pure-glory-"].exists, "and so is its last")
         XCTAssertTrue(app.buttons["Songbook"].exists, "the Songbook filter is back")
 
