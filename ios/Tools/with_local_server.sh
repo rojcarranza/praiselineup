@@ -57,8 +57,42 @@ until docker exec praiselineup-test-pg pg_isready -q -h localhost -U pl; do
 done
 docker exec praiselineup-test-pg createdb -U pl "$db" || exit 1
 
-(cd "$backend" && swift build --product Run) > "$log" 2>&1 || { cat "$log" >&2; echo "The server did not build." >&2; exit 1; }
-bin="$(cd "$backend" && swift build --product Run --show-bin-path)/Run"
+# The build keeps its packages and artifacts in a scratch folder that outlives the backend checkout. The nightly run builds from a
+# fresh checkout each night, whose own .build is empty, so a build there fetched every package from GitHub again and failed or hung
+# whenever GitHub did not answer, although no package had changed. In the shared folder the packages stay, and with an unchanged
+# Package.resolved nothing is fetched. The build also has a time limit, so a build that hangs on the network ends instead of holding
+# the run that waits for this server.
+scratch="${PL_SERVER_SCRATCH:-$HOME/Library/Caches/PraiseLineup/server-build}"
+mkdir -p "$scratch" || { echo "Cannot make the server's build folder $scratch." >&2; exit 1; }
+build_limit="${PL_SERVER_BUILD_SECONDS:-1200}"
+# python3 runs the build in a group of its own, so the time limit and a stop of this script end swift-build and every compiler under it.
+bound_build() {
+  python3 -I -c '
+import os, signal, subprocess, sys
+limit, cwd, argv = int(sys.argv[1]), sys.argv[2], sys.argv[3:]
+child = subprocess.Popen(argv, cwd=cwd, start_new_session=True)
+def stop(*_):
+    try:
+        os.killpg(child.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    sys.exit(124)
+signal.signal(signal.SIGTERM, stop)
+try:
+    sys.exit(child.wait(timeout=limit))
+except subprocess.TimeoutExpired:
+    print("swift build stopped after %d seconds" % limit, file=sys.stderr)
+    stop()
+' "$build_limit" "$backend" "$@"
+}
+bpid=""
+trap '[ -z "$bpid" ] || kill "$bpid" 2> /dev/null; exit 130' HUP INT TERM
+bound_build swift build --product Run --scratch-path "$scratch" > "$log" 2>&1 &
+bpid=$!
+wait "$bpid" || { cat "$log" >&2; echo "The server did not build." >&2; exit 1; }
+bpid=""
+trap 'exit 130' HUP INT TERM
+bin="$(cd "$backend" && swift build --product Run --scratch-path "$scratch" --show-bin-path)/Run"
 
 # A free port, asked of the system, so two runs never share one. --env staging is the one that has the test-only sign-in.
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
