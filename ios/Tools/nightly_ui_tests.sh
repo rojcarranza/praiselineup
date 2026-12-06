@@ -30,6 +30,7 @@
 #   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
 #   7. every UI suite on an iPhone 18 Pro and, at the same time, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
 #      Each stage is one simulator (PL_NIGHTLY_UI_WORKERS, default 1), two in use at once: four did not fit a 24 GB Mac (issue #716).
+#      Both clones are booted and settled (settle_simulator.py), one after the other, before either stage starts its tests.
 # The two UI stages take over an hour each, so they go last and side by side: a slow night cuts them short, never the short stages,
 # which before ran behind them and on 19 November 2026 never ran at all (issue #596).
 # Stages 1, 2 and 7 run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
@@ -788,6 +789,13 @@ if [ $built -eq 0 ] && { wanted phones || wanted ipad; }; then
     ipad_sim=$(new_sim ipad "$ipad_base" "$ipad_type")
     cp -c -R "$dd" "$run/DerivedData-ipad" 2> /dev/null || { rm -rf "$run/DerivedData-ipad"; cp -R "$dd" "$run/DerivedData-ipad"; }
   fi
+  # Both clones are booted and settled, one after the other, before either stage starts its tests. A test runner's first start loads
+  # Accessibility on its main thread, and XCTest aborts the runner when that takes past 70 s. On 6 December 2026 xcodebuild booted
+  # the two never-booted clones at once and started the iPad's runner 3 minutes later, while both still did their first-boot work:
+  # its main thread loaded Accessibility for over 70 s and the runner crashed before its first test (handleStalledWait), failing
+  # every iPad suite. One after the other, neither clone's first boot shares the Mac with the other's.
+  wanted phones && settled "$phone_sim" ui-iphone
+  wanted ipad && settled "$ipad_sim" ui-ipad
   wanted phones && ui_lane iphone "$phone_sim" "$dd"
   if [ -n "$ipad_spid" ]; then
     use_ipad_server
