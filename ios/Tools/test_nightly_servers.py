@@ -12,6 +12,7 @@ The run uses the scratch checkouts and stand-ins of test_nightly_stop.py; with_l
 server it starts the next port from 61786. Run with: python3 ios/Tools/test_nightly_servers.py
 """
 
+import time
 import unittest
 
 import test_nightly_stop as stop
@@ -83,6 +84,31 @@ class EachUIStageHasItsOwnServer(stop.ScratchCheckouts):
         self.assertIn(["Local server of the iPad UI stage", "failed"], rows, out)
         self.assertNotEqual(status, 0, out)
         self.assertEqual(stop.left_of_run(proc.pid), [], "a process of the run outlived it")
+
+
+# A server that is still building (or hangs on its way down) when its stage ends: it never looks at its stop file.
+STUCK_SERVER = """#!/bin/sh
+echo "server started" >> "$PL_MARKS"
+echo http://127.0.0.1:61786 > "$5"
+sleep 300
+"""
+
+
+class AServerThatDoesNotStopDoesNotHoldTheRun(stop.ScratchCheckouts):
+    """Intent (the nightly's late server build held the run: stop_server waited for with_local_server.sh, which was still building,
+    for as long as the build took): the run ends the server it asked to stop once PL_NIGHTLY_SERVER_STOP_SECONDS have passed."""
+    only = "phones"
+    xcodebuild = UI_SERVERS_XCODEBUILD
+    xcrun = stop.XCRUN_BUNDLES
+    app_files = {"ios/Tools/with_local_server.sh": STUCK_SERVER}
+
+    def test_the_run_ends_a_server_that_ignores_its_stop_file(self):
+        env = dict(self.env, PL_NIGHTLY_SERVER_STOP_SECONDS="2")
+        began = time.time()
+        status, out = self.finish(proc := self.start(env), timeout=120)
+        self.assertLess(time.time() - began, 100, out)
+        self.assertIn("the server did not stop within 2 seconds; ending it", out)
+        self.assertEqual(stop.left_of_run(proc.pid), [], "the server outlived the run")
 
 
 if __name__ == "__main__":
