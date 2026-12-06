@@ -416,10 +416,14 @@ final class ChartFitTests: XCTestCase {
                 DispatchQueue.concurrentPerform(iterations: songs.count) { index in
                     let song = songs[index]
                     let f = chartFitter(song, screen, category)
-                    let auto = fit(f, screen, smallest: smallest), one = fit(f, screen, columns: 1, smallest: smallest)
+                    let auto = fit(f, screen, smallest: smallest)
                     let context = "\(song.title), \(screen.name), \(category.rawValue), smallest \(smallest)"
                     var found: [String] = []
-                    if auto.pages.count > one.pages.count { found.append("Auto needs \(auto.pages.count) pages, one column \(one.pages.count): " + context) }
+                    // One column never takes fewer than one page, so the one-column fit is only needed where Auto takes more.
+                    if auto.pages.count > 1 {
+                        let one = fit(f, screen, columns: 1, smallest: smallest)
+                        if auto.pages.count > one.pages.count { found.append("Auto needs \(auto.pages.count) pages, one column \(one.pages.count): " + context) }
+                    }
                     if auto.size < (screen.stage ? max(14, smallest) : smallest) { found.append("size \(auto.size) under the smallest: " + context) }
                     if auto.columns >= 2, !f.keepsWordsWhole(size: max(screen.stage ? 14 : 0, smallest), columns: 2, in: screen.area) { found.append("a word breaks: " + context) }
                     if !found.isEmpty { synchronized(failures) { failures.addObjects(from: found) } }
@@ -536,11 +540,11 @@ final class ChartFitTests: XCTestCase {
     /// Three columns stay on a wide screen where they give larger text.
     func testAutoKeepsThreeColumnsOnAWideIPadWhereTheyGiveLargerText() {
         let area = Self.ipadLandscapeChartArea
-        let threes = Self.bundledSongs.filter { s in
+        let anyThree = Self.bundledSongs.contains { s in
             let f = ChartFitter(sections: s.chart.sections, display: .identity, credits: s.credits, traits: UITraitCollection(preferredContentSizeCategory: .large))
             return f.layout(in: area, smallest: 14, columns: 0, fit: true, pageInset: 30, maxColumns: 3, linesStayWhole: true).columns == 3
         }
-        XCTAssertFalse(threes.isEmpty)
+        XCTAssertTrue(anyThree)
     }
 
     func testLibrarySearchMatchesTitleArtistAndKey() {
