@@ -1,11 +1,12 @@
 #!/bin/sh
 # Schedules (or removes) the full run with launchd: nightly_install.sh install | uninstall | status
 #
-# The agent starts ios/Tools/nightly_ui_tests.sh from this clone every 15 minutes (StartInterval 900), as the signed-in user, so it can
-# post a notification. The script decides whether to run: it stops at once when the newest origin/main already has a result or when a
-# run holds the lock, so a run starts only when main has moved and none is going, and it tests only the newest main: merges made during
-# a run wait for the next one (PLS-675). launchd does not start a job while the Mac sleeps and runs it once on waking; for a Mac that
-# sleeps, keeping it awake is the captain's step, nothing here does it.
+# The agent starts ios/Tools/nightly_ui_tests.sh from this clone once a night at 1:00 AM, the Mac's local time (StartCalendarInterval
+# Hour 1, Minute 0; PLS-994), as the signed-in user, so it can post a notification. The script decides whether to run: it stops at once
+# when the newest origin/main already has a result or when a run holds the lock, so a night with no new commit runs nothing, and it tests
+# only the newest main. A run on request is the same script started by hand on this Mac (sh ios/Tools/nightly_ui_tests.sh), which also
+# tests the newest main; release.py upload keeps defaulting to the newest passed commit. launchd does not start a job while the Mac
+# sleeps and runs it once on waking; for a Mac that sleeps, keeping it awake is the captain's step, nothing here does it.
 # Each run's summary is commented on GitHub issue #690 ("Nightly full run results"), where the fleet picks up a failure to fix forward.
 # Set PL_NIGHTLY_ISSUE=<issue number> in the environment of `install` to use another issue. The job comments through the gh-axi the shell
 # that runs `install` finds (gh-axi runs gh underneath, so gh must be found too), so run it where `gh-axi` works; status says when the newest run's summary did not reach the issue, and why.
@@ -53,7 +54,7 @@ case ${1:-} in
     <key>PL_NIGHTLY_ISSUE</key><string>$(escape_xml "${PL_NIGHTLY_ISSUE:-690}")</string>
   </dict>
   <key>ProcessType</key><string>Interactive</string>
-  <key>StartInterval</key><integer>900</integer>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>1</integer><key>Minute</key><integer>0</integer></dict>
   <key>StandardOutPath</key><string>$(escape_xml "$logs/nightly.out.log")</string>
   <key>StandardErrorPath</key><string>$(escape_xml "$logs/nightly.err.log")</string>
 </dict></plist>
@@ -63,7 +64,7 @@ PLIST
     # The runner Mac that took over the job on 28 November 2026 had no infisical, and nothing said so until every run's archive row failed.
     command -v infisical > /dev/null ||
       echo "warning: this shell finds no infisical, so each run's \"Release archive, unsigned\" row will fail. Install the Infisical command, give the nightly its own Infisical login (docs/SECRETS.md) and run install again." >&2
-    echo "checks every 15 minutes and starts a run when main has a new commit; results in ~/Library/Application Support/PraiseLineup/nightly/latest/summary.md"
+    echo "starts a run at 1:00 AM when main has a new commit; results in ~/Library/Application Support/PraiseLineup/nightly/latest/summary.md"
     ;;
   uninstall)
     launchctl bootout "gui/$(id -u)/$label" 2> /dev/null || true
@@ -71,7 +72,7 @@ PLIST
     echo "nightly run removed"
     ;;
   status)
-    launchctl print "gui/$(id -u)/$label" 2> /dev/null | grep -E 'state|last exit|run interval|spawn type' || echo "not scheduled"
+    launchctl print "gui/$(id -u)/$label" 2> /dev/null | grep -E 'state|last exit|calendarinterval|Hour|Minute|run interval|spawn type' || echo "not scheduled"
     # The newest full run's result, and the reason its summary did not reach the results issue when it did not.
     if [ -f "$nightly_home/latest/result" ]; then echo "latest run: $(cat "$nightly_home/latest/result")"; fi
     if [ -f "$nightly_home/latest/not-posted" ]; then cat "$nightly_home/latest/not-posted"; fi

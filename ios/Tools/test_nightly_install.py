@@ -64,8 +64,8 @@ class NightlyJob(unittest.TestCase):
             with open(os.path.join(home, "launchctl.txt")) as f:
                 loaded = f.read()
         self.assertEqual(job.get("ProcessType"), "Interactive")
-        self.assertEqual(job.get("StartInterval"), 900, "the job must check every 15 minutes (PLS-675)")
-        self.assertNotIn("StartCalendarInterval", job, "a fixed time of night would not start a run on a new commit")
+        self.assertEqual(job.get("StartCalendarInterval"), {"Hour": 1, "Minute": 0}, "the job must run once a night at 1:00 AM (PLS-994)")
+        self.assertNotIn("StartInterval", job, "a check every 15 minutes would start a run on each new commit")
         self.assertEqual(job["EnvironmentVariables"]["PL_NIGHTLY_ISSUE"], "690", "the job must comment each result on the results issue")
         self.assertIn(f"bootstrap gui/{os.getuid()} {path}", loaded, "install did not load the job it wrote")
 
