@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for which local server each UI stage of nightly_ui_tests.sh reaches.
+"""Tests for the server in nightly_ui_tests.sh: which local server each UI stage reaches, how a server that does not stop ends,
+and where the server's Thread Sanitizer stage builds.
 
 Intent (issue #1054): the iPhone and iPad UI stages, which run side by side, never share a local server. One server has one
 owner account, licensed catalog, announcement list and set of switches, and each stage runs OwnerAdminUITests and
@@ -12,6 +13,7 @@ The run uses the scratch checkouts and stand-ins of test_nightly_stop.py; with_l
 server it starts the next port from 61786. Run with: python3 ios/Tools/test_nightly_servers.py
 """
 
+import os
 import time
 import unittest
 
@@ -109,6 +111,43 @@ class AServerThatDoesNotStopDoesNotHoldTheRun(stop.ScratchCheckouts):
         self.assertLess(time.time() - began, 100, out)
         self.assertIn("the server did not stop within 2 seconds; ending it", out)
         self.assertEqual(stop.left_of_run(proc.pid), [], "the server outlived the run")
+
+
+# The backend's scripts/test-tsan.sh: it builds where the backend's scripts/run-tests.sh does, in $PL_TEST_SCRATCH/tsan when that is
+# set and in the checkout's own .build when not, and fetches the packages only when that folder does not hold them yet, as SwiftPM
+# does with an unchanged Package.resolved. Then it prints what a real passing run prints.
+SERVER_TSAN_BUILDS = """#!/bin/sh
+cd "$(dirname "$0")/.."
+build=${PL_TEST_SCRATCH:+$PL_TEST_SCRATCH/tsan}
+build=${build:-.build}
+if [ -d "$build/checkouts/swift-nio" ]; then
+  echo "server tsan: packages already there" >> "$PL_MARKS"
+else
+  mkdir -p "$build/checkouts/swift-nio"
+  echo "server tsan: fetched the packages from GitHub" >> "$PL_MARKS"
+fi
+""" + stop.SERVER_TSAN.removeprefix("#!/bin/sh\n")
+
+
+class TheServersSanitizerBuildKeepsItsPackages(stop.ScratchCheckouts):
+    """Intent (issue #1077): the server's Thread Sanitizer stage builds in a folder that outlives the run's own backend checkout,
+    which is new each night, so a night after the first fetches no unchanged package from GitHub. Each run here is a night: a run
+    folder and a backend checkout of its own. HOME is a scratch folder, so the kept folder is never the Mac's own."""
+
+    def setUp(self):
+        super().setUp()
+        stop.write(os.path.join(self.backend, "scripts/test-tsan.sh"), SERVER_TSAN_BUILDS)
+        self.git(self.backend, "commit", "--quiet", "-am", "the tested commit's test-tsan.sh")
+        self.git(self.backend, "push", "--quiet", "origin", "main")
+        self.env["HOME"] = os.path.join(self.tmp.name, "home")
+        self.env.pop("PL_TEST_SCRATCH", None)
+
+    def test_the_second_night_finds_the_packages_the_first_fetched(self):
+        for _ in range(2):
+            status, out = self.finish(self.start(self.env))
+            self.assertEqual(status, 0, out)
+        self.assertEqual([m for m in self.marks_seen() if m.startswith("server tsan: ")],
+                         ["server tsan: fetched the packages from GitHub", "server tsan: packages already there"])
 
 
 if __name__ == "__main__":
