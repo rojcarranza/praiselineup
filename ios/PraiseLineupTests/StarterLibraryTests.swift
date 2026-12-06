@@ -328,9 +328,9 @@ final class StarterLibraryTests: XCTestCase {
         "yesterday-today-forever-jesus-is-the",
     ]
     /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 81 of its 215 songs. Each is here
-    /// because its Cyber Hymnal page prints the same text and names writers, translators and a tune whose composer all died by 1955, printed by
-    /// 1930; where the page gives no lifespan the exceptions are named in docs/PRD.md. Key, time, tempo and chords come from that page's tune
-    /// (its MIDI melody), which can differ from the index's. Thine Is the Glory stays out until its 1930 printing is read.
+    /// because its Cyber Hymnal page prints the same text, names its writers and tune composer and dates both to 1930 or earlier. Some pages give
+    /// no lifespan for a writer or composer; docs/PRD.md lists the known cases. Key, time, tempo and chords come from the page's tune (its MIDI
+    /// melody), which can differ from the index's. Thine Is the Glory stays out until its 1930 printing is read.
     private let batch4: [String] = [
         "have-mercy-on-us-god-most-high", "o-love-divine-what-hast-thou-done", "jesus-the-name-high-over-all-in-hell-or",
         "now-the-light-has-gone-away", "captains-of-the-saintly-band", "jesus-with-thy-church-abide",
@@ -363,7 +363,8 @@ final class StarterLibraryTests: XCTestCase {
         "lord-while-for-all-mankind-we-pray", "eternal-light-eternal-light", "jesus-my-lord-my-god-my-all-hear-me-bles",
         "hail-gladdening-light-of-his-pure-glory-",
     ]
-    /// Held (three until 1 January 2027, Thine Be the Glory until its 1930 printing is confirmed) and not free: never bundled.
+    /// Never bundled: held (three until 1 January 2027, Thine Is the Glory until its 1930 printing is confirmed), not free, or batch 4 hymns whose page
+    /// held a different text, an altered psalter text or an unnamed editor.
     private let leftOut: [String] = [
         "thine-glory", "thine-is-the-glory-risen-conquering", "god-is-our-refuge-and-our-strength-our-e",
         "now-blessed-be-the-lord-our-god-the-god", "holy-ghost-dispel-our-sadness", "let-earth-and-heaven-agree-angels-and",
