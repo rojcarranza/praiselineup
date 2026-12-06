@@ -5258,6 +5258,97 @@
   "chordPro": "{start_of_verse: Verse 1}\n[Gm]The angel Ga[D]briel from [Gm]Heaven came,\n[Gm]His wings as drifted [Cm]snow, his [D]eyes as [Gm]flame;\n[Gm]All hail, said he, thou [F]lowly [Bb]maiden Ma[F]ry,\n[Cm]Most highly fa[D]vored la[Gm]dy, Glo[D]ri[Gm]a!\n{end_of_verse}\n\n{start_of_verse: Verse 2}\n[Gm]For know a bless[D]ed mo[Gm]ther thou shalt be,\n[Gm]All gene[Cm]rations [D]laud and hon[Gm]or thee,\n[Gm]Thy Son shall be Em[F]ma[Bb]nuel, by [F]seers foretold,\n[Cm]Most highly fa[D]vored la[Gm]dy, Glo[D]ri[Gm]a!\n{end_of_verse}\n\n{start_of_verse: Verse 3}\n[Gm]Then gentle Ma[D]ry meek[Gm]ly bowed her head,\n[Gm]To me be as it [Cm]pleas[D]eth God, she [Gm]said,\n[Gm]My soul shall laud and [F]mag[Bb]nify His ho[F]ly name.\n[Cm]Most highly fa[D]vored la[Gm]dy, Glo[D]ri[Gm]a!\n{end_of_verse}\n\n{start_of_verse: Verse 4}\n[Gm]Of her, Em[D]manu[Gm]el, the Christ, was born\n[Gm]In Beth[Cm]lehem, [D]all on a Christmas [Gm]morn,\n[Gm]And Christian folk through[F]out the [Bb]world\n[F]Will ever [Cm]say[D]--\n[Cm]Most highly fa[D]vored la[Gm]dy, Glo[D]ri[Gm]a!\n{end_of_verse}\n"
  },
  {
+  "id": "glory-be-to-the-father",
+  "title": "Glory Be to the Father",
+  "artist": "Henry W. Greatorex",
+  "key": "Eb",
+  "time": "4/4",
+  "bpm": 84,
+  "credits": [
+   "Words: Gloria Patri, traditional · Music: GREATOREX, Henry W. Greatorex",
+   "Public domain · Songbook"
+  ],
+  "chordPro": "{start_of_verse: Verse 1}\n[Eb]Glory be to the Fa[Bb7]ther, [Eb]and [Bb]to the [Eb]Son,\nand [Bb]to [Cm]the [Bb]Ho[F7]ly [Bb]Ghost;\n[Bb]As it [Eb]was in [Ab]the [Eb]be[Bb7]ginning, is now, and ever [Eb]shall be,\n[Bb7]world without [Eb]end. A[Fm7]men, [Eb]A[Bb7]men[Eb].\n{end_of_verse}\n"
+ },
+ {
+  "id": "brethren-we-have-met-to-worship",
+  "title": "Brethren, We Have Met to Worship",
+  "artist": "George Atkins",
+  "key": "Ab",
+  "time": "4/4",
+  "bpm": 104,
+  "credits": [
+   "Words: George Atkins (1819) · Music: HOLY MANNA, William Moore",
+   "Public domain · Songbook"
+  ],
+  "chordPro": "{start_of_verse: Verse 1}\n[Ab]Brethren, we have [Eb]met to [Ab]worship\n[Ab]And a[Db]dore the [Ab]Lord [Eb7]our [Ab]God;\n[Ab]Will you pray with [Eb]all your [Ab]power,\n[Ab]While we [Db]meet to [Ab]preach [Eb7]His [Ab]Word?\n[Ab]All is vain unless the [Eb7]Spir[Ab]it\n[Fm]Of the [Ab]Holy One comes [Eb]down;\n[Ab]Brethren, pray, and [Eb]holy [Ab]manna\n[Ab]Will be [Db]showered [Ab]all [Eb7]a[Ab]round.\n{end_of_verse}\n\n{start_of_verse: Verse 2}\n[Ab]Brethren, see poor [Eb]sinners [Ab]round you\n[Ab]Slumbering [Db]on the [Ab]brink [Eb7]of [Ab]woe;\n[Ab]Death is coming, [Eb]hell is [Ab]moving;\n[Ab]Can you [Db]bear to [Ab]let [Eb7]them [Ab]go?\n[Ab]See our fathers and our [Eb7]moth[Ab]ers,\n[Fm]And our [Ab]children sinking [Eb]down;\n[Ab]Brethren, pray and [Eb]holy [Ab]manna\n[Ab]Will be [Db]showered [Ab]all [Eb7]a[Ab]round.\n{end_of_verse}\n\n{start_of_verse: Verse 3}\n[Ab]Brethren, there are [Eb]poor back[Ab]sliders,\n[Ab]Who were [Db]once near [Ab]Heav[Eb7]en's [Ab]door;\n[Ab]But they have be[Eb]trayed the [Ab]Savior,\n[Ab]And are [Db]worse than [Ab]e'en [Eb7]be[Ab]fore.\n[Ab]Yet the Savior offers [Eb7]par[Ab]don,\n[Fm]If they [Ab]will lament their [Eb]wound;\n[Ab]Brethren, pray, and [Eb]holy [Ab]manna\n[Ab]Will be [Db]showered [Ab]all [Eb7]a[Ab]round.\n{end_of_verse}\n\n{start_of_verse: Verse 4}\n[Ab]Let us love our [Eb]God su[Ab]premely;\n[Ab]Let us [Db]love each [Ab]oth[Eb7]er, [Ab]too;\n[Ab]Let us love and [Eb]pray for [Ab]sinners,\n[Ab]Till our [Db]God makes [Ab]all [Eb7]things [Ab]new.\n[Ab]Then He'll call us home to [Eb7]Heav[Ab]en;\n[Fm]At His [Ab]table we'll sit [Eb]down;\n[Ab]Christ will gird Him[Eb]self and [Ab]serve us,\n[Ab]With sweet [Db]manna [Ab]all [Eb7]a[Ab]round.\n{end_of_verse}\n"
+ },
+ {
+  "id": "built-on-the-rock",
+  "title": "Built on the Rock",
+  "artist": "N. F. S. Grundtvig; tr. Carl Døving",
+  "key": "Dm",
+  "time": "3/4",
+  "bpm": 120,
+  "credits": [
+   "Words: N. F. S. Grundtvig (1837), English by Carl Døving (1909) · Music: KIRKEN DEN ER ET GAMMELT HUS, Ludvig M. Lindeman",
+   "Public domain · Songbook"
+  ],
+  "chordPro": "{start_of_verse: Verse 1}\n[Dm]Built on the Rock the [Bb]Church [Gm]doth [A]stand,\n[Dm]Even when [F]steeples [Gm]are [A]fall[Dm]ing;\n[Bb]Crumbled [F]have spires [Bb]in [Dm]ev[C]ery [F]land,\n[F]Bells still [C]are [F]chiming [Gm]and [A]call[Dm]ing;\n[Dm]Calling [E]the [Am]young and [F]old [C]to [F]rest,\n[A7]But [Dm]above [Am]all the soul [E]dis[Am]trest,\n[A7]Longing for [Dm]rest [Gm]ever[A]last[Dm]ing.\n{end_of_verse}\n\n{start_of_verse: Verse 2}\n[Dm]Surely in temples [Bb]made [Gm]with [A]hands,\n[Dm]God, the Most [F]High, is [Gm]not [A]dwell[Dm]ing,\n[Bb]High a[F]bove earth [Bb]His [Dm]tem[C]ple [F]stands,\n[F]All earth[C]ly [F]temples [Gm]ex[A]cel[Dm]ling;\n[Dm]Yet He [E]whom [Am]heavens can[F]not [C]con[F]tain\n[A7]Chose [Dm]to a[Am]bide on earth [E]with [Am]men,\n[A7]Built in our [Dm]bod[Gm]ies His [A]tem[Dm]ple.\n{end_of_verse}\n\n{start_of_verse: Verse 3}\n[Dm]We are God's house of [Bb]liv[Gm]ing [A]stones,\n[Dm]Builded for [F]His hab[Gm]i[A]ta[Dm]tion;\n[Bb]He through [F]baptis[Bb]mal [Dm]grace [C]us [F]owns\n[F]Heirs of [C]His [F]wondrous [Gm]sal[A]va[Dm]tion;\n[Dm]Were we [E]but [Am]two His [F]name [C]to [F]tell,\n[A7]Yet [Dm]He would [Am]deign with us [E]to [Am]dwell,\n[A7]With all His [Dm]grace [Gm]and His [A]fa[Dm]vor.\n{end_of_verse}\n\n{start_of_verse: Verse 4}\n[Dm]Now we may gather [Bb]with [Gm]our [A]King;\n[Dm]E'en in the [F]lowli[Gm]est [A]dwell[Dm]ing;\n[Bb]Praises [F]to Him [Bb]we [Dm]there [C]may [F]bring,\n[F]His won[C]drous [F]mercy [Gm]forth [A]tell[Dm]ing;\n[Dm]Jesus [E]His [Am]grace to [F]us [C]ac[F]cords,\n[A7]Spir[Dm]it and [Am]life are all [E]His [Am]words,\n[A7]His truth doth [Dm]hal[Gm]low the [A]tem[Dm]ple.\n{end_of_verse}\n\n{start_of_verse: Verse 5}\n[Dm]Still we our earthly [Bb]tem[Gm]ples [A]rear,\n[Dm]That we may [F]herald [Gm]His [A]prais[Dm]es;\n[Bb]They are [F]the homes [Bb]where [Dm]He [C]draws [F]near\n[F]And lit[C]tle [F]children [Gm]em[A]brac[Dm]es;\n[Dm]Beauti[E]ful [Am]things in [F]them [C]are [F]said,\n[A7]God [Dm]there with [Am]us His cov'[E]nant [Am]made,\n[A7]Making us [Dm]heirs [Gm]of His [A]king[Dm]dom.\n{end_of_verse}\n\n{start_of_verse: Verse 6}\n[Dm]Here stands the font be[Bb]fore [Gm]our [A]eyes\n[Dm]Telling how [F]God did [Gm]re[A]ceive [Dm]us;\n[Bb]Th' altar [F]recalls [Bb]Christ's [Dm]sac[C]ri[F]fice\n[F]And what [C]His [F]table [Gm]doth [A]give [Dm]us;\n[Dm]Here sounds [E]the [Am]word that [F]doth [C]pro[F]claim\n[A7]Christ [Dm]yester[Am]day, today [E]the [Am]same,\n[A7]Yea, and for [Dm]aye [Gm]our Re[A]deem[Dm]er.\n{end_of_verse}\n\n{start_of_verse: Verse 7}\n[Dm]Grant then, O God, where[Bb]'er [Gm]men [A]roam,\n[Dm]That when the [F]church bells [Gm]are [A]ring[Dm]ing,\n[Bb]Many [F]in Je[Bb]sus' [Dm]faith [C]may [F]come\n[F]Where He [C]His [F]message [Gm]is [A]bring[Dm]ing:\n[Dm]I know [E]mine [Am]own, mine [F]own [C]know [F]me,\n[A7]Ye, [Dm]not the [Am]world, my face [E]shall [Am]see:\n[A7]My peace I [Dm]leave [Gm]with you, [A]A[Dm]men.\n{end_of_verse}\n"
+ },
+ {
+  "id": "if-thou-but-suffer-god-to-guide-thee",
+  "title": "If Thou But Suffer God to Guide Thee",
+  "artist": "Georg Neumark; tr. Catherine Winkworth",
+  "key": "Gm",
+  "time": "3/4",
+  "bpm": 112,
+  "credits": [
+   "Words: Georg Neumark (1641), English by Catherine Winkworth (1863) · Music: NEUMARK, Georg Neumark",
+   "Public domain · Songbook"
+  ],
+  "chordPro": "{start_of_verse: Verse 1}\n[Gm]If thou [D]but [Gm]suf[F]fer [Eb]God [Cm]to [D]guide thee,\n[Bb]And hope in [Gm]Him through [Cm]all [D]thy [Gm]ways,\n[Gm]He'll give [D]thee [Gm]strength [F]what[Eb]e'er [Cm]be[D]tide thee,\n[Bb]And bear thee [Gm]through the [Cm]e[D]vil [Gm]days.\n[D]Who [Gm]trust [F]in [Bb]God's un[Cm]chang[F]ing [Bb]love\n[Bb]Builds on [Gm]the [D]rock that [Cm]nought [D]can [Gm]move.\n{end_of_verse}\n\n{start_of_verse: Verse 2}\n[Gm]What can [D]these [Gm]anx[F]ious [Eb]cares [Cm]a[D]vail thee,\n[Bb]These never-[Gm]ceasing [Cm]moans [D]and [Gm]sighs?\n[Gm]What can [D]it [Gm]help, [F]if [Eb]thou [Cm]be[D]wail thee\n[Bb]O'er each dark [Gm]moment [Cm]as [D]it [Gm]flies?\n[D]Our [Gm]cross [F]and [Bb]trials [Cm]do [F]but [Bb]press\n[Bb]The heav[Gm]ier [D]for our [Cm]bit[D]ter[Gm]ness.\n{end_of_verse}\n\n{start_of_verse: Verse 3}\n[Gm]Only [D]be [Gm]still [F]and [Eb]wait [Cm]His [D]leisure\n[Bb]In cheerful [Gm]hope, with [Cm]heart [D]con[Gm]tent\n[Gm]To take [D]what[Gm]e'er [F]thy [Eb]Fa[Cm]ther's [D]pleasure\n[Bb]And all-de[Gm]serving [Cm]love [D]hath [Gm]sent,\n[D]Nor [Gm]doubt [F]our [Bb]inmost [Cm]wants [F]are [Bb]known\n[Bb]To Him [Gm]who [D]chose us [Cm]for [D]His [Gm]own.\n{end_of_verse}\n\n{start_of_verse: Verse 4}\n[Gm]He knows [D]the [Gm]time [F]for [Eb]joy, [Cm]and [D]truly\n[Bb]Will send it [Gm]when He [Cm]sees [D]it [Gm]meet,\n[Gm]When He [D]has [Gm]tried [F]and [Eb]purged [Cm]thee [D]throughly\n[Bb]And finds thee [Gm]free from [Cm]all [D]de[Gm]ceit,\n[D]He [Gm]comes [F]to [Bb]thee all [Cm]un[F]a[Bb]ware\n[Bb]And makes [Gm]thee [D]own His [Cm]lov[D]ing [Gm]care.\n{end_of_verse}\n\n{start_of_verse: Verse 5}\n[Gm]Nor think [D]a[Gm]mid [F]the [Eb]heat [Cm]of [D]trial\n[Bb]That God hath [Gm]cast thee [Cm]off [D]un[Gm]heard,\n[Gm]That he [D]whose [Gm]hopes [F]meet [Eb]no [Cm]de[D]nial\n[Bb]Must surely [Gm]be of [Cm]God [D]pre[Gm]ferred;\n[D]Time [Gm]pass[F]es [Bb]and much [Cm]change [F]doth [Bb]bring,\n[Bb]And sets [Gm]a [D]bound to [Cm]ev[D]ery[Gm]thing.\n{end_of_verse}\n\n{start_of_verse: Verse 6}\n[Gm]All are [D]a[Gm]like [F]be[Eb]fore [Cm]the [D]Highest.\n[Bb]'Tis easy [Gm]to our [Cm]God, [D]we [Gm]know,\n[Gm]To raise [D]thee [Gm]up [F]though [Eb]low [Cm]thou [D]liest,\n[Bb]To make the [Gm]rich man [Cm]poor [D]and [Gm]low;\n[D]True [Gm]won[F]ders [Bb]still by [Cm]Him [F]are [Bb]wrought\n[Bb]Who set[Gm]teth [D]up and [Cm]brings [D]to [Gm]nought.\n{end_of_verse}\n\n{start_of_verse: Verse 7}\n[Gm]Sing, pray, [D]and [Gm]keep [F]His [Eb]ways [Cm]un[D]swerving,\n[Bb]So do thine [Gm]own part [Cm]faith[D]ful[Gm]ly,\n[Gm]And trust [D]His [Gm]Word, [F]though [Eb]un[Cm]de[D]serving,\n[Bb]Thou yet shalt [Gm]find it [Cm]true [D]for [Gm]thee;\n[D]God [Gm]nev[F]er [Bb]yet for[Cm]sook [F]at [Bb]need\n[Bb]The soul [Gm]that [D]trusted [Cm]Him [D]in[Gm]deed.\n{end_of_verse}\n"
+ },
+ {
+  "id": "that-eastertide-with-joy-was-bright",
+  "title": "That Eastertide with Joy Was Bright",
+  "artist": "Latin hymn; tr. John M. Neale",
+  "key": "D",
+  "time": "3/4",
+  "bpm": 120,
+  "credits": [
+   "Words: Latin hymn, English by John M. Neale (printed 1868) · Music: PUER NOBIS NASCITUR, Trier melody, adapted by Michael Praetorius",
+   "Public domain · Songbook"
+  ],
+  "chordPro": "{start_of_verse: Verse 1}\n[D]That Eas[A]ter-[D]tide [G]with [D]joy [A]was [D]bright,\n[G]The [D]sun shone [A]out with [D]fairer light,\n[D]When, to [E7]their [A]longing [G]eyes re[D]stored,\n[Em]The A[A]pos[D]tles [A]saw their [G]ris[A]en [D]Lord.\n{end_of_verse}\n\n{start_of_verse: Verse 2}\n[D]He bade [A]them [D]see [G]His [D]Hands, [A]His [D]Side,\n[G]Where [D]yet the [A]glorious [D]wounds abide;\n[D]O to[E7]kens [A]true, which [G]made it [D]plain\n[Em]Their [A]Lord [D]in[A]deed was [G]risen [A]a[D]gain.\n{end_of_verse}\n\n{start_of_verse: Verse 3}\n[D]Jesu, [A]the [D]King [G]of [D]Gen[A]tle[D]ness,\n[G]Do [D]Thou, Thy[A]self our [D]hearts possess,\n[D]That we [E7]may [A]give Thee [G]all our [D]days\n[Em]The [A]trib[D]ute [A]of our [G]grate[A]ful [D]praise.\n{end_of_verse}\n\n{start_of_verse: Verse 4}\n[D]O Lord [A]of [D]all, [G]with [D]us [A]a[D]bide\n[G]In [D]this our [A]joyful [D]Easter-tide;\n[D]From ev[E7]ery [A]weapon [G]death can [D]wield\n[Em]Thine [A]own [D]re[A]deemed for [G]ev[A]er [D]shield.\n{end_of_verse}\n\n{start_of_verse: Verse 5}\n[D]All praise [A]be [D]Thine, [G]O [D]ris[A]en [D]Lord,\n[G]From [D]death to [A]endless [D]life restored;\n[D]All praise [E7]to [A]God the [G]Father [D]be,\n[Em]And [A]Ho[D]ly [A]Ghost, e[G]ter[A]nal[D]ly.\n[G]A[D]men.\n{end_of_verse}\n"
+ },
+ {
+  "id": "this-joyful-eastertide",
+  "title": "This Joyful Eastertide",
+  "artist": "George R. Woodward",
+  "key": "Eb",
+  "time": "4/4",
+  "bpm": 108,
+  "credits": [
+   "Words: George R. Woodward (1894) · Music: VRUECHTEN, Dutch melody",
+   "Public domain · Songbook"
+  ],
+  "chordPro": "{start_of_verse: Verse 1}\n[Eb]This joyful Eas[Ab]ter-[Bb]tide,\n[Eb]A[Ab]way with [Fm]sin and [Bb]sor[Eb]row!\n[Eb]My Love, the Cru[Ab]ci[Bb]fied,\n[Eb]Hath [Ab]sprung to [Fm]life this [Bb]mor[Eb]row.\n{end_of_verse}\n\n{start_of_chorus: Refrain}\n[Eb]Had Christ, that [Ab]once [Eb]was [Bb]slain,\nNe'er [Ab]burst [Bb]His [Ab]three-[Eb]day [Bb]prison,\n[Eb]Our [Ab]faith had [Cm]been in [Fm]vain:\n[Eb]But [Bb]now [Cm]hath [Bb]Christ [Eb]a[Ab]ris[Bb]en, aris[Cm]en,\n[Cm]aris[Bb]en, a[Eb]ri[Ab]i[Bb]i[Fm]i[Bb]i[Eb]sen.\n{end_of_chorus}\n\n{start_of_verse: Verse 2}\n[Eb]My flesh in hope [Ab]shall [Bb]rest,\n[Eb]And [Ab]for a [Fm]season [Bb]slum[Eb]ber:\n[Eb]Till trump from east [Ab]to [Bb]west\n[Eb]Shall [Ab]wake the [Fm]dead in [Bb]num[Eb]ber.\n{end_of_verse}\n\n{chorus: Refrain}\n\n{start_of_verse: Verse 3}\n[Eb]Death's flood hath lost [Ab]his [Bb]chill,\n[Eb]Since [Ab]Jesus [Fm]cross'd the [Bb]riv[Eb]er:\n[Eb]Lover of souls, [Ab]from [Bb]ill\n[Eb]My [Ab]passing [Fm]soul de[Bb]liv[Eb]er.\n{end_of_verse}\n\n{chorus: Refrain}\n"
+ },
+ {
+  "id": "i-bind-unto-myself-today",
+  "title": "I Bind unto Myself Today",
+  "artist": "St. Patrick; tr. Cecil Frances Alexander",
+  "key": "Gm",
+  "time": "3/2",
+  "bpm": 72,
+  "credits": [
+   "Words: St. Patrick, English by Cecil Frances Alexander (1889) · Music: ST. PATRICK and DEIRDRE, Irish melodies",
+   "Public domain · Songbook"
+  ],
+  "chordPro": "{start_of_verse: Verse 1}\n[Gm]I bind un[Dm]to my[Bb]self to[F]day\n[F]The strong name of the [Bb]Trini[F]ty,\n[Bb]By [Eb]invo[Bb]cation [Gm]of the [Eb]same[Dm],\n[Gm]The [Bb]Three in One, [Dm]and [Gm]One in Three.\n{end_of_verse}\n\n{start_of_verse: Verse 2}\n[Gm]I bind this [Dm]day to [Bb]me for [F]ever,\n[F]By power of faith, Christ's [Bb]Incar[F]nation;\n[Bb]His [Eb]bap[Bb]tism in [Gm]Jordan [Eb]riv[Dm]er;\n[Gm]His [Bb]death on Cross [Dm]for [Gm]my salvation;\n[Bb]His bursting from the [Cm]spic[G]èd [Cm]tomb;\n[Gm]His [Eb]riding [F]up the [Bb]heavenly [F]way;\n[Bb]His [Eb]coming [Bb]at the [Gm]day of [Eb]doom[Dm];\n[Gm]I [Bb]bind unto [Dm]my[Gm]self today.\n{end_of_verse}\n\n{start_of_verse: Verse 3}\n[Gm]I bind un[Dm]to my[Bb]self the [F]power\n[F]Of the great love of [Bb]Cheru[F]bim;\n[Bb]The [Eb]sweet 'Well [Bb]done' in [Gm]judgement [Eb]hour[Dm];\n[Gm]The [Bb]service of [Dm]the [Gm]Seraphim,\n[Bb]Confessors' faith, A[Cm]pos[G]tles' [Cm]word,\n[Gm]The [Eb]Patriarchs' [F]prayers, the [Bb]Prophets' [F]scrolls,\n[Bb]All [Eb]good deeds [Bb]done un[Gm]to the [Eb]Lord[Dm],\n[Gm]And [Bb]purity [Dm]of [Gm]virgin souls.\n{end_of_verse}\n\n{start_of_verse: Verse 4}\n[Gm]I bind un[Dm]to my[Bb]self to[F]day\n[F]The virtues of the [Bb]star-lit [F]heaven,\n[Bb]The [Eb]glorious [Bb]sun's life-[Gm]giving [Eb]ray[Dm],\n[Gm]The [Bb]whiteness of [Dm]the [Gm]moon at even,\n[Bb]The flashing of the [Cm]light[G]ning [Cm]free,\n[Gm]The [Eb]whirling [F]wind's tem[Bb]pestuous [F]shocks,\n[Bb]The [Eb]stable [Bb]earth, the [Gm]deep salt [Eb]sea[Dm],\n[Gm]A[Bb]round the old [Dm]e[Gm]ternal rocks.\n{end_of_verse}\n\n{start_of_verse: Verse 5}\n[Gm]I bind un[Dm]to my[Bb]self to[F]day\n[F]The power of God to [Bb]hold and [F]lead,\n[Bb]His [Eb]eye to [Bb]watch, his [Gm]might to [Eb]stay[Dm],\n[Gm]His [Bb]ear to heark[Dm]en [Gm]to my need.\n[Bb]The wisdom of my [Cm]God [G]to [Cm]teach,\n[Gm]His [Eb]hand to [F]guide, his [Bb]shield to [F]ward;\n[Bb]The [Eb]word of [Bb]God to [Gm]give me [Eb]speech[Dm],\n[Gm]His [Bb]heavenly host [Dm]to [Gm]be my guard.\n{end_of_verse}\n\n{start_of_verse: Verse 6}\n[Gm]Against the [Dm]demon [Bb]snares of [F]sin,\n[F]The vice that gives tempt[Bb]ation [F]force,\n[Bb]The [Eb]natural [Bb]lusts that [Gm]war with[Eb]in[Dm],\n[Gm]The [Bb]hostile men [Dm]that [Gm]mar my course;\n[Bb]Or few or many, [Cm]far [G]or [Cm]nigh,\n[Gm]In [Eb]every [F]place, and [Bb]in all [F]hours,\n[Bb]A[Eb]gainst their [Bb]fierce hos[Gm]tili[Eb]ty[Dm],\n[Gm]I [Bb]bind to me [Dm]these [Gm]holy powers.\n{end_of_verse}\n\n{start_of_verse: Verse 7}\n[Gm]Against all [Dm]Satan's [Bb]spells and [F]wiles,\n[F]Against false words of [Bb]here[F]sy,\n[Bb]A[Eb]gainst the [Bb]knowledge [Gm]that de[Eb]files[Dm],\n[Gm]A[Bb]gainst the heart's [Dm]i[Gm]dolatry,\n[Bb]Against the wizard's [Cm]e[G]vil [Cm]craft,\n[Gm]A[Eb]gainst the [F]death-wound [Bb]and the [F]burning,\n[Bb]The [Eb]choking [Bb]wave, the [Gm]poisoned [Eb]shaft[Dm],\n[Gm]Pro[Bb]tect me, Christ, [Dm]till [Gm]thy returning.\n{end_of_verse}\n\n{start_of_verse: Verse 8}\n[G]Christ be with [D]me, [C]Christ with[Am]in [Em]me,\n[Em]Christ be[C]hind [G]me, [Am]Christ be[G]fore [D]me,\n[G]Christ be[C]side [Em]me, Christ [D]to [Am]win [C]me,\n[G]Christ [C]to [G]comfort and re[D]store [G]me,\n[G]Christ beneath [D]me, [C]Christ a[Am]bove [Em]me,\n[Em]Christ in [C]qui[G]et, [Am]Christ in [G]dan[D]ger,\n[G]Christ in [C]hearts [Em]of all [D]that [Am]love [C]me,\n[G]Christ [C]in [G]mouth of friend and [D]stran[G]ger.\n{end_of_verse}\n\n{start_of_verse: Verse 9}\n[Gm]I bind un[Dm]to my[Bb]self the [F]name,\n[F]The strong name of the [Bb]Trini[F]ty;\n[Bb]By [Eb]invo[Bb]cation [Gm]of the [Eb]same[Dm],\n[Gm]The [Bb]Three in One, [Dm]and [Gm]One in Three.\n[Bb]Of whom all nature [Cm]hath [G]cre[Cm]ation;\n[Gm]E[Eb]ternal [F]Father, [Bb]Spirit, [F]Word:\n[Bb]Praise [Eb]to the [Bb]Lord of [Gm]my sal[Eb]va[Dm]tion,\n[Gm]Sal[Bb]vation is [Dm]of [Gm]Christ the Lord.\n[Cm]A[G]men.\n{end_of_verse}\n"
+ },
+ {
   "id": "tis-finished-the-messiah-dies",
   "title": "'Tis Finished! The Messiah Dies",
   "artist": "Charles Wesley",
