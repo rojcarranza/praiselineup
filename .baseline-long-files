@@ -3,6 +3,6 @@
 .claude/hooks/gate-agent-guard.py	967
 .claude/hooks/gate_files.py	998
 ios/PraiseLineupUITests/FirstRunUITests.swift	950
-ios/Tools/release.py	969
+ios/Tools/release.py	905
 ios/Tools/test_nightly_stop.py	1000
 ios/Tools/test_release.py	925

@@ -10,7 +10,7 @@ one-sentence	design-system/README.md	23
 one-sentence	docs/ARCHITECTURE.md	22
 one-sentence	docs/CI-CD.md	59
 one-sentence	docs/DESIGN-BRIEF.md	16
-one-sentence	docs/PRD.md	291
+one-sentence	docs/PRD.md	247
 one-sentence	docs/PRIVACY-POLICY.md	10
 one-sentence	docs/PROTOTYPE.md	16
 one-sentence	docs/RELEASE.md	36
@@ -61,7 +61,7 @@ step:swift-format	ios/PraiseLineup/Analytics/Analytics.swift	3
 step:swift-format	ios/PraiseLineup/App/DisplaySettings.swift	77
 step:swift-format	ios/PraiseLineup/App/KeepKeysOnScreen.swift	15
 step:swift-format	ios/PraiseLineup/App/LaunchState.swift	52
-step:swift-format	ios/PraiseLineup/App/PraiseLineupApp.swift	23
+step:swift-format	ios/PraiseLineup/App/PraiseLineupApp.swift	19
 step:swift-format	ios/PraiseLineup/App/RootView.swift	223
 step:swift-format	ios/PraiseLineup/App/SharedSongs.swift	5
 step:swift-format	ios/PraiseLineup/App/Shell.swift	183
@@ -107,7 +107,7 @@ step:swift-format	ios/PraiseLineup/Domain/ChurchStore+ChartEdit.swift	4
 step:swift-format	ios/PraiseLineup/Domain/ChurchStore+Dates.swift	6
 step:swift-format	ios/PraiseLineup/Domain/ChurchStore+Events.swift	32
 step:swift-format	ios/PraiseLineup/Domain/ChurchStore+Groups.swift	254
-step:swift-format	ios/PraiseLineup/Domain/ChurchStore+JustMe.swift	16
+step:swift-format	ios/PraiseLineup/Domain/ChurchStore+JustMe.swift	14
 step:swift-format	ios/PraiseLineup/Domain/ChurchStore+LargeChurch.swift	19
 step:swift-format	ios/PraiseLineup/Domain/ChurchStore+Library.swift	1
 step:swift-format	ios/PraiseLineup/Domain/ChurchStore+Profile.swift	15
@@ -218,7 +218,7 @@ step:swift-format	ios/PraiseLineup/Screens/Library/ImportReviewScreen.swift	64
 step:swift-format	ios/PraiseLineup/Screens/Library/ImportRunOverlay.swift	1
 step:swift-format	ios/PraiseLineup/Screens/Library/LibraryHomeViews.swift	33
 step:swift-format	ios/PraiseLineup/Screens/Library/LibraryNameSheet.swift	5
-step:swift-format	ios/PraiseLineup/Screens/Library/LibraryScreen.swift	107
+step:swift-format	ios/PraiseLineup/Screens/Library/LibraryScreen.swift	99
 step:swift-format	ios/PraiseLineup/Screens/Library/PictureCheckScreen.swift	56
 step:swift-format	ios/PraiseLineup/Screens/Library/RemoveSong.swift	3
 step:swift-format	ios/PraiseLineup/Screens/Library/SongEditorScreen.swift	121
@@ -236,7 +236,7 @@ step:swift-format	ios/PraiseLineup/Screens/SettingsScreen.swift	128
 step:swift-format	ios/PraiseLineup/Screens/Song/ChartBehindBanner.swift	2
 step:swift-format	ios/PraiseLineup/Screens/Song/ChartEditSession.swift	31
 step:swift-format	ios/PraiseLineup/Screens/Song/ChartEditSheets.swift	43
-step:swift-format	ios/PraiseLineup/Screens/Song/ChartFit.swift	130
+step:swift-format	ios/PraiseLineup/Screens/Song/ChartFit.swift	129
 step:swift-format	ios/PraiseLineup/Screens/Song/ChartFollow.swift	7
 step:swift-format	ios/PraiseLineup/Screens/Song/DockButton.swift	4
 step:swift-format	ios/PraiseLineup/Screens/Song/InkCanvas.swift	44
@@ -244,11 +244,11 @@ step:swift-format	ios/PraiseLineup/Screens/Song/LineNoteSheet.swift	26
 step:swift-format	ios/PraiseLineup/Screens/Song/PenButtonRoom.swift	16
 step:swift-format	ios/PraiseLineup/Screens/Song/SongScreen+Band.swift	32
 step:swift-format	ios/PraiseLineup/Screens/Song/SongScreen+Chart.swift	74
-step:swift-format	ios/PraiseLineup/Screens/Song/SongScreen+Dock.swift	27
+step:swift-format	ios/PraiseLineup/Screens/Song/SongScreen+Dock.swift	26
 step:swift-format	ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift	43
 step:swift-format	ios/PraiseLineup/Screens/Song/SongScreen+Following.swift	52
 step:swift-format	ios/PraiseLineup/Screens/Song/SongScreen+Sheets.swift	119
-step:swift-format	ios/PraiseLineup/Screens/Song/SongScreen.swift	221
+step:swift-format	ios/PraiseLineup/Screens/Song/SongScreen.swift	204
 step:swift-format	ios/PraiseLineup/Screens/Song/SongSheets.swift	45
 step:swift-format	ios/PraiseLineup/Screens/Stage/LeaderFollow.swift	19
 step:swift-format	ios/PraiseLineup/Screens/Stage/StagePadControl.swift	2
@@ -257,11 +257,11 @@ step:swift-format	ios/PraiseLineup/Screens/Stage/StageView.swift	90
 step:swift-format	ios/PraiseLineup/Screens/StageFocusSetupScreen.swift	16
 step:swift-format	ios/PraiseLineup/Screens/Sunday/AwayDatesSheet.swift	5
 step:swift-format	ios/PraiseLineup/Screens/Sunday/ChurchEventViews.swift	21
-step:swift-format	ios/PraiseLineup/Screens/Sunday/DateScreens.swift	58
+step:swift-format	ios/PraiseLineup/Screens/Sunday/DateScreens.swift	55
 step:swift-format	ios/PraiseLineup/Screens/Sunday/GroupGettingStartedCard.swift	16
 step:swift-format	ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift	92
 step:swift-format	ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift	106
-step:swift-format	ios/PraiseLineup/Screens/Sunday/SundayScreen.swift	43
+step:swift-format	ios/PraiseLineup/Screens/Sunday/SundayScreen.swift	40
 step:swift-format	ios/PraiseLineup/Screens/Team/MembersSegment.swift	26
 step:swift-format	ios/PraiseLineup/Screens/Team/NewPostSheet.swift	5
 step:swift-format	ios/PraiseLineup/Screens/Team/PeopleWithoutApp.swift	14
@@ -297,7 +297,7 @@ step:swift-format	ios/PraiseLineupTests/BandTests.swift	11
 step:swift-format	ios/PraiseLineupTests/BarRowTests.swift	1
 step:swift-format	ios/PraiseLineupTests/BeatGuessTests.swift	9
 step:swift-format	ios/PraiseLineupTests/CPUPicture.swift	7
-step:swift-format	ios/PraiseLineupTests/ChartFitTests.swift	66
+step:swift-format	ios/PraiseLineupTests/ChartFitTests.swift	62
 step:swift-format	ios/PraiseLineupTests/ChartFollowTests.swift	11
 step:swift-format	ios/PraiseLineupTests/ChordCatchUpTests.swift	13
 step:swift-format	ios/PraiseLineupTests/ChordDiagramDrawingTests.swift	3
@@ -395,14 +395,14 @@ step:swift-format	ios/PraiseLineupTests/ShortNameTests.swift	3
 step:swift-format	ios/PraiseLineupTests/SingAlongTests.swift	11
 step:swift-format	ios/PraiseLineupTests/SingerKeysTests.swift	23
 step:swift-format	ios/PraiseLineupTests/SongEditorTests.swift	3
-step:swift-format	ios/PraiseLineupTests/SongImportTests.swift	51
+step:swift-format	ios/PraiseLineupTests/SongImportTests.swift	47
 step:swift-format	ios/PraiseLineupTests/SongPartsTests.swift	2
 step:swift-format	ios/PraiseLineupTests/SongTagsTests.swift	10
 step:swift-format	ios/PraiseLineupTests/SpotifyAccountTests.swift	52
 step:swift-format	ios/PraiseLineupTests/SpotifyListenTests.swift	5
 step:swift-format	ios/PraiseLineupTests/StageActivityTests.swift	12
 step:swift-format	ios/PraiseLineupTests/StageSessionTests.swift	72
-step:swift-format	ios/PraiseLineupTests/StarterLibraryTests.swift	6
+step:swift-format	ios/PraiseLineupTests/StarterLibraryTests.swift	5
 step:swift-format	ios/PraiseLineupTests/StarterSongPrefsSyncTests.swift	33
 step:swift-format	ios/PraiseLineupTests/StarterSongsTests.swift	3
 step:swift-format	ios/PraiseLineupTests/StrumCheckTests.swift	6
@@ -493,7 +493,7 @@ step:swift-format	ios/PraiseLineupUITests/TunerPickerUITests.swift	4
 step:swift-format	ios/PraiseLineupUITests/TunerUITests.swift	1
 step:swift-format	ios/PraiseLineupUITests/TwoDeviceJourney.swift	25
 step:swift-format	ios/PraiseLineupUITests/TypingSteps.swift	2
-step:swift-format	ios/PraiseLineupUITests/UITestCase.swift	25
+step:swift-format	ios/PraiseLineupUITests/UITestCase.swift	18
 step:swift-format	ios/PraiseLineupUITests/WelcomeStatusBarUITests.swift	25
 step:swift-format	ios/PraiseLineupWidget/ThisSundayWidget.swift	4
 step:swift-format	ios/Shared/ReminderSongs.swift	1
