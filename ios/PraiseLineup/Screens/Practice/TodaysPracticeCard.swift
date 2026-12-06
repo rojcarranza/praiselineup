@@ -147,7 +147,9 @@ struct TodaysPracticeCard: View {
                             if on { PLIcon(name: "check", size: 12, color: PLColor.textOnAccent) }
                         }
                         .frame(width: 28, height: 28)
-                        Text(letters[weekday - 1]).font(PLFont.sans(600, 11, relativeTo: .caption2)).foregroundStyle(PLColor.textSecondary)
+                        // Scaled from caption, not caption2: caption2 holds 11 pt from extra small to large, and the Dynamic Type audit
+                        // reads that as text that does not follow the text size (PLText.caption2 does the same).
+                        Text(letters[weekday - 1]).font(PLFont.sans(600, 11, relativeTo: .caption)).foregroundStyle(PLColor.textSecondary)
                     }
                 }
             }
