@@ -1,6 +1,6 @@
 # PraiseLineup
 
-PraiseLineup is the iPhone and iPad app for practising the songs you play next and playing them from a stage view that works offline. It serves a person playing alone, a band and a church team. Read [VISION.md](VISION.md) for what it accepts and resists, and [docs/PRD.md](docs/PRD.md) for its features.
+PraiseLineup is the iPhone and iPad app for practising the songs you play next and playing them from a stage view that works offline. It serves a person playing alone and a music team: a band, a church team or a teacher with students. Read [VISION.md](VISION.md) for what it accepts and resists, and [docs/PRD.md](docs/PRD.md) for its features.
 
 This repository is the **iOS app** (`ios/`). Its server is a separate repository, [praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend), a Swift server on Vapor, hosted on Google Cloud Run in the Netherlands.
 

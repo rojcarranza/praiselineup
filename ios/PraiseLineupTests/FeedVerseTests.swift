@@ -2,7 +2,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// Intent (PLS-214 piece 3, the captain's "Follow the design"): Welcome says "Make a joyful noise." under the lockup and no longer
-/// carries Psalm 33:3; the full verse sits at the foot of a church group's Team feed, in English and Dutch. A band has no faith words (VISION.md).
+/// carries Psalm 33:3; the full verse sits at the foot of a church group's Team feed, in English and Dutch; a band's feed has none (design: faith language only inside a church group).
 final class FeedVerseTests: XCTestCase {
     private let english = "\u{201C}Sing to him a new song; play skillfully, and shout for joy.\u{201D} Psalm 33:3"
 

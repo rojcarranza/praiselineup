@@ -39,7 +39,7 @@ enum SongTags {
         return picked.isSubset(of: Set(song.tags.map(key)))
     }
 
-    /// The examples under the editor's tag field. Faith words appear only in a church group (VISION.md), so a band and Just me read others.
+    /// The examples under the editor's tag field: a church group reads faith words, and a band and Just me read others.
     static func examples(church: Bool) -> String {
         church ? String(localized: "Such as Communion, Christmas or Fast. The Library shows songs by tag when you plan.")
                : String(localized: "Such as Opener, Ballad or Fast. The Library shows songs by tag when you plan.")
