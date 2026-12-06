@@ -16,8 +16,13 @@ extension SongScreen {
             return
         }
         if lightFollowsClick(prefs) { catchUpLight(to: section, song) }
+        let offerComes = !practiceLoop.isOffered
         practiceLoop.handle(.tagTapped(section: section))
         loopOfferTouch += 1
+        // Loop sits on the click's bar, and a bar that hid 3 s later took it down under the finger reaching for it (issue #1038). So the
+        // bar (a drummer's panel, which opens over the offer) folds away as the offer comes, and the offer sits over the dock, where the
+        // design draws it. With VoiceOver the bar sits under the chart, out of the offer's way, and stays.
+        if offerComes, !voiceOver { withAnimation(PLMotion.easeOut) { barShown = false } }
     }
 
     /// What a tap on a section's tag does: catch the light up while it follows the click, and offer Loop while the click plays.

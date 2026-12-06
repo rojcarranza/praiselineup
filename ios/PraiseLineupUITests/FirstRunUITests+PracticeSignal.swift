@@ -83,9 +83,6 @@ extension FirstRunUITests {
         app.buttons["Click"].tap()
         XCTAssertTrue(wait { practice().count == 3 }, "the backing band sent no practice signal")
 
-        // Loop is offered just above the click's bar, which hides 3 s after the count-in and takes the offer down with it, so the tag is
-        // tapped once the bar has gone and the tap on Loop lands where Loop stays.
-        XCTAssertTrue(app.buttons["Stop click"].waitForNonExistence(timeout: 10), "the click's bar did not hide")
         let verse = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'chart-section-name' AND label CONTAINS 'Verse 1'"))
             .firstMatch
         XCTAssertTrue(verse.waitForExistence(timeout: 5), "the chart shows the verse's tag")

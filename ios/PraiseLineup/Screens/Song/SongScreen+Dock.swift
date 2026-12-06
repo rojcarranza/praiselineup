@@ -108,6 +108,9 @@ extension SongScreen {
         do {
             while clicking, metronome.beatPosition()?.isCountIn != false { try await Task.sleep(for: .milliseconds(100)) }
             try await Task.sleep(for: Self.barShowsFor)
+            // A bar brought back over a Loop offer stays until the offer goes, or the offer would drop under the finger reaching for it
+            // (issue #1038). A drummer's panel opens over the offer rather than under it, so it folds on time.
+            while practiceLoop.isOffered, settings.myPart != .drums { try await Task.sleep(for: .milliseconds(100)) }
         } catch { return }
         guard !voiceOver else { return }
         withAnimation(PLMotion.easeOut) { barShown = false }
