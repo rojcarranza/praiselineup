@@ -56,7 +56,7 @@ struct SongTagEditor: View {
     @Binding var tags: [String]
     /// The tags other songs in the library have.
     let others: [String]
-    /// Whether the examples may name church words (VISION.md: faith words appear only inside a church group).
+    /// Whether the examples may name church words.
     let church: Bool
     @Binding var typed: String
 
