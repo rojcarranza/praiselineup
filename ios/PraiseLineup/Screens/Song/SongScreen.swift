@@ -5,6 +5,8 @@ enum SongSheet: Identifiable, Hashable {
     case key, capo, display, listen, sound, chord(String)
     /// Song order (PLS-750): the order the song is played in, which a leader changes for the team.
     case order
+    /// The tempo ladder's start and step (PLS-751).
+    case ladder
     /// Edit chart (PLS-112): a chord's menu, a word's menu, the chord picker, the word editor and the saved versions.
     case chordMenu(ChartChordTarget), pickChord(ChartChordPick), editWord(ChartWordTarget), versions
     /// A typed note on a line or a section's heading: its section and line (`LineNote.heading`).
@@ -12,6 +14,7 @@ enum SongSheet: Identifiable, Hashable {
     var id: String {
         switch self {
         case .key: "key"; case .capo: "capo"; case .display: "display"; case .listen: "listen"; case .sound: "sound"; case .order: "order"; case .chord(let c): "chord-\(c)"
+        case .ladder: "ladder"
         case .chordMenu(let t): "chord-menu-\(t.anchor.id)"
         case .pickChord(let p): "pick-\(p.id)"
         case .editWord(let w): "edit-word-\(w.anchor.id)-\(w.offset)"
@@ -116,6 +119,9 @@ struct SongScreen: View {
     /// the last touch on it, so it does not take the song's room (PLS-31). Each touch counts up and starts the 3 s again.
     @State var barShown = false
     @State var barTouch = 0
+    /// The practice loop and tempo ladder (PLS-751), and a count that restarts the wait before an untaken Loop offer goes.
+    @State var practiceLoop = PracticeLoop()
+    @State var loopOfferTouch = 0
     @Environment(\.accessibilityVoiceOverEnabled) var voiceOver
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     let metronome = MetronomeEngine.shared
@@ -304,13 +310,20 @@ struct SongScreen: View {
         }
         // The click's bar floats over the chart, so the chart keeps its fit and its text size while the bar comes and goes. It sits on the dock's side.
         .overlay(alignment: controlsOnTop ? .top : .bottom) {
-            if part != .drums && floats && barShown {
-                metronomeBar(song, prefs, bpm: bpm)
-                    .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
-                    .controlsWidth(wide: wide)
-                    .padding(.bottom, controlsOnTop ? 0 : 8)
-                    .transition(barTransition)
+            VStack(spacing: 8) {
+                // The practice loop (PLS-751) sits on the chart's side of the click's bar; past half the chart's height it scrolls, so
+                // at the largest text sizes its close button and Again stay in reach.
+                if !controlsOnTop { loopControls(song, prefs).scrollsPast(chartArea.height / 2, endMargin: 8).controlsWidth(wide: wide) }
+                if part != .drums && floats && barShown {
+                    metronomeBar(song, prefs, bpm: bpm)
+                        .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
+                        .controlsWidth(wide: wide)
+                        .transition(barTransition)
+                }
+                if controlsOnTop { loopControls(song, prefs).scrollsPast(chartArea.height / 2, endMargin: 8).controlsWidth(wide: wide) }
             }
+            .padding(.bottom, controlsOnTop ? 0 : 8)
+            .animation(reduceMotion ? nil : PLMotion.easeOut, value: practiceLoop.state)
         }
         .background(PLColor.surfaceCard)
         // On an iPhone the pen button the tools fold into floats over the tab bar's first tab, Sunday, so the bar starts beside it while Draw is on.
@@ -485,6 +498,14 @@ struct SongScreen: View {
         .onChange(of: bandSource(song, prefs)) { _, _ in bandFollowsChart(song, prefs, drummer: settings.myPart == .drums) }
         .onChange(of: lightOn(prefs), initial: true) { _, on in follow.send(.pill(on)) }
         .onChange(of: clicking, initial: true) { _, on in follow.send(.click(on)) }
+        // Another song, the click stopping or leaving the page ends a loop (PLS-751).
+        .onChange(of: currentID) { endPracticeLoop(song) }
+        .onChange(of: clicking) { _, on in
+            if !on { practiceLoop.handle(.stop) }
+        }
+        .onDisappear { practiceLoop.handle(.stop) }
+        .task(id: loopOfferTouch) { await expireLoopOffer() }
+        .task(id: practiceLoop.isLooping ? practiceLoop.section : nil) { await watchLoopPasses(song) }
         .onChange(of: drawing) { _, on in follow.send(.drawing(on)) }
         // While the click plays the chord sounding is lit and the chart follows it, from the audio clock, not a timer of the screen's own.
         .task(id: playing ? timeline : nil) { await followClick() }
@@ -512,6 +533,16 @@ struct SongScreen: View {
         appliedLaunchState = true
         let state = LaunchState.current
         if state.flag("playing") == true { toggleClick(song, prefs) }
+        // `loop=<section>` loops that section (its place in the chart, from 0) once the click plays, and `ladder=1` turns the tempo ladder on.
+        if let section = state.int("loop"), store.practiceLoopOn {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                practiceLoop.handle(.tagTapped(section: section))
+                apply(practiceLoop.handle(.loop), song)
+                if state.flag("ladder") == true {
+                    apply(practiceLoop.handle(.ladder(on: true, target: song.bpm, saved: prefs.practiceBpm)), song)
+                }
+            }
+        }
         if state.flag("focus") == true { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focus?.wrappedValue = true } }
         if let p = state.int("page") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { page = p } }
         // `edit=me` or `edit=all` opens Edit chart in that scope, for tests and pictures.

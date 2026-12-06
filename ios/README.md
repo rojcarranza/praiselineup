@@ -55,6 +55,8 @@ Launch arguments (used by tests and screenshots): every Debug launch with `-plRe
 - `-plSilentAudio` plays the click and the pad into memory at real speed instead of through the audio output, for UI tests and pictures (see the dark wake note below).
 - `-plPayments` (Debug builds only) turns payment on for one run, so `PlusTests` and `PlusUITests` can exercise the purchase code (PLS-320, `Purchase/Payments.swift`); Release builds keep it off. Every shipped build is free for now: no 30-song limit, no Plus screens or App Store check at launch.
 - `-plFirstSongs` (Debug builds only) turns a new player's first songs on for one run, whatever the `first-songs` switch says, so `FirstSongsUITests` can reach it (PLS-923, `Domain/FirstSongs.swift`; TECH-SPEC section 13).
+- `-plPracticeLoop` (Debug builds only) turns looping a section and the tempo ladder on for one run, whatever the `practice-loop` switch says, so `PracticeLoopUITests` can reach it (PLS-751, `Screens/Song/PracticeLoop.swift`; TECH-SPEC section 13).
+  With it, `-plState loop=<section>,ladder=1` starts the song page looping that section (counted from 0) once the click plays, with the ladder on.
 - `-plSongOrder` (Debug builds only) turns the song order guide on for one run, whatever the `song-order` switch says, so `SongOrderUITests` can reach it (PLS-750, `Domain/SongOrder.swift`; TECH-SPEC section 13).
   The Display sheet's Song order switch is kept on the simulator between runs, so a test that needs it on also passes `-songOrder YES`.
 - `-plLibraryHome` (Debug builds only) turns the libraries-first Library on for one run, whatever the `library-home` switch says, so `LibraryHomeUITests` can reach it (PLS-765, `Domain/LibraryHome.swift`; TECH-SPEC section 13).
@@ -107,6 +109,7 @@ A unit test that reads what a SwiftUI view draws takes its picture with `cpuPict
 
 
 `PraiseLineupTests/SongOrderTests` and `PraiseLineupUITests/SongOrderUITests` (PLS-750) cover the song order guide, with the `song-order` switch on through `-plSongOrder`.
+`PraiseLineupTests/PracticeLoopTests` and `PraiseLineupUITests/PracticeLoopUITests` (PLS-751) cover looping a section and the tempo ladder, with the `practice-loop` switch on through `-plPracticeLoop`, and the ladder's climb test waits one pass of Amazing Grace's Verse 2 at 58 BPM, about 40 seconds.
 The unit tests check the written order (a repeat as many times as its count says), a team's order shown only while it fits the chart, the strip joining a section played again in a row, the sheet's moves, adds and removes, the save into the chart's play order (kept as a version, refused when it leaves a section out), the Display switch and the feature switch.
 The UI tests import a hymn as the person's own song, drag its Bridge before the last Chorus, add a Chorus and go back to the written order, saving each time; check that a Songbook song's order is read only; turn the Display switch off and find no order on the song page or in stage mode; check that stage mode shows the order under the song's title; and run Apple's accessibility audit on the song page with its order and on Song order.
 They write pictures of each state when the runner has `TEST_RUNNER_PL_SHOTS_DIR` set.
