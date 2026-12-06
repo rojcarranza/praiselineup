@@ -94,10 +94,15 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    timer["launchd job once a night at 1:00 AM<br/>(or the script started by hand)<br/>on the nightly Mac, Interactive class"] --> check{"Newest origin/main already has a result,<br/>or a run holds the lock?"}
+    timer["launchd job once a night at 1:00 AM, --scheduled<br/>(or the script started by hand)<br/>on each nightly Mac, Interactive class"] --> check{"Newest origin/main already has a result on this Mac,<br/>or a run holds the lock?"}
     check -- "yes" --> idle["Stop: nothing to do"]
     check -- "no" --> ff["Fast-forward a clean clone of main"]
-    ff --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Thread Sanitizer stages, every UI suite on an iPhone and an iPad"]
+    ff --> claimed{"Claimed or finished on GitHub?<br/>(commit status nightly/full-run)"}
+    claimed -- "yes" --> standdown["Stand down: another Mac has it"]
+    claimed -- "no, and this Mac is busy" --> busy["Look again in 5 minutes;<br/>after 2 hours claim it anyway"]
+    busy --> claimed
+    claimed -- "no, and this Mac is free" --> claim["Claim it: a pending status<br/>Running on this Mac"]
+    claim --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Thread Sanitizer stages, every UI suite on an iPhone and an iPad"]
     stages --> result["result file: passed or failed, with the commit<br/>summary.md in the run folder"]
     result --> notify["macOS notification, a comment on issue 690<br/>with the failing test ids and the commit range,<br/>and a commit status on the tested commit"]
     result --> upload["release.py upload --commit reads the result<br/>for the commit it builds"]
@@ -107,17 +112,25 @@ flowchart TD
 
 - `ios/Tools/nightly_install.sh` installs a launchd agent that runs `nightly_ui_tests.sh` once a night at 1:00 AM, the Mac's local time (`StartCalendarInterval`), as an Interactive process; before PLS-994 it ran every 900 seconds and so tested each new main commit. A night with no new commit runs nothing. A run on request is the same script started by hand on the nightly Mac (`sh ios/Tools/nightly_ui_tests.sh`); it tests the newest main and skips a commit that already has a result unless given `--again`. `release.py upload` still defaults to the newest passed commit. (Fact: the script, `nightly_ui_tests.sh`.)
 - The script stops when the newest `origin/main` already has a result, or when a run holds the lock. A full run tests the newest `origin/main` once, and merges made during a run wait for the next one (the script's header).
+- More than one Mac may have the job (PLS-993); `install` writes it with `--scheduled`.
+  Before a full run of `origin/main` that posts its result, the script claims the commit on GitHub with a pending commit status `nightly/full-run`, "Running on <Mac>, claim <id>", and stands down when a run on another Mac has claimed or finished the commit there; two claims in the same seconds agree on the oldest.
+  At a `--scheduled` start a busy Mac (a simulator booted, a build tool running, under half the CPU idle, or memory short) claims nothing and looks again every 5 minutes, so a free Mac takes the night; after 2 hours with no claim it claims the commit busy or not.
+  A claim lasts the run's total limit and half an hour; a run that ends without a result releases it with an `error` status.
+  A scheduled start that cannot reach GitHub does not start; a run started by hand never waits and runs unclaimed when GitHub cannot be reached.
+  `last-start` in the nightly folder holds what the newest start decided.
+  (Fact: `nightly_pick.py`, `nightly_ui_tests.sh`, `nightly_install.sh`, `test_nightly_pick.py`.)
 - The stages are listed in `docs/TECH-SPEC.md` section 16 ("Nightly full run" and the other rows): the live sync tests, the two-person journey, the speed stage, the unsigned release archive (`ios/Tools/check_archive.py build`: the upload's id writers, then checks that the three ids are not empty, the live server address, the privacy manifest, the three extensions, and that `Payments.releaseEnabled` and `LibraryHome.releaseEnabled` are false; PLS-813, part 3), both Thread Sanitizer stages, and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
 - The run writes `result` (`passed <commit>` or `failed <commit>`) and `summary.md` in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs`. It posts the summary to GitHub issue #690 (`PL_NIGHTLY_ISSUE`, default 690) and shows a macOS notification. (Fact: `nightly_ui_tests.sh`, `docs/RELEASING.md`.)
 - The job posts with `gh-axi`, never plain `gh`; gh-axi runs `gh` underneath, so both must be on the job's PATH. Its PATH is the one `nightly_install.sh install` writes: the usual folders, then the folders where the shell that ran `install` found `infinitary-axi`, `infisical`, `gh-axi` and `gh`. `install` warns when that shell finds no `infisical`, because the release archive stage's id writers run it (PLS-868). That stage signs in to Infisical with the nightly's own login, a read-only machine identity kept in `infisical-identity` in the nightly folder, traded for a token each run; without the file it uses the Mac's own `infisical login` (`docs/SECRETS.md`). (Fact: `check_archive.py`.) A comment that fails writes its reason (gh-axi's `error:` and `code:` lines, which it prints on stdout) to the run log and to `not-posted` in the run folder, shows a notification, and `nightly_install.sh status` prints it. (Fact: `nightly_install.sh`, `nightly_ui_tests.sh`.)
 - A run older than 14 days keeps only `result` and `summary.md`. (Fact: `nightly_ui_tests.sh`.)
 - A fix starts within the hour of a failed run (PLS-813, part 1). The run writes `failures.tsv` in its folder: one line for each failing test (stage, the test id `Suite/testName()`, the message) and one line with `-` for the id for each failed stage that named no test. The comment on issue #690 lists those ids and, when the last passed run on that Mac is an ancestor, the commits since it (up to 20 subjects). A full run of `origin/main` or a `--ref` also puts the commit status `nightly/full-run` (`success` or `failure`) on the tested commit with `gh-axi api`, so the result is on GitHub beside the commit. A status that fails to post says why in the run log, in `not-posted` and in a notification. (Fact: `nightly_ui_tests.sh`, `nightly_summary.py`, `test_nightly_failures.py`.)
 - A failed full run also puts a note in Infinitary's inbox with `infinitary-axi note` (source `praiselineup nightly`, request id `nightly-failed-<commit>`, so a repeated run notes once): the commit and the failing ids. The app hears of no new comment on a GitHub issue, but it wakes the first mate on an inbox note, and the first mate's standing direction starts one fix task for each failing test no open task owns. `nightly_install.sh install` puts the folder that holds `infinitary-axi` on the job's PATH, so run it where the command works. A Mac without the command, or with the inbox switched off, logs that no note was sent and, when the command fails, says why in `not-posted` and a notification. (Fact: `nightly_ui_tests.sh`, `nightly_install.sh`. Inference: that the note reaches the first mate on rojs-air was not checked there.)
-- The nightly was moved to the Mac named rojs-air in the work tracked as PLS-684 (issue #716). The name comes from the owner's words recorded in `ios/Tools/test_nightly_stop.py`. `release.py` reads the other Macs' results from `PL_NIGHTLY_REMOTES` or the `remotes` file in the nightly folder (`docs/RELEASING.md`).
+- The nightly was moved to the Mac named rojs-air in the work tracked as PLS-684 (issue #716). The name comes from the owner's words recorded in `ios/Tools/test_nightly_stop.py`. Since PLS-993 the owner's other Mac may share the nights with it. Each Mac keeps the results of the runs it made, so `release.py` reads the other Macs' results from `PL_NIGHTLY_REMOTES` or the `remotes` file in the nightly folder (`docs/RELEASING.md`), and the commit range in a comment counts only the Mac's own passed runs.
 
 **Inference**
 
 - That the nightly runs on rojs-air today, and that rojs-air's `remotes` file is set, were not checked on that Mac.
+- Which Macs have the job installed with `--scheduled` was not checked: a Mac whose job was installed before PLS-993 starts without it and claims the night at once, busy or not, until `nightly_install.sh install` runs there again.
 
 ## 5. Release the passed commit and TestFlight upload
 
@@ -210,7 +223,7 @@ These are outside this repository, or were not read in full. They are inference 
 - **`baseline`.** The `baseline` program that runs the lint and picks the unit tests comes from the owner's dotfiles, not this repository.
 - **The batch and queue.** The task runner that forms batches, orders approved changes and decides when a batch is ready is not in this repository. Only the workflow's header describes its effect on GitHub.
 - **The gate's own steps and their order beyond the attestation.** Taken from one pull request's attestation, not from the gate's configuration.
-- **Whether rojs-air runs the nightly today**, and whether its `remotes` file is set. Not checked on that Mac.
+- **Whether rojs-air runs the nightly today**, whether its `remotes` file is set, and which Macs have the job installed with `--scheduled`. Not checked on those Macs.
 - **Apple's processing times and review times.** Apple does not promise them (`docs/RELEASE.md`).
 
 ## Keeping this page current
