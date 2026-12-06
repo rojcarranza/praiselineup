@@ -32,9 +32,8 @@ final class StarterLibraryTests: XCTestCase {
         "pilato-restore", "pilato-shepherd", "pilato-precious", "pilato-tongues", "pilato-feet",
         "hopkins-here-i-am", "cornerstone-pilato", "where-you-lead", "place-my-trust"
     ]
-    /// Batch 1 of PLS-708's list of free songs (status A in 12 or more hymnals, both sources agreeing): 283 of its 290 songs. The other seven
-    /// stay out until their source is clear: a modern rewording, a 1958 translator, a page for a different text, two melodies that do not
-    /// match their words, one with no readable page, and a three-line doxology too short for a chart.
+    /// Batch 1 of PLS-708's list of free songs (status A in 12 or more hymnals, both sources agreeing): all 290 of its songs. Five of the last
+    /// seven (PLS-755) take their words from an older printing than the list's page, which prints newer words.
     private let batch1: [String] = [
         "come-ye-thankful-people-come", "jesus-shall-reign", "all-glory-laud-and-honor", "all-creatures-of-our-god-and-king",
         "breathe-on-me-breath-of-god", "glorious-things-of-thee-are-spoken", "how-firm-a-foundation", "all-people-that-on-earth-do-dwell",
@@ -109,7 +108,9 @@ final class StarterLibraryTests: XCTestCase {
         "i-greet-thee-who-my-sure-redeemer-art", "ill-live-for-him", "jesus-i-am-resting-resting", "king-of-glory-king-of-peace",
         "new-every-morning-is-the-love", "o-christ-our-hope-our-hearts-desire", "once-to-every-man-and-nation", "praise-ye-the-triune-god",
         "praise-to-the-holiest-in-the-height", "savior-of-the-nations-come", "sometimes-a-light-surprises", "steal-away-to-jesus",
-        "through-all-the-changing-scenes-of-life", "when-i-can-read-my-title-clear"
+        "through-all-the-changing-scenes-of-life", "when-i-can-read-my-title-clear",
+        "glory-be-to-the-father", "brethren-we-have-met-to-worship", "built-on-the-rock", "if-thou-but-suffer-god-to-guide-thee",
+        "that-eastertide-with-joy-was-bright", "this-joyful-eastertide", "i-bind-unto-myself-today"
     ]
     /// PLS-726 (task 7 of PLS-708): ten of the 26 popular songs the scout left unsettled pass both tests on a printing the crewmate read. Six
     /// spirituals (Let Us Break Bread 1925, Standin' in the Need of Prayer 1907, Give Me Jesus 1872, Rise Up, Shepherd, and Follow 1909, My Lord,
@@ -141,7 +142,7 @@ final class StarterLibraryTests: XCTestCase {
 
     func testEveryApprovedSongIsBundledOnceAndNoOtherIsAdded() {
         XCTAssertEqual(approved.count, 109)
-        XCTAssertEqual(batch1.count, 283)
+        XCTAssertEqual(batch1.count, 290)
         XCTAssertEqual(Set(batch1).count, batch1.count, "no batch 1 id repeats")
         XCTAssertEqual(settled.count, 10)
         XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + settled).sorted())
