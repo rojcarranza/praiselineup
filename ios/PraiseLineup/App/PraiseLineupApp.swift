@@ -150,10 +150,11 @@ struct PraiseLineupApp: App {
             chordTimer: chordTimer, recentlyOpened: recentlyOpened, settings: settings, metronome: .shared, stageFocus: .shared, calendar: calendar,
             push: push, spotify: spotify, playback: playback, appStatus: appStatus, analytics: .shared)
         store.onWiped = { erase.run() }
-        // Not in tests or routed launches (pictures): they have no real session and must send nothing.
+        // Not in tests or routed launches (pictures): they have no real session and must send nothing, except analytics to a
+        // -plAnalyticsEcho listener in a Debug build, which a UI test reads.
         if LaunchState.resetsStore || LaunchRoute.isRouted || NSClassFromString("XCTestCase") != nil {
             diagnostics = nil
-            Analytics.shared.disable()
+            if Analytics.echoEndpoint == nil { Analytics.shared.disable() }
         } else {
             diagnostics = DiagnosticsCollector(baseURL: { ServerConfig.baseURL }, signedIn: { SessionMirror.shared.isSignedIn })
             diagnostics?.start()

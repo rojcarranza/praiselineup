@@ -6,7 +6,7 @@ import Foundation
 /// one of the app's own section names, never what is on it.
 enum AnalyticsSignal: Equatable, Sendable {
     case screenOpened(AnalyticsScreen)
-    case practiceStarted(AnalyticsPractice)
+    case practiceStarted(AnalyticsPractice, AnalyticsPracticeContext)
     case stageModeUsed
     case setlistPublished
 
@@ -23,21 +23,37 @@ enum AnalyticsSignal: Equatable, Sendable {
     var payload: [String: String] {
         switch self {
         case .screenOpened(let screen): ["screen": screen.rawValue]
-        case .practiceStarted(let kind): ["tool": kind.rawValue]
+        case .practiceStarted(let tool, let context): ["tool": tool.rawValue, "group": context.group.rawValue, "nextDate": context.nextDate.rawValue]
         case .stageModeUsed, .setlistPublished: [:]
         }
     }
 }
 
 enum AnalyticsScreen: String, CaseIterable, Sendable { case sunday, library, tools, team, settings }
-enum AnalyticsPractice: String, CaseIterable, Sendable { case metronome }
+/// Where practice started. `metronome` is the Tools metronome, the one value sent before the other starts were counted, so it keeps its word.
+enum AnalyticsPractice: String, CaseIterable, Sendable { case songClick, backingBand, metronome, tuner }
 
 /// Sends signals to TelemetryDeck's HTTP intake (no SDK, so nothing is added to a signal that is not listed above). The person is
 /// a random number made on this install and hashed here: it is tied to no account, name or advertising id. Signals
 /// leave the phone only while a person is signed in, as diagnostics do: Just me keeps everything on the device (PRD 10).
 final class Analytics: @unchecked Sendable {
-    static let shared = Analytics(appID: Analytics.configuredAppID, signedIn: { SessionMirror.shared.isSignedIn }, send: Analytics.post)
+    static let shared: Analytics = {
+        if let echo = echoEndpoint {
+            return Analytics(appID: "local-check", signedIn: { SessionMirror.shared.isSignedIn }) { await Analytics.post($0, to: echo) }
+        }
+        return Analytics(appID: Analytics.configuredAppID, signedIn: { SessionMirror.shared.isSignedIn }) { await Analytics.post($0, to: endpoint) }
+    }()
     static let endpoint = URL(string: "https://nom.telemetrydeck.com/v2/")!
+
+    /// `-plAnalyticsEcho <url>` (Debug builds only) sends the signals to that address instead of TelemetryDeck, under a stand-in app id and
+    /// even in a test launch, so a UI test can read what the app would send. Signed out, nothing is sent, as always.
+    static var echoEndpoint: URL? {
+        #if DEBUG
+            UserDefaults.standard.string(forKey: "plAnalyticsEcho").flatMap(URL.init(string:))
+        #else
+            nil
+        #endif
+    }
     private static let installKey = "plAnalyticsInstall"
 
     typealias Send = @Sendable (_ body: Data) async -> Void
@@ -63,7 +79,7 @@ final class Analytics: @unchecked Sendable {
         (Bundle.main.object(forInfoDictionaryKey: "PLTelemetryDeckAppID") as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
     }
 
-    /// Off in tests and routed launches (pictures), which must send nothing.
+    /// Off in tests and routed launches (pictures), which must send nothing, except to a `-plAnalyticsEcho` listener in a Debug build.
     func disable() { lock.withLock { enabled = false } }
 
     /// This device is erased (`DeviceErase`): the install's random number is forgotten and the session ends, so the next signal counts
@@ -116,8 +132,8 @@ final class Analytics: @unchecked Sendable {
         return SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func post(_ body: Data) async {
-        var request = URLRequest(url: endpoint, timeoutInterval: 10)
+    private static func post(_ body: Data, to url: URL) async {
+        var request = URLRequest(url: url, timeoutInterval: 10)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body

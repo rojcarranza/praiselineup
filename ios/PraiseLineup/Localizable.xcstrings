@@ -11046,12 +11046,12 @@
         }
       }
     },
-    "While you are signed in, we count anonymous usage with TelemetryDeck, a service that keeps no personal data: which screen was opened, and that practice, stage mode or a published setlist was used. Each count carries a random number made on your device, not linked to your name or account. We never put song titles, post text, names or notes in logs or analytics.": {
+    "While you are signed in, we count anonymous usage with TelemetryDeck, a service that keeps no personal data: which screen was opened; which practice tool was started, with the kind of group you play in and how many days are left until your next date; and that stage mode or a published setlist was used. Each count carries a random number made on your device, not linked to your name or account. We never put song titles, post text, names or notes in logs or analytics.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zolang je ingelogd bent, tellen we anoniem gebruik met TelemetryDeck, een dienst die geen persoonsgegevens bewaart: welk scherm is geopend, en dat oefenen, podiummodus of een gepubliceerde setlist is gebruikt. Elke telling bevat een willekeurig nummer dat op jouw apparaat is gemaakt en niet aan je naam of account is gekoppeld. We zetten nooit titels van nummers, berichttekst, namen of notities in logs of statistieken."
+            "value": "Zolang je ingelogd bent, tellen we anoniem gebruik met TelemetryDeck, een dienst die geen persoonsgegevens bewaart: welk scherm is geopend; welk oefenhulpmiddel is gestart, met het soort groep waarin je speelt en hoeveel dagen het nog duurt tot je volgende datum; en dat podiummodus of een gepubliceerde setlist is gebruikt. Elke telling bevat een willekeurig nummer dat op jouw apparaat is gemaakt en niet aan je naam of account is gekoppeld. We zetten nooit titels van nummers, berichttekst, namen of notities in logs of statistieken."
           }
         }
       }
