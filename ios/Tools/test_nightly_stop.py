@@ -280,7 +280,7 @@ class ScratchCheckouts(unittest.TestCase):
                      "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)
         tools = {}
-        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py"):
+        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "nightly_pick.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py"):
             with open(os.path.join(TOOLS, n)) as f:
                 tools[f"ios/Tools/{n}"] = f.read()
         tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN

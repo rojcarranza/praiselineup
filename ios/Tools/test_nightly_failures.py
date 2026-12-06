@@ -87,7 +87,7 @@ class FailuresFile(unittest.TestCase):
         self.row()
         with open(self.rows, "w") as f:
             f.write(f"{STAGE}\tfailed\t1103\t2\t1\tx\n")
-        range_text = "Commits since the last passed run: 4accbc4..d6a4f02 (2 commits)\n\n- d6a4f02 a change"
+        range_text = "Commits since this Mac's last passed run: 4accbc4..d6a4f02 (2 commits)\n\n- d6a4f02 a change"
         text = cli("report", self.rows, "d6a4f02", "stamp", "/run", self.failures, range_text).stdout
         self.assertIn(f"- `{ID_ONE}` (UI tests, iPhone 18 Pro)", text)
         self.assertIn(f"- `{ID_TWO}` (UI tests, iPhone 18 Pro)", text)
@@ -176,9 +176,9 @@ class RunWritesTheHandOver(ScratchCheckouts):
             self.assertEqual([l.split("\t")[:2] for l in f.read().splitlines()], [[STAGE, "-"]])
         with open(os.path.join(run, "summary.md")) as f:
             text = f.read()
-        self.assertIn(f"Commits since the last passed run: {passed[:7]}..", text)
+        self.assertIn(f"Commits since this Mac's last passed run: {passed[:7]}..", text)
         self.assertIn("(1 commits)", text)
-        self.assertIn("- ", text.split("Commits since the last passed run")[1])
+        self.assertIn("- ", text.split("Commits since this Mac's last passed run")[1])
         self.assertIn("a change that came in after the passed run", text)
 
 

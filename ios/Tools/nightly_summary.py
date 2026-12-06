@@ -165,12 +165,16 @@ def status_fields(rows):
     return "failure", (f"{len(bad)} of {len(rows)} stages failed" if rows else "No stage finished")[:140]
 
 
-def post_status(rows, slug, commit, url):
-    state, description = status_fields(rows)
+def send_status(slug, commit, state, description, url):
+    """Puts the commit status nightly/full-run on the commit through gh-axi; (True, "") or (False, why in gh-axi's words)."""
     out = subprocess.run(["gh-axi", "api", "POST", f"/repos/{slug}/statuses/{commit}", "--raw-field", f"state={state}",
                           "--raw-field", f"context={STATUS_CONTEXT}", "--raw-field", f"description={description}",
                           "--raw-field", f"target_url={url}"], capture_output=True, text=True)
     return out.returncode == 0, " ".join((out.stdout + out.stderr).split())
+
+
+def post_status(rows, slug, commit, url):
+    return send_status(slug, commit, *status_fields(rows), url)
 
 
 def github_slug(url):
@@ -190,7 +194,7 @@ def inbox_note(failures, commit, issue, run):
             f"The comment on issue {issue} lists them with the commit range; run folder {run}.")
 
 
-def report(rows, commit, stamp, run, failures=None, range_text=""):
+def report(rows, commit, stamp, run, failures=None, range_text="", mac=""):
     bad = [r for r in rows if r[1] != "passed"]
     lines = [f"Nightly {overall(rows)}: {commit}, {stamp}",
              "", verdict(rows, bad), "",
@@ -206,7 +210,7 @@ def report(rows, commit, stamp, run, failures=None, range_text=""):
     if bad and range_text:
         lines += ["", range_text]
     skipped = sum(int(r[4]) for r in rows)
-    lines += ["", f"Skipped tests are not passes: {skipped} skipped. No test was retried.", f"Logs and result bundles: {run}"]
+    lines += ["", f"Skipped tests are not passes: {skipped} skipped. No test was retried.", f"Logs and result bundles{f' on {mac}' if mac else ''}: {run}"]
     return "\n".join(lines)
 
 

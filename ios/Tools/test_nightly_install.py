@@ -18,6 +18,10 @@ Intent (PLS-868): every full run on the runner Mac failed its "Release archive, 
 that Mac had no infisical and nothing said so when the job was installed. So the job's PATH also ends with the folder `install` finds
 infisical in, as on a Mac that has it from a nix profile, and `install` warns when this shell finds no infisical.
 
+Intent (PLS-993, the captain's words: "we can run in firstmate or thirdmate which has capacity and no busy to run to make sure it would
+run"): each Mac with the job starts the run at 1:00 AM as the scheduled start, --scheduled, which waits while the Mac is busy and stands
+down when another Mac claimed the commit; a run started by hand has no --scheduled and never waits.
+
 The tests run the real `install` with a scratch HOME and a stand-in launchctl on PATH, so nothing is scheduled on this Mac, and read
 the job's file as launchd would. Run with: python3 ios/Tools/test_nightly_install.py
 """
@@ -68,6 +72,12 @@ class NightlyJob(unittest.TestCase):
         self.assertNotIn("StartInterval", job, "a check every 15 minutes would start a run on each new commit")
         self.assertEqual(job["EnvironmentVariables"]["PL_NIGHTLY_ISSUE"], "690", "the job must comment each result on the results issue")
         self.assertIn(f"bootstrap gui/{os.getuid()} {path}", loaded, "install did not load the job it wrote")
+
+    def test_the_job_starts_the_run_as_the_scheduled_start(self):
+        with tempfile.TemporaryDirectory() as home:
+            job, _, _ = install(home)
+        self.assertEqual(job["ProgramArguments"], ["/bin/sh", os.path.join(TOOLS, "nightly_ui_tests.sh"), "--scheduled"],
+                         "without --scheduled a busy Mac would claim the night at 1:00 AM instead of leaving it to a free one")
 
     def test_the_job_finds_gh_axi_and_gh_where_install_finds_them(self):
         with tempfile.TemporaryDirectory() as home:
