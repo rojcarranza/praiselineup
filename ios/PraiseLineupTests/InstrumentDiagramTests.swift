@@ -14,18 +14,22 @@ import Testing
     /// Every chord the starter songs show in every key at capo 0, once each.
     static var chordNames: [String] {
         var seen: [String] = []
+        var known = Set<String>()
         for song in songs {
             for key in KeyNames.all {
                 let display = ChordDisplay(writtenKey: song.key, key: key)
-                for name in song.chart.chords.map(display.name(for:)) where !seen.contains(name) { seen.append(name) }
+                for name in song.chart.chords.map(display.name(for:)) where known.insert(name).inserted { seen.append(name) }
             }
         }
         return seen
     }
 
-    @Test func everyStarterChordInEveryKeyAndCapoHasAUkuleleShapeAndAKeyboard() {
+    @Test(.timeLimit(.minutes(3))) func everyStarterChordInEveryKeyAndCapoHasAUkuleleShapeAndAKeyboard() {
         #expect(ChordShapes.ukulele.isLoaded, "UkuleleShapes.json is bundled")
-        for song in Self.songs {
+        // Songs that share a written key and the same chords show the same names in every key and capo, so each such pair is read once:
+        // with the library's 781 songs the full product runs past the 60 seconds a unit test has.
+        var read = Set<String>()
+        for song in Self.songs where read.insert(song.key + "|" + song.chart.chords.sorted().joined(separator: ",")).inserted {
             for key in KeyNames.all {
                 for capo in [0, 1, 2, 3, 5, 7] {
                     let display = ChordDisplay(writtenKey: song.key, key: key, capo: capo)

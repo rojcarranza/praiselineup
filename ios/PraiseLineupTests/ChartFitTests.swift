@@ -403,22 +403,40 @@ final class ChartFitTests: XCTestCase {
     /// standard and an accessibility text size and at other smallest sizes, Auto never needs more pages than one column, never goes under the
     /// smallest size, and where it takes two or more columns no word breaks at the smallest size.
     func testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen() {
-        // It fits every bundled song on every measured screen at five looks, about five and a half minutes alone on the gate's Mac,
-        // past the 60 seconds gate_unit_tests.sh gives a unit test; xcodebuild rounds this allowance up to whole minutes.
-        executionTimeAllowance = 600
+        // It fits every bundled song on every measured screen at five looks, about eleven minutes alone on the gate's Mac with the
+        // library's 781 songs, past the 60 seconds gate_unit_tests.sh gives a unit test; xcodebuild rounds this allowance up to whole minutes.
+        executionTimeAllowance = 1800
         let looks: [(UIContentSizeCategory, CGFloat)] = [(.large, 14), (.large, 12), (.large, 20), (.extraExtraExtraLarge, 14), (.accessibilityLarge, 14)]
+        // The fits are independent and the measuring cache is locked, so each screen and look fits its songs on all cores: the gate runs this
+        // file five times inside one hour. A failure is collected with its context and asserted here, on the test's own thread.
+        let failures = NSMutableArray()
         for screen in Self.screens {
             for (category, smallest) in looks {
-                for song in Self.bundledSongs {
+                let songs = Self.bundledSongs
+                DispatchQueue.concurrentPerform(iterations: songs.count) { index in
+                    let song = songs[index]
                     let f = chartFitter(song, screen, category)
-                    let auto = fit(f, screen, smallest: smallest), one = fit(f, screen, columns: 1, smallest: smallest)
+                    let auto = fit(f, screen, smallest: smallest)
                     let context = "\(song.title), \(screen.name), \(category.rawValue), smallest \(smallest)"
-                    XCTAssertLessThanOrEqual(auto.pages.count, one.pages.count, context)
-                    XCTAssertGreaterThanOrEqual(auto.size, screen.stage ? max(14, smallest) : smallest, context)
-                    if auto.columns >= 2 { XCTAssertTrue(f.keepsWordsWhole(size: max(screen.stage ? 14 : 0, smallest), columns: 2, in: screen.area), "a word breaks: " + context) }
+                    var found: [String] = []
+                    // One column never takes fewer than one page, so the one-column fit is only needed where Auto takes more.
+                    if auto.pages.count > 1 {
+                        let one = fit(f, screen, columns: 1, smallest: smallest)
+                        if auto.pages.count > one.pages.count { found.append("Auto needs \(auto.pages.count) pages, one column \(one.pages.count): " + context) }
+                    }
+                    if auto.size < (screen.stage ? max(14, smallest) : smallest) { found.append("size \(auto.size) under the smallest: " + context) }
+                    if auto.columns >= 2, !f.keepsWordsWhole(size: max(screen.stage ? 14 : 0, smallest), columns: 2, in: screen.area) { found.append("a word breaks: " + context) }
+                    if !found.isEmpty { synchronized(failures) { failures.addObjects(from: found) } }
                 }
             }
         }
+        XCTAssertEqual(failures.count, 0, failures.componentsJoined(by: "\n"))
+    }
+
+    private func synchronized(_ lock: AnyObject, _ body: () -> Void) {
+        objc_sync_enter(lock)
+        body()
+        objc_sync_exit(lock)
     }
 
     /// The plan's direction on an iPhone 18 Pro song page (it measured 97 of 113 songs in two columns and 257 pages against 297 in one
@@ -522,11 +540,11 @@ final class ChartFitTests: XCTestCase {
     /// Three columns stay on a wide screen where they give larger text.
     func testAutoKeepsThreeColumnsOnAWideIPadWhereTheyGiveLargerText() {
         let area = Self.ipadLandscapeChartArea
-        let threes = Self.bundledSongs.filter { s in
+        let anyThree = Self.bundledSongs.contains { s in
             let f = ChartFitter(sections: s.chart.sections, display: .identity, credits: s.credits, traits: UITraitCollection(preferredContentSizeCategory: .large))
             return f.layout(in: area, smallest: 14, columns: 0, fit: true, pageInset: 30, maxColumns: 3, linesStayWhole: true).columns == 3
         }
-        XCTAssertFalse(threes.isEmpty)
+        XCTAssertTrue(anyThree)
     }
 
     func testLibrarySearchMatchesTitleArtistAndKey() {
