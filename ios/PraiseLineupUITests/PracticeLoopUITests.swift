@@ -31,8 +31,8 @@ final class PracticeLoopUITests: UITestCase {
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
-    private func startLooping(_ app: XCUIApplication, _ name: String = "Verse 2") {
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
+    private func startLooping(_ app: XCUIApplication, _ name: String = "Verse 2", clickBarShows: Bool = true) {
+        if clickBarShows { XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start") }
         let tag = tag(app, name)
         XCTAssertTrue(tag.waitForExistence(timeout: 5), "\(name)'s tag is not on the chart")
         tag.tap()
@@ -97,11 +97,15 @@ final class PracticeLoopUITests: UITestCase {
 
     func testTheLoopPanelAtTheLargestTextSize() {
         let app = launch(
-            state: "playing=1,practice=36,autoScroll=1,loop=1,ladder=1",
             extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        // At this size the chart pages, and a tap on a section's tag there does not reach the page's section tap, so the light does not
-        // move either; the launch state starts the loop with the ladder on.
-        XCTAssertTrue(element(app, "loop-again").waitForExistence(timeout: 10), "the launch state started no loop")
+        // At this size the chart pages (13 pages) and shows only the shown page's tags, and the click's bar covers nearly all of the chart
+        // until it hides 3 s after the count-in. Once it is gone, Verse 1's tag on page 1 takes a finger tap like at any other size.
+        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
+        XCTAssertTrue(app.buttons["Stop click"].waitForNonExistence(timeout: 10), "the click's bar did not hide")
+        startLooping(app, "Verse 1", clickBarShows: false)
+        let ladder = element(app, "loop-ladder")
+        ladder.tap()
+        XCTAssertTrue(element(app, "loop-again").waitForExistence(timeout: 10), "the ladder switch showed no Again button")
         XCTAssertTrue(element(app, "loop-close").isHittable, "the close button is off the screen at the largest text size")
         shot(app, "loop-ladder-largest-text")
         // Past half the page the panel scrolls; Again is reached in it.
