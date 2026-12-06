@@ -23,20 +23,32 @@ import Testing
         return seen
     }
 
+    /// Songs with the same key and the same chords show the same names, so each such pair is read once; the failures are collected and
+    /// reported together because a message built for every one of the several hundred thousand checks took longer than the test's time limit.
     @Test func everyStarterChordInEveryKeyAndCapoHasAUkuleleShapeAndAKeyboard() {
         #expect(ChordShapes.ukulele.isLoaded, "UkuleleShapes.json is bundled")
+        var seen = Set<String>()
+        var failures: [String] = []
         for song in Self.songs {
+            let chords = song.chart.chords
+            guard seen.insert(song.key + "|" + chords.sorted().joined(separator: ",")).inserted else { continue }
             for key in KeyNames.all {
                 for capo in [0, 1, 2, 3, 5, 7] {
                     let display = ChordDisplay(writtenKey: song.key, key: key, capo: capo)
-                    for name in song.chart.chords.map(display.name(for:)) {
-                        #expect(!ChordShapes.ukulele.shapes(forName: name).isEmpty, "\(song.id) shows \(name) in \(key) capo \(capo) with no ukulele shape")
-                        let sounding = CapoSound(writtenKey: song.key, key: key, capo: capo, written: song.chart.chords).name(for: name)
-                        #expect(PianoChord(name: sounding) != nil, "\(song.id) shows \(name) in \(key) capo \(capo) with no keyboard for \(sounding)")
+                    let capoSound = CapoSound(writtenKey: song.key, key: key, capo: capo, written: chords)
+                    for name in chords.map(display.name(for:)) {
+                        if ChordShapes.ukulele.shapes(forName: name).isEmpty {
+                            failures.append("\(song.id) shows \(name) in \(key) capo \(capo) with no ukulele shape")
+                        }
+                        let sounding = capoSound.name(for: name)
+                        if PianoChord(name: sounding) == nil {
+                            failures.append("\(song.id) shows \(name) in \(key) capo \(capo) with no keyboard for \(sounding)")
+                        }
                     }
                 }
             }
         }
+        #expect(failures.isEmpty, "\(failures.prefix(10))")
     }
 
     /// The ukulele's strings are read in the right order and the keyboard holds the right notes: every note chords-db's first guitar or ukulele
