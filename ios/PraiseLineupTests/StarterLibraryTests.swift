@@ -111,6 +111,15 @@ final class StarterLibraryTests: XCTestCase {
         "praise-to-the-holiest-in-the-height", "savior-of-the-nations-come", "sometimes-a-light-surprises", "steal-away-to-jesus",
         "through-all-the-changing-scenes-of-life", "when-i-can-read-my-title-clear"
     ]
+    /// PLS-726 (task 7 of PLS-708): ten of the 26 popular songs the scout left unsettled pass both tests on a printing the crewmate read. Six
+    /// spirituals (Let Us Break Bread 1925, Standin' in the Need of Prayer 1907, Give Me Jesus 1872, Rise Up, Shepherd, and Follow 1909, My Lord,
+    /// What a Morning 1901), Lift Every Voice and Sing (1900), We Walk by Faith (Alford 1844, Reinagle's tune), O Splendor of God's Glory Bright
+    /// (Benson's 1910 translation, as the page prints it beside the composite text), How Great Our Joy (Baker) and The Angel Gabriel from Heaven Came (1922).
+    private let settled: [String] = [
+        "let-us-break-bread-together-on-our-knees", "not-my-brother-nor-my-sister-but-its-me", "in-the-morning-when-i-rise-in-the-morn",
+        "theres-a-star-in-the-east-on-christmas", "youll-hear-the-trumpet-sound", "lift-every-voice-and-sing", "we-walk-by-faith-and-not-by-sight",
+        "o-splendor-of-gods-glory-bright-from-lig", "while-by-my-sheep-i-watched-at-night", "the-angel-gabriel-from-heaven-came",
+    ]
     /// Held (three until 1 January 2027, Thine Be the Glory until its 1930 printing is confirmed) and not free: never bundled.
     private let leftOut: [String] = [
         "thine-glory", "hopefulness", "one-day", "lift-high",
@@ -119,7 +128,14 @@ final class StarterLibraryTests: XCTestCase {
         "cornerstone", "townend-shepherd", "wonderful-cross", "glorious-day", "lord-of-dance", "happy-day",
         "fly-away", "he-lives", "spirit-living", "precious-lord", "closer-walk", "morning-broken",
         "wonder-wander", "drummer-boy", "seek-first", "give-thanks", "father-adore", "little-light",
-        "kumbaya", "decided"
+        "kumbaya", "decided",
+        // PLS-726: the 16 of the 26 popular songs that stay out. Failing or undated: I Have Decided, Alleluia, I Want Jesus to Walk with Me, Kyrie, Lord Have Mercy, Lamb of God, Dona Nobis Pacem, King of Kings, Rejoice in the Lord Always, Amen (no dated printing or a modern writer or translation); held for a later check: The Love of God (1919 printing unverified), Blessed Quietness (tune writer's death unknown), God Is Love, Come My Way; held to 2029: Sussex Carol; Every Time I Feel the Spirit (melody not matched to its 1907 printing).
+        "i-have-decided-to-follow-jesus", "alleluia", "i-want-jesus-to-walk-with-me",
+        "kyrie-eleison-christe-eleison", "lord-have-mercy-christ-have-mercy-kyrie", "lamb-of-god-you-take-away-the-sin-of-the",
+        "dona-nobis-pacem-canon", "king-of-kings-and-lord-of-lords-glory", "rejoice-in-the-lord-always-and-again-i-s",
+        "amens", "joys-are-flowing-like-a-river", "come-my-way-my-truth-my-life",
+        "on-christmas-night-all-christians-sing", "upon-the-mountain-when-my-lord-spoke", "god-is-love-let-heaven-adore-him",
+        "the-love-of-god-is-greater-far",
     ]
     private var library: [Song] { StarterLibrary.songs }
 
@@ -127,15 +143,16 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertEqual(approved.count, 109)
         XCTAssertEqual(batch1.count, 283)
         XCTAssertEqual(Set(batch1).count, batch1.count, "no batch 1 id repeats")
-        XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1).sorted())
+        XCTAssertEqual(settled.count, 10)
+        XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + settled).sorted())
         XCTAssertEqual(Set(SampleChurch.bundled.map(\.id)).count, SampleChurch.bundled.count, "no id repeats across the eight retired songs and the library")
     }
 
     /// PLS-708's spec: every batch 1 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
     /// printing years, some after the composer died), and its chart opens on words.
     func testEveryBatch1SongNamesATuneOrComposerAndStartsWithItsWords() {
-        let added = library.filter { batch1.contains($0.id) }
-        XCTAssertEqual(added.count, batch1.count)
+        let added = library.filter { batch1.contains($0.id) || settled.contains($0.id) }
+        XCTAssertEqual(added.count, batch1.count + settled.count)
         for song in added {
             XCTAssertFalse(song.isOpenLicence, song.id)
             let parts = song.credits[0].components(separatedBy: " · Music: ")
@@ -153,7 +170,7 @@ final class StarterLibraryTests: XCTestCase {
     /// unit, so the tempo counts half notes and the same value would play twice too fast. 75 is above every sensible hymn tempo in either.
     /// Batch 1 only: 75 is a ceiling for hymns. A contemporary song in compound time, such as Where You Lead, is correctly marked above it (93 dotted quarters).
     func testCompoundAndHalfNoteTimeSongsCountTheirTempoInTheirBeat() {
-        for song in library where batch1.contains(song.id) && (Meter(time: song.time).isCompound || Meter(time: song.time).denominator == 2) {
+        for song in library where (batch1 + settled).contains(song.id) && (Meter(time: song.time).isCompound || Meter(time: song.time).denominator == 2) {
             XCTAssertLessThanOrEqual(song.bpm, 75, "\(song.id): \(song.time) at \(song.bpm) BPM is set in quarter notes")
         }
     }
