@@ -327,12 +327,12 @@ final class StarterLibraryTests: XCTestCase {
         "when-jesus-comes-to-reward-his-servants", "with-grateful-heart-my-thanks-i-bring",
         "yesterday-today-forever-jesus-is-the",
     ]
-    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 23 of its 215 songs. Each is here
+    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 22 of its 215 songs. Each is here
     /// because its Cyber Hymnal page prints the same text with its writers and translator, a second source dates each of them and the tune's
-    /// composer to 1955 or earlier (two texts have no writer to date and pass on a publication date of 1930 or earlier), and the words and tune
-    /// were published by 1930. Key, time, tempo and chords come from the score of the tune the list names (the two hymns whose list entry is a
-    /// first line keep the page's tune), with each bar's chord on the syllable sung at the bar's first note. docs/PRD.md says how the others
-    /// were left out. Thine Is the Glory stays out until its 1930 printing is read.
+    /// composer to 1955 or earlier (one text has no writer to date and passes on a publication date of 1930 or earlier), and the words and tune
+    /// were published by 1930. Key, time and tempo come from the score of the tune the list names (two hymns whose list entry is a first line
+    /// keep the page's tune). Each chart's chords are a program's, placed on the syllable it counted at each bar's first note, and were kept
+    /// only where every verse puts the same chords on the same line. docs/PRD.md says how the others were left out.
     private let batch4: [String] = [
         "have-mercy-on-us-god-most-high", "o-love-divine-what-hast-thou-done", "now-the-light-has-gone-away", "jesus-with-thy-church-abide",
         "we-sing-the-praise-of-him-who-died", "praise-we-the-lord-this-day", "thou-hidden-source-of-calm-repose", "thine-forever-god-of-love",
@@ -340,7 +340,7 @@ final class StarterLibraryTests: XCTestCase {
         "thou-art-the-christ-o-lord", "lord-god-the-holy-ghost", "o-the-bitter-shame-and-sorrow", "father-of-peace-and-god-of-love",
         "a-little-child-the-savior-came", "awake-my-soul-in-joyful-lays", "god-who-madest-earth-and-heaven-darknes",
         "father-of-everlasting-grace-thy-goodness", "i-need-thee-precious-jesus-for-i-am-full", "i-think-when-i-read-that-sweet-story-of",
-        "lord-while-for-all-mankind-we-pray", "hail-gladdening-light-of-his-pure-glory-",
+        "lord-while-for-all-mankind-we-pray",
     ]
     /// Never bundled: held (three until 1 January 2027, Thine Is the Glory until its 1930 printing is confirmed), not free, or batch 4 hymns left out
     /// for a different page text, an altered psalter text, an unnamed editor, a list tune with no readable score or no confirmed composer, or a
@@ -380,7 +380,8 @@ final class StarterLibraryTests: XCTestCase {
         "jesus-my-lord-my-god-my-all-hear-me-bles",
         "captains-of-the-saintly-band", "when-in-the-hour-of-utmost-need", "blest-are-the-humble-souls-that-see",
         "i-asked-the-lord-that-i-might-grow", "early-my-god-without-delay", "the-lord-is-king-lift-up-thy-voice",
-        "and-are-we-yet-alive",
+        // Batch 4: no page ties the composer Isaac Smith to FALCON STREET, and the text of Hail, Gladdening Light is a reworking by an unnamed hand.
+        "and-are-we-yet-alive", "hail-gladdening-light-of-his-pure-glory-",
     ]
     private var added123: Set<String> { Set(batch1 + batch2 + settled + batch3 + batch4) }
     private var library: [Song] { StarterLibrary.songs }
@@ -395,7 +396,7 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertTrue(Set(batch2).isDisjoint(with: batch1 + batch3), "no id is in two batches")
         XCTAssertEqual(batch3.count, 389)
         XCTAssertEqual(Set(batch3).count, batch3.count, "no batch 3 id repeats")
-        XCTAssertEqual(batch4.count, 23)
+        XCTAssertEqual(batch4.count, 22)
         XCTAssertEqual(Set(batch4).count, batch4.count, "no batch 4 id repeats")
         XCTAssertTrue(Set(batch4).isDisjoint(with: batch1 + batch2 + settled + batch3), "no id is in two batches")
         XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + batch2 + settled + batch3 + batch4).sorted())

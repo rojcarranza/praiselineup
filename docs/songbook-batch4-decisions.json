@@ -303,9 +303,11 @@
      "source": "Cyber Hymnal person page for Théodore Monod (hymntime.com)"
     },
     {
-     "name": "traditional or anonymous",
-     "role": "tune [O the bitter pain and sorrow]",
-     "rule": "folk or anonymous tune published by 1930"
+     "name": "Charles J. Vincent",
+     "role": "tune ST JUDE",
+     "born": "1852",
+     "died": "1934",
+     "source": "https://hymnary.org/person/Vincent_Charles"
     }
    ],
    "basis": "page tune: the list names a first line"
@@ -374,9 +376,11 @@
      "source": "https://hymntime.com/tch/bio/m/e/d/l/medley_s.htm"
     },
     {
-     "name": "traditional or anonymous",
-     "role": "tune [Awake, my soul, to joyful lays]",
-     "rule": "folk or anonymous tune published by 1930"
+     "name": "Lowell Mason",
+     "role": "tune HEBRON",
+     "born": "1792",
+     "died": "1872",
+     "source": "https://hymnary.org/person/Mason_Lowell"
     }
    ],
    "basis": "page tune: the list names a first line"
@@ -496,9 +500,9 @@
     {
      "name": "John R. Wreford",
      "role": "words or translation",
-     "born": "1770",
-     "died": "1858",
-     "source": "https://hymntime.com/tch/bio/w/r/e/f/wreford_jr.htm"
+     "born": "1800",
+     "died": "1891",
+     "source": "https://hymnary.org/person/Wreford_JR (its Julian excerpt says 1881; either is long before 1955)"
     },
     {
      "name": "Andrew Tait",
@@ -512,30 +516,8 @@
   },
   {
    "id": "hail-gladdening-light-of-his-pure-glory-",
-   "decision": "kept",
-   "credit": "Words: Anonymous Greek hymn (Phos Hilaron), English by John Keble (1834) · Music: SEBASTE, John Stainer",
-   "people": [
-    {
-     "name": "Anonymous Greek hymn",
-     "role": "words",
-     "rule": "early Greek text with no writer to date; published long before 1930"
-    },
-    {
-     "name": "John Keble",
-     "role": "words or translation",
-     "born": "1792",
-     "died": "1866",
-     "source": "https://hymntime.com/tch/bio/k/e/b/l/keble_j.htm"
-    },
-    {
-     "name": "John Stainer",
-     "role": "tune SEBASTE",
-     "born": "1840",
-     "died": "1901",
-     "source": "https://hymnary.org/person/Stainer_J"
-    }
-   ],
-   "basis": "list tune SEBASTE"
+   "decision": "left-out",
+   "reason": "page text is a later reworking by an unnamed hand, not the credited translation"
   },
   {
    "id": "jesus-the-name-high-over-all-in-hell-or",
