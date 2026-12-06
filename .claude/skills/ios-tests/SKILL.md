@@ -28,6 +28,17 @@ Unit tests prove the model and the rules. They do not show a screen. Run the UI 
 - changes a sign-in, invite or onboarding flow: run `FirstRunUITests` or `WelcomeSignInUITests`;
 - changes the accessibility of a page: run `AccessibilityAuditTests`.
 
+A change that edits a UI test file, or changes a screen that has a UI suite, also runs those suites on the iPad Pro 11 before it merges, not only on the iPhone 18 Pro.
+Most of the nightly run's iPad failures were tests that broke at the change that edited them.
+The exact command, one suite at a time or the suites together with more `-only-testing` options:
+
+```sh
+sh ios/Tools/task_simulator.sh run --device "iPad Pro 11-inch (M5)" -- xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination 'platform=iOS Simulator,id={udid}' -only-testing:PraiseLineupUITests/<Suite> test
+```
+
+A suite that `ios/README.md` says runs only on an iPhone (for instance `ChartEditUITests`) stays on the iPhone.
+The gate itself is unchanged and does not run UI suites.
+
 Before each TestFlight build, run the stage mode test with networking off and the onboarding test with an invite code (`docs/TECH-SPEC.md` section 16). A change that only touches the domain, sync or import logic needs unit tests alone.
 
 ## A hot reload session
