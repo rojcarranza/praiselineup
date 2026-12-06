@@ -31,7 +31,8 @@ enum AnalyticsSignal: Equatable, Sendable {
 
 enum AnalyticsScreen: String, CaseIterable, Sendable { case sunday, library, tools, team, settings }
 /// Where practice started. `metronome` is the Tools metronome, the one value sent before the other starts were counted, so it keeps its word.
-enum AnalyticsPractice: String, CaseIterable, Sendable { case songClick, backingBand, metronome, tuner }
+/// `loop` is a section looped on the song page and `ladder` the tempo ladder turned on inside that loop (`PracticeLoop`).
+enum AnalyticsPractice: String, CaseIterable, Sendable { case songClick, backingBand, metronome, tuner, loop, ladder }
 
 /// Sends signals to TelemetryDeck's HTTP intake (no SDK, so nothing is added to a signal that is not listed above). The person is
 /// a random number made on this install and hashed here: it is tied to no account, name or advertising id. Signals

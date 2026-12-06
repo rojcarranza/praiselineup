@@ -192,6 +192,7 @@ Behind the `practice-loop` switch (`PracticeLoop.isOn`: the server switch for a 
 Looping sets `MetronomeEngine.loop(_:)` to the section's song beats (`ChordTimeline.sectionBeats`): the engine resumes at the section's first beat once, then `ClickPlayer` wraps the band's ticks inside `loopTicks` as it schedules them, so every later pass follows with no gap, and `songBeat` wraps the light the same way.
 `MetronomeEngine.loopPasses(for:)` counts the passes played from the audio clock; the page reads it and tells the machine each one.
 The ladder's start goes through `setPractice`, and each climb at the end of a pass through `SongPrefs.ladderReached`, which offers Can play when it reaches the target: either way it is the song's personal practice tempo and never the team's.
+Pressing Loop and turning the ladder on each return a `count` effect, which the page sends as the anonymous practice-started signal with the tool `loop` or `ladder` (`ChurchStore.countPracticeStart`); a pass, Again or a move to another section counts nothing.
 Ending the loop resumes the song at the next bar after the beat playing; starting or stopping the click, another song or leaving the page end it, and stage mode has no loop.
 Nothing new is kept or sent: the practice tempo is the one the song page already keeps.
 

@@ -1,10 +1,11 @@
 import Network
 import XCTest
 
-/// Intent (PLS-751 part 1, measure practice): each practice start sends one anonymous signal carrying only the tool, the kind of group
-/// and a bucket of days to the person's next date, with no song title, name or id; signed out, nothing leaves the phone. The app's
-/// signals go to a listener in this test (`-plAnalyticsEcho`, Debug builds only) instead of TelemetryDeck, so the test reads the request
-/// bodies the app really sends. Runs with the rest of FirstRunUITests through ios/Tools/with_local_server.sh.
+/// Intent (PLS-751 part 1, measure practice): each practice start, looping a section and turning its tempo ladder on among them, sends one
+/// anonymous signal carrying only the tool, the kind of group and a bucket of days to the person's next date, with no song title, name or
+/// id; signed out, nothing leaves the phone. The app's signals go to a listener in this test (`-plAnalyticsEcho`, Debug builds only)
+/// instead of TelemetryDeck, so the test reads the request bodies the app really sends. Runs with the rest of FirstRunUITests through
+/// ios/Tools/with_local_server.sh.
 extension FirstRunUITests {
     func testEachPracticeStartSendsTheToolTheGroupKindAndTheDaysToTheNextDate() throws {
         let listener = try SignalListener()
@@ -25,7 +26,7 @@ extension FirstRunUITests {
             "POST", "churches/\(bandID)/sundays", token: leader.token, body: ["teamID": teamID, "serviceAt": ISO8601DateFormatter().string(from: gig)])
         let dateID = try XCTUnwrap(date?["id"] as? String, "the server made no date")
         XCTAssertEqual(api("POST", "churches/\(bandID)/sundays/\(dateID)/publish", token: leader.token).0, 200)
-        // The band's own song, its chords in time (x_beats), so its click can carry the backing band.
+        // The band's own song, its chords in time (x_beats), so its click can carry the backing band and its verse can be looped.
         XCTAssertEqual(
             api(
                 "POST", "churches/\(bandID)/songs", token: leader.token,
@@ -33,11 +34,12 @@ extension FirstRunUITests {
                     "title": "Evening Hymn", "artist": "John Newton", "writers": "John Newton", "copyright": "Public domain", "key": "G", "tempo": 72,
                     "timeSignature": "3/4",
                     "chordpro":
-                        "{title: Evening Hymn}\n{key: G}\n\n{start_of_verse}\nA[G]bide with [G7]me, fast [C]falls the [G]eventide\n{x_beats: 3 3 3 3}\n{end_of_verse}",
+                        "{title: Evening Hymn}\n{key: G}\n\n{start_of_verse: Verse 1}\nA[G]bide with [G7]me, fast [C]falls the [G]eventide\n{x_beats: 3 3 3 3}\n{end_of_verse}",
                 ]
             ).0, 200, "the server takes the band's song")
 
-        let app = launch(id, name: "Anna Visser", extra: ["-plAnalyticsEcho", listener.address, "-plSilentAudio", "-showStarterSongs", "1"])
+        let app = launch(
+            id, name: "Anna Visser", extra: ["-plAnalyticsEcho", listener.address, "-plSilentAudio", "-showStarterSongs", "1", "-plPracticeLoop"])
         app.buttons["welcome-sign-in"].tap()
         app.chooseSignIn()
         XCTAssertTrue(app.section("Tools").waitForExistence(timeout: 30), "signing in opens the band")
@@ -77,9 +79,25 @@ extension FirstRunUITests {
         app.buttons["Click"].tap()
         XCTAssertTrue(wait { practice().count == 3 }, "the backing band sent no practice signal")
 
+        let verse = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'chart-section-name' AND label CONTAINS 'Verse 1'"))
+            .firstMatch
+        XCTAssertTrue(verse.waitForExistence(timeout: 5), "the chart shows the verse's tag")
+        verse.tap()
+        let offer = app.descendants(matching: .any)["loop-offer"].firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 3), "a tag tap while the band plays offered no loop")
+        offer.tap()
+        XCTAssertTrue(wait { practice().count == 4 }, "looping the verse sent no practice signal")
+        // The panel grows in over the dock; a tap before it settles lands where its switch is not yet.
+        let ladder = app.descendants(matching: .any)["loop-ladder"].firstMatch
+        XCTAssertTrue(ladder.waitForExistence(timeout: 3), "the loop panel has no tempo ladder switch")
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: ladder)
+        XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 3), .completed, "the loop panel's ladder switch never came into reach")
+        ladder.tap()
+        XCTAssertTrue(wait { practice().count == 5 }, "turning the tempo ladder on sent no practice signal")
+
         app.section("Tools").tap()
         app.buttons["Tuner"].tap()
-        XCTAssertTrue(wait { practice().count == 4 }, "the tuner sent no practice signal")
+        XCTAssertTrue(wait { practice().count == 6 }, "the tuner sent no practice signal")
 
         let sent = try practice().map(Self.entry)
         XCTAssertEqual(
@@ -88,6 +106,8 @@ extension FirstRunUITests {
                 ["tool": "metronome", "group": "band", "nextDate": "2-3"],
                 ["tool": "songClick", "group": "band", "nextDate": "2-3"],
                 ["tool": "backingBand", "group": "band", "nextDate": "2-3"],
+                ["tool": "loop", "group": "band", "nextDate": "2-3"],
+                ["tool": "ladder", "group": "band", "nextDate": "2-3"],
                 ["tool": "tuner", "group": "band", "nextDate": "2-3"],
             ])
         for body in listener.bodies {
