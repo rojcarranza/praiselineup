@@ -16,10 +16,18 @@ final class AnalyticsTests: XCTestCase {
 
     func testTheFourSignalsCarryOnlyFixedWords() throws {
         let (analytics, _) = make()
-        let sent: [AnalyticsSignal] = [.screenOpened(.library), .practiceStarted(.metronome), .stageModeUsed, .setlistPublished]
+        let practice = AnalyticsSignal.practiceStarted(.metronome, AnalyticsPracticeContext(group: .church, nextDate: .tomorrow))
+        let sent: [AnalyticsSignal] = [.screenOpened(.library), practice, .stageModeUsed, .setlistPublished]
         XCTAssertEqual(try sent.map { try entry(analytics, $0)["type"] as? String },
                        ["PraiseLineup.screenOpened", "PraiseLineup.practiceStarted", "PraiseLineup.stageModeUsed", "PraiseLineup.setlistPublished"])
-        let allowed = Set(AnalyticsScreen.allCases.map(\.rawValue) + AnalyticsPractice.allCases.map(\.rawValue) + ["screen", "tool"])
+        let words: [[String]] = [
+            AnalyticsScreen.allCases.map(\.rawValue),
+            AnalyticsPractice.allCases.map(\.rawValue),
+            AnalyticsGroup.allCases.map(\.rawValue),
+            AnalyticsNextDate.allCases.map(\.rawValue),
+            ["screen", "tool", "group", "nextDate"],
+        ]
+        let allowed = Set(words.joined())
         for signal in sent {
             let e = try entry(analytics, signal)
             XCTAssertEqual(Set(e.keys), ["appID", "clientUser", "sessionID", "type", "payload"])
@@ -64,7 +72,8 @@ final class AnalyticsTests: XCTestCase {
     func testJustMeSendsNothingBeforeSignIn() {
         let (analytics, _) = make(signedIn: false)
         XCTAssertNil(analytics.body(for: .screenOpened(.sunday)))
-        XCTAssertNil(analytics.body(for: .practiceStarted(.metronome)))
+        let context = AnalyticsPracticeContext(group: .church, nextDate: .tomorrow)
+        XCTAssertNil(analytics.body(for: .practiceStarted(.metronome, context)))
         XCTAssertNil(analytics.body(for: .stageModeUsed))
     }
 
