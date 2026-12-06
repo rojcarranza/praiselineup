@@ -490,7 +490,7 @@ step:swift-format	ios/PraiseLineupUITests/TeamFeedUITests.swift	2
 step:swift-format	ios/PraiseLineupUITests/TeamToolsScreenshots.swift	1
 step:swift-format	ios/PraiseLineupUITests/ThisDevice.swift	1
 step:swift-format	ios/PraiseLineupUITests/TunerPickerUITests.swift	4
-step:swift-format	ios/PraiseLineupUITests/TunerUITests.swift	2
+step:swift-format	ios/PraiseLineupUITests/TunerUITests.swift	1
 step:swift-format	ios/PraiseLineupUITests/TwoDeviceJourney.swift	25
 step:swift-format	ios/PraiseLineupUITests/TypingSteps.swift	2
 step:swift-format	ios/PraiseLineupUITests/UITestCase.swift	25
