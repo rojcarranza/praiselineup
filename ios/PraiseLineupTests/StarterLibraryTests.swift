@@ -111,6 +111,64 @@ final class StarterLibraryTests: XCTestCase {
         "praise-to-the-holiest-in-the-height", "savior-of-the-nations-come", "sometimes-a-light-surprises", "steal-away-to-jesus",
         "through-all-the-changing-scenes-of-life", "when-i-can-read-my-title-clear"
     ]
+    /// Batch 2 of PLS-708's list (status A in 5 to 11 hymnals, both sources agreeing): 215 of its 292 songs. The other 77 stay out until their
+    /// tune has a checked score: the Cyber Hymnal page prints another tune than the one the list names, a modern rewording, or a writer the list lacks.
+    private let batch2: [String] = [
+        "tis-midnight-and-on-olives-brow", "angel-voices-ever-singing", "glory-be-to-jesus-who-in-bitter-pain", "god-the-omnipotent-king-who-ordainest",
+        "i-love-thee-i-love-thee-i-love-thee-my", "i-sought-the-lord-and-afterward-i-knew", "it-is-good-to-sing-thy-praises", "jesus-stand-among-us-in-thy-risen-power",
+        "jesus-thy-boundless-love-to-me", "lead-us-heavenly-father-lead-us-oer", "lead-kindly-light-amid-the-encircling-gl", "nearer-still-nearer-close-to-thy-heart",
+        "not-what-these-hands-have-done", "nothing-between-my-soul-and-my-savior", "o-day-of-rest-and-gladness", "praise-the-lord-who-reigns-above-and",
+        "i-have-a-song-i-love-to-sing-since-i-hav", "songs-of-praise-the-angels-sang", "when-the-storms-of-life-are-raging-stand", "teach-me-thy-way-o-lord-teach-me-thy-way",
+        "i-must-needs-go-home-by-the-way-of-the-c", "under-his-wings-i-am-safely-abiding", "blest-are-the-pure-in-heart-for-they-sha", "cross-of-jesus-cross-of-sorrow",
+        "father-of-heaven-whose-love-profound", "take-the-world-but-give-me-jesus-all-its", "give-of-your-best-to-the-master-give-of", "gracious-spirit-dwell-with-me",
+        "walking-in-sunlight-all-of-my-journey", "i-have-a-savior-hes-pleading-in-glory", "i-am-resolved-no-longer-to-linger", "i-hear-thy-welcome-voice",
+        "i-heard-the-bells-on-christmas-day", "judge-eternal-throned-in-splendor", "lord-thy-word-abideth", "majestic-sweetness-sits-enthroned",
+        "o-thou-in-whose-presence-my-soul-takes-d", "o-what-their-joy-and-their-glory-must-be", "master-the-tempest-is-raging", "praise-him-praise-him-all-ye-little-chil",
+        "the-great-physician-now-is-near", "thee-we-adore-o-hidden-savior-thee", "jesus-is-coming-to-earth-again-what-if", "far-away-in-the-depths-of-my-spirit-toni",
+        "there-is-never-a-day-so-dreary-there-is", "all-for-jesus-all-for-jesus-all-my-being", "another-year-is-dawning", "blessing-and-honor-and-glory-and-power",
+        "hark-tis-the-shepherds-voice-i-hear", "christ-is-coming-let-creation-bid-her-gr", "have-you-any-room-for-jesus-he-who-bore", "how-bright-appears-the-morningstar-w-mer",
+        "i-know-that-my-redeemer-liveth-and-on", "when-i-saw-the-cleansing-fountain", "it-may-not-be-on-the-mountains-height", "it-may-be-in-the-valley-where-countless",
+        "i-have-a-song-that-jesus-gave-me", "in-thee-is-gladness-amid-all-sadness", "you-have-longed-for-sweet-peace", "ive-a-home-prepared-where-the-saints",
+        "if-you-are-tired-of-the-load-of-your-sin", "lord-jesus-christ-be-present-now", "when-my-lifework-is-ended-and-i-cross", "open-now-thy-gates-of-beauty-zion",
+        "praise-the-lord-his-glories-show", "all-my-life-i-had-a-longing", "strengthen-for-service-lord-the-hands", "o-spread-the-tidings-round",
+        "the-sands-of-time-are-sinking", "theres-a-song-in-the-air-theres-a-star", "we-are-climbing-jacobs-ladder-we-are-cli", "we-are-often-tossed-and-driven-on-the",
+        "when-he-cometh-when-he-cometh", "ye-choirs-of-new-jerusalem-your-sweetest", "a-great-and-mighty-wonder", "is-there-a-heart-oerbound-by-sorrow",
+        "and-now-o-father-mindful-of-the-love", "at-even-ere-the-sun-was-set", "at-the-cross-her-station-keeping-stood", "sinners-jesus-will-receive",
+        "day-is-dying-in-the-west-heaven-is", "eternal-ruler-of-the-ceaseless-round", "from-every-stormy-wind-that-blows", "god-of-our-life-through-all-the-circling",
+        "god-be-merciful-to-me-on-thy-grace", "great-god-of-wonders-all-thy-ways", "it-is-a-thing-most-wonderful", "just-when-i-need-him-jesus-is-near-just",
+        "let-saints-below-in-concert-sing", "not-all-the-blood-of-beasts", "now-my-tongue-the-mystery-telling-of-the", "free-from-the-law-o-happy-condition",
+        "ring-the-bells-of-heaven-there-is-joy-to", "savior-lead-me-lest-i-stray", "savior-more-than-life-to-me", "shepherd-of-souls-refresh-and-bless",
+        "sound-the-battle-cry-see-the-foe-is", "unto-the-hills-around-do-i-lift-up-my-lo", "christ-has-for-sin-atonement-made", "whosoever-heareth-shout-shout-the-sound",
+        "lift-up-your-hearts-we-lift-them-lord-to", "almost-persuaded-now-to-believe-almost-p", "be-present-at-our-table-lord", "begin-my-tongue-some-heavenly-theme",
+        "sowing-in-the-morning-sowing-seeds", "christ-the-life-of-all-the-living", "hover-oer-me-holy-spirit", "glory-be-to-god-the-father-glory-be-to",
+        "tis-the-grandest-theme-through-the-ages-", "so-precious-is-jesus-my-savior-my-king", "here-is-love-vast-as-the-ocean", "jesu-joy-of-mans-desiring",
+        "jesus-bids-us-shine-with-a-pure-clear-li", "if-the-world-from-you-withhold-of-its-si", "brightly-beams-our-fathers-mercy", "lights-abode-celestial-salem",
+        "ive-a-message-from-the-lord-hallelujah", "my-god-and-is-thy-table-spread", "o-god-of-earth-and-altar", "o-my-soul-bless-god-the-father-all-withi",
+        "o-sacred-head-surrounded-by-crown-of-pie", "safe-in-the-arms-of-jesus", "i-wandered-in-the-shades-of-night", "are-you-weary-are-you-heavyhearted",
+        "theres-a-royal-banner-given-for-display", "thy-kingdom-come-on-bended-knee", "thy-kingdom-come-o-god-thy-reign", "christ-our-redeemer-died-on-the-cross",
+        "work-for-the-night-is-coming-work-throug", "ye-servants-of-the-lord-each-in-your-off", "bright-the-vision-that-delighted", "come-labor-on",
+        "come-let-us-all-unite-to-sing-god-is-lov", "come-thou-holy-spirit-come", "come-ye-faithful-raise-an-anthem", "earth-has-many-a-noble-city",
+        "lord-i-hear-of-showers-of-blessing", "down-in-the-valley-with-my-savior-i-woul", "from-glory-to-glory-advancing", "hark-my-soul-it-is-the-lord",
+        "here-at-thy-table-lord-this-sacred-hour", "how-blest-is-he-whose-trespass", "i-to-the-hills-will-lift-mine-eyes-from", "in-the-hour-of-trial",
+        "jesus-is-the-sweetest-name-i-know", "jesus-good-above-all-other", "lord-of-our-life-and-god-of-our-salva", "lord-keep-us-steadfast-in-your-word",
+        "father-in-whom-we-live", "my-god-accept-my-heart-this-day", "o-god-unseen-yet-ever-near", "o-holy-spirit-enter-in",
+        "o-holy-spirit-lord-of-grace", "only-believe-only-believe", "our-blest-redeemer-ere-he-breathed", "revive-thy-work-o-lord-thy-mighty-arm",
+        "some-day-the-silver-cord-will-break-cros", "savior-teach-me-day-by-day", "ten-thousand-times-ten-thousand-in-spark", "far-and-near-the-fields-are-teeming",
+        "my-soul-in-sad-exile-was-out-on", "though-your-sins-be-as-scarlet-crosby", "through-the-love-of-god-our-savior", "throw-out-the-life-line-across-the-dark-",
+        "we-love-the-place-o-god", "i-was-once-a-sinner-but-i-came", "abide-o-dearest-jesus", "awake-my-soul-stretch-every-nerve",
+        "be-thou-my-guardian-and-my-guide", "beams-of-heaven-as-i-go", "behold-the-great-creator-makes", "how-i-praise-thee-precious-savior",
+        "city-of-god-how-broad-and-far", "come-let-us-sing-of-a-wonderful-love", "drop-drop-slow-tears", "in-the-resurrection-morning-when-the-tru",
+        "happy-are-they-they-that-love-god", "happy-the-home-when-god-is-there-and-lov", "hark-the-voice-of-love-and-mercy", "i-am-so-happy-in-christ-today",
+        "this-god-is-the-god-we-adore", "jesus-still-lead-on", "love-of-the-father-love-of-god-the-son", "is-your-life-a-channel-of-blessing",
+        "most-glorious-lord-of-life-that-on-this", "my-latest-sun-is-sinking-fast", "my-soul-be-on-thy-guard", "in-the-land-of-fadeless-day",
+        "not-unto-us-o-lord-of-heaven", "now-on-land-and-sea-descending", "o-morning-star-how-fair-and-bright-you-s", "o-thou-joyful-o-thou-wonderful",
+        "o-food-of-men-wayfaring", "o-listen-to-our-wondrous-story-counted", "o-strength-and-stay-upholding-all-creati", "o-that-i-had-a-thousand-voices-to-praise",
+        "put-thou-thy-trust-in-god", "rejoice-o-land-in-god-thy-might", "remember-not-o-god", "safely-through-another-week",
+        "sing-with-all-the-sons-of-glory", "trying-to-walk-in-the-steps-of-the-savio", "teach-me-o-lord-thy-way-of-truth", "the-whole-world-was-lost-in-the-darkness",
+        "there-were-ninety-and-nine-that-safely", "the-son-of-god-goes-forth-to-war", "the-duteous-day-now-closeth", "this-day-at-thy-creating-word",
+        "throned-upon-the-awful-tree", "wake-o-wake-with-tidings-thrilling", "o-land-of-rest-for-thee-i-sigh-when-will", "where-is-this-stupendous-stranger",
+        "when-jesus-comes-to-reward-his-servants", "with-grateful-heart-my-thanks-i-bring", "yesterday-today-forever-jesus-is-the"
+    ]
     /// Held (three until 1 January 2027, Thine Be the Glory until its 1930 printing is confirmed) and not free: never bundled.
     private let leftOut: [String] = [
         "thine-glory", "hopefulness", "one-day", "lift-high",
@@ -126,16 +184,19 @@ final class StarterLibraryTests: XCTestCase {
     func testEveryApprovedSongIsBundledOnceAndNoOtherIsAdded() {
         XCTAssertEqual(approved.count, 109)
         XCTAssertEqual(batch1.count, 283)
+        XCTAssertEqual(batch2.count, 215)
+        XCTAssertEqual(Set(batch2).count, batch2.count, "no batch 2 id repeats")
+        XCTAssertTrue(Set(batch1).isDisjoint(with: batch2))
         XCTAssertEqual(Set(batch1).count, batch1.count, "no batch 1 id repeats")
-        XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1).sorted())
+        XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + batch2).sorted())
         XCTAssertEqual(Set(SampleChurch.bundled.map(\.id)).count, SampleChurch.bundled.count, "no id repeats across the eight retired songs and the library")
     }
 
-    /// PLS-708's spec: every batch 1 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
+    /// PLS-708's spec: every batch 1 and batch 2 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
     /// printing years, some after the composer died), and its chart opens on words.
-    func testEveryBatch1SongNamesATuneOrComposerAndStartsWithItsWords() {
-        let added = library.filter { batch1.contains($0.id) }
-        XCTAssertEqual(added.count, batch1.count)
+    func testEveryBatch1And2SongNamesATuneOrComposerAndStartsWithItsWords() {
+        let added = library.filter { batch1.contains($0.id) || batch2.contains($0.id) }
+        XCTAssertEqual(added.count, batch1.count + batch2.count)
         for song in added {
             XCTAssertFalse(song.isOpenLicence, song.id)
             let parts = song.credits[0].components(separatedBy: " · Music: ")
@@ -151,9 +212,9 @@ final class StarterLibraryTests: XCTestCase {
     /// In compound time the tempo counts dotted quarters (`Meter.isCompound`), so a hymn sung at a walking pace sits near 60 there; a
     /// quarter-note value such as 100 would play the click about 1.5 times too fast. In 2/2 and 3/2 the click plays one beat per numerator
     /// unit, so the tempo counts half notes and the same value would play twice too fast. 75 is above every sensible hymn tempo in either.
-    /// Batch 1 only: 75 is a ceiling for hymns. A contemporary song in compound time, such as Where You Lead, is correctly marked above it (93 dotted quarters).
+    /// Batches 1 and 2 only: 75 is a ceiling for hymns. A contemporary song in compound time, such as Where You Lead, is correctly marked above it (93 dotted quarters).
     func testCompoundAndHalfNoteTimeSongsCountTheirTempoInTheirBeat() {
-        for song in library where batch1.contains(song.id) && (Meter(time: song.time).isCompound || Meter(time: song.time).denominator == 2) {
+        for song in library where (batch1.contains(song.id) || batch2.contains(song.id)) && (Meter(time: song.time).isCompound || Meter(time: song.time).denominator == 2) {
             XCTAssertLessThanOrEqual(song.bpm, 75, "\(song.id): \(song.time) at \(song.bpm) BPM is set in quarter notes")
         }
     }
