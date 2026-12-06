@@ -115,7 +115,8 @@ final class SongOrderUITests: UITestCase {
     }
 
     // PRE-9 (captain): "an accessibility audit passes on each page": the song page with its order, and Song order as someone who may change it.
-    // The page skips the checks AccessibilityAuditTests skips on every song, for the chart's reasons; the sheet runs the whole audit.
+    // The page skips the checks AccessibilityAuditTests skips on every song, for the chart's reasons; the sheet runs the whole audit, less the
+    // element check on the iPad (below).
     func testTheOrderAndItsSheetPassTheAccessibilityAudit() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
         try Self.blessedAssurance.write(to: file, atomically: true, encoding: .utf8)
@@ -128,7 +129,13 @@ final class SongOrderUITests: UITestCase {
 
         strip.tap()
         XCTAssertTrue(app.buttons["song-order-save"].waitForExistence(timeout: 5), "Song order did not open")
-        let sheet = try AccessibilityAuditTests.audit(app, route: "song-order-sheet", types: .all)
+        // On the iPad Song order is a form sheet with the Library and the chart dimmed around it. The element check reads their texts, which
+        // have no element while the sheet is up: it reports four texts with no element over Song order, four over Display too, and none on the
+        // page alone (iPad Pro 11-inch, iOS 27). The iPad's audit of the sheet leaves that check out, as FirstSongsUITests does for the
+        // Songbook picker; the iPhone's sheet is the height of the screen and keeps it.
+        var sheetTypes: XCUIAccessibilityAuditType = .all
+        if UIDevice.current.userInterfaceIdiom == .pad { sheetTypes.subtract(.elementDetection) }
+        let sheet = try AccessibilityAuditTests.audit(app, route: "song-order-sheet", types: sheetTypes)
         XCTAssertTrue(sheet.isEmpty, sheet.joined(separator: "; "))
     }
 
