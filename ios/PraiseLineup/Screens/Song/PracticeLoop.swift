@@ -81,6 +81,9 @@ struct PracticeLoop: Equatable {
         case reached(Int)
         /// Play the song through again.
         case endLoop
+        /// Count one practice start in the anonymous practice-started signal: a loop when Loop is pressed and a ladder when it is turned on,
+        /// never a pass, Again or a move to another section, so a count is a person starting to practise, not how long they stay.
+        case count(AnalyticsPractice)
     }
 
     private(set) var state: State = .off
@@ -116,7 +119,7 @@ struct PracticeLoop: Equatable {
             state = .off
         case (.offered(let s), .loop):
             state = .looping(section: s, passes: 0, ladder: nil)
-            return [.loop(section: s)]
+            return [.loop(section: s), .count(.loop)]
         case (.looping(let s, let passes, var ladder?), .passEnded):
             defer { state = .looping(section: s, passes: passes + 1, ladder: ladder) }
             if ladder.holding {
@@ -135,7 +138,7 @@ struct PracticeLoop: Equatable {
         case (.looping(let s, let passes, nil), .ladder(true, let target, let saved)):
             let start = Self.start(target: target, saved: saved)
             state = .looping(section: s, passes: passes, ladder: Ladder(start: start, step: Self.defaultStep, target: target, bpm: start))
-            return [.tempo(start)]
+            return [.tempo(start), .count(.ladder)]
         case (.looping(let s, let passes, _?), .ladder(false, _, _)):
             state = .looping(section: s, passes: passes, ladder: nil)
         case (.looping(let s, let passes, var ladder?), .setStart(let bpm)):

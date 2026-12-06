@@ -956,13 +956,13 @@
     {
       "name": "practice loop",
       "in": "Song page",
-      "about": "Looping one section while the song page's click or band plays, with the tempo ladder inside a loop. PracticeLoop.handle is the only place it moves and returns what the page does: play the section over, set and keep the practice tempo, or play the song through. Behind the practice-loop switch; stage mode never loops.",
+      "about": "Looping one section while the song page's click or band plays, with the tempo ladder inside a loop. PracticeLoop.handle is the only place it moves and returns what the page does: play the section over, set and keep the practice tempo, play the song through, or count a loop or ladder start in the anonymous practice signal. Behind the practice-loop switch; stage mode never loops.",
       "states": ["off", "offered", "looping"],
       "moves": [
         { "from": "off", "to": "offered", "why": "a tap on a section's tag while the click plays (the light still moves there)", "by": "Song page" },
         { "from": "offered", "to": "off", "why": "nobody took the offer in 5 seconds (it stays with VoiceOver), or the click stopped", "by": "Song page" },
-        { "from": "offered", "to": "looping", "why": "Loop: the click and band go to the section's first beat and play it over", "by": "Song page" },
-        { "from": "looping", "to": "looping", "why": "a pass ends (the ladder climbs by its step, unless Again held it), Again or a pedal press, the ladder or its settings change, or another tag moves the loop", "by": "Song page" },
+        { "from": "offered", "to": "looping", "why": "Loop: the click and band go to the section's first beat and play it over, and a loop start is counted", "by": "Song page" },
+        { "from": "looping", "to": "looping", "why": "a pass ends (the ladder climbs by its step, unless Again held it), Again or a pedal press, the ladder or its settings change (turning it on counts a ladder start), or another tag moves the loop", "by": "Song page" },
         { "from": "looping", "to": "off", "why": "the close button, the click stopping, another song or leaving the page: the song plays on from the next bar", "by": "Song page" }
       ]
     }

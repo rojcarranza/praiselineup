@@ -60,6 +60,8 @@ extension SongScreen {
             case .endLoop:
                 metronome.loop(nil)
                 catchUp = ChordCatchUp()
+            case .count(let tool):
+                store.countPracticeStart(tool)
             }
         }
     }
