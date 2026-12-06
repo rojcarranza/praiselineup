@@ -41,11 +41,33 @@ struct ChartFitter {
     /// `columns` 0 means auto: two columns (three where the area is 900 pt wide or more and they give larger text), except in the three cases `layout` names.
     /// `tail` is what must follow the last section in its last column (the Mark ready row); the credits are measured here.
     /// With `linesStayWhole` a third column is used only at a size where every chord line still fits one row of it (it would wrap a chord onto its own row otherwise).
-    func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0, maxColumns: Int = 2, linesStayWhole: Bool = false, largest: CGFloat = ChartFitter.largestSize) -> ChartLayout {
+    /// `pageInset` is the room each page leaves under its lines for the page dots. With `shortPagesScroll`, a chart that would page onto a page too
+    /// short for what it holds scrolls at the smallest size instead, as Fit off lays it out (`pagesHold`).
+    func layout(
+        in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0,
+        maxColumns: Int = 2, linesStayWhole: Bool = false, largest: CGFloat = ChartFitter.largestSize, shortPagesScroll: Bool = false
+    ) -> ChartLayout {
         var chosen = sizedLayout(in: area, smallest: smallest, columns: columns, fit: fit, fixedSize: fixedSize, tail: tail, pageInset: pageInset,
                                  maxColumns: maxColumns, linesStayWhole: linesStayWhole, largest: largest)
+        if shortPagesScroll, chosen.isPaged, !pagesHold(chosen, in: CGSize(width: area.width, height: area.height - pageInset), tail: tail) {
+            chosen = sizedLayout(
+                in: area, smallest: smallest, columns: columns, fit: false, fixedSize: smallest, tail: tail, pageInset: pageInset,
+                maxColumns: maxColumns, linesStayWhole: linesStayWhole, largest: largest)
+        }
         chosen.lineRows = lineRows(size: chosen.size, width: columnWidth(chosen.size, count: chosen.columns, in: area))
         return chosen
+    }
+
+    /// Every page of a paged `layout` holds what it draws in `area`: its tallest column and, on the last page, the credits and `tail` too.
+    /// Packing keeps to a page's height with one exception: a column's first line goes in even when it alone is taller than the column. At
+    /// Accessibility XXXL on an iPhone the song's title and details above the pages take two lines each, a line wraps into three rows under its
+    /// chords, and that line with its section's name is taller than the page: drawn there, it runs on under the page dots (#1047).
+    func pagesHold(_ layout: ChartLayout, in area: CGSize, tail: CGFloat) -> Bool {
+        layout.pages.indices.allSatisfy { i in
+            let last = i == layout.pages.count - 1
+            // Packing adds up the same heights against the last column's shorter room, so a page filled to the point can differ in the last digits.
+            return pageHeight(layout.pages[i], size: layout.size, in: area, tail: last ? tail : 0, credits: last) <= area.height * Self.slack + 0.01
+        }
     }
 
     private func sizedLayout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat?, tail: CGFloat, pageInset: CGFloat, maxColumns: Int, linesStayWhole: Bool, largest: CGFloat) -> ChartLayout {
@@ -154,15 +176,34 @@ struct ChartFitter {
         (area.width - CGFloat(count - 1) * size * 2.2) / CGFloat(count)
     }
 
-    /// Sections packed into pages of `count` columns of the area's height, in order, each section whole unless it is
-    /// taller than a column. The credits and `tail` are drawn under the last column of the last page, which leaves them room. With `limitPages` 1 everything goes into one page and the last column simply overflows (scrolling).
+    /// Sections packed into pages of `count` columns of the area's height, in order, each section whole unless it is taller than a column.
+    /// The credits and `tail` are drawn under the last column of the last page, which leaves them room, or on a page of their own where that
+    /// page cannot hold them. With `limitPages` 1 everything goes into one page and the last column simply overflows (scrolling).
     func pages(size: CGFloat, count: Int, in area: CGSize, tail: CGFloat = 0, limitPages: Int = .max) -> [[[ChartSectionModel]]] {
         let width = columnWidth(size, count: count, in: area)
         let columnHeight = area.height * Self.slack
+        if limitPages <= 1 {
+            var rest = sections
+            return [packPage(&rest, height: columnHeight, lastHeight: columnHeight, count: count, width: width, size: size, overflow: true)]
+        }
+        func holdsFooter(_ page: [[ChartSectionModel]]) -> Bool {
+            pageHeight(page, size: size, in: area, tail: tail, credits: true) <= columnHeight + 0.01
+        }
         // The credits and the tail stand under the last column, which the sections fill last, so it is the shorter one.
-        let lastColumnHeight = columnHeight - creditsHeight(width: width) - tail
+        let footer = creditsHeight(width: width) + tail
+        let pages = packPages(size: size, count: count, width: width, height: columnHeight, lastHeight: columnHeight - footer)
+        guard footer > 0, let last = pages.last, !holdsFooter(last) else { return pages }
+        // A column's first line goes in even where it is taller than the room left above the credits. At the largest text sizes on an iPhone
+        // the credits take half a page, and drawn under that line they would run on under the page dots (#1047): they take a page of their own.
+        let full = packPages(size: size, count: count, width: width, height: columnHeight, lastHeight: columnHeight)
+        if let end = full.last, holdsFooter(end) { return full }
+        return full + [[[]]]
+    }
+
+    private func packPages(
+        size: CGFloat, count: Int, width: CGFloat, height columnHeight: CGFloat, lastHeight lastColumnHeight: CGFloat
+    ) -> [[[ChartSectionModel]]] {
         var rest = sections
-        if limitPages <= 1 { return [packPage(&rest, height: columnHeight, lastHeight: columnHeight, count: count, width: width, size: size, overflow: true)] }
         var pages: [[[ChartSectionModel]]] = []
         repeat {
             var afterLast = rest
@@ -186,13 +227,17 @@ struct ChartFitter {
         return pages
     }
 
-    /// The credit lines at the width of the column they stand under, a long one wrapping.
+    /// The credit lines at the width of the column they stand under, a long one wrapping. `plText` sets a wrapped credit's rows apart by the
+    /// style's line height less the face's own, scaled with the body text: 4 pt a row at Accessibility XXL, where each credit wraps.
     private func creditsHeight(width: CGFloat) -> CGFloat {
         guard !credits.isEmpty else { return 0 }
-        let face = font("Figtree-Regular", 12, .caption1)
+        let style = PLText.caption.token
+        let face = font(PLFont.faceName(family: style.family, weight: style.weight), style.size, .caption1)
+        let rowGap = max(0, (style.lineHeight - style.size * 1.2) * scaled(1, .body))
         let lines = credits.reduce(CGFloat(0)) { total, credit in
             let wrapped = (credit as NSString).boundingRect(with: CGSize(width: max(width, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: face], context: nil).height
-            return total + max(wrapped.rounded(.up), face.lineHeight.rounded(.up))
+            let rows = max(1, (wrapped / face.lineHeight).rounded())
+            return total + max(wrapped.rounded(.up), face.lineHeight.rounded(.up)) + (rows - 1) * rowGap
         }
         return lines + CGFloat(credits.count - 1) * 2 + PLSpace.s4
     }
