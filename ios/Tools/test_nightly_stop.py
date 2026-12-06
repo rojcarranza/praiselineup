@@ -411,7 +411,7 @@ class FastForwardsItsClone(ScratchCheckouts):
         for path, change in (files or {"ios/NEW.txt": lambda old: "new\n"}).items():
             full = os.path.join(other, path)
             os.makedirs(os.path.dirname(full), exist_ok=True)
-            old = open(full).read() if os.path.exists(full) else ""
+            old = read(full) if os.path.exists(full) else ""
             write(full, change(old))
         self.git(other, "add", "-A")
         self.git(other, "commit", "--quiet", "-m", "a newer main")
@@ -967,8 +967,8 @@ exec "$(dirname "$0")/xcrun-devices" "$@"
 """
 
 
-def tool(name):
-    with open(os.path.join(TOOLS, name)) as f:
+def read(path):
+    with open(path) as f:
         return f.read()
 
 
@@ -976,7 +976,7 @@ class SanitizerStageReadsItsBundle(ScratchCheckouts):
     """A run of --only tsan through the real tsan_unit_tests.sh and gate_unit_tests.sh."""
     xcodebuild = SANITIZER_XCODEBUILD
     xcrun = SANITIZER_XCRUN
-    app_files = {"ios/Tools/tsan_unit_tests.sh": tool("tsan_unit_tests.sh"), "ios/Tools/gate_unit_tests.sh": tool("gate_unit_tests.sh")}
+    app_files = {f"ios/Tools/{name}": read(os.path.join(TOOLS, name)) for name in ("tsan_unit_tests.sh", "gate_unit_tests.sh")}
 
     def test_a_test_whose_process_a_race_report_ended_counts_as_failed(self):
         log, summary = os.path.join(self.tmp.name, "sanitizer.log"), os.path.join(self.tmp.name, "summary.json")
