@@ -1,13 +1,16 @@
 import XCTest
 
 /// Intent (captain's plan PRE-9, piece 4 done-when): the tuner "asks for the microphone only when it opens".
-/// Run with the permission reset (`xcrun simctl privacy <device> reset microphone com.rojcarranza.praiselineup`), as
-/// the gate does first: the question appears only once Tuner is tapped. It answers Don't allow, so no sound is taken
-/// from the Mac, and checks the page says the microphone is off. With the permission already decided the question
-/// does not appear and the page is checked as it stands.
+/// The question appears only once Tuner is tapped. The test answers Don't allow, so no sound is taken from the Mac, and checks the page
+/// says the microphone is off.
 final class TunerUITests: UITestCase {
     func testMicrophoneIsAskedForWhenTheTunerOpensNotAtLaunch() {
         let app = XCUIApplication()
+        // The test starts with the microphone undecided whatever ran before it on this simulator. A question another test leaves on
+        // screen is answered Allow by XCTest's own interruption handler in the next test that meets it, and with the microphone allowed the
+        // Tuner opens the input: on a Mac in a dark wake the simulator's audio unit then aborts the app 9 seconds later (ios/README.md), as
+        // it did on both devices in the nightly run of 6 December 2026.
+        app.resetAuthorizationStatus(for: .microphone)
         app.launchArguments = ["-plRoute", "tools", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
         app.launch()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -15,18 +18,12 @@ final class TunerUITests: UITestCase {
         XCTAssertFalse(springboard.alerts.firstMatch.waitForExistence(timeout: 2), "no microphone question on the metronome")
         app.buttons["Tuner"].tap()
         let alert = springboard.alerts.firstMatch
-        let asked = alert.waitForExistence(timeout: 5)
-        if asked {
-            XCTAssertTrue(alert.staticTexts.allElementsBoundByIndex.contains { $0.label.localizedCaseInsensitiveContains("microphone") }, "the question is about the microphone")
-            // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
-            alert.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch.tap()
-            XCTAssertTrue(app.staticTexts["Microphone is off"].waitForExistence(timeout: 3), "saying no leaves the page explaining itself")
-            XCTAssertTrue(app.buttons["Open Settings"].exists)
-        } else {
-            let status = app.descendants(matching: .any)["tuner-status"]
-            XCTAssertTrue(status.waitForExistence(timeout: 5))
-            XCTAssertTrue(app.staticTexts["Microphone is off"].exists || status.label == "Play a string" || status.label.contains("string,"), "the page shows where it stands: \(status.label)")
-        }
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "opening the Tuner asks for the microphone")
+        XCTAssertTrue(alert.staticTexts.allElementsBoundByIndex.contains { $0.label.localizedCaseInsensitiveContains("microphone") }, "the question is about the microphone")
+        // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
+        alert.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Microphone is off"].waitForExistence(timeout: 3), "saying no leaves the page explaining itself")
+        XCTAssertTrue(app.buttons["Open Settings"].exists)
         app.buttons["Metronome"].tap()
         XCTAssertTrue(app.buttons["Start click"].waitForExistence(timeout: 3), "leaving the tuner returns to the metronome")
     }
