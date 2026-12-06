@@ -327,44 +327,28 @@ final class StarterLibraryTests: XCTestCase {
         "when-jesus-comes-to-reward-his-servants", "with-grateful-heart-my-thanks-i-bring",
         "yesterday-today-forever-jesus-is-the",
     ]
-    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 81 of its 215 songs. Each is here
-    /// because its Cyber Hymnal page prints the same text, names its writers and tune composer and dates both to 1930 or earlier. Some pages give
-    /// no lifespan for a writer or composer; docs/PRD.md lists the known cases. Key, time, tempo and chords come from the page's tune (its MIDI
-    /// melody), which can differ from the index's. Thine Is the Glory stays out until its 1930 printing is read.
+    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 41 of its 215 songs. Each is here
+    /// because its Cyber Hymnal page prints the same text, every writer, translator and tune composer is dated 1955 or earlier in a second source
+    /// and the words and the tune were published by 1930. Key, time, tempo and chords come from the score of the tune the list names, with each
+    /// bar's chord on the syllable sung at the bar's first note; the three hymns whose list entry is a first line keep the page's tune.
+    /// docs/PRD.md says how each of the other hymns was left out. Thine Is the Glory stays out until its 1930 printing is read.
     private let batch4: [String] = [
         "have-mercy-on-us-god-most-high", "o-love-divine-what-hast-thou-done", "jesus-the-name-high-over-all-in-hell-or",
-        "now-the-light-has-gone-away", "captains-of-the-saintly-band", "jesus-with-thy-church-abide",
-        "the-king-shall-come-when-morning-dawns", "we-sing-the-praise-of-him-who-died", "spirit-divine-attend-our-prayers",
-        "all-my-hope-on-god-is-founded", "o-god-thou-faithful-god", "comfort-comfort-now-my-people",
-        "praise-we-the-lord-this-day", "call-jehovah-thy-salvation", "thou-hidden-source-of-calm-repose",
-        "thine-forever-god-of-love", "before-jehovahs-awful-throne", "come-holy-ghost-our-hearts-inspire-let-u",
-        "sing-to-the-lord-of-harvest", "when-in-the-hour-of-utmost-need",
-        "o-god-of-bethel-by-whose-hand", "how-sweet-how-heavenly-is-the-sight",
-        "my-heart-is-full-of-christ-and-longs", "lo-what-a-glorious-sight-appears", "creator-spirit-by-whose-aid",
-        "come-dearest-lord-descend-and-dwell", "i-hunger-and-i-thirst",
-        "how-shall-i-sing-that-majesty", "if-god-himself-be-for-me-i-may-a-host", "come-o-thou-traveller-unknown",
-        "spread-o-spread-thou-mighty-winkworth",
-        "the-heavens-declare-thy-glory-the-firm", "what-shall-i-do-my-god-to-love", "sweet-the-moments-rich-in-blessing",
-        "thou-art-the-christ-o-lord", "lord-god-the-holy-ghost", "o-the-bitter-shame-and-sorrow",
-        "sing-my-tongue-the-saviors-glory-of-his", "one-sweetly-solemn-thought", "nature-with-open-volume-stands",
-        "praise-ye-the-lord-tis-good-to-raise", "captain-of-israels-host-and-guide", "god-is-the-refuge-of-his-saints-when-sto",
-        "father-of-peace-and-god-of-love", "lord-be-thy-word-my-rule", "a-little-child-the-savior-came", "and-are-we-yet-alive",
-        "lord-i-have-made-thy-word-my-choice", "let-all-the-world-in-every-corner-sing", "behold-the-throne-of-grace",
-        "come-away-to-the-skies", "blest-are-the-humble-souls-that-see", "let-every-heart-rejoice-and-sing-let-cho",
-        "i-asked-the-lord-that-i-might-grow", "lamp-of-our-feet-whereby-we-trace", "lo-round-the-throne-a-glorious-band",
-        "o-saving-victim-opening-wide", "awake-my-soul-in-joyful-lays", "god-who-madest-earth-and-heaven-darknes",
-        "father-of-everlasting-grace-thy-goodness", "jesus-these-eyes-have-never-seen",
-        "may-the-grace-of-christ-our-savior-newto", "what-various-hindrances-we-meet", "o-christ-our-true-and-only-light",
-        "i-need-thee-precious-jesus-for-i-am-full",
-        "the-eternal-gates-lift-up-their-heads", "early-my-god-without-delay", "i-think-when-i-read-that-sweet-story-of",
-        "all-praise-to-our-redeeming-lord", "how-shall-the-young-secure-their-hearts", "the-lord-ascendeth-up-on-high",
-        "the-lord-is-king-lift-up-thy-voice", "my-shepherd-will-supply-my-need", "the-lord-my-shepherd-is-i-shall-be-well-",
-        "ye-gates-lift-up-your-heads-on-high", "thy-broken-body-gracious-lord", "o-holy-spirit-grant-us-grace-that-we",
-        "lord-while-for-all-mankind-we-pray", "eternal-light-eternal-light", "jesus-my-lord-my-god-my-all-hear-me-bles",
+        "now-the-light-has-gone-away", "captains-of-the-saintly-band", "jesus-with-thy-church-abide", "we-sing-the-praise-of-him-who-died",
+        "praise-we-the-lord-this-day", "thou-hidden-source-of-calm-repose", "thine-forever-god-of-love", "before-jehovahs-awful-throne",
+        "when-in-the-hour-of-utmost-need", "o-god-of-bethel-by-whose-hand", "how-sweet-how-heavenly-is-the-sight", "creator-spirit-by-whose-aid",
+        "come-dearest-lord-descend-and-dwell", "i-hunger-and-i-thirst", "sweet-the-moments-rich-in-blessing", "thou-art-the-christ-o-lord",
+        "lord-god-the-holy-ghost", "o-the-bitter-shame-and-sorrow", "father-of-peace-and-god-of-love", "a-little-child-the-savior-came",
+        "and-are-we-yet-alive", "blest-are-the-humble-souls-that-see", "let-every-heart-rejoice-and-sing-let-cho", "i-asked-the-lord-that-i-might-grow",
+        "lo-round-the-throne-a-glorious-band", "awake-my-soul-in-joyful-lays", "god-who-madest-earth-and-heaven-darknes",
+        "father-of-everlasting-grace-thy-goodness", "may-the-grace-of-christ-our-savior-newto", "i-need-thee-precious-jesus-for-i-am-full",
+        "early-my-god-without-delay", "i-think-when-i-read-that-sweet-story-of", "the-lord-ascendeth-up-on-high", "the-lord-is-king-lift-up-thy-voice",
+        "o-holy-spirit-grant-us-grace-that-we", "lord-while-for-all-mankind-we-pray", "jesus-my-lord-my-god-my-all-hear-me-bles",
         "hail-gladdening-light-of-his-pure-glory-",
     ]
-    /// Never bundled: held (three until 1 January 2027, Thine Is the Glory until its 1930 printing is confirmed), not free, or batch 4 hymns whose page
-    /// held a different text, an altered psalter text or an unnamed editor.
+    /// Never bundled: held (three until 1 January 2027, Thine Is the Glory until its 1930 printing is confirmed), not free, or batch 4 hymns left out
+    /// for a different page text, an altered psalter text, an unnamed editor, a list tune with no score I could read or no confirmed composer, or a
+    /// chart that did not fit the list tune's score.
     private let leftOut: [String] = [
         "thine-glory", "thine-is-the-glory-risen-conquering", "god-is-our-refuge-and-our-strength-our-e",
         "now-blessed-be-the-lord-our-god-the-god", "holy-ghost-dispel-our-sadness", "let-earth-and-heaven-agree-angels-and",
