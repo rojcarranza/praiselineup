@@ -256,6 +256,7 @@ Song chart, practice song and stage mode share one toolbar.
   Stage mode shows nothing of it.
 - **Loop a section and the tempo ladder (PLS-751, behind the `practice-loop` switch, off until the owner turns it on).**
   While the song page's own click or band plays, a tap on a section's tag still moves the chord light there, and a Loop <section> button shows over the dock for 5 seconds (with VoiceOver it stays).
+  The click's bar folds away as the button comes, so the button sits right over the dock and stays where it appeared for as long as it shows; while it shows, a bar brought back with the Click button stays up too (issue #1038).
   Loop plays that section over and over: the click, the band and the light go back to its first beat at its end with no gap, and a panel over the chart shows the section, the pass and a close button that plays the song on from the next bar.
   Another tag moves the loop there; stopping the click, another song or leaving the page ends it.
   The Tempo ladder switch on the panel starts the click at 80% of the target tempo (the song's tempo, or the date's tempo for a song opened from a date), or at the person's own practice tempo when that is already between 40 BPM and the target, and raises it 2 BPM after each pass played through, up to the target.
