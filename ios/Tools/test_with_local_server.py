@@ -15,6 +15,7 @@ built. Run with: python3 ios/Tools/test_with_local_server.py
 import os
 import subprocess
 import tempfile
+import time
 import unittest
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -34,6 +35,12 @@ exit 0
 """
 # Opening Rancher Desktop brings its Docker engine up.
 OPEN = '#!/bin/sh\necho "open $*" >> "$PL_MARKS"\ntouch "$PL_ENGINE_UP"\n'
+
+
+def run_with_marks(env, marks):
+    proc = subprocess.run(["/bin/sh", SCRIPT, "true"], env=env, capture_output=True, text=True, timeout=60)
+    with open(marks) as f:
+        return proc, [line.strip() for line in f]
 
 
 @unittest.skipUnless(os.path.isdir("/Applications/Rancher Desktop.app"), "the script opens Rancher Desktop only where it is installed")
@@ -59,9 +66,7 @@ class DockerForTheTestPostgres(unittest.TestCase):
                         PL_MARKS=self.marks, PL_ENGINE_UP=self.engine_up)
 
     def run_script(self):
-        proc = subprocess.run(["/bin/sh", SCRIPT, "true"], env=self.env, capture_output=True, text=True, timeout=60)
-        with open(self.marks) as f:
-            return proc, [line.strip() for line in f]
+        return run_with_marks(self.env, self.marks)
 
     def test_docker_down_opens_rancher_desktop_hidden_and_goes_on_once_docker_answers(self):
         proc, marks = self.run_script()
@@ -79,6 +84,63 @@ class DockerForTheTestPostgres(unittest.TestCase):
         self.assertNotIn("starting Rancher Desktop", proc.stderr)
         self.assertFalse(any(m.startswith("open") for m in marks), "the script opened Rancher Desktop although Docker answered")
         self.assertTrue(any("createdb" in m for m in marks), "the script did not go on to make its database")
+
+
+# Docker answers everything; swift records its arguments and, for PL_SWIFT_HANGS, never ends, as a build waiting on GitHub.
+DOCKER_UP = "#!/bin/sh\nexit 0\n"
+SWIFT = """#!/bin/sh
+echo "swift $*" >> "$PL_MARKS"
+case "$*" in *--show-bin-path*) echo "$PL_BIN"; exit 0 ;; esac
+[ -z "${PL_SWIFT_HANGS:-}" ] || { echo "$$" > "$PL_SWIFT_PID"; exec sleep 300; }
+exit 0
+"""
+
+
+class TheServerBuild(unittest.TestCase):
+    """Intent (the nightly's server build needed GitHub on a fresh checkout and could hold the run): the build keeps its packages
+    in a folder of its own that outlives the checkout, and a build that does not end is stopped after PL_SERVER_BUILD_SECONDS."""
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        bins, backend, home = (os.path.join(tmp.name, d) for d in ("bin", "backend", "home"))
+        for d in (bins, os.path.join(backend, "scripts"), home):
+            os.makedirs(d)
+        for name, body in (("docker", DOCKER_UP), ("swift", SWIFT)):
+            path = os.path.join(bins, name)
+            with open(path, "w") as f:
+                f.write(body)
+            os.chmod(path, 0o755)
+        open(os.path.join(backend, "Package.swift"), "w").close()
+        with open(os.path.join(backend, "scripts", "test-db.sh"), "w") as f:
+            f.write("exit 0\n")
+        self.marks = os.path.join(tmp.name, "marks.txt")
+        self.scratch = os.path.join(tmp.name, "scratch")
+        open(self.marks, "w").close()
+        self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], HOME=home, PL_BACKEND_DIR=backend, PL_MARKS=self.marks,
+                        PL_SERVER_SCRATCH=self.scratch, PL_BIN=os.path.join(tmp.name, "bin-dir"), PL_SWIFT_PID=os.path.join(tmp.name, "swift.pid"))
+
+    def run_script(self, **env):
+        return run_with_marks(dict(self.env, **env), self.marks)
+
+    def test_every_swift_call_uses_the_scratch_folder_kept_outside_the_checkout(self):
+        proc, marks = self.run_script()
+        swifts = [m for m in marks if m.startswith("swift ")]
+        self.assertEqual(len(swifts), 2, proc.stderr)
+        for call in swifts:
+            self.assertIn(f"--scratch-path {self.scratch}", call)
+        self.assertTrue(os.path.isdir(self.scratch))
+
+    def test_a_build_that_does_not_end_is_stopped_with_its_processes(self):
+        began = time.time()
+        proc, marks = self.run_script(PL_SWIFT_HANGS="1", PL_SERVER_BUILD_SECONDS="2")
+        self.assertLess(time.time() - began, 30)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("swift build stopped after 2 seconds", proc.stderr)
+        self.assertIn("The server did not build.", proc.stderr)
+        with open(self.env["PL_SWIFT_PID"]) as f:
+            pid = int(f.read())
+        with self.assertRaises(ProcessLookupError):
+            os.kill(pid, 0)
 
 
 if __name__ == "__main__":

@@ -202,13 +202,28 @@ ipad_spid=""   # the iPad UI stage's own server, when both UI stages run
 server_url=""
 side_pids=""   # the slow proxy and the share page's server, which live as long as the local server
 # Stops the local servers, which drop their databases as they go, and the two small servers beside them.
+# A server still building when its stage ended (or one that hangs on its way down) never sees its .stop file, and waiting for it held
+# the run for as long as the build took. stop_one gives it PL_NIGHTLY_SERVER_STOP_SECONDS (default 120) and then ends it and what it started: its
+# command first, so its trap, which waits for that command, runs and drops the database.
+stop_one() {
+  touch "$run/$2.stop"
+  waited=0
+  while kill -0 "$1" 2> /dev/null && [ $waited -lt "${PL_NIGHTLY_SERVER_STOP_SECONDS:-120}" ]; do sleep 1; waited=$((waited + 1)); done
+  if kill -0 "$1" 2> /dev/null; then
+    log "the $2 did not stop within $waited seconds; ending it"
+    killtree "$1"
+    grace=0
+    while kill -0 "$1" 2> /dev/null && [ $grace -lt 20 ]; do sleep 1; grace=$((grace + 1)); done
+    kill -9 "$1" 2> /dev/null
+  fi
+  wait "$1" 2> /dev/null
+}
 stop_server() {
   for p in $side_pids; do kill "$p" 2> /dev/null; wait "$p" 2> /dev/null; done
   side_pids=""
-  [ -z "$ipad_spid" ] || { touch "$run/ipad-server.stop"; wait "$ipad_spid" 2> /dev/null; ipad_spid=""; }
+  [ -z "$ipad_spid" ] || { stop_one "$ipad_spid" ipad-server; ipad_spid=""; }
   [ -n "$spid" ] || return 0
-  touch "$run/server.stop"
-  wait "$spid" 2> /dev/null
+  stop_one "$spid" server
   spid=""
 }
 sims="$run/simulators"     # ids of the clones this run made, one a line; clone_of runs in a subshell, so a file keeps them
