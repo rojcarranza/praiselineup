@@ -194,7 +194,7 @@ Looping sets `MetronomeEngine.loop(_:)` to the section's song beats (`ChordTimel
 The ladder's start goes through `setPractice`, and each climb at the end of a pass through `SongPrefs.ladderReached`, which offers Can play when it reaches the target: either way it is the song's personal practice tempo and never the team's.
 Pressing Loop and turning the ladder on each return a `count` effect, which the page sends as the anonymous practice-started signal with the tool `loop` or `ladder` (`ChurchStore.countPracticeStart`); a pass, Again or a move to another section counts nothing.
 Ending the loop resumes the song at the next bar after the beat playing; starting or stopping the click, another song or leaving the page end it, and stage mode has no loop.
-Nothing new is kept or sent: the practice tempo is the one the song page already keeps.
+Nothing new is kept: the practice tempo is the one the song page already keeps, and the only thing sent is that anonymous count.
 
 ## Library, libraries first (PLS-765)
 
