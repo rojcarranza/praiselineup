@@ -155,6 +155,14 @@ struct ChordTimeline: Equatable {
         return out
     }
 
+    /// The song beats of the section the chart draws at `origin`, from its first beat to where the next section opens (a practice loop plays them,
+    /// PLS-751); nil for a section with no beats.
+    func sectionBeats(_ origin: Int) -> Range<Int>? {
+        guard let start = sectionStarts[origin] else { return nil }
+        let end = entries.first { $0.opensSection && $0.start > start }?.start ?? totalBeats
+        return end > start ? start..<end : nil
+    }
+
     /// The entry sounding on song beat `beat`; nil before the song and after its last beat.
     func entry(atBeat beat: Int) -> Entry? {
         guard beat >= 0, beat < totalBeats else { return nil }

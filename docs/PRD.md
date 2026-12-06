@@ -250,10 +250,19 @@ Song chart, practice song and stage mode share one toolbar.
   In a narrow column the three marks are one menu.
   While the person's practice tempo is below the song's tempo (the date's tempo for a setlist song), a line under the marks reads it against the song's, such as 64 of 72 BPM.
   No other numbers, scores, streaks or percentages (7.1).
-  Marking a song ready for a date offers Can play in one tap in the marks' place, with a close button, only while the song is unmarked or Learning; reaching the song's tempo on the tempo ladder (PLS-973) will offer it the same way.
+  Marking a song ready for a date offers Can play in one tap in the marks' place, with a close button, only while the song is unmarked or Learning; reaching the song's tempo on the tempo ladder offers it the same way.
   The app never lowers a mark by itself.
   Library and This Sunday song rows show the mark as a small label under the song's line; a song with no mark shows nothing.
   Stage mode shows nothing of it.
+- **Loop a section and the tempo ladder (PLS-751, behind the `practice-loop` switch, off until the owner turns it on).**
+  While the song page's own click or band plays, a tap on a section's tag still moves the chord light there, and a Loop <section> button shows over the dock for 5 seconds (with VoiceOver it stays).
+  Loop plays that section over and over: the click, the band and the light go back to its first beat at its end with no gap, and a panel over the chart shows the section, the pass and a close button that plays the song on from the next bar.
+  Another tag moves the loop there; stopping the click, another song or leaving the page ends it.
+  The Tempo ladder switch on the panel starts the click at 80% of the target tempo (the song's tempo, or the date's tempo for a song opened from a date), or at the person's own practice tempo when that is already between 40 BPM and the target, and raises it 2 BPM after each pass played through, up to the target.
+  A large Again button, or a page-turner pedal press, keeps the tempo for one more pass after a mistake; Ladder settings sets where it starts (40 BPM to the target) and how much each pass adds (1 to 10 BPM).
+  Each tempo the ladder plays is kept as the person's own practice tempo for the song, so the next session starts where this one reached; the team's tempo never changes.
+  With song progress on, reaching the target offers Can play.
+  Stage mode never loops.
 - **Nashville numbers.** The Nashville numbers switch in the Display sheet shows each chord as its number in the song's written key ("4", "6m", "5/7"), on the song page and in stage mode. Numbers stay the same in any key or capo. The switch is remembered per song on this device. Edit chart and the chord sheet keep the chord names.
 - **Who sees a change** (assumption 13):
   - In the library, a key change is for that person's view only.
@@ -268,6 +277,7 @@ Song chart, practice song and stage mode share one toolbar.
   - [ ] The chord sheet shows the same chord on ukulele and piano too, offline, in every key and with a capo; the instrument picked is kept for the next chord and the diagram strip.
   - [ ] From any song screen, the click starts in one tap at the song's tempo and time signature, with the chart still readable.
   - [ ] A personal practice tempo for a setlist song does not change what the drummer or the rest of the team hears.
+  - [ ] With the practice loop on, a looped section plays again from its first beat with no gap, and the tempo ladder climbs 2 BPM a pass from 80% of the target, holds one pass after Again, and stops at the target.
   - [ ] Every starter hymn of up to five verses fits on one iPad screen held sideways, without scrolling, at the default smallest text size.
   - [ ] Text size changes in one tap and is remembered for that song.
   - [ ] One tap hides every note on a song, and the fit recalculates.

@@ -76,6 +76,21 @@ Off in this build.
 This is the setting that decides song progress marks (see song-progress) for signed-out people, who have no server switch to read.
 While off, signed-out people see no progress marks.
 
+## practice-loop
+
+Off in this build until the owner turns it on, for the owner's own group first.
+When on, while a song's own click or backing band plays, a tap on a section's name on the chart offers Loop for it; Loop plays that section over and over until its close button, and the song then plays on.
+A Tempo ladder switch on the loop's panel starts the click slower than the song's tempo (80% of it) and raises it a little after each time through, up to the song's tempo; an Again button, or a page-turner pedal, keeps the tempo for one more time through.
+The tempo reached is kept as the person's own practice tempo for the song; the team's tempo does not change.
+Stage mode is unchanged.
+With the switch off, the song page is as before.
+
+## PracticeLoop.releaseEnabled
+
+Off in this build.
+This is the setting that decides the practice loop (see practice-loop) for signed-out people, who have no server switch to read.
+While off, signed-out people see no Loop.
+
 ## Payments.releaseEnabled
 
 Off in this build. PraiseLineup is free for now: there is no purchase, no song limit, no Plus screen and no App Store check at launch, so there is nothing to buy in review.

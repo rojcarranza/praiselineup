@@ -62,7 +62,7 @@ extension SongPrefs {
         return canPlayOffer
     }
 
-    /// Saves the tempo a tempo ladder pass reached as the person's practice tempo (PLS-973 builds the ladder) against `target`, the tempo the
+    /// Saves the tempo a tempo ladder pass reached as the person's practice tempo (the tempo ladder, `PracticeLoop`) against `target`, the tempo the
     /// song plays at for them (the date's tempo for a setlist song). The target itself is kept as none, so the practice tempo follows the team
     /// when it changes, as the dock's tempo buttons keep it. A climb from below to the target offers Can play; the tempo buttons offer nothing.
     mutating func ladderReached(_ bpm: Int, target: Int) {

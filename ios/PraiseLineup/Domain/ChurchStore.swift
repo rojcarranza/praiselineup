@@ -243,6 +243,9 @@ final class ChurchStore {
     @ObservationIgnored var songOrderSwitch: () -> Bool = { SongOrder.forced || SongOrder.releaseEnabled }
     /// Whether song progress marks are on (`SongProgress.isOn`), read as `firstSongsSwitch` is.
     @ObservationIgnored var songProgressSwitch: () -> Bool = { SongProgress.forced || SongProgress.releaseEnabled }
+    /// Whether the practice loop and tempo ladder are on (`PracticeLoop.isOn`), read as `firstSongsSwitch` is.
+    @ObservationIgnored var practiceLoopSwitch: () -> Bool = { PracticeLoop.forced || PracticeLoop.releaseEnabled }
+    var practiceLoopOn: Bool { practiceLoopSwitch() }
 
     /// Changes the state and saves it without telling the screens. For bookkeeping no screen draws, such as when the last sync ended: the state is
     /// one observed value, so a plain `mutate` redraws every screen that reads any of it, which froze the open screen for up to 1.6 s at the end of

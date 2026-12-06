@@ -17956,6 +17956,256 @@
           }
         }
       }
+    },
+    "%lld BPM, climbing to %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld BPM, oplopend naar %lld"
+          }
+        }
+      }
+    },
+    "%lld once more": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nog een keer"
+          }
+        }
+      }
+    },
+    "A new start plays from the next beat. Each pass you play through adds the step, up to the song's tempo, and is saved as your practice tempo.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een nieuw begin speelt vanaf de volgende tel. Elke ronde die je uitspeelt telt de stap erbij op, tot het tempo van het lied, en wordt bewaard als je oefentempo."
+          }
+        }
+      }
+    },
+    "Again": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog een keer"
+          }
+        }
+      }
+    },
+    "Again, on: %lld plays once more": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog een keer, aan: %lld speelt nog een ronde"
+          }
+        }
+      }
+    },
+    "Again: play %lld once more": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog een keer: speel %lld nog een ronde"
+          }
+        }
+      }
+    },
+    "At the song's tempo": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op het tempo van het lied"
+          }
+        }
+      }
+    },
+    "BPM → %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM → %lld"
+          }
+        }
+      }
+    },
+    "Climbing to %lld BPM": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oplopend naar %lld BPM"
+          }
+        }
+      }
+    },
+    "Climbs to %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loopt op naar %lld"
+          }
+        }
+      }
+    },
+    "Each pass": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per ronde"
+          }
+        }
+      }
+    },
+    "From %lld · +%lld each pass": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vanaf %lld · +%lld per ronde"
+          }
+        }
+      }
+    },
+    "Ladder settings": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instellingen tempoladder"
+          }
+        }
+      }
+    },
+    "Loop %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ herhalen"
+          }
+        }
+      }
+    },
+    "Looping": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herhaalt"
+          }
+        }
+      }
+    },
+    "Looping %@, pass %lld, %lld BPM": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ herhaalt, ronde %lld, %lld BPM"
+          }
+        }
+      }
+    },
+    "Move the chord light to %@ and offer to loop it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoordlicht naar %@ verplaatsen en herhalen aanbieden"
+          }
+        }
+      }
+    },
+    "Offer to loop %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herhalen van %@ aanbieden"
+          }
+        }
+      }
+    },
+    "Pass %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ronde %lld"
+          }
+        }
+      }
+    },
+    "Pass %lld · %lld BPM": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ronde %lld · %lld BPM"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begin"
+          }
+        }
+      }
+    },
+    "Start slower, climb to %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begin langzamer, loop op naar %lld"
+          }
+        }
+      }
+    },
+    "Stop the loop": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herhalen stoppen"
+          }
+        }
+      }
+    },
+    "Tempo ladder": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempoladder"
+          }
+        }
+      }
+    },
+    "You reached %lld BPM.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je hebt %lld BPM gehaald."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
