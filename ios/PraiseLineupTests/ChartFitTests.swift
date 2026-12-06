@@ -403,9 +403,9 @@ final class ChartFitTests: XCTestCase {
     /// standard and an accessibility text size and at other smallest sizes, Auto never needs more pages than one column, never goes under the
     /// smallest size, and where it takes two or more columns no word breaks at the smallest size.
     func testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen() {
-        // It fits every bundled song on every measured screen at five looks, about five and a half minutes alone on the gate's Mac,
-        // past the 60 seconds gate_unit_tests.sh gives a unit test; xcodebuild rounds this allowance up to whole minutes.
-        executionTimeAllowance = 600
+        // It fits every bundled song on every measured screen at five looks, about eleven minutes alone on the gate's Mac with the
+        // library's 781 songs, past the 60 seconds gate_unit_tests.sh gives a unit test; xcodebuild rounds this allowance up to whole minutes.
+        executionTimeAllowance = 1800
         let looks: [(UIContentSizeCategory, CGFloat)] = [(.large, 14), (.large, 12), (.large, 20), (.extraExtraExtraLarge, 14), (.accessibilityLarge, 14)]
         for screen in Self.screens {
             for (category, smallest) in looks {
