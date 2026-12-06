@@ -936,8 +936,8 @@ class EachStageShutsItsClonesDown(ScratchCheckouts):
                     "C started": ["leader", "member"], "E started": ["leader"], "speed started": ["speed"], "speed-tabs-build started": [],
                     "speed-tabs started": ["speedtabs"], "tsan-app started": []}
         self.assertEqual({k: booted.get(k) for k in expected}, expected, out)
-        for start in ("ui-iphone started", "ui-ipad started"):
-            self.assertLessEqual(set(booted[start]), {"iphone", "ipad"}, f"a clone of an earlier stage was booted at {start}")
+        for start in ("ui-iphone started", "ui-ipad started"):  # issue #1053: both UI clones boot and settle before either stage starts
+            self.assertEqual(booted[start], ["ipad", "iphone"], f"at {start} an earlier stage's clone was booted, or a UI clone was not")
         self.assertEqual(booted["ui-ipad after the iPhone's stage ended"], ["ipad"],
                          "the iPhone's UI stage left its clone booted while the iPad's ran on")
         self.assertEqual(status, 0, out)
