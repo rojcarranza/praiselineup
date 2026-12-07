@@ -269,10 +269,11 @@ post_status() {
 # Tells the first mate of a failed run at once: a note in Infinitary's inbox (infinitary-axi note), which wakes the automation that starts one
 # fix task for each failing test. The app hears of no new comment on a GitHub issue, so the comment alone reaches nobody in time. The request
 # id is the commit, so a run repeated for it notes once. A Mac without the command, or with the inbox off, only logs it.
+# The inbox takes a source or a request id only as one word of letters, digits and . _ : @ / + -, at most 128 (issue #1090).
 note_inbox() {
   command -v infinitary-axi > /dev/null 2>&1 || { log "no inbox note: infinitary-axi is not on PATH ($PATH)"; return 0; }
   words=$(python3 -I "$here/nightly_summary.py" inbox-note "$PL_NIGHTLY_FAILURES" "$commit" "${PL_NIGHTLY_ISSUE:-690}" "$run")
-  if note_out=$(infinitary-axi note --source "praiselineup nightly" --request-id "nightly-failed-$full_commit" "$words" 2>&1); then
+  if note_out=$(infinitary-axi note --source praiselineup-nightly --request-id "nightly-failed-$full_commit" "$words" 2>&1); then
     log "noted the failed run in the Infinitary inbox: $note_out"
   else
     note_out=$(printf '%s' "$note_out" | tr '\n' ' ')
