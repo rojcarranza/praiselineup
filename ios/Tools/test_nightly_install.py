@@ -22,6 +22,11 @@ Intent (PLS-993, the captain's words: "we can run in firstmate or thirdmate whic
 run"): each Mac with the job starts the run at 1:00 AM as the scheduled start, --scheduled, which waits while the Mac is busy and stands
 down when another Mac claimed the commit; a run started by hand has no --scheduled and never waits.
 
+Intent (PLS-1003): on 6 December 2026 an `install` unloaded the job two hours into a run. launchd stopped the run with SIGTERM, so the
+server's Thread Sanitizer stage became a failed row, and killed it 5 s later (its default ExitTimeOut) while it posted its summary, so
+no commit status was put and its clones, checkouts and lock stayed. So install and uninstall leave a running job alone, and the job
+gives a run launchd stops 120 s to post its result and clean up.
+
 The tests run the real `install` with a scratch HOME and a stand-in launchctl on PATH, so nothing is scheduled on this Mac, and read
 the job's file as launchd would. Run with: python3 ios/Tools/test_nightly_install.py
 """
@@ -34,7 +39,12 @@ import tempfile
 import unittest
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
-LAUNCHCTL = '#!/bin/sh\necho "$*" >> "$HOME/launchctl.txt"\n'
+# Records each call; `print` answers what launchctl-print.txt in HOME holds, as launchd prints a loaded job (nothing when it is not loaded).
+LAUNCHCTL = '#!/bin/sh\necho "$*" >> "$HOME/launchctl.txt"\n[ "$1" = print ] && [ -f "$HOME/launchctl-print.txt" ] && cat "$HOME/launchctl-print.txt"\nexit 0\n'
+# The top of what `launchctl print gui/<uid>/<label>` printed for this job during the 6 December 2026 run, and after it ended.
+RUNNING = "gui/502/com.rojcarranza.praiselineup.nightly = {\n\tactive count = 1\n\tstate = running\n\tprogram = /bin/sh\n\tpid = 56983\n}\n"
+NOT_RUNNING = ("gui/502/com.rojcarranza.praiselineup.nightly = {\n\tactive count = 0\n\tstate = not running\n\tprogram = /bin/sh\n"
+               "\tevent channels = {\n\t\t\"com.apple.launchd.calendarinterval\" = {\n\t\t\tstate = active\n\t\t}\n\t}\n}\n")
 
 
 def stand_in(folder, name, body):
@@ -45,20 +55,43 @@ def stand_in(folder, name, body):
     return path
 
 
-def install(home, path_before="", path_after=None):
-    """Runs the real install with HOME at home and a stand-in launchctl first on PATH, then path_before, then path_after (this shell's
-    PATH unless given); returns the job's file, read as launchd reads it, its path, and what install printed on stderr."""
+def run_installer(home, command="install", path_before="", path_after=None):
+    """Runs the real nightly_install.sh <command> with HOME at home and a stand-in launchctl first on PATH, then path_before, then
+    path_after (this shell's PATH unless given); returns the finished process."""
     bins = os.path.join(home, "bin")
-    os.mkdir(bins)
+    os.makedirs(bins, exist_ok=True)
     stand_in(bins, "launchctl", LAUNCHCTL)
     after = os.environ["PATH"] if path_after is None else path_after
     env = dict(os.environ, HOME=home, PATH=":".join(p for p in (bins, path_before, after) if p))
     env.pop("PL_NIGHTLY_ISSUE", None)
-    done = subprocess.run(["/bin/sh", os.path.join(TOOLS, "nightly_install.sh"), "install"], env=env, check=True,
-                          capture_output=True, text=True)
-    path = os.path.join(home, "Library", "LaunchAgents", "com.rojcarranza.praiselineup.nightly.plist")
-    with open(path, "rb") as f:
-        return plistlib.load(f), path, done.stderr
+    return subprocess.run(["/bin/sh", os.path.join(TOOLS, "nightly_install.sh"), command], env=env, capture_output=True, text=True)
+
+
+def job_file(home):
+    return os.path.join(home, "Library", "LaunchAgents", "com.rojcarranza.praiselineup.nightly.plist")
+
+
+def install(home, path_before="", path_after=None):
+    """Runs the real install as run_installer does; returns the job's file, read as launchd reads it, its path, and what install printed
+    on stderr."""
+    done = run_installer(home, "install", path_before, path_after)
+    if done.returncode != 0:
+        raise AssertionError(f"install exited {done.returncode}: {done.stderr}")
+    with open(job_file(home), "rb") as f:
+        return plistlib.load(f), job_file(home), done.stderr
+
+
+def launchd_says(home, printed):
+    with open(os.path.join(home, "launchctl-print.txt"), "w") as f:
+        f.write(printed)
+
+
+def calls(home):
+    try:
+        with open(os.path.join(home, "launchctl.txt")) as f:
+            return f.read()
+    except FileNotFoundError:
+        return ""
 
 
 class NightlyJob(unittest.TestCase):
@@ -136,6 +169,58 @@ class NightlyJob(unittest.TestCase):
         self.assertIn("finds no infisical", said)
         self.assertIn("Release archive, unsigned", said, "the warning must name the row that will fail")
         self.assertEqual(job.get("ProcessType"), "Interactive", "the warning must not stop install from writing the job")
+
+
+class RunningJob(unittest.TestCase):
+    """A run the job started is never stopped by install or uninstall (PLS-1003)."""
+
+    def installed_earlier(self, home):
+        """The job's file as an earlier install left it; returns its bytes."""
+        os.makedirs(os.path.dirname(job_file(home)))
+        earlier = b"<plist><dict><key>Label</key><string>com.rojcarranza.praiselineup.nightly</string></dict></plist>\n"
+        with open(job_file(home), "wb") as f:
+            f.write(earlier)
+        return earlier
+
+    def test_install_leaves_a_running_job_alone(self):
+        with tempfile.TemporaryDirectory() as home:
+            earlier = self.installed_earlier(home)
+            launchd_says(home, RUNNING)
+            done = run_installer(home, "install")
+            with open(job_file(home), "rb") as f:
+                kept = f.read()
+            made = calls(home)
+        self.assertEqual(done.returncode, 3, done.stderr)
+        self.assertIn("process 56983", done.stderr, "the refusal must name the run it protects")
+        self.assertNotIn("bootout", made, "unloading the job stops the run it started")
+        self.assertNotIn("bootstrap", made)
+        self.assertEqual(kept, earlier, "a refused install must leave the job's file as the loaded job has it")
+
+    def test_uninstall_leaves_a_running_job_alone(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.installed_earlier(home)
+            launchd_says(home, RUNNING)
+            done = run_installer(home, "uninstall")
+            still_there = os.path.exists(job_file(home))
+            made = calls(home)
+        self.assertEqual(done.returncode, 3, done.stderr)
+        self.assertNotIn("bootout", made)
+        self.assertTrue(still_there)
+
+    def test_install_reloads_a_job_that_is_not_running(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.installed_earlier(home)
+            launchd_says(home, NOT_RUNNING)    # its calendar channel's own "state = active" line is not the job's state
+            job, path, _ = install(home)
+            made = calls(home)
+        self.assertIn(f"bootout gui/{os.getuid()}/com.rojcarranza.praiselineup.nightly", made)
+        self.assertIn(f"bootstrap gui/{os.getuid()} {path}", made)
+        self.assertEqual(job.get("ProcessType"), "Interactive", "install did not write the new job")
+
+    def test_a_stopped_run_has_time_to_post_its_result(self):
+        with tempfile.TemporaryDirectory() as home:
+            job, _, _ = install(home)
+        self.assertEqual(job.get("ExitTimeOut"), 120, "with launchd's default of 5 s a stopped run is killed while it posts its result")
 
 
 if __name__ == "__main__":

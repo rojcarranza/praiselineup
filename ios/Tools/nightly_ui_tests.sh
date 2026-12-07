@@ -19,7 +19,9 @@
 #      APNs key, so once C has posted the announcement this script delivers the push C saved to the member's clone (xcrun simctl push),
 #   3. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
 #      iPhone clone, and the three tab switches in a large church on a Release build (PLS-567), and Library's first open and a letter of search at 2,000 and 5,000 songs (PLS-743), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
-#      Each of its two clones measures only once its own processes are quiet after its first boot (ios/Tools/settle_simulator.py).
+#      Each of its two clones measures only once its own processes are quiet after its first boot (ios/Tools/settle_simulator.py), and
+#      once the Mac is free of other work, waiting up to PL_NIGHTLY_QUIET_WAIT seconds (900) for it (nightly_pick.py quiet); a Mac
+#      still busy then is measured anyway, and the stage's row says why it was busy.
 #      --save-speed-baseline runs only this stage and writes that file from the result (commit it), after a change that moves a speed on
 #      purpose. On the Mac that runs the nightly job record it from several runs under its ordinary load instead (ios/README.md, issue #740),
 #   4. the release archive (PLS-813, part 3): ios/Tools/check_archive.py build writes the Google, Spotify and TelemetryDeck ids from Infisical into
@@ -44,7 +46,7 @@
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PL_BACKEND_DIR is
 # the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and, when PL_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
-# on that issue; a comment that fails says why (post_summary). A run deletes its DerivedData folders when it ends; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh checks every 15 minutes with launchd.
+# on that issue; a comment that fails says why (post_summary). A run deletes its DerivedData folders when it ends; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh starts it once a night with launchd.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
 # seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 21600).
@@ -66,6 +68,7 @@ limit=${PL_NIGHTLY_STAGE_LIMIT:-9000}
 total=${PL_NIGHTLY_TOTAL_LIMIT:-21600}
 busy_wait=${PL_NIGHTLY_BUSY_WAIT:-7200}
 busy_poll=${PL_NIGHTLY_BUSY_POLL:-300}
+quiet_wait=${PL_NIGHTLY_QUIET_WAIT:-900}
 mac=$(scutil --get LocalHostName 2> /dev/null || hostname -s)
 ui_selection=${PL_NIGHTLY_UI_SELECTION:-PraiseLineupUITests}   # a narrower selection is for trying the script itself
 # Simulators a UI stage uses at once: one for each device by default, so an iPhone and an iPad side by side (two in all), which
@@ -492,6 +495,14 @@ settled() { # $1 udid, $2 log name: boots the clone and waits until its own proc
   bounded "$run/$2-settle.log" python3 -I "$here/settle_simulator.py" "$1"
   log "$(tail -n 1 "$run/$2-settle.log")"
 }
+# quiet <log name>: waits while other work keeps the Mac busy, up to $quiet_wait seconds, before a speed measurement; the run's own
+# clones do not count. When the Mac is still busy, busy gets why, which the speed row opens with.
+quiet() {
+  bounded "$run/$1-quiet.log" python3 -I "$here/nightly_pick.py" quiet --wait "$quiet_wait" --own "PL-nightly run $$ "
+  found=$(tail -n 1 "$run/$1-quiet.log")
+  log "$found"
+  [ $status_of_last -eq 0 ] || busy="${busy:+$busy; }$1: $found"
+}
 record() { # $1 name, $2 xcresult, $3 log, $4 expected passed count or 0
   python3 -I "$here/nightly_summary.py" row "$1" "$2" "$3" "$status_of_last" "$4" >> "$rows"
   tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
@@ -730,11 +741,15 @@ if [ $built -eq 0 ]; then
   # so the Release build uses the scheme PraiseLineupSpeed, which holds the UI tests alone.
   # Each clone is booted and left until its own processes are quiet before anything is measured on it (settle_simulator.py): a clone
   # of a never-booted base spends its first minutes indexing its system apps, and on 27 November 2026 the first Library test measured
-  # inside that time took twice as long as on a settled clone and failed the stage.
+  # inside that time took twice as long as on a settled clone and failed the stage. Then the Mac itself has to be free (quiet above):
+  # on 6 December 2026 a run on request measured while other tasks' builds and tests loaded the Mac, every tab switch took twice its
+  # usual time and Library's first open failed at 0.587 and 0.641 s, where main read 0.229 s on the idle Mac.
   if wanted speed; then
     log "speed on an iPhone 18 Pro"
+    busy=""
     sim_speed=$(new_sim speed "$phone_base" 'iPhone 18 Pro')
     settled "$sim_speed" speed
+    quiet speed
     xcb "$run/speed.xcresult" "$run/speed.log" "$sim_speed" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests \
       -skip-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs \
       -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs
@@ -748,6 +763,7 @@ if [ $built -eq 0 ]; then
     xcb "$run/speed-tabs-build.xcresult" "$run/speed-tabs-build.log" "$sim_tabs" -configuration Release build-for-testing
     if [ $status_of_last -eq 0 ]; then
       settled "$sim_tabs" speed-tabs
+      quiet speed-tabs
       xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Release test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches \
         -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs
     fi
@@ -765,7 +781,7 @@ if [ $built -eq 0 ]; then
         printf 'Speed baseline saved\tfailed\t0\t1\t0\tthe speed tests did not finish or measured nothing; see speed.log and speed-tabs.log\n' >> "$rows"
       fi
     else
-      python3 -I "$here/speed_baseline.py" check "$speed_results" "$src/ios/Tools/speed_baseline.json" "$status_of_last" >> "$rows"
+      python3 -I "$here/speed_baseline.py" check "$speed_results" "$src/ios/Tools/speed_baseline.json" "$status_of_last" "$busy" >> "$rows"
       tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
     fi
   fi
