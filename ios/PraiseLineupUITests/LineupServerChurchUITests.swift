@@ -638,6 +638,15 @@ final class LineupServerChurchUITests: UITestCase {
     /// The sync a pull to refresh runs, held long enough that the list has finished its bounce and rests on the spinner.
     private static let slowRefresh = "GET /churches/[^/]+/changes 4"
 
+    /// The Library's count line, such as "1.013 songs", and with `songs` only the line that counts that many. Past 999 the count carries
+    /// the region's group separator ("1,013" in the United States, "1.013" in the Netherlands, a narrow space in France), so one
+    /// non-digit may stand between any two digits. The Songbook passed 1,000 songs in December 2026, and a digits-only pattern then
+    /// never found the line.
+    private static func songCount(_ songs: Int? = nil) -> NSPredicate {
+        let digits = songs.map { String($0).map(String.init).joined(separator: #"\D?"#) } ?? #"\d(?:\D?\d)*"#
+        return NSPredicate(format: "label MATCHES %@", digits + " songs")
+    }
+
     /// Owns task PLS-862's goal: "After a pull to refresh of any length, the Library list springs back to its resting place as soon as
     /// the refresh ends, with no empty band above its title." A church song added on the server before the pull reaches the phone through
     /// the held sync, which shows the pull ran its refresh; the Library is taller than the screen, as only such a list kept the band.
@@ -659,9 +668,9 @@ final class LineupServerChurchUITests: UITestCase {
         wait(library, 10, "the app offers the Library")
         library.tap()
         let chips = app.buttons["All"].firstMatch
-        let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]+ songs'")).firstMatch
+        let count = app.staticTexts.matching(Self.songCount()).firstMatch
         wait(count, 30, "the Library lists the starter songs")
-        let songs = try XCTUnwrap(Int(count.label.split(separator: " ")[0]))
+        let songs = try XCTUnwrap(Int(count.label.filter(\.isWholeNumber)))
         var rest = chips.frame.minY
         for _ in 0..<10 {
             Thread.sleep(forTimeInterval: 0.5)
@@ -677,7 +686,7 @@ final class LineupServerChurchUITests: UITestCase {
         try hold(Self.slowRefresh)
         let list = app.scrollViews.containing(.button, identifier: "All").firstMatch
         list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
-        wait(app.staticTexts["\(songs + 1) songs"], 20, "the pull's refresh brought the church song")
+        wait(app.staticTexts.matching(Self.songCount(songs + 1)).firstMatch, 20, "the pull's refresh brought the church song")
 
         let back = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in chips.frame.minY == rest }, object: nil)
         let settled = XCTWaiter().wait(for: [back], timeout: 5)
