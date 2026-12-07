@@ -74,6 +74,24 @@ final class LibraryHomeUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #1083): on an iPad, a tap on the search of a library its sidebar row opened gives that search the keys.
+    func testALibraryOpenedFromItsSidebarRowTakesTypingInItsSearch() throws {
+        try XCTSkipIf(!isPad, "only the iPad lists the libraries in a sidebar")
+        let app = launch(state: "groups=2")
+        let songbook = library("Starter", in: app)
+        XCTAssertTrue(songbook.waitForExistence(timeout: 15), "the Songbook is one of the sidebar's libraries")
+        songbook.tap()
+        let search = app.textFields["Search Songbook"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "the Songbook opens on its own search")
+        search.tap()
+        let keys = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        shoot(app, "6-songbook-search-from-sidebar")
+        XCTAssertTrue(keys, "a tap on the Songbook's search brought up no keys")
+        search.typeText("Mighty")
+        XCTAssertEqual(search.value as? String, "Mighty", "the Songbook's search took no typing")
+        app.terminate()
+    }
+
     func testPlayingAloneOpensStraightOnMine() {
         let app = launch(state: nil)
         // A fresh store has no account yet: the first run asks how the person plays, which this test skips by choosing Just me.
