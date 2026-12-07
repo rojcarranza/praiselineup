@@ -351,11 +351,12 @@ struct PLFieldBox: ViewModifier {
 struct PLSearchField: View {
     @Binding var text: String
     var placeholder = "Search"
+    var focus: FocusState<Bool>.Binding?
 
     var body: some View {
         HStack(spacing: PLSpace.s3) {
             PLIcon(name: "search", size: 17, color: PLColor.textSecondary)
-            TextField(plLocalizedString(placeholder), text: $text).font(PLText.body.font).foregroundStyle(PLColor.textPrimary)
+            field
             if !text.isEmpty {
                 Button { text = "" } label: { PLIcon(name: "circle-x", size: 17, color: PLColor.textSecondary).frame(width: PLLayout.hitMin, height: PLLayout.hitMin).contentShape(Rectangle()) }
                     .buttonStyle(.plain).accessibilityLabel("Clear")
@@ -364,6 +365,11 @@ struct PLSearchField: View {
         .padding(.leading, 10)
         .frame(minHeight: 36)
         .background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    @ViewBuilder private var field: some View {
+        let field = TextField(plLocalizedString(placeholder), text: $text).font(PLText.body.font).foregroundStyle(PLColor.textPrimary)
+        if let focus { field.focused(focus) } else { field }
     }
 }
 
