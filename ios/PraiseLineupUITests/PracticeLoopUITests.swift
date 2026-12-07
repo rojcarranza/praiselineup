@@ -101,6 +101,15 @@ final class PracticeLoopUITests: UITestCase {
         // On an iPhone at this size a page would be too short for one of the song's lines, so the chart scrolls. The click's bar covers nearly
         // all of the chart until it hides 3 s after the count-in; once it is gone, Verse 1's tag at the top takes a finger tap like at any other size.
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            // While the click plays, the scrolling chart follows the chord sounding and moves up a row at a time, the first about 2 s after
+            // the bar hides. A move between XCTest reading the tag's place and its touch landing puts a chord or a lyric line there, which
+            // opens its sheet and offers no Loop. A tap on the chart holds the follow until a tag tap lets it go (TECH-SPEC section 8), so the
+            // test taps the song's title, which does nothing else, while the bar still shows and nothing has moved. The iPad's paged chart
+            // holds Verse 1 still.
+            app.staticTexts.matching(NSPredicate(format: "label == 'Amazing Grace'")).firstMatch.tap()
+            XCTAssertTrue(app.buttons["Stop click"].exists, "the title was tapped after the click's bar hid, when the chart may have moved")
+        }
         XCTAssertTrue(app.buttons["Stop click"].waitForNonExistence(timeout: 10), "the click's bar did not hide")
         startLooping(app, "Verse 1", clickBarShows: false)
         let ladder = element(app, "loop-ladder")
