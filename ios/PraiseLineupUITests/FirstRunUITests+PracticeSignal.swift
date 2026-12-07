@@ -6,8 +6,14 @@ import XCTest
 /// id; signed out, nothing leaves the phone. The app's signals go to a listener in this test (`-plAnalyticsEcho`, Debug builds only)
 /// instead of TelemetryDeck, so the test reads the request bodies the app really sends. Runs with the rest of FirstRunUITests through
 /// ios/Tools/with_local_server.sh.
+///
+/// Both tests open the Tuner, which counts its start and then asks for the microphone. They answer Don't Allow before they end, as
+/// `TunerUITests` does, so no sound is taken from the Mac (issue #1052): a question left up was answered Allow by XCTest at the next
+/// test's first tap, and every later Tuner of the run opened the Mac's microphone, which the simulator aborts on a Mac whose audio input
+/// stalls (ios/README.md).
 extension FirstRunUITests {
     func testEachPracticeStartSendsTheToolTheGroupKindAndTheDaysToTheNextDate() throws {
+        startWithTheMicrophoneUndecided()
         let listener = try SignalListener()
         let id = "ui-practice-\(UUID().uuidString.prefix(8))"
         let leader = signInThroughAPI(id, name: "Anna Visser")
@@ -46,7 +52,9 @@ extension FirstRunUITests {
             id, name: "Anna Visser", extra: ["-plAnalyticsEcho", listener.address, "-plSilentAudio", "-showStarterSongs", "1", "-plPracticeLoop"])
         app.buttons["welcome-sign-in"].tap()
         app.chooseSignIn()
-        XCTAssertTrue(app.section("Tools").waitForExistence(timeout: 30), "signing in opens the band")
+        // `section` brings out an upright iPad's tucked sidebar only if the page beside it shows when it is called (issue #1052).
+        XCTAssertTrue(app.navigationBars["Next gig"].waitForExistence(timeout: 30), "signing in opens the band")
+        XCTAssertTrue(app.section("Tools").waitForExistence(timeout: 5), "the tabs, or an iPad's sidebar, offer Tools")
         // Screens opened along the way send their own signals; only practice starts are read below.
         let practice = { listener.bodies.filter { $0.contains("PraiseLineup.practiceStarted") } }
 
@@ -74,11 +82,18 @@ extension FirstRunUITests {
         bandSwitch.tap()
         app.buttons["Close"].tap()
         // Leaving the song page stops its click, which the bar's own Stop button cannot do reliably once the bar hides; the band choice is
-        // kept for the song, so the next start on it plays the band.
-        app.navigationBars.buttons["Library"].tap()
-        XCTAssertTrue(hymn.waitForExistence(timeout: 10), "the Library still lists the band's song")
+        // kept for the song, so the next start on it plays the band. An iPad has no way back from the song, which sits beside the Library:
+        // it leaves by the sidebar, and the Library shows the same song on its return.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            app.section("Tools").tap()
+            XCTAssertTrue(app.buttons["Tuner"].waitForExistence(timeout: 10), "the sidebar opened Tools")
+            app.section("Library").tap()
+        } else {
+            app.navigationBars.buttons["Library"].tap()
+            XCTAssertTrue(hymn.waitForExistence(timeout: 10), "the Library still lists the band's song")
+            hymn.tap()
+        }
         XCTAssertEqual(practice().count, 2, "changing the sound counted as a practice start")
-        hymn.tap()
         XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 10), "the song page opened again with its click stopped")
         app.buttons["Click"].tap()
         XCTAssertTrue(wait { practice().count == 3 }, "the backing band sent no practice signal")
@@ -94,13 +109,15 @@ extension FirstRunUITests {
         // The panel grows in over the dock; a tap before it settles lands where its switch is not yet.
         let ladder = app.descendants(matching: .any)["loop-ladder"].firstMatch
         XCTAssertTrue(ladder.waitForExistence(timeout: 3), "the loop panel has no tempo ladder switch")
+        // The panel settles in well under a second, but on a busy Mac one look at the screen can take XCTest over 3 s (issue #1052).
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: ladder)
-        XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 3), .completed, "the loop panel's ladder switch never came into reach")
+        XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 10), .completed, "the loop panel's ladder switch never came into reach")
         ladder.tap()
         XCTAssertTrue(wait { practice().count == 5 }, "turning the tempo ladder on sent no practice signal")
 
         app.section("Tools").tap()
         app.buttons["Tuner"].tap()
+        refuseTheMicrophone()
         XCTAssertTrue(wait { practice().count == 6 }, "the tuner sent no practice signal")
 
         let sent = try practice().map(Self.entry)
@@ -124,6 +141,7 @@ extension FirstRunUITests {
     }
 
     func testAJustMePlayerWhoNeverSignedInSendsNothing() throws {
+        startWithTheMicrophoneUndecided()
         let listener = try SignalListener()
         let app = launch("ui-justme-\(UUID().uuidString.prefix(8))", name: "Ruth Jansen", extra: ["-plAnalyticsEcho", listener.address, "-plSilentAudio"])
         app.buttons["Get started"].tap()
@@ -135,6 +153,7 @@ extension FirstRunUITests {
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5), "the click started")
         app.buttons["Stop click"].tap()
         app.buttons["Tuner"].tap()
+        refuseTheMicrophone()
         // The click and the tuner sent before this line if they sent at all: a signal leaves at once, on a background task.
         XCTAssertFalse(wait(timeout: 5) { !listener.bodies.isEmpty }, "a signed-out Just me player sent \(listener.bodies)")
         listener.keep(as: "practice-signals-just-me")
@@ -152,6 +171,21 @@ extension FirstRunUITests {
         }.resume()
         done.wait()
         return out
+    }
+
+    /// An earlier test of the run may have answered the question, and the Tuner asks only while it is undecided, so it is reset before the
+    /// launch. The test leaves its own Don't Allow in place: a denied microphone never opens, and `TunerUITests` resets it for itself.
+    private func startWithTheMicrophoneUndecided() {
+        XCUIApplication().resetAuthorizationStatus(for: .microphone)
+    }
+
+    /// Fails rather than letting the Tuner open the Mac's microphone when the question does not come.
+    private func refuseTheMicrophone() {
+        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "the Tuner asks for the microphone")
+        // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
+        alert.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "the microphone question is still up")
     }
 
     private func wait(timeout: TimeInterval = 10, until condition: @escaping () -> Bool) -> Bool {
