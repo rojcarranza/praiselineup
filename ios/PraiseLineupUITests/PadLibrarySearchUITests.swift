@@ -77,10 +77,8 @@ final class PadLibrarySearchUITests: UITestCase {
         app.terminate()
     }
 
-    /// See all opens the Songbook with the words typed so far in its own search, which the person then narrows. On its side: upright, and
-    /// after a sidebar tap or with a song open, a library's own search takes no tap from this test, with or without this test's fix.
+    /// See all opens the Songbook with the words typed so far in its own search, which the person then narrows.
     func testASongFoundInOneLibrarysSearchOpensWithItsDockInReach() {
-        XCUIDevice.shared.orientation = .landscapeLeft
         let app = launchLibrariesFirst()
         let everyLibrary = searchOfEveryLibrary(in: app)
         XCTAssertTrue(everyLibrary.waitForExistence(timeout: 15), "the Library opens on no search of every library")
