@@ -49,6 +49,7 @@ struct LibraryHomeView<Row: View>: View {
     var librariesInSidebar = false
     var onOpenLibrary: (LibraryEntry, String) -> Void
     var onRename: () -> Void
+    var searchFocused: FocusState<Bool>.Binding
     /// One song's row, with the tile of its library at its end when it sits in a list that mixes libraries.
     @ViewBuilder var row: (LibrarySong) -> Row
 
@@ -58,7 +59,7 @@ struct LibraryHomeView<Row: View>: View {
 
     var body: some View {
         VStack(spacing: PLSpace.s5) {
-            PLSearchField(text: $query.timedSearch(), placeholder: "Search all libraries")
+            PLSearchField(text: $query.timedSearch(), placeholder: "Search all libraries", focus: searchFocused)
             if query.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
         }
         .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s8)
@@ -152,6 +153,7 @@ struct LibraryHomeView<Row: View>: View {
 /// One library: its own search, A to Z or Recently added, the tag buttons and the songs, with a letter index on the right edge in A to Z.
 struct LibraryListView<Row: View>: View {
     let entry: LibraryEntry
+    var searchFocused: FocusState<Bool>.Binding
     @ViewBuilder var row: (LibrarySong) -> Row
 
     enum Order: Hashable { case alphabetical, recent }
@@ -183,7 +185,7 @@ struct LibraryListView<Row: View>: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: PLSpace.s5) {
-                    PLSearchField(text: $query.timedSearch(), placeholder: String(localized: "Search \(entry.name)"))
+                    PLSearchField(text: $query.timedSearch(), placeholder: String(localized: "Search \(entry.name)"), focus: searchFocused)
                     PLSegmentedControl(options: [PLOption(value: Order.alphabetical, label: "A to Z"), PLOption(value: Order.recent, label: "Recently added")], selection: $order, compact: true)
                     if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
                     list(rows: sorted, sections: sections, picked: picked, searching: searching)

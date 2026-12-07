@@ -15,6 +15,9 @@ struct LibraryScreen: View {
     @Environment(AccountModel.self) private var account
     @Environment(LibraryNav.self) private var nav
     @State private var query = ""
+    /// On iPad a song opens beside the Library, where the search stays on screen and would keep its keys up over the song's dock, so a
+    /// tapped song takes the keys away; the search keeps its words.
+    @FocusState private var searchFocused: Bool
     /// "All", "Mine", "Catalog", "Starter", or a group's id (names are not unique, so two groups with one name stay two chips).
     @State private var filter = "All"
     /// The picked tag chips, by `SongTags.key`.
@@ -128,7 +131,7 @@ struct LibraryScreen: View {
 
     @ViewBuilder private func librariesFirst(_ entries: [LibraryEntry]) -> some View {
         if let entry = openLibrary(in: entries) {
-            LibraryListView(entry: entry) { songRow($0, tileFrom: nil) }
+            LibraryListView(entry: entry, searchFocused: $searchFocused) { songRow($0, tileFrom: nil) }
                 .navigationTitle(Text(verbatim: entry.name)).navigationBarTitleDisplayMode(.inline)
                 .id(entry.id)
         } else {
@@ -136,7 +139,7 @@ struct LibraryScreen: View {
                 LibraryHomeView(entries: entries, librariesInSidebar: librariesInSidebar, onOpenLibrary: { entry, carried in
                     nav.carriedQuery = carried
                     nav.place = .library(entry.id)
-                }, onRename: { showName = true }) { songRow($0, tileFrom: entries) }
+                }, onRename: { showName = true }, searchFocused: $searchFocused) { songRow($0, tileFrom: entries) }
             }
             .navigationTitle("Library")
         }
@@ -180,7 +183,7 @@ struct LibraryScreen: View {
     private var classic: some View {
         ScrollView {
             VStack(spacing: PLSpace.s5) {
-                PLSearchField(text: $query.timedSearch(), placeholder: "Title, artist or key")
+                PLSearchField(text: $query.timedSearch(), placeholder: "Title, artist or key", focus: $searchFocused)
                 // With only All left there is nothing to pick between, so the tabs go.
                 if chips.count > 1 {
                     PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, icon: $0 == "Starter" ? "file-music" : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }, verbatim: $0 == "Mine", rename: $0 == "Mine" ? { showName = true } : nil) }, selection: $filter, compact: true, scrolls: true)
@@ -219,7 +222,7 @@ struct LibraryScreen: View {
         PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
                   starter: ownerTag && song.starter, combined: song.combined, owner: ownerTag && tagsOwners ? ownerName : nil, ownerLook: ownerTag && tagsOwners ? entry.groupID.map(store.look(of:)) : nil,
                   ownerSpoken: ownerTag && tagsOwners ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil, ownerVerbatim: entry.owner == .mine,
-                  ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }.progress(store.shownProgress(song.id))
+                  ready: store.isReady(song.id) ? true : nil) { searchFocused = false; onOpen(.song(song.id)) }.progress(store.shownProgress(song.id))
             .background(selection == song.id ? PLColor.surfaceTint : .clear)
             .accessibilityIdentifier("song-\(song.id)")
             .contextMenu {
