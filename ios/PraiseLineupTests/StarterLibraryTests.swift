@@ -330,9 +330,8 @@ final class StarterLibraryTests: XCTestCase {
     /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 22 of its 215 songs. Each is here
     /// because its Cyber Hymnal page prints the same text with its writers and translator, a second source dates each of them and the tune's
     /// composer to 1955 or earlier (one text has no writer to date and passes on a publication date of 1930 or earlier), and the words and tune
-    /// were published by 1930. Key, time and tempo come from the score of the tune the list names (two hymns whose list entry is a first line
-    /// keep the page's tune). Each chart's chords are a program's, placed on the syllable it counted at each bar's first note, and were kept
-    /// only where every verse puts the same chords on the same line. docs/PRD.md says how the others were left out.
+    /// were published by 1930. Each chart was written from a printed score of the tune the list names (two hymns whose list entry is a first
+    /// line keep the page's tune). docs/PRD.md says how, and how the others were left out.
     private let batch4: [String] = [
         "have-mercy-on-us-god-most-high", "o-love-divine-what-hast-thou-done", "now-the-light-has-gone-away", "jesus-with-thy-church-abide",
         "we-sing-the-praise-of-him-who-died", "praise-we-the-lord-this-day", "thou-hidden-source-of-calm-repose", "thine-forever-god-of-love",

@@ -21,7 +21,8 @@
      "source": "https://hymnary.org/person/Ravenscroft_T"
     }
    ],
-   "basis": "list tune LINCOLN"
+   "basis": "list tune LINCOLN",
+   "score": "http://www.hymntime.com/tch/pdf/en/l/i/n/c/Lincoln(Ravenscroft).pdf"
   },
   {
    "id": "o-love-divine-what-hast-thou-done",
@@ -43,7 +44,8 @@
      "source": "https://hymnary.org/result/161762515/15754/person/Wesley_SamuelSebastian"
     }
    ],
-   "basis": "list tune COLCHESTER"
+   "basis": "list tune COLCHESTER",
+   "score": "http://www.hymntime.com/tch/pdf/en/c/o/l/c/Colchester(Wesley).pdf"
   },
   {
    "id": "now-the-light-has-gone-away",
@@ -65,7 +67,8 @@
      "source": "https://hymnary.org/person/Witthauer_JG"
     }
    ],
-   "basis": "list tune DIJON"
+   "basis": "list tune DIJON",
+   "score": "http://www.hymntime.com/tch/pdf/en/m/u/d/e/M%C3%BCdeBinIch.pdf"
   },
   {
    "id": "jesus-with-thy-church-abide",
@@ -87,7 +90,8 @@
      "source": "https://hymnary.org/person/Gower_JH"
     }
    ],
-   "basis": "list tune GOWER'S LITANY"
+   "basis": "list tune GOWER'S LITANY",
+   "score": "http://www.hymntime.com/tch/pdf/en/g/o/w/e/GowersLitany.pdf"
   },
   {
    "id": "we-sing-the-praise-of-him-who-died",
@@ -109,7 +113,8 @@
      "source": "https://hymnary.org/person/Calvisius_S"
     }
    ],
-   "basis": "list tune ACH BLEIB BEI UNS"
+   "basis": "list tune ACH BLEIB BEI UNS",
+   "score": "http://www.hymntime.com/tch/pdf/en/a/c/h/b/AchBleibBeiUns.pdf"
   },
   {
    "id": "praise-we-the-lord-this-day",
@@ -129,7 +134,8 @@
      "source": "https://hymnary.org/person/Oakeley_HS"
     }
    ],
-   "basis": "list tune DOMINICA"
+   "basis": "list tune DOMINICA",
+   "score": "http://www.hymntime.com/tch/pdf/en/d/o/m/i/Dominica.pdf"
   },
   {
    "id": "thou-hidden-source-of-calm-repose",
@@ -151,7 +157,8 @@
      "source": "https://hymnary.org/person/Barnby_J"
     }
    ],
-   "basis": "list tune ST. CHRYSOSTOM"
+   "basis": "list tune ST. CHRYSOSTOM",
+   "score": "https://hymnary.org/media/fetch/105237"
   },
   {
    "id": "thine-forever-god-of-love",
@@ -173,7 +180,8 @@
      "source": "https://hymnary.org/person/Maclagan_WD"
     }
    ],
-   "basis": "list tune NEWINGTON"
+   "basis": "list tune NEWINGTON",
+   "score": "http://www.hymntime.com/tch/pdf/en/n/e/w/i/Newington.pdf"
   },
   {
    "id": "how-sweet-how-heavenly-is-the-sight",
@@ -195,7 +203,8 @@
      "source": "https://hymnary.org/person/Bradbury_WB"
     }
    ],
-   "basis": "list tune BROWN"
+   "basis": "list tune BROWN",
+   "score": "http://www.hymntime.com/tch/pdf/en/b/r/o/w/Brown.pdf"
   },
   {
    "id": "come-dearest-lord-descend-and-dwell",
@@ -217,7 +226,8 @@
      "source": "https://hymnary.org/person/Parry_CH"
     }
    ],
-   "basis": "list tune ETON"
+   "basis": "list tune ETON",
+   "score": "https://hymnary.org/media/fetch/191447"
   },
   {
    "id": "sweet-the-moments-rich-in-blessing",
@@ -244,7 +254,8 @@
      "rule": "folk or anonymous tune published by 1930"
     }
    ],
-   "basis": "list tune RINGE RECHT"
+   "basis": "list tune RINGE RECHT",
+   "score": "https://hymnary.org/media/fetch/108738"
   },
   {
    "id": "thou-art-the-christ-o-lord",
@@ -266,7 +277,8 @@
      "source": "https://hymnary.org/person/Lawes_H"
     }
    ],
-   "basis": "list tune LAWES'S PSALM 47"
+   "basis": "list tune LAWES'S PSALM 47",
+   "score": "https://hymnary.org/media/fetch/190084"
   },
   {
    "id": "lord-god-the-holy-ghost",
@@ -288,7 +300,8 @@
      "source": "https://hymnary.org/person/Harrison_R"
     }
    ],
-   "basis": "list tune CAMBRIDGE (Harrison)"
+   "basis": "list tune CAMBRIDGE (Harrison)",
+   "score": "http://www.hymntime.com/tch/pdf/en/c/a/m/b/Cambridge(Harrison).pdf"
   },
   {
    "id": "o-the-bitter-shame-and-sorrow",
@@ -310,7 +323,8 @@
      "source": "https://hymnary.org/person/Vincent_Charles"
     }
    ],
-   "basis": "page tune: the list names a first line"
+   "basis": "page tune: the list names a first line",
+   "score": "http://www.hymntime.com/tch/pdf/en/s/t/j/u/StJude.pdf"
   },
   {
    "id": "father-of-peace-and-god-of-love",
@@ -332,7 +346,8 @@
      "source": "https://hymnary.org/person/Tait_A"
     }
    ],
-   "basis": "list tune ST PAUL"
+   "basis": "list tune ST PAUL",
+   "score": "https://hymnary.org/media/fetch/108525"
   },
   {
    "id": "a-little-child-the-savior-came",
@@ -361,7 +376,8 @@
      "source": "https://hymnary.org/person/Goudimel_C"
     }
    ],
-   "basis": "list tune WENN WIR IN HÖCHSTEN NÖTEN SEIN"
+   "basis": "list tune WENN WIR IN HÖCHSTEN NÖTEN SEIN",
+   "score": "https://hymnary.org/media/fetch/105369"
   },
   {
    "id": "awake-my-soul-in-joyful-lays",
@@ -383,7 +399,8 @@
      "source": "https://hymnary.org/person/Mason_Lowell"
     }
    ],
-   "basis": "page tune: the list names a first line"
+   "basis": "page tune: the list names a first line",
+   "score": "http://www.hymntime.com/tch/pdf/en/h/e/b/r/Hebron.pdf"
   },
   {
    "id": "god-who-madest-earth-and-heaven-darknes",
@@ -424,7 +441,8 @@
      "rule": "folk or anonymous tune published by 1930"
     }
    ],
-   "basis": "list tune AR HYD Y NOS"
+   "basis": "list tune AR HYD Y NOS",
+   "score": "http://www.hymntime.com/tch/pdf/en/a/r/h/y/ArHydYNos.pdf"
   },
   {
    "id": "father-of-everlasting-grace-thy-goodness",
@@ -446,7 +464,8 @@
      "source": "https://hymnary.org/person/Reay_S"
     }
    ],
-   "basis": "list tune STAMFORD"
+   "basis": "list tune STAMFORD",
+   "score": "https://hymnary.org/media/fetch/190750"
   },
   {
    "id": "i-need-thee-precious-jesus-for-i-am-full",
@@ -468,7 +487,8 @@
      "source": "https://hymnary.org/person/Lloyd_W"
     }
    ],
-   "basis": "list tune MEIRIONYDD"
+   "basis": "list tune MEIRIONYDD",
+   "score": "https://hymnary.org/media/fetch/119588"
   },
   {
    "id": "i-think-when-i-read-that-sweet-story-of",
@@ -490,7 +510,8 @@
      "source": "https://hymnary.org/person/Bradbury_WB"
     }
    ],
-   "basis": "list tune SWEET STORY"
+   "basis": "list tune SWEET STORY",
+   "score": "http://www.hymntime.com/tch/pdf/en/s/w/e/e/t/s/SweetStory.pdf"
   },
   {
    "id": "lord-while-for-all-mankind-we-pray",
@@ -512,7 +533,8 @@
      "source": "https://hymnary.org/person/Tait_A"
     }
    ],
-   "basis": "list tune ST PAUL"
+   "basis": "list tune ST PAUL",
+   "score": "https://hymnary.org/media/fetch/108525"
   },
   {
    "id": "hail-gladdening-light-of-his-pure-glory-",
