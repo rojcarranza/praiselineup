@@ -46,7 +46,7 @@
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PL_BACKEND_DIR is
 # the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and, when PL_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
-# on that issue; a comment that fails says why (post_summary). A run deletes its DerivedData folders when it ends; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh starts it once a night with launchd.
+# on that issue; a comment that fails says why (post_summary). A run deletes its DerivedData folders and checkouts when it ends, and the next run what a killed one left; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh starts it once a night with launchd.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
 # seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 21600).
@@ -173,7 +173,7 @@ if [ -n "$slug" ]; then
   esac
 fi
 
-# Holding the lock, no other run is using any run folder. A run keeps 2.5 to 3.6 GB of derived data, which its own exit deletes (cleanup
+# Holding the lock, no other run is using any run folder or checkout. A run keeps 2.5 to 3.6 GB of derived data, which its own exit deletes (cleanup
 # below); a run that was killed without an exit leaves its derived data, so every earlier run's goes now, and a run older than
 # PL_NIGHTLY_KEEP_DAYS days (14) keeps only its result, which release.py upload reads, and its summary.
 for old in "$home_dir"/runs/*/; do
@@ -187,6 +187,15 @@ if [ -n "$cutoff" ]; then
     [ "$day" -lt "$cutoff" ] && find "$old" -mindepth 1 -maxdepth 1 ! -name result ! -name summary.md -exec rm -rf {} +
   done
 fi
+# A killed run also leaves its checkouts, a backend's 2.6 GB with its build (issue #1103), each still a worktree of the clone its own
+# .git file names. --force twice removes one git left locked, as git worktree add keeps one until its checkout ends. rm -rf takes what
+# git did not, such as a checkout its clone no longer lists, which git worktree remove leaves when a process still writes into the folder.
+for old in "$home_dir"/src-* "$home_dir"/backend-*; do
+  [ -d "$old" ] || continue
+  common=$(git -C "$old" rev-parse --path-format=absolute --git-common-dir 2> /dev/null) \
+    && git --git-dir="$common" worktree remove --force --force "$old" 2> /dev/null
+  rm -rf "$old"
+done
 
 stamp=$(date +%Y-%m-%d-%H%M%S)
 run="$home_dir/runs/$stamp"
