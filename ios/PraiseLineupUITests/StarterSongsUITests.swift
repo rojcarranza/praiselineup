@@ -48,12 +48,11 @@ final class StarterSongsUITests: UITestCase {
         app.switches["Songbook"].tap()
         openLibrary()
         XCTAssertTrue(app.buttons["song-mighty-fortress"].waitForExistence(timeout: 10), "the starter library's first song is listed")
-        XCTAssertTrue(
-            app.staticTexts["\(songbook.count.formatted(.number.locale(Self.region))) songs"].exists,
-            "the Library lists the starter library and not the eight old starter songs")
+        let count = app.staticTexts["\(songbook.count.formatted(.number.locale(Self.region))) songs"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10), "the Library lists the starter library and not the eight old starter songs")
         // The list builds a row as it scrolls near the screen (PLS-567), so the last song is found by scrolling to it.
-        for _ in 0..<60 where !app.buttons["song-when-i-can-read-my-title-clear"].exists { app.swipeUp() }
-        XCTAssertTrue(app.buttons["song-when-i-can-read-my-title-clear"].exists, "and so is its last")
+        for _ in 0..<150 where !app.buttons["song-lord-while-for-all-mankind-we-pray"].exists { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(app.buttons["song-lord-while-for-all-mankind-we-pray"].exists, "and so is its last")
         XCTAssertTrue(app.buttons["Songbook"].exists, "the Songbook filter is back")
 
         openSettings()
