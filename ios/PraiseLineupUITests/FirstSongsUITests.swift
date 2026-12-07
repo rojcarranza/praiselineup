@@ -41,10 +41,20 @@ final class FirstSongsUITests: UITestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
     }
 
-    /// The number in a list's "N songs" line. The app counts the Songbook it carries, so no test types the Songbook's size.
-    private func songCount(_ line: XCUIElement) -> Int? {
+    /// A list's "N songs" line, in the app's own words. The app counts the Songbook it carries, so no test types the Songbook's size, and
+    /// writes the number with the region's grouping ("1,013" in the US, "1.013" in the Netherlands), so a later list is checked against
+    /// these words rather than a number the test writes again.
+    private func songsLine(_ line: XCUIElement) -> String? {
         guard line.waitForExistence(timeout: 5), line.label.hasSuffix(" songs") else { return nil }
-        return Int(line.label.dropLast(" songs".count))
+        return line.label
+    }
+
+    /// The number in such a line. The test runner shares the simulator's region with the app, so the system's number reading takes the
+    /// grouping the app wrote.
+    private func songCount(_ line: String) -> Int? {
+        let number = NumberFormatter()
+        number.numberStyle = .decimal
+        return number.number(from: String(line.dropLast(" songs".count)))?.intValue
     }
 
     func testANewStartListsNoSongsThenPicksTwoFromTheSongbook() throws {
@@ -66,8 +76,8 @@ final class FirstSongsUITests: UITestCase {
         app.buttons["Close"].tap()
 
         app.buttons["guide-pick-songbook"].tap()
-        let songbookSize = try XCTUnwrap(songCount(app.staticTexts["songbook-picker-count"]), "the picker counts the Songbook")
-        XCTAssertGreaterThan(songbookSize, 2, "the picker lists the Songbook")
+        let songbookLine = try XCTUnwrap(songsLine(app.staticTexts["songbook-picker-count"]), "the picker counts the Songbook")
+        XCTAssertGreaterThan(try XCTUnwrap(songCount(songbookLine), songbookLine), 2, "the picker lists the Songbook")
         XCTAssertEqual(app.buttons["songbook-picker-add"].label, "Add songs")
         XCTAssertFalse(app.buttons["songbook-picker-add"].isEnabled, "nothing to add yet")
         app.searchSongbookPicker("fortress")
@@ -95,7 +105,7 @@ final class FirstSongsUITests: UITestCase {
         app.section("Library").tap()
         XCTAssertTrue(app.staticTexts["2 songs"].waitForExistence(timeout: 5), "All lists the two picks")
         app.buttons["Songbook"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["\(songbookSize) songs"].waitForExistence(timeout: 5), "the Songbook tab lists every Songbook song")
+        XCTAssertTrue(app.staticTexts[songbookLine].waitForExistence(timeout: 5), "the Songbook tab lists every Songbook song")
         shoot(app, "5-library-songbook")
 
         // Unticking one in the picker takes it out of every list.
@@ -191,9 +201,10 @@ final class FirstSongsUITests: UITestCase {
         XCTAssertTrue(row(app, "A Mighty Fortress Is Our God").exists)
         app.section("Library").tap()
         app.buttons["Songbook"].firstMatch.tap()
-        let songbookSize = try XCTUnwrap(songCount(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' songs'")).firstMatch))
+        let songbookLine = try XCTUnwrap(songsLine(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' songs'")).firstMatch))
+        XCTAssertNotNil(songCount(songbookLine), "the Songbook tab counts its songs: \(songbookLine)")
         app.buttons["All"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["\(songbookSize) songs"].waitForExistence(timeout: 5), "All still lists every Songbook song")
+        XCTAssertTrue(app.staticTexts[songbookLine].waitForExistence(timeout: 5), "All still lists every Songbook song")
     }
 
     /// The picker and Practice pass the accessibility audit; the picker in Dark at the largest text size keeps its words.
