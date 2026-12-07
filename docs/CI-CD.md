@@ -174,10 +174,12 @@ flowchart TD
   A full run of `origin/main` or a `--ref` also puts the commit status `nightly/full-run` (`success` or `failure`) on the tested commit with `gh-axi api`, so the result is on GitHub beside the commit.
   A status that fails to post says why in the run log, in `not-posted` and in a notification.
   (Fact: `nightly_ui_tests.sh`, `nightly_summary.py`, `test_nightly_failures.py`.)
-- A failed full run also puts a note in Infinitary's inbox with `infinitary-axi note` (source `praiselineup nightly`, request id `nightly-failed-<commit>`, so a repeated run notes once): the commit and the failing ids.
+- A failed full run also puts a note in Infinitary's inbox with `infinitary-axi note` (source `praiselineup-nightly`, request id `nightly-failed-<commit>`, so a repeated run notes once): the commit and the failing ids.
+  The inbox takes a source and a request id only as one word of letters, digits and `. _ : @ / + -`, at most 128 characters; until issue #1090 the source was `praiselineup nightly`, which it refused, so no failed night reached it.
+  The inbox's rule in Infinitary listens to every note, with no filter, so the source only labels the note the first mate reads.
   The app hears of no new comment on a GitHub issue, but it wakes the first mate on an inbox note, and the first mate's standing direction starts one fix task for each failing test no open task owns. `nightly_install.sh install` puts the folder that holds `infinitary-axi` on the job's PATH, so run it where the command works.
   A Mac without the command, or with the inbox switched off, logs that no note was sent and, when the command fails, says why in `not-posted` and a notification.
-  (Fact: `nightly_ui_tests.sh`, `nightly_install.sh`.
+  (Fact: `nightly_ui_tests.sh`, `nightly_install.sh`, `test_nightly_post.py`, which checks the note against the inbox's rule.
   Inference: that the note reaches the first mate on rojs-air was not checked there.)
 - The nightly was moved to the Mac named rojs-air in the work tracked as PLS-684 (issue #716).
   The name comes from the owner's words recorded in `ios/Tools/test_nightly_stop.py`.
