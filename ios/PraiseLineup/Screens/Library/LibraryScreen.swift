@@ -132,7 +132,10 @@ struct LibraryScreen: View {
     @ViewBuilder private func librariesFirst(_ entries: [LibraryEntry]) -> some View {
         if let entry = openLibrary(in: entries) {
             LibraryListView(entry: entry, searchFocused: $searchFocused) { songRow($0, tileFrom: nil) }
-                .navigationTitle(Text(verbatim: entry.name)).navigationBarTitleDisplayMode(.inline)
+                // On iPad a library takes the home's place in the same column, and its title stays large, as the design draws it: an inline
+                // title there left the bar at the home's large-title height, over this library's search, which then took no tap (iOS 27.0,
+                // iPad Pro 11-inch). The iPhone keeps the inline title beside its back button.
+                .navigationTitle(Text(verbatim: entry.name)).navigationBarTitleDisplayMode(librariesInSidebar ? .large : .inline)
                 .id(entry.id)
         } else {
             ScrollView {
