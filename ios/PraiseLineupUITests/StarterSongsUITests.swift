@@ -4,16 +4,25 @@ import XCTest
 /// starter song and offers no Songbook filter; turning Songbook on in Settings lists all of them, and off hides them again.
 /// PLS-445, the captain's words "lets remove the old starter song in our list": the list the switch shows is the starter library, without
 /// the eight first starter songs (Holy, Holy, Holy, Come Thou Fount, Be Thou My Vision and the rest). The Library builds a row only near
-/// the screen (PLS-567), so a missing row proves nothing: the header's song count, the 1013 songs of StarterLibrary.json, shows the eight
-/// are not listed (with them it would be 1021).
+/// the screen (PLS-567), so a missing row proves nothing: the header's song count, the number of songs in StarterLibrary.json, shows the
+/// eight are not listed (with them it would be eight more). The count is read from that file because each Songbook batch grows it.
+/// The app groups the count's digits in the region's style, and a simulator takes its Mac's region (1.013 in the Netherlands, 1,013 in
+/// the US), so the test launches the app in a US region and expects the US style.
 final class StarterSongsUITests: UITestCase {
+    private static let songbook = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("PraiseLineup/Domain/StarterLibrary.json")
+    private static let region = Locale(identifier: "en_US")
+
     override func setUpWithError() throws { continueAfterFailure = false }
 
     func testTheSettingsSwitchShowsAndHidesTheStarterSongsInTheLibrary() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "the iPhone reaches Settings behind the avatar and the tabs")
+        let songbook = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: Self.songbook)) as? [Any], "StarterLibrary.json lists songs")
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "settings", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
-                               "-plServer", "http://127.0.0.1:9"]
+        app.launchArguments = [
+            "-plRoute", "settings", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
+            "-plServer", "http://127.0.0.1:9", "-AppleLanguages", "(en)", "-AppleLocale", Self.region.identifier,
+        ]
         app.launch()
         let toggle = app.switches["Songbook"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 15), "Settings has a Songbook switch")
@@ -39,7 +48,9 @@ final class StarterSongsUITests: UITestCase {
         app.switches["Songbook"].tap()
         openLibrary()
         XCTAssertTrue(app.buttons["song-mighty-fortress"].waitForExistence(timeout: 10), "the starter library's first song is listed")
-        XCTAssertTrue(app.staticTexts["1013 songs"].exists, "the Library lists the starter library and not the eight old starter songs")
+        XCTAssertTrue(
+            app.staticTexts["\(songbook.count.formatted(.number.locale(Self.region))) songs"].exists,
+            "the Library lists the starter library and not the eight old starter songs")
         // The list builds a row as it scrolls near the screen (PLS-567), so the last song is found by scrolling to it.
         for _ in 0..<60 where !app.buttons["song-when-i-can-read-my-title-clear"].exists { app.swipeUp() }
         XCTAssertTrue(app.buttons["song-when-i-can-read-my-title-clear"].exists, "and so is its last")
