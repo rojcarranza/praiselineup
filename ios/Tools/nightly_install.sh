@@ -19,6 +19,11 @@
 # average a third of the work it did started as Interactive (1.7 to 6.5 times less in three runs), and the 19 November 2026 run
 # ran out of time (issue #596). After a change here, run install again: launchd reads the job's settings only when it loads it.
 # status shows the job's class as its spawn type.
+# Unloading the job stops the run it started: launchd sends it SIGTERM and kills it once the job's ExitTimeOut has passed. On 6 December
+# 2026 an install unloaded the job 2 hours into a run: the server's Thread Sanitizer stage became a failed row "stopped by SIGTERM", and
+# launchd's default of 5 s killed the run while it posted its summary, so no commit status was put and its clones, checkouts and lock
+# stayed. So install and uninstall refuse while the job is running, and a run launchd stops for another reason (a logout, a shutdown)
+# has ExitTimeOut, 120 s, to post its result and clean up.
 set -eu
 
 escape_xml() {
@@ -31,8 +36,19 @@ plist="$HOME/Library/LaunchAgents/$label.plist"
 logs="$HOME/Library/Logs/PraiseLineup"
 nightly_home="$HOME/Library/Application Support/PraiseLineup/nightly"   # the job's folder: the job is given no PL_NIGHTLY_HOME
 
+# refuse_while_running <command>: exits 3, changing nothing, when launchd says the job is running now (its top-level state line; the
+# lines of its endpoints are indented further). A scheduled start that waits for a busy Mac counts too: unloading it loses the night here.
+refuse_while_running() {
+  job=$(launchctl print "gui/$(id -u)/$label" 2> /dev/null || true)
+  [ "$(printf '%s\n' "$job" | sed -n 's/^	state = //p' | head -n 1)" = running ] || return 0
+  pid=$(printf '%s\n' "$job" | sed -n 's/^	pid = //p' | head -n 1)
+  echo "the nightly job is running (process ${pid:-unknown}), and $1 would stop it; run $1 again once it has ended (status shows its state)" >&2
+  exit 3
+}
+
 case ${1:-} in
   install)
+    refuse_while_running install
     mkdir -p "$logs" "$HOME/Library/LaunchAgents"
     # launchd gives the job only the PATH written here. On a Mac with gh from nix-darwin it is in /run/current-system/sw/bin, outside
     # the list below, and the first run there could not comment its summary. So the folders this shell finds gh-axi and gh in go on
@@ -58,6 +74,7 @@ case ${1:-} in
     <key>PL_NIGHTLY_ISSUE</key><string>$(escape_xml "${PL_NIGHTLY_ISSUE:-690}")</string>
   </dict>
   <key>ProcessType</key><string>Interactive</string>
+  <key>ExitTimeOut</key><integer>120</integer>
   <key>StartCalendarInterval</key><dict><key>Hour</key><integer>1</integer><key>Minute</key><integer>0</integer></dict>
   <key>StandardOutPath</key><string>$(escape_xml "$logs/nightly.out.log")</string>
   <key>StandardErrorPath</key><string>$(escape_xml "$logs/nightly.err.log")</string>
@@ -71,12 +88,13 @@ PLIST
     echo "starts at 1:00 AM when main has a new commit and runs it unless another Mac claimed it first; results in ~/Library/Application Support/PraiseLineup/nightly/latest/summary.md"
     ;;
   uninstall)
+    refuse_while_running uninstall
     launchctl bootout "gui/$(id -u)/$label" 2> /dev/null || true
     rm -f "$plist"
     echo "nightly run removed"
     ;;
   status)
-    launchctl print "gui/$(id -u)/$label" 2> /dev/null | grep -E 'state|last exit|calendarinterval|Hour|Minute|run interval|spawn type' || echo "not scheduled"
+    launchctl print "gui/$(id -u)/$label" 2> /dev/null | grep -E 'state|last exit|exit timeout|calendarinterval|Hour|Minute|run interval|spawn type' || echo "not scheduled"
     # What the newest start decided (ran here, stood down for another Mac, or could not reach GitHub), the newest full run's result, and
     # the reason its summary did not reach the results issue when it did not.
     if [ -f "$nightly_home/last-start" ]; then echo "last start: $(cat "$nightly_home/last-start")"; fi
