@@ -353,13 +353,14 @@ final class StarterLibraryTests: XCTestCase {
         "be-known-to-us-in-breaking-bread", "for-all-thy-saints-o-lord", "god-is-my-strong-salvation", "jesus-came-the-heavens-adoring",
         "my-song-forever-shall-record",
     ]
-    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 82 of its 215 songs. Each is here
+    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 87 of its 215 songs. Each is here
     /// because its Cyber Hymnal page prints the same text with its writers and translator, a second source dates each of them and the tune's
     /// composer to 1955 or earlier (a traditional or anonymous tune, or a text with no writer to date, passes on a publication date of 1930 or
     /// earlier), and the words, tune and harmony were published by 1930. Each chart was written from a printed score of the tune the list names
-    /// (two hymns whose list entry is a first line keep the page's tune): 22 in PLS-723, and 37 in PLS-1022 that PLS-723 had left out only for
-    /// their charts. The last 23 are from PLS-985, of the 58 the list found no Cyber Hymnal page for: their text comes from a Cyber Hymnal page
-    /// under another title or first line, or from a printing by 1930. docs/PRD.md says how, and how the others were left out.
+    /// (two hymns whose list entry is a first line keep the page's tune): 22 in PLS-723, 37 in PLS-1022 that PLS-723 had left out only for
+    /// their charts, and 5 in PLS-1026 that PLS-1022 had not charted yet. The last 23 are from PLS-985, of the 58 the list found no Cyber
+    /// Hymnal page for: their text comes from a Cyber Hymnal page under another title or first line, or from a printing by 1930. docs/PRD.md
+    /// says how, and how the others were left out.
     private let batch4: [String] = [
         "have-mercy-on-us-god-most-high", "o-love-divine-what-hast-thou-done", "now-the-light-has-gone-away", "jesus-with-thy-church-abide",
         "we-sing-the-praise-of-him-who-died", "praise-we-the-lord-this-day", "thou-hidden-source-of-calm-repose", "thine-forever-god-of-love",
@@ -380,6 +381,8 @@ final class StarterLibraryTests: XCTestCase {
         "the-lord-is-king-lift-up-thy-voice", "my-shepherd-will-supply-my-need", "the-lord-my-shepherd-is-i-shall-be-well-",
         "ye-gates-lift-up-your-heads-on-high", "thy-broken-body-gracious-lord", "o-holy-spirit-grant-us-grace-that-we",
         "jesus-my-lord-my-god-my-all-hear-me-bles",
+        "jesus-the-name-high-over-all-in-hell-or", "the-heavens-declare-thy-glory-the-firm", "lord-be-thy-word-my-rule",
+        "let-all-the-world-in-every-corner-sing", "what-various-hindrances-we-meet",
         "in-loving-kindness-jesus-came", "hark-a-thrilling-voice-is-sounding", "blessed-jesus-here-we-stand", "o-now-i-see-the-crimson-wave",
         "before-the-lord-we-bow", "jesus-in-thy-dying-woes", "o-that-the-lord-would-guide-my-ways", "yea-as-i-live-jehovah-saith-i-would-not-",
         "jesus-united-by-thy-grace", "lord-to-thee-i-make-confession", "o-rejoice-ye-christians-loudly",
@@ -390,7 +393,7 @@ final class StarterLibraryTests: XCTestCase {
     ]
     /// Never bundled: held (three until 1 January 2027, Thine Is the Glory until its 1930 printing is confirmed), not free, or batch 4 hymns left out
     /// for a different page text, an altered psalter text, an unnamed editor, a list tune composer with no confirmed lifespan, or a chart that
-    /// could not be written from a printed score of the list tune or has not been written yet.
+    /// could not be written from a printed score of the list tune.
     private let leftOut: [String] = [
         "thine-glory", "thine-is-the-glory-risen-conquering", "god-is-our-refuge-and-our-strength-our-e",
         "now-blessed-be-the-lord-our-god-the-god", "holy-ghost-dispel-our-sadness", "let-earth-and-heaven-agree-angels-and",
@@ -410,14 +413,13 @@ final class StarterLibraryTests: XCTestCase {
         "the-love-of-god-is-greater-far",
         // Batch 4: Behold the Throne of Grace, whose list tune composer has no confirmed lifespan.
         "behold-the-throne-of-grace",
-        // Batch 4 hymns left out for their charts: the list tune does not fit the words, is plainsong, has no harmony printed by 1930 or no
-        // confirmed composer, or has not been charted yet. docs/songbook-batch4-decisions.json gives each one's reason.
-        "jesus-the-name-high-over-all-in-hell-or", "sing-to-the-lord-of-harvest", "my-heart-is-full-of-christ-and-longs",
-        "if-god-himself-be-for-me-i-may-a-host", "the-heavens-declare-thy-glory-the-firm", "what-shall-i-do-my-god-to-love",
-        "sing-my-tongue-the-saviors-glory-of-his", "one-sweetly-solemn-thought", "nature-with-open-volume-stands", "lord-be-thy-word-my-rule",
-        "let-all-the-world-in-every-corner-sing", "come-away-to-the-skies", "let-every-heart-rejoice-and-sing-let-cho",
+        // Batch 4 hymns left out for their charts: the list tune does not fit the words, is plainsong, or has no harmony printed by 1930 or no
+        // confirmed composer. docs/songbook-batch4-decisions.json gives each one's reason.
+        "sing-to-the-lord-of-harvest", "my-heart-is-full-of-christ-and-longs", "if-god-himself-be-for-me-i-may-a-host",
+        "what-shall-i-do-my-god-to-love", "sing-my-tongue-the-saviors-glory-of-his", "one-sweetly-solemn-thought",
+        "nature-with-open-volume-stands", "come-away-to-the-skies", "let-every-heart-rejoice-and-sing-let-cho",
         "i-asked-the-lord-that-i-might-grow", "lo-round-the-throne-a-glorious-band", "o-saving-victim-opening-wide",
-        "what-various-hindrances-we-meet", "the-lord-ascendeth-up-on-high", "eternal-light-eternal-light",
+        "the-lord-ascendeth-up-on-high", "eternal-light-eternal-light",
         // Batch 4: no page ties the composer Isaac Smith to FALCON STREET, and the text of Hail, Gladdening Light is a reworking by an unnamed hand.
         "and-are-we-yet-alive", "hail-gladdening-light-of-his-pure-glory-",
         // PLS-985: the 35 of the 58 batch 4 hymns with no Cyber Hymnal page that stay out - a different or altered text, a text not printed by
@@ -447,7 +449,7 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertTrue(Set(batch2).isDisjoint(with: batch1 + batch3), "no id is in two batches")
         XCTAssertEqual(batch3.count, 389)
         XCTAssertEqual(Set(batch3).count, batch3.count, "no batch 3 id repeats")
-        XCTAssertEqual(batch4.count, 82)
+        XCTAssertEqual(batch4.count, 87)
         XCTAssertEqual(Set(batch4).count, batch4.count, "no batch 4 id repeats")
         XCTAssertTrue(Set(batch4).isDisjoint(with: batch1 + batch2 + settled + batch3), "no id is in two batches")
         XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + batch2 + settled + batch3 + batch4).sorted())
