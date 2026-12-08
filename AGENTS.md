@@ -84,6 +84,9 @@ Hot reload is [stoke](https://github.com/rojcarranza/stoke): a saved Swift edit 
 1. `sh ios/Tools/hot_reload.sh start -- -plRoute settings` builds the app in hot reload mode, boots the task's simulator and launches the app; the words after `--` are its launch arguments.
    Register `sh <working copy>/ios/Tools/hot_reload.sh stop` as the task's stop.
 2. Save a Swift file, then `sh ios/Tools/hot_reload.sh wait <file>`: exit 0 reloaded, 1 compile errors as `file:line:column: error:`, 2 rebuild needed (it says why), 3 stale or no answer.
+   `sh ios/Tools/hot_reload.sh wait <file> --check` also prints, after an exit 0, one JSON line per layout fault on the screen: a tap target under 44 pt, a control with no accessibility label, overlapping controls.
+   A fault does not change the exit status, so read the lines.
+   `sh ios/Tools/hot_reload.sh tree` prints the screen's accessibility elements, one line each: role, label, identifier and frame in points.
    `sh ios/Tools/hot_reload.sh shot <picture.png>` photographs the simulator without the status pill.
    After exit 2 or 3, run `start` again.
 3. `sh ios/Tools/hot_reload.sh stop` when done.

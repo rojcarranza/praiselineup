@@ -49,7 +49,8 @@ A change to how a screen looks iterates here before it runs the screen's UI suit
 1. Start it inside the Mac's line, counting the simulator's memory, and in the same command register its stop: `infinitary-stops-axi add --label "hot reload session" 'sh <working copy>/ios/Tools/hot_reload.sh stop' && infinitary-load-axi run --processors 8 --memory-mib 12000 -- sh ios/Tools/hot_reload.sh start -- -plRoute <route>`.
    `start` boots the task's simulator with `task_simulator.sh up`, so it stays booted until `stop` (`task_simulator.sh down`).
    For an iPad, put its id in `STOKE_DEVICE` (`task_simulator.sh up --device "iPad Pro 11-inch (M5)"` prints it) and shut it down yourself afterwards.
-2. Save, `hot_reload.sh wait <file>`, look with `hot_reload.sh shot <picture.png>`; run `start` again after exit 2 or 3.
+2. Save, `hot_reload.sh wait <file> --check`, look with `hot_reload.sh shot <picture.png>`; run `start` again after exit 2 or 3.
+   `--check` adds one JSON line per layout fault after an exit 0, and `hot_reload.sh tree` prints the screen's elements with their labels, identifiers and frames (AGENTS.md, "Hot reload").
 3. `hot_reload.sh stop` and drop the stop as soon as the looks are done.
    The final pictures and UI suites come from a normal build: the hot build has `PL_HOT_RELOAD` on, and a reloaded app is not the app a person installs.
 
