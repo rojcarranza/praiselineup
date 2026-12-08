@@ -614,4 +614,23 @@ final class StarterLibraryTests: XCTestCase {
             }
         }
     }
+
+    /// Fault on main: Awake and Sing the Song was keyed E minor and its lines opened on Bm and Am, but its tune ST. ETHELWALD is in a major key.
+    /// The chords are typed from the four parts of the tune's first printing, Hymns Ancient and Modern (1861), no. 181, in G: each line's first
+    /// note, each strong beat, and on the held note that closes a line the chord leading into it (Dsus4 resolving to D7 before the last line's
+    /// close). Every one of the 14 verses carries them on the same syllables.
+    func testAwakeAndSingTheSongFollowsItsStEthelwaldScoreInG() throws {
+        let song = try XCTUnwrap(library.first { $0.id == "awake-and-sing-the-song" })
+        XCTAssertEqual(song.key, "G")
+        let score = [
+            ["G", "Am", "C", "D7", "G"],
+            ["G", "D", "Em", "A7", "D"],
+            ["D", "C", "Em", "Am", "B"],
+            ["E", "Am", "Dsus4", "D7", "G"],
+        ]
+        XCTAssertEqual(song.chart.sections.map(\.label), (1...14).map { "Verse \($0)" })
+        for verse in song.chart.sections {
+            XCTAssertEqual(verse.lines.map { $0.segments.compactMap(\.chord) }, score, verse.label ?? "")
+        }
+    }
 }
