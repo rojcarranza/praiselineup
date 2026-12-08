@@ -413,7 +413,17 @@ struct ChartFitter {
         }
     }
 
+    /// Packing asks the height of the same line at the same size and width many times over (each size tried, each column count, both packings
+    /// of a page, each line added to a split section); measuring it each time made fitting every bundled song in three iPhone areas take 40 s
+    /// in a test build. `chipHeight` follows from the size and the text size, both in the key.
     private func lineHeight(_ line: ChartLineModel, size: CGFloat, width: CGFloat, chipHeight: CGFloat) -> CGFloat {
+        let key = MeasureCache.LineKey(
+            line: line, size: size, width: width, lyricsOnly: lyricsOnly, showNotes: showNotes, display: display, beatsPerBar: beatsPerBar,
+            category: traits.preferredContentSizeCategory)
+        return MeasureCache.shared.lineHeight(key) { measuredLineHeight(line, size: size, width: width, chipHeight: chipHeight) }
+    }
+
+    private func measuredLineHeight(_ line: ChartLineModel, size: CGFloat, width: CGFloat, chipHeight: CGFloat) -> CGFloat {
         if let row = BarRow(line, beatsPerBar: beatsPerBar) { return barRowHeight(row, size: size, width: width) }
         let hasChords = !lyricsOnly && line.hasChords
         let lyricH = lineHeight("Figtree-Regular", size, .body)
@@ -441,8 +451,8 @@ struct ChartFitter {
     }
 }
 
-/// Fonts and text widths the fit has already measured. A fit measures the same words at the same sizes again and again (every size
-/// it tries, every refit while a song opens), so the answers are kept. The key holds everything a measurement depends on.
+/// Fonts, text widths and line heights the fit has already measured. A fit measures the same words and lines at the same sizes again and
+/// again (every size it tries, every refit while a song opens), so the answers are kept. Each key holds everything a measurement depends on.
 private final class MeasureCache: @unchecked Sendable {
     static let shared = MeasureCache()
     private struct FontKey: Hashable { var name: String, size: CGFloat, style: UIFont.TextStyle, category: UIContentSizeCategory }
@@ -450,6 +460,11 @@ private final class MeasureCache: @unchecked Sendable {
     private let lock = NSLock()
     private var fonts: [FontKey: UIFont] = [:]
     private var widths: [WidthKey: CGFloat] = [:]
+    struct LineKey: Hashable {
+        var line: ChartLineModel, size: CGFloat, width: CGFloat, lyricsOnly: Bool, showNotes: Bool, display: ChordDisplay, beatsPerBar: Int
+        var category: UIContentSizeCategory
+    }
+    private var lineHeights: [LineKey: CGFloat] = [:]
     /// A library of long charts measured in one session stays far below this; it only stops growth without end.
     private let limit = 200_000
 
@@ -471,6 +486,17 @@ private final class MeasureCache: @unchecked Sendable {
             widths[key] = width
         }
         return width
+    }
+
+    func lineHeight(_ key: LineKey, make: () -> CGFloat) -> CGFloat {
+        // `make` runs outside the lock: it measures through `width` and `font`, which take this lock, and NSLock is not reentrant.
+        if let height = lock.withLock({ lineHeights[key] }) { return height }
+        let height = make()
+        lock.withLock {
+            if lineHeights.count >= limit { lineHeights.removeAll(keepingCapacity: true) }
+            lineHeights[key] = height
+        }
+        return height
     }
 }
 
