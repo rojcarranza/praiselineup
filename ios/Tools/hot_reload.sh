@@ -3,7 +3,9 @@
 # running app in about a second, with no rebuild.
 #
 #   hot_reload.sh start [-- <app arguments>]   hot build, install and launch on the task's simulator, such as -- -plRoute settings
-#   hot_reload.sh wait <file.swift>            after saving: exit 0 reloaded, 1 compile error, 2 rebuild needed, 3 stale or no answer
+#   hot_reload.sh wait <file.swift> [--check]  after saving: exit 0 reloaded, 1 compile error, 2 rebuild needed, 3 stale or no answer;
+#                                              with --check, a 0 also prints one JSON line per layout fault on the screen
+#   hot_reload.sh tree                         print the screen's accessibility elements, one line each
 #   hot_reload.sh shot [<picture.png>]         photograph the simulator without the status pill
 #   hot_reload.sh relaunch                     launch the same build again, without its loaded edits
 #   hot_reload.sh stop                         end the session and shut the task's simulator down
