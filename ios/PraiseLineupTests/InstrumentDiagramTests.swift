@@ -11,36 +11,54 @@ import Testing
     /// Each open string's pitch class, low string to high, as chords-db lists the frets: guitar E A D G B E, ukulele G C E A.
     static let openStrings: [DiagramInstrument: [Int]] = [.guitar: [4, 9, 2, 7, 11, 4], .ukulele: [7, 0, 4, 9]]
 
+    /// A chord a starter song writes, the key that song is written in, and the first song that writes it in that key.
+    struct WrittenChord { var song: String, key: String, chord: String }
+
+    /// Every chord the starter songs write, once for each key it is written in. A chart shows a chord by the song's key, the key picked and the
+    /// capo alone, so the songs in one key that write the same chord all show it alike. `Song.chart` parses the whole chart on each read, so each
+    /// is read once here: reading it again for each chord in each key and capo took 32 to 67 s and ran past 3 minutes on a busy Mac (issue #1129).
+    static let writtenChords: [WrittenChord] = {
+        var known = Set<String>()
+        var written: [WrittenChord] = []
+        for song in songs {
+            for chord in song.chart.chords where known.insert(song.key + "|" + chord).inserted {
+                written.append(WrittenChord(song: song.id, key: song.key, chord: chord))
+            }
+        }
+        return written
+    }()
+
     /// Every chord the starter songs show in every key at capo 0, once each.
-    static var chordNames: [String] {
+    static let chordNames: [String] = {
         var seen: [String] = []
         var known = Set<String>()
-        for song in songs {
+        for written in writtenChords {
             for key in KeyNames.all {
-                let display = ChordDisplay(writtenKey: song.key, key: key)
-                for name in song.chart.chords.map(display.name(for:)) where known.insert(name).inserted { seen.append(name) }
+                let name = ChordDisplay(writtenKey: written.key, key: key).name(for: written.chord)
+                if known.insert(name).inserted { seen.append(name) }
             }
         }
         return seen
-    }
+    }()
 
-    @Test(.timeLimit(.minutes(3))) func everyStarterChordInEveryKeyAndCapoHasAUkuleleShapeAndAKeyboard() {
+    @Test func everyStarterChordInEveryKeyAndCapoHasAUkuleleShapeAndAKeyboard() {
         #expect(ChordShapes.ukulele.isLoaded, "UkuleleShapes.json is bundled")
-        // Songs that share a written key and the same chords show the same names in every key and capo, so each such pair is read once:
-        // with the library's 781 songs the full product runs past the 60 seconds a unit test has.
-        var read = Set<String>()
-        for song in Self.songs where read.insert(song.key + "|" + song.chart.chords.sorted().joined(separator: ",")).inserted {
+        var shapes: [String: String] = [:]
+        var sounds: [String: String] = [:]
+        for written in Self.writtenChords {
             for key in KeyNames.all {
                 for capo in [0, 1, 2, 3, 5, 7] {
-                    let display = ChordDisplay(writtenKey: song.key, key: key, capo: capo)
-                    for name in song.chart.chords.map(display.name(for:)) {
-                        #expect(!ChordShapes.ukulele.shapes(forName: name).isEmpty, "\(song.id) shows \(name) in \(key) capo \(capo) with no ukulele shape")
-                        let sounding = CapoSound(writtenKey: song.key, key: key, capo: capo, written: song.chart.chords).name(for: name)
-                        #expect(PianoChord(name: sounding) != nil, "\(song.id) shows \(name) in \(key) capo \(capo) with no keyboard for \(sounding)")
-                    }
+                    let shape = ChordDisplay(writtenKey: written.key, key: key, capo: capo).name(for: written.chord)
+                    // The keyboard sounds a shape as the first chord of the chart that shows that shape. That chord is a written chord too, so
+                    // reading each written chord with itself alone reads every sound a chart shows.
+                    let sound = CapoSound(writtenKey: written.key, key: key, capo: capo, written: [written.chord]).name(for: shape)
+                    if shapes[shape] == nil { shapes[shape] = "\(written.song) shows \(shape) in \(key) capo \(capo)" }
+                    if sounds[sound] == nil { sounds[sound] = "\(written.song) shows \(shape) in \(key) capo \(capo)" }
                 }
             }
         }
+        for (shape, place) in shapes { #expect(!ChordShapes.ukulele.shapes(forName: shape).isEmpty, "\(place) with no ukulele shape") }
+        for (sound, place) in sounds { #expect(PianoChord(name: sound) != nil, "\(place) with no keyboard for \(sound)") }
     }
 
     /// The ukulele's strings are read in the right order and the keyboard holds the right notes: every note chords-db's first guitar or ukulele
