@@ -109,17 +109,17 @@ final class ChordShapes: Sendable {
             let slash = (quality.isMinor ? "m" : "") + "/"
             let bassNames = [Self.keyNames[bass.pitchClass]] + (["C#": ["Db"], "Eb": ["D#"], "F#": ["Gb"], "Ab": ["G#"], "Bb": ["A#"]][Self.keyNames[bass.pitchClass]] ?? [])
             let withBass = all.union([bass.pitchClass])
-            var found = bassNames.flatMap { bySuffix[slash + $0] ?? [] }
-            let rest = bySuffix.keys.sorted().flatMap { bySuffix[$0] ?? [] }.enumerated().sorted {
+            func hasBassLowest(_ shape: ChordShape) -> Bool {
+                lowest(shape) == bass.pitchClass && sounds(shape).isSubset(of: withBass) && required.isSubset(of: sounds(shape))
+            }
+            let own = bassNames.flatMap { bySuffix[slash + $0] ?? [] }.filter(hasBassLowest)
+            // Filtered before sorting: few of a root's fingerings pass, and sorting them all costs most of a lookup.
+            let rest = bySuffix.keys.sorted().flatMap { bySuffix[$0] ?? [] }.filter(hasBassLowest).enumerated().sorted {
                 let a = Self.position($0.element), b = Self.position($1.element)
                 return a == b ? $0.offset < $1.offset : a < b
             }.map(\.element)
-            found += rest
             var seen = Set<ChordShape>()
-            let shapes = found.filter { shape in
-                guard lowest(shape) == bass.pitchClass, sounds(shape).isSubset(of: withBass), required.isSubset(of: sounds(shape)) else { return false }
-                return seen.insert(shape).inserted
-            }
+            let shapes = (own + rest).filter { seen.insert($0).inserted }
             if !shapes.isEmpty { return ChordLookup(shapes: shapes, note: nil) }
         }
 
