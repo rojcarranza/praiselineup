@@ -90,6 +90,8 @@ struct SongScreen: View {
     @State private var drumStripHeight: CGFloat = 0
     /// The controls' height on the page, their bottom margin included.
     @State private var controlsHeight: CGFloat = 0
+    /// The practice loop's offer or panel's height over the chart, 0 while neither shows.
+    @State private var loopControlsHeight: CGFloat = 0
     @State var headerHeight: CGFloat = 0
     @State var layout = ChartLayout(size: 18, pages: [[[]]])
     @State var largestSize = ChartFitter.largestSize
@@ -140,6 +142,11 @@ struct SongScreen: View {
     /// The drummer's full panel's room, its margin included: from the drum strip's chart-side edge to the page's far edge. Under the chart
     /// it stops 8 points short of the top bar, so its scrolling area never meets the top bar's edge and reaches on under it.
     private var drumPanelRoom: CGFloat { controlsOnTop ? pageHeight - (controlsHeight - drumStripHeight - 8) : pageHeight - 8 }
+
+    /// The click's bar's room over the chart: the chart's height less the practice loop's controls and 8 points at each end, so the bar
+    /// stops short of the top bar as a drummer's panel does. At the largest text sizes on an iPhone turned sideways the bar, its words whole,
+    /// is taller than the chart, and its play button and tempo went off the top of the screen.
+    private var clickBarRoom: CGFloat { chartArea.height - 16 - (loopControlsHeight > 0 ? loopControlsHeight + 8 : 0) }
 
     static let barShowsFor: Duration = .seconds(3)
 
@@ -294,6 +301,11 @@ struct SongScreen: View {
         .frame(maxWidth: .infinity)
     }
 
+    private func measuredLoopControls(_ song: Song, _ prefs: SongPrefs) -> some View {
+        loopControls(song, prefs).scrollsPast(chartArea.height / 2, endMargin: 8).controlsWidth(wide: wide)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { loopControlsHeight = $0 }
+    }
+
     @ViewBuilder private func content(_ song: Song) -> some View {
         let prefs = store.prefs(song.id)
         let part = settings.myPart
@@ -316,14 +328,16 @@ struct SongScreen: View {
             VStack(spacing: 8) {
                 // The practice loop (PLS-751) sits on the chart's side of the click's bar; past half the chart's height it scrolls, so
                 // at the largest text sizes its close button and Again stay in reach.
-                if !controlsOnTop { loopControls(song, prefs).scrollsPast(chartArea.height / 2, endMargin: 8).controlsWidth(wide: wide) }
+                if !controlsOnTop { measuredLoopControls(song, prefs) }
                 if part != .drums && floats && barShown {
                     metronomeBar(song, prefs, bpm: bpm)
                         .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
+                        // A drag that scrolls the bar is a touch on it too, so the bar does not fold under the finger.
+                        .scrollsPast(clickBarRoom, endMargin: 0) { barTouch += 1 }
                         .controlsWidth(wide: wide)
                         .transition(barTransition)
                 }
-                if controlsOnTop { loopControls(song, prefs).scrollsPast(chartArea.height / 2, endMargin: 8).controlsWidth(wide: wide) }
+                if controlsOnTop { measuredLoopControls(song, prefs) }
             }
             .padding(.bottom, controlsOnTop ? 0 : 8)
             .animation(reduceMotion ? nil : PLMotion.easeOut, value: practiceLoop.state)
