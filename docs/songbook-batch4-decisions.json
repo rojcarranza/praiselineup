@@ -1,5 +1,5 @@
 {
- "note": "Second-source lifespans for the batch 4 hymns of the Songbook (PLS-723). Words writers and translators: the Cyber Hymnal person page unless another source is named. Tune composers: the page or score file named (a hymnary.org or Cyber Hymnal person page, or the heading of the Cyber Hymnal score). A traditional or anonymous tune has no composer to date and passes on a printing by 1930. PLS-1022 charted 37 of the hymns PLS-723 left out for their charts and recorded why the other 19 stay out. Dates are as those pages print them.",
+ "note": "Second-source lifespans for the batch 4 hymns of the Songbook (PLS-723). Words writers and translators: the Cyber Hymnal person page unless another source is named. Tune composers: the page or score file named (a hymnary.org or Cyber Hymnal person page, or the heading of the Cyber Hymnal score). A traditional or anonymous tune has no composer to date and passes on a printing by 1930. PLS-1022 charted 37 of the hymns PLS-723 left out for their charts and recorded why the other 19 stay out. PLS-1026 charted 5 of the 7 PLS-1022 left as not charted yet and recorded why the other 2 stay out. Dates are as those pages print them.",
  "hymns": [
   {
    "id": "have-mercy-on-us-god-most-high",
@@ -543,8 +543,29 @@
   },
   {
    "id": "jesus-the-name-high-over-all-in-hell-or",
-   "decision": "left-out",
-   "reason": "Not charted yet. LYDIA is florid and is sung with its last line repeated, so a chart needs a printing with the words under the notes: The Song Companion to the Scriptures (1911), no. 459, is one (archive.org item compos00morg, page image 379)."
+   "decision": "kept",
+   "credit": "Words: Charles Wesley (1749) · Music: LYDIA, Thomas Phillips",
+   "people": [
+    {
+     "name": "Charles Wesley",
+     "role": "words",
+     "born": "1707",
+     "died": "1788",
+     "source": "http://www.hymntime.com/tch/bio/w/e/s/l/wesley_c.htm"
+    },
+    {
+     "name": "Thomas Phillips",
+     "role": "tune LYDIA",
+     "born": "1735",
+     "died": "1807",
+     "source": "The Cyber Hymnal's LYDIA score, headed 'Thomas Phillips (1735-1807)': http://www.hymntime.com/tch/pdf/en/l/y/d/i/Lydia(Phillips).pdf; The Song Companion to the Scriptures (1911) no. 459 credits the tune to T. Phillips"
+    }
+   ],
+   "basis": "list tune LYDIA",
+   "score": "https://archive.org/download/compos00morg/page/n379_w1600.jpg",
+   "tune_published": "by 1911: The Song Companion to the Scriptures (London: Morgan and Scott, 1911) no. 459, 'Jesus, the Name high over all', C. Wesley, (LYDIA. C.M.), T. Phillips",
+   "harmony": "The Song Companion to the Scriptures (1911) no. 459, four voices on two staves, no harmonizer named; printed 1911",
+   "repeat_source": "The Song Companion to the Scriptures (1911) no. 459 (https://archive.org/download/compos00morg/page/n379_w1600.jpg) sings each verse's last line twice: 'And devils fear and fly' is printed under bars 10 to 12 and again under bars 12 to 15"
   },
   {
    "id": "captains-of-the-saintly-band",
@@ -1009,7 +1030,7 @@
   {
    "id": "if-god-himself-be-for-me-i-may-a-host",
    "decision": "left-out",
-   "reason": "Not charted yet. The Cyber Hymnal does not have the tune; the Harvard University Hymn Book (1926), no. 285, prints it with Bach's harmony (archive.org item harvarduniversit0000unse, page images 381-382), which a chart can be read from."
+   "reason": "The only printing by 1930 found with harmony is Bach's form of the melody, headed KEINEN HAT GOTT VERLASSEN, in The Harvard University Hymn Book (1926), no. 285 (archive.org harvarduniversit0000unse, pages 381-382, with other words). It comes from the same 1609 Augsburg book as IST GOTT FÜR MICH but is a different form of the tune: the pickups of lines 1, 2 and 5, line 2 and the start of line 5 differ, and in line 7 Bach's form sings B flat and C where IST GOTT FÜR MICH sings B natural and C sharp, so chords read from it would clash with the list tune there (a B flat chord under the sung B natural and C sharp). No four-part printing of IST GOTT FÜR MICH itself by 1930 was found."
   },
   {
    "id": "come-o-thou-traveller-unknown",
@@ -1070,8 +1091,28 @@
   },
   {
    "id": "the-heavens-declare-thy-glory-the-firm",
-   "decision": "left-out",
-   "reason": "Not charted yet. FAITHFUL is adapted from an aria in Bach's Cantata 68; no printed hymn-tune harmonization of it from 1930 or earlier has been found yet."
+   "decision": "kept",
+   "credit": "Words: Thomas R. Birks (1874) · Music: FAITHFUL, Johann Sebastian Bach",
+   "people": [
+    {
+     "name": "Thomas R. Birks",
+     "role": "words",
+     "born": "1810",
+     "died": "1883",
+     "source": "http://www.hymntime.com/tch/bio/b/i/r/k/birks_tr.htm (Thomas Rawson Birks, born September 28, 1810, died July 21, 1883); also https://en.wikipedia.org/wiki/Thomas_Rawson_Birks"
+    },
+    {
+     "name": "Johann Sebastian Bach",
+     "role": "tune FAITHFUL",
+     "born": "1685",
+     "died": "1750",
+     "source": "https://en.wikipedia.org/wiki/Johann_Sebastian_Bach (1685-1750); also http://www.hymntime.com/tch/bio/b/a/c/h/bach_js.htm"
+    }
+   ],
+   "basis": "list tune FAITHFUL",
+   "score": "https://archive.org/download/bwb_T3-BSD-337/page/n90_w1600.jpg",
+   "tune_published": "1725, the aria 'Mein gläubiges Herze' in Bach's Cantata 68; as the 7.6.7.6.D hymn tune FAITHFUL in The American Student Hymnal (copyright 1928 by The Century Co.), no. 64, read here",
+   "harmony": "Four-part setting printed as no. 64 'FAITHFUL. 7,6,7,6,D. John Sebastian Bach, 1685-1750, from \"My Heart Ever Faithful\"' in The American Student Hymnal, edited by H. Augustine Smith (copyright 1928 by The Century Co.; the scan is a later D. Appleton-Century printing of the same book whose only copyright notice is 1928), page 57; it names no arranger; first published 1928, so printed by 1930. The page sets Allen Eastman Cross's 'The stars they sing together' to it; the melody is note for note the FAITHFUL that the Psalter Hymnal (1987) no. 429 sets to these Birks words (hymnary.org MusicXML, used for identity and underlay only, not its harmony)"
   },
   {
    "id": "what-shall-i-do-my-god-to-love",
@@ -1091,7 +1132,7 @@
   {
    "id": "nature-with-open-volume-stands",
    "decision": "left-out",
-   "reason": "Not charted yet. NÜRNBERG comes from Schemelli's Musikalisches Gesangbuch (1736) with a figured bass; no printed four-part setting of it from 1930 or earlier has been found yet."
+   "reason": "NÜRNBERG exists as a hymn tune only in John Wilson's adaptation (arranged 1936, first printed in a hymnal in 1969; Wilson died in 1992, and the adaptation is copyright Oxford University Press) of a melody Bach contributed to Schemelli's Musikalisches Gesangbuch (1736), which prints it only as a German song with melody and figured bass; no printing of the tune by 1930 exists, so the hymn as it is sung cannot be charted without reading the copyrighted adaptation."
   },
   {
    "id": "praise-ye-the-lord-tis-good-to-raise",
@@ -1171,8 +1212,28 @@
   },
   {
    "id": "lord-be-thy-word-my-rule",
-   "decision": "left-out",
-   "reason": "Not charted yet. The Cyber Hymnal does not have William Boyce's KINGSLAND; a chart needs a printed score of it from 1930 or earlier, read from a page image."
+   "decision": "kept",
+   "credit": "Words: Christopher Wordsworth (1862) · Music: KINGSLAND, William Boyce",
+   "people": [
+    {
+     "name": "Christopher Wordsworth",
+     "role": "words",
+     "born": "1807",
+     "died": "1885",
+     "source": "http://www.hymntime.com/tch/bio/w/o/r/d/wordsworth_c.htm (born October 30, 1807, died March 20, 1885) and https://en.wikipedia.org/wiki/Christopher_Wordsworth (30 October 1807 - 20 March 1885)"
+    },
+    {
+     "name": "William Boyce",
+     "role": "tune KINGSLAND",
+     "born": "1711",
+     "died": "1779",
+     "source": "https://en.wikipedia.org/wiki/William_Boyce_(composer) (baptised 11 September 1711 - 7 February 1779) and http://www.hymntime.com/tch/bio/b/o/y/c/boyce_w.htm (died February 7, 1779; it gives 1710 as the birth year, as the 1908 page does)"
+    }
+   ],
+   "basis": "list tune KINGSLAND",
+   "score": "https://archive.org/download/oxfordhymnbook0000vari/page/n167_w1600.jpg",
+   "tune_published": "18th century: William Boyce died in 1779, and The Music of the Methodist Hymn-Book (Lightwood, 1935, no. 795) says KINGSLAND comes from an eighteenth-century collection of tunes (the collection was not identified); printed as hymn 58, first tune, 'KINGSLAND (66. 66) William Boyce (1710-1779)' in The Oxford Hymn Book, 1908, read here",
+   "harmony": "Four-part setting printed as hymn 58 (first tune) 'KINGSLAND (66. 66) William Boyce (1710-1779)' in The Oxford Hymn Book (Oxford: Clarendon Press, 1908; title page dated 1908), page 148; the page names no harmonizer (the book marks its own settings 'Harm. by Basil Harwood', and its preface says the music followed the advice of Dr. Basil Harwood, 1859-1949, per https://en.wikipedia.org/wiki/Basil_Harwood); printed by 1930"
   },
   {
    "id": "and-are-we-yet-alive",
@@ -1213,8 +1274,28 @@
   },
   {
    "id": "let-all-the-world-in-every-corner-sing",
-   "decision": "left-out",
-   "reason": "Not charted yet. The Cyber Hymnal does not have Basil Harwood's LUCKINGTON (1908); a chart needs a printed score of it from 1930 or earlier, read from a page image."
+   "decision": "kept",
+   "credit": "Words: George Herbert (1633) · Music: LUCKINGTON, Basil Harwood",
+   "people": [
+    {
+     "name": "George Herbert",
+     "role": "words",
+     "born": "1593",
+     "died": "1633",
+     "source": "http://www.hymntime.com/tch/bio/h/e/r/b/herbert_g.htm (born April 3, 1593; died March 1, 1632 Old Style) and https://en.wikipedia.org/wiki/George_Herbert (3 April 1593 - 1 March 1633)"
+    },
+    {
+     "name": "Basil Harwood",
+     "role": "tune LUCKINGTON",
+     "born": "1859",
+     "died": "1949",
+     "source": "https://en.wikipedia.org/wiki/Basil_Harwood (11 April 1859 - 3 April 1949; names Luckington, 'Let All the World in Every Corner Sing', among his hymn tunes and says he edited The Oxford Hymn Book, 1908); the 1908 page prints 'Basil Harwood (1859-)'"
+    }
+   ],
+   "basis": "list tune LUCKINGTON",
+   "score": "https://archive.org/download/oxfordhymnbook00thomgoog/page/n582.jpg",
+   "tune_published": "1908, The Oxford Hymn Book (Oxford: Clarendon Press), no. 238 'LUCKINGTON (104. 6666. 104) Basil Harwood (1859-)', set to these words",
+   "harmony": "Harwood's own four-part setting as printed with the tune in The Oxford Hymn Book (Oxford: Clarendon Press, 1908), no. 238, pages 594-595 (archive.org oxfordhymnbook00thomgoog leaves n582-n583; the same pages in oxfordhymnbook0000vari_x8o5 leaves n613-n614, whose title page reads 1908); Harwood advised on all the book's music; printed by 1930"
   },
   {
    "id": "behold-the-throne-of-grace",
@@ -1355,8 +1436,28 @@
   },
   {
    "id": "what-various-hindrances-we-meet",
-   "decision": "left-out",
-   "reason": "Not charted yet. The Cyber Hymnal's Contrition is a different tune (William H. Oakley's, in irregular metre), so it cannot serve. Knorr von Rosenroth's tune is printed in four parts as Old 29th (L. M.) in a Moravian hymnal of 1908, which a chart can be read from."
+   "decision": "kept",
+   "credit": "Words: William Cowper (1779) · Music: CONTRITION, Christian Knorr von Rosenroth",
+   "people": [
+    {
+     "name": "William Cowper",
+     "role": "words",
+     "born": "1731",
+     "died": "1800",
+     "source": "http://www.hymntime.com/tch/bio/c/o/w/p/cowper_w.htm"
+    },
+    {
+     "name": "Christian Knorr von Rosenroth",
+     "role": "tune CONTRITION",
+     "born": "1636",
+     "died": "1689",
+     "source": "https://en.wikipedia.org/wiki/Christian_Knorr_von_Rosenroth (15/16 July 1636 - 4 May 1689); the 1908 page prints 'Knorr von Rosenroth, 1636-89'"
+    }
+   ],
+   "basis": "list tune CONTRITION",
+   "score": "https://archive.org/download/liturgyoff00mora/page/n284_w1600.jpg",
+   "tune_published": "1684 (Knorr von Rosenroth's melody for 'Hier legt mein Sinn sich vor dir nieder'); in four parts in C. Gregor's Choralbuch, 1784, and as tune 22 'OLD 29TH' in the 1908 Moravian hymnal read here",
+   "harmony": "Four-part setting printed as tune 22 'OLD 29TH. Hier legt mein Sinn sich vor Dir nieder (L. M.)' in The Liturgy and the Offices of Worship and Hymns of the American Province of the Unitas Fratrum, or Moravian Church (Bethlehem: Moravian Publication Office, 1908), page 87, where hymn 407 is these words set to tune 22; printed by 1930"
   },
   {
    "id": "o-christ-our-true-and-only-light",
