@@ -122,16 +122,9 @@ struct LibraryScreen: View {
         return entries.first { $0.id == id }
     }
 
-    private func songRow(_ entry: LibrarySong, tileFrom entries: [LibraryEntry]?) -> some View {
-        HStack(spacing: 0) {
-            songRow(entry, ownerTag: false)
-            if let library = entries?.entry(of: entry) { LibraryTile(entry: library, size: 24).padding(.trailing, PLSpace.s5) }
-        }
-    }
-
     @ViewBuilder private func librariesFirst(_ entries: [LibraryEntry]) -> some View {
         if let entry = openLibrary(in: entries) {
-            LibraryListView(entry: entry, searchFocused: $searchFocused) { songRow($0, tileFrom: nil) }
+            LibraryListView(entry: entry, searchFocused: $searchFocused) { songRow($0, ownerTag: false) }
                 // On iPad a library takes the home's place in the same column, and its title stays large, as the design draws it: an inline
                 // title there left the bar at the home's large-title height, over this library's search, which then took no tap (iOS 27.0,
                 // iPad Pro 11-inch). The iPhone keeps the inline title beside its back button.
@@ -142,7 +135,7 @@ struct LibraryScreen: View {
                 LibraryHomeView(entries: entries, librariesInSidebar: librariesInSidebar, onOpenLibrary: { entry, carried in
                     nav.carriedQuery = carried
                     nav.place = .library(entry.id)
-                }, onRename: { showName = true }, searchFocused: $searchFocused) { songRow($0, tileFrom: entries) }
+                }, onRename: { showName = true }, searchFocused: $searchFocused) { songRow($0, ownerTag: false, tileFrom: entries) }
             }
             .navigationTitle("Library")
         }
@@ -215,8 +208,19 @@ struct LibraryScreen: View {
         .navigationTitle("Library")
     }
 
-    /// One song's row. The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
-    @ViewBuilder private func songRow(_ entry: LibrarySong, ownerTag: Bool = true) -> some View {
+    /// One song's row, with the tile of its library at its end when `entries` are the libraries of a list that mixes them.
+    private func songRow(_ entry: LibrarySong, ownerTag: Bool = true, tileFrom entries: [LibraryEntry]? = nil) -> some View {
+        HStack(spacing: 0) {
+            songButton(entry, ownerTag: ownerTag)
+            if let library = entries?.entry(of: entry) { LibraryTile(entry: library, size: 24).padding(.trailing, PLSpace.s5) }
+        }
+        // The open song's tint fills the whole row, its tile included, and the list's card clips it. Its shape is named: a plain
+        // `background(_:)` here drew in the card's rounded shape, leaving the card's white in each corner of the row (iOS 27).
+        // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
+        .background(selection == entry.song.id ? PLColor.surfaceTint : .clear, in: Rectangle())
+    }
+
+    @ViewBuilder private func songButton(_ entry: LibrarySong, ownerTag: Bool) -> some View {
         let song = entry.song
         let ownerName = entry.groupID.map {
             let tagName = store.tagName(of: $0)
@@ -226,7 +230,6 @@ struct LibraryScreen: View {
                   starter: ownerTag && song.starter, combined: song.combined, owner: ownerTag && tagsOwners ? ownerName : nil, ownerLook: ownerTag && tagsOwners ? entry.groupID.map(store.look(of:)) : nil,
                   ownerSpoken: ownerTag && tagsOwners ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil, ownerVerbatim: entry.owner == .mine,
                   ready: store.isReady(song.id) ? true : nil) { searchFocused = false; onOpen(.song(song.id)) }.progress(store.shownProgress(song.id))
-            .background(selection == song.id ? PLColor.surfaceTint : .clear)
             .accessibilityIdentifier("song-\(song.id)")
             .contextMenu {
                 if store.canRemove(song.id) {
