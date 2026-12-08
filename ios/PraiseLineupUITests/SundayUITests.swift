@@ -56,6 +56,36 @@ final class SundayUITests: UITestCase {
         XCTAssertTrue(readyButton(app, "Mark ready").waitForExistence(timeout: 5), "Come Thou Fount did not open in place of Holy, Holy, Holy")
     }
 
+    /// Intent (issue #1109): on an iPad, the song open beside This Sunday is tinted across its whole row, the listening link under its line
+    /// included, to the setlist card's edges. The tint was a box with rounded corners that left the card's white in each corner of the row, and it
+    /// stopped above the link.
+    func testOnIPadTheOpenSongIsTintedAcrossItsWholeRow() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "an iPhone's song page covers This Sunday, so no row is open beside it")
+        XCUIDevice.shared.orientation = .portrait
+        let app = launch(route: "sunday", state: "announce=0,appleLink=fount")
+        let fount = element(app, "song-fount")
+        XCTAssertTrue(fount.waitForExistence(timeout: 10), "This Sunday does not list Come Thou Fount")
+        fount.tap()
+        XCTAssertTrue(app.staticTexts["Come Thou Fount"].waitForExistence(timeout: 10), "Come Thou Fount did not open beside This Sunday")
+        XCTAssertTrue(element(app, "reference-link-appleMusic").exists, "Come Thou Fount has no listening link under its line")
+        // The row runs from the top of its song's line to the next song's line, its link included, and the song's line fills the card's width.
+        let line = fount.frame
+        let shut = element(app, "song-vision").frame
+        let row = CGRect(x: line.minX, y: line.minY, width: line.width, height: shut.minY - line.minY)
+        let reading = try ScreenColors(XCUIScreen.main.screenshot(), of: app).rowTint(row, from: line.minX, to: line.maxX, shut: shut)
+        shoot("sunday-open-song-tint")
+        XCTAssertTrue(reading.tinted, "the open song's row has no tint")
+        XCTAssertEqual(reading.untinted, [], "the open song's row is not tinted at these spots")
+        XCTAssertEqual(reading.spilled, [], "the open song's tint spills out of the card")
+        app.terminate()
+    }
+
+    private func shoot(_ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] else { return }
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+    }
+
     /// Intent (the captain, 2 November 2026): remove the Mark ready toggle from the Library: "I only want that features when I'm
     /// practicing the current lineup only, not all the songs in the library". A starter hymn opened from the Library offers Mark ready
     /// on no page of its chart, and the lineup's Amazing Grace opened from This Sunday still does on its last page. The Library lists

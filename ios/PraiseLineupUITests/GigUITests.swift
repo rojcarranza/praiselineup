@@ -175,6 +175,27 @@ final class GigUITests: UITestCase {
         Thread.sleep(forTimeInterval: 1); shoot("later-date-song-beside")
     }
 
+    /// Intent (issue #1109): on an iPad, the song open beside a date page is tinted across its whole row to the setlist card's edges. The tint was
+    /// a box with rounded corners that left the card's white in each corner of the row.
+    func testOnIPadTheSongOpenBesideADatePageIsTintedToTheCardsEdges() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("the chart's own column is an iPad layout") }
+        XCUIDevice.shared.orientation = .portrait
+        let app = launch(route: "schedule")
+        openDate("Open gig", in: app)
+        // The gig's first set is Holy, Holy, Holy, Come Thou Fount and Be Thou My Vision: the middle row has no corner of the card's own.
+        let fount = element(app, "song-fount")
+        XCTAssertTrue(fount.waitForExistence(timeout: 10), "the gig's setlist does not list Come Thou Fount")
+        fount.tap()
+        XCTAssertTrue(app.staticTexts["Come Thou Fount"].waitForExistence(timeout: 10), "Come Thou Fount did not open beside the date page")
+        let row = fount.frame
+        let shut = element(app, "song-vision").frame
+        let reading = try ScreenColors(XCUIScreen.main.screenshot(), of: app).rowTint(row, from: row.minX, to: row.maxX, shut: shut)
+        shoot("date-open-song-tint")
+        XCTAssertTrue(reading.tinted, "the open song's row has no tint")
+        XCTAssertEqual(reading.untinted, [], "the open song's row is not tinted at these spots")
+        XCTAssertEqual(reading.spilled, [], "the open song's tint spills out of the card")
+    }
+
     /// Intent (PLS-442): a band's Next gig shows the Getting started card in the band's words: "Plan a gig" for a leader, five steps.
     func testBandLeaderGuideSpeaksOfTheBandAndAGig() {
         let app = launch(route: "sunday", state: "band=1,announce=0,guide=1")
