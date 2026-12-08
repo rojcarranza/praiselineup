@@ -229,11 +229,15 @@ final class ChartFitTests: XCTestCase {
         XCTAssertEqual(ChartLineWrap.place(inWord, in: .infinity)[1].x, inWord[0].chordWidth, "G clears the wider chord before it")
     }
 
+    /// The songs whose lines the chart is drawn for and measured against the fit: the sample church's, and one with chords wider than
+    /// their syllables inside words, so the room for a split word's hyphen (issue #1124) is drawn and measured too.
+    private static let drawnSongs = SampleChurch.songs + StarterLibrary.songs.filter { $0.id == "jesus-lives-thy-terrors-now" }
+
     /// The fit has to count the rows the chart draws, or a fitted chart runs under the dock. A wrong row count is off by at least a row
     /// of lyrics. At accessibility sizes analytic measuring runs up to 3% wider than SwiftUI's text, so where a line ends within that
     /// much of a row's end the fit may count one row more than the chart draws, and never one fewer.
     @MainActor func testTheFitMeasuresTheRowsTheChartDraws() {
-        for song in SampleChurch.songs {
+        for song in Self.drawnSongs {
             for line in song.chart.sections.flatMap(\.lines) {
                 for lyricsOnly in [false, true] {
                     for typeSize in Self.typeSizes {
@@ -261,7 +265,7 @@ final class ChartFitTests: XCTestCase {
     /// would choose from SwiftUI's own measure: one row where the one-row drawing fits the column, wrapped where it does not. Where the
     /// fit's measure cannot tell, it gives no answer and the chart measures the line itself.
     @MainActor func testTheFitTellsHowTheChartDrawsEachLine() {
-        for song in SampleChurch.songs {
+        for song in Self.drawnSongs {
             for line in song.chart.sections.flatMap(\.lines) where BarRow(line, beatsPerBar: song.beatsPerBar) == nil {
                 for lyricsOnly in [false, true] {
                     for typeSize in Self.typeSizes {
