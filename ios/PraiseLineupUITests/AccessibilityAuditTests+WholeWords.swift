@@ -316,10 +316,12 @@ extension AccessibilityAuditTests {
             (app.buttons["Sound"], ["Sound"], true), (app.buttons["Team tempo"], ["Team", "tempo"], false),
         ]
         try take([(countIn, ["Count-in"], false)] + pills, name: "click-bar-count-in")
+        // The playing picture waits for the bar to hide after the count-in and brings it back with the dock's Click for 3 s. Caught in
+        // the 3 s after the count-in, it failed when a loaded Mac held the test's wait for the caption past them.
+        XCTAssertTrue(app.buttons["Stop click"].waitForNonExistence(timeout: 30), "the click's bar did not hide after the count-in")
+        app.buttons["Click, 30"].tap()
         let caption = app.staticTexts["Practising at 30, team tempo 72"]
-        XCTAssertTrue(caption.waitForExistence(timeout: 10), "the count-in did not end")
-        // A touch on the tempo, which changes nothing, keeps the bar up 3 s more.
-        app.descendants(matching: .any).matching(NSPredicate(format: "label == '30 beats per minute'")).firstMatch.tap()
+        XCTAssertTrue(caption.waitForExistence(timeout: 5), "the Click button did not bring the click's bar back")
         try take([(caption, ["Practising", "team", "tempo"], false)], name: "click-bar-playing")
         for (labels, frames, picture) in taken {
             for (label, (frame, lines)) in zip(labels, zip(frames, try linesShown(in: frames, of: picture, app: app))) {
