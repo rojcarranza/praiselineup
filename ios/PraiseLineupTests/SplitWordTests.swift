@@ -81,6 +81,33 @@ final class SplitWordTests: XCTestCase {
         XCTAssertEqual(placed[3].x, lu + hyphen * 1.5, accuracy: 0.001)
     }
 
+    /// Issue #1143: two chords side by side between two syllables of one word stand over nothing and the next syllable, and the word reads
+    /// as one with a single hyphen across the room of both. "a" under B leaves a gap B reaches past, and E's after it.
+    func testOneHyphenSpansTheChordsBetweenTwoSyllables() throws {
+        let spirit = line("praise-ye-the-lord-tis-good-to-raise", "[G]And [C]makes the broken [F]spir[C][G]it [C]whole.")
+        let abroad = line("how-shall-the-young-secure-their-hearts", "[E]It spreads such [Bsus4]light [B]a[E][B]broad,")
+        for (line, syllable) in [(spirit, "spir"), (abroad, "a")] {
+            for size in [12, 14, 20, 30] as [CGFloat] {
+                let (pieces, items, placed) = placed(line, size: size)
+                let i = try XCTUnwrap(pieces.firstIndex { $0.text == syllable })
+                XCTAssertEqual(pieces[i + 1].text, "", "the first chord stands over nothing")
+                XCTAssertEqual(SplitWord.joins(pieces)[i...].prefix(3), [false, false, true])
+                let context = "\(syllable) at \(size) pt"
+                let end = placed[i].x + items[i].width
+
+                // The one hyphen starts where the syllable's letters end, before the first chord, and the rest of the word stands where
+                // the second chord's room ends.
+                XCTAssertNil(placed[i + 1].hyphenFrom, context)
+                XCTAssertEqual(placed[i + 2].hyphenFrom, end, context)
+                XCTAssertEqual(placed[i + 2].x, placed[i + 1].x + items[i + 1].chordWidth, context)
+                XCTAssertGreaterThan(placed[i + 2].x - end, hyphen(size) * 1.5, context)
+            }
+        }
+        let (pieces, items, placed) = placed(abroad, size: 14)
+        let a = try XCTUnwrap(pieces.firstIndex { $0.text == "a" })
+        XCTAssertGreaterThan(placed[a + 1].x, placed[a].x + items[a].width, "B reaches past \"a\", so its room is part of the gap")
+    }
+
     /// Lyrics only draws no chords, so no gap opens and the syllables touch.
     func testLyricsOnlyKeepsTheWordWhole() {
         let (_, items, placed) = placed(line("jesus-lives-thy-terrors-now", Self.alleluia), size: 14, lyricsOnly: true)
@@ -94,6 +121,9 @@ final class SplitWordTests: XCTestCase {
         let rolling = line("our-help", "[C]Time, like an [Am]ever-[G]rolling [C]stream,").pieces(showingChords: true)
         XCTAssertEqual(rolling.map(\.text), ["Time, ", "like ", "an ", "ever-", "rolling ", "stream,"])
         XCTAssertEqual(SplitWord.joins(rolling), [false, false, false, false, false, false])
+        let days = line("here-is-love-vast-as-the-ocean", "[F]Throughout Heav’n’s eternal [C][F]days.").pieces(showingChords: true)
+        XCTAssertEqual(days.map(\.text), ["Throughout ", "Heav’n’s ", "eternal ", "", "days."])
+        XCTAssertEqual(SplitWord.joins(days), [false, false, false, false, false], "two chords between words")
     }
 
     /// The chart draws the hyphen in the gap the fit gives it room in. "Je" under Am leaves a gap wider than the hyphen's room, so "Je" and the
@@ -118,13 +148,52 @@ final class SplitWordTests: XCTestCase {
         XCTAssertEqual(Double(columns.min()! + columns.max()!) / 2, Double(je + sus) / 2, accuracy: Double(size) * 0.1)
     }
 
+    /// Issue #1143: on one row, two chords side by side inside a word still get one hyphen, centred in the room both leave between the
+    /// syllables. The hyphen is the only ink in text-secondary; the words are in the lyric colour.
+    @MainActor func testTheChartDrawsOneHyphenAcrossBothChords() throws {
+        let size: CGFloat = 30
+        let lines = [
+            ("praise-ye-the-lord-tis-good-to-raise", "[G]And [C]makes the broken [F]spir[C][G]it [C]whole."),
+            ("how-shall-the-young-secure-their-hearts", "[E]It spreads such [Bsus4]light [B]a[E][B]broad,"),
+        ]
+        for (song, chordPro) in lines {
+            let drawn = try XCTUnwrap(ink(line(song, chordPro), size: size))
+            let lyricTop = Int(size * ChartSpacing.chordRow)
+            let hyphen = drawn.columns(below: lyricTop, of: drawn.pixels(in: PLColor.textSecondary))
+            XCTAssertFalse(hyphen.isEmpty, "a hyphen is drawn in \(chordPro)")
+            guard let first = hyphen.first, let last = hyphen.last else { continue }
+            XCTAssertEqual(last - first + 1, hyphen.count, "one hyphen, not one for each chord, in \(chordPro)")
+            let words = drawn.columns(below: lyricTop, of: drawn.pixels(in: PLColor.lyric))
+            let before = try XCTUnwrap(words.last { $0 < first })
+            let after = try XCTUnwrap(words.first { $0 > last })
+            XCTAssertEqual(Double(first + last) / 2, Double(before + after) / 2, accuracy: Double(size) * 0.1, chordPro)
+        }
+    }
+
     /// Which pixels of the line, drawn on one row, carry ink.
     private struct Ink {
         var width: Int, height: Int
         var pixels: [Bool]
+        /// Each pixel's red, green, blue and alpha, premultiplied, in sRGB.
+        var bytes: [UInt8]
         /// The columns with ink in the rows from `top` down.
         func columns(below top: Int) -> [Int] {
+            columns(below: top, of: pixels)
+        }
+
+        func columns(below top: Int, of pixels: [Bool]) -> [Int] {
             (0..<width).filter { x in (top..<height).contains { pixels[$0 * width + x] } }
+        }
+
+        /// The pixels with ink in `color` as light mode draws it, read without their alpha so an anti-aliased edge keeps its colour.
+        func pixels(in color: Color) -> [Bool] {
+            let light = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)).cgColor
+            let srgb = light.converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil)?.components ?? []
+            let target = srgb.prefix(3).map { Int(($0 * 255).rounded()) }
+            return (0..<(width * height)).map { i in
+                let alpha = Int(bytes[i * 4 + 3])
+                return alpha > 40 && target.indices.allSatisfy { abs(Int(bytes[i * 4 + $0]) * 255 / alpha - target[$0]) <= 24 }
+            }
         }
     }
 
@@ -149,6 +218,6 @@ final class SplitWordTests: XCTestCase {
             } ?? false
         }
         guard drawn else { return nil }
-        return Ink(width: width, height: height, pixels: (0..<(width * height)).map { bytes[$0 * 4 + 3] > 40 })
+        return Ink(width: width, height: height, pixels: (0..<(width * height)).map { bytes[$0 * 4 + 3] > 40 }, bytes: bytes)
     }
 }
