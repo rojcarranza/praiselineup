@@ -236,14 +236,16 @@ struct SundayScreen: View {
             plainSongRow(i, song, drums: drums)
             ReferenceLinkRow(links: linked).padding(.horizontal, PLSpace.s5).padding(.bottom, PLSpace.s3)
         }
+        // The open song's tint fills its whole row, its links included, and the setlist's card clips it. Its shape is named: a plain
+        // `background(_:)` here drew in the card's rounded shape, leaving the card's white in each corner of the row (iOS 27).
+        // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
+        .background(selection == song.id ? PLColor.surfaceTint : .clear, in: Rectangle())
     }
 
     private func plainSongRow(_ i: Int, _ song: Song, drums: Bool) -> some View {
         PLSongRow(index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
                   keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
                   ready: store.isReady(song.id), keyLabel: drums ? String(localized: "\(song.bpm) beats per minute") : nil) { onOpen(.song(song.id)) }.progress(store.shownProgress(song.id))
-            // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
-            .background(selection == song.id ? PLColor.surfaceTint : .clear)
             .accessibilityIdentifier("song-\(song.id)")
     }
 

@@ -88,21 +88,11 @@ final class PadLibrarySearchUITests: UITestCase {
         // See all fills the card's width; a song's button stops short of it by the tile of its library.
         let card = app.descendants(matching: .any)["see-all-Starter"].firstMatch.frame
         let picture = try ScreenColors(XCUIScreen.main.screenshot(), of: app)
-        // The row's padding, left of the song's words.
-        let tint = picture.color(at: CGPoint(x: card.minX + 6, y: row.midY))
-        XCTAssertFalse(ScreenColors.alike(tint, picture.color(at: CGPoint(x: card.minX + 6, y: shut.midY))), "the open song's row has no tint")
-        let inside: [(String, CGPoint)] = [
-            ("its top left corner", CGPoint(x: card.minX + 3, y: row.minY + 3)), ("its top right corner", CGPoint(x: card.maxX - 3, y: row.minY + 3)),
-            ("its bottom left corner", CGPoint(x: card.minX + 3, y: row.maxY - 3)), ("its bottom right corner", CGPoint(x: card.maxX - 3, y: row.maxY - 3)),
-            ("beside its library's tile", CGPoint(x: card.maxX - 4, y: row.midY)),
-        ]
-        let untinted = inside.filter { !ScreenColors.alike(picture.color(at: $0.1), tint) }.map(\.0)
-        XCTAssertEqual(untinted, [], "the open song's row is not tinted at these spots")
-        let outside: [(String, CGPoint)] = [
-            ("left of the card", CGPoint(x: card.minX - 3, y: row.midY)), ("right of the card", CGPoint(x: card.maxX + 3, y: row.midY)),
-        ]
-        let spilled = outside.filter { ScreenColors.alike(picture.color(at: $0.1), tint) }.map(\.0)
-        XCTAssertEqual(spilled, [], "the open song's tint spills out of the card")
+        let reading = picture.rowTint(
+            row, from: card.minX, to: card.maxX, shut: shut, alsoInside: [("beside its library's tile", CGPoint(x: card.maxX - 4, y: row.midY))])
+        XCTAssertTrue(reading.tinted, "the open song's row has no tint")
+        XCTAssertEqual(reading.untinted, [], "the open song's row is not tinted at these spots")
+        XCTAssertEqual(reading.spilled, [], "the open song's tint spills out of the card")
         app.terminate()
     }
 
@@ -122,35 +112,4 @@ final class PadLibrarySearchUITests: UITestCase {
         XCTAssertTrue(clickStarts(at: 100, in: app), "a tap on the dock's Click did not start the click")
         app.terminate()
     }
-}
-
-/// A picture of the screen read one point at a time, at the pixel in the point's middle, as sRGB values from 0 to 255.
-private struct ScreenColors {
-    private let pixels: [UInt8]
-    private let width: Int
-    private let height: Int
-    private let scale: CGFloat
-
-    init(_ picture: XCUIScreenshot, of app: XCUIApplication) throws {
-        let image = try XCTUnwrap(picture.image.cgImage)
-        (width, height) = (image.width, image.height)
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        let context = try XCTUnwrap(
-            CGContext(
-                data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        self.pixels = pixels
-        scale = CGFloat(width) / app.frame.width
-    }
-
-    func color(at point: CGPoint) -> [Int] {
-        let x = min(max(Int(point.x * scale), 0), width - 1)
-        let y = min(max(Int(point.y * scale), 0), height - 1)
-        let i = (y * width + x) * 4
-        return [Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2])]
-    }
-
-    /// Within 4 of each other on every channel. The tint and the card's white differ by 35 on blue, the tint and the page by 16.
-    static func alike(_ a: [Int], _ b: [Int]) -> Bool { zip(a, b).allSatisfy { abs($0 - $1) <= 4 } }
 }
