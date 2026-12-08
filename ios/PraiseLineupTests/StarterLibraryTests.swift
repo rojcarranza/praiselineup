@@ -655,4 +655,15 @@ final class StarterLibraryTests: XCTestCase {
             XCTAssertEqual(verse.lines.map { $0.segments.compactMap(\.chord) }, score, verse.label ?? "")
         }
     }
+
+    /// Fault on main: verse 2 of Round Me Falls the Night read "Let my hear Thee", a slip copied from its Cyber Hymnal page. Common Praise
+    /// (2000), no. 19, has "let me hear thee softly speaking". The chords stay on the syllables the re-chart from the score put them on.
+    func testRoundMeFallsTheNightVerse2AsksToHearTheeWithItsChordsInPlace() throws {
+        let song = try XCTUnwrap(library.first { $0.id == "round-me-falls-the-night" })
+        let verse = try XCTUnwrap(song.chart.sections.first { $0.label == "Verse 2" })
+        let line = try XCTUnwrap(verse.lines.dropFirst(2).first)
+        XCTAssertEqual(line.lyrics, "Let me hear Thee softly speaking;")
+        XCTAssertEqual(line.segments.compactMap(\.chord), ["Em", "G", "Em", "B"])
+        XCTAssertEqual(line.segments.map(\.text), ["Let me ", "hear Thee ", "softly speak", "ing;"])
+    }
 }
