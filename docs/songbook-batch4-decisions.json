@@ -1,5 +1,5 @@
 {
- "note": "Second-source lifespans for the batch 4 hymns of the Songbook (PLS-723). Words writers and translators: the Cyber Hymnal person page unless another source is named. Tune composers: the page or score file named (a hymnary.org or Cyber Hymnal person page, or the heading of the Cyber Hymnal score). A traditional or anonymous tune has no composer to date and passes on a printing by 1930. PLS-1022 charted 37 of the hymns PLS-723 left out for their charts and recorded why the other 19 stay out. PLS-1026 charted 5 of the 7 PLS-1022 left as not charted yet and recorded why the other 2 stay out. Dates are as those pages print them.",
+ "note": "Second-source lifespans for the batch 4 hymns of the Songbook (PLS-723). Words writers and translators: the Cyber Hymnal person page unless another source is named. Tune composers: the page or score file named (a hymnary.org or Cyber Hymnal person page, or the heading of the Cyber Hymnal score). A traditional or anonymous tune has no composer to date and passes on a printing by 1930. PLS-1022 charted 37 of the hymns PLS-723 left out for their charts and recorded why the other 19 stay out. PLS-1026 charted 5 of the 7 PLS-1022 left as not charted yet and recorded why the other 2 stay out. Dates are as those pages print them. PLS-985 searched for a second source for the 58 hymns PLS-708 found no Cyber Hymnal page for: 23 are kept, each with the text source it was copied from (text_source: a Cyber Hymnal page under another title or first line, or a printing by 1930 read from a page image), and 35 stay out for the reason given.",
  "hymns": [
   {
    "id": "have-mercy-on-us-god-most-high",
@@ -1775,6 +1775,843 @@
    "score": "http://www.hymntime.com/tch/pdf/en/s/t/e/l/Stella(Hemy).pdf",
    "tune_published": "1851, Easy Hymn Tunes for Catholic Schools (source: Cyber Hymnal score heading 'Henri Frederick Hemy, 1851' and Hemy's Cyber Hymnal person page, which lists that book; also in his Crown of Jesus Music, 1864)",
    "harmony": "Cyber Hymnal public-domain score; harmony as printed there"
+  },
+  {
+   "id": "in-loving-kindness-jesus-came",
+   "decision": "kept",
+   "credit": "Words: Charles H. Gabriel (1905) · Music: HE LIFTED ME, Charles H. Gabriel",
+   "people": [
+    {
+     "name": "Charles H. Gabriel",
+     "role": "words and tune HE LIFTED ME",
+     "born": "1856",
+     "died": "1932",
+     "source": "http://www.hymntime.com/tch/bio/g/a/b/r/gabriel_ch_sr.htm"
+    }
+   ],
+   "basis": "list tune HE LIFTED ME",
+   "score": "http://www.hymntime.com/tch/pdf/en/i/n/l/o/InLovingkindnessJesusCame.pdf",
+   "tune_published": "1905, Revival Hymns, by Daniel Towner and Charles Alexander (Chicago: Bible Institute Colportage Association), as the Cyber Hymnal page says",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/i/n/l/o/inloving.htm (Gabriel, 1905, four stanzas and refrain; the list splits lovingkindness into two words)"
+  },
+  {
+   "id": "hark-a-thrilling-voice-is-sounding",
+   "decision": "kept",
+   "credit": "Words: Latin hymn (5th century), English by Edward Caswall (1849) · Music: MERTON, William H. Monk",
+   "people": [
+    {
+     "name": "traditional or anonymous",
+     "role": "words (Latin original, En clara vox redarguit)",
+     "rule": "Latin hymn by an unknown writer of the 5th century; no writer to date",
+     "source": "http://www.hymntime.com/tch/htm/h/a/r/a/harawful.htm (Words: Unknown author, 5th Century)"
+    },
+    {
+     "name": "Edward Caswall",
+     "role": "translator",
+     "born": "1814",
+     "died": "1878",
+     "source": "http://www.hymntime.com/tch/bio/c/a/s/w/caswall_e.htm"
+    },
+    {
+     "name": "William H. Monk",
+     "role": "tune MERTON",
+     "born": "1823",
+     "died": "1889",
+     "source": "http://www.hymntime.com/tch/bio/m/o/n/k/monk_wh.htm"
+    }
+   ],
+   "basis": "list tune MERTON",
+   "score": "http://www.hymntime.com/tch/pdf/en/m/e/r/t/Merton(Monk).pdf",
+   "tune_published": "1850, The Parish Choir (the Cyber Hymnal page, and the score heading William Henry Monk, 1850)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/h/a/r/a/harawful.htm: Caswall's own text from Lyra Catholica (London, 1849), pages 46-47, whose first line is 'Hark! an awful voice is sounding'; the list's 'Hark! a thrilling voice is sounding' is a later alteration"
+  },
+  {
+   "id": "blessed-jesus-here-we-stand",
+   "decision": "kept",
+   "credit": "Words: Benjamin Schmolck (1709), English by Catherine Winkworth (1858) · Music: LIEBSTER JESU, Johann R. Ahle",
+   "people": [
+    {
+     "name": "Benjamin Schmolck",
+     "role": "words",
+     "born": "1672",
+     "died": "1737",
+     "source": "http://www.hymntime.com/tch/bio/s/c/h/m/schmolck_b.htm"
+    },
+    {
+     "name": "Catherine Winkworth",
+     "role": "translator",
+     "born": "1827",
+     "died": "1878",
+     "source": "http://www.hymntime.com/tch/bio/w/i/n/k/winkworth_c.htm"
+    },
+    {
+     "name": "Johann R. Ahle",
+     "role": "tune LIEBSTER JESU",
+     "born": "1625",
+     "died": "1673",
+     "source": "http://www.hymntime.com/tch/bio/a/h/l/e/ahle_jr.htm"
+    }
+   ],
+   "basis": "list tune LIEBSTER JESU",
+   "score": "http://www.hymntime.com/tch/pdf/en/l/i/e/b/LiebsterJesu.pdf",
+   "tune_published": "1664 (the Cyber Hymnal page, and the score heading Johann Rudolf Ahle, 1664)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/b/j/h/w/bjhwstan.htm (Winkworth, Lyra Germanica, second series, 1858; the list's Dearest Jesus, We Are Here is a later reworking)"
+  },
+  {
+   "id": "o-now-i-see-the-crimson-wave",
+   "decision": "kept",
+   "credit": "Words: Phoebe W. Palmer (1871) · Music: CLEANSING WAVE, Phoebe P. Knapp",
+   "people": [
+    {
+     "name": "Phoebe W. Palmer",
+     "role": "words",
+     "born": "1807",
+     "died": "1874",
+     "source": "http://www.hymntime.com/tch/bio/p/a/l/m/palmer_pw.htm"
+    },
+    {
+     "name": "Phoebe P. Knapp",
+     "role": "tune CLEANSING WAVE",
+     "born": "1839",
+     "died": "1908",
+     "source": "http://www.hymntime.com/tch/bio/k/n/a/p/knapp_pp.htm"
+    }
+   ],
+   "basis": "list tune CLEANSING WAVE",
+   "score": "http://www.hymntime.com/tch/pdf/en/c/l/e/a/CleansingWave.pdf",
+   "tune_published": "by 1911, Select Hymns (Anderson, Indiana: Gospel Trumpet Company), no. 625 (the list's source); the Cyber Hymnal page says the song was sung at camp meetings by 1872",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/c/l/e/a/cleansin.htm (Palmer; the page says it was written in 1871; its first line reads cleansing wave where the list reads crimson wave)"
+  },
+  {
+   "id": "before-the-lord-we-bow",
+   "decision": "kept",
+   "credit": "Words: Francis Scott Key (1832) · Music: DARWALL, John Darwall",
+   "people": [
+    {
+     "name": "Francis Scott Key",
+     "role": "words",
+     "born": "1779",
+     "died": "1843",
+     "source": "http://www.hymntime.com/tch/bio/k/e/y/f/key_fs.htm"
+    },
+    {
+     "name": "John Darwall",
+     "role": "tune DARWALL",
+     "born": "1731",
+     "died": "1789",
+     "source": "http://www.hymntime.com/tch/bio/d/a/r/w/darwall_j.htm (baptized January 13, 1731)"
+    }
+   ],
+   "basis": "list tune DARWALL",
+   "score": "http://www.hymntime.com/tch/pdf/en/d/a/r/w/Darwalls148th.pdf",
+   "tune_published": "1770, The New Universal Psalmodist, by Aaron Williams (the Cyber Hymnal page)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/b/e/f/o/beforetl.htm (Key, 1832; the page's misprint 'on' in stanza 5 is read as 'own')"
+  },
+  {
+   "id": "jesus-in-thy-dying-woes",
+   "decision": "kept",
+   "credit": "Words: Thomas B. Pollock (1870) · Music: SWEDISH LITANY",
+   "people": [
+    {
+     "name": "Thomas B. Pollock",
+     "role": "words",
+     "born": "1836",
+     "died": "1896",
+     "source": "http://www.hymntime.com/tch/bio/p/o/l/l/pollock_tb.htm"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "tune SWEDISH LITANY",
+     "rule": "folk or anonymous tune published by 1930",
+     "source": "Koralpsalmboken (Stockholm, 1697), as the Cyber Hymnal page and score heading say"
+    }
+   ],
+   "basis": "list tune SWEDISH LITANY",
+   "score": "http://www.hymntime.com/tch/pdf/en/s/w/e/d/SwedishLitany.pdf",
+   "tune_published": "1697, Koralpsalmboken (Stockholm), as the Cyber Hymnal page says",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/j/d/y/i/jdyingwo.htm (Pollock, 1870; the page's misprint 'floes' is read as 'flows')"
+  },
+  {
+   "id": "o-that-the-lord-would-guide-my-ways",
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1719) · Music: EVAN, William H. Havergal",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm"
+    },
+    {
+     "name": "William H. Havergal",
+     "role": "tune EVAN",
+     "born": "1793",
+     "died": "1870",
+     "source": "http://www.hymntime.com/tch/bio/h/a/v/e/havergal_wh.htm"
+    },
+    {
+     "name": "Lowell Mason",
+     "role": "arranger of EVAN (1850)",
+     "born": "1792",
+     "died": "1872",
+     "source": "http://www.hymntime.com/tch/bio/m/a/s/o/mason_l.htm"
+    }
+   ],
+   "basis": "list tune EVAN",
+   "score": "http://www.hymntime.com/tch/pdf/en/e/v/a/n/Evan.pdf",
+   "tune_published": "1847 by Havergal, arranged by Lowell Mason in 1850 (score heading); the page itself sets the words to ALEXANDRIA, so the chart follows the list tune",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/o/t/l/o/otlordwg.htm (Watts, The Psalms of David, 1719)"
+  },
+  {
+   "id": "yea-as-i-live-jehovah-saith-i-would-not-",
+   "decision": "kept",
+   "credit": "Words: Nikolaus Herman (1560), English by Matthias Loy (1880) · Music: UFFINGHAM, Jeremiah Clarke",
+   "people": [
+    {
+     "name": "Nikolaus Herman",
+     "role": "words",
+     "born": "1500",
+     "died": "1561",
+     "source": "http://www.hymntime.com/tch/bio/h/e/r/m/hermann_n.htm"
+    },
+    {
+     "name": "Matthias Loy",
+     "role": "translator",
+     "born": "1828",
+     "died": "1915",
+     "source": "http://www.hymntime.com/tch/bio/l/o/y/m/loy_m.htm"
+    },
+    {
+     "name": "Jeremiah Clarke",
+     "role": "tune UFFINGHAM",
+     "born": "c. 1659",
+     "died": "1707",
+     "source": "http://www.hymntime.com/tch/bio/c/l/a/r/k/e/clarke_jeremiah.htm"
+    }
+   ],
+   "basis": "list tune UFFINGHAM",
+   "score": "http://www.hymntime.com/tch/pdf/en/u/f/f/i/Uffingham.pdf",
+   "tune_published": "1701 (score heading Jeremiah Clark, 1701)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/y/e/a/s/yeasiliv.htm (Loy, Evangelical Lutheran Hymnal, Columbus, 1880)"
+  },
+  {
+   "id": "jesus-united-by-thy-grace",
+   "decision": "kept",
+   "credit": "Words: Charles Wesley (1742) · Music: ST. AGNES, John B. Dykes",
+   "people": [
+    {
+     "name": "Charles Wesley",
+     "role": "words",
+     "born": "1707",
+     "died": "1788",
+     "source": "http://www.hymntime.com/tch/bio/w/e/s/l/wesley_c.htm"
+    },
+    {
+     "name": "John B. Dykes",
+     "role": "tune ST. AGNES",
+     "born": "1823",
+     "died": "1876",
+     "source": "http://www.hymntime.com/tch/bio/d/y/k/e/dykes_jb.htm"
+    }
+   ],
+   "basis": "list tune ST. AGNES",
+   "score": "http://www.hymntime.com/tch/pdf/en/s/t/a/g/StAgnes(Dykes).pdf",
+   "tune_published": "1866, A Hymnal for Use in the English Church, by John Grey (the Cyber Hymnal page and score note)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/j/e/u/n/jeunited.htm (Wesley, Hymns and Sacred Poems, 1742, pages 86-87)"
+  },
+  {
+   "id": "lord-to-thee-i-make-confession",
+   "decision": "kept",
+   "credit": "Words: Johann Franck (1649), English by Catherine Winkworth (1863) · Music: HERR, ICH HABE MISSGEHANDELT, Johann Crüger",
+   "people": [
+    {
+     "name": "Johann Franck",
+     "role": "words",
+     "born": "1618",
+     "died": "1677",
+     "source": "http://www.hymntime.com/tch/bio/f/r/a/n/franck_j.htm"
+    },
+    {
+     "name": "Catherine Winkworth",
+     "role": "translator",
+     "born": "1827",
+     "died": "1878",
+     "source": "http://www.hymntime.com/tch/bio/w/i/n/k/winkworth_c.htm"
+    },
+    {
+     "name": "Johann Crüger",
+     "role": "tune HERR, ICH HABE MISSGEHANDELT",
+     "born": "1598",
+     "died": "1662",
+     "source": "http://www.hymntime.com/tch/bio/c/r/u/g/cruger_j.htm"
+    }
+   ],
+   "basis": "list tune HERR, ICH HABE MISSGEHANDELT",
+   "score": "http://www.hymntime.com/tch/pdf/en/h/e/r/r/HerrIchHabeMissgehandelt.pdf",
+   "tune_published": "1649, Geistliche Kirchenmelodien, by Johann Crüger (Leipzig), as the Cyber Hymnal page says",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/l/t/t/i/lttimcon.htm (Franck, 1649; Winkworth, The Chorale Book for England, 1863)"
+  },
+  {
+   "id": "o-rejoice-ye-christians-loudly",
+   "decision": "kept",
+   "credit": "Words: Christian Keimann (1645), English by Catherine Winkworth (1863) · Music: FREUET EUCH, IHR CHRISTEN ALLE, Andreas Hammerschmidt",
+   "people": [
+    {
+     "name": "Christian Keimann",
+     "role": "words",
+     "born": "1607",
+     "died": "1662",
+     "source": "http://www.hymntime.com/tch/bio/k/e/i/m/keimann_c.htm"
+    },
+    {
+     "name": "Catherine Winkworth",
+     "role": "translator",
+     "born": "1827",
+     "died": "1878",
+     "source": "http://www.hymntime.com/tch/bio/w/i/n/k/winkworth_c.htm"
+    },
+    {
+     "name": "Andreas Hammerschmidt",
+     "role": "tune FREUET EUCH, IHR CHRISTEN ALLE",
+     "born": "c. 1611",
+     "died": "1675",
+     "source": "http://www.hymntime.com/tch/bio/h/a/m/m/hammerschmidt_a.htm"
+    }
+   ],
+   "basis": "list tune FREUET EUCH, IHR CHRISTEN ALLE",
+   "score": "http://www.hymntime.com/tch/pdf/en/f/r/e/u/FreuetEuchIhrChristen.pdf",
+   "tune_published": "1646, Musikalische Andachten (Freiberg), as the Cyber Hymnal page says",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/o/r/y/c/orycloud.htm (Keimann, 1645; Winkworth, The Chorale Book for England, 1863)"
+  },
+  {
+   "id": "o-brother-man-fold-to-thy-heart-thy-brot",
+   "decision": "kept",
+   "credit": "Words: John G. Whittier (1848) · Music: INTERCESSOR, C. Hubert H. Parry",
+   "people": [
+    {
+     "name": "John G. Whittier",
+     "role": "words",
+     "born": "1807",
+     "died": "1892",
+     "source": "http://www.hymntime.com/tch/bio/w/h/i/t/t/whittier_jg.htm"
+    },
+    {
+     "name": "C. Hubert H. Parry",
+     "role": "tune INTERCESSOR",
+     "born": "1848",
+     "died": "1918",
+     "source": "http://www.hymntime.com/tch/bio/p/a/r/r/parry_chh.htm"
+    }
+   ],
+   "basis": "list tune INTERCESSOR",
+   "score": "http://www.hymntime.com/tch/pdf/en/i/n/t/e/Intercessor.pdf",
+   "tune_published": "1904, Hymns Ancient and Modern (the list, and the score heading Charles Hubert Hastings Parry, 1904); the page itself sets the words to WELWYN, so the chart follows the list tune",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/o/b/r/o/obrotman.htm (Whittier, 1848; the list's Fold to Your Heart Your Sister and Your Brother is a later reworking)"
+  },
+  {
+   "id": "alleluia-alleluia-let-the-holy-anthem-ri",
+   "decision": "kept",
+   "credit": "Words: Edward Caswall · Music: NETTLETON",
+   "people": [
+    {
+     "name": "Edward Caswall",
+     "role": "words",
+     "born": "1814",
+     "died": "1878",
+     "source": "http://www.hymntime.com/tch/bio/c/a/s/w/caswall_e.htm"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "tune NETTLETON",
+     "rule": "folk or anonymous tune published by 1930",
+     "source": "Wyeth's Repository of Sacred Music, Part Second (1813), as the list and the score heading John Wyeth, 1813 say; Wyeth compiled the book"
+    }
+   ],
+   "basis": "list tune NETTLETON",
+   "score": "http://www.hymntime.com/tch/pdf/en/c/o/m/e/t/ComeThouFountOfEveryBlessing.pdf",
+   "tune_published": "1813, Wyeth's Repository of Sacred Music, Part Second",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "St. Basil's Hymnal (Toronto, 1918), no. 173, page 201, archive.org item stbasilshymnal00unknuoft, page image n204 (five stanzas, each opening Alleluia! Alleluia!; stanza 3's misprint Allelua is read as Alleluia). The Cyber Hymnal page http://www.hymntime.com/tch/htm/h/o/l/y/a/holyanth.htm gives Caswall but alters stanza 1's 'May we share with Thee Thy glory'"
+  },
+  {
+   "id": "jesus-the-loving-shepherd",
+   "decision": "kept",
+   "credit": "Words: William A. Ogden (1885) · Music: William A. Ogden",
+   "people": [
+    {
+     "name": "William A. Ogden",
+     "role": "words and tune",
+     "born": "1841",
+     "died": "1897",
+     "source": "http://www.hymntime.com/tch/bio/o/g/d/e/ogden_wa.htm"
+    }
+   ],
+   "basis": "list tune by William A. Ogden (Lovingly, Tenderly Calling on the Cyber Hymnal)",
+   "score": "http://www.hymntime.com/tch/pdf/en/l/o/v/i/LovinglyTenderlyCalling.pdf",
+   "tune_published": "1885, Notes of Victory, edited by William A. Ogden and Edmund S. Lorenz (Chicago: Fleming H. Revell), no. 62 (the score heading)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/l/o/v/i/lovingly.htm and its score from Notes of Victory (1885), no. 62, which print the words under the notes"
+  },
+  {
+   "id": "lullay-thou-little-tiny-child",
+   "decision": "kept",
+   "credit": "Words: English carol (printed 1825) · Music: COVENTRY CAROL",
+   "people": [
+    {
+     "name": "traditional or anonymous",
+     "role": "words",
+     "rule": "traditional or anonymous text published by 1930",
+     "source": "Thomas Sharp, A Dissertation on the Pageants or Dramatic Mysteries Anciently Performed at Coventry (Coventry, 1825), archive.org item dissertationonpa00sharuoft, page images 283-287, from the 15th-century Pageant of the Shearmen and Tailors"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "tune COVENTRY CAROL",
+     "rule": "folk or anonymous tune published by 1930",
+     "source": "the same 1825 printing; the Cyber Hymnal score is headed Renaissance carol, and Martin Shaw's later arrangement is not used"
+    }
+   ],
+   "basis": "list tune COVENTRY CAROL",
+   "score": "http://www.hymntime.com/tch/pdf/en/c/o/v/e/CoventryCarol.pdf",
+   "tune_published": "1825, Sharp's Dissertation on the Pageants at Coventry (from a 1591 copy of the pageant's songs)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/c/o/v/e/coventry.htm (refrain, three stanzas, refrain), dated by Sharp's 1825 printing of the same carol"
+  },
+  {
+   "id": "oft-in-danger-oft-in-woe",
+   "decision": "kept",
+   "credit": "Words: Henry K. White (1806) and Frances S. Fuller-Maitland (1827) · Music: UNIVERSITY COLLEGE, Henry J. Gauntlett",
+   "people": [
+    {
+     "name": "Henry K. White",
+     "role": "words",
+     "born": "1785",
+     "died": "1806",
+     "source": "http://www.hymntime.com/tch/bio/w/h/i/t/e/white_hk.htm"
+    },
+    {
+     "name": "Frances S. Fuller-Maitland",
+     "role": "words (completed it in 1827)",
+     "born": "1809",
+     "died": "1877",
+     "source": "http://www.hymntime.com/tch/bio/c/o/l/q/colquhoun_fsfm.htm"
+    },
+    {
+     "name": "Henry J. Gauntlett",
+     "role": "tune UNIVERSITY COLLEGE",
+     "born": "1805",
+     "died": "1876",
+     "source": "http://www.hymntime.com/tch/bio/g/a/u/n/gauntlett_hj.htm"
+    }
+   ],
+   "basis": "list tune UNIVERSITY COLLEGE",
+   "score": "http://www.hymntime.com/tch/pdf/en/u/n/i/v/UniversityCollege.pdf",
+   "tune_published": "1848 (score heading Henry John Gauntlett, 1848; the page says 1852)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "http://www.hymntime.com/tch/htm/o/f/t/i/oftinsor.htm (White and Fuller-Maitland, 1827, whose first line is 'Oft in sorrow, oft in woe'; the list's 'Oft in danger' is a later alteration)"
+  },
+  {
+   "id": "the-spirit-breathes-upon-the-word",
+   "decision": "kept",
+   "credit": "Words: William Cowper (1779) · Music: ORTONVILLE, Thomas Hastings",
+   "people": [
+    {
+     "name": "William Cowper",
+     "role": "words",
+     "born": "1731",
+     "died": "1800",
+     "source": "http://www.hymntime.com/tch/bio/c/o/w/p/cowper_w.htm"
+    },
+    {
+     "name": "Thomas Hastings",
+     "role": "tune ORTONVILLE",
+     "born": "1784",
+     "died": "1872",
+     "source": "http://www.hymntime.com/tch/bio/h/a/s/t/hastings_t.htm"
+    }
+   ],
+   "basis": "list tune ORTONVILLE",
+   "score": "http://www.hymntime.com/tch/pdf/en/o/r/t/o/Ortonville.pdf",
+   "tune_published": "1837 (score heading Thomas Hastings, 1837)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "Olney Hymns (London, 1812), book 2, hymn 62, pages 208-209, archive.org item olneyhymnsi1812newt, page images n209-n210"
+  },
+  {
+   "id": "jesus-my-highest-treasure",
+   "decision": "kept",
+   "credit": "Words: Salomon Liscovius (1672), English anonymous (1754), recast by Frederick W. Foster (1789) · Music: MUNICH, Felix Mendelssohn",
+   "people": [
+    {
+     "name": "Salomon Liscovius",
+     "role": "words",
+     "born": "1640",
+     "died": "1689",
+     "source": "Hymnal and Liturgies of the Moravian Church (Bethlehem, 1920), no. 525, archive.org item hymnalliturgieso00mora, page image n535, whose heading gives Liscovius 1640-1689"
+    },
+    {
+     "name": "Frederick W. Foster",
+     "role": "translator (recast the 1754 translation in 1789)",
+     "born": "1760",
+     "died": "1835",
+     "source": "http://www.hymntime.com/tch/bio/f/o/s/t/foster_fw.htm"
+    },
+    {
+     "name": "Felix Mendelssohn",
+     "role": "tune MUNICH (his 1847 form of the 1693 Meiningen melody)",
+     "born": "1809",
+     "died": "1847",
+     "source": "http://www.hymntime.com/tch/bio/m/e/n/d/mendelssohn_f.htm"
+    }
+   ],
+   "basis": "list tune MUNICH",
+   "score": "http://www.hymntime.com/tch/pdf/en/m/u/n/i/Munich.pdf",
+   "tune_published": "1693, Neuvermehrtes Meiningisches Gesangbuch (score heading), in Mendelssohn's form of 1847",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "Hymnal and Liturgies of the Moravian Church (Bethlehem, 1920), no. 525, page 358, archive.org item hymnalliturgieso00mora, page image n535"
+  },
+  {
+   "id": "love-god-with-all-your-soul-and-strength",
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1715) · Music: FARRANT, Richard Farrant",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm"
+    },
+    {
+     "name": "Richard Farrant",
+     "role": "tune FARRANT (from his anthem)",
+     "born": "c. 1525",
+     "died": "1580",
+     "source": "http://www.hymntime.com/tch/bio/f/a/r/r/farrant_r.htm"
+    },
+    {
+     "name": "Edward Hodges",
+     "role": "adapter of FARRANT, as the list names him",
+     "born": "1796",
+     "died": "1867",
+     "source": "http://www.hymntime.com/tch/bio/h/o/d/g/hodges_e.htm"
+    }
+   ],
+   "basis": "list tune FARRANT",
+   "score": "http://www.hymntime.com/tch/pdf/en/f/a/r/r/Farrant.pdf",
+   "tune_published": "by 1906, The English Hymnal, no. 339 (the score note); the Cyber Hymnal score is headed From Richard Farrant",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "Isaac Watts, Divine and Moral Songs for Children (1844 printing), Duty to God and our Neighbour, page 136, archive.org item songsdivinemoral00watt, page image n139 (first published 1715; the printing's 'just.' at a line end is read as 'just,')"
+  },
+  {
+   "id": "shall-we-not-love-thee-mother-dear",
+   "decision": "kept",
+   "credit": "Words: Henry W. Baker (1868) · Music: BEATITUDO, John B. Dykes",
+   "people": [
+    {
+     "name": "Henry W. Baker",
+     "role": "words",
+     "born": "1821",
+     "died": "1877",
+     "source": "http://www.hymntime.com/tch/bio/b/a/k/e/baker_hw.htm"
+    },
+    {
+     "name": "John B. Dykes",
+     "role": "tune BEATITUDO",
+     "born": "1823",
+     "died": "1876",
+     "source": "http://www.hymntime.com/tch/bio/d/y/k/e/dykes_jb.htm"
+    }
+   ],
+   "basis": "list tune BEATITUDO",
+   "score": "http://www.hymntime.com/tch/pdf/en/b/e/a/t/Beatitudo.pdf",
+   "tune_published": "1875 (score heading John Bacchus Dykes, 1875)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "Hymns Ancient and Modern (London: Clowes, 1889 printing), no. 450, page 376, archive.org item hmode00chur, page image n677"
+  },
+  {
+   "id": "her-virgin-eyes-saw-god-incarnate-born",
+   "decision": "kept",
+   "credit": "Words: Thomas Ken · Music: FARLEY CASTLE, Henry Lawes",
+   "people": [
+    {
+     "name": "Thomas Ken",
+     "role": "words",
+     "born": "1637",
+     "died": "1711",
+     "source": "http://www.hymntime.com/tch/bio/k/e/n/t/ken_t.htm"
+    },
+    {
+     "name": "Henry Lawes",
+     "role": "tune FARLEY CASTLE",
+     "born": "1596",
+     "died": "1662",
+     "source": "http://www.hymntime.com/tch/bio/l/a/w/e/lawes_h.htm"
+    }
+   ],
+   "basis": "list tune FARLEY CASTLE",
+   "score": "http://www.hymntime.com/tch/pdf/en/f/a/r/l/FarleyCastle.pdf",
+   "tune_published": "1638, George Sandys, A Paraphrase upon the Divine Poems (the list; score heading Henry Lawes, 1637-8)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "The English Hymnal (London, 1906), no. 217, page 315, archive.org item theenglishhymnal00milfuoft, page image n346"
+  },
+  {
+   "id": "i-leave-all-things-to-gods-direction-he",
+   "decision": "kept",
+   "credit": "Words: Salomo Franck, English by August Crull · Music: NEUMARK, Georg Neumark",
+   "people": [
+    {
+     "name": "Salomo Franck",
+     "role": "words",
+     "born": "1659",
+     "died": "1725",
+     "source": "http://www.hymntime.com/tch/bio/f/r/a/n/franck_s.htm"
+    },
+    {
+     "name": "August Crull",
+     "role": "translator",
+     "born": "1845",
+     "died": "1923",
+     "source": "http://www.hymntime.com/tch/bio/c/r/u/l/crull_a.htm"
+    },
+    {
+     "name": "Georg Neumark",
+     "role": "tune NEUMARK",
+     "born": "1621",
+     "died": "1681",
+     "source": "http://www.hymntime.com/tch/bio/n/e/u/m/neumark_g.htm"
+    }
+   ],
+   "basis": "list tune NEUMARK",
+   "score": "http://www.hymntime.com/tch/pdf/en/n/e/u/m/Neumark.pdf",
+   "tune_published": "1657 (the list; score heading Georg Neumark, 1641)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "Evangelical Lutheran Hymn-Book (St. Louis, 1909), no. 348, pages 351-352, archive.org item evangelicalluthe09evan, page images n554-n555"
+  },
+  {
+   "id": "draw-us-to-thee-for-then-shall-we-walk",
+   "decision": "kept",
+   "credit": "Words: Friedrich Funcke (1686), English by August Crull · Music: ACH GOTT UND HERR, Johann Sebastian Bach",
+   "people": [
+    {
+     "name": "Friedrich Funcke",
+     "role": "words",
+     "born": "1642",
+     "died": "1699",
+     "source": "Julian, A Dictionary of Hymnology (London: John Murray, 1907), page 401, archive.org item dictionaryofhymn01lond, page image n424: baptised March 27, 1642, died Oct. 20, 1699"
+    },
+    {
+     "name": "August Crull",
+     "role": "translator",
+     "born": "1845",
+     "died": "1923",
+     "source": "http://www.hymntime.com/tch/bio/c/r/u/l/crull_a.htm"
+    },
+    {
+     "name": "Johann Sebastian Bach",
+     "role": "adapter and harmonizer of ACH GOTT UND HERR, as the list names him",
+     "born": "1685",
+     "died": "1750",
+     "source": "http://www.hymntime.com/tch/bio/b/a/c/h/bach_js.htm"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "melody ACH GOTT UND HERR",
+     "rule": "folk or anonymous tune published by 1930",
+     "source": "As Hymnodus Sacer, edited by Christian Gall (Leipzig, 1625), as the Cyber Hymnal page http://www.hymntime.com/tch/htm/s/t/r/e/stren4sv.htm says; the score is headed Christian Gall, 1625, the book's editor"
+    }
+   ],
+   "basis": "list tune ACH GOTT UND HERR",
+   "score": "http://www.hymntime.com/tch/pdf/en/a/c/h/g/AchGottUndHerr.pdf",
+   "tune_published": "1625, As Hymnodus Sacer (Leipzig); Bach's adapted harmony, printed in The English Hymnal (1906), no. 329 (the score note)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there",
+   "text_source": "Evangelical Lutheran Hymn-Book (St. Louis, 1909), no. 100, pages 101-102, archive.org item evangelicalluthe09evan, page images n304-n305; Julian's Dictionary of Hymnology (1907), page 401, dates the German text to the Lüneburg hymn book of 1686"
+  },
+  {
+   "id": "as-jacob-with-travel-was-weary-one-day",
+   "decision": "left-out",
+   "reason": "The only second source found, the Cyber Hymnal page, prints a different and later text ('As Jacob once traveled', seven stanzas, no refrain), not this carol with its refrain 'Alleluia to Jesus who died on the tree'; no printing of the carol's own words by 1930 was found."
+  },
+  {
+   "id": "thy-life-was-given-for-me",
+   "decision": "left-out",
+   "reason": "Not charted yet. The list tune KENOSIS has 8 syllables in lines 5 and 7, but Havergal's 1871 recast of the words (the Cyber Hymnal page's alternate text) has 6 and 7 there, so the tune cannot carry them as printed; a chart needs a printing by 1930 that sets the recast to KENOSIS."
+  },
+  {
+   "id": "beautiful-savior-king-of-creation",
+   "decision": "left-out",
+   "reason": "Not charted yet. The Cyber Hymnal page gives Seiss's 1873 text, but its score sets the melody to other words; The Common Service Book (1917), no. 129 (archive.org item commonserviceb00unknuoft, page images n449-n450), sets Seiss's words with a different underlay, which a chart can be read from."
+  },
+  {
+   "id": "now-to-him-who-loved-us-gave-us",
+   "decision": "left-out",
+   "reason": "Not charted yet. Waring's text is in Sacred Melodies (1826), page 87 (archive.org item saodiesc00wari, page image n119), but the Cyber Hymnal's TRIUMPH prints lines 1 and 3 in unison and its first pass has 44 notes for 45 syllables; a chart needs a harmonized printing that sets these words, such as The Church Hymnal, Edition B (1911)."
+  },
+  {
+   "id": "in-full-and-glad-surrender",
+   "decision": "left-out",
+   "reason": "Havergal's own words are four long lines in 'For New Year's Day, 1874' (Poetical Works, page 663); the 7.6.7.6 hymn the list names is an adaptation of them by an unnamed hand."
+  },
+  {
+   "id": "virgin-born-we-bow-before-thee",
+   "decision": "left-out",
+   "reason": "Not charted yet. The Cyber Hymnal has no score of GENEVAN 77 or 86; The English Hymnal (1906), no. 640 (archive.org item theenglishhymnal00milfuoft, page images n787-n788), sets Heber's words to MON DIEU, PRÊTE-MOI L'OREILLE for unison voices over an organ part, so a chart needs a four-part printing, such as Goudimel's 1565 setting."
+  },
+  {
+   "id": "soul-of-my-savior-sanctify-my-breast",
+   "decision": "left-out",
+   "reason": "Not charted yet. The Cyber Hymnal's ANIMA CHRISTI is a different tune from William Maher's, which the list names; the text is in the St. Gregory Hymnal (1920), and a chart needs a printed score of Maher's tune from 1930 or earlier."
+  },
+  {
+   "id": "i-joyed-when-to-the-house-of-god",
+   "decision": "left-out",
+   "reason": "Not charted yet. The text is the Scottish Psalter's Psalm 122 (1650; archive.org item scottishpsalter10000vari, page image n175), but the Cyber Hymnal's ST PAUL is a different tune from Andrew Tait's (Aberdeen, c. 1749), which the list names; a chart needs a printed score of Tait's tune from 1930 or earlier."
+  },
+  {
+   "id": "come-thou-everlasting-spirit",
+   "decision": "left-out",
+   "reason": "SICILIAN MARINERS is an 8.7.8.7.8.7 tune of 45 syllables, but these words are 8.7.8.7 D, 60 syllables to the stanza, so the tune cannot carry them; the Cyber Hymnal page sets them to ARENDAL instead."
+  },
+  {
+   "id": "to-thy-temple-i-repair",
+   "decision": "left-out",
+   "reason": "Not charted yet. The Cyber Hymnal's Savannah is Ignaz Pleyel's tune, not the Moravian SAVANNAH (Herrnhut, c. 1735) the list names; a chart needs a printed score of the Moravian tune from 1930 or earlier."
+  },
+  {
+   "id": "how-happy-are-they-who-their-savior-obey",
+   "decision": "left-out",
+   "reason": "Not charted yet. The Cyber Hymnal does not have NEW CONCORD (Genuine Church Music, 1832); a chart needs a printed score of it from 1930 or earlier, read from a page image."
+  },
+  {
+   "id": "morning-star-o-cheering-sight",
+   "decision": "left-out",
+   "reason": "Not charted yet. HAGEN is printed with these words in the Hymnal and Liturgies of the Moravian Church (1920), no. 59 (archive.org item hymnalliturgieso00mora, page image n218), but it is set for a solo voice with a chorus echoing each short line, which a band chart needs a decision on."
+  },
+  {
+   "id": "open-lord-mine-inward-ear",
+   "decision": "left-out",
+   "reason": "Not charted yet. Samuel Arnold's LEAMINGTON was not found in any readable score; a chart needs a printed score of it from 1930 or earlier, read from a page image."
+  },
+  {
+   "id": "i-am-content-my-jesus-liveth-still",
+   "decision": "left-out",
+   "reason": "Not charted yet. The text is in the Evangelical Lutheran Hymn-Book (1909), no. 91 (archive.org item evangelicalluthe09evan, page image n297), but the Cyber Hymnal does not have ES IST GENUG; a chart needs a printed score of it from 1930 or earlier."
+  },
+  {
+   "id": "give-rest-o-christ",
+   "decision": "left-out",
+   "reason": "Not charted yet. The Cyber Hymnal does not have the Kieff melody; The English Hymnal (1906), pages 847-848, prints it with Walter Parratt's harmony as the Russian Contakion of the Departed, and a chart needs that page read note by note."
+  },
+  {
+   "id": "o-most-merciful-o-most-bountiful",
+   "decision": "left-out",
+   "reason": "Not charted yet. The English Hymnal (1906), no. 323, sets Heber's words to SCHÖNSTER HERR JESU (Münster, 1677), a different tune from the Cyber Hymnal's Crusaders' Hymn; a chart needs that page read note by note."
+  },
+  {
+   "id": "lead-me-lord-lead-me-in-thy-right",
+   "decision": "left-out",
+   "reason": "The music is a passage of Samuel Sebastian Wesley's anthem Praise the Lord, O My Soul (1861), not a hymn tune; no hymnal printing of it by 1930 was found to chart from."
+  },
+  {
+   "id": "when-jesus-wept-the-falling-tear",
+   "decision": "left-out",
+   "reason": "Not charted yet. William Billings's When Jesus Wept (The New-England Psalm-Singer, 1770) is a round, sung by voices entering in turn, so a band chart needs a decision on which entry it follows."
+  },
+  {
+   "id": "jesus-we-thus-obey",
+   "decision": "left-out",
+   "reason": "Not charted yet. The text is in Charles Wesley's Hymns on the Lord's Supper (1745), but no score of the list tune GILDAS was found; a chart needs a printed score of it from 1930 or earlier."
+  },
+  {
+   "id": "sweet-sacrament-divine",
+   "decision": "left-out",
+   "reason": "Not charted yet. The Cyber Hymnal has no page or score for it; The Westminster Hymnal (London, 1912), no. 78, page 99 (archive.org item westminsterhymna00londuoft), prints Francis Stanfield's (1835-1914) words with music and the last line of each stanza repeated, which a chart can be read from."
+  },
+  {
+   "id": "i-have-the-joy-joy-joy-joy-down-in-my-h",
+   "decision": "left-out",
+   "reason": "George W. Cooke's song was copyrighted in 1925 and the third verse the list gives is a later addition by an unknown hand; no printing by 1930 of the words as the list gives them was found."
+  },
+  {
+   "id": "hail-this-joyful-days-return",
+   "decision": "left-out",
+   "reason": "Not charted yet. The Cyber Hymnal does not have SONNE DER GERECHTIGKEIT, and the harmony the list names is a later arrangement whose arranger died in 1994; a chart needs a printed four-part score from 1930 or earlier."
+  },
+  {
+   "id": "rejoice-my-heart-be-glad-and-sing",
+   "decision": "left-out",
+   "reason": "No second source for John Kelly's translation as the list gives it, and no score of ICH SINGE DIR from 1930 or earlier, was found."
+  },
+  {
+   "id": "to-god-with-the-lamb-and-the-dove",
+   "decision": "left-out",
+   "reason": "Not charted yet. The Cyber Hymnal does not have EDGEFIELD (The Sacred Harp, 1844); a chart needs a printed score of it from 1930 or earlier, read from a page image."
+  },
+  {
+   "id": "awake-arise-lift-up-your-voice",
+   "decision": "left-out",
+   "reason": "Hymnals print Christopher Smart's 1765 words altered by an unnamed hand, and his own text was not found in a readable printing."
+  },
+  {
+   "id": "arise-o-christian-people",
+   "decision": "left-out",
+   "reason": "Only an altered form of Arthur T. Russell's translation, by an unnamed hand, was found; no printing of his own words by 1930 was found."
+  },
+  {
+   "id": "baptized-into-thy-name-most-holy",
+   "decision": "left-out",
+   "reason": "The Cyber Hymnal page gives Winkworth's 1863 translation marked altered, by an unnamed hand."
+  },
+  {
+   "id": "god-the-father-be-our-stay",
+   "decision": "left-out",
+   "reason": "The Cyber Hymnal page gives Massie's 1854 translation marked altered, by an unnamed hand."
+  },
+  {
+   "id": "earth-and-heaven-repeat-the-cry",
+   "decision": "left-out",
+   "reason": "These words are a Charles Wesley refrain used as a psalm response in a 1989 hymnal, not a hymn with stanzas."
+  },
+  {
+   "id": "spirit-working-in-creation",
+   "decision": "left-out",
+   "reason": "The words are by John Richards, born 1939, written in 1978 and under copyright; the index named a different John Richards."
+  },
+  {
+   "id": "grant-us-lord-the-grace-of-giving",
+   "decision": "left-out",
+   "reason": "The words are an anonymous reworking of Robert Murray's 'Lord, Thou lov'st the cheerful giver', first printed in 1956."
+  },
+  {
+   "id": "at-evening-when-the-sun-had-set",
+   "decision": "left-out",
+   "reason": "Already in the Songbook as At Even, Ere the Sun Was Set (Henry Twells, the same hymn)."
+  },
+  {
+   "id": "christ-be-with-me-christ-within-me",
+   "decision": "left-out",
+   "reason": "These lines are a stanza of I Bind unto Myself Today, which is already in the Songbook."
+  },
+  {
+   "id": "jesus-my-great-high-priest",
+   "decision": "left-out",
+   "reason": "These are stanzas of Join All the Glorious Names (Isaac Watts), which is already in the Songbook."
+  },
+  {
+   "id": "hail-the-blest-morn-see-the-great-mediat",
+   "decision": "left-out",
+   "reason": "These words are an altered form of Brightest and Best of the Sons of the Morning, which is already in the Songbook."
   }
  ]
 }
