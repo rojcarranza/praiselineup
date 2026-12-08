@@ -40,6 +40,7 @@ struct PLChordChart: View {
     /// recording there. A section it does not sing keeps its note tap.
     var partSections: Set<Int> = []
     var onPartTap: ((Int) -> Void)?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let cols = columnsContent ?? ChartColumns.evenSplit(count: sections.count, columns: max(1, columns)).map { $0.map { sections[$0] } }
@@ -392,7 +393,8 @@ struct PLChordChart: View {
         let struck = mark == .strike
         var swapped = mark == .added
         if case .play = mark { swapped = true }
-        let text = Text(name).font(PLFont.sans(Int(DesignTokens.chart["chord-weight"]!), size * DesignTokens.chart["chord-scale"]!, relativeTo: .body))
+        let weight = Int(DesignTokens.chart["chord-weight"]!)
+        let text = PLFont.sansText(name, weight, size * DesignTokens.chart["chord-scale"]!, relativeTo: .body, typeSize: typeSize)
             .strikethrough(struck, color: PLColor.textTertiary)
             .underline(swapped, pattern: .dot, color: PLColor.chord)
             .foregroundStyle(lit ? PLColor.textOnAccent : struck ? PLColor.textTertiary : PLColor.chord)

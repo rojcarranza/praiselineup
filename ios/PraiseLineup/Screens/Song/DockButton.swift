@@ -14,17 +14,18 @@ struct DockButton: View {
     var action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private static let valueFont = PLFont.sans(700, 17, relativeTo: .body)
     private static let labelFont = PLFont.sans(600, 10, relativeTo: .caption)
+
+    private func valueText(_ text: String) -> Text { PLFont.sansText(text, 700, 17, relativeTo: .body, typeSize: typeSize) }
 
     var body: some View {
         Button(action: action) {
             DockLines(icon: icon != nil) {
-                Text(verbatim: "G").font(Self.valueFont).hidden()
+                valueText("G").hidden()
                 if let icon {
                     PLIcon(name: icon, size: 21, color: active ? PLColor.textOnAccent : PLColor.textPrimary)
                 } else {
-                    Text(value ?? "").font(Self.valueFont).foregroundStyle(active ? PLColor.textOnAccent : PLColor.chord)
+                    valueText(value ?? "").foregroundStyle(active ? PLColor.textOnAccent : PLColor.chord)
                 }
                 Text(verbatim: "G").font(Self.labelFont).hidden()
                 plLocalized(label).font(Self.labelFont).foregroundStyle(active ? PLColor.textOnAccent : PLColor.textPrimary).opacity(0.85)
