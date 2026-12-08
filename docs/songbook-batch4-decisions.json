@@ -1,5 +1,5 @@
 {
- "note": "Second-source lifespans for the batch 4 hymns of the Songbook (PLS-723). Words writers and translators: the Cyber Hymnal person page unless another source is named. Tune composers: the hymnary.org person page named. Dates are as those pages print them.",
+ "note": "Second-source lifespans for the batch 4 hymns of the Songbook (PLS-723). Words writers and translators: the Cyber Hymnal person page unless another source is named. Tune composers: the page or score file named (a hymnary.org or Cyber Hymnal person page, or the heading of the Cyber Hymnal score). A traditional or anonymous tune has no composer to date and passes on a printing by 1930. PLS-1022 charted 37 of the hymns PLS-723 left out for their charts and recorded why the other 19 stay out. Dates are as those pages print them.",
  "hymns": [
   {
    "id": "have-mercy-on-us-god-most-high",
@@ -544,152 +544,635 @@
   {
    "id": "jesus-the-name-high-over-all-in-hell-or",
    "decision": "left-out",
-   "reason": "chart does not fit the tune: verse 1 ends on G; verse 2 opens on G"
+   "reason": "Not charted yet. LYDIA is florid and is sung with its last line repeated, so a chart needs a printing with the words under the notes: The Song Companion to the Scriptures (1911), no. 459, is one (archive.org item compos00morg, page image 379)."
   },
   {
    "id": "captains-of-the-saintly-band",
-   "decision": "left-out",
-   "reason": "chart does not fit the tune: chords differ between verses at verse 6 line 2, verse 1 line 3"
+   "decision": "kept",
+   "credit": "Words: Jean-Baptiste de Santeuil (1686), English by Henry W. Baker (1861) · Music: HARTS, Benjamin Milgrove",
+   "people": [
+    {
+     "name": "Jean Baptiste de Santeüil",
+     "role": "words (Latin)",
+     "born": "1630",
+     "died": "1697",
+     "source": "http://www.hymntime.com/tch/bio/d/e/s/a/desanteüil_jbd.htm (12 May 1630 - 5 August 1697); second source: Wikipedia 'Jean-Baptiste de Santeul' (12 May 1630 - 5 August 1697)"
+    },
+    {
+     "name": "Henry Williams Baker",
+     "role": "translator",
+     "born": "1821",
+     "died": "1877",
+     "source": "http://www.hymntime.com/tch/bio/b/a/k/e/baker_hw.htm (27 May 1821 - 12 February 1877); second source: Wikipedia 'Henry Williams Baker' (27 May 1821 - 12 February 1877)"
+    },
+    {
+     "name": "Benjamin Milgrove",
+     "role": "tune HARTS",
+     "born": "c. 1731",
+     "died": "1810",
+     "source": "http://www.hymntime.com/tch/bio/m/i/l/g/milgrove_b.htm (c. 1731 - 1810, Bath); second sources: J. Love, Scottish Church Music, its Composers and Sources (1891): 'Benjamin Milgrove, 1731-1810'; The Oxford Hymn Book (1908) no. 113 heading 'Benjamin Milgrove (c. 1731-1810)'. No Wikipedia page."
+    }
+   ],
+   "basis": "list tune HARTS",
+   "score": "https://archive.org/download/churchhymnary00staiuoft/page/n41_w1600.jpg",
+   "tune_published": "Benjamin Milgrove, Sixteen Hymns as they are Sung at the Right Honourable the Countess of Huntingdon's Chapel in Bath, c. 1769 (Cyber Hymnal Milgrove page; Cowan and Love, The Music of the Church Hymnary, 1901, under hymn 17)",
+   "harmony": "The Church Hymnary (Edinburgh, 1898; this scan the 1902 printing, music editor Sir John Stainer, 1840-1901), no. 17 first tune HARTS, harmony as printed there, no harmonizer named; public domain as printed by 1930."
   },
   {
    "id": "the-king-shall-come-when-morning-dawns",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Anonymous Greek hymn (1907), English by John Brownlie (1907) · Music: ST. STEPHEN, William Jones",
+   "people": [
+    {
+     "name": "unknown writer",
+     "role": "words (original)",
+     "rule": "Greek text by an unknown writer, translated by John Brownlie (1907); no writer to date",
+     "source": "http://www.hymntime.com/tch/htm/k/i/n/g/kingcome.htm (Words: 'Unknown author. Translated from Greek to English by John Brownlie in Hymns of the Russian Church, 1907')"
+    },
+    {
+     "name": "John Brownlie",
+     "role": "words (English translation)",
+     "born": "1857",
+     "died": "1925",
+     "source": "http://www.hymntime.com/tch/bio/b/r/o/w/n/l/brownlie_j.htm (born August 3, 1857, died November 18, 1925)"
+    },
+    {
+     "name": "William Jones (of Nayland)",
+     "role": "tune ST. STEPHEN",
+     "born": "1726",
+     "died": "1800",
+     "source": "http://www.hymntime.com/tch/bio/j/o/n/e/s/w/jones_w.htm (born July 30, 1726, died January 6, 1800)"
+    }
+   ],
+   "basis": "list tune ST. STEPHEN",
+   "score": "http://www.hymntime.com/tch/pdf/en/s/t/s/t/StStephen.pdf",
+   "tune_published": "1789, William Jones's Ten Church Pieces for the Organ with Four Anthems in Score (score heading 'William Jones, 1789'; the Cyber Hymnal bio lists that 1789 book; The War Cry, 1 January 1955, archive.org war-cry-1955-Jan-01: 'ST. STEPHEN. The tune was taken from a volume entitled \"Ten Church Pieces for the Organ\"'). The list's 'The Church Pipes for the Organ' looks like a garbled form of that title.",
+   "harmony": "Cyber Hymnal public-domain score ('Public Domain, Courtesy of the Cyber Hymnal'), headed 'William Jones, 1789'; no other harmonizer named; harmony as printed there"
   },
   {
    "id": "spirit-divine-attend-our-prayers",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Andrew Reed (1829), adapted by Samuel Longfellow · Music: NUN DANKET ALL, Johann Crüger",
+   "people": [
+    {
+     "name": "Andrew Reed",
+     "role": "words",
+     "born": "1787",
+     "died": "1862",
+     "source": "http://www.hymntime.com/tch/bio/r/e/e/d/reed_a.htm (born November 27, 1787, died February 25, 1862)"
+    },
+    {
+     "name": "Samuel Longfellow",
+     "role": "words (adaptation)",
+     "born": "1819",
+     "died": "1892",
+     "source": "http://www.hymntime.com/tch/bio/l/o/n/g/longfellow_s.htm (born June 18, 1819, died October 3, 1892)"
+    },
+    {
+     "name": "Johann Crüger",
+     "role": "tune NUN DANKET ALL",
+     "born": "1598",
+     "died": "1662",
+     "source": "http://www.hymntime.com/tch/bio/c/r/u/g/cruger_j.htm (born April 9, 1598, died February 23, 1662)"
+    }
+   ],
+   "basis": "list tune NUN DANKET ALL",
+   "score": "http://www.hymntime.com/tch/pdf/en/g/r/a/f/Gr%C3%A4fenberg.pdf",
+   "tune_published": "1647, Johann Crüger's Praxis Pietatis Melica (the Cyber Hymnal score heading 'Johann Crüger, 1647', and its page for 'Jesus! the name high over all' credits 'Gräfenberg Johann Crüger, Praxis Pietatis Melica, 1647'); the Harvard University Hymn Book (1926), no. 164, dates its first appearance to the 5th edition of Praxis Pietatis Melica, Berlin, 1653, set to 'Nun danket all und bringt Ehr'",
+   "harmony": "Cyber Hymnal public-domain score ('Public Domain, Courtesy of the Cyber Hymnal'); no harmonizer named; harmony as printed there"
   },
   {
    "id": "all-my-hope-on-god-is-founded",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: Joachim Neander (1680), English by Robert S. Bridges (1899) · Music: GROESWEN, John Ambrose Lloyd",
+   "people": [
+    {
+     "name": "Joachim Neander",
+     "role": "words (German, Meine Hoffnung stehet feste)",
+     "born": "1650",
+     "died": "1680",
+     "source": "http://www.hymntime.com/tch/bio/n/e/a/n/neander_j.htm (1650 - 31 May 1680, Bremen); second source: Wikipedia 'Joachim Neander' (1650 - 31 May 1680)"
+    },
+    {
+     "name": "Robert Seymour Bridges",
+     "role": "translator",
+     "born": "1844",
+     "died": "1930",
+     "source": "http://www.hymntime.com/tch/bio/b/r/i/d/bridges_rs.htm (23 October 1844 - 21 April 1930); second source: Wikipedia 'Robert Bridges' (23 October 1844 - 21 April 1930)"
+    },
+    {
+     "name": "John Ambrose Lloyd",
+     "role": "tune GROESWEN",
+     "born": "1815",
+     "died": "1874",
+     "source": "http://www.hymntime.com/tch/bio/l/l/o/y/lloyd_ja_sr.htm (14 June 1815 - 14 November 1874); second sources: Dictionary of Welsh Biography, 'LLOYD, JOHN AMBROSE (1815-1874), musician' (died 14 November 1874; his son of the same name lived 1840-1914, so the tune passes whichever of them wrote it); Wikipedia '1874 in Wales' (14 November - John Ambrose Lloyd, musician, 59)"
+    }
+   ],
+   "basis": "list tune GROESWEN",
+   "score": "https://archive.org/download/hymnsofchurch0000cano/page/n226_w1600.jpg",
+   "tune_published": "Printed as 'GROESWEN. 8.7.8.7.6.7. J. Ambrose Lloyd.' in Hymnau yr Eglwys, ed. Canon Ellis Roberts, seventh edition (Carmarthen: W. Spurrell, 1921), no. 347, page 191; Lloyd's tunes of 1843-1870 were collected in his Aberth Moliant (1870), per the Dictionary of Welsh Biography (that GROESWEN is in it is not checked here).",
+   "harmony": "Hymnau yr Eglwys (1921), no. 347, four-part harmony as printed there under Lloyd's name; printed by 1930, so allowed."
   },
   {
    "id": "o-god-thou-faithful-god",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Johann Heermann (1630), English by Catherine Winkworth (1858) · Music: DARMSTADT, Ahasuerus Fritsch and Johann Sebastian Bach",
+   "people": [
+    {
+     "name": "Johann Heermann",
+     "role": "words",
+     "born": "1585",
+     "died": "1647",
+     "source": "http://www.hymntime.com/tch/bio/h/e/e/r/heermann_j.htm"
+    },
+    {
+     "name": "Catherine Winkworth",
+     "role": "translator",
+     "born": "1827",
+     "died": "1878",
+     "source": "http://www.hymntime.com/tch/bio/w/i/n/k/winkworth_c.htm"
+    },
+    {
+     "name": "Ahasuerus Fritsch",
+     "role": "tune DARMSTADT",
+     "born": "1629",
+     "died": "1701",
+     "source": "http://www.hymntime.com/tch/bio/f/r/i/t/fritsch_a.htm"
+    },
+    {
+     "name": "Johann Sebastian Bach",
+     "role": "harmony",
+     "born": "1685",
+     "died": "1750",
+     "source": "http://www.hymntime.com/tch/bio/b/a/c/h/bach_js.htm"
+    }
+   ],
+   "basis": "list tune DARMSTADT",
+   "score": "http://www.hymntime.com/tch/pdf/en/w/a/s/f/WasFragIchNachDerWelt.pdf",
+   "tune_published": "1679, Ahasuerus Fritsch, Himmels-Lust und Welt-Unlust, Jena (source: the hymn's Cyber Hymnal page, 'Melody from Himmels-Lust by Ahasuerus Fritsch, 1679'; the score heading 'Ahasuerus Fritsch, 1679'; The Bach Chorale Book, 1922, no. 84 heading 'Fritzsch's Himmelslust, 1679'; the Hymnal 1940 Companion: 'Darmstadt, by Ahasuerus Fritsch, first appeared in his Himmels-Lust ... Zahn no. 5206a; another form appeared in the Darmstadt Geistreiches Gesangbuch, 1698')",
+   "harmony": "Johann Sebastian Bach (c. 1740), as printed in the Cyber Hymnal's public-domain score 'Was frag' ich nach der Welt'"
   },
   {
    "id": "comfort-comfort-now-my-people",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Johannes Olearius (1671), English by Catherine Winkworth (1863) · Music: GENEVAN 42, Louis Bourgeois",
+   "people": [
+    {
+     "name": "Johannes G. Olearius",
+     "role": "words",
+     "born": "1611",
+     "died": "1684",
+     "source": "http://www.hymntime.com/tch/bio/o/l/e/a/olearius_jg.htm"
+    },
+    {
+     "name": "Catherine Winkworth",
+     "role": "translator",
+     "born": "1827",
+     "died": "1878",
+     "source": "http://www.hymntime.com/tch/bio/w/i/n/k/winkworth_c.htm"
+    },
+    {
+     "name": "Louis Bourgeois",
+     "born": "1510",
+     "died": "1561",
+     "source": "https://hymnary.org/person/Bourgeois_L",
+     "role": "tune GENEVAN 42"
+    }
+   ],
+   "basis": "list tune GENEVAN 42",
+   "score": "http://www.hymntime.com/tch/pdf/en/g/e/n/e/Genevan42.pdf",
+   "tune_published": "1551, the Genevan Psalter (Pseaumes octante trois de David), Psalm 42 (source: the Cyber Hymnal score heading 'Genevan 42, 87.87.77.88, Louis Bourgeois, 1551'); the same melody with these words is printed in The Chorale Book for England, 1863, no. 83",
+   "harmony": "Cyber Hymnal public-domain score 'Genevan 42' (harmonizer not named); harmony as printed there"
   },
   {
    "id": "call-jehovah-thy-salvation",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: James Montgomery (1822) · Music: TRUST, Felix Mendelssohn",
+   "people": [
+    {
+     "name": "James Montgomery",
+     "role": "words",
+     "born": "1771",
+     "died": "1854",
+     "source": "http://www.hymntime.com/tch/bio/m/o/n/t/montgomery_j.htm"
+    },
+    {
+     "name": "Felix Mendelssohn",
+     "role": "tune TRUST (arranged from his music of 1840)",
+     "born": "1809",
+     "died": "1847",
+     "source": "http://www.hymntime.com/tch/bio/m/e/n/d/mendelssohn_f.htm"
+    }
+   ],
+   "basis": "list tune TRUST",
+   "score": "http://www.hymntime.com/tch/pdf/en/t/r/u/s/Trust(Mendelssohn).pdf",
+   "tune_published": "Music by Mendelssohn, 1840; printed as the hymn tune TRUST 8.7.8.7. ('Arr. fr. Mendelssohn, 1840') with these words in Church Hymns and Tunes (New York: A. S. Barnes, 1907), no. 418 (source: archive.org churchtunes00turn, page image n388)",
+   "harmony": "Cyber Hymnal public-domain score of Trust (Mendelssohn), checked against the same four-part setting printed in Church Hymns and Tunes (1907), no. 418 (public domain, printed by 1930); the arranger is not named in either"
   },
   {
    "id": "before-jehovahs-awful-throne",
-   "decision": "left-out",
-   "reason": "chart does not fit the tune: verse 1 ends on D; verse 2 ends on D"
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1719), adapted by John Wesley · Music: OLD HUNDREDTH, Louis Bourgeois",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm; second source The Harvard University Hymn Book (1926) no. 113, 'Isaac Watts, 1674-1748' (https://archive.org/download/harvarduniversit0000unse/page/n179_w1600.jpg)"
+    },
+    {
+     "name": "John Wesley",
+     "role": "adapted the words",
+     "born": "1703",
+     "died": "1791",
+     "source": "http://www.hymntime.com/tch/bio/w/e/s/l/wesley_j.htm; second source The Harvard University Hymn Book (1926) no. 113, 'John Wesley, 1703-1791'"
+    },
+    {
+     "name": "Louis Bourgeois",
+     "born": "1510",
+     "died": "1561",
+     "source": "https://hymnary.org/person/Bourgeois_L",
+     "role": "tune OLD HUNDREDTH"
+    }
+   ],
+   "basis": "list tune OLD HUNDREDTH",
+   "score": "http://www.hymntime.com/tch/pdf/en/o/l/d/1/Old100th.pdf",
+   "tune_published": "1551, Genevan Psalter (The Harvard University Hymn Book, 1926, no. 113, 'Genevan Psalter, 1551')",
+   "harmony": "Cyber Hymnal 'Old 100th, LM, Attributed to Louis Bourgeois, 1551', public domain score",
+   "lines_source": "The Harvard University Hymn Book (1926) no. 113 sets these five stanzas to OLD HUNDREDTH in four lines (https://archive.org/download/harvarduniversit0000unse/page/n179_w1600.jpg); the page's fifth line repeats the fourth for its own tune PARK STREET, so the chart sings it once."
   },
   {
    "id": "come-holy-ghost-our-hearts-inspire-let-u",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Charles Wesley (1740) · Music: NUN DANKET ALL, Johann Crüger",
+   "people": [
+    {
+     "name": "Charles Wesley",
+     "role": "words",
+     "born": "1707",
+     "died": "1788",
+     "source": "http://www.hymntime.com/tch/bio/w/e/s/l/wesley_c.htm (heading 'Charles Wesley 1707–1788')"
+    },
+    {
+     "name": "Johann Crüger",
+     "role": "tune NUN DANKET ALL",
+     "born": "1598",
+     "died": "1662",
+     "source": "http://www.hymntime.com/tch/bio/c/r/u/g/cruger_j.htm (born April 9, 1598, died February 23, 1662)"
+    }
+   ],
+   "basis": "list tune NUN DANKET ALL",
+   "score": "http://www.hymntime.com/tch/pdf/en/g/r/a/f/Gr%C3%A4fenberg.pdf",
+   "tune_published": "1647, Johann Crüger's Praxis Pietatis Melica (the Cyber Hymnal score heading 'Johann Crüger, 1647', and its page for 'Jesus! the name high over all' credits 'Gräfenberg Johann Crüger, Praxis Pietatis Melica, 1647'); the Harvard University Hymn Book (1926), no. 164, dates its first appearance to the 5th edition of Praxis Pietatis Melica, Berlin, 1653, set to 'Nun danket all und bringt Ehr'",
+   "harmony": "Cyber Hymnal public-domain score ('Public Domain, Courtesy of the Cyber Hymnal'); no harmonizer named; harmony as printed there"
   },
   {
    "id": "sing-to-the-lord-of-harvest",
    "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "reason": "No harmonized printing of WIE LIEBLICH IST DER MAIEN from 1930 or earlier could be found: the Cyber Hymnal does not have the tune, all 76 hymnal printings hymnary.org lists are from after 1930 (most with Healey Willan's harmony, copyright 1959), and the only other four-part file (Christian Classics Ethereal Hymnary no. 507) names no harmonizer, so its harmony cannot be shown to be public domain."
   },
   {
    "id": "when-in-the-hour-of-utmost-need",
-   "decision": "left-out",
-   "reason": "chart does not fit the tune: chords differ between verses at verse 3 line 4"
+   "decision": "kept",
+   "credit": "Words: Paul Eber (1566), English by Catherine Winkworth (1858) · Music: WENN WIR IN HÖCHSTEN NÖTEN SEIN, Louis Bourgeois",
+   "people": [
+    {
+     "name": "Paul Eber",
+     "role": "words",
+     "born": "1511",
+     "died": "1569",
+     "source": "http://www.hymntime.com/tch/bio/e/b/e/r/eber_p.htm (born November 8, 1511, died December 10, 1569); second source C. S. Terry, Bach's Chorals III (1921 printing, archive.org bachschorals03terr, p. 317): 'Paul Eber (1511-69)'; also https://en.wikipedia.org/wiki/Paul_Eber (8 November 1511 - 10 December 1569)"
+    },
+    {
+     "name": "Catherine Winkworth",
+     "role": "translator",
+     "born": "1827",
+     "died": "1878",
+     "source": "http://www.hymntime.com/tch/bio/w/i/n/k/winkworth_c.htm (born September 13, 1827, died July 1, 1878); second source https://en.wikipedia.org/wiki/Catherine_Winkworth (13 September 1827 - 1 July 1878)"
+    },
+    {
+     "name": "Louis Bourgeois",
+     "born": "1510",
+     "died": "1561",
+     "source": "https://hymnary.org/person/Bourgeois_L",
+     "role": "tune WENN WIR IN HÖCHSTEN NÖTEN SEIN"
+    }
+   ],
+   "basis": "list tune WENN WIR IN HÖCHSTEN NÖTEN SEIN",
+   "score": "http://www.hymntime.com/tch/pdf/en/w/e/n/n/WennWirInHochstenNoten.pdf",
+   "tune_published": "1547, Louis Bourgeois's Genevan melody (source: the Cyber Hymnal score heading 'Genevan Psalter, 1547'; C. S. Terry, Bach's Chorals III, p. 316: 'Melody: Leve le coeur, Louis Bourgeois 1547'); printed with these English words under the notes in The Chorale Book for England (1863), no. 141",
+   "harmony": "Cyber Hymnal public-domain score 'Wenn Wir in Höchsten Nöten, LM' (Public Domain, Courtesy of the Cyber Hymnal); harmony as printed there, harmonizer not named"
   },
   {
    "id": "o-god-of-bethel-by-whose-hand",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Philip Doddridge (1737), recast by John Logan (1781) · Music: SALZBURG, Johann Michael Haydn",
+   "people": [
+    {
+     "name": "Philip Doddridge",
+     "role": "words (stanzas 1-4, 1737)",
+     "born": "1702",
+     "died": "1751",
+     "source": "http://www.hymntime.com/tch/bio/d/o/d/d/doddridge_p.htm"
+    },
+    {
+     "name": "John Logan",
+     "role": "words recast (Scottish Paraphrases, 1781)",
+     "born": "1748",
+     "died": "1788",
+     "source": "http://www.hymntime.com/tch/bio/l/o/g/a/logan_j.htm"
+    },
+    {
+     "name": "unknown writer",
+     "role": "words stanza 5 (in the Scottish Paraphrases, 1781, per the Cyber Hymnal page)",
+     "rule": "stanza 5 added in the Scottish Paraphrases (1781) by an unnamed hand; printed by 1930",
+     "source": "http://www.hymntime.com/tch/htm/o/g/b/e/ogbethel.htm"
+    },
+    {
+     "name": "Johann Michael Haydn",
+     "role": "tune SALZBURG",
+     "born": "1737 (baptized)",
+     "died": "1806",
+     "source": "http://www.hymntime.com/tch/bio/h/a/y/d/haydn_jm.htm"
+    }
+   ],
+   "basis": "list tune SALZBURG",
+   "score": "https://archive.org/download/churchhymnary0000vari_f7a4/page/n673_w1600.jpg",
+   "tune_published": "Melody by Michael Haydn (died 1806), adapted as the common-metre tune SALZBURG; printed with these words in The Church Hymnary, Revised Edition (Oxford University Press, 1927), no. 562 (read in its 1928 melody edition and 1930 pocket sol-fa edition); already in Scottish use by 1905 (Aid to the Use of the Psalms and Paraphrases, Edinburgh 1905, lists 'SALZBURG, 121. C.M. Adapted from Johann Michael Haydn')",
+   "harmony": "The Church Hymnary, Revised Edition, no. 562, four-part harmony as printed in its pocket tonic sol-fa edition (Oxford: Humphrey Milford, 1930); no arranger is named (the book credits only Haydn); public domain as printed by 1930"
   },
   {
    "id": "my-heart-is-full-of-christ-and-longs",
    "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "reason": "The tune WORSLEY is by John Howgate of Manchester (Dobson's Tunes New and Old, 1876, heads it 'HOWGATE.'), and no source gives Howgate's death year, so the rule that every composer must be confirmed dead by 1955 in a second source cannot be met."
   },
   {
    "id": "lo-what-a-glorious-sight-appears",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1707) · Music: NORTHFIELD, Jeremiah Ingalls",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm"
+    },
+    {
+     "name": "Jeremiah Ingalls",
+     "role": "tune NORTHFIELD",
+     "born": "1764",
+     "died": "1838",
+     "source": "http://www.hymntime.com/tch/bio/i/n/g/a/ingalls_j.htm and https://en.wikipedia.org/wiki/Jeremiah_Ingalls (both: died April 6, 1838; the list's 1828 is wrong but either is before 1955)"
+    }
+   ],
+   "basis": "list tune NORTHFIELD",
+   "score": "https://archive.org/download/spiri00robi/page/n224_w1600.jpg",
+   "tune_published": "1800, The Village Harmony, 5th edition (Exeter, NH), anonymous; credited to Ingalls in its 6th edition, 1803 (source: archive.org full text of A Companion to the New Harp of Columbia and of Makers of the Sacred Harp, 2010); Ingalls's own The Christian Harmony, 1805",
+   "harmony": "Four-part fuging arrangement as printed, with these words under the notes, in A Selection of Spiritual Songs with Music (New York: Century Co., 1881), no. 521, credited 'J. Ingalls'; printed 1881, so public domain. Same arrangement (apart from two notes) in Christian Praise (1880), p. 29.",
+   "repeat_source": "A Selection of Spiritual Songs with Music (1881), no. 521, p. 215 (https://archive.org/details/spiri00robi, leaf n224): the treble sings line 3 once and line 4 twice ('...And the old rolling skies. / And the old roll-ing skies.'); The Church-book (1883), no. 454 (https://archive.org/details/churchbook00baco, leaf n361) prints under the tune: 'The third line of each stanza is repeated in the bass, and the fourth line in the treble. In the other parts there is no repetition.'"
   },
   {
    "id": "creator-spirit-by-whose-aid",
-   "decision": "left-out",
-   "reason": "chart does not fit the tune: verse 1 ends on G; verse 2 ends on G"
+   "decision": "kept",
+   "credit": "Words: Rhabanus Maurus (c. 809), English by John Dryden (1693) · Music: ALL EHR UND LOB",
+   "people": [
+    {
+     "name": "Rhabanus Maurus",
+     "role": "words (Latin original, Veni Creator Spiritus, attributed)",
+     "born": "776",
+     "died": "856",
+     "source": "http://www.hymntime.com/tch/bio/m/a/u/r/maurus_r.htm (born 776, died February 4, 856); second source https://en.wikipedia.org/wiki/Rabanus_Maurus (c. 780 - 4 February 856). The Cyber Hymnal page also names Charlemagne, Ambrose of Milan and Gregory I as possible authors; all died before 900."
+    },
+    {
+     "name": "John Dryden",
+     "role": "translator",
+     "born": "1631",
+     "died": "1700",
+     "source": "http://www.hymntime.com/tch/bio/d/r/y/d/dryden_j.htm (born August 9, 1631, died May 1, 1700); second source https://en.wikipedia.org/wiki/John_Dryden (19 August [O.S. 9 August] 1631 - 12 May [O.S. 1 May] 1700)"
+    }
+   ],
+   "basis": "list tune ALL EHR UND LOB",
+   "score": "http://www.hymntime.com/tch/pdf/en/a/l/l/e/AllEhrUndLob.pdf",
+   "tune_published": "1541, Strassburg Gesangbuch (source: the Cyber Hymnal score heading 'All' Ehr' und Lob, 88.88.88 - Kirchengesangbuch (Strassburg: 1541)' and the list's 'Gesangbuch...Psalmen, Geistliche Lieder, Strassburg, 1541'); Concordia Chöre (St. Louis, 1908) no. 104 prints the same melody dated 1544",
+   "harmony": "Cyber Hymnal public-domain score 'All' Ehr' und Lob, 88.88.88' (Public Domain, Courtesy of the Cyber Hymnal); harmony as printed there, harmonizer not named. The list's setting (The Lutheran Hymnal, 1941) was not read."
   },
   {
    "id": "i-hunger-and-i-thirst",
-   "decision": "left-out",
-   "reason": "chart does not fit the tune: verse 1 ends on Em; verse 2 opens on Em"
+   "decision": "kept",
+   "credit": "Words: John S. B. Monsell (1866) · Music: MARIA JUNG UND ZART",
+   "people": [
+    {
+     "name": "John Samuel Bewley Monsell",
+     "role": "words",
+     "born": "1811",
+     "died": "1875",
+     "source": "http://www.hymntime.com/tch/bio/m/o/n/s/monsell_jsb.htm (born March 2, 1811, died April 9, 1875); second source https://en.wikipedia.org/wiki/John_Samuel_Bewley_Monsell (2 March 1811 - 9 April 1875)"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "tune MARIA JUNG UND ZART",
+     "rule": "folk or anonymous tune published by 1930",
+     "source": "Cyber Hymnal score heading 'Geistliche Kirchengesäng, 1623, adapted' (http://www.hymntime.com/tch/pdf/en/m/a/r/i/MariaJungUndZart.pdf); The English Hymnal (1906), no. 443 'MARIA JUNG UND ZART (66. 66.) Melody and harmony from Psalteriolum Harmonicum, 1642': https://archive.org/download/theenglishhymnal00milfuoft/page/n569_w1600.jpg"
+    }
+   ],
+   "basis": "list tune MARIA JUNG UND ZART",
+   "score": "http://www.hymntime.com/tch/pdf/en/m/a/r/i/MariaJungUndZart.pdf",
+   "tune_published": "1623, Geistliche Kirchengesäng (Cologne), in the form of Psalteriolum Harmonicum, 1642 (sources: the Cyber Hymnal score heading 'Geistliche Kirchengesäng, 1623, adapted'; The English Hymnal 1906, no. 443, 'Melody and harmony from Psalteriolum Harmonicum, 1642')",
+   "harmony": "Cyber Hymnal public-domain score 'Maria Jung und Zart, 66.66' (Public Domain, Courtesy of the Cyber Hymnal); harmony as printed there, harmonizer not named"
   },
   {
    "id": "how-shall-i-sing-that-majesty",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: John Mason (1683) · Music: SOLL'S SEIN",
+   "people": [
+    {
+     "name": "John Mason",
+     "role": "words",
+     "born": "c. 1645",
+     "died": "1694",
+     "source": "http://www.hymntime.com/tch/bio/m/a/s/o/mason_j.htm (born c. 1645, baptized March 1646, died 1694, buried 22 May 1694 at Water Stratford); second source: Wikipedia 'John Mason (poet)': '(1646?-1694) ... Calvinistic Anglican priest, poet and hymn-writer'"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "tune SOLL'S SEIN",
+     "rule": "folk or anonymous tune published by 1930",
+     "source": "no named composer: the melody's source is 'Drei schöne neue geistliche Lieder', Munich, 1637, per the Cyber Hymnal score ('Munich, Germany, 1637'), The English Hymnal (1906) no. 288 and The Oxford American Hymnal (1930) no. 64; the list cites D. G. Corner's Geistliche Nachtigal (Vienna, 1649), a later printing"
+    }
+   ],
+   "basis": "list tune SOLL'S SEIN",
+   "score": "http://www.hymntime.com/tch/pdf/en/s/o/l/l/SollsSein.pdf",
+   "tune_published": "Drei schöne neue geistliche Lieder, Munich, 1637 (melody); in English use from The English Hymnal (1906) no. 288, set to Samuel Longfellow's 'The summer days are come again'",
+   "harmony": "Cyber Hymnal public-domain score, harmony as printed there; it is note for note the harmony of The English Hymnal (1906) no. 288 (printed by 1930, no harmonizer named) at half the note values; checked bars 1, 5, 16, 19, 22 and the cadences. Not John Wilson's later arrangement."
   },
   {
    "id": "if-god-himself-be-for-me-i-may-a-host",
    "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "reason": "Not charted yet. The Cyber Hymnal does not have the tune; the Harvard University Hymn Book (1926), no. 285, prints it with Bach's harmony (archive.org item harvarduniversit0000unse, page images 381-382), which a chart can be read from."
   },
   {
    "id": "come-o-thou-traveller-unknown",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: Charles Wesley (1742) · Music: DAVID'S HARP, Robert King",
+   "people": [
+    {
+     "name": "Charles Wesley",
+     "role": "words",
+     "born": "1707",
+     "died": "1788",
+     "source": "http://www.hymntime.com/tch/bio/w/e/s/l/wesley_c.htm (1707-1788); second source: The Oxford Hymn Book (1908) no. 196 prints 'Charles Wesley (1707-1788)', https://archive.org/download/oxfordhymnbook0000vari/page/n510_w1600.jpg"
+    },
+    {
+     "name": "Robert King",
+     "role": "tune DAVID'S HARP",
+     "born": "c. 1660",
+     "died": "1728 or earlier",
+     "source": "Hymns and Psalms (1983) and Common Praise (2000): Robert King 1676-1713; Rejoice and Sing (1991): 1676-1728; The Harvard University Hymn Book (1965): 'Robert King (fl. 1680-1728), an English song composer'; Christian Praise (1957): c. 1684-1711 (all read in archive.org full-text search). No Cyber Hymnal or Wikipedia biography exists. The exact year differs, every source puts his death in the early 1700s."
+    }
+   ],
+   "basis": "list tune DAVID'S HARP",
+   "score": "http://www.hymntime.com/tch/pdf/en/d/a/v/i/DavidsHarp.pdf",
+   "tune_published": "Henry Playford's The Divine Companion; or, David's Harp New Tun'd (3rd edition 1709 per the list; the Oxford Hymn Book (1908) and the Cyber Hymnal cite the 1722 edition)",
+   "harmony": "Cyber Hymnal public-domain score, harmony as printed there; it is the same four-part harmony the Oxford Hymn Book (1908) no. 196 prints in half notes (checked bass line, tenor G#/G-natural and cadences)"
   },
   {
    "id": "spread-o-spread-thou-mighty-winkworth",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: Jonathan F. Bahnmaier (1827), English by Catherine Winkworth (1858) · Music: GOTT SEI DANK",
+   "people": [
+    {
+     "name": "Jonathan F. Bahnmaier",
+     "role": "words",
+     "born": "1774",
+     "died": "1841",
+     "source": "http://www.hymntime.com/tch/bio/b/a/h/n/bahnmaier_jf.htm (born July 12, 1774, Oberstenfeld; died August 18, 1841, Owen; the Cyber Hymnal spells his first name 'Johann'); second source https://en.wikipedia.org/wiki/Jonathan_Friedrich_Bahnmaier (12 July 1774 - 18 August 1841) and https://de.wikipedia.org/wiki/Jonathan_Friedrich_Bahnmaier"
+    },
+    {
+     "name": "Catherine Winkworth",
+     "role": "translator",
+     "born": "1827",
+     "died": "1878",
+     "source": "http://www.hymntime.com/tch/bio/w/i/n/k/winkworth_c.htm (born September 13, 1827, died July 1, 1878); second source https://en.wikipedia.org/wiki/Catherine_Winkworth (13 September 1827 - 1 July 1878)"
+    },
+    {
+     "name": "Johann A. Freylinghausen",
+     "role": "editor of the tune's source book (the Cyber Hymnal score heading names him for the tune)",
+     "born": "1670",
+     "died": "1739",
+     "source": "http://www.hymntime.com/tch/bio/f/r/e/y/freylinghausen_ja.htm (born December 2, 1670, died February 12, 1739); second source https://en.wikipedia.org/wiki/Johann_Anastasius_Freylinghausen (2 December 1670 - 12 February 1739)"
+    }
+   ],
+   "basis": "list tune GOTT SEI DANK",
+   "score": "http://www.hymntime.com/tch/pdf/en/g/o/t/t/GottSeiDank.pdf",
+   "tune_published": "1704, Geist-reiches Gesang-Buch (Halle, ed. Johann A. Freylinghausen) (source: the list's tune source and the Cyber Hymnal score heading 'Gott sei Dank, 77.77 - Johann Anastius Freylinghausen, 1704'; the Cyber Hymnal hymn page calls the book 'Neues geistreiches Gesangbuch ... 1704')",
+   "harmony": "Cyber Hymnal public-domain score 'Gott sei Dank, 77.77' (Public Domain, Courtesy of the Cyber Hymnal); harmony as printed there, harmonizer not named. The list's setting (The Lutheran Hymnal, 1941) was not read."
   },
   {
    "id": "the-heavens-declare-thy-glory-the-firm",
    "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "reason": "Not charted yet. FAITHFUL is adapted from an aria in Bach's Cantata 68; no printed hymn-tune harmonization of it from 1930 or earlier has been found yet."
   },
   {
    "id": "what-shall-i-do-my-god-to-love",
    "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "reason": "OXFORD NEW is a common-metre tune (four lines, 8.6.8.6) but these words are six lines of eight syllables (88.88.88), so the tune cannot carry them; the list took the tune from a different Charles Wesley hymn with the same first line, 'What shall I do my God to love, My loving God to praise' (common metre), which is the hymn Hymns and Psalms (1983) and Common Praise (2000) set to OXFORD NEW."
   },
   {
    "id": "sing-my-tongue-the-saviors-glory-of-his",
    "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "reason": "PANGE LINGUA is unmeasured plainsong (mode III): every printing of it by 1930 found, harmonised or not, has no time signature and no regular beat, with the harmony changing on almost every note, so there is no key-time-tempo frame or strong beat to read a band chart from, and no printing by 1930 was found that sets Caswall's words under it to settle the syllables that carry two or three notes."
   },
   {
    "id": "one-sweetly-solemn-thought",
    "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "reason": "OZREM is a Short Metre tune (6.6.8.6, one note per syllable), but the page's eight stanzas are irregular - stanza 4 has 7.6.7.8 syllables, stanza 5 has 7.6.6.6, stanza 1 line 3 has 9 and stanzas 6 and 8 line 2 have 7 - so half the stanzas cannot be sung to it without changing the words; the hymnals that print OZREM with this text use a rewritten Short Metre version of it."
   },
   {
    "id": "nature-with-open-volume-stands",
    "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "reason": "Not charted yet. NÜRNBERG comes from Schemelli's Musikalisches Gesangbuch (1736) with a figured bass; no printed four-part setting of it from 1930 or earlier has been found yet."
   },
   {
    "id": "praise-ye-the-lord-tis-good-to-raise",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1719) · Music: JUSTIFICATION, John Eagleton",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm"
+    },
+    {
+     "name": "John Eagleton",
+     "role": "tune JUSTIFICATION",
+     "born": "1785",
+     "died": "1832",
+     "source": "J. Sibree and M. Caston, Independency in Warwickshire (Coventry, 1855), pp. 73-74: born in Coventry 1785, 'in the month of August, 1832, he died, in the 47th year of his age' (https://archive.org/details/cu31924029457151, leaf 89-91); second source besides the list: J. T. Lightwood, Hymn-Tunes and Their Story (London, 1906), pp. 235-236, his life and Sacred Harmony (https://archive.org/details/hymntunestheirst00lighuoft, leaves 253-254); also printed as 'J. Eagleton, 1785-1832' in the Methodist Hymn-Book with Tunes (1933)"
+    }
+   ],
+   "basis": "list tune JUSTIFICATION",
+   "score": "https://archive.org/download/thefellowshiphym00unknuoft/page/n157_w1600.jpg",
+   "tune_published": "1816, Sacred Harmony, compiled by John Eagleton for his Coventry congregation (source: J. T. Lightwood, Hymn-Tunes and Their Story, 1906, pp. 235-236, which names 'Justification' as one of its tunes)",
+   "harmony": "The Fellowship Hymn-Book (London, 1909; archive.org item dated 1908), no. 108, tune 'Justification' L.M., J. Eagleton; four-part harmony as printed there, public domain as printed by 1930",
+   "repeat_source": "The tune sings the fourth line of each stanza twice (bars 12-16, then again in a higher answering phrase, bars 16-20). The Fellowship Hymn-Book (London, 1909), no. 108, sets these words to 'Justification' and writes the second singing out in full after a repeat sign (tune page https://archive.org/download/thefellowshiphym00unknuoft/page/n157_w1600.jpg, words https://archive.org/download/thefellowshiphym00unknuoft/page/n158_w1600.jpg); The Saints' Hymnal (1920), no. 286, prints the same tune with words under the notes and sets the last line twice (https://archive.org/download/the-saints-hymnal-1920/page/n204_w1600.jpg). So each stanza's line 4 is added again as line 5."
   },
   {
    "id": "captain-of-israels-host-and-guide",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: Charles Wesley (1762) · Music: MARIENLYST, John Winter David",
+   "people": [
+    {
+     "name": "Charles Wesley",
+     "role": "words",
+     "born": "1707",
+     "died": "1788",
+     "source": "http://www.hymntime.com/tch/bio/w/e/s/l/wesley_c.htm"
+    },
+    {
+     "name": "John Winter David",
+     "role": "tune MARIENLYST",
+     "born": "1837",
+     "died": "1902",
+     "source": "Companion to Hymns and Psalms (Peterborough, 1988), composer notes: 'DAVID, John Winter (b. Guernsey, 1837; d. Guernsey, 7 Sept 1902)', read in archive.org full-text search of item companiontohymns0000unse (lending-only, snippet); also The Methodist Hymn-Book with Tunes (London, 1933), composer index: 'David, John W., 1837-1902: Marienlyst 608' (archive.org methodisthymnboo0000meth_i4u3), and Wesley Hymn Book (1958) 'J. W. David, 1837-1902' (wesleyhymnbook0000wesl)"
+    }
+   ],
+   "basis": "list tune MARIENLYST",
+   "score": "https://archive.org/download/methohymn00wesl/page/n173_w1600.jpg",
+   "tune_published": "by 1877, A Collection of Hymns for the Use of the People Called Methodists, with tunes (London: Wesleyan Conference Office, 1877), p. 158, tune 'Marienlyst' 8.8.8.8.8.8, J. W. David, set to hymns 326 ('Captain of Israel's host') and 328 (source: the book itself, https://archive.org/details/methohymn00wesl, and its tune index 'Marienlyst, 6-8s, J. W. David, 326, 328, 380')",
+   "harmony": "A Collection of Hymns for the Use of the People Called Methodists, with tunes (London, 1877), p. 158; four-part harmony as printed there by the composer, public domain"
   },
   {
    "id": "god-is-the-refuge-of-his-saints-when-sto",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1719) · Music: LASUS, Arthur H. Mann",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm (second source: https://en.wikipedia.org/wiki/Isaac_Watts, 1674-1748)"
+    },
+    {
+     "name": "Arthur Henry Mann",
+     "role": "tune LASUS and its harmony",
+     "born": "1850",
+     "died": "1929",
+     "source": "http://www.hymntime.com/tch/bio/m/a/n/n/mann_ah.htm (second source: https://en.wikipedia.org/wiki/Arthur_Henry_Mann, 16 May 1850 - 19 November 1929)"
+    }
+   ],
+   "basis": "list tune LASUS",
+   "score": "https://archive.org/download/churchhymnstunes00turn/page/n161_w1600.jpg",
+   "tune_published": "by 1906: Church Hymns and Tunes (New York: A. S. Barnes, 1906), no. 155, 'LASUS L. M. A. H. Mann' (archive.org churchhymnstunes00turn, leaf 161); also The Sanctuary Hymnal (Dayton, Ohio: United Brethren Printing Establishment, 1914), no. 157, 'LASUS L. M. Arthur H. Mann' (archive.org sanctuaryhymnal00unit, leaf 134)",
+   "harmony": "Arthur H. Mann's four-part harmony as printed in Church Hymns and Tunes (1906), no. 155, checked note for note against The Sanctuary Hymnal (1914), no. 157 (identical); public domain: printed by 1930, and Mann died in 1929"
   },
   {
    "id": "lord-be-thy-word-my-rule",
    "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "reason": "Not charted yet. The Cyber Hymnal does not have William Boyce's KINGSLAND; a chart needs a printed score of it from 1930 or earlier, read from a page image."
   },
   {
    "id": "and-are-we-yet-alive",
@@ -698,13 +1181,40 @@
   },
   {
    "id": "lord-i-have-made-thy-word-my-choice",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1719) · Music: CRIMOND, Jessie Seymour Irvine",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm (born July 17, 1674, died November 25, 1748)"
+    },
+    {
+     "name": "Jessie Seymour Irvine",
+     "role": "tune CRIMOND (credited on the score; usual modern attribution)",
+     "born": "1836",
+     "died": "1887",
+     "source": "http://www.hymntime.com/tch/bio/i/r/v/i/irvine_js.htm (born July 26, 1836, died September 2, 1887); second source https://en.wikipedia.org/wiki/Jessie_Seymour_Irvine (26 July 1836 – 2 September 1887)"
+    },
+    {
+     "name": "David Grant",
+     "role": "tune CRIMOND (credited as composer in The Northern Psalter, 1872; otherwise named as its harmonizer)",
+     "born": "1833",
+     "died": "1893",
+     "source": "Library of Congress copyright registration cards 1946-1954 (archive.org CopyrightCards1946-1954): 'GRANT, DAVID, 1833-1893. Crimond; Psalm XXIII'; also English Hymns (archive.org 68013-b): 'CRIMOND by JESSIE SEYMOUR IRVINE (1836-1887), arranged by DAVID GRANT (1833-1893)'. The Cyber Hymnal has no page for him."
+    }
+   ],
+   "basis": "list tune CRIMOND",
+   "score": "http://www.hymntime.com/tch/pdf/en/c/r/i/m/Crimond.pdf",
+   "tune_published": "1872, The Northern Psalter (Aberdeen, ed. William Carnie), where it is credited to David Grant (Wikipedia, Jessie Seymour Irvine; A Survey of Christian Hymnody, 1963: 'The Northern Psalter, Aberdeen, 1872, marked the first appearance of Crimond'); read in The Northern Psalter and Hymn Tune Book, 36th thousand (preface dated 1877), no. 109, https://archive.org/download/northernpsalterh00carn/page/n56_w1600.jpg",
+   "harmony": "Cyber Hymnal public-domain score ('Public Domain, Courtesy of the Cyber Hymnal'); no harmonizer named. Its inner parts differ from the harmony printed in The Northern Psalter (no. 109), so it is not Grant's 1872 harmony; if it is T. C. L. Pritchard's harmony from the Scottish Psalter (1929; Pritchard died 1960), that was printed in 1929, i.e. by 1930."
   },
   {
    "id": "let-all-the-world-in-every-corner-sing",
    "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "reason": "Not charted yet. The Cyber Hymnal does not have Basil Harwood's LUCKINGTON (1908); a chart needs a printed score of it from 1930 or earlier, read from a page image."
   },
   {
    "id": "behold-the-throne-of-grace",
@@ -714,122 +1224,456 @@
   {
    "id": "come-away-to-the-skies",
    "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "reason": "The tune EXULTATION is credited only to an unidentified 'Humphreys' (first printed so in 1820), so no death year for its composer can be confirmed in any source; separately, the hymn's text breaks verse 3 into 6 lines and verse 5 into 4 lines while the other five verses have 5, so no single line table fits every verse without editing the words."
   },
   {
    "id": "blest-are-the-humble-souls-that-see",
-   "decision": "left-out",
-   "reason": "chart does not fit the tune: chords differ between verses at verse 4 line 2"
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1707) · Music: QUEBEC, Henry Baker",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm"
+    },
+    {
+     "name": "Henry Baker",
+     "role": "tune QUEBEC",
+     "born": "1835",
+     "died": "1910",
+     "source": "http://www.hymntime.com/tch/bio/b/a/k/e/baker_h.htm"
+    }
+   ],
+   "basis": "list tune QUEBEC",
+   "score": "http://www.hymntime.com/tch/pdf/en/h/e/s/p/HesperusQuebecWhitburnVenn.pdf",
+   "tune_published": "1854 (Cyber Hymnal score 'Hesperus, LM, Henry Baker, 1854'; the tune is also called QUEBEC, WHITBURN and VENN)",
+   "harmony": "Cyber Hymnal 'Hesperus, LM', public domain score"
   },
   {
    "id": "let-every-heart-rejoice-and-sing-let-cho",
    "decision": "left-out",
-   "reason": "chart does not fit the tune: verse 2 ends on Dm"
+   "reason": "Two of the refrain's ten lines ('While the rocks and the rills, / While the vales and the hills') are sung in unison in every printing of George J. Webb's tune (The Psaltery 1845 prints 'Unison.' over all four voices; The Christian Hymnal 1882 and the Cyber Hymnal score do the same), so the score gives no chord to read there, and the refrain's opening half-bars are set for two treble voices only."
   },
   {
    "id": "i-asked-the-lord-that-i-might-grow",
    "decision": "left-out",
-   "reason": "chart does not fit the tune: chords differ between verses at verse 4 line 2"
+   "reason": "O WALY WALY is an English folk song that was first printed as a Long Metre hymn tune only in hymnals of the 1970s and later (Church Hymnary third edition 1973, then settings harmonized by John Weaver, Hal Hopson, Noel Tredinnick and others), all under copyright; the only printings by 1930 are Cecil Sharp's folk-song settings for voice and piano, whose melody carries lines of about 10.8.9.9 syllables in 3/2 with a different underlay in each verse, so there is no public-domain hymn-tune harmony of it that fits Newton's 8.8.8.8 words."
   },
   {
    "id": "lamp-of-our-feet-whereby-we-trace",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Bernard Barton (1826) · Music: NUN DANKET ALL, Johann Crüger",
+   "people": [
+    {
+     "name": "Bernard Barton",
+     "role": "words",
+     "born": "1784",
+     "died": "1849",
+     "source": "http://www.hymntime.com/tch/bio/b/a/r/t/barton_b.htm (born January 31, 1784, died February 19, 1849)"
+    },
+    {
+     "name": "Johann Crüger",
+     "role": "tune NUN DANKET ALL",
+     "born": "1598",
+     "died": "1662",
+     "source": "http://www.hymntime.com/tch/bio/c/r/u/g/cruger_j.htm (born April 9, 1598, died February 23, 1662)"
+    }
+   ],
+   "basis": "list tune NUN DANKET ALL",
+   "score": "http://www.hymntime.com/tch/pdf/en/g/r/a/f/Gr%C3%A4fenberg.pdf",
+   "tune_published": "1647, Johann Crüger's Praxis Pietatis Melica (the Cyber Hymnal score heading 'Johann Crüger, 1647', and its page for 'Jesus! the name high over all' credits 'Gräfenberg Johann Crüger, Praxis Pietatis Melica, 1647'); the Harvard University Hymn Book (1926), no. 164, dates its first appearance to the 5th edition of Praxis Pietatis Melica, Berlin, 1653, set to 'Nun danket all und bringt Ehr'",
+   "harmony": "Cyber Hymnal public-domain score ('Public Domain, Courtesy of the Cyber Hymnal'); no harmonizer named; harmony as printed there"
   },
   {
    "id": "lo-round-the-throne-a-glorious-band",
    "decision": "left-out",
-   "reason": "chart does not fit the tune: verse 1 opens on Dm; verse 2 opens on Dm"
+   "reason": "The list tune ERSCHIENEN IST DER HERRLICH TAG is four 8-syllable lines plus a 4-syllable Hallelujah, but these words have five 8-syllable lines in stanzas 1-3 and 5 (the fourth line sung again) and only four in stanza 4, so the tune's Hallelujah phrase cannot carry the repeated line; it fits only the later Hallelujah form of the hymn printed in 1971 and after."
   },
   {
    "id": "o-saving-victim-opening-wide",
    "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "reason": "VERBUM SUPERNUM is unmeasured mode 8 plainsong with 40 notes to the stanza's 32 syllables: the printings of it by 1930 found have no time signature and no regular beat (the Cyber Hymnal's measured copy is marked 3/4 but its bars hold 1 to 5 beats), none sets Caswall's 'O saving Victim' under its notes, and the harmony the list names is the Church Hymnary's of 2005, which is under copyright, so neither a beat for a band chart nor the underlay can be read from a public-domain source."
   },
   {
    "id": "jesus-these-eyes-have-never-seen",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Ray Palmer (1858) · Music: NUN DANKET ALL, Johann Crüger",
+   "people": [
+    {
+     "name": "Ray Palmer",
+     "role": "words",
+     "born": "1808",
+     "died": "1887",
+     "source": "http://www.hymntime.com/tch/bio/p/a/l/m/palmer_r.htm (born November 12, 1808, died March 29, 1887)"
+    },
+    {
+     "name": "Johann Crüger",
+     "role": "tune NUN DANKET ALL",
+     "born": "1598",
+     "died": "1662",
+     "source": "http://www.hymntime.com/tch/bio/c/r/u/g/cruger_j.htm (born April 9, 1598, died February 23, 1662)"
+    }
+   ],
+   "basis": "list tune NUN DANKET ALL",
+   "score": "http://www.hymntime.com/tch/pdf/en/g/r/a/f/Gr%C3%A4fenberg.pdf",
+   "tune_published": "1647, Johann Crüger's Praxis Pietatis Melica (the Cyber Hymnal score heading 'Johann Crüger, 1647', and its page for 'Jesus! the name high over all' credits 'Gräfenberg Johann Crüger, Praxis Pietatis Melica, 1647'); the Harvard University Hymn Book (1926), no. 164, dates its first appearance to the 5th edition of Praxis Pietatis Melica, Berlin, 1653, set to 'Nun danket all und bringt Ehr'",
+   "harmony": "Cyber Hymnal public-domain score ('Public Domain, Courtesy of the Cyber Hymnal'); no harmonizer named; harmony as printed there"
   },
   {
    "id": "may-the-grace-of-christ-our-savior-newto",
-   "decision": "left-out",
-   "reason": "chart does not fit the tune: verse 2 opens on Em"
+   "decision": "kept",
+   "credit": "Words: John Newton (1779) · Music: WALTHAM, Heinrich Albert and Charles Steggall",
+   "people": [
+    {
+     "name": "John Newton",
+     "role": "words",
+     "born": "1725",
+     "died": "1807",
+     "source": "http://www.hymntime.com/tch/bio/n/e/w/t/newton_j.htm"
+    },
+    {
+     "name": "Heinrich Albert",
+     "role": "tune WALTHAM (melody 'Gott des Himmels und der Erden')",
+     "born": "1604",
+     "died": "1651",
+     "source": "http://www.hymntime.com/tch/bio/a/l/b/e/albert_h.htm"
+    },
+    {
+     "name": "Charles Steggall",
+     "role": "arranged the melody as the 8.7.8.7 tune and its harmony (from Bach)",
+     "born": "1826",
+     "died": "1905",
+     "source": "https://en.wikipedia.org/wiki/Charles_Steggall (3 June 1826 - 7 June 1905); also Companion to Hymns A. & M. (1914), 'STEGGALL, CHAS., Mus. Doc. (1826-1905)'"
+    }
+   ],
+   "basis": "list tune WALTHAM",
+   "score": "https://archive.org/download/hymnsancientmode0000vari_g1l3/page/n538_w1600.jpg",
+   "tune_published": "Melody: Heinrich Albert, 'Gott des Himmels und der Erden', 1642 (A&M heading 'H. ALBERT, 1642'; the 1914 Companion gives 1644). This four-line 8.7.8.7 form: Supplement to Hymns Ancient & Modern, 1889, no. 551, there named 'German (Bach)'; the Companion to Hymns A. & M. (old edition, 1914; archive.org religionandhum00broouoft) says of it: 'German (Bach), 8.7.8.7. This arrangement was made by Dr. Steggall. 551.' Reprinted as WALTHAM in the 1924 Standard Edition read here.",
+   "harmony": "Charles Steggall's arrangement (after Bach's harmonization of 'Gott des Himmels und der Erden'), as printed in Hymns Ancient & Modern, Standard Edition (London: Clowes, 1924 printing), no. 551. Public domain: printed in 1889/1924 by an arranger who died in 1905."
   },
   {
    "id": "what-various-hindrances-we-meet",
    "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "reason": "Not charted yet. The Cyber Hymnal's Contrition is a different tune (William H. Oakley's, in irregular metre), so it cannot serve. Knorr von Rosenroth's tune is printed in four parts as Old 29th (L. M.) in a Moravian hymnal of 1908, which a chart can be read from."
   },
   {
    "id": "o-christ-our-true-and-only-light",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: Johann Heermann (1630), English by Catherine Winkworth (1855) · Music: O JESU CHRISTE, WAHRES LICHT",
+   "people": [
+    {
+     "name": "Johann Heermann",
+     "role": "words",
+     "born": "1585",
+     "died": "1647",
+     "source": "http://www.hymntime.com/tch/bio/h/e/e/r/heermann_j.htm"
+    },
+    {
+     "name": "Catherine Winkworth",
+     "role": "translator",
+     "born": "1827",
+     "died": "1878",
+     "source": "http://www.hymntime.com/tch/bio/w/i/n/k/winkworth_c.htm"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "tune O JESU CHRISTE, WAHRES LICHT",
+     "rule": "folk or anonymous tune published by 1930",
+     "source": "anonymous melody: The Oxford American Hymnal for Schools and Colleges (New York: Oxford University Press, 1930), no. 202 (second tune), heading 'O JESU CHRISTE, WAHRES LICHT  L.M.  1676', no composer named"
+    }
+   ],
+   "basis": "list tune O JESU CHRISTE, WAHRES LICHT",
+   "score": "https://archive.org/download/oxfordamericanhy00unse/page/n358_w1600.jpg",
+   "tune_published": "1676, Nürnberg (list source: Andächtige Haus-Kirche, Nürnberg, 1676; the 1930 score heads the tune '1676'). Anonymous melody.",
+   "harmony": "Unattributed four-part harmony printed in The Oxford American Hymnal for Schools and Colleges (Oxford University Press, New York, 1930), no. 202, second tune. Public domain because it was printed in 1930 (a 1930 US publication, public domain since 1 January 2026); the book names no harmonizer for it."
   },
   {
    "id": "the-eternal-gates-lift-up-their-heads",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Cecil F. Alexander (1858) · Music: CRUCIS VICTORIA, Myles B. Foster",
+   "people": [
+    {
+     "name": "Cecil Frances Alexander",
+     "role": "words",
+     "born": "1818",
+     "died": "1895",
+     "source": "http://www.hymntime.com/tch/bio/a/l/e/x/alexander_cfh.htm"
+    },
+    {
+     "name": "Myles Birket Foster",
+     "role": "tune CRUCIS VICTORIA",
+     "born": "1851",
+     "died": "1922",
+     "source": "http://www.hymntime.com/tch/bio/f/o/s/t/foster_mb.htm"
+    }
+   ],
+   "basis": "list tune CRUCIS VICTORIA",
+   "score": "http://www.hymntime.com/tch/pdf/en/c/r/u/c/CrucisVictoria.pdf",
+   "tune_published": "1889 (Cyber Hymnal score 'Crucis Victoria, CM, Myles Birket Foster, 1889')",
+   "harmony": "Cyber Hymnal 'Crucis Victoria, CM', public domain score"
   },
   {
    "id": "early-my-god-without-delay",
-   "decision": "left-out",
-   "reason": "chart does not fit the tune: chords differ between verses at verse 1 line 3"
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1719) · Music: LANESBORO, William Dixon",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm"
+    },
+    {
+     "name": "William Dixon",
+     "role": "tune LANESBORO",
+     "born": "1750",
+     "died": "1825",
+     "source": "http://www.hymntime.com/tch/mid/l/a/n/e/lanesboro.mid (Cyber Hymnal score file, headed 'By Robert William Dixon (1750-1825)')"
+    }
+   ],
+   "basis": "list tune LANESBORO",
+   "score": "http://www.hymntime.com/tch/pdf/en/l/a/n/e/Lanesboro.pdf",
+   "tune_published": "1805 (Cyber Hymnal score 'Lanesboro, CM, William Dixon, 1805')",
+   "harmony": "Cyber Hymnal 'Lanesboro, CM', public domain score"
   },
   {
    "id": "all-praise-to-our-redeeming-lord",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: Charles Wesley (1747) · Music: LUCIUS",
+   "people": [
+    {
+     "name": "Charles Wesley",
+     "role": "words",
+     "born": "1707",
+     "died": "1788",
+     "source": "http://www.hymntime.com/tch/bio/w/e/s/l/wesley_c.htm (heading 'Charles Wesley 1707–1788'); second source https://en.wikipedia.org/wiki/Charles_Wesley ('English Methodist and hymn writer (1707–1788)')"
+    },
+    {
+     "name": "traditional or anonymous",
+     "role": "tune LUCIUS",
+     "rule": "folk or anonymous tune published by 1930",
+     "source": "No printing names a composer. The Plymouth Collection (New York: A. S. Barnes, 1855), no. 444, heads it 'LUCIUS. C. M. Templi Carmina.'; Herbert B. Turner's Church Hymns and Tunes (A. S. Barnes, 1906), no. 516, and his Hymns and Tunes for Schools (1908), no. 3, head it 'From Templi Carmina'. The list's 'William Jones (d. 1800)' belongs to the other tune of the same hymn in the British Methodist Hymns and Psalms (1983), no. 753: (i) ST STEPHEN (NEWINGTON) by William Jones of Nayland (1726-1800), (ii) LUCIUS, 'Templi Carmina (1829), attributed' (archive.org full-text snippets of hymnspsalms0000vari; Peculiar Honours, 1998, also gives LUCIUS as 'Attributed Templi Carmina, 1829')."
+    }
+   ],
+   "basis": "list tune LUCIUS",
+   "score": "https://archive.org/download/churchhymnstunes00turn/page/n466_w1600.jpg",
+   "tune_published": "By 1855: The Plymouth Collection of Hymns and Tunes (New York: A. S. Barnes, 1855), no. 444, 'LUCIUS. C. M. Templi Carmina.' (https://archive.org/download/plymouthcollecti00beec/page/n461_w1600.jpg). Its source is given as Templi Carmina (Bridgewater Collection, Boston), 1829 edition, but that is unconfirmed: J. T. Lightwood, The Music of the Methodist Hymn-Book (1955), on no. 745 LUCIUS: 'said to be from an American collection known as Templi Carmina, published in 1829, but they are not found in any available' copy (archive.org full-text snippet), and the archive.org OCR of the 1830, 1831 and 1836 editions has no tune named Lucius (the 1830 C.M. index goes London, Mather's, with no Lucius).",
+   "harmony": "Four-part harmony as printed in Church Hymns and Tunes, ed. Herbert B. Turner (New York: A. S. Barnes, 1906), no. 516, with Watts's 'Give me the wings of faith to rise' under the notes; no harmonizer named; public domain because printed in 1906. Hymns and Tunes for Schools (1908), no. 3, prints the same setting. The 1855 Plymouth Collection setting (in C, 3/2) has the same melody and the same bass in the bars I compared."
   },
   {
    "id": "how-shall-the-young-secure-their-hearts",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1719) · Music: CROYDON, Ludwig van Beethoven",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm"
+    },
+    {
+     "name": "Ludwig van Beethoven",
+     "role": "tune CROYDON (as credited in Christian Hymnal, 1924)",
+     "born": "1770",
+     "died": "1827",
+     "source": "https://en.wikipedia.org/wiki/Ludwig_van_Beethoven (German composer, 1770-1827)"
+    }
+   ],
+   "basis": "list tune CROYDON",
+   "score": "https://archive.org/download/bwb_S0-EDB-097/page/n41_w1600.jpg",
+   "tune_published": "by 1858: Cottage Melodies (W. B. Bradbury, New York, 1859), p. 78, prints the same tune and harmony as 'CROYDON. C.M. From the Jubilee' (Bradbury's The Jubilee, 1858) (https://archive.org/download/cottagemelodiesh00brad/page/n83_w1600.jpg); the list gives Hastings and Bradbury's Psalmista, 1851; Christian Hymnal (Standard Publishing, Cincinnati, copyright 1924), no. 55, sets these words to it as 'CROYDON, Ludwig von Beethoven'",
+   "harmony": "Four-part harmony with a fuging close, as printed with these words under the notes in Christian Hymnal (Standard Publishing Co., Cincinnati, copyright 1924), no. 55, p. 36; no arranger named; printed 1924 and already in Cottage Melodies (1859), so public domain",
+   "repeat_source": "Christian Hymnal (1924), no. 55, p. 36 (https://archive.org/download/bwb_S0-EDB-097/page/n41_w1600.jpg): the first strain is repeated for line 3 ('Thy Word the choicest rules imparts', first ending omitted), and the second ending has the treble sing line 4 twice: 'To keep the conscience clean, To keep the con-science clean.' The same layout ('And wipe my weeping eyes, And wipe my weep-ing eyes') is in Cottage Melodies (1859), p. 78."
   },
   {
    "id": "the-lord-ascendeth-up-on-high",
    "decision": "left-out",
-   "reason": "chart does not fit the tune: verse 1 ends on D; verse 2 ends on D"
+   "reason": "NUN FREUT EUCH has seven lines (8 7 8 7 8 8 7), but these words have six lines (8 8 7 8 8 7) per stanza, so the tune fits only the altered seven-line form of the hymn that adds 'Loud anthems round him swelling', not the words given here."
   },
   {
    "id": "the-lord-is-king-lift-up-thy-voice",
-   "decision": "left-out",
-   "reason": "chart does not fit the tune: chords differ between verses at verse 3 line 3"
+   "decision": "kept",
+   "credit": "Words: Josiah Conder (1824) · Music: CHURCH TRIUMPHANT, James W. Elliott",
+   "people": [
+    {
+     "name": "Josiah Conder",
+     "role": "words",
+     "born": "1789",
+     "died": "1855",
+     "source": "http://www.hymntime.com/tch/bio/c/o/n/d/conder_j.htm"
+    },
+    {
+     "name": "James William Elliott",
+     "role": "tune CHURCH TRIUMPHANT",
+     "born": "1833",
+     "died": "1915",
+     "source": "http://www.hymntime.com/tch/bio/e/l/l/i/elliott_jw.htm"
+    }
+   ],
+   "basis": "list tune CHURCH TRIUMPHANT",
+   "score": "http://www.hymntime.com/tch/pdf/en/c/h/u/r/ChurchTriumphant.pdf",
+   "tune_published": "1874 (Cyber Hymnal score 'Church Triumphant, LM, James William Elliott, 1874'; the list names Church Hymns with Tunes, 1874)",
+   "harmony": "Cyber Hymnal 'Church Triumphant, LM', public domain score"
   },
   {
    "id": "my-shepherd-will-supply-my-need",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1719) · Music: RESIGNATION, American melody from The Southern Harmony",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm; second source https://en.wikipedia.org/wiki/Isaac_Watts (1674-1748)"
+    },
+    {
+     "name": "William Walker",
+     "role": "compiler of The Southern Harmony and The Christian Harmony, whose printed harmony was read (neither page names a composer for RESIGNATION)",
+     "born": "1809",
+     "died": "1875",
+     "source": "http://www.hymntime.com/tch/bio/w/a/l/k/walker_w.htm; second source https://en.wikipedia.org/wiki/William_Walker_(composer) (May 6, 1809 - September 24, 1875)"
+    }
+   ],
+   "basis": "list tune RESIGNATION",
+   "score": "https://archive.org/download/southernharmonym00walk/page/n75_w1600.jpg",
+   "tune_published": "printed by 1847: The Southern Harmony, 1847 edition (Philadelphia: E. W. Miller), RESIGNATION C. M., with these words under the tenor (https://archive.org/download/southernharmonym00walk/page/n75_w1600.jpg); also The Christian Harmony (1867) p. 105. The list's 'Southern Harmony, 1835' is not confirmed: the 1845 edition's metrical index (archive.org southernharmonym00walk_0, leaf 267) lists no RESIGNATION, so the tune may first have entered the book with the 1847 edition's new tunes. Neither page names a composer: an anonymous American tune.",
+   "harmony": "The three-part setting (treble, tenor = melody, bass) printed in The Southern Harmony, 1847 edition, compiled by William Walker (died 1875), checked beat by beat against the four-part setting (with alto) in Walker's The Christian Harmony, 1867; both printed before 1930"
   },
   {
    "id": "the-lord-my-shepherd-is-i-shall-be-well-",
-   "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "decision": "kept",
+   "credit": "Words: Isaac Watts (1719) · Music: MAGNOLIA, William B. Bradbury",
+   "people": [
+    {
+     "name": "Isaac Watts",
+     "role": "words",
+     "born": "1674",
+     "died": "1748",
+     "source": "http://www.hymntime.com/tch/bio/w/a/t/t/watts_i.htm; second source https://en.wikipedia.org/wiki/Isaac_Watts (17 July 1674 - 25 November 1748)"
+    },
+    {
+     "name": "William B. Bradbury",
+     "role": "tune MAGNOLIA",
+     "born": "1816",
+     "died": "1868",
+     "source": "http://www.hymntime.com/tch/bio/b/r/a/d/bradbury_wb.htm; second source https://en.wikipedia.org/wiki/William_Batchelder_Bradbury (October 6, 1816 - January 7, 1868)"
+    }
+   ],
+   "basis": "list tune MAGNOLIA",
+   "score": "https://archive.org/download/standardchurchhy00clin/page/n212_w1600.jpg",
+   "tune_published": "1858 (title page and copyright 1857), William B. Bradbury, The Jubilee (New York: Mason Brothers), p. 189, 'MAGNOLIA. S. M. (Singing Class and Choir.)', set to 'Behold! the lofty sky', no composer printed in Bradbury's own book (source: https://archive.org/download/jubileeextensive00brad_0/page/n192_w1600.jpg); credited 'W. B. Bradbury' with these words in The Standard Church Hymnal (Cincinnati: Standard Publishing, 1888), no. 451",
+   "harmony": "Four-part harmony as printed in The Standard Church Hymnal (Cincinnati, 1888), no. 451, 'MAGNOLIA. S. M.', credited W. B. Bradbury, 'used by permission of The Biglow & Main Co.' (public domain: printed 1888, Bradbury died 1868); its melody matches the melody (third) staff of The Jubilee, 1858, p. 189",
+   "repeat_source": "The Standard Church Hymnal (Cincinnati, 1888), no. 451, prints the last line twice: 'What can I want be-side? What can I want be-side?' (also The Jubilee, 1858, p. 189: 'Proclaim his power abroad, Proclaim his power, &c.')",
+   "lines_source": "The Standard Church Hymnal (Cincinnati, 1888) no. 451 prints verse 4's third line as one line, 'Tho' I should walk thro' death's dark shade,' (https://archive.org/download/standardchurchhy00clin/page/n212_w1600.jpg); the chart joins the page's two half-lines into that one tune line."
   },
   {
    "id": "ye-gates-lift-up-your-heads-on-high",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Scottish Psalter (1650) · Music: ST GEORGE'S (EDINBURGH), Andrew Mitchell Thomson",
+   "people": [
+    {
+     "name": "unknown writer",
+     "role": "words",
+     "rule": "Scottish Psalter (1650), a metrical psalm with no single named writer; printed by 1930",
+     "source": "http://www.hymntime.com/tch/htm/y/e/g/a/yegatesl.htm"
+    },
+    {
+     "name": "Andrew Mitchell Thomson",
+     "role": "tune ST GEORGE'S (EDINBURGH)",
+     "born": "1779",
+     "died": "1831",
+     "source": "http://www.hymntime.com/tch/bio/t/h/o/m/s/thomson_am.htm (born July 11, 1779, died February 9, 1831); second source https://en.wikipedia.org/wiki/Andrew_Mitchell_Thomson (1779-1831)"
+    }
+   ],
+   "basis": "list tune ST GEORGE'S (EDINBURGH)",
+   "score": "http://www.hymntime.com/tch/pdf/en/s/t/g/e/StGeorgesEdinburgh.pdf",
+   "tune_published": "1820, Sacred Harmony, Part 1, for the use of St. George's Church, Edinburgh (Thomson's own collection; the tune is printed there with these words, archive.org sacrpar00stge, leaves 98-100)",
+   "harmony": "Cyber Hymnal public-domain score (Public Domain, Courtesy of the Cyber Hymnal), harmony as printed there, credited to Andrew Mitchell Thomson; underlay checked against The University Hymn Book (1912), no. 64, which prints these words under the notes"
   },
   {
    "id": "thy-broken-body-gracious-lord",
-   "decision": "left-out",
-   "reason": "chart did not fit the list tune score"
+   "decision": "kept",
+   "credit": "Words: Samuel P. Tregelles (1838) · Music: BOURBON, Freeman Lewis",
+   "people": [
+    {
+     "name": "Samuel P. Tregelles",
+     "role": "words (attributed)",
+     "born": "1813",
+     "died": "1875",
+     "source": "http://www.hymntime.com/tch/bio/t/r/e/g/tregelles_sp.htm; second source https://en.wikipedia.org/wiki/Samuel_Prideaux_Tregelles (30 January 1813 - 24 April 1875)"
+    },
+    {
+     "name": "Freeman Lewis",
+     "role": "tune BOURBON",
+     "born": "1780",
+     "died": "1859",
+     "source": "http://www.hymntime.com/tch/bio/l/e/w/i/lewis_f.htm (1780-1859, surveyor, helped Jonathan Knight survey the C&O Canal); second source https://en.wikipedia.org/wiki/James_Shriver (names his assistant on the C&O Canal survey as Freeman Lewis (1780-1859))"
+    }
+   ],
+   "basis": "list tune BOURBON",
+   "score": "http://www.hymntime.com/tch/pdf/en/b/o/u/r/Bourbon.pdf",
+   "tune_published": "1814, Freeman Lewis, The Beauties of Harmony (Pittsburgh: Cramer, Spear & Eichbaum and Freeman Lewis), p. 49, 'BOURBON. L.M.', no composer printed (source: https://archive.org/download/beautiesofharmon1814lewi/page/n58_w1600.jpg); also The Missouri Harmony (St. Louis, 1820), the printing the Cyber Hymnal names",
+   "harmony": "Cyber Hymnal public-domain score of Bourbon (three parts: melody on the treble staff, two voices on the bass staff; the arranger is not named; its bass is not Lewis's 1814 bass); harmony as printed there"
   },
   {
    "id": "o-holy-spirit-grant-us-grace-that-we",
-   "decision": "left-out",
-   "reason": "chart does not fit the tune: verse 1 ends on C; verse 2 ends on D"
+   "decision": "kept",
+   "credit": "Words: Bartholomäus Ringwaldt (1581), English by Oluf H. Smeby (1909) · Music: LUTHER'S HYMN",
+   "people": [
+    {
+     "name": "Bartholomäus Ringwaldt",
+     "role": "words",
+     "born": "1532",
+     "died": "1599",
+     "source": "http://www.hymntime.com/tch/bio/r/i/n/g/ringwaldt_b.htm (born November 28, 1532, died 1599); second source https://en.wikipedia.org/wiki/Bartholom%C3%A4us_Ringwaldt (c. 1530 - probably May 9, 1599); also Christian Worship (WELS, 2005) credit line 'Bartholomaus Ringwaldt, 1532-99' (archive.org christianworship0000wisc, full-text search)"
+    },
+    {
+     "name": "Oluf H. Smeby",
+     "role": "translator",
+     "born": "1851",
+     "died": "1929",
+     "source": "http://www.hymntime.com/tch/bio/s/m/e/b/smeby_oh.htm (born January 31, 1851, Rock County, Wisconsin; died July 6, 1929, Albert Lea, Minnesota); second source Christian Worship (WELS, 2005) credit line 'Text: Bartholomaus Ringwaldt, 1532-99; tr. Oluf H. Smeby, 1851-1929, alt. ES IST GEWISSLICH' (archive.org christianworship0000wisc, full-text search); also Ambassador Hymnal (1994) 'tr. Oluf H. Smeby, 1851-1929' and Key Words in Church Music (Concordia, 1982) 'Oluf Smeby (1851-1929)'"
+    }
+   ],
+   "basis": "list tune LUTHER'S HYMN",
+   "score": "http://www.hymntime.com/tch/pdf/en/e/s/i/s/EsIstGewisslich.pdf",
+   "tune_published": "1535, Geistliche Lieder (Wittenberg, printed by Joseph Klug) (source: the Cyber Hymnal score heading 'Es ist gewisslich, 87.87.88.7 - Geistliche Lieder (Wittenberg, Germany: 1535)' and the hymn page's music line; the list gives 1533 as the year and 'Geistliche Lieder auffs new gebessert, Wittenberg, 1535, ed. Joseph Klug' as the source)",
+   "harmony": "Cyber Hymnal public-domain score 'Es ist gewisslich, 87.87.88.7' (Public Domain, Courtesy of the Cyber Hymnal); harmony as printed there, harmonizer not named. The list's setting (The Lutheran Hymnal, 1941) was not read."
   },
   {
    "id": "eternal-light-eternal-light",
    "decision": "left-out",
-   "reason": "no readable score of the list tune"
+   "reason": "REPTON is not a hymn tune by Parry as such: it is Parry's 1888 song from Judith turned into a hymn tune for the Repton School hymn book in 1924 by George Gilbert Stocks (1877-1960, died after 1955), and it fits these 8.6.8.8.6 words only by repeating the last line with melismas, while no hymnal printed by 1930 sets these words to it (the earliest found are from the 1950s-1970s), so neither the underlay with its repeat nor the rights of the hymn form can be confirmed."
   },
   {
    "id": "jesus-my-lord-my-god-my-all-hear-me-bles",
-   "decision": "left-out",
-   "reason": "chart does not fit the tune: verse 2 ends on Bb; verse 4 ends on Bb"
+   "decision": "kept",
+   "credit": "Words: Henry A. Collins (1854) · Music: STELLA, Henri F. Hemy",
+   "people": [
+    {
+     "name": "Henry A. Collins",
+     "role": "words",
+     "born": "1827",
+     "died": "1919",
+     "source": "http://www.hymntime.com/tch/bio/c/o/l/l/collins_ha.htm"
+    },
+    {
+     "name": "Henri F. Hemy",
+     "role": "tune STELLA",
+     "born": "1818",
+     "died": "1888",
+     "source": "http://www.hymntime.com/tch/bio/h/e/m/y/hemy_hf.htm"
+    }
+   ],
+   "basis": "list tune STELLA",
+   "score": "http://www.hymntime.com/tch/pdf/en/s/t/e/l/Stella(Hemy).pdf",
+   "tune_published": "1851, Easy Hymn Tunes for Catholic Schools (source: Cyber Hymnal score heading 'Henri Frederick Hemy, 1851' and Hemy's Cyber Hymnal person page, which lists that book; also in his Crown of Jesus Music, 1864)",
+   "harmony": "Cyber Hymnal public-domain score; harmony as printed there"
   }
  ]
 }
