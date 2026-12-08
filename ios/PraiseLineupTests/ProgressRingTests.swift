@@ -6,30 +6,32 @@ import Vision
 /// Intent (issue #154): "the ring shows counts like 122/198 on one line, inside the ring, at every text size." Reading a folder of
 /// 198 song files, the import overlay's ring drew "122/19" with the "8" on a second line. Each test draws the ring as the overlay
 /// does, on the overlay's background, and reads the picture as a person would.
-@MainActor
+///
+/// Only the drawing needs the main actor. Reading a picture's text takes about a hundred times as long and keeps off it, and the sizes
+/// go one at a time: every main actor test's time limit runs while it waits for the main actor.
 struct ProgressRingTests {
     /// The size the import overlay draws its ring at (`LibraryScreen`).
     private static let overlaySize: CGFloat = 56
 
     /// Counts the overlay showed while reading the church's 198-file Worship Chords folder: the widest under 100, which reached the
     /// stroke, one the recording showed broken, and the last.
-    @Test(arguments: DynamicTypeSize.allCases)
-    func aCountOfAFolderOf198FilesReadsOnOneLineInsideTheRing(typeSize: DynamicTypeSize) throws {
+    @Test(.serialized, arguments: DynamicTypeSize.allCases)
+    func aCountOfAFolderOf198FilesReadsOnOneLineInsideTheRing(typeSize: DynamicTypeSize) async throws {
         for (done, total) in [(99, 198), (122, 198), (198, 198)] {
-            let picture = try Self.picture(of: PLProgressRing(value: done, total: total, size: Self.overlaySize), at: typeSize)
+            let picture = try await Self.picture(of: PLProgressRing(value: done, total: total, size: Self.overlaySize), at: typeSize)
             #expect(try Self.lines(in: picture) == ["\(done)/\(total)"], "\(done)/\(total) at \(typeSize) does not read as one line")
             #expect(Self.inkOutsideTheRing(in: picture) == 0, "\(done)/\(total) at \(typeSize) reaches past the inside of the ring")
         }
     }
 
     /// The ring drawn at three times the screen's points, on the overlay's background, in light mode, on the CPU (`cpuPicture`).
-    private static func picture(of ring: PLProgressRing, at typeSize: DynamicTypeSize) throws -> CGImage {
+    @MainActor private static func picture(of ring: PLProgressRing, at typeSize: DynamicTypeSize) throws -> CGImage {
         try #require(cpuPicture(of: ring.background(PLColor.surfaceRaised)
             .environment(\.dynamicTypeSize, typeSize).environment(\.colorScheme, .light), scale: 3))
     }
 
     /// The lines of text the picture shows.
-    private static func lines(in picture: CGImage) throws -> [String] {
+    private nonisolated static func lines(in picture: CGImage) throws -> [String] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
@@ -40,7 +42,7 @@ struct ProgressRingTests {
     /// How many of the count's pixels lie outside the circle the ring's stroke encloses. The stroke's grey and green are lighter than
     /// the count's near-black, so a dark pixel is the count's. The inside is read off the picture: down the middle from the top, the
     /// first background pixel after the stroke.
-    private static func inkOutsideTheRing(in picture: CGImage) -> Int {
+    private nonisolated static func inkOutsideTheRing(in picture: CGImage) -> Int {
         let width = picture.width, height = picture.height
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,

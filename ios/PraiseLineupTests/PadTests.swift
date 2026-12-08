@@ -11,15 +11,17 @@ import Testing
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(2)))
 struct PadTests {
-    private static let sampleRate = 48_000.0
+    private nonisolated static let sampleRate = 48_000.0
 
     /// The keys the starter songs are in, as their charts name them.
     nonisolated static let starterKeys = Array(Set(StarterLibrary.songs.map(\.key))).sorted()
 
     // MARK: The sound
 
+    /// Making and reading a loop needs no main actor, and keeps off it so that other tests are not left waiting for it. `@concurrent`:
+    /// a synchronous `nonisolated` test would still run on the suite's main actor.
     @Test(arguments: starterKeys)
-    func aSongsKeyGivesASoftPadOnItsRootWithNoThird(key: String) throws {
+    @concurrent nonisolated func aSongsKeyGivesASoftPadOnItsRootWithNoThird(key: String) async throws {
         let root = try #require(PadSound.pitchClass(ofKey: key), "\(key) names no note")
         let loop = PadSound.render(pitchClass: root, sampleRate: Self.sampleRate)
         let energy = Self.pitchClassEnergy(Array(loop.left.prefix(Int(Self.sampleRate))))
@@ -37,7 +39,7 @@ struct PadTests {
     }
 
     /// A step from the loop's last sample to its first no bigger than the steps inside it, in both channels: no click each time it loops.
-    @Test func theLoopPlaysOnWithoutAClick() throws {
+    @Test @concurrent nonisolated func theLoopPlaysOnWithoutAClick() async throws {
         let loop = PadSound.render(pitchClass: try #require(PadSound.pitchClass(ofKey: "D")), sampleRate: Self.sampleRate)
         for samples in [loop.left, loop.right] {
             let largestStep = zip(samples.dropFirst(), samples).map { abs($0 - $1) }.max() ?? 0
@@ -149,7 +151,7 @@ struct PadTests {
 
     /// The energy at each pitch class (C is 0): the spectrum of the samples under a Hann window, each frequency from C1 to B7 counted
     /// with the semitone nearest it, so a partial tuned a little off the equal-tempered pitch, as a harmonic is, still counts.
-    static func pitchClassEnergy(_ samples: [Float]) -> [Double] {
+    nonisolated static func pitchClassEnergy(_ samples: [Float]) -> [Double] {
         let log2n = vDSP_Length(ceil(log2(Double(samples.count))))
         let n = 1 << Int(log2n)
         var frame = [Float](repeating: 0, count: n)
