@@ -362,6 +362,7 @@ struct PLMetronomeBar: View {
     var onTap: (() -> Void)?
     var onAutoScroll: (() -> Void)?
     var onSound: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var personal: Bool { teamBpm != nil && teamBpm != bpm }
 
@@ -375,12 +376,7 @@ struct PLMetronomeBar: View {
                 }
                 .buttonStyle(PLPressStyle(scale: 0.94, dims: false))
                 .accessibilityLabel(playing ? "Stop click" : "Start click")
-                VStack(alignment: .leading, spacing: 6) {
-                    PLBeatLights(beats: Meter(time: time).lights, current: playing ? beat : -1, size: 9, group: Meter(time: time).lightGroup)
-                    Text(countIn ? "Count-in…" : personal ? "Practising at \(bpm), team tempo \(teamBpm ?? bpm)" : "\(time) · team tempo")
-                        .plText(.caption, color: personal ? PLColor.warningSoftText : PLColor.textSecondary).lineLimit(2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                if statusUnder { Spacer(minLength: 0) } else { status }
                 small("minus", "Slower") { bpm -= 1 }
                 VStack(spacing: 0) {
                     Text("\(bpm)").font(PLFont.sans(700, 20, relativeTo: .title3)).monospacedDigit().foregroundStyle(PLColor.textPrimary)
@@ -389,8 +385,9 @@ struct PLMetronomeBar: View {
                 .frame(minWidth: 38).accessibilityElement(children: .combine).accessibilityLabel("\(bpm) beats per minute")
                 small("plus", "Faster") { bpm += 1 }
             }
+            if statusUnder { status }
             if onTap != nil || onAutoScroll != nil || onSound != nil || personal {
-                HStack(spacing: 6) {
+                pillRow {
                     if let onTap { pill("Tap tempo", action: onTap) }
                     if let onAutoScroll {
                         pill("Auto-scroll", icon: "arrow-down-to-line", on: autoScroll == true, action: onAutoScroll)
@@ -402,6 +399,27 @@ struct PLMetronomeBar: View {
         }
         .padding(PLSpace.s5 - 2)
         .plGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+    }
+
+    // At the accessibility text sizes the bar keeps every word whole (issue #1102). Beside the play button the caption had about a third of
+    // the bar's width and broke "Count-in…", and four pills sharing one line broke every name. So the beat lights and the caption take the
+    // bar's width under the play button and the tempo, and the pills go onto as few lines as keep each name on one line.
+    private var statusUnder: Bool { typeSize.isAccessibilitySize }
+    private var pillRow: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(PLFitRow(spacing: 6, whenTooWide: .wrap)) : AnyLayout(HStackLayout(spacing: 6))
+    }
+
+    private var status: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            PLBeatLights(beats: Meter(time: time).lights, current: playing ? beat : -1, size: 9, group: Meter(time: time).lightGroup)
+            PLWholeWords(caption).plText(.caption, color: personal ? PLColor.warningSoftText : PLColor.textSecondary).lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var caption: String {
+        if countIn { return String(localized: "Count-in…") }
+        return personal ? String(localized: "Practising at \(bpm), team tempo \(teamBpm ?? bpm)") : String(localized: "\(time) · team tempo")
     }
 
     private func small(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
@@ -416,8 +434,11 @@ struct PLMetronomeBar: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { PLIcon(name: icon, size: 14, color: on ? PLColor.accentSoftText : PLColor.textPrimary) }
-                plLocalized(text).font(PLFont.sans(600, 13, relativeTo: .footnote))
+                PLWholeWords(plLocalizedString(text)).font(PLFont.sans(600, 13, relativeTo: .footnote))
             }
+            // At the accessibility sizes a line holds pills only as wide as their names, so without this room a name reached its pill's ends,
+            // where the capsule's curve crossed its first and last letters, and filled the pill's height.
+            .padding(.horizontal, typeSize.isAccessibilitySize ? PLSpace.s5 : 0).padding(.vertical, typeSize.isAccessibilitySize ? PLSpace.s2 : 0)
             .foregroundStyle(warn ? PLColor.warningSoftText : on ? PLColor.accentSoftText : PLColor.textPrimary)
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(warn ? PLColor.warningSoft : on ? PLColor.accentSoft : PLColor.surfaceSunken, in: Capsule())
