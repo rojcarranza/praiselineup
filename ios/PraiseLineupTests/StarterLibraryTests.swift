@@ -353,12 +353,14 @@ final class StarterLibraryTests: XCTestCase {
         "be-known-to-us-in-breaking-bread", "for-all-thy-saints-o-lord", "god-is-my-strong-salvation", "jesus-came-the-heavens-adoring",
         "my-song-forever-shall-record",
     ]
-    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 64 of its 215 songs. Each is here
+    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 87 of its 215 songs. Each is here
     /// because its Cyber Hymnal page prints the same text with its writers and translator, a second source dates each of them and the tune's
     /// composer to 1955 or earlier (a traditional or anonymous tune, or a text with no writer to date, passes on a publication date of 1930 or
     /// earlier), and the words, tune and harmony were published by 1930. Each chart was written from a printed score of the tune the list names
     /// (two hymns whose list entry is a first line keep the page's tune): 22 in PLS-723, 37 in PLS-1022 that PLS-723 had left out only for
-    /// their charts, and 5 in PLS-1026 that PLS-1022 had not charted yet. docs/PRD.md says how, and how the others were left out.
+    /// their charts, and 5 in PLS-1026 that PLS-1022 had not charted yet. The last 23 are from PLS-985, of the 58 the list found no Cyber
+    /// Hymnal page for: their text comes from a Cyber Hymnal page under another title or first line, or from a printing by 1930. docs/PRD.md
+    /// says how, and how the others were left out.
     private let batch4: [String] = [
         "have-mercy-on-us-god-most-high", "o-love-divine-what-hast-thou-done", "now-the-light-has-gone-away", "jesus-with-thy-church-abide",
         "we-sing-the-praise-of-him-who-died", "praise-we-the-lord-this-day", "thou-hidden-source-of-calm-repose", "thine-forever-god-of-love",
@@ -381,6 +383,13 @@ final class StarterLibraryTests: XCTestCase {
         "jesus-my-lord-my-god-my-all-hear-me-bles",
         "jesus-the-name-high-over-all-in-hell-or", "the-heavens-declare-thy-glory-the-firm", "lord-be-thy-word-my-rule",
         "let-all-the-world-in-every-corner-sing", "what-various-hindrances-we-meet",
+        "in-loving-kindness-jesus-came", "hark-a-thrilling-voice-is-sounding", "blessed-jesus-here-we-stand", "o-now-i-see-the-crimson-wave",
+        "before-the-lord-we-bow", "jesus-in-thy-dying-woes", "o-that-the-lord-would-guide-my-ways", "yea-as-i-live-jehovah-saith-i-would-not-",
+        "jesus-united-by-thy-grace", "lord-to-thee-i-make-confession", "o-rejoice-ye-christians-loudly",
+        "o-brother-man-fold-to-thy-heart-thy-brot", "alleluia-alleluia-let-the-holy-anthem-ri", "jesus-the-loving-shepherd",
+        "lullay-thou-little-tiny-child", "oft-in-danger-oft-in-woe", "the-spirit-breathes-upon-the-word", "jesus-my-highest-treasure",
+        "love-god-with-all-your-soul-and-strength", "shall-we-not-love-thee-mother-dear", "her-virgin-eyes-saw-god-incarnate-born",
+        "i-leave-all-things-to-gods-direction-he", "draw-us-to-thee-for-then-shall-we-walk",
     ]
     /// Never bundled: held (three until 1 January 2027, Thine Is the Glory until its 1930 printing is confirmed), not free, or batch 4 hymns left out
     /// for a different page text, an altered psalter text, an unnamed editor, a list tune composer with no confirmed lifespan, or a chart that
@@ -413,6 +422,19 @@ final class StarterLibraryTests: XCTestCase {
         "the-lord-ascendeth-up-on-high", "eternal-light-eternal-light",
         // Batch 4: no page ties the composer Isaac Smith to FALCON STREET, and the text of Hail, Gladdening Light is a reworking by an unnamed hand.
         "and-are-we-yet-alive", "hail-gladdening-light-of-his-pure-glory-",
+        // PLS-985: the 35 of the 58 batch 4 hymns with no Cyber Hymnal page that stay out - a different or altered text, a text not printed by
+        // 1930, a duplicate of a bundled song, a tune that cannot carry the words, or a chart not written yet. The decisions file gives each reason.
+        "as-jacob-with-travel-was-weary-one-day", "thy-life-was-given-for-me", "beautiful-savior-king-of-creation",
+        "now-to-him-who-loved-us-gave-us", "in-full-and-glad-surrender", "virgin-born-we-bow-before-thee",
+        "soul-of-my-savior-sanctify-my-breast", "i-joyed-when-to-the-house-of-god", "come-thou-everlasting-spirit", "to-thy-temple-i-repair",
+        "how-happy-are-they-who-their-savior-obey", "morning-star-o-cheering-sight", "open-lord-mine-inward-ear",
+        "i-am-content-my-jesus-liveth-still", "give-rest-o-christ", "o-most-merciful-o-most-bountiful", "lead-me-lord-lead-me-in-thy-right",
+        "when-jesus-wept-the-falling-tear", "jesus-we-thus-obey", "sweet-sacrament-divine", "i-have-the-joy-joy-joy-joy-down-in-my-h",
+        "hail-this-joyful-days-return", "rejoice-my-heart-be-glad-and-sing", "to-god-with-the-lamb-and-the-dove",
+        "awake-arise-lift-up-your-voice", "arise-o-christian-people", "baptized-into-thy-name-most-holy", "god-the-father-be-our-stay",
+        "earth-and-heaven-repeat-the-cry", "spirit-working-in-creation", "grant-us-lord-the-grace-of-giving",
+        "at-evening-when-the-sun-had-set", "christ-be-with-me-christ-within-me", "jesus-my-great-high-priest",
+        "hail-the-blest-morn-see-the-great-mediat",
     ]
     private var added123: Set<String> { Set(batch1 + batch2 + settled + batch3 + batch4) }
     private var library: [Song] { StarterLibrary.songs }
@@ -427,7 +449,7 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertTrue(Set(batch2).isDisjoint(with: batch1 + batch3), "no id is in two batches")
         XCTAssertEqual(batch3.count, 389)
         XCTAssertEqual(Set(batch3).count, batch3.count, "no batch 3 id repeats")
-        XCTAssertEqual(batch4.count, 64)
+        XCTAssertEqual(batch4.count, 87)
         XCTAssertEqual(Set(batch4).count, batch4.count, "no batch 4 id repeats")
         XCTAssertTrue(Set(batch4).isDisjoint(with: batch1 + batch2 + settled + batch3), "no id is in two batches")
         XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + batch2 + settled + batch3 + batch4).sorted())
