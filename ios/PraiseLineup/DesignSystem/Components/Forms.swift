@@ -85,11 +85,13 @@ struct PLSegmentedControl<Value: Hashable>: View {
         }
     }
 
-    /// Options at the width their words need, the row scrolling sideways when they do not all fit.
+    /// Options at the width their words need, the row scrolling sideways when they do not all fit. At the accessibility text sizes one
+    /// option can take a third of a narrow column, and the scroll hid whole options past its edge (Songbook beside a song on an iPad,
+    /// issue #1119), so there the options go onto as few lines as keep each one whole.
     var scrolls = false
 
     var body: some View {
-        if scrolls {
+        if scrolls && !typeSize.isAccessibilitySize {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 2) { buttons(fixed: true) }.padding(2)
             }
@@ -102,7 +104,7 @@ struct PLSegmentedControl<Value: Hashable>: View {
     private var equalRow: some View {
         // The design sets one line of equal widths: at the default text size a long option ("Announcement" in a third of an
         // iPhone) shrinks a little instead of breaking. Larger text sizes give each option the room its label needs.
-        PLFitRow(alwaysEqual: typeSize <= .large) { buttons(fixed: false) }
+        PLFitRow(whenTooWide: scrolls ? .wrap : .stack, alwaysEqual: typeSize <= .large) { buttons(fixed: false) }
         .padding(2)
         .background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
