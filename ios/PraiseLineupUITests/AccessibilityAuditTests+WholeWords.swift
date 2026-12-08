@@ -282,6 +282,53 @@ extension AccessibilityAuditTests {
         try read(["Tap"], in: app.buttons["Tap tempo"])
     }
 
+    /// Issue #1102: "On an iPhone 18 Pro at Accessibility XXXL, the song page's click bar shows each pill and the count-in caption with whole
+    /// words, never split inside a word." Before, the bar read "Tap / tem / po", "Aut / o- / scr / oll", "So / un / d", "Tea / m / tem / po",
+    /// "Count / -in…" and "Practis / ing a…". Each label holds its words whatever the screen shows, so the test reads pictures of them: one
+    /// in the count-in and one after it. The bar hides 3 s after the count-in or the last touch on it, and reading a picture takes longer,
+    /// so both are taken before either is read. The click starts at the slowest practice tempo, 30, so Amazing Grace's one bar of 3/4 counts
+    /// in for 6 s, and the practice tempo adds Team tempo. The test starts the click with the dock's Click once the page is up: started at
+    /// launch, the count-in ended while one launch on the iPad Pro 11 waited 220 s for the app to settle. Tap, three letters, is left out:
+    /// recognition read it as "Taр", its p Cyrillic.
+    /// With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), both pictures are kept.
+    func testClickBarKeepsEveryWordWhole() throws {
+        continueAfterFailure = true
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let app = launch(route: "song-grace", extra: largest + ["-plState", "practice=30,autoScroll=1", "-plSilentAudio"])
+        defer { app.terminate() }
+        let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
+        typealias Label = (element: XCUIElement, words: [String], afterIcon: Bool)
+        var taken: [(labels: [Label], frames: [CGRect], picture: XCUIScreenshot)] = []
+        func take(_ labels: [Label], name: String, line: UInt = #line) throws {
+            let frames = labels.map(\.element.frame)
+            let picture = XCUIScreen.main.screenshot()
+            XCTAssertTrue(app.buttons["Stop click"].exists, "the click's bar hid before \(name) was taken", line: line)
+            if let shots { try picture.pngRepresentation.write(to: shots.appendingPathComponent("\(name).png")) }
+            taken.append((labels, frames, picture))
+        }
+        XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 30), "the song page did not show the dock's Click")
+        app.buttons["Click"].tap()
+        // Whole-word text holds a text for each word under its own, so a one-word caption matches twice: the first is the whole.
+        let countIn = app.staticTexts["Count-in…"].firstMatch
+        XCTAssertTrue(countIn.waitForExistence(timeout: 30), "the click's bar did not show the count-in")
+        let pills: [Label] = [
+            (app.buttons["Tap tempo"], ["tempo"], false), (app.buttons["Auto-scroll"], ["Auto-scroll"], true),
+            (app.buttons["Sound"], ["Sound"], true), (app.buttons["Team tempo"], ["Team", "tempo"], false),
+        ]
+        try take([(countIn, ["Count-in"], false)] + pills, name: "click-bar-count-in")
+        let caption = app.staticTexts["Practising at 30, team tempo 72"]
+        XCTAssertTrue(caption.waitForExistence(timeout: 10), "the count-in did not end")
+        // A touch on the tempo, which changes nothing, keeps the bar up 3 s more.
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == '30 beats per minute'")).firstMatch.tap()
+        try take([(caption, ["Practising", "team", "tempo"], false)], name: "click-bar-playing")
+        for (labels, frames, picture) in taken {
+            for (label, (frame, lines)) in zip(labels, zip(frames, try linesShown(in: frames, of: picture, app: app))) {
+                XCTAssertTrue(app.frame.contains(frame), "\(label.words) run off the screen: \(frame)")
+                assertWhole(label.words, in: lines, afterIcon: label.afterIcon)
+            }
+        }
+    }
+
     /// PREB-57: "At the largest system text size on every iPhone, stage mode's top bar shows Hold to exit as whole words instead of cutting it
     /// to "Hold t…"." The button's label holds every word whatever the screen shows, so the test reads a picture of it. Each part lays out its own
     /// page under the bar, and the hold is the only way out, so each part also has to keep it on the screen and leave with it.

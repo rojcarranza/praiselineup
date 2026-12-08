@@ -140,9 +140,10 @@ extension PLSegmentedControl where Value == String {
 
 /// A row of labelled controls that keeps every word whole (PREB-41). The labels share the width equally, as the design draws them,
 /// while each fits its share on one line; a label too long for its share keeps the width it needs and the others share the rest.
-/// When the labels cannot all fit on one line, the row stacks them, or shrinks them if they are the kind that scale down.
+/// When the labels cannot all fit on one line, the row stacks them, wraps them onto as few lines as hold them, or shrinks them if they
+/// are the kind that scale down.
 struct PLFitRow: Layout {
-    enum WhenTooWide { case stack, shrink }
+    enum WhenTooWide { case stack, wrap, shrink }
 
     var spacing: CGFloat = 2
     var whenTooWide = WhenTooWide.stack
@@ -170,6 +171,7 @@ struct PLFitRow: Layout {
         switch whenTooWide {
         case .shrink: return row(needed.map { $0 * room / total }, subviews)
         case .stack: return stack(width, subviews)
+        case .wrap: return wrap(width, needed: needed, subviews: subviews)
         }
     }
 
@@ -191,6 +193,26 @@ struct PLFitRow: Layout {
             defer { x += width + spacing }
             return CGRect(x: x, y: (tallest - height) / 2, width: width, height: height)
         }
+    }
+
+    /// The fewest lines that each hold their labels as one row would, in order and as evenly as the lines allow, earlier lines taking
+    /// any one more, so four labels go two and two rather than three and one. Where no such lines hold them, the labels stack.
+    private func wrap(_ width: CGFloat, needed: [CGFloat], subviews: Subviews) -> [CGRect] {
+        for count in 2..<max(subviews.count, 2) {
+            let lines = (0..<count).map { line in
+                let start = line * (subviews.count / count) + min(line, subviews.count % count)
+                return start..<(start + subviews.count / count + (line < subviews.count % count ? 1 : 0))
+            }
+            let rooms = lines.map { max(width - spacing * CGFloat($0.count - 1), 0) }
+            guard zip(lines, rooms).allSatisfy({ line, room in line.map { needed[$0] }.reduce(0, +) <= room }) else { continue }
+            var y: CGFloat = 0
+            return zip(lines, rooms).flatMap { line, room in
+                let frames = row(shares(of: room, needed: line.map { needed[$0] }), subviews[line])
+                defer { y += (frames.map(\.maxY).max() ?? 0) + spacing }
+                return frames.map { $0.offsetBy(dx: 0, dy: y) }
+            }
+        }
+        return stack(width, subviews)
     }
 
     private func stack(_ width: CGFloat, _ subviews: Subviews) -> [CGRect] {

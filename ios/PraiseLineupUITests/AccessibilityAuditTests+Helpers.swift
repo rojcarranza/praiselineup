@@ -67,6 +67,22 @@ extension AccessibilityAuditTests {
         return request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
     }
 
+    /// The lines of text one picture of an upright screen shows inside each frame, given in the screen's points. One picture serves every
+    /// frame, so it holds what shows only for a moment: the click's bar hides 3 s after its count-in, and a picture of each of its five
+    /// labels in turn took longer than that.
+    func linesShown(in frames: [CGRect], of picture: XCUIScreenshot, app: XCUIApplication) throws -> [[String]] {
+        let image = try XCTUnwrap(picture.image.cgImage)
+        let scale = CGFloat(image.width) / app.frame.width
+        return try frames.map { frame in
+            let pixels = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale)
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = false
+            try VNImageRequestHandler(cgImage: XCTUnwrap(image.cropping(to: pixels))).perform([request])
+            return request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
+        }
+    }
+
     /// Fails for each word a picture of the element does not show whole. The element is first dragged just clear of the floating tab bar,
     /// which recognition cannot read through, from the element itself: the tempo panel above a metronome row would take the drag.
     /// Stage mode covers the tab bar, which stays in the app's tree under it, so there the screen's bottom is the edge: the stage footer's Next
@@ -82,11 +98,17 @@ extension AccessibilityAuditTests {
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: element.frame.midX, dy: y))
             drag(from: start, by: -max(0, min(element.frame.maxY - bottom + 4, y - 130)))
         }
-        let lines = try linesShown(in: element, of: app)
+        assertWhole(words, in: try linesShown(in: element, of: app), line: line)
+    }
+
+    /// Fails for each word the lines read from a picture do not hold whole, compared as `assertShowsWhole` says. After an icon a word of
+    /// four letters or more may also read with any letters in front of it: the click bar's Sound icon, sound waves, reads as "•lI" before
+    /// "Sound", one word with it. A broken word still comes back in pieces, none ending in the whole word.
+    func assertWhole(_ words: [String], in lines: [String], afterIcon: Bool = false, line: UInt = #line) {
         let shown = lines.flatMap { $0.split(whereSeparator: \.isWhitespace) }.map { $0.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased() }
         for word in words {
             let whole = word.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased()
-            let read = whole.count >= 4 ? shown.contains { Self.reads($0, as: whole) } : shown.contains(whole)
+            let read = whole.count >= 4 ? shown.contains { Self.reads($0, as: whole) || (afterIcon && $0.hasSuffix(whole)) } : shown.contains(whole)
             XCTAssertTrue(read, "\(word) did not show whole; the picture reads \(lines)", line: line)
         }
     }
