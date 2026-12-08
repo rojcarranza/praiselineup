@@ -140,6 +140,34 @@ extension AccessibilityAuditTests {
         return (sidebar.exists ? max(bar.minX, sidebar.frame.maxX) : bar.minX, bar.maxX)
     }
 
+    /// Issue #1119: "On an iPad Pro 11 at Accessibility XXXL with a song open, the Library's All / Church / Songbook control shows
+    /// Songbook whole, not cut at the column's edge." Upright, the Library stays beside the song in a narrow column, where the filters
+    /// read "All Church Song"; an iPhone's Library at this size read "All Church Songb". The search field above them ends where the
+    /// column's content ends, so each filter stands inside the column and its search field's end, as tall as All, which holds one line.
+    /// With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), the screen is kept.
+    func testLibraryFiltersStayWholeInTheirColumnAtTheLargestTextSize() throws {
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        XCUIDevice.shared.orientation = .portrait
+        let app = launch(route: pad ? "song-grace" : "library", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let search = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Title, artist or key'")).firstMatch
+        // A cold launch on a busy Mac can take longer than 10 seconds to show the song page (testDockGrowsWithSystemTextSize).
+        XCTAssertTrue(search.waitForExistence(timeout: 30), pad ? "the Library did not stay beside the song" : "the Library did not open")
+        if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
+            let name = pad ? "library-filters-beside-a-song.png" : "library-filters.png"
+            try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent(name))
+        }
+        let column = app.navigationBars["Library"].frame
+        let all = app.buttons["All"].firstMatch
+        for name in ["All", "Church", "Songbook"] {
+            let filter = app.buttons[name].firstMatch
+            XCTAssertTrue(filter.exists, "the Library did not show \(name)")
+            XCTAssertGreaterThanOrEqual(filter.frame.minX, column.minX, "\(name) starts past the column's edge: \(filter.frame)")
+            XCTAssertLessThanOrEqual(filter.frame.maxX, search.frame.maxX, "\(name) runs past the column's edge at \(search.frame.maxX): \(filter.frame)")
+            XCTAssertEqual(filter.frame.height, all.frame.height, accuracy: 2, "\(name) broke across lines")
+        }
+    }
+
     /// PREB-51: "With a team of any size at the default text size, This Sunday's ready card keeps its avatars, count and Edit team inside
     /// the column, so the page stays within the screen's edges." The old row broke the count's word from 6 or 7 people and passed the
     /// edges from 9 or 10, depending on the device, so these teams stand past both; the member's has no Edit team to make room for. Five, the
