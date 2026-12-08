@@ -6821,14 +6821,14 @@
   "id": "dearest-jesu-we-are-here",
   "title": "Dearest Jesu, We Are Here",
   "artist": "Tobias Clausnitzer; tr. George R. Woodward",
-  "key": "Em",
+  "key": "G",
   "time": "4/4",
-  "bpm": 104,
+  "bpm": 110,
   "credits": [
    "Words: Tobias Clausnitzer, English by George R. Woodward (1904) · Music: LIEBSTER JESU, Johann R. Ahle",
    "Public domain · Songbook"
   ],
-  "chordPro": "{start_of_verse: Verse 1}\n[B7]Dearest Jesu, we are here,\n[B7]At Thy call, Thy presence owning;\n[B7]Pleading now in holy fear\n[B7]That Thy sac[Em]rifice atoning;\n[B7]Word incar[Em]nate, much in wonder\n[D]On this [Em]mystery deep [Am]we pon[Em]der.\n{end_of_verse}\n{start_of_verse: Verse 2}\n[B7]Under forms of bread and wine\n[B7]Simple hearts in faith adore Thee:\n[B7]Born of Mary, Son divine,\n[B7]Low we bow [Em]the knee before Thee\n[B7]Opening heart [Em]alike and coffer,\n[D]Body, soul, [Em]to Thee we [Am]of[Em]fer.\n{end_of_verse}\n{start_of_verse: Verse 3}\n[B7]Jesu, strong to save—the same\n[B7]Yesterday, today, for ever—\n[B7]Make us fear and love Thy name,\n[B7]Serving Thee with [Em]best endeavor;\n[B7]In this life, [Em]O ne'er forsake us,\n[D]But to [Em]bliss hereaf[Am]ter take [Em]us.\n{end_of_verse}\n"
+  "chordPro": "{start_of_verse: Verse 1}\n[G]Dearest [D]Jesu, [G]we are [D]here,\n[Em]At Thy [C]call, Thy [Am]presence [D]ow[G]ning;\n[G]Pleading [D]now in [G]holy [D]fear\n[Em]That Thy [C]sacri[Am]fice a[D7]ton[G]ing;\n[G]Word in[Em]carnate, [G]much in [D]wonder\n[G]On this [D]mystery [Am]deep we [D]pon[G]der.\n{end_of_verse}\n{start_of_verse: Verse 2}\n[G]Under [D]forms of [G]bread and [D]wine\n[Em]Simple [C]hearts in [Am]faith a[D]dore [G]Thee:\n[G]Born of [D]Mary, [G]Son di[D]vine,\n[Em]Low we [C]bow the [Am]knee be[D7]fore [G]Thee\n[G]Opening [Em]heart a[G]like and [D]coffer,\n[G]Body, [D]soul, to [Am]Thee we [D]of[G]fer.\n{end_of_verse}\n{start_of_verse: Verse 3}\n[G]Jesu, [D]strong to [G]save—the [D]same\n[Em]Yester[C]day, to[Am]day, for [D]ev[G]er—\n[G]Make us [D]fear and [G]love Thy [D]name,\n[Em]Serving [C]Thee with [Am]best en[D7]deav[G]or;\n[G]In this [Em]life, O [G]ne'er for[D]sake us,\n[G]But to [D]bliss here[Am]after [D]take [G]us.\n{end_of_verse}\n"
  },
  {
   "id": "faith-of-our-mothers",

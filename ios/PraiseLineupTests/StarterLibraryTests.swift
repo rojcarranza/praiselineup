@@ -571,4 +571,25 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertFalse(try text("when-i-survey").contains("Oh the wonderful cross"), "Tomlin's chorus")
         XCTAssertFalse(try text("solid-rock").contains("Christ alone"), "Hillsong's chorus")
     }
+
+    /// Fault on main: Dearest Jesu, We Are Here was keyed E minor and its lines opened on B7, but its tune LIEBSTER JESU is in G major. The
+    /// chords are typed from the four parts of the score its Cyber Hymnal page links (Ahle, 1664, in G): one on each strong beat, and on the
+    /// held note that closes a line the chord leading into its last one (D after the Dsus4, D7 after the Am7). Every verse carries them on the
+    /// same syllables.
+    func testDearestJesuWeAreHereFollowsItsLiebsterJesuScoreInG() throws {
+        let song = try XCTUnwrap(library.first { $0.id == "dearest-jesu-we-are-here" })
+        XCTAssertEqual(song.key, "G")
+        let score = [
+            ["G", "D", "G", "D"],
+            ["Em", "C", "Am", "D", "G"],
+            ["G", "D", "G", "D"],
+            ["Em", "C", "Am", "D7", "G"],
+            ["G", "Em", "G", "D"],
+            ["G", "D", "Am", "D", "G"],
+        ]
+        XCTAssertEqual(song.chart.sections.map(\.label), ["Verse 1", "Verse 2", "Verse 3"])
+        for verse in song.chart.sections {
+            XCTAssertEqual(verse.lines.map { $0.segments.compactMap(\.chord) }, score, verse.label ?? "")
+        }
+    }
 }
