@@ -214,8 +214,10 @@ struct LibraryListView<Row: View>: View {
                             .padding(.horizontal, PLSpace.s6).padding(.top, PLSpace.s5).padding(.bottom, 6)
                             .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
                     case .song(let s, let first, let last):
-                        row(s).background(PLColor.surfaceCard, in: UnevenRoundedRectangle(topLeadingRadius: first ? PLRadius.lg : 0, bottomLeadingRadius: last ? PLRadius.lg : 0,
-                                                                                         bottomTrailingRadius: last ? PLRadius.lg : 0, topTrailingRadius: first ? PLRadius.lg : 0, style: .continuous))
+                        let card = UnevenRoundedRectangle(topLeadingRadius: first ? PLRadius.lg : 0, bottomLeadingRadius: last ? PLRadius.lg : 0,
+                                                          bottomTrailingRadius: last ? PLRadius.lg : 0, topTrailingRadius: first ? PLRadius.lg : 0, style: .continuous)
+                        // The clip keeps the open song's tint inside the section's rounded corners.
+                        row(s).background(PLColor.surfaceCard, in: card).clipShape(card)
                             .overlay(alignment: .top) { if !first { Rectangle().fill(PLColor.separator).frame(height: 0.5).padding(.leading, 16) } }
                     }
                 }
