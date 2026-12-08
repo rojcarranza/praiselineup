@@ -327,11 +327,12 @@ final class StarterLibraryTests: XCTestCase {
         "when-jesus-comes-to-reward-his-servants", "with-grateful-heart-my-thanks-i-bring",
         "yesterday-today-forever-jesus-is-the",
     ]
-    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 22 of its 215 songs. Each is here
+    /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 59 of its 215 songs. Each is here
     /// because its Cyber Hymnal page prints the same text with its writers and translator, a second source dates each of them and the tune's
-    /// composer to 1955 or earlier (one text has no writer to date and passes on a publication date of 1930 or earlier), and the words and tune
-    /// were published by 1930. Each chart was written from a printed score of the tune the list names (two hymns whose list entry is a first
-    /// line keep the page's tune). docs/PRD.md says how, and how the others were left out.
+    /// composer to 1955 or earlier (a traditional or anonymous tune, or a text with no writer to date, passes on a publication date of 1930 or
+    /// earlier), and the words, tune and harmony were published by 1930. Each chart was written from a printed score of the tune the list names
+    /// (two hymns whose list entry is a first line keep the page's tune): 22 in PLS-723, and 37 in PLS-1022 that PLS-723 had left out only for
+    /// their charts. docs/PRD.md says how, and how the others were left out.
     private let batch4: [String] = [
         "have-mercy-on-us-god-most-high", "o-love-divine-what-hast-thou-done", "now-the-light-has-gone-away", "jesus-with-thy-church-abide",
         "we-sing-the-praise-of-him-who-died", "praise-we-the-lord-this-day", "thou-hidden-source-of-calm-repose", "thine-forever-god-of-love",
@@ -340,10 +341,22 @@ final class StarterLibraryTests: XCTestCase {
         "a-little-child-the-savior-came", "awake-my-soul-in-joyful-lays", "god-who-madest-earth-and-heaven-darknes",
         "father-of-everlasting-grace-thy-goodness", "i-need-thee-precious-jesus-for-i-am-full", "i-think-when-i-read-that-sweet-story-of",
         "lord-while-for-all-mankind-we-pray",
+        "captains-of-the-saintly-band", "the-king-shall-come-when-morning-dawns", "spirit-divine-attend-our-prayers", "all-my-hope-on-god-is-founded",
+        "o-god-thou-faithful-god", "comfort-comfort-now-my-people", "call-jehovah-thy-salvation", "before-jehovahs-awful-throne",
+        "come-holy-ghost-our-hearts-inspire-let-u", "when-in-the-hour-of-utmost-need", "o-god-of-bethel-by-whose-hand",
+        "lo-what-a-glorious-sight-appears", "creator-spirit-by-whose-aid", "i-hunger-and-i-thirst", "how-shall-i-sing-that-majesty",
+        "come-o-thou-traveller-unknown", "spread-o-spread-thou-mighty-winkworth", "praise-ye-the-lord-tis-good-to-raise",
+        "captain-of-israels-host-and-guide", "god-is-the-refuge-of-his-saints-when-sto", "lord-i-have-made-thy-word-my-choice",
+        "blest-are-the-humble-souls-that-see", "lamp-of-our-feet-whereby-we-trace", "jesus-these-eyes-have-never-seen",
+        "may-the-grace-of-christ-our-savior-newto", "o-christ-our-true-and-only-light", "the-eternal-gates-lift-up-their-heads",
+        "early-my-god-without-delay", "all-praise-to-our-redeeming-lord", "how-shall-the-young-secure-their-hearts",
+        "the-lord-is-king-lift-up-thy-voice", "my-shepherd-will-supply-my-need", "the-lord-my-shepherd-is-i-shall-be-well-",
+        "ye-gates-lift-up-your-heads-on-high", "thy-broken-body-gracious-lord", "o-holy-spirit-grant-us-grace-that-we",
+        "jesus-my-lord-my-god-my-all-hear-me-bles",
     ]
     /// Never bundled: held (three until 1 January 2027, Thine Is the Glory until its 1930 printing is confirmed), not free, or batch 4 hymns left out
-    /// for a different page text, an altered psalter text, an unnamed editor, a list tune with no readable score or no confirmed composer, or a
-    /// chart that did not fit the list tune's score.
+    /// for a different page text, an altered psalter text, an unnamed editor, a list tune composer with no confirmed lifespan, or a chart that
+    /// could not be written from a printed score of the list tune or has not been written yet.
     private let leftOut: [String] = [
         "thine-glory", "thine-is-the-glory-risen-conquering", "god-is-our-refuge-and-our-strength-our-e",
         "now-blessed-be-the-lord-our-god-the-god", "holy-ghost-dispel-our-sadness", "let-earth-and-heaven-agree-angels-and",
@@ -361,24 +374,16 @@ final class StarterLibraryTests: XCTestCase {
         "amens", "joys-are-flowing-like-a-river", "come-my-way-my-truth-my-life",
         "on-christmas-night-all-christians-sing", "upon-the-mountain-when-my-lord-spoke", "god-is-love-let-heaven-adore-him",
         "the-love-of-god-is-greater-far",
-        "the-king-shall-come-when-morning-dawns", "spirit-divine-attend-our-prayers", "all-my-hope-on-god-is-founded", "o-god-thou-faithful-god",
-        "comfort-comfort-now-my-people", "call-jehovah-thy-salvation", "come-holy-ghost-our-hearts-inspire-let-u", "sing-to-the-lord-of-harvest",
-        "my-heart-is-full-of-christ-and-longs", "lo-what-a-glorious-sight-appears", "how-shall-i-sing-that-majesty", "if-god-himself-be-for-me-i-may-a-host",
-        "come-o-thou-traveller-unknown", "spread-o-spread-thou-mighty-winkworth", "the-heavens-declare-thy-glory-the-firm",
-        "what-shall-i-do-my-god-to-love", "sing-my-tongue-the-saviors-glory-of-his", "one-sweetly-solemn-thought", "nature-with-open-volume-stands",
-        "praise-ye-the-lord-tis-good-to-raise", "captain-of-israels-host-and-guide", "god-is-the-refuge-of-his-saints-when-sto",
-        "lord-be-thy-word-my-rule", "lord-i-have-made-thy-word-my-choice", "let-all-the-world-in-every-corner-sing", "behold-the-throne-of-grace",
-        "come-away-to-the-skies", "lamp-of-our-feet-whereby-we-trace", "o-saving-victim-opening-wide", "jesus-these-eyes-have-never-seen",
-        "what-various-hindrances-we-meet", "o-christ-our-true-and-only-light", "the-eternal-gates-lift-up-their-heads", "all-praise-to-our-redeeming-lord",
-        "how-shall-the-young-secure-their-hearts", "my-shepherd-will-supply-my-need", "the-lord-my-shepherd-is-i-shall-be-well-",
-        "ye-gates-lift-up-your-heads-on-high", "thy-broken-body-gracious-lord", "eternal-light-eternal-light",
-        // Batch 4 hymns whose chart ends or opens off its key, or does not fit its tune.
-        "jesus-the-name-high-over-all-in-hell-or", "before-jehovahs-awful-throne", "o-god-of-bethel-by-whose-hand", "creator-spirit-by-whose-aid",
-        "i-hunger-and-i-thirst", "let-every-heart-rejoice-and-sing-let-cho", "lo-round-the-throne-a-glorious-band",
-        "may-the-grace-of-christ-our-savior-newto", "the-lord-ascendeth-up-on-high", "o-holy-spirit-grant-us-grace-that-we",
-        "jesus-my-lord-my-god-my-all-hear-me-bles",
-        "captains-of-the-saintly-band", "when-in-the-hour-of-utmost-need", "blest-are-the-humble-souls-that-see",
-        "i-asked-the-lord-that-i-might-grow", "early-my-god-without-delay", "the-lord-is-king-lift-up-thy-voice",
+        // Batch 4: Behold the Throne of Grace, whose list tune composer has no confirmed lifespan.
+        "behold-the-throne-of-grace",
+        // Batch 4 hymns left out for their charts: the list tune does not fit the words, is plainsong, has no harmony printed by 1930 or no
+        // confirmed composer, or has not been charted yet. docs/songbook-batch4-decisions.json gives each one's reason.
+        "jesus-the-name-high-over-all-in-hell-or", "sing-to-the-lord-of-harvest", "my-heart-is-full-of-christ-and-longs",
+        "if-god-himself-be-for-me-i-may-a-host", "the-heavens-declare-thy-glory-the-firm", "what-shall-i-do-my-god-to-love",
+        "sing-my-tongue-the-saviors-glory-of-his", "one-sweetly-solemn-thought", "nature-with-open-volume-stands", "lord-be-thy-word-my-rule",
+        "let-all-the-world-in-every-corner-sing", "come-away-to-the-skies", "let-every-heart-rejoice-and-sing-let-cho",
+        "i-asked-the-lord-that-i-might-grow", "lo-round-the-throne-a-glorious-band", "o-saving-victim-opening-wide",
+        "what-various-hindrances-we-meet", "the-lord-ascendeth-up-on-high", "eternal-light-eternal-light",
         // Batch 4: no page ties the composer Isaac Smith to FALCON STREET, and the text of Hail, Gladdening Light is a reworking by an unnamed hand.
         "and-are-we-yet-alive", "hail-gladdening-light-of-his-pure-glory-",
     ]
@@ -395,7 +400,7 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertTrue(Set(batch2).isDisjoint(with: batch1 + batch3), "no id is in two batches")
         XCTAssertEqual(batch3.count, 389)
         XCTAssertEqual(Set(batch3).count, batch3.count, "no batch 3 id repeats")
-        XCTAssertEqual(batch4.count, 22)
+        XCTAssertEqual(batch4.count, 59)
         XCTAssertEqual(Set(batch4).count, batch4.count, "no batch 4 id repeats")
         XCTAssertTrue(Set(batch4).isDisjoint(with: batch1 + batch2 + settled + batch3), "no id is in two batches")
         XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + batch2 + settled + batch3 + batch4).sorted())
