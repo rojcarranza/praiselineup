@@ -7,3 +7,5 @@ __pycache__/
 build/
 DerivedData/
 .env
+# stoke keeps each hot reload session here, beside .stoke.json (ios/Tools/hot_reload.sh).
+.stoke/
