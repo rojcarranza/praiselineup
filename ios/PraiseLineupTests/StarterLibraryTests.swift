@@ -234,8 +234,8 @@ final class StarterLibraryTests: XCTestCase {
         "with-songs-and-honors", "the-new-song", "within-the-fathers-house", "your-word-is-like-a-garden-lord",
         "zion-stands-by-hills-surrounded",
     ]
-    /// Batch 2 of PLS-708's list (status A in 5 to 11 hymnals, both sources agreeing): 215 of its 292 songs. The other 77 stay out until their
-    /// tune has a checked score: the Cyber Hymnal page prints another tune than the one the list names, a modern rewording, or a writer the list lacks.
+    /// Batch 2 of PLS-708's list (status A in 5 to 11 hymnals, both sources agreeing): all 292 of its songs. PLS-986 added the last 77, whose
+    /// Cyber Hymnal page prints another tune than the one the list names, a modern rewording, or a writer the list lacks.
     private let batch2: [String] = [
         "tis-midnight-and-on-olives-brow", "angel-voices-ever-singing", "glory-be-to-jesus-who-in-bitter-pain",
         "god-the-omnipotent-king-who-ordainest", "i-love-thee-i-love-thee-i-love-thee-my",
@@ -326,6 +326,32 @@ final class StarterLibraryTests: XCTestCase {
         "o-land-of-rest-for-thee-i-sigh-when-will", "where-is-this-stupendous-stranger",
         "when-jesus-comes-to-reward-his-servants", "with-grateful-heart-my-thanks-i-bring",
         "yesterday-today-forever-jesus-is-the",
+        // PLS-986: the 77 held back at first, each charted from a score of the tune the list names (two from the page tune that fits).
+        "come-gracious-spirit-heavenly-dove-with", "depth-of-mercy-can-there-be", "father-hear-the-prayer-we-offer-not-for",
+        "for-the-bread-which-thou-hast-broken", "jesus-lives-thy-terrors-now", "lord-teach-us-how-to-pray-aright",
+        "my-god-i-love-thee-not-because", "son-of-god-eternal-savior", "draw-nigh-and-take-the-body-of-the-lord",
+        "give-me-the-wings-of-faith-to-rise", "god-of-mercy-god-of-grace-show-the", "jesus-whereer-thy-people-meet",
+        "lord-of-all-being-throned-afar", "o-love-of-god-how-strong-and-true", "almighty-god-thy-word-is-cast", "author-of-life-divine",
+        "all-praise-to-him-who-reigns-above-in-ma", "bread-of-heaven-on-thee-we-feed", "father-i-stretch-my-hands-to-thee-no-oth",
+        "great-god-we-sing-that-mighty-hand", "im-not-ashamed-to-own-my-lord", "o-god-of-love-o-king-of-peace",
+        "lord-who-at-thy-first-eucharist-didst-pr", "o-wondrous-type-o-vision-fair", "see-the-conqueror-mounts-in-triumph",
+        "that-man-is-blest-who-fearing-god", "the-lord-will-come-and-not-be-slow", "the-royal-banners-forward-go",
+        "there-is-a-land-of-pure-delight-where-sa", "who-are-these-like-stars-appearing-those", "approach-my-soul-the-mercy-seat",
+        "come-my-soul-thy-suit-prepare", "how-bright-these-glorious-spirits-shine", "loving-shepherd-of-thy-sheep",
+        "tis-not-that-i-did-choose-thee", "o-spirit-of-the-living-god-in-all-thy-pl", "o-dearest-lord-thy-sacred-head",
+        "praise-to-god-immortal-praise-for-the-lo", "shepherd-of-tender-youth", "the-advent-of-our-king-our-prayers-must",
+        "a-parting-hymn-we-sing", "come-holy-ghost-creator-blest", "firmly-i-believe-and-truly", "god-who-made-the-earth-the-air-the-sky-t",
+        "i-would-be-true-for-there-are-those", "in-our-day-of-thanksgiving-one-psalm", "jesus-lord-we-look-to-thee",
+        "ive-seen-the-lightning-flashing", "our-children-lord-in-faith-and-prayer", "to-thee-o-lord-our-hearts-we-raise",
+        "watchman-tell-us-of-the-night", "we-rest-on-thee-our-shield-and-our-defen", "welcome-happy-morning-age-to-age-shall-s",
+        "bless-thou-the-gifts-our-hands-have", "blessed-city-heavenly-salem-vision-dear", "father-lead-me-day-by-day",
+        "from-east-to-west-from-shore-to-shore", "go-labor-on-spend-and-be-spent", "grace-tis-a-charming-sound",
+        "hail-to-the-lord-who-comes", "jesu-grant-me-this-i-pray", "let-thy-blood-in-mercy-poured",
+        "master-speak-thy-servant-heareth-waiting", "o-bless-the-lord-my-soul-let-all-within", "spirit-of-mercy-truth-and-love",
+        "sweet-is-the-work-my-god-my-king", "this-child-we-dedicate-to-thee", "we-give-immortal-praise", "with-joy-we-meditate-the-grace",
+        "teach-me-my-god-and-king-in-all-thi", "through-the-night-of-doubt-and-sorrow", "to-the-name-that-brings-salvation",
+        "be-known-to-us-in-breaking-bread", "for-all-thy-saints-o-lord", "god-is-my-strong-salvation", "jesus-came-the-heavens-adoring",
+        "my-song-forever-shall-record",
     ]
     /// Batch 4 of PLS-708's list (status B: the hymnals' credits agreed, a second source still to confirm): 59 of its 215 songs. Each is here
     /// because its Cyber Hymnal page prints the same text with its writers and translator, a second source dates each of them and the tune's
@@ -395,7 +421,7 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertEqual(batch1.count, 290)
         XCTAssertEqual(Set(batch1).count, batch1.count, "no batch 1 id repeats")
         XCTAssertEqual(settled.count, 10)
-        XCTAssertEqual(batch2.count, 215)
+        XCTAssertEqual(batch2.count, 292)
         XCTAssertEqual(Set(batch2).count, batch2.count, "no batch 2 id repeats")
         XCTAssertTrue(Set(batch2).isDisjoint(with: batch1 + batch3), "no id is in two batches")
         XCTAssertEqual(batch3.count, 389)
