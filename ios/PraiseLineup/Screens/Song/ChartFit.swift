@@ -375,10 +375,18 @@ struct ChartFitter {
         textWidth(text.isEmpty && hasChords ? " " : text, "Figtree-Regular", size, .body)
     }
 
+    /// The lyrics' hyphen, the unit of a split word's room (SplitWord).
+    private func hyphenWidth(size: CGFloat) -> CGFloat {
+        textWidth("-", "Figtree-Regular", size, .body)
+    }
+
     func wrapItems(_ pieces: [ChartLinePiece], size: CGFloat, hasChords: Bool) -> [ChartLineWrap.Item] {
-        pieces.map { piece in
-            ChartLineWrap.Item(width: lyricWidth(piece.text, size: size, hasChords: hasChords).rounded(.up),
-                               chordWidth: piece.chord.map { chordWidth($0, size: size).rounded(.up) } ?? 0, startsWord: piece.startsWord)
+        let joins = SplitWord.joins(pieces)
+        return zip(pieces, joins).map { piece, joins in
+            ChartLineWrap.Item(
+                width: lyricWidth(piece.text, size: size, hasChords: hasChords).rounded(.up),
+                chordWidth: piece.chord.map { chordWidth($0, size: size).rounded(.up) } ?? 0, startsWord: piece.startsWord,
+                hyphen: hasChords && joins ? hyphenWidth(size: size) : 0)
         }
     }
 
@@ -402,13 +410,22 @@ struct ChartFitter {
         return CGFloat(rows) * boxH + CGFloat(rows - 1) * size * BarGrid.gap + size * ChartSpacing.underChord
     }
 
-    /// The width of a line drawn on one row as whole segments, each with room for its chord, and its note after them; with `rounded`, each
-    /// segment rounded up to a whole point.
+    /// The width of a line drawn on one row as whole segments, each with room for its chord and for the hyphen of a word it splits
+    /// (PLChartSegmentLayout), and its note after them; with `rounded`, each segment rounded up to a whole point.
     private func oneRowWidth(_ line: ChartLineModel, size: CGFloat, hasChords: Bool, rounded: Bool = true) -> CGFloat {
         let noteWidth = showNotes ? line.note.map { textWidth($0, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 + size * 0.6 } : nil
-        return line.segments.reduce(noteWidth ?? 0) { total, seg in
-            var w = lyricWidth(seg.text, size: size, hasChords: hasChords)
-            if hasChords, let c = seg.chord { w = max(w, chordWidth(c, size: size)) }
+        let segments = line.segments
+        return segments.indices.reduce(noteWidth ?? 0) { total, i in
+            let words = lyricWidth(segments[i].text, size: size, hasChords: hasChords)
+            var w = words
+            if hasChords, let c = segments[i].chord {
+                let chord = chordWidth(c, size: size)
+                w = max(w, chord)
+                let joinsNext = i + 1 < segments.count && SplitWord.joins(segments[i].text, segments[i + 1].text)
+                if joinsNext, let room = SplitWord.hyphenRoom(gap: chord - words, hyphen: hyphenWidth(size: size)) {
+                    w = words + room
+                }
+            }
             return total + (rounded ? w.rounded(.up) : w)
         }
     }

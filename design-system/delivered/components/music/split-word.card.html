@@ -1,0 +1,76 @@
+<!-- @dsCard group="Music" viewport="780x1180" name="Split word" subtitle="A chord wider than its syllable inside a word: a hyphen in the gap keeps the word one word, at every size, light and dark" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
+body{margin:0;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.sw{padding:20px;display:flex;flex-direction:column;gap:22px}
+.lbl{font:600 11px/1.3 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);margin:0 0 8px}
+.note{margin:0;font:400 13px/1.45 var(--font-sans);color:var(--text-secondary);max-width:700px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{background:var(--bg-app);border:1px solid var(--border-subtle);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+/* A chart line as PLChordChart draws it on one row: each segment a column, the chord over its words, as wide as the wider. */
+.line{display:flex;align-items:flex-end;white-space:pre}
+.seg{display:inline-flex;flex-direction:column}
+.ch{font:var(--chord-weight) calc(1em * var(--chord-scale))/1.25 var(--font-chord);color:var(--chord);padding-right:.35em;min-height:1.25em}
+.ly{display:flex;font:400 1em/1.35 var(--font-sans);color:var(--lyric)}
+/* The hyphen: the lyrics' own, in text-secondary, centred in the gap the chord leaves. Its room is at least 1.5 hyphens (0.625 of the
+   text size in Figtree), the hyphen and a quarter of it each side; a wider chord widens it. */
+.hy{flex:1 0 auto;min-width:.625em;text-align:center;color:var(--text-secondary)}
+.sizes{display:flex;flex-direction:column;gap:12px}
+.cap{font:400 11px/1.3 var(--font-mono);color:var(--text-tertiary)}
+table{border-collapse:collapse;font:400 13px/1.4 var(--font-sans);color:var(--text-secondary)}
+td{padding:4px 12px 4px 0;vertical-align:top}td:first-child{color:var(--text-primary);font-weight:600;white-space:nowrap}
+</style></head><body>
+<div class="sw">
+
+<div>
+<p class="lbl">The rule</p>
+<p class="note">Where a chord inside a word is wider than its syllable, the rest of the word stands after the chord. A bare gap there reads as two words, so a hyphen stands in the middle of the gap, as a hymnal prints a word sung over two notes. It is the lyrics' own hyphen, in their font and size, in <code>text-secondary</code> so it reads as a join and not a letter. The gap is at least one and a half hyphens wide (the hyphen and a quarter of it each side, 0.625 of the text size); a chord that reaches further keeps its own gap. A gap under a third of a hyphen (about half a word space) still reads as one word and gets no hyphen. Every length is in hyphens, so it grows with the text size and Dynamic Type as the letters do. VoiceOver reads the word from its syllables and skips the hyphen.</p>
+</div>
+
+<div class="pair">
+<div><p class="lbl">Before: a bare gap</p><div class="panel" style="font-size:18px">
+ <div class="line"><span class="seg"><b class="ch">Am</b><span class="ly">Je</span></span><span class="seg"><b class="ch">C</b><span class="ly">sus </span></span><span class="seg"><b class="ch">F</b><span class="ly">lives! by </span></span><span class="seg"><b class="ch">C</b><span class="ly">this </span></span><span class="seg"><b class="ch">G7</b><span class="ly">we </span></span><span class="seg"><b class="ch">C</b><span class="ly">know</span></span></div>
+ <div class="line"><span class="seg"><b class="ch">Am</b><span class="ly">Al</span></span><span class="seg"><b class="ch">C</b><span class="ly">le</span></span><span class="seg"><b class="ch">F</b><span class="ly">lu</span></span><span class="seg"><b class="ch">C</b><span class="ly">ia!</span></span></div>
+</div></div>
+<div><p class="lbl">After: a hyphen in the gap</p><div class="panel" style="font-size:18px">
+ <div class="line"><span class="seg"><b class="ch">Am</b><span class="ly">Je<span class="hy">-</span></span></span><span class="seg"><b class="ch">C</b><span class="ly">sus </span></span><span class="seg"><b class="ch">F</b><span class="ly">lives! by </span></span><span class="seg"><b class="ch">C</b><span class="ly">this </span></span><span class="seg"><b class="ch">G7</b><span class="ly">we </span></span><span class="seg"><b class="ch">C</b><span class="ly">know</span></span></div>
+ <div class="line"><span class="seg"><b class="ch">Am</b><span class="ly">Al<span class="hy">-</span></span></span><span class="seg"><b class="ch">C</b><span class="ly">le<span class="hy">-</span></span></span><span class="seg"><b class="ch">F</b><span class="ly">lu</span></span><span class="seg"><b class="ch">C</b><span class="ly">ia!</span></span></div>
+</div></div>
+</div>
+<p class="note">"Al": Am leaves a wide gap, and the hyphen stands in its middle. "le": C leaves less than the hyphen's room, so "lu" moves on until the hyphen has it. "lu": F reaches past it by under a third of a hyphen, which reads as one word, so no hyphen and no move.</p>
+
+<div class="pair">
+<div><p class="lbl">Light, at the smallest, default and largest chart sizes</p><div class="panel sizes">
+ <div class="cap">14 pt</div><div class="line" style="font-size:14px"><span class="seg"><b class="ch">Am</b><span class="ly">Je<span class="hy">-</span></span></span><span class="seg"><b class="ch">C</b><span class="ly">sus </span></span><span class="seg"><b class="ch">F</b><span class="ly">lives!</span></span></div>
+ <div class="cap">18 pt</div><div class="line" style="font-size:18px"><span class="seg"><b class="ch">Am</b><span class="ly">Je<span class="hy">-</span></span></span><span class="seg"><b class="ch">C</b><span class="ly">sus </span></span><span class="seg"><b class="ch">F</b><span class="ly">lives!</span></span></div>
+ <div class="cap">30 pt</div><div class="line" style="font-size:30px"><span class="seg"><b class="ch">Am</b><span class="ly">Je<span class="hy">-</span></span></span><span class="seg"><b class="ch">C</b><span class="ly">sus </span></span><span class="seg"><b class="ch">F</b><span class="ly">lives!</span></span></div>
+</div></div>
+<div><p class="lbl">Dark, and stage mode in dark</p><div class="panel sizes" data-theme="dark">
+ <div class="cap">14 pt</div><div class="line" style="font-size:14px"><span class="seg"><b class="ch">Am</b><span class="ly">Je<span class="hy">-</span></span></span><span class="seg"><b class="ch">C</b><span class="ly">sus </span></span><span class="seg"><b class="ch">F</b><span class="ly">lives!</span></span></div>
+ <div class="cap">18 pt</div><div class="line" style="font-size:18px"><span class="seg"><b class="ch">Am</b><span class="ly">Je<span class="hy">-</span></span></span><span class="seg"><b class="ch">C</b><span class="ly">sus </span></span><span class="seg"><b class="ch">F</b><span class="ly">lives!</span></span></div>
+ <div class="cap">30 pt</div><div class="line" style="font-size:30px"><span class="seg"><b class="ch">Am</b><span class="ly">Je<span class="hy">-</span></span></span><span class="seg"><b class="ch">C</b><span class="ly">sus </span></span><span class="seg"><b class="ch">F</b><span class="ly">lives!</span></span></div>
+</div></div>
+</div>
+
+<div>
+<p class="lbl">Where no hyphen stands</p>
+<div class="panel" style="font-size:18px;gap:14px">
+ <div class="line"><span class="seg"><b class="ch">G</b><span class="ly">A</span></span><span class="seg"><b class="ch">D</b><span class="ly">men</span></span><span class="seg"><b class="ch">G</b><span class="ly">.</span></span></div>
+ <div class="line"><span class="seg"><b class="ch">Am</b><span class="ly">ever-</span></span><span class="seg"><b class="ch">G</b><span class="ly">rolling </span></span><span class="seg"><b class="ch">C</b><span class="ly">stream,</span></span></div>
+ <div class="line"><span class="seg"><b class="ch">C</b><span class="ly">Glo</span></span><span class="seg"><b class="ch">G</b><span class="ly">ry</span></span></div>
+</div>
+<table>
+<tr><td>A[D]men[G].</td><td>A chord before punctuation: no word goes on after it.</td></tr>
+<tr><td>ever-[G]rolling</td><td>The words already have a hyphen there.</td></tr>
+<tr><td>Glo[G]ry</td><td>The syllable is wider than its chord, so no gap opens.</td></tr>
+<tr><td>Lyrics only</td><td>No chords are drawn, so the syllables touch.</td></tr>
+<tr><td>Between words</td><td>A space is already there.</td></tr>
+</table>
+</div>
+
+<div>
+<p class="lbl">Wrapped lines and Edit chart</p>
+<p class="note">A line too long for one row wraps between words, and the hyphen stands in the same gap inside a word on its row. Edit chart draws the line word by word, with the same hyphens. A word wider than the whole row, which breaks at its chord mark, carries no hyphen to the next row.</p>
+</div>
+
+</div>
+</body></html>

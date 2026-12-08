@@ -220,10 +220,12 @@ struct PLChordChart: View {
     private func oneRowLine(_ line: ChartLineModel, hasChords: Bool, at anchor: InkAnchor) -> some View {
         PLFlowLayout(alignment: .bottom, spacing: 0) {
             ForEach(Array(line.segments.enumerated()), id: \.offset) { index, seg in
+                let joinsNext = hasChords && index + 1 < line.segments.count && SplitWord.joins(seg.text, line.segments[index + 1].text)
                 readAsText(chord: seg.chord, mark: seg.mark, text: seg.text, hasChords: hasChords, lit: lit == anchor.segment(index)) {
-                    VStack(alignment: .leading, spacing: 0) {
+                    PLChartSegmentLayout(hasChord: hasChords, joinsNext: joinsNext) {
                         if hasChords { chordView(seg.chord, mark: seg.mark, lit: lit == anchor.segment(index)) }
                         lyricText(seg.text, hasChords: hasChords)
+                        if joinsNext { hyphen }
                     }
                     .fixedSize()
                 }
@@ -235,7 +237,8 @@ struct PLChordChart: View {
 
     private func wrappedLine(_ line: ChartLineModel, hasChords: Bool, at anchor: InkAnchor) -> some View {
         let pieces = line.pieces(showingChords: hasChords)
-        return PLChartLineLayout(pieces: pieces) {
+        let joins = hasChords ? SplitWord.joins(pieces) : pieces.map { _ in false }
+        return PLChartLineLayout(pieces: pieces, joins: joins) {
             ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
                 let at = anchor.segment(piece.segment)
                 if let chord = piece.chord {
@@ -246,6 +249,7 @@ struct PLChordChart: View {
                         chordView(chord, mark: piece.mark, lit: lit == at).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true).inkFrame(at, reports: reportsInkFrames)
                     }
                 }
+                if joins[index] { hyphen }
                 if let editing {
                     editWord(piece, at: at, hasChords: hasChords, spoken: Self.spokenWord(pieces, at: index), editing)
                         .inkFrame(at, reports: reportsInkFrames && piece.chord == nil)
@@ -358,6 +362,15 @@ struct PLChordChart: View {
 
     private func lyricText(_ text: String, hasChords: Bool) -> some View {
         Text(text.isEmpty && hasChords ? " " : text).font(PLFont.sans(400, size, relativeTo: .body)).foregroundStyle(PLColor.lyric)
+    }
+
+    /// The hyphen in the gap of a word a chord splits (SplitWord), in the lyrics' font so it sits on their baseline, and in text-secondary so
+    /// it reads as a join the chart drew, not a letter of the words. Its measure is the hyphen's own; the layout gives it the gap, centred,
+    /// or no room, and the clip shows it only within that room. VoiceOver reads the word from its syllables, so it skips the hyphen.
+    private var hyphen: some View {
+        Text(verbatim: "-").font(PLFont.sans(400, size, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).fixedSize()
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity).clipped()
+            .accessibilityHidden(true)
     }
 
     private func readAsText(chord: String?, mark: ChordMarkKind? = nil, text: String, hasChords: Bool, lit: Bool = false, @ViewBuilder content: () -> some View) -> some View {
@@ -628,11 +641,16 @@ enum ChartLineWrap {
         /// 0 for no chord.
         var chordWidth: CGFloat = 0
         var startsWord = true
+        /// The width of the hyphen that joins this piece to the syllable before it where a chord leaves a gap between them (SplitWord);
+        /// 0 where no hyphen can join them.
+        var hyphen: CGFloat = 0
     }
 
     struct Placement: Equatable {
         var row: Int
         var x: CGFloat
+        /// Where the gap a hyphen stands in starts, the end of the syllable before; the gap ends at `x`. nil where no hyphen stands.
+        var hyphenFrom: CGFloat?
     }
 
     private struct Row {
@@ -641,12 +659,17 @@ enum ChartLineWrap {
         var right: CGFloat { max(x, chordEnd) }
 
         /// Takes in an item and returns where it starts. Words run on under a chord wider than its own word, as they do in one segment;
-        /// only the next chord has to clear it.
-        @discardableResult mutating func take(_ item: Item) -> CGFloat {
-            let start = item.chordWidth > 0 ? max(x, chordEnd) : x
+        /// only the next chord has to clear it. A syllable that clears it inside a word stands past the hyphen's room.
+        @discardableResult mutating func take(_ item: Item) -> (start: CGFloat, hyphenFrom: CGFloat?) {
+            var start = item.chordWidth > 0 ? max(x, chordEnd) : x
+            var hyphenFrom: CGFloat?
+            if !isEmpty, let room = SplitWord.hyphenRoom(gap: start - x, hyphen: item.hyphen) {
+                hyphenFrom = x
+                start = x + room
+            }
             x = start + item.width
             if item.chordWidth > 0 { chordEnd = start + item.chordWidth }
-            return start
+            return (start, hyphenFrom)
         }
 
         func right(after items: some Sequence<Item>) -> CGFloat {
@@ -674,7 +697,8 @@ enum ChartLineWrap {
             if !current.isEmpty, current.right(after: word) > width { row += 1; current = Row() }
             for item in word {
                 if !current.isEmpty, current.right(after: CollectionOfOne(item)) > width { row += 1; current = Row() }
-                placed.append(Placement(row: row, x: current.take(item)))
+                let taken = current.take(item)
+                placed.append(Placement(row: row, x: taken.start, hyphenFrom: taken.hyphenFrom))
             }
         }
         return placed
@@ -687,10 +711,13 @@ enum ChartLineWrap {
 }
 
 /// Draws a chart line that needs more than one row, in the rows ChartLineWrap gives it. Its subviews are each piece's chord, when the
-/// piece has one, then its lyric, and last the line's note if it shows one. Chord and lyric are separate subviews so a chord can stand
-/// wider than its word without pushing the next word away. A row with no chord leaves out the chord row.
+/// piece has one, then the hyphen joining it to the syllable before, where `joins` says so, then its lyric, and last the line's note if
+/// it shows one. Chord and lyric are separate subviews so a chord can stand wider than its word without pushing the next word away. A row
+/// with no chord leaves out the chord row. A hyphen no gap needs is given no room, which hides it.
 struct PLChartLineLayout: Layout {
     var pieces: [ChartLinePiece]
+    /// For each piece, whether a hyphen subview stands before its lyric (SplitWord.joins).
+    var joins: [Bool]
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         arrange(width: proposal.width ?? .infinity, subviews: subviews).size
@@ -712,18 +739,23 @@ struct PLChartLineLayout: Layout {
             return size.width > width ? subview.sizeThatFits(ProposedViewSize(width: width, height: nil)) : size
         }
         var items: [ChartLineWrap.Item] = []
-        var parts: [(chord: Int?, lyric: Int)] = []
+        var parts: [(chord: Int?, hyphen: Int?, lyric: Int)] = []
         var next = 0
-        for piece in pieces {
+        for (index, piece) in pieces.enumerated() {
             let chord = piece.chord == nil ? nil : next
             if chord != nil { next += 1 }
-            items.append(ChartLineWrap.Item(width: sizes[next].width, chordWidth: chord.map { sizes[$0].width } ?? 0, startsWord: piece.startsWord))
-            parts.append((chord, next))
+            let hyphen = joins[index] ? next : nil
+            if hyphen != nil { next += 1 }
+            items.append(
+                ChartLineWrap.Item(
+                    width: sizes[next].width, chordWidth: chord.map { sizes[$0].width } ?? 0, startsWord: piece.startsWord,
+                    hyphen: hyphen.map { sizes[$0].width } ?? 0))
+            parts.append((chord, hyphen, next))
             next += 1
         }
         if next < sizes.count {
             items.append(ChartLineWrap.Item(width: sizes[next].width))
-            parts.append((nil, next))
+            parts.append((nil, nil, next))
         }
         let placed = ChartLineWrap.place(items, in: width)
         var frames = [CGRect](repeating: .zero, count: sizes.count)
@@ -743,11 +775,87 @@ struct PLChartLineLayout: Layout {
                     frames[chord] = CGRect(origin: CGPoint(x: x, y: y + chordHeight - sizes[chord].height), size: sizes[chord])
                     maxWidth = max(maxWidth, x + sizes[chord].width)
                 }
+                if let hyphen = parts[i].hyphen {
+                    // On the lyrics' bottom edge, as tall as a lyric of its font, so it stands on their baseline.
+                    let bottom = y + chordHeight + lyricHeight
+                    if let from = placed[i].hyphenFrom {
+                        frames[hyphen] = CGRect(x: from, y: bottom - sizes[hyphen].height, width: x - from, height: sizes[hyphen].height)
+                    } else {
+                        frames[hyphen] = CGRect(x: x, y: bottom, width: 0, height: 0)
+                    }
+                }
             }
             y += chordHeight + lyricHeight
             start = row.upperBound
         }
         return (CGSize(width: maxWidth, height: y), frames, reach)
+    }
+}
+
+/// A word a chord splits (issue #1124). Where a chord inside a word is wider than its syllable, the rest of the word stands past the chord,
+/// and the bare gap read as two words ("A    lone"). A hyphen stands in the middle of such a gap, as a hymnal prints a word sung over two
+/// notes. The chart draws it in both drawings of a line and ChartFitter measures the same room. Lengths are in widths of the lyrics' own
+/// hyphen, so they follow the text size and Dynamic Type as the letters do.
+enum SplitWord {
+    /// A narrower gap, about half of the lyrics' word space, still reads as one word and gets no hyphen.
+    static let least: CGFloat = 0.3
+    /// The least room a hyphen stands in: itself and a quarter of itself each side, so it never touches a letter.
+    static let room: CGFloat = 1.5
+
+    /// Whether a hyphen may join two parts of the line: a letter or digit ends the first and starts the second. A chord before punctuation
+    /// ("Lord[G]'s") or after a hyphen the words already have ("long-[G]suffering") leaves no word to join.
+    static func joins(_ before: String, _ after: String) -> Bool {
+        guard let last = before.last, let first = after.first else { return false }
+        return (last.isLetter || last.isNumber) && (first.isLetter || first.isNumber)
+    }
+
+    /// For each piece of a line, whether a hyphen may join it to the piece before: both are parts of one word.
+    static func joins(_ pieces: [ChartLinePiece]) -> [Bool] {
+        pieces.indices.map { i in i > 0 && !pieces[i].startsWord && joins(pieces[i - 1].text, pieces[i].text) }
+    }
+
+    /// The room between a syllable and the rest of its word when a hyphen stands in it: `gap` widened to hold the hyphen. nil where no
+    /// hyphen stands, because nothing joins the two (`hyphen` 0) or the gap is too narrow to part them.
+    static func hyphenRoom(gap: CGFloat, hyphen: CGFloat) -> CGFloat? {
+        guard hyphen > 0, gap >= hyphen * least else { return nil }
+        return max(gap, hyphen * room)
+    }
+}
+
+/// One segment of a line drawn on one row: its chord over its words, the segment as wide as the wider. Its subviews are the chord, when
+/// the line shows chords, the words, and, with `joinsNext`, the hyphen before the next segment's part of the same word (SplitWord), which
+/// stands in the gap a wider chord leaves or, where none is needed, is given no room, which hides it.
+struct PLChartSegmentLayout: Layout {
+    var hasChord: Bool
+    var joinsNext: Bool
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, arrange(subviews).frames) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(_ subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let chord = hasChord ? sizes[0] : .zero
+        let words = sizes[hasChord ? 1 : 0]
+        var width = max(chord.width, words.width)
+        var frames = hasChord ? [CGRect(origin: .zero, size: chord)] : []
+        frames.append(CGRect(origin: CGPoint(x: 0, y: chord.height), size: words))
+        if joinsNext, let hyphen = sizes.last {
+            let bottom = chord.height + words.height
+            if let room = SplitWord.hyphenRoom(gap: chord.width - words.width, hyphen: hyphen.width) {
+                width = words.width + room
+                frames.append(CGRect(x: words.width, y: bottom - hyphen.height, width: room, height: hyphen.height))
+            } else {
+                frames.append(CGRect(x: words.width, y: bottom, width: 0, height: 0))
+            }
+        }
+        return (CGSize(width: width, height: chord.height + words.height), frames)
     }
 }
 
