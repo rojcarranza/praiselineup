@@ -1,0 +1,10 @@
+{
+  "stoke": "0.1.0",
+  "checksum": "sha256:79f7dc44046633850d935522fbe02f82f1f1c37f77f3b2bcd92829cdd166b075",
+  "scheme": "PraiseLineup",
+  "bundleId": "com.rojcarranza.praiselineup",
+  "module": "PraiseLineup",
+  "compileCondition": "PL_HOT_RELOAD",
+  "redrawNotification": "PLHotReloadRedraw",
+  "project": "ios/PraiseLineup.xcodeproj"
+}
