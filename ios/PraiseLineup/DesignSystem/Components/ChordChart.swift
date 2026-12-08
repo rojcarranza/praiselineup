@@ -644,6 +644,10 @@ enum ChartLineWrap {
         /// The width of the hyphen that joins this piece to the syllable before it where a chord leaves a gap between them (SplitWord);
         /// 0 where no hyphen can join them.
         var hyphen: CGFloat = 0
+        /// How much narrower than the chart draws it the gap before this piece may measure. ChartFitter rounds every width up to a whole
+        /// point, so its gap can read up to a point narrower than the chart's; within that it gives the hyphen's room too, so it never
+        /// measures a line narrower than the chart draws it. The chart's own layout measures exactly and passes 0.
+        var hyphenSlack: CGFloat = 0
     }
 
     struct Placement: Equatable {
@@ -663,7 +667,7 @@ enum ChartLineWrap {
         @discardableResult mutating func take(_ item: Item) -> (start: CGFloat, hyphenFrom: CGFloat?) {
             var start = item.chordWidth > 0 ? max(x, chordEnd) : x
             var hyphenFrom: CGFloat?
-            if !isEmpty, let room = SplitWord.hyphenRoom(gap: start - x, hyphen: item.hyphen) {
+            if !isEmpty, let room = SplitWord.hyphenRoom(gap: start - x, hyphen: item.hyphen, slack: item.hyphenSlack) {
                 hyphenFrom = x
                 start = x + room
             }
@@ -815,9 +819,10 @@ enum SplitWord {
     }
 
     /// The room between a syllable and the rest of its word when a hyphen stands in it: `gap` widened to hold the hyphen. nil where no
-    /// hyphen stands, because nothing joins the two (`hyphen` 0) or the gap is too narrow to part them.
-    static func hyphenRoom(gap: CGFloat, hyphen: CGFloat) -> CGFloat? {
-        guard hyphen > 0, gap >= hyphen * least else { return nil }
+    /// hyphen stands, because nothing joins the two (`hyphen` 0) or the gap is too narrow to part them. `slack` counts a gap that narrow
+    /// as wide enough (ChartLineWrap.Item.hyphenSlack).
+    static func hyphenRoom(gap: CGFloat, hyphen: CGFloat, slack: CGFloat = 0) -> CGFloat? {
+        guard hyphen > 0, gap + slack >= hyphen * least else { return nil }
         return max(gap, hyphen * room)
     }
 }

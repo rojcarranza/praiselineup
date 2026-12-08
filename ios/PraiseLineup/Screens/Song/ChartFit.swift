@@ -386,7 +386,7 @@ struct ChartFitter {
             ChartLineWrap.Item(
                 width: lyricWidth(piece.text, size: size, hasChords: hasChords).rounded(.up),
                 chordWidth: piece.chord.map { chordWidth($0, size: size).rounded(.up) } ?? 0, startsWord: piece.startsWord,
-                hyphen: hasChords && joins ? hyphenWidth(size: size) : 0)
+                hyphen: hasChords && joins ? hyphenWidth(size: size) : 0, hyphenSlack: hasChords && joins ? 1 : 0)
         }
     }
 

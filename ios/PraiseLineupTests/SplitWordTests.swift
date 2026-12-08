@@ -8,7 +8,7 @@ import XCTest
 /// and a singer reading quickly saw two words. The split word now reads as one, with a hyphen in the gap, at every text size.
 final class SplitWordTests: XCTestCase {
     /// "Alleluia!" from Jesus Lives, Thy Terrors Now, with a chord over each of its first three syllables: Am leaves a wide gap after "Al",
-    /// C a narrow one after "le", and F less than a twelfth of the text size after "lu", at the default text size.
+    /// C a narrow one after "le", and F reaches just past "lu".
     private static let alleluia = "[Am]Al[C]le[F]lu[C]ia!"
 
     private func line(_ song: String, _ chordPro: String) -> ChartLineModel {
@@ -34,6 +34,18 @@ final class SplitWordTests: XCTestCase {
         return (pieces, items, ChartLineWrap.place(items, in: .infinity))
     }
 
+    /// The rule as the design system's split-word card states it, in widths of the lyrics' own hyphen: a gap wider than a hyphen and a
+    /// quarter of it each side keeps its width, a narrower one from a third of a hyphen widens to that, and a smaller one stays bare.
+    func testTheGapDecidesTheHyphensRoom() {
+        let hyphen = hyphen(18)
+        XCTAssertEqual(SplitWord.hyphenRoom(gap: hyphen * 2, hyphen: hyphen), hyphen * 2)
+        XCTAssertEqual(SplitWord.hyphenRoom(gap: hyphen * 0.5, hyphen: hyphen), hyphen * 1.5)
+        XCTAssertEqual(SplitWord.hyphenRoom(gap: hyphen * 0.3, hyphen: hyphen), hyphen * 1.5)
+        XCTAssertNil(SplitWord.hyphenRoom(gap: hyphen * 0.25, hyphen: hyphen))
+        XCTAssertNil(SplitWord.hyphenRoom(gap: 0, hyphen: hyphen))
+        XCTAssertNil(SplitWord.hyphenRoom(gap: hyphen * 2, hyphen: 0), "nothing joins the two")
+    }
+
     func testAHyphenStandsInTheGapAChordLeavesInsideAWord() {
         let alleluia = line("jesus-lives-thy-terrors-now", Self.alleluia)
         for size in [12, 14, 20, 30] as [CGFloat] {
@@ -53,13 +65,20 @@ final class SplitWordTests: XCTestCase {
             XCTAssertLessThan(chordEnd(1) - end(1), hyphen * 1.5, "\(size) pt")
             XCTAssertEqual(placed[2].hyphenFrom, end(1), "\(size) pt")
             XCTAssertEqual(placed[2].x, end(1) + hyphen * 1.5, accuracy: 0.001, "\(size) pt")
-
-            // F reaches past "lu" by under a third of a hyphen, which still reads as one word: no hyphen, and "ia!" only clears F.
-            XCTAssertGreaterThan(chordEnd(2) - end(2), 0, "\(size) pt")
-            XCTAssertLessThan(chordEnd(2) - end(2), hyphen * 0.3, "\(size) pt")
-            XCTAssertNil(placed[3].hyphenFrom, "\(size) pt")
-            XCTAssertEqual(placed[3].x, chordEnd(2), "\(size) pt")
         }
+    }
+
+    /// The fit has to count the rows the chart draws (ChartFitTests), so it must never leave out a hyphen's room the chart gives. It rounds
+    /// each width up to a whole point, so at 12 pt it measures F's reach past "lu" as a point, under a third of a hyphen, where the chart's
+    /// exact measure may reach a third; the fit gives the room, and the line it measures is never narrower than the chart draws it.
+    func testTheFitGivesTheRoomWhereItsRoundingMayHideIt() {
+        let (_, items, placed) = placed(line("jesus-lives-thy-terrors-now", Self.alleluia), size: 12)
+        let hyphen = hyphen(12)
+        let lu = placed[2].x + items[2].width
+        XCTAssertEqual(placed[2].x + items[2].chordWidth - lu, 1, "F reaches a whole point past \"lu\"")
+        XCTAssertLessThan(1, hyphen * 0.3)
+        XCTAssertEqual(placed[3].hyphenFrom, lu)
+        XCTAssertEqual(placed[3].x, lu + hyphen * 1.5, accuracy: 0.001)
     }
 
     /// Lyrics only draws no chords, so no gap opens and the syllables touch.
