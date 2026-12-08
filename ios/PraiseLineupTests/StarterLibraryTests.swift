@@ -570,4 +570,48 @@ final class StarterLibraryTests: XCTestCase {
             XCTAssertEqual(verse.lines.map { $0.segments.compactMap(\.chord) }, score, verse.label ?? "")
         }
     }
+
+    /// Fault on main: these 24 batch 3 charts were keyed in a minor key, but each tune, in the score its Cyber Hymnal page links, is in that
+    /// key's relative major. The key and the first line's chords are typed from each score's four parts: one chord on each strong beat, and on
+    /// the notes that close a line the chord leading into its last one. St. Catherine's score is in F; Faith of Our Mothers takes it a tone
+    /// up, to G, the relative major of the E minor it was keyed in. The key is spelled as the Key button names it (E♭), the chords as
+    /// ChordPro writes them (Eb).
+    func testBatch3ChartsKeyedMinorFollowTheirTunesScoresInTheRelativeMajor() throws {
+        let scores: [String: (key: String, firstLine: [String])] = [
+            "a-brighter-dawn-is-breaking": ("A", ["A", "E", "A"]),  // NUN LASST UNS GOTT DEM HERREN
+            "in-his-temple-now-behold-him": ("G", ["G", "C", "D", "D7"]),  // WESTMINSTER ABBEY
+            "jesus-refuge-of-the-weary": ("G", ["G", "C", "Dsus4", "D"]),  // O DU LIEBE MEINER LIEBE
+            "lord-you-love-the-cheerful-giver": ("B♭", ["Bb", "Eb", "Bb", "F7", "Bb"]),  // BEECHER
+            "o-savior-precious-savior": ("D", ["D", "G", "A7", "D"]),  // EWING
+            "round-me-falls-the-night": ("G", ["G", "D", "Em", "G", "D", "G"]),  // SEELENBRÄUTIGAM
+            "still-still-with-thee": ("E♭", ["Eb", "Bb7", "Cm7", "F7", "Dm7", "Eb", "Bb"]),  // CONSOLATION (Mendelssohn)
+            "pray-that-jerusalem-may-have": ("F", ["F", "Eb", "Dm", "Am", "C"]),  // YORK
+            "softly-now-the-light-of-day": ("F", ["F", "Bb", "Fdim7", "F", "C"]),  // SEYMOUR
+            "amidst-us-our-beloved-stands": ("F", ["F", "Gm", "C", "F"]),  // HAMBURG
+            "exalt-the-lord-his-praise-proclaim": ("A♭", ["Ab", "Eb", "Ab", "Bbm", "Eb"]),  // CREATION
+            "giver-of-the-perfect-gift": ("E♭", ["Eb", "Cm", "Ab", "F7", "Bb"]),  // WIGAN (Graham)
+            "he-sat-to-watch-oer-customs-paid": ("A", ["A", "D", "Bm", "C#", "F#m"]),  // BRESLAU
+            "let-the-song-go-round-the-earth": ("C", ["C", "F", "G7", "C"]),  // its own tune (Stock)
+            "o-thou-that-hearst-when-sinners-cry": ("F", ["F", "Gm", "C", "F"]),  // HAMBURG
+            "renew-me-o-eternal-light": ("A", ["A", "D", "Bm", "C#", "F#m"]),  // BRESLAU
+            "spirit-of-faith-come-down": ("A", ["A", "E7", "A"]),  // BEALOTH
+            "the-death-of-jesus-christ-our-lord": ("G", ["G", "Am", "D", "Em", "D"]),  // GOTTLOB, ES GEHT NUNMEHR ZU ENDE
+            "the-old-account-settled-long-ago": ("A♭", ["Ab"]),  // its own tune (Graham)
+            "we-would-see-jesus": ("G", ["G", "D7", "G", "D7", "G", "D7"]),  // VISIO DOMINI
+            "who-at-the-door-is-standing": ("F", ["F", "Bb"]),  // its own tune
+            "the-new-song": ("B♭", ["Bb"]),  // THE NEW SONG (Pierson)
+            "faith-of-our-mothers": ("G", ["G", "Am", "D7", "G"]),  // ST. CATHERINE (Walton)
+            "ave-maris-stella": ("E", ["E", "B", "B7", "E"]),  // AVE MARIS STELLA
+        ]
+        for (id, score) in scores {
+            let song = try XCTUnwrap(library.first { $0.id == id }, id)
+            XCTAssertEqual(song.key, score.key, id)
+            let verses = song.chart.sections.filter { $0.label?.hasPrefix("Verse") ?? false }
+            XCTAssertEqual(verses.first?.lines.first?.segments.compactMap(\.chord), score.firstLine, id)
+            let first = verses.first?.lines.map { $0.segments.compactMap(\.chord) }
+            for verse in verses {
+                XCTAssertEqual(verse.lines.map { $0.segments.compactMap(\.chord) }, first, "\(id) \(verse.label ?? "")")
+            }
+        }
+    }
 }
