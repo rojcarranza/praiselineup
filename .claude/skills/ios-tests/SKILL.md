@@ -44,16 +44,17 @@ Before each TestFlight build, run the stage mode test with networking off and th
 
 ## A hot reload session
 
-`ios/Tools/hot_reload.sh` (AGENTS.md, "Hot reload") is for quick looks while building, never for evidence.
+A change to how a screen looks iterates here before it runs the screen's UI suite (AGENTS.md, "Hot reload"); the session is never evidence.
 
-1. Start it inside the Mac's line, counting the simulator's memory: `PL_HOT_DIR=<task temporary folder>/hot infinitary-load-axi run --processors 8 --memory-mib 12000 -- sh ios/Tools/hot_reload.sh start`, and in the same command register `infinitary-stops-axi add --label "hot reload session" 'PL_HOT_DIR=... sh <working copy>/ios/Tools/hot_reload.sh stop'`.
+1. Start it inside the Mac's line, counting the simulator's memory, and in the same command register its stop: `infinitary-stops-axi add --label "hot reload session" 'sh <working copy>/ios/Tools/hot_reload.sh stop' && infinitary-load-axi run --processors 8 --memory-mib 12000 -- sh ios/Tools/hot_reload.sh start -- -plRoute <route>`.
    `start` boots the task's simulator with `task_simulator.sh up`, so it stays booted until `stop` (`task_simulator.sh down`).
-2. Save, `hot_reload.sh wait <file>`, look with `hot_reload.sh shot <picture.png>`; run `start` again after exit 2 or a change on the rebuild list.
+   For an iPad, put its id in `STOKE_DEVICE` (`task_simulator.sh up --device "iPad Pro 11-inch (M5)"` prints it) and shut it down yourself afterwards.
+2. Save, `hot_reload.sh wait <file>`, look with `hot_reload.sh shot <picture.png>`; run `start` again after exit 2 or 3.
 3. `hot_reload.sh stop` and drop the stop as soon as the looks are done.
    The final pictures and UI suites come from a normal build: the hot build has `PL_HOT_RELOAD` on, and a reloaded app is not the app a person installs.
 
-The first `start` on a Mac builds the dylib (InjectionLite 3.0.3, pinned in `ios/Tools/HotReload/Package.resolved`) into the Mac's per-user cache folder, about a minute; later starts take about 30 seconds.
-`python3 ios/Tools/test_hot_reload_wait.py` tests the wait command's exit codes.
+The first `start` of a release downloads it into `~/Library/Caches/praiselineup/stoke`; the session's build and files are in `.stoke/` in the working copy, which git ignores.
+`python3 ios/Tools/test_hot_reload.py` tests the launcher: the pinned release, the checksum refusal and the simulator it runs on.
 
 ## How the per-task simulator script works
 

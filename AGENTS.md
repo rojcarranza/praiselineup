@@ -75,19 +75,23 @@ It is booted only while a build or test runs on it, since every booted simulator
 
 ## Hot reload
 
-For quick looks at a SwiftUI edit on the task's simulator, without a rebuild (`ios/Tools/hot_reload.sh`, simulator only; nothing is linked into the app):
+A task that changes how a screen looks iterates in a hot reload session before it runs that screen's UI tests; a task that skips the session says why in its report.
+The session is for iterating only: the final pictures and UI suites come from a normal build, never from the hot build.
 
-1. `PL_HOT_DIR=<task temporary folder>/hot sh ios/Tools/hot_reload.sh start [launch arguments, such as -plRoute settings]` builds the app in hot reload mode, boots the task's simulator (`task_simulator.sh up`) and launches the app with the hot reload dylib; register `PL_HOT_DIR=... sh ios/Tools/hot_reload.sh stop` as the task's stop.
-2. Save a Swift file in this working copy, then `sh ios/Tools/hot_reload.sh wait <file>`: exit 0 reloaded (about 1 s for a small view, 2.5 s for the Settings screen), 1 compile errors as `file:line:column: error:` (about 16 s), 2 rebuild needed, 3 timeout with a hint.
-   `hot_reload.sh shot <picture.png>` takes the status pill off the screen and photographs the simulator.
+Hot reload is [stoke](https://github.com/rojcarranza/stoke): a saved Swift edit is swapped into the app running on the task's simulator, with no rebuild (simulator only; nothing is linked into the app).
+`.stoke.json` pins the release and names the app's facts; `ios/Tools/hot_reload.sh` downloads that release, refuses one whose checksum differs, picks the task's simulator and runs it.
+
+1. `sh ios/Tools/hot_reload.sh start -- -plRoute settings` builds the app in hot reload mode, boots the task's simulator and launches the app; the words after `--` are its launch arguments.
+   Register `sh <working copy>/ios/Tools/hot_reload.sh stop` as the task's stop.
+2. Save a Swift file, then `sh ios/Tools/hot_reload.sh wait <file>`: exit 0 reloaded, 1 compile errors as `file:line:column: error:`, 2 rebuild needed (it says why), 3 stale or no answer.
+   `sh ios/Tools/hot_reload.sh shot <picture.png>` photographs the simulator without the status pill.
+   After exit 2 or 3, run `start` again.
 3. `sh ios/Tools/hot_reload.sh stop` when done.
 
-Reloads: text, numbers, colors and fonts in a view, spacing and sizes, conditions inside a view, method bodies (on their next call) and view model logic.
+Reloads: bodies of computed properties and functions on non-generic top-level types, `private` ones included, so values, colors and text in a view, added and removed modifiers, conditions and view model logic.
+Needs a rebuild (exit 2): stored properties (design tokens among them), enum cases, new or nested types, added or removed members, signatures, generics, top-level code and new files.
+Assets, string catalogs and project settings are not reloaded: run `start` again after changing one.
 After a reload the app goes back to the launched route and closes open sheets; launch on the screen you need.
-Needs a rebuild (`hot_reload.sh start` again; exit 2 says so for the first two): adding or removing a view or modifier, or changing what a view helper returns; stored properties and enum cases; function signatures and generics; design tokens (set at launch); assets and string catalogs; new files; packages, project settings and macros.
-The check does not see a stored property added to a generic type, or a field changed to another type of the same size: rebuild after those.
-After exit 2 the app runs code it cannot redraw, so every later save answers 2 until the next `start`.
-Hot reload never replaces a change's evidence: the final pictures and UI suites come from a normal build.
 
 ## The no-mistakes gate
 
