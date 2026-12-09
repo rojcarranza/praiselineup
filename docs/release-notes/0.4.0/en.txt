@@ -1,17 +1,17 @@
 This build grows the Songbook to over 1,100 free songs and adds minor keys to the song editor. It also fixes what testers have found since 0.3.1 (8).
 
 Added
-- Songbook: more than 800 public-domain hymns and songs join the list, each with its words, chords, a tempo and a credit naming words and tune.
+- Songbook: nearly 800 public-domain hymns and songs join the list, each with its words, chords, a tempo and a credit naming words and tune.
 - Song editor: the Key menu offers the 12 minor keys as well as the major keys, and the Original key menu offers the keys of the song's own mode.
-- Minor keys such as C sharp minor and G sharp minor are named C♯m and G♯m, as players write them.
+- Minor keys such as C sharp minor and G sharp minor are named C♯m and G♯m, as players write them, and a chart typed or saved in a minor key stays in that key.
 
 Fixes and changes
 - Charts: a word that one or two chords split now shows one hyphen between its parts, in song pages, stage mode and Edit chart.
 - Flats and sharps are drawn against their letter, as E♭ and F♯, in the Key sheet, chord names, song rows, stage mode, the Capo sheet and the tuner.
 - Largest text sizes: Library filters, the click bar's words and every chart line and its credits stay whole and clear of the page dots.
-- iPad: the open song's whole row is tinted in Library and This Sunday, and a Library opened from the sidebar takes a tap on its search.
+- iPad: the open song's whole row is tinted in Library and This Sunday, and a Library opened from the sidebar takes a tap on its search, and opening a song beside it puts the search's keyboard away.
 - Adding a song from a scanned chord sheet: the saved song shows in Library at once.
 - iPad: Tools keeps the Tuner or Metronome you picked after you leave Tools and come back.
 - Tuner: closing the tuner no longer stops the app when the microphone never opened.
-- Drummer's tempo panel: Show chords, Sound and Display sit on the panel's own card, and the Listen strip stays out of sight while the full panel is open.
+- Drummer's tempo panel: it shows the song's feel, and Show chords, Sound and Display sit on the panel's own card, and the Listen strip stays out of sight while the full panel is open.
 - Fitting a song to the screen takes less time.
