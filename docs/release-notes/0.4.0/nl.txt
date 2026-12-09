@@ -1,11 +1,17 @@
-Deze build voegt mineurtonaarten toe aan de songeditor en lost op wat testers sinds 0.3.1 (8) hebben gevonden. Mineurtonaarten zijn te kiezen in de menu's Toonsoort en Oorspronkelijke toonsoort, en een mineurtonaart die je in een akkoordenblad typt of opslaat, blijft mineur.
+Deze build laat de Songbook groeien tot ruim 1.100 gratis liederen en voegt mineurtonaarten toe aan de nummereditor. Ook lost hij op wat testers sinds 0.3.1 (8) hebben gevonden.
 
 Toegevoegd
-- Songeditor: het menu Toonsoort biedt de 12 mineurtonaarten naast de majeurtonaarten, en het menu Oorspronkelijke toonsoort biedt de toonsoorten van de eigen modus van het lied.
-- Mineurtonaarten zoals cis-mineur en gis-mineur heten C♯m en G♯m, zoals spelers ze schrijven.
+- Songbook: bijna 800 liederen en gezangen uit het publiek domein komen erbij, elk met tekst, akkoorden, een tempo en een vermelding van tekst en melodie.
+- Nummereditor: het menu Toonsoort biedt de 12 mineurtonaarten naast de majeurtonaarten, en het menu Originele toonsoort biedt de toonsoorten van de eigen modus van het lied.
+- Mineurtonaarten zoals cis-mineur en gis-mineur heten C♯m en G♯m, zoals spelers ze schrijven, en een akkoordenblad dat je in een mineurtonaart typt of bewaart, blijft in die toonsoort.
 
 Oplossingen en wijzigingen
+- Akkoordenbladen: een woord dat door een of twee akkoorden wordt gesplitst, toont nu één koppelteken tussen zijn delen, op de liedpagina, in de podiummodus en in Akkoordenblad bewerken.
+- Mol en kruis staan tegen hun letter aan, als E♭ en F♯, in het Toonsoort-blad, akkoordnamen, liedrijen, de podiummodus, het Capo-blad en de stemmer.
+- Grootste tekstgroottes: de filters van de Bibliotheek, de woorden van de klikbalk en elke regel van een akkoordenblad met de vermeldingen blijven heel en vrij van de paginapunten.
+- iPad: de hele rij van het geopende lied is gekleurd in Bibliotheek en Deze zondag, en een Bibliotheek die vanuit de zijbalk is geopend, reageert op een tik op de zoekbalk, en als je een lied ernaast opent, verdwijnt het toetsenbord van de zoekbalk.
 - Een lied toevoegen uit een gescand akkoordenblad: het opgeslagen lied staat meteen in de Bibliotheek.
 - iPad: Gereedschap houdt de Stemmer of Metronoom vast die je koos, ook als je Gereedschap verlaat en terugkomt.
 - Stemmer: het sluiten van de stemmer stopt de app niet meer als de microfoon nooit geopend is.
-- Paneel met tempo voor drummers: Akkoorden tonen, Geluid en Weergave staan op het eigen kaartje van het paneel, en de Luister-strook blijft uit beeld zolang het volledige paneel open is.
+- Paneel met tempo voor drummers: het toont de groove van het lied, en Akkoorden tonen, Geluid en Weergave staan op het eigen kaartje van het paneel, en de Luister-strook blijft uit beeld zolang het volledige paneel open is.
+- Een lied op het scherm passen kost minder tijd.
