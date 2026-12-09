@@ -378,12 +378,17 @@ struct PLChordChart: View {
     }
 
     /// The hyphen in the gap of a word a chord splits (SplitWord), in the lyrics' font so it sits on their baseline, and in text-secondary so
-    /// it reads as a join the chart drew, not a letter of the words. Its measure is the hyphen's own; the layout gives it the gap, centred,
-    /// or no room, and the clip shows it only within that room. VoiceOver reads the word from its syllables, so it skips the hyphen.
+    /// it reads as a join the chart drew, not a letter of the words. Its measure is the hyphen's own; the layout gives it the gap, where it
+    /// stands centred, or no room, where it is nothing at all. A hyphen kept at its own width and clipped to no room would still stand half
+    /// its width either side of its place, past the page's margin where a word breaks at its chord onto the next row. VoiceOver reads the
+    /// word from its syllables, so it skips the hyphen.
     private var hyphen: some View {
-        Text(verbatim: "-").font(PLFont.sans(400, size, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).fixedSize()
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity).clipped()
-            .accessibilityHidden(true)
+        ViewThatFits(in: .horizontal) {
+            Text(verbatim: "-").font(PLFont.sans(400, size, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).fixedSize()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Color.clear.frame(width: 0, height: 0)
+        }
+        .accessibilityHidden(true)
     }
 
     private func readAsText(chord: String?, mark: ChordMarkKind? = nil, text: String, hasChords: Bool, lit: Bool = false, @ViewBuilder content: () -> some View) -> some View {
