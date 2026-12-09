@@ -1,0 +1,19 @@
+This build adds more hymns to the Songbook and brings in song progress, Today's practice and the practice loop, which turn on for some testers first. Please update to this build: it fixes how they look at the largest text sizes.
+
+New, turning on for some testers first
+- Your progress: on a song, mark it Learning, Can play or By heart. Only you see it, and it follows you to your other devices.
+- Today's practice: your first tab suggests one or two songs for today and tracks your weekly goal. A daily reminder is in Notifications.
+- Practice loop: repeat a part of a song, with a tempo ladder that offers Can play when you reach the song's tempo. Loop time counts toward a practice day.
+
+Tell us if a song you are learning is missing from Today's practice, or a mark does not reach your other device.
+
+Added
+- Songbook: more than 140 hymns and songs join the list, charted from their named tunes and printed scores, and 5 songs that become free on 1 January 2027.
+
+Fixes and changes
+- Today's practice: the card and its words stay whole at the largest text sizes, and Mark ready stays on one line.
+- Charts: a hyphen with no room stays inside the page's margin, and a word one or two chords split shows one hyphen between its parts.
+- Largest text sizes: Library filters and the click bar's words stay whole.
+- iPad: the open song's whole row is tinted in Library, including its tiles.
+- Several Songbook hymns are charted in the key of their own tune, and "Let me hear Thee" is printed in Round Me Falls the Night.
+- Charts are measured once for each size and width, so songs open and fit faster.
