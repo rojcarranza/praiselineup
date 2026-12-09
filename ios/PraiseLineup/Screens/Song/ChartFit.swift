@@ -389,7 +389,7 @@ struct ChartFitter {
             ChartLineWrap.Item(
                 width: lyricWidth(piece.text, size: size, hasChords: hasChords).rounded(.up),
                 chordWidth: piece.chord.map { chordWidth($0, size: size).rounded(.up) } ?? 0, startsWord: piece.startsWord,
-                hyphen: hasChords && joins ? hyphenWidth(size: size) : 0, hyphenSlack: hasChords && joins ? 1 : 0)
+                hyphen: hasChords && joins ? hyphenWidth(size: size) : 0, blank: piece.text.isEmpty, hyphenSlack: hasChords && joins ? 1 : 0)
         }
     }
 
@@ -413,23 +413,27 @@ struct ChartFitter {
         return CGFloat(rows) * boxH + CGFloat(rows - 1) * size * BarGrid.gap + size * ChartSpacing.underChord
     }
 
-    /// The width of a line drawn on one row as whole segments, each with room for its chord and for the hyphen of a word it splits
-    /// (PLChartSegmentLayout), and its note after them; with `rounded`, each segment rounded up to a whole point.
+    /// The width of a line drawn on one row as whole segments, each with room for its chord (PLChartSegmentLayout), a syllable split from
+    /// the rest of its word with room for the hyphen between (PLSplitWordLayout), and its note after them; with `rounded`, each segment and
+    /// each hyphen's reach rounded up to a whole point.
     private func oneRowWidth(_ line: ChartLineModel, size: CGFloat, hasChords: Bool, rounded: Bool = true) -> CGFloat {
         let noteWidth = showNotes ? line.note.map { textWidth($0, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 + size * 0.6 } : nil
         let segments = line.segments
-        return segments.indices.reduce(noteWidth ?? 0) { total, i in
-            let words = lyricWidth(segments[i].text, size: size, hasChords: hasChords)
-            var w = words
-            if hasChords, let c = segments[i].chord {
-                let chord = chordWidth(c, size: size)
-                w = max(w, chord)
-                let joinsNext = i + 1 < segments.count && SplitWord.joins(segments[i].text, segments[i + 1].text)
-                if joinsNext, let room = SplitWord.hyphenRoom(gap: chord - words, hyphen: hyphenWidth(size: size)) {
-                    w = words + room
-                }
+        func round(_ w: CGFloat) -> CGFloat { rounded ? w.rounded(.up) : w }
+        func words(_ i: Int) -> CGFloat { lyricWidth(segments[i].text, size: size, hasChords: hasChords) }
+        func width(_ i: Int) -> CGFloat {
+            guard hasChords, let c = segments[i].chord else { return words(i) }
+            return max(words(i), chordWidth(c, size: size))
+        }
+        let next = hasChords ? SplitWord.nextSyllable(segments.map(\.text)) : segments.map { _ in nil }
+        return SplitWord.runs(next).reduce(noteWidth ?? 0) { total, run in
+            let widths = run.map(width)
+            var w = widths.map(round).reduce(0, +)
+            let syllable = words(run.lowerBound)
+            if next[run.lowerBound] != nil, let room = SplitWord.hyphenRoom(gap: widths.reduce(0, +) - syllable, hyphen: hyphenWidth(size: size)) {
+                w = max(w, round(syllable + room))
             }
-            return total + (rounded ? w.rounded(.up) : w)
+            return total + w
         }
     }
 

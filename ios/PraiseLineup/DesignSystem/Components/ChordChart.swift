@@ -217,23 +217,35 @@ struct PLChordChart: View {
         }
     }
 
-    /// The line on one row, each segment whole under its chord.
+    /// The line on one row, each segment whole under its chord. A syllable a hyphen joins to the rest of its word stands with the
+    /// segments up to it, the chords over nothing between them included, and the hyphen in their gap (PLSplitWordLayout).
     private func oneRowLine(_ line: ChartLineModel, hasChords: Bool, at anchor: InkAnchor) -> some View {
-        PLFlowLayout(alignment: .bottom, spacing: 0) {
-            ForEach(Array(line.segments.enumerated()), id: \.offset) { index, seg in
-                let joinsNext = hasChords && index + 1 < line.segments.count && SplitWord.joins(seg.text, line.segments[index + 1].text)
-                readAsText(chord: seg.chord, mark: seg.mark, text: seg.text, hasChords: hasChords, lit: lit == anchor.segment(index)) {
-                    PLChartSegmentLayout(hasChord: hasChords, joinsNext: joinsNext) {
-                        if hasChords { chordView(seg.chord, mark: seg.mark, lit: lit == anchor.segment(index)) }
-                        lyricText(seg.text, hasChords: hasChords)
-                        if joinsNext { hyphen }
+        let next = hasChords ? SplitWord.nextSyllable(line.segments.map(\.text)) : line.segments.map { _ in nil }
+        return PLFlowLayout(alignment: .bottom, spacing: 0) {
+            ForEach(SplitWord.runs(next), id: \.lowerBound) { run in
+                if next[run.lowerBound] != nil {
+                    PLSplitWordLayout {
+                        ForEach(run, id: \.self) { segment(line, $0, hasChords: hasChords, at: anchor) }
+                        hyphen
                     }
-                    .fixedSize()
+                } else {
+                    segment(line, run.lowerBound, hasChords: hasChords, at: anchor)
                 }
-                .inkFrame(anchor.segment(index), reports: reportsInkFrames)
             }
             if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
         }
+    }
+
+    private func segment(_ line: ChartLineModel, _ index: Int, hasChords: Bool, at anchor: InkAnchor) -> some View {
+        let seg = line.segments[index]
+        return readAsText(chord: seg.chord, mark: seg.mark, text: seg.text, hasChords: hasChords, lit: lit == anchor.segment(index)) {
+            PLChartSegmentLayout(hasChord: hasChords) {
+                if hasChords { chordView(seg.chord, mark: seg.mark, lit: lit == anchor.segment(index)) }
+                lyricText(seg.text, hasChords: hasChords)
+            }
+            .fixedSize()
+        }
+        .inkFrame(anchor.segment(index), reports: reportsInkFrames)
     }
 
     private func wrappedLine(_ line: ChartLineModel, hasChords: Bool, at anchor: InkAnchor) -> some View {
@@ -646,6 +658,8 @@ enum ChartLineWrap {
         /// The width of the hyphen that joins this piece to the syllable before it where a chord leaves a gap between them (SplitWord);
         /// 0 where no hyphen can join them.
         var hyphen: CGFloat = 0
+        /// A chord over nothing inside a word (spir[C][G]it): the gap of the hyphen after it starts at the syllable before it.
+        var blank = false
         /// How much narrower than the chart draws it the gap before this piece may measure. ChartFitter rounds every width up to a whole
         /// point, so its gap can read up to a point narrower than the chart's; within that it gives the hyphen's room too, so it never
         /// measures a line narrower than the chart draws it. The chart's own layout measures exactly and passes 0.
@@ -661,6 +675,8 @@ enum ChartLineWrap {
 
     private struct Row {
         var x: CGFloat = 0, chordEnd: CGFloat = 0
+        /// Where the words of the row's last piece with words end, nil before the first: a hyphen's gap starts there.
+        var wordsEnd: CGFloat?
         var isEmpty: Bool { x == 0 && chordEnd == 0 }
         var right: CGFloat { max(x, chordEnd) }
 
@@ -669,12 +685,13 @@ enum ChartLineWrap {
         @discardableResult mutating func take(_ item: Item) -> (start: CGFloat, hyphenFrom: CGFloat?) {
             var start = item.chordWidth > 0 ? max(x, chordEnd) : x
             var hyphenFrom: CGFloat?
-            if !isEmpty, let room = SplitWord.hyphenRoom(gap: start - x, hyphen: item.hyphen, slack: item.hyphenSlack) {
-                hyphenFrom = x
-                start = x + room
+            if let from = wordsEnd, let room = SplitWord.hyphenRoom(gap: start - from, hyphen: item.hyphen, slack: item.hyphenSlack) {
+                hyphenFrom = from
+                start = from + room
             }
             x = start + item.width
             if item.chordWidth > 0 { chordEnd = start + item.chordWidth }
+            if !item.blank { wordsEnd = x }
             return (start, hyphenFrom)
         }
 
@@ -755,7 +772,7 @@ struct PLChartLineLayout: Layout {
             items.append(
                 ChartLineWrap.Item(
                     width: sizes[next].width, chordWidth: chord.map { sizes[$0].width } ?? 0, startsWord: piece.startsWord,
-                    hyphen: hyphen.map { sizes[$0].width } ?? 0))
+                    hyphen: hyphen.map { sizes[$0].width } ?? 0, blank: piece.text.isEmpty))
             parts.append((chord, hyphen, next))
             next += 1
         }
@@ -815,9 +832,32 @@ enum SplitWord {
         return (last.isLetter || last.isNumber) && (first.isLetter || first.isNumber)
     }
 
-    /// For each piece of a line, whether a hyphen may join it to the piece before: both are parts of one word.
+    /// For each part of a line, the part with the rest of its word when a hyphen joins the two: the next part with words, past chords
+    /// that stand over nothing between them (spir[C][G]it, issue #1143), whose gap the one hyphen spans. nil where no hyphen follows.
+    static func nextSyllable(_ texts: [String]) -> [Int?] {
+        texts.indices.map { i in
+            guard let next = texts[(i + 1)...].firstIndex(where: { !$0.isEmpty }) else { return nil }
+            return joins(texts[i], texts[next]) ? next : nil
+        }
+    }
+
+    /// For each piece of a line, whether a hyphen may join it to the syllable before: both are parts of one word.
     static func joins(_ pieces: [ChartLinePiece]) -> [Bool] {
-        pieces.indices.map { i in i > 0 && !pieces[i].startsWord && joins(pieces[i - 1].text, pieces[i].text) }
+        let joined = Set(nextSyllable(pieces.map(\.text)).compactMap { $0 })
+        return pieces.indices.map(joined.contains)
+    }
+
+    /// The parts of a line in the order they stand, from where `next` (nextSyllable) leads: a part alone, or a syllable with the chords
+    /// over nothing after it, up to the rest of its word.
+    static func runs(_ next: [Int?]) -> [Range<Int>] {
+        var runs: [Range<Int>] = []
+        var start = 0
+        while start < next.count {
+            let end = next[start] ?? start + 1
+            runs.append(start..<end)
+            start = end
+        }
+        return runs
     }
 
     /// The room between a syllable and the rest of its word when a hyphen stands in it: `gap` widened to hold the hyphen. nil where no
@@ -829,13 +869,45 @@ enum SplitWord {
     }
 }
 
-/// One segment of a line drawn on one row: its chord over its words, the segment as wide as the wider. Its subviews are the chord, when
-/// the line shows chords, the words, and, with `joinsNext`, the hyphen before the next segment's part of the same word (SplitWord), which
-/// stands in the gap a wider chord leaves or, where none is needed, is given no room, which hides it.
+/// One segment of a line drawn on one row: its chord, when the line shows chords, over its words, the segment as wide as the wider. It
+/// tells PLSplitWordLayout where its words end, as its `splitWordEnd` guide.
 struct PLChartSegmentLayout: Layout {
     var hasChord: Bool
-    var joinsNext: Bool
 
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let (chord, words) = sizes(subviews)
+        return CGSize(width: max(chord.width, words.width), height: chord.height + words.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (chord, words) = sizes(subviews)
+        if hasChord { subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(chord)) }
+        subviews[hasChord ? 1 : 0].place(at: CGPoint(x: bounds.minX, y: bounds.minY + chord.height), proposal: ProposedViewSize(words))
+    }
+
+    func explicitAlignment(of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGFloat? {
+        guide == .splitWordEnd ? bounds.minX + sizes(subviews).words.width : nil
+    }
+
+    private func sizes(_ subviews: Subviews) -> (chord: CGSize, words: CGSize) {
+        (hasChord ? subviews[0].sizeThatFits(.unspecified) : .zero, subviews[hasChord ? 1 : 0].sizeThatFits(.unspecified))
+    }
+}
+
+extension HorizontalAlignment {
+    private enum SplitWordEnd: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context.width }
+    }
+
+    /// Where a one-row segment's words end (PLChartSegmentLayout).
+    static let splitWordEnd = HorizontalAlignment(SplitWordEnd.self)
+}
+
+/// A syllable a hyphen joins to the rest of its word on a one-row line (SplitWord.nextSyllable): its segment, the segments of any chords
+/// over nothing after it, side by side on their bottom edge, and last the hyphen. The gap runs from the end of the syllable's words to the
+/// end of the last segment, the rest of the word's place; the hyphen stands centred in it, widened to the hyphen's room where the gap is
+/// narrower, or, where the gap is too narrow for one, is given no room, which hides it.
+struct PLSplitWordLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         arrange(subviews).size
     }
@@ -847,22 +919,24 @@ struct PLChartSegmentLayout: Layout {
     }
 
     private func arrange(_ subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
-        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-        let chord = hasChord ? sizes[0] : .zero
-        let words = sizes[hasChord ? 1 : 0]
-        var width = max(chord.width, words.width)
-        var frames = hasChord ? [CGRect(origin: .zero, size: chord)] : []
-        frames.append(CGRect(origin: CGPoint(x: 0, y: chord.height), size: words))
-        if joinsNext, let hyphen = sizes.last {
-            let bottom = chord.height + words.height
-            if let room = SplitWord.hyphenRoom(gap: chord.width - words.width, hyphen: hyphen.width) {
-                width = words.width + room
-                frames.append(CGRect(x: words.width, y: bottom - hyphen.height, width: room, height: hyphen.height))
-            } else {
-                frames.append(CGRect(x: words.width, y: bottom, width: 0, height: 0))
-            }
+        guard let hyphen = subviews.last, let syllable = subviews.first, subviews.count > 1 else { return (.zero, []) }
+        let segments = subviews.dropLast().map { $0.sizeThatFits(.unspecified) }
+        let height = segments.map(\.height).max() ?? 0
+        var frames: [CGRect] = []
+        var x: CGFloat = 0
+        for size in segments {
+            frames.append(CGRect(origin: CGPoint(x: x, y: height - size.height), size: size))
+            x += size.width
         }
-        return (CGSize(width: width, height: chord.height + words.height), frames)
+        let wordsEnd = syllable.dimensions(in: .unspecified)[.splitWordEnd]
+        let mark = hyphen.sizeThatFits(.unspecified)
+        guard let room = SplitWord.hyphenRoom(gap: x - wordsEnd, hyphen: mark.width) else {
+            frames.append(CGRect(x: wordsEnd, y: height, width: 0, height: 0))
+            return (CGSize(width: x, height: height), frames)
+        }
+        // On the lyrics' bottom edge, as tall as a lyric of its font, so it stands on their baseline.
+        frames.append(CGRect(x: wordsEnd, y: height - mark.height, width: room, height: mark.height))
+        return (CGSize(width: max(x, wordsEnd + room), height: height), frames)
     }
 }
 

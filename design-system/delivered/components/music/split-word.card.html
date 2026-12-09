@@ -1,4 +1,4 @@
-<!-- @dsCard group="Music" viewport="780x1180" name="Split word" subtitle="A chord wider than its syllable inside a word: a hyphen in the gap keeps the word one word, at every size, light and dark" -->
+<!-- @dsCard group="Music" viewport="780x1420" name="Split word" subtitle="A chord wider than its syllable inside a word: a hyphen in the gap keeps the word one word, at every size, light and dark" -->
 <!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
 body{margin:0;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
 .sw{padding:20px;display:flex;flex-direction:column;gap:22px}
@@ -14,6 +14,10 @@ body{margin:0;background:var(--bg-app);font-family:var(--font-sans);color:var(--
 /* The hyphen: the lyrics' own, in text-secondary, centred in the gap the chord leaves. Its room is at least 1.5 hyphens (0.625 of the
    text size in Figtree), the hyphen and a quarter of it each side; a wider chord widens it. */
 .hy{flex:1 0 auto;min-width:.625em;text-align:center;color:var(--text-secondary)}
+/* Two chords side by side inside a word: the first stands over nothing, in a column of its own, and one hyphen spans the room from the
+   syllable's end to the rest of the word. The hidden copy of the syllable keeps its column as wide as the syllable, as the app's is. */
+.run{display:inline-grid;grid-template-columns:auto auto;align-items:end}
+.run>.ch{grid-row:1}.run>.ly{grid-row:2;grid-column:1/-1}.run>.sizer{grid-row:2;grid-column:1;visibility:hidden}
 .sizes{display:flex;flex-direction:column;gap:12px}
 .cap{font:400 11px/1.3 var(--font-mono);color:var(--text-tertiary)}
 table{border-collapse:collapse;font:400 13px/1.4 var(--font-sans);color:var(--text-secondary)}
@@ -23,7 +27,7 @@ td{padding:4px 12px 4px 0;vertical-align:top}td:first-child{color:var(--text-pri
 
 <div>
 <p class="lbl">The rule</p>
-<p class="note">Where a chord inside a word is wider than its syllable, the rest of the word stands after the chord. A bare gap there reads as two words, so a hyphen stands in the middle of the gap, as a hymnal prints a word sung over two notes. It is the lyrics' own hyphen, in their font and size, in <code>text-secondary</code> so it reads as a join and not a letter. The gap is at least one and a half hyphens wide (the hyphen and a quarter of it each side, 0.625 of the text size); a chord that reaches further keeps its own gap. A gap under a third of a hyphen (about half a word space) still reads as one word and gets no hyphen. Every length is in hyphens, so it grows with the text size and Dynamic Type as the letters do. VoiceOver reads the word from its syllables and skips the hyphen.</p>
+<p class="note">Where a chord inside a word is wider than its syllable, the rest of the word stands after the chord. A bare gap there reads as two words, so a hyphen stands in the middle of the gap, as a hymnal prints a word sung over two notes. Where two chords stand side by side between the syllables, the first stands over nothing, and one hyphen spans the room of both. It is the lyrics' own hyphen, in their font and size, in <code>text-secondary</code> so it reads as a join and not a letter. The gap is at least one and a half hyphens wide (the hyphen and a quarter of it each side, 0.625 of the text size); a chord that reaches further keeps its own gap. A gap under a third of a hyphen (about half a word space) still reads as one word and gets no hyphen. Every length is in hyphens, so it grows with the text size and Dynamic Type as the letters do. VoiceOver reads the word from its syllables and skips the hyphen.</p>
 </div>
 
 <div class="pair">
@@ -37,6 +41,18 @@ td{padding:4px 12px 4px 0;vertical-align:top}td:first-child{color:var(--text-pri
 </div></div>
 </div>
 <p class="note">"Al": Am leaves a wide gap, and the hyphen stands in its middle. "le": C leaves less than the hyphen's room, so "lu" moves on until the hyphen has it. "lu": F reaches past it by under a third of a hyphen, which reads as one word, so no hyphen and no move.</p>
+
+<div class="pair">
+<div><p class="lbl">Two chords inside a word, before: a bare gap</p><div class="panel" style="font-size:18px">
+ <div class="line"><span class="seg"><b class="ch">C</b><span class="ly">makes the broken </span></span><span class="seg"><b class="ch">F</b><span class="ly">spir</span></span><span class="seg"><b class="ch">C</b><span class="ly">&nbsp;</span></span><span class="seg"><b class="ch">G</b><span class="ly">it </span></span><span class="seg"><b class="ch">C</b><span class="ly">whole.</span></span></div>
+ <div class="line"><span class="seg"><b class="ch">Bsus4</b><span class="ly">light </span></span><span class="seg"><b class="ch">B</b><span class="ly">a</span></span><span class="seg"><b class="ch">E</b><span class="ly">&nbsp;</span></span><span class="seg"><b class="ch">B</b><span class="ly">broad,</span></span></div>
+</div></div>
+<div><p class="lbl">After: one hyphen across both chords</p><div class="panel" style="font-size:18px">
+ <div class="line"><span class="seg"><b class="ch">C</b><span class="ly">makes the broken </span></span><span class="run"><b class="ch">F</b><b class="ch">C</b><span class="ly sizer">spir</span><span class="ly">spir<span class="hy">-</span></span></span><span class="seg"><b class="ch">G</b><span class="ly">it </span></span><span class="seg"><b class="ch">C</b><span class="ly">whole.</span></span></div>
+ <div class="line"><span class="seg"><b class="ch">Bsus4</b><span class="ly">light </span></span><span class="run"><b class="ch">B</b><b class="ch">E</b><span class="ly sizer">a</span><span class="ly">a<span class="hy">-</span></span></span><span class="seg"><b class="ch">B</b><span class="ly">broad,</span></span></div>
+</div></div>
+</div>
+<p class="note">spir[C][G]it: C stands over nothing between "spir" and "it", so the gap is C's room, with the hyphen in its middle. a[E][B]broad: B reaches past "a" and E stands after it, so the one hyphen is centred in the room of both. Two chords between words (eternal [C][F]days) leave a space there, and no hyphen.</p>
 
 <div class="pair">
 <div><p class="lbl">Light, at the smallest, default and largest chart sizes</p><div class="panel sizes">
@@ -63,7 +79,7 @@ td{padding:4px 12px 4px 0;vertical-align:top}td:first-child{color:var(--text-pri
 <tr><td>ever-[G]rolling</td><td>The words already have a hyphen there.</td></tr>
 <tr><td>Glo[G]ry</td><td>The syllable is wider than its chord, so no gap opens.</td></tr>
 <tr><td>Lyrics only</td><td>No chords are drawn, so the syllables touch.</td></tr>
-<tr><td>Between words</td><td>A space is already there.</td></tr>
+<tr><td>Between words</td><td>A space is already there, also where two chords stand side by side (eternal [C][F]days).</td></tr>
 </table>
 </div>
 
