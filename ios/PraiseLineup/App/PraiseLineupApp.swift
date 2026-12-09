@@ -45,6 +45,8 @@ struct PraiseLineupApp: App {
         KeepKeysOnScreen.applyIfAsked()
         PLNavigationAppearance.apply()
         StageActivity.shared.endLeftoversAtLaunch()
+        // Before the settings read what is kept, and before `-plState` below picks a part for this launch.
+        if LaunchState.resetsStore { DisplaySettings.forgetPlays() }
         let settings = DisplaySettings()
         let store = ChurchStore(reset: LaunchState.resetsStore)
         let imports = LaunchState.importURLs
