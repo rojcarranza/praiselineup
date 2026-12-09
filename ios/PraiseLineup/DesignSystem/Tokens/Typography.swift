@@ -87,6 +87,14 @@ extension PLFont {
         return Text(attributed).font(sans(weight, size, relativeTo: relativeTo))
     }
 
+    /// `sansText` in a Figtree text style's face and size, for words drawn with `plText(style)` that may hold a key, chord or note name,
+    /// such as "The team still plays in E♭.".
+    static func sansText(_ text: String, _ style: PLText, typeSize: DynamicTypeSize) -> Text {
+        let token = style.token
+        assert(token.family == .sans, "\(style) is not drawn in Figtree")
+        return sansText(text, token.weight, token.size, relativeTo: style.relativeTo, typeSize: typeSize)
+    }
+
     /// What `sansText` draws, as UIKit measures it: `face` is the Figtree face at the size to measure.
     static func sansAttributed(_ text: String, face: UIFont) -> NSAttributedString {
         let system = UIFont.systemFont(ofSize: face.pointSize, weight: systemWeight(face: face.fontName).uiKit)

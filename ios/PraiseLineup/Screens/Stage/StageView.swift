@@ -387,9 +387,10 @@ struct StageView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             keyLine {
-                Text(drums ? "\(bpm)" : key).font(PLFont.sans(700, 22, relativeTo: .title)).monospacedDigit()
+                PLFont.sansText(drums ? "\(bpm)" : key, 700, 22, relativeTo: .title, typeSize: typeSize).monospacedDigit()
                     .foregroundStyle(drums ? PLColor.textPrimary : PLColor.chord)
-                Text(drums ? "\(song.time) · key \(key)" : "\(song.time) · \(bpm)").font(PLFont.sans(500, 12, relativeTo: .caption)).foregroundStyle(PLColor.textSecondary)
+                let detail = drums ? String(localized: "\(song.time) · key \(key)") : String(localized: "\(song.time) · \(bpm)")
+                PLFont.sansText(detail, 500, 12, relativeTo: .caption, typeSize: typeSize).foregroundStyle(PLColor.textSecondary)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(drums ? "\(bpm) beats per minute, \(song.time), key \(key)" : "Key \(key), \(song.time), \(bpm) beats per minute")
@@ -535,7 +536,9 @@ struct StageView: View {
             Button { session.go(to: session.index + 1) } label: {
                 VStack(alignment: singerPageScrolls ? .leading : .trailing, spacing: 2) {
                     Text(nextOpensSet.map { String(localized: "After the break · \($0.setName)") } ?? String(localized: "Next")).plText(.overline, color: nextOpensSet == nil ? PLColor.textSecondary : PLColor.accent)
-                    (Text("\(next.title) · ") + Text(next.chartKey(store.prefs(next.id))).foregroundStyle(PLColor.chord) + Text(" ›").foregroundStyle(PLColor.textSecondary))
+                    let nextKey = PLFont.sansText(next.chartKey(store.prefs(next.id)), 600, 16, relativeTo: .body, typeSize: typeSize)
+                        .foregroundStyle(PLColor.chord)
+                    (Text("\(next.title) · ") + nextKey + Text(" ›").foregroundStyle(PLColor.textSecondary))
                         .font(PLFont.sans(600, 16, relativeTo: .body)).foregroundStyle(PLColor.textPrimary).lineLimit(singerPageScrolls ? nil : 1).minimumScaleFactor(0.8)
                 }
                 .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())

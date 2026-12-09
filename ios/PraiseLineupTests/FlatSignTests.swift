@@ -4,7 +4,8 @@ import XCTest
 @testable import PraiseLineup
 
 /// Intent (issue #1126): chord names and the Key button draw a flat as one tight name (E♭, B♭7, B♭m) on the song page, as the design
-/// system's chord chart shows it, at every text size.
+/// system's chord chart shows it, at every text size. Intent (issue #1148): so does every other key, chord or note name, such as the
+/// chord sheet's diagrams and the words around a key (E♭, F♯).
 final class FlatSignTests: XCTestCase {
     private static let typeSizes: [(uiKit: UIContentSizeCategory, swiftUI: DynamicTypeSize)] = [
         (.large, .large), (.accessibilityExtraExtraExtraLarge, .accessibility5),
@@ -20,6 +21,21 @@ final class FlatSignTests: XCTestCase {
             }
             let key = DockButton(label: "Key", value: "E♭") {}
             try assertTight(key.environment(\.dynamicTypeSize, typeSize), "the Key button's E♭ at \(typeSize)")
+        }
+    }
+
+    /// The chord sheet and the diagrams above the chart name the chord over its drawing, and sentences such as the Key sheet's "The team
+    /// still plays in E♭." end on a key: each is drawn by its own view, not the chart.
+    @MainActor func testAKeyOrChordNameOffTheChartStandsAgainstItsLetter() throws {
+        for typeSize in Self.typeSizes.map(\.swiftUI) {
+            let guitar = PLChordDiagram(name: "E♭", frets: [-1, 1, 1, 3, 4, 3], fingers: [0, 1, 1, 2, 4, 3], width: 84, compact: true)
+            try assertTight(guitar.environment(\.dynamicTypeSize, typeSize), "the guitar diagram's E♭ at \(typeSize)")
+            for name in ["E♭", "F♯"] {
+                let piano = PLKeyboardDiagram(name: name, chord: try XCTUnwrap(PianoChord(name: name)), width: 126)
+                try assertTight(piano.environment(\.dynamicTypeSize, typeSize), "the piano diagram's \(name) at \(typeSize)", sign: name.last!)
+            }
+            let words = PLFont.sansText("in E♭", .footnote, typeSize: typeSize).plText(.footnote)
+            try assertTight(words.environment(\.dynamicTypeSize, typeSize), "E♭ after words at \(typeSize)", after: 2)
         }
     }
 
@@ -42,20 +58,23 @@ final class FlatSignTests: XCTestCase {
         }
     }
 
-    @MainActor private func assertTight(_ view: some View, _ context: String) throws {
+    /// `after` is how many shapes come before the letter, one for each letter of the words before it. The system face draws a flat about
+    /// four fifths and a sharp about seven eighths as tall as the letter; iOS's fallback face drew either about a third taller than the letter,
+    /// and set its sharp only a quarter of the letter's height away, inside the gap a flat is allowed.
+    @MainActor private func assertTight(_ view: some View, _ context: String, sign: Character = "♭", after: Int = 0) throws {
         let picture = try XCTUnwrap(cpuPicture(of: view, scale: 3), context)
         let ink = try XCTUnwrap(Ink(picture), context)
-        // A Key button's label stands under its value, so only the first rows of ink from the top are the name.
+        // A Key button's label and a diagram's drawing stand under the name, so only the first rows of ink from the top are the name.
         let rows = try XCTUnwrap(ink.firstRowBand(), "nothing drawn: \(context)")
         let shapes = ink.shapes(in: rows)
-        XCTAssertEqual(shapes.count, 2, "E and ♭, each one shape: \(context)")
-        guard shapes.count == 2 else { return }
-        let letter = CGFloat(shapes[0].height)
-        let flat = CGFloat(shapes[1].height)
-        let gap = CGFloat(shapes[1].columns.lowerBound - shapes[0].columns.upperBound)
-        XCTAssertLessThan(gap, letter * 0.3, "the flat stands against its letter: \(context)")
-        XCTAssertGreaterThan(flat, letter * 0.6, "the flat is drawn at the letter's size: \(context)")
-        XCTAssertLessThan(flat, letter, "the flat is shorter than its letter: \(context)")
+        XCTAssertEqual(shapes.count, after + 2, "each letter and the \(sign) one shape: \(context)")
+        guard shapes.count == after + 2 else { return }
+        let letter = CGFloat(shapes[after].height)
+        let drawn = CGFloat(shapes[after + 1].height)
+        let gap = CGFloat(shapes[after + 1].columns.lowerBound - shapes[after].columns.upperBound)
+        XCTAssertLessThan(gap, letter * 0.3, "the \(sign) stands against its letter: \(context)")
+        XCTAssertGreaterThan(drawn, letter * 0.6, "the \(sign) is drawn at the letter's size: \(context)")
+        XCTAssertLessThan(drawn, letter, "the \(sign) is shorter than its letter: \(context)")
     }
 }
 

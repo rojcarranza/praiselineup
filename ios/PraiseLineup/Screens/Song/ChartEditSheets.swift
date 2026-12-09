@@ -61,11 +61,12 @@ struct ChordMenuSheet: View {
     var onRemove: () -> Void
     var onRemoveAdded: () -> Void
     var onClose: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         PLSheetContent(title: word.isEmpty ? shown : String(localized: "\(shown) over “\(word)”"), onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
-                Text(hint).plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
+                PLFont.sansText(hint, .subhead, typeSize: typeSize).plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
                 PLListGroup(inset: false, separatorInset: 58) {
                     if target.mark == .added {
                         // A chord this person added is theirs alone, on either side.
@@ -120,6 +121,7 @@ struct ChordPickerSheet: View {
     var onClose: () -> Void
     @State private var typed = ""
     @FocusState private var typing: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var typedChord: String? { ChartEditSession.typedChord(typed) }
     private var typedIsChord: Bool { typedChord != nil }
@@ -128,15 +130,15 @@ struct ChordPickerSheet: View {
         PLSheetContent(title: pick.title, onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 if let shown {
-                    Text(hint(for: shown)).plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
+                    PLFont.sansText(hint(for: shown), .subhead, typeSize: typeSize).plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
                 } else if case .add(let word) = pick {
-                    Text(addHint(for: word)).plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
+                    PLFont.sansText(addHint(for: word), .subhead, typeSize: typeSize).plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
                 }
                 if !suggestions.isEmpty {
                     PLFlowLayout(alignment: .center, spacing: 8, lineSpacing: 8) {
                         ForEach(suggestions, id: \.self) { chord in
                             Button { onPick(chord) } label: {
-                                Text(chord).font(PLFont.sans(700, 17, relativeTo: .body)).foregroundStyle(PLColor.chord)
+                                PLFont.sansText(chord, 700, 17, relativeTo: .body, typeSize: typeSize).foregroundStyle(PLColor.chord)
                                     .padding(.horizontal, 14).frame(minHeight: PLLayout.hitMin)
                                     .background(PLColor.accentSoft, in: Capsule())
                             }

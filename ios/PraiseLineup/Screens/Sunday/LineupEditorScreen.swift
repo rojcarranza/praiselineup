@@ -579,7 +579,7 @@ private struct LineupSongSheet: View {
         return Button { key = sung.key } label: {
             HStack(spacing: 6) {
                 PLIcon(name: "mic-vocal", size: 14, color: ink)
-                Text(verbatim: "\(name): \(sung.key)").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(ink)
+                PLFont.sansText("\(name): \(sung.key)", 600, 15, relativeTo: .subheadline, typeSize: typeSize).foregroundStyle(ink)
                 if leads {
                     Text("Leads").font(PLFont.sans(600, 11, relativeTo: .caption)).textCase(.uppercase).tracking(0.4).foregroundStyle(ink)
                 }

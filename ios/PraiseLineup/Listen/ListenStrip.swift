@@ -150,7 +150,10 @@ struct ListenStrip: View {
                     Button(mode == .singAlong ? "Change sing-along" : "Change recording") { onOpenListen(mode, true) }.accessibilityIdentifier("strip-change")
                     // By the tonic: a minor song's recording key saved as "G" is the Gm its chart already plays in.
                     if let original = song.originalKey, KeyNames.index(of: original) != KeyNames.index(of: chartKey) {
-                        Button("Play in \(original)", action: onPlayInOriginal).accessibilityIdentifier("strip-play-original")
+                        Button(action: onPlayInOriginal) {
+                            PLFont.sansText(String(localized: "Play in \(original)"), 600, 13, relativeTo: .footnote, typeSize: dynamicTypeSize)
+                        }
+                        .accessibilityIdentifier("strip-play-original")
                     }
                     if let link = now.openLink {
                         Button { openURL(link) } label: {

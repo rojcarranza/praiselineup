@@ -83,6 +83,7 @@ struct PLButton: View {
     var full = false
     var action: () -> Void = {}
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var colors: (bg: Color, fg: Color) {
         switch variant {
@@ -98,7 +99,7 @@ struct PLButton: View {
         Button(action: action) {
             HStack(spacing: size.gap) {
                 if let icon { PLIcon(name: icon, size: size.icon, color: colors.fg) }
-                plLocalized(title).font(PLFont.sans(600, size.font, relativeTo: .body)).tracking(-0.17)
+                PLFont.sansText(plLocalizedString(title), 600, size.font, relativeTo: .body, typeSize: typeSize).tracking(-0.17)
                 if let iconRight { PLIcon(name: iconRight, size: size.icon, color: colors.fg) }
             }
             .foregroundStyle(colors.fg)
@@ -175,6 +176,7 @@ struct PLBadge: View {
     /// The text is a person's own words, shown as typed and never translated.
     var verbatim = false
     @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var minHeight: CGFloat { compact ? 18 : 22 }
     /// A capsule on one line. Its corners grow with the text and no further, so a badge that wraps at the largest text sizes keeps its words inside them (PREB-49). The one outlined badge is the one-word Songbook, whose outline stays a capsule.
@@ -197,7 +199,7 @@ struct PLBadge: View {
     var body: some View {
         HStack(spacing: PLSpace.s2) {
             if let icon { PLIcon(name: icon, size: 12, color: colors.icon).padding(.trailing, PLIcon.wide.contains(icon) ? 3 : 0) }
-            (verbatim ? Text(verbatim: text) : plLocalized(text)).font(PLFont.sans(600, compact ? 11 : 12, relativeTo: .caption))
+            PLFont.sansText(verbatim ? text : plLocalizedString(text), 600, compact ? 11 : 12, relativeTo: .caption, typeSize: typeSize)
         }
         .foregroundStyle(colors.fg)
         .padding(.horizontal, PLSpace.s4)

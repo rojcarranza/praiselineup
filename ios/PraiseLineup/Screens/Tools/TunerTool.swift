@@ -118,7 +118,7 @@ struct TunerTool: View {
 
     private func note(_ target: StringReading?, inTune: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 2) {
-            Text(target?.name ?? "–").font(PLFont.sans(700, 72, relativeTo: .largeTitle))
+            PLFont.sansText(target?.name ?? "–", 700, 72, relativeTo: .largeTitle, typeSize: typeSize)
             if let target { Text("\(target.octave)").font(PLFont.sans(600, 20, relativeTo: .title3)).foregroundStyle(PLColor.textSecondary) }
         }
         .foregroundStyle(inTune ? PLColor.accent : (target == nil ? PLColor.textTertiary : PLColor.textPrimary))

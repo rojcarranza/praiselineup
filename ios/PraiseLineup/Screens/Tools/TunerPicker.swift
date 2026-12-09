@@ -127,7 +127,7 @@ struct StrumResultsView: View {
         }()
         return Button { tuner.lock(to: index) } label: {
             let large = typeSize.isAccessibilitySize
-            let letter = Text(tuning.noteName(ofString: index)).font(PLFont.sans(700, 15, relativeTo: .subheadline))
+            let letter = PLFont.sansText(tuning.noteName(ofString: index), 700, 15, relativeTo: .subheadline, typeSize: typeSize)
                 .foregroundStyle(inTune ? PLColor.textOnAccent : PLColor.textPrimary)
                 .frame(width: 44, height: 44).background(inTune ? PLColor.accentFill : PLColor.surfaceSunken, in: Circle())
             let bar = GeometryReader { geo in
@@ -179,6 +179,7 @@ struct TunerPickerSheet: View {
     let tuner: Tuner
     let close: () -> Void
     @State private var browsing: TunerKind?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         PLSheetContent(title: browsing?.title ?? String(localized: "Select tuning"), onClose: close) {
@@ -352,7 +353,7 @@ struct TunerPickerSheet: View {
                         let playing = tuner.playingString == i
                         Button { tuner.playNote(ofString: i) } label: {
                             HStack(spacing: 4) {
-                                Text(tuner.tuning.noteName(ofString: i)).font(PLFont.sans(700, 16, relativeTo: .subheadline))
+                                PLFont.sansText(tuner.tuning.noteName(ofString: i), 700, 16, relativeTo: .subheadline, typeSize: typeSize)
                                 if playing { Image(systemName: "speaker.wave.2.fill").font(.system(size: 12)) }
                             }
                             .foregroundStyle(playing ? PLColor.textOnAccent : PLColor.textPrimary)
@@ -378,11 +379,13 @@ struct TunerPickerSheet: View {
 /// A tuning's strings as small chips, each a note with its octave (E2 A2 D3 G3 B3 E4).
 struct StringChips: View {
     let tuning: Tuning
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         FlowLayout(spacing: 6) {
             ForEach(tuning.notes.indices, id: \.self) { i in
-                (Text(tuning.noteName(ofString: i)) + Text("\(tuning.octave(ofString: i))").font(PLFont.sans(500, 10, relativeTo: .caption2)))
+                (PLFont.sansText(tuning.noteName(ofString: i), 600, 13, relativeTo: .footnote, typeSize: typeSize)
+                    + Text("\(tuning.octave(ofString: i))").font(PLFont.sans(500, 10, relativeTo: .caption2)))
                     .font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textPrimary)
                     .frame(minWidth: 34, minHeight: 26).padding(.horizontal, 4)
                     .background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 7, style: .continuous))

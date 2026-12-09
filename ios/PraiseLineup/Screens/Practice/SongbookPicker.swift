@@ -44,6 +44,7 @@ struct SongbookPickerSheet: View {
     /// Called instead of `onClose` once the ticks are saved, for a picker opened over another sheet that closes with it.
     var onSaved: (() -> Void)?
     @Environment(ChurchStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var query = ""
     @State private var ticked: Set<String> = []
     @State private var opened = false
@@ -116,7 +117,7 @@ struct SongbookPickerSheet: View {
                     Text("In the library").plText(.footnote, color: PLColor.textSecondary)
                 } else {
                     if !song.key.isEmpty {
-                        Text(verbatim: song.key).font(PLFont.sans(700, 14, relativeTo: .callout)).foregroundStyle(PLColor.textPrimary)
+                        PLFont.sansText(song.key, 700, 14, relativeTo: .callout, typeSize: typeSize).foregroundStyle(PLColor.textPrimary)
                             .frame(minWidth: 32, minHeight: 28).padding(.horizontal, PLSpace.s2)
                             .background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: PLRadius.sm, style: .continuous))
                     }
