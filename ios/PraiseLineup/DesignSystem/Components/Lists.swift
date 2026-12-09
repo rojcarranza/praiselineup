@@ -170,6 +170,7 @@ struct PLListRow<Trailing: View>: View {
     var verbatim = false
     var action: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let row = HStack(spacing: PLSpace.s5) {
@@ -202,7 +203,9 @@ struct PLListRow<Trailing: View>: View {
             } else {
                 words
             }
-            if let detail { (verbatim ? Text(verbatim: detail) : plLocalized(detail)).plText(.body, color: PLColor.textSecondary) }
+            if let detail {
+                PLFont.sansText(verbatim ? detail : plLocalizedString(detail), .body, typeSize: typeSize).plText(.body, color: PLColor.textSecondary)
+            }
             trailing()
             switch accessory {
             case .chevron: PLIcon(name: "chevron-right", size: 18, color: PLColor.textTertiary)
@@ -224,7 +227,7 @@ struct PLListRow<Trailing: View>: View {
         if wholeWords {
             PLWholeWords(verbatim ? text : plLocalizedString(text)).plText(style, color: color)
         } else {
-            (verbatim ? Text(verbatim: text) : plLocalized(text)).plText(style, color: color)
+            PLFont.sansText(verbatim ? text : plLocalizedString(text), style, typeSize: typeSize).plText(style, color: color)
         }
     }
 }
@@ -326,7 +329,7 @@ struct PLSongRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: PLSpace.s5) {
                     if let keyName {
-                        Text(keyName).font(PLFont.sans(700, 15, relativeTo: .subheadline))
+                        PLFont.sansText(keyName, 700, 15, relativeTo: .subheadline, typeSize: typeSize)
                             .foregroundStyle(notTeamKey ? PLColor.warningSoftText : PLColor.accentSoftText)
                             .padding(.horizontal, PLSpace.s4).frame(minWidth: 34, minHeight: 28)
                             .background(notTeamKey ? PLColor.warningSoft : PLColor.accentSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))

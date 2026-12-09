@@ -21,6 +21,7 @@ struct PLChordDiagram: View {
     var width: CGFloat = 120
     var showName = true
     var compact = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// The bars the fingers make: a finger on two or more strings of one fret, with no open, muted or lower-fretted string between them, is one bar.
     /// Strings of one finger split by such a string make a bar for each run of two or more.
@@ -93,7 +94,7 @@ struct PLChordDiagram: View {
         let number = Font.custom(PLFont.faceName(family: .sans, weight: 700), fixedSize: max(9, (cell * 0.46).rounded()))
         let small = Font.custom(PLFont.faceName(family: .sans, weight: 600), fixedSize: 11)
         return VStack(spacing: 6) {
-            if showName { Text(name).font(PLFont.sans(700, 20, relativeTo: .title3)).foregroundStyle(PLColor.chord) }
+            if showName { PLFont.sansText(name, 700, 20, relativeTo: .title3, typeSize: typeSize).foregroundStyle(PLColor.chord) }
             ZStack(alignment: .topLeading) {
                 Canvas { ctx, _ in
                     let ink = PLColor.textPrimary, strong = PLColor.borderStrong, secondary = PLColor.textSecondary
@@ -170,6 +171,7 @@ struct PLKeyboardDiagram: View {
     var showName = true
     var showNotes = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// The horizontal middle of a key, for keys `keyWidth` wide; a black key sits on the line between its two white keys.
     static func center(of key: Int, keyWidth: CGFloat) -> CGFloat {
@@ -189,7 +191,7 @@ struct PLKeyboardDiagram: View {
         let whiteFill = dark ? PLColor.textSecondary : PLColor.surfaceCard, blackFill = dark ? PLColor.surfaceSunken : PLColor.textPrimary
         let line = dark ? PLColor.surfaceSunken : PLColor.textTertiary, ring = dark ? PLColor.surfaceSunken : PLColor.surfaceCard
         VStack(spacing: 6) {
-            if showName { Text(name).font(PLFont.sans(700, 20, relativeTo: .title3)).foregroundStyle(PLColor.chord) }
+            if showName { PLFont.sansText(name, 700, 20, relativeTo: .title3, typeSize: typeSize).foregroundStyle(PLColor.chord) }
             Canvas { ctx, _ in
                 for i in 0..<whites {
                     let r = Path(CGRect(x: CGFloat(i) * keyW, y: 0, width: keyW, height: height))
@@ -214,8 +216,9 @@ struct PLKeyboardDiagram: View {
             .frame(width: width, height: height)
             if showNotes {
                 let names = noteNames
-                Text(chord.hasBass ? ([String(localized: "\(names[0]) (bass)")] + names.dropFirst()).joined(separator: " · ") : names.joined(separator: " · "))
-                    .plText(.headline, color: PLColor.textSecondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                let notes = chord.hasBass ? [String(localized: "\(names[0]) (bass)")] + names.dropFirst() : names
+                PLFont.sansText(notes.joined(separator: " · "), .headline, typeSize: typeSize).plText(.headline, color: PLColor.textSecondary)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -248,7 +251,7 @@ struct PLKeyPicker: View {
     /// from the key's sides too, so a minor key's name such as "Fm" scales down before it touches the key's edge; at the largest text size the names
     /// with a sharp or a flat, such as "C♯m", shrink the most, and the 30% floor lets them fit inside that inset whole.
     private func keyLabel(_ k: String, on: Bool, orig: Bool) -> some View {
-        let name = Text(k).font(PLFont.sans(700, 19, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.3)
+        let name = PLFont.sansText(k, 700, 19, relativeTo: .title3, typeSize: typeSize).lineLimit(1).minimumScaleFactor(0.3)
             .foregroundStyle(on ? PLColor.textOnAccent : PLColor.textPrimary)
             .padding(.horizontal, 4)
         let origTag = Text("Chart").font(PLFont.sans(600, 9, relativeTo: .caption)).textCase(.uppercase).tracking(0.4).lineLimit(1).minimumScaleFactor(0.4)
@@ -294,7 +297,8 @@ struct PLKeyPicker: View {
                 // By the tonic too: a minor song's recording key is often saved as a major name ("G"), and the chart already plays it as Gm.
                 let playsRecording = KeyNames.index(of: recording) == i
                 Button { value = recording } label: {
-                    Text("Play in \(recording)").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.textOnAccent)
+                    PLFont.sansText(String(localized: "Play in \(recording)"), 600, 15, relativeTo: .subheadline, typeSize: typeSize)
+                        .foregroundStyle(PLColor.textOnAccent)
                         .frame(maxWidth: .infinity, minHeight: PLLayout.hitMin)
                         .background(PLColor.accentFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .contentShape(Rectangle())

@@ -94,10 +94,11 @@ struct TunerStringButton: View {
     let locked: Bool
     let tuned: Bool
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: action) {
-            Text(tuning.noteName(ofString: index)).font(PLFont.sans(700, 16, relativeTo: .subheadline))
+            PLFont.sansText(tuning.noteName(ofString: index), 700, 16, relativeTo: .subheadline, typeSize: typeSize)
                 .foregroundStyle(lit ? PLColor.textOnAccent : PLColor.textPrimary)
                 .frame(width: 44, height: 44).background(lit ? PLColor.accentFill : PLColor.surfaceSunken, in: Circle())
                 .overlay(Circle().stroke(PLColor.borderStrong, lineWidth: lit ? 0 : 1))

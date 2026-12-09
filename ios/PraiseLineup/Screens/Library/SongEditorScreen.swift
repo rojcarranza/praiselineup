@@ -23,6 +23,7 @@ struct SongEditorScreen: View {
     /// False at the root of the iPad Library's detail column, which has no Back: there the Library and sidebar taps ask instead.
     @Environment(\.isPresented) private var pushed
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft = SongEditorDraft()
     /// This sitting: its mode is fixed when the editor opens, and it says whether typed changes are unsaved (`SongEditorSession`).
     @State private var session = SongEditorSession(mode: .new, opening: SongEditorDraft())
@@ -251,7 +252,7 @@ struct SongEditorScreen: View {
                                         }
                                     } label: {
                                         HStack(spacing: 4) {
-                                            Text(verbatim: chord).font(PLFont.sans(700, 15, relativeTo: .body)).foregroundStyle(PLColor.chord)
+                                            PLFont.sansText(chord, 700, 15, relativeTo: .body, typeSize: typeSize).foregroundStyle(PLColor.chord)
                                             Text(verbatim: "\(line.beats[index])").font(PLFont.sans(600, 13, relativeTo: .footnote)).monospacedDigit()
                                                 .foregroundStyle(line.entered ? PLColor.accentSoftText : PLColor.textSecondary)
                                         }
@@ -296,7 +297,8 @@ struct SongEditorScreen: View {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text("Live preview").plText(.footnote, color: PLColor.textSecondary)
                 Text(verbatim: draft.title.isEmpty ? String(localized: "Untitled") : draft.title).plText(.displayS)
-                Text("Key of \(draft.key) · \(draft.time) · \(draft.bpm) BPM").plText(.footnote, color: PLColor.textSecondary)
+                PLFont.sansText(String(localized: "Key of \(draft.key) · \(draft.time) · \(draft.bpm) BPM"), .footnote, typeSize: typeSize)
+                    .plText(.footnote, color: PLColor.textSecondary)
                 if draft.hasChart {
                     PLChordChart(sections: draft.chart.sections, size: 16, credits: previewCredits)
                 } else {
@@ -362,7 +364,7 @@ struct SongEditorScreen: View {
                     ForEach(draft.originalKeyOptions, id: \.self) { k in Button(k) { draft.originalKey = k } }
                 } label: {
                     HStack(spacing: 6) {
-                        Text(verbatim: draft.originalKey.isEmpty ? String(localized: "Not set") : draft.originalKeyInMode).plText(.subhead)
+                        PLFont.sansText(originalKeyShown, .subhead, typeSize: typeSize).plText(.subhead)
                         Spacer(minLength: 0)
                         PLIcon(name: "chevrons-up-down", size: 14, color: PLColor.textSecondary)
                     }
@@ -438,13 +440,19 @@ struct SongEditorScreen: View {
     /// A menu's face: the value, then the up-and-down mark, on a field's card.
     private func fieldLabel(_ value: String) -> some View {
         HStack(spacing: 6) {
-            Text(verbatim: value).plText(.subhead)
+            PLFont.sansText(value, .subhead, typeSize: typeSize).plText(.subhead)
             Spacer(minLength: 0)
             PLIcon(name: "chevrons-up-down", size: 14, color: PLColor.textSecondary)
         }
         .padding(.horizontal, 12).frame(minHeight: PLLayout.hitMin)
         .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).strokeBorder(PLColor.borderSubtle))
+    }
+
+    private var originalKeyShown: String { draft.originalKey.isEmpty ? String(localized: "Not set") : draft.originalKeyInMode }
+
+    private static func revisionLine(_ song: Song) -> String {
+        String(localized: "\(song.chart.sections.count) sections") + " · " + String(localized: "key of \(song.key) · \(song.bpm) BPM")
     }
 
     private var lookUpURL: URL? { draft.title.isEmpty ? nil : Song.originalKeySearch(title: draft.title, writers: draft.writers) }
@@ -458,7 +466,7 @@ struct SongEditorScreen: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Text(draft.key).plText(.subhead)
+                PLFont.sansText(draft.key, .subhead, typeSize: typeSize).plText(.subhead)
                 Spacer(minLength: 0)
                 PLIcon(name: "chevrons-up-down", size: 14, color: PLColor.textSecondary)
             }
@@ -479,8 +487,7 @@ struct SongEditorScreen: View {
                         HStack(spacing: PLSpace.s4) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(revision.date?.formatted(date: .abbreviated, time: .shortened) ?? "").plText(.body)
-                                Text(verbatim: String(localized: "\(revision.song.chart.sections.count) sections") + " · " + String(localized: "key of \(revision.song.key) · \(revision.song.bpm) BPM"))
-                                    .plText(.footnote, color: PLColor.textSecondary)
+                                PLFont.sansText(Self.revisionLine(revision.song), .footnote, typeSize: typeSize).plText(.footnote, color: PLColor.textSecondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             PLButton(title: "Restore", variant: .secondary, size: .sm, icon: "rotate-ccw") { send(.restore(SongEditorDraft(song: revision.song))) }
