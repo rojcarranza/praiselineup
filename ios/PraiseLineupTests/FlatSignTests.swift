@@ -58,8 +58,9 @@ final class FlatSignTests: XCTestCase {
         }
     }
 
-    /// `after` is how many shapes come before the letter, one for each letter of the words before it. A sharp reaches above and below its
-    /// letter, so only a flat is held shorter than its letter.
+    /// `after` is how many shapes come before the letter, one for each letter of the words before it. The system face draws a flat about
+    /// four fifths and a sharp about seven eighths as tall as the letter; iOS's fallback face drew either about a third taller than the letter,
+    /// and set its sharp only a quarter of the letter's height away, inside the gap a flat is allowed.
     @MainActor private func assertTight(_ view: some View, _ context: String, sign: Character = "♭", after: Int = 0) throws {
         let picture = try XCTUnwrap(cpuPicture(of: view, scale: 3), context)
         let ink = try XCTUnwrap(Ink(picture), context)
@@ -73,7 +74,7 @@ final class FlatSignTests: XCTestCase {
         let gap = CGFloat(shapes[after + 1].columns.lowerBound - shapes[after].columns.upperBound)
         XCTAssertLessThan(gap, letter * 0.3, "the \(sign) stands against its letter: \(context)")
         XCTAssertGreaterThan(drawn, letter * 0.6, "the \(sign) is drawn at the letter's size: \(context)")
-        if sign == "♭" { XCTAssertLessThan(drawn, letter, "the flat is shorter than its letter: \(context)") }
+        XCTAssertLessThan(drawn, letter, "the \(sign) is shorter than its letter: \(context)")
     }
 }
 
