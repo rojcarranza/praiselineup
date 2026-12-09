@@ -6,11 +6,11 @@ import XCTest
 final class ChordDiagramUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    /// `instrument` starts the run on that instrument whatever an earlier run picked; nil reads what this device remembers.
-    private func launch(state: String = "", instrument: String? = "Guitar") -> XCUIApplication {
+    /// `instrument` starts the run on that instrument; nil reads what this device remembers, which `reset`'s empty store forgets.
+    private func launch(state: String = "", instrument: String? = "Guitar", reset: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-plResetStore"]
-            + (instrument.map { ["-diagramInstrument", $0] } ?? []) + (state.isEmpty ? [] : ["-plState", state])
+        app.launchArguments = ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
+            + (reset ? ["-plResetStore"] : []) + (instrument.map { ["-diagramInstrument", $0] } ?? []) + (state.isEmpty ? [] : ["-plState", state])
         app.launch()
         return app
     }
@@ -65,7 +65,7 @@ final class ChordDiagramUITests: UITestCase {
 
         // And so does a chord after a relaunch, with no instrument named at launch.
         app.terminate()
-        app = launch(instrument: nil)
+        app = launch(instrument: nil, reset: false)
         tapChord("D", in: app)
         XCTAssertTrue(element("D on piano: D, F♯, A", in: app).waitForExistence(timeout: 5), "the piano was not kept across a relaunch")
     }

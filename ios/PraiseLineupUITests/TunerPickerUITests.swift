@@ -102,6 +102,23 @@ final class TunerPickerUITests: UITestCase {
         XCTAssertTrue(element(bass, "tuner-instrument").label.hasPrefix("Bass, 4 strings"), element(bass, "tuner-instrument").label)
     }
 
+    /// Intent (issue #1151, a full UI run's order failure): a launch from an empty store starts the tuner on the guitar whatever an earlier test chose on
+    /// this simulator. A chord test that left the ukulele picked had every later tuner test start on a ukulele.
+    func testAResetLaunchStartsOnTheGuitarWhateverAnEarlierTestChose() {
+        let settings = XCUIApplication()
+        settings.launchArguments = ["-plRoute", "settings", "-plResetStore", "-smallestTextSize", "14"]
+        settings.launch()
+        let ukulele = settings.buttons["my-part-ukulele"]
+        XCTAssertTrue(ukulele.waitForExistence(timeout: 10), "Settings shows My part")
+        ukulele.tap()
+        XCTAssertTrue(ukulele.isSelected, "My part is on Ukulele")
+        settings.terminate()
+
+        let app = launch()
+        XCTAssertTrue(element(app, "tuner-instrument").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "tuner-instrument").label.hasPrefix("Guitar, acoustic, Standard"), element(app, "tuner-instrument").label)
+    }
+
     func testReferencePitchMovesByAHertzStaysBetween430And450AndResets() {
         let app = launch()
         element(app, "tuner-instrument").tap()
