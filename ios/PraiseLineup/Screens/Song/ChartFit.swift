@@ -316,9 +316,12 @@ struct ChartFitter {
         font(name, size, style).lineHeight.rounded(.up)
     }
 
-    private func textWidth(_ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle) -> CGFloat {
-        MeasureCache.shared.width(text, name, size, style, traits.preferredContentSizeCategory) {
-            (text as NSString).size(withAttributes: [.font: font(name, size, style)]).width
+    /// With `asName`, as `PLFont.sansText` draws a chord's name: the characters the face lacks, such as ♭ and ♯, in the system font.
+    private func textWidth(_ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, asName: Bool = false) -> CGFloat {
+        MeasureCache.shared.width(text, name, size, style, traits.preferredContentSizeCategory, asName: asName) {
+            let face = font(name, size, style)
+            if asName { return PLFont.sansAttributed(text, face: face).size().width }
+            return (text as NSString).size(withAttributes: [.font: face]).width
         }
     }
 
@@ -368,7 +371,7 @@ struct ChartFitter {
     }
 
     private func chordWidth(_ chord: String, size: CGFloat) -> CGFloat {
-        textWidth(display.shown(for: chord), "Figtree-Bold", size * 0.92, .body) + size * 0.35
+        textWidth(display.shown(for: chord), "Figtree-Bold", size * 0.92, .body, asName: true) + size * 0.35
     }
 
     private func lyricWidth(_ text: String, size: CGFloat, hasChords: Bool) -> CGFloat {
@@ -473,7 +476,7 @@ struct ChartFitter {
 private final class MeasureCache: @unchecked Sendable {
     static let shared = MeasureCache()
     private struct FontKey: Hashable { var name: String, size: CGFloat, style: UIFont.TextStyle, category: UIContentSizeCategory }
-    private struct WidthKey: Hashable { var text: String, font: FontKey }
+    private struct WidthKey: Hashable { var text: String, font: FontKey, asName: Bool }
     private let lock = NSLock()
     private var fonts: [FontKey: UIFont] = [:]
     private var widths: [WidthKey: CGFloat] = [:]
@@ -493,8 +496,10 @@ private final class MeasureCache: @unchecked Sendable {
         return font
     }
 
-    func width(_ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, make: () -> CGFloat) -> CGFloat {
-        let key = WidthKey(text: text, font: FontKey(name: name, size: size, style: style, category: category))
+    func width(
+        _ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, asName: Bool, make: () -> CGFloat
+    ) -> CGFloat {
+        let key = WidthKey(text: text, font: FontKey(name: name, size: size, style: style, category: category), asName: asName)
         // `make` measures with a cached font, so it runs outside the lock.
         if let width = lock.withLock({ widths[key] }) { return width }
         let width = make()
@@ -514,25 +519,5 @@ private final class MeasureCache: @unchecked Sendable {
             lineHeights[key] = height
         }
         return height
-    }
-}
-
-extension DynamicTypeSize {
-    var uiCategory: UIContentSizeCategory {
-        switch self {
-        case .xSmall: .extraSmall
-        case .small: .small
-        case .medium: .medium
-        case .large: .large
-        case .xLarge: .extraLarge
-        case .xxLarge: .extraExtraLarge
-        case .xxxLarge: .extraExtraExtraLarge
-        case .accessibility1: .accessibilityMedium
-        case .accessibility2: .accessibilityLarge
-        case .accessibility3: .accessibilityExtraLarge
-        case .accessibility4: .accessibilityExtraExtraLarge
-        case .accessibility5: .accessibilityExtraExtraExtraLarge
-        @unknown default: .large
-        }
     }
 }
