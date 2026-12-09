@@ -1,9 +1,9 @@
 Deze build voegt meer gezangen toe aan de Songbook en brengt voortgang per lied, Vandaag oefenen en de herhaalfunctie, die eerst voor enkele testers aangaan. Werk graag bij naar deze build: hij verbetert hoe ze eruitzien bij de grootste tekstgroottes.
 
 Nieuw, gaat eerst voor enkele testers aan
-- Je voortgang: markeer een lied als Aan het leren, Kan ik spelen of Uit mijn hoofd. Alleen jij ziet het, en het volgt je naar je andere apparaten.
+- Je voortgang: markeer een lied als Aan het leren, Kan ik spelen of Uit mijn hoofd. Alleen jij ziet het, en als je bent ingelogd volgt het je naar je andere apparaten.
 - Vandaag oefenen: je eerste tabblad stelt een of twee liederen voor vandaag voor en houdt je weekdoel bij. Een dagelijkse herinnering staat bij Meldingen.
-- Herhaalfunctie: herhaal een deel van een lied, met een tempotrap die Kan ik spelen aanbiedt als je het tempo van het lied haalt. Herhaaltijd telt mee voor een oefendag.
+- Herhaalfunctie: herhaal een deel van een lied, met een tempoladder die Kan ik spelen aanbiedt als je het tempo van het lied haalt. Herhaaltijd telt mee voor een oefendag.
 
 Laat het ons weten als een lied dat je aan het leren bent ontbreekt bij Vandaag oefenen, of als een markering je andere apparaat niet bereikt.
 
@@ -14,6 +14,7 @@ Oplossingen en wijzigingen
 - Vandaag oefenen: het kaartje en zijn woorden blijven heel bij de grootste tekstgroottes, en Markeer als klaar blijft op één regel.
 - Akkoordenbladen: een koppelteken zonder ruimte blijft binnen de marge van de pagina, en een woord dat door een of twee akkoorden wordt gesplitst toont één koppelteken tussen zijn delen.
 - Grootste tekstgroottes: de filters van de Bibliotheek en de woorden van de klikbalk blijven heel.
-- iPad: de hele rij van het geopende lied is gekleurd in de Bibliotheek, ook de tegels.
+- iPad: de hele rij van het geopende lied is gekleurd in de Bibliotheek, ook de tegels, en in Deze zondag en de set van een datum.
+- Mol en kruis staan tegen hun letter aan, als E♭ en F♯, in akkoordnamen, de Toonsoort-knop en elke toonsoort- en notennaam.
 - Meerdere gezangen in de Songbook staan in de toonsoort van hun eigen melodie, en "Let me hear Thee" staat gedrukt in Round Me Falls the Night.
 - Akkoordenbladen worden één keer per grootte en breedte gemeten, zodat liederen sneller openen en passen.
