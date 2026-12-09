@@ -391,13 +391,14 @@ final class StarterLibraryTests: XCTestCase {
         "love-god-with-all-your-soul-and-strength", "shall-we-not-love-thee-mother-dear", "her-virgin-eyes-saw-god-incarnate-born",
         "i-leave-all-things-to-gods-direction-he", "draw-us-to-thee-for-then-shall-we-walk",
     ]
-    /// Never bundled: held (three until 1 January 2027, Thine Is the Glory until its 1930 printing is confirmed), not free, or batch 4 hymns left out
+    /// Never bundled: held (Thine Is the Glory until its 1930 printing is confirmed; Good Christians All, Rejoice and Sing, free from 1 January 2027, until a page
+    /// that prints Alington's own words is read), not free, or batch 4 hymns left out
     /// for a different page text, an altered psalter text, an unnamed editor, a list tune composer with no confirmed lifespan, or a chart that
     /// could not be written from a printed score of the list tune.
     private let leftOut: [String] = [
         "thine-glory", "thine-is-the-glory-risen-conquering", "god-is-our-refuge-and-our-strength-our-e",
         "now-blessed-be-the-lord-our-god-the-god", "holy-ghost-dispel-our-sadness", "let-earth-and-heaven-agree-angels-and",
-        "o-sing-a-new-song-to-the-lord-for-marvel", "hopefulness", "one-day", "lift-high",
+        "o-sing-a-new-song-to-the-lord-for-marvel",
         "faithfulness", "how-great", "rugged-cross", "be-still", "turn-eyes", "wonderful-grace",
         "living-for-jesus", "precious-memories", "love-of-god", "hold-me-fast", "before-throne", "chains-gone",
         "cornerstone", "townend-shepherd", "wonderful-cross", "glorious-day", "lord-of-dance", "happy-day",
@@ -413,6 +414,7 @@ final class StarterLibraryTests: XCTestCase {
         "the-love-of-god-is-greater-far",
         // Batch 4: Behold the Throne of Grace, whose list tune composer has no confirmed lifespan.
         "behold-the-throne-of-grace",
+        "good-christians-all-rejoice-and-sing",
         // Batch 4 hymns left out for their charts: the list tune does not fit the words, is plainsong, or has no harmony printed by 1930 or no
         // confirmed composer. docs/songbook-batch4-decisions.json gives each one's reason.
         "sing-to-the-lord-of-harvest", "my-heart-is-full-of-christ-and-longs", "if-god-himself-be-for-me-i-may-a-host",
@@ -436,7 +438,14 @@ final class StarterLibraryTests: XCTestCase {
         "at-evening-when-the-sun-had-set", "christ-be-with-me-christ-within-me", "jesus-my-great-high-priest",
         "hail-the-blest-morn-see-the-great-mediat",
     ]
-    private var added123: Set<String> { Set(batch1 + batch2 + settled + batch3 + batch4) }
+    /// PLS-725, PLS-708's task 6: the songs whose last writer died in 1956 or whose first printing is 1931, free from 1 January 2027 (life plus 70
+    /// years in the EU, 95 years from publication in the United States). Lift High the Cross (Newbolt d. 1956, 1916), At Calvary (Newell d. 1956, 1895),
+    /// One Day and Is It the Crowning Day? (the tune's writer Charles H. Marsh d. 1956; 1910 and 1911) and Lord of All Hopefulness (Struther d. 1953,
+    /// printed in 1931). docs/PRD.md says where each one's words and chart came from.
+    private let free2027: [String] = [
+        "lift-high", "years-i-spent-in-vanity-and-pride", "one-day", "jesus-may-come-today-glad-day", "hopefulness",
+    ]
+    private var added123: Set<String> { Set(batch1 + batch2 + settled + batch3 + batch4 + free2027) }
     private var library: [Song] { StarterLibrary.songs }
 
     func testEveryApprovedSongIsBundledOnceAndNoOtherIsAdded() {
@@ -452,7 +461,9 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertEqual(batch4.count, 87)
         XCTAssertEqual(Set(batch4).count, batch4.count, "no batch 4 id repeats")
         XCTAssertTrue(Set(batch4).isDisjoint(with: batch1 + batch2 + settled + batch3), "no id is in two batches")
-        XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + batch2 + settled + batch3 + batch4).sorted())
+        XCTAssertEqual(free2027.count, 5)
+        XCTAssertTrue(Set(free2027).isDisjoint(with: batch1 + batch2 + settled + batch3 + batch4), "no id is in two batches")
+        XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + batch2 + settled + batch3 + batch4 + free2027).sorted())
         XCTAssertEqual(Set(SampleChurch.bundled.map(\.id)).count, SampleChurch.bundled.count, "no id repeats across the eight retired songs and the library")
     }
 
@@ -460,7 +471,7 @@ final class StarterLibraryTests: XCTestCase {
     /// printing years, some after the composer died), and its chart opens on words.
     func testEveryBatch1To4SongNamesATuneOrComposerAndStartsWithItsWords() {
         let added = library.filter { added123.contains($0.id) }
-        XCTAssertEqual(added.count, batch1.count + batch2.count + settled.count + batch3.count + batch4.count)
+        XCTAssertEqual(added.count, batch1.count + batch2.count + settled.count + batch3.count + batch4.count + free2027.count)
         for song in added {
             XCTAssertFalse(song.isOpenLicence, song.id)
             let parts = song.credits[0].components(separatedBy: " · Music: ")
