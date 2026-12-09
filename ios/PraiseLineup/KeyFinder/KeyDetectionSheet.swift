@@ -5,6 +5,7 @@ import SwiftUI
 struct KeyDetectionSheet: View {
     @State private var detection: KeyDetection
     @State private var picking = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     let use: (String) -> Void
     let close: () -> Void
 
@@ -74,12 +75,22 @@ struct KeyDetectionSheet: View {
         }
     }
 
+    private func bestMatch(_ estimate: KeyFinder.Estimate) -> String {
+        estimate.isClear ? String(localized: "Best match: \(estimate.best.key)") : String(localized: "Not sure. Closest: \(estimate.best.key)")
+    }
+
+    private func howItMatched(_ estimate: KeyFinder.Estimate) -> String {
+        if estimate.isClear {
+            return String(localized: "Your chart is written in \(detection.writtenKey). It matched best when played in \(estimate.best.key).")
+        }
+        return String(localized: "No key stood out. A live version or a cover can sit in another key, so check these by ear.")
+    }
+
     private func result(_ estimate: KeyFinder.Estimate) -> some View {
         VStack(alignment: .leading, spacing: PLSpace.s4) {
-            Text(estimate.isClear ? "Best match: \(estimate.best.key)" : "Not sure. Closest: \(estimate.best.key)")
+            PLFont.sansText(bestMatch(estimate), .headline, typeSize: typeSize)
                 .plText(.headline).accessibilityIdentifier("key-detect-best")
-            Text(estimate.isClear ? "Your chart is written in \(detection.writtenKey). It matched best when played in \(estimate.best.key)."
-                                  : "No key stood out. A live version or a cover can sit in another key, so check these by ear.")
+            PLFont.sansText(howItMatched(estimate), .callout, typeSize: typeSize)
                 .plText(.callout, color: PLColor.textSecondary)
             ForEach(estimate.candidates.prefix(3), id: \.key) { candidate in
                 PLButton(title: "Use \(candidate.key)", variant: candidate == estimate.best ? .filled : .secondary, full: true) {

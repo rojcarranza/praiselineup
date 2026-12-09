@@ -150,6 +150,7 @@ struct RecordingRow: View {
     let artist: String
     var keyLabel: String?
     var match: SingAlongMatch = .other
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -157,7 +158,7 @@ struct RecordingRow: View {
             Text(artist).plText(.footnote, color: PLColor.textSecondary).lineLimit(1)
             if keyLabel != nil || match != .other {
                 HStack(spacing: 8) {
-                    if let keyLabel { Text(keyLabel).plText(.footnote, color: PLColor.textSecondary) }
+                    if let keyLabel { PLFont.sansText(keyLabel, .footnote, typeSize: typeSize).plText(.footnote, color: PLColor.textSecondary) }
                     if match == .chartKey { Text("Your key").font(PLFont.sans(600, 12, relativeTo: .footnote)).foregroundStyle(PLColor.accent) }
                     if match == .singerKey { Text("A singer's key").font(PLFont.sans(600, 12, relativeTo: .footnote)).foregroundStyle(PLColor.accent) }
                 }

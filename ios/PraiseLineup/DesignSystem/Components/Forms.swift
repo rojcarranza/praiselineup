@@ -65,23 +65,23 @@ struct PLSegmentedControl<Value: Hashable>: View {
     var compact = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private func font(_ weight: Int) -> Font { PLFont.sans(weight, compact ? 13 : 14, relativeTo: .subheadline) }
-
-    private func words(_ o: PLOption<Value>) -> Text { o.verbatim ? Text(verbatim: o.label) : plLocalized(o.label) }
+    private func words(_ o: PLOption<Value>, weight: Int) -> Text {
+        PLFont.sansText(o.verbatim ? o.label : plLocalizedString(o.label), weight, compact ? 13 : 14, relativeTo: .subheadline, typeSize: typeSize)
+    }
 
     @ViewBuilder private func optionLabel(_ o: PLOption<Value>, weight: Int) -> some View {
         if let look = o.look {
             HStack(spacing: PLSpace.s2) {
                 PLGroupGlyph(icon: look.icon, size: 12, color: look.color.text)
-                words(o).font(font(weight))
+                words(o, weight: weight)
             }
         } else if let icon = o.icon {
             HStack(spacing: PLSpace.s2) {
                 PLIcon(name: icon, size: 12, color: PLColor.accent)
-                words(o).font(font(weight))
+                words(o, weight: weight)
             }
         } else {
-            words(o).font(font(weight))
+            words(o, weight: weight)
         }
     }
 

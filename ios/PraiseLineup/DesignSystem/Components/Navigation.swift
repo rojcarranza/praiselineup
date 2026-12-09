@@ -120,11 +120,15 @@ struct PLSheetContent<Content: View, Footer: View>: View {
     var footerInTitleRow = false
     @ViewBuilder var content: () -> Content
     @ViewBuilder var footer: () -> Footer
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: PLSpace.s4) {
-                if !title.isEmpty { plLocalized(title).plText(.title3).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader) }
+                if !title.isEmpty {
+                    PLFont.sansText(plLocalizedString(title), .title3, typeSize: typeSize).plText(.title3)
+                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                }
                 if footerInTitleRow { footer() }
                 if let onClose { PLIconButton(icon: "x", variant: .secondary, size: 32, label: "Close", action: onClose) }
             }

@@ -14,6 +14,7 @@ struct PictureCheckScreen: View {
     /// Skip to review: the songs not yet checked stay in the review.
     var onSkip: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var item: ImportSong { songs[min(walk.index, songs.count - 1)] }
     private var unsure: Set<Int> { item.picture?.unsureChords ?? [] }
@@ -73,7 +74,7 @@ struct PictureCheckScreen: View {
         let rows = PictureCheckChart.sections(of: item.song.chart, unsure: unsure)
         return VStack(alignment: .leading, spacing: PLSpace.s3) {
             HStack {
-                Text("\(item.song.title) · Key \(item.song.key)").plText(.headline).lineLimit(2)
+                PLFont.sansText(String(localized: "\(item.song.title) · Key \(item.song.key)"), .headline, typeSize: typeSize).plText(.headline).lineLimit(2)
                 Spacer(minLength: 0)
             }
             Text(unsure.isEmpty ? String(localized: "The app was sure of every chord.") : String(localized: "\(unsure.count) chords marked in orange to check."))

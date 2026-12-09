@@ -9,6 +9,7 @@ struct CombineScreen: View {
     @Environment(ChurchStore.self) private var store
     @Environment(LeaveGate.self) private var gate
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var name = ""
     @State private var firstID = ""
     @State private var secondID = ""
@@ -208,12 +209,16 @@ struct CombineScreen: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Play it all in").plText(.footnote, color: PLColor.textSecondary)
                 PLSegmentedControl(Array(Set([first.key, second.key])).sorted { KeyNames.index(of: $0) < KeyNames.index(of: $1) }, selection: $key)
-                Text(first.key == second.key ? "Both songs are already in \(first.key)."
-                     : key == first.key ? "\(second.title) moves from \(second.key) to \(key)." : "\(first.title) moves from \(first.key) to \(key).")
-                    .plText(.footnote, color: PLColor.textSecondary)
+                PLFont.sansText(keyMove(first, second), .footnote, typeSize: typeSize).plText(.footnote, color: PLColor.textSecondary)
                 Text("Credits from both songs are kept.").plText(.footnote, color: PLColor.textSecondary)
             }
         }
+    }
+
+    private func keyMove(_ first: Song, _ second: Song) -> String {
+        if first.key == second.key { return String(localized: "Both songs are already in \(first.key).") }
+        if key == first.key { return String(localized: "\(second.title) moves from \(second.key) to \(key).") }
+        return String(localized: "\(first.title) moves from \(first.key) to \(key).")
     }
 
     @ViewBuilder private var preview: some View {
@@ -222,7 +227,8 @@ struct CombineScreen: View {
             PLCard {
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
                     Text(verbatim: song.title.isEmpty ? String(localized: "Preview") : song.title).plText(.displayS)
-                    Text("Key of \(song.key) · \(song.time) · \(song.bpm) BPM").plText(.footnote, color: PLColor.textSecondary)
+                    PLFont.sansText(String(localized: "Key of \(song.key) · \(song.time) · \(song.bpm) BPM"), .footnote, typeSize: typeSize)
+                        .plText(.footnote, color: PLColor.textSecondary)
                     ForEach(Array(zip(picks, song.chart.sections).enumerated()), id: \.offset) { _, pair in
                         VStack(alignment: .leading, spacing: 4) {
                             Text("from \(label(pair.0).song)").plText(.caption2, color: PLColor.textTertiary)

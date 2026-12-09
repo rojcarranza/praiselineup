@@ -13,6 +13,7 @@ struct KeySheet: View {
     var libraryKey: String?
     var onClose: () -> Void
     @State private var scope = Scope.me
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         PLSheetContent(title: "Key", onClose: onClose) {
@@ -24,13 +25,19 @@ struct KeySheet: View {
             PLKeyPicker(value: Binding(get: { scope == .team ? song.key : key },
                                        set: { k in if scope == .team, let onTeamKey { onTeamKey(k) } else { key = k } }),
                         original: scope == .team ? libraryKey ?? song.key : song.key, recording: song.originalKey)
-            Text(scope == .team ? "Everyone playing this date gets this key." : "Just for you. The team still plays in \(song.key).")
+            PLFont.sansText(scopeNote, .footnote, typeSize: typeSize)
                 .plText(.footnote, color: PLColor.textSecondary)
                 .padding(.top, 14).padding(.horizontal, 4)
             if let original = song.originalKey {
-                Text("The original recording is in \(original).").plText(.footnote, color: PLColor.textSecondary).padding(.top, 4).padding(.horizontal, 4)
+                PLFont.sansText(String(localized: "The original recording is in \(original)."), .footnote, typeSize: typeSize)
+                    .plText(.footnote, color: PLColor.textSecondary).padding(.top, 4).padding(.horizontal, 4)
             }
         }
+    }
+
+    private var scopeNote: String {
+        if scope == .team { return String(localized: "Everyone playing this date gets this key.") }
+        return String(localized: "Just for you. The team still plays in \(song.key).")
     }
 }
 
@@ -39,13 +46,14 @@ struct CapoSheet: View {
     let key: String
     @Binding var capo: Int
     var onClose: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         PLSheetContent(title: "Capo", onClose: onClose) {
             VStack(spacing: 16) {
                 PLStepper(value: $capo, caption: "fret", range: 0...11, size: 44)
                 PLCard(variant: .tint) {
-                    Text(capoDescription(key: key, capo: capo)).plText(.callout, color: PLColor.accentSoftText)
+                    PLFont.sansText(capoDescription(key: key, capo: capo), .callout, typeSize: typeSize).plText(.callout, color: PLColor.accentSoftText)
                         .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 }
             }
@@ -129,6 +137,7 @@ struct ChordDiagramStrip: View {
     var sound: CapoSound
     var onTap: (String) -> Void
     @Environment(DisplaySettings.self) private var settings
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Every distinct chord of the chart as this person sees it, in order of first appearance. A chord this person struck out is left out, as the
     /// chart says not to play it; one they play as another, or added, is listed as played. Bars and directions have no chord and are skipped.
@@ -169,7 +178,8 @@ struct ChordDiagramStrip: View {
                         } else if instrument == .piano, let chord = PianoChord(name: sounding) {
                             PLKeyboardDiagram(name: sounding, chord: chord, width: 126)
                         } else {
-                            Text(instrument == .piano ? sounding : name).font(PLFont.sans(700, 20, relativeTo: .title3)).foregroundStyle(PLColor.chord)
+                            PLFont.sansText(instrument == .piano ? sounding : name, 700, 20, relativeTo: .title3, typeSize: typeSize)
+                                .foregroundStyle(PLColor.chord)
                                 .frame(width: instrument == .piano ? 126 : 84, alignment: .top)
                         }
                     }
@@ -217,14 +227,16 @@ struct ChordSheet: View {
                     VStack(spacing: 10) {
                         PLKeyboardDiagram(name: sounding, chord: chord, width: 322, showName: false, showNotes: true)
                         if capo > 0 {
-                            Text("Capo \(capo): the \(name) shape sounds as \(sounding).").plText(.footnote, color: PLColor.textSecondary)
+                            PLFont.sansText(String(localized: "Capo \(capo): the \(name) shape sounds as \(sounding)."), .footnote, typeSize: typeSize)
+                                .plText(.footnote, color: PLColor.textSecondary)
                                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .frame(minHeight: Self.pianoHeight)
                     .accessibilityIdentifier("piano-diagram")
                 } else {
-                    Text("No diagram for \(sounding) yet.").plText(.body, color: PLColor.textSecondary).padding(30)
+                    PLFont.sansText(String(localized: "No diagram for \(sounding) yet."), .body, typeSize: typeSize).plText(.body, color: PLColor.textSecondary)
+                        .padding(30)
                 }
                 if switchBelow { instrumentSwitch }
             }
@@ -249,12 +261,12 @@ struct ChordSheet: View {
     @ViewBuilder private func fingerings(_ lookup: ChordLookup) -> some View {
         let shapes = lookup.shapes
         if shapes.isEmpty {
-            Text("No diagram for \(name) yet.").plText(.body, color: PLColor.textSecondary).padding(30)
+            PLFont.sansText(String(localized: "No diagram for \(name) yet."), .body, typeSize: typeSize).plText(.body, color: PLColor.textSecondary).padding(30)
         } else {
             // A chord with no fingering of its own shows a simpler one and says so; a slash chord says, for the fingering in view, whether its
             // bass is in the shape.
             if let note = lookup.notes[min(index, shapes.count - 1)] {
-                Text(note).plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center)
+                PLFont.sansText(note, .footnote, typeSize: typeSize).plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("chord-diagram-note")
             }
             TabView(selection: $index) {
