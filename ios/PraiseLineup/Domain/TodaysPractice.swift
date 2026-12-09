@@ -9,15 +9,20 @@ enum TodaysPractice {
 
     /// Release builds: set to true in the release that shows signed-out people the card. They have no server switch to read, so they follow
     /// this one (TECH-SPEC section 13). Debug builds turn it on for one run with `-plTodaysPractice`.
-    static let releaseEnabled = false
+    static let releaseEnabled = true
 
     #if DEBUG
         nonisolated(unsafe) static var forced = CommandLine.arguments.contains("-plTodaysPractice")
+        /// A Debug launch with `-plTodaysPracticeOff` turns it off whatever the build-time switch says, for the tests of the switch-off look now that
+        /// signed-out people have it on.
+        nonisolated(unsafe) static var forcedOff = CommandLine.arguments.contains("-plTodaysPracticeOff")
     #else
         static let forced = false
+        static let forcedOff = false
     #endif
 
     static func isOn(signedIn: Bool, serverSwitch: () -> Bool) -> Bool {
+        if forcedOff { return false }
         if forced { return true }
         return signedIn ? serverSwitch() : releaseEnabled
     }

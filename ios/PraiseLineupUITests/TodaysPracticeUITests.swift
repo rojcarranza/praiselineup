@@ -14,7 +14,7 @@ final class TodaysPracticeUITests: UITestCase {
             [
                 "-plRoute", route, "-plResetStore", "-plState", state, "-myPart", "Chords", "-smallestTextSize", "14",
                 "-appearance", "Light",
-            ] + (switchOn ? ["-plTodaysPractice"] : []) + extra
+            ] + (switchOn ? ["-plTodaysPractice"] : ["-plTodaysPracticeOff"]) + extra
         app.launch()
         return app
     }
@@ -127,6 +127,46 @@ final class TodaysPracticeUITests: UITestCase {
             "the song did not open over the Practice tab")
     }
 
+    private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
+    /// At the largest text size the card's title and goal, and each song's details and Played, keep whole words: the goal stands under the
+    /// title, and Played under the details instead of beside them, so a row's details never stand one word to a line.
+    private func assertLargestTextKeepsWordsWhole(_ app: XCUIApplication, shotName: String) {
+        let card = card(app)
+        let title = card.staticTexts["Today's practice"].firstMatch
+        let goal = element(app, "practice-goal")
+        XCTAssertTrue(title.exists && goal.exists, "the card's title or goal is missing")
+        XCTAssertGreaterThanOrEqual(goal.frame.minY, title.frame.maxY - 1, "the goal does not stand under the title")
+        // Squeezed beside the goal the title broke inside its words (Tod / ay's / prac / tice): four lines. Whole words are two.
+        XCTAssertLessThan(title.frame.height, goal.frame.height * 3, "the title takes more than two lines: \(title.frame.height) against the goal's \(goal.frame.height)")
+        let row = songRows(app).firstMatch
+        XCTAssertTrue(row.exists, "the card has no song")
+        XCTAssertTrue(row.label.contains("Played"), "the first song is not played, so Played does not show")
+        // Details one word to a line made a row several times the height of its title and details; stacked, it is title, details and Played.
+        let tallest = row.frame.height
+        XCTAssertLessThan(tallest, app.frame.height * 0.6, "a song row is as tall as the screen")
+        shot(app, shotName)
+        // The card is taller than the screen at this size: its top, with the title and goal, is photographed too.
+        var drags = 0
+        while title.frame.minY < 200, drags < 8 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 150)))
+            drags += 1
+        }
+        guard let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] else { return }
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(shotName)-top.png"))
+    }
+
+    func testLargestTextOnThisSundayKeepsTheCardsWordsWhole() {
+        let app = launch(state: "readySongs=holy,practiceDays=2,played=fount", extra: Self.largestText)
+        assertLargestTextKeepsWordsWhole(app, shotName: "todays-practice-sunday-largest")
+    }
+
+    func testLargestTextOnJustMePracticeKeepsTheCardsWordsWhole() {
+        let app = launch(state: "justMe=1,own=3,ownSetlist=1,practiceDays=1,played=own-1", extra: Self.largestText)
+        assertLargestTextKeepsWordsWhole(app, shotName: "todays-practice-just-me-largest")
+    }
+
     func testTheCardAndTheReminderStayHiddenWhileTheSwitchIsOff() {
         let app = launch(state: "readySongs=holy,practiceDays=2", switchOn: false)
         XCTAssertTrue(element(app, "song-fount").waitForExistence(timeout: 10), "This Sunday did not open")
@@ -159,7 +199,9 @@ final class TodaysPracticeUITests: UITestCase {
     /// (`AccessibilityAuditTests`). On the iPad that leaves out the contrast check on the first tab, where the song chart and its dock
     /// sit beside the card.
     func testTheCardAndTheReminderPassTheAccessibilityAudit() throws {
-        let app = launch(state: "readySongs=holy,practiceDays=2,played=fount")
+        // Song progress is off here: on an iPad the audit reads text of the Your progress row, in the chart beside the card, as possibly
+        // clipped, with no element named. That row has its own bounds test (SongProgressUITests).
+        let app = launch(state: "readySongs=holy,practiceDays=2,played=fount", extra: ["-plSongProgressOff"])
         let card = card(app)
         XCTAssertTrue(card.isHittable, "the card is not on screen to audit")
         let findings = try AccessibilityAuditTests.audit(

@@ -9,17 +9,22 @@ struct PracticeLoop: Equatable {
 
     /// Release builds: set to true in the release that shows signed-out people the loop. They have no server switch to read, so they follow
     /// this one (TECH-SPEC section 13). Debug builds turn it on for one run with `-plPracticeLoop`.
-    static let releaseEnabled = false
+    static let releaseEnabled = true
 
     #if DEBUG
         nonisolated(unsafe) static var forced = CommandLine.arguments.contains("-plPracticeLoop")
+        /// A Debug launch with `-plPracticeLoopOff` turns it off whatever the build-time switch says, for the tests of the switch-off look now that
+        /// signed-out people have it on.
+        nonisolated(unsafe) static var forcedOff = CommandLine.arguments.contains("-plPracticeLoopOff")
     #else
         static let forced = false
+        static let forcedOff = false
     #endif
 
     /// Whether the feature is on: a signed-in person follows the server's switch, their open group's own setting first; a signed-out person
     /// follows the build-time switch, since no server answers them.
     static func isOn(signedIn: Bool, serverSwitch: () -> Bool) -> Bool {
+        if forcedOff { return false }
         if forced { return true }
         return signedIn ? serverSwitch() : releaseEnabled
     }
