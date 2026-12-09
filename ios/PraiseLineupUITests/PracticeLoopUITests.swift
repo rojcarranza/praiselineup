@@ -14,7 +14,7 @@ final class PracticeLoopUITests: UITestCase {
             [
                 "-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
                 "-plState", state,
-            ] + (loop ? ["-plPracticeLoop"] : []) + extra
+            ] + (loop ? ["-plPracticeLoop"] : ["-plPracticeLoopOff"]) + extra
         app.launch()
         return app
     }

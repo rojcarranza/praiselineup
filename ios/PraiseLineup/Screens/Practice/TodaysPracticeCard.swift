@@ -9,6 +9,7 @@ struct TodaysPracticeCard: View {
 
     @Environment(ChurchStore.self) private var store
     @Environment(PracticeModel.self) private var practice
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if store.practiceTodayOn, let target = store.practiceTarget() {
@@ -22,10 +23,18 @@ struct TodaysPracticeCard: View {
         return PLCard(padding: 18) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 VStack(alignment: .leading, spacing: 2) {
-                    // A plain row, not ViewThatFits: the accessibility audit reads text inside ViewThatFits as not following the text size.
-                    HStack(spacing: PLSpace.s4) {
-                        title.frame(maxWidth: .infinity, alignment: .leading)
-                        goalMenu.fixedSize()
+                    // Chosen by the text size, not ViewThatFits: the accessibility audit reads text inside ViewThatFits as not following the text
+                    // size. From the accessibility sizes the title takes the whole width and the goal stands under it.
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 0) {
+                            title
+                            goalMenu.fixedSize()
+                        }
+                    } else {
+                        HStack(spacing: PLSpace.s4) {
+                            title.frame(maxWidth: .infinity, alignment: .leading)
+                            goalMenu.fixedSize()
+                        }
                     }
                     Text(subtitle(target)).plText(.subhead, color: PLColor.textSecondary).accessibilityIdentifier("todays-practice-source")
                 }
@@ -47,7 +56,7 @@ struct TodaysPracticeCard: View {
     }
 
     private var title: some View {
-        Text("Today's practice").plText(.headline).accessibilityAddTraits(.isHeader)
+        PLWholeWords(String(localized: "Today's practice")).plText(.headline).accessibilityAddTraits(.isHeader)
     }
 
     private func todaysSongs(_ target: PracticeTarget, today: PracticeDay) -> [Song] {
@@ -76,6 +85,8 @@ struct TodaysPracticeCard: View {
 
     private func songRow(_ song: Song, played: Bool, action: @escaping () -> Void) -> some View {
         let details = [song.artist, song.key, song.bpm > 0 ? "\(song.bpm) BPM" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        // From the accessibility sizes Played stands under the details, so they keep the row's width instead of one word to a line.
+        let stacked = typeSize.isAccessibilitySize
         return Button(action: action) {
             HStack(spacing: PLSpace.s5) {
                 ZStack {
@@ -87,18 +98,11 @@ struct TodaysPracticeCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     PLWholeWords(song.title).plText(.headline)
                     if !details.isEmpty { PLWholeWords(details).plText(.subhead, color: PLColor.textSecondary) }
+                    if played && stacked { playedChip.padding(.top, 2) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if played {
-                    HStack(spacing: 6) {
-                        ZStack {
-                            Circle().fill(PLColor.ready)
-                            PLIcon(name: "check", size: 12, color: .white)
-                        }
-                        .frame(width: 22, height: 22)
-                        Text("Played").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
-                    }
-                    .fixedSize()
+                    if !stacked { playedChip }
                 } else {
                     PLIcon(name: "chevron-right", size: 14, color: PLColor.textTertiary).accessibilityHidden(true)
                 }
@@ -110,6 +114,18 @@ struct TodaysPracticeCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens the song")
         .accessibilityIdentifier("todays-practice-song-\(song.id)")
+    }
+
+    private var playedChip: some View {
+        HStack(spacing: 6) {
+            ZStack {
+                Circle().fill(PLColor.ready)
+                PLIcon(name: "check", size: 12, color: .white)
+            }
+            .frame(width: 22, height: 22)
+            Text("Played").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+        }
+        .fixedSize()
     }
 
     // MARK: The week

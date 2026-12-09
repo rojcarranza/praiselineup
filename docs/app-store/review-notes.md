@@ -72,9 +72,9 @@ With the switch off, the song page and the song rows are as before.
 
 ## SongProgress.releaseEnabled
 
-Off in this build.
+On in this build.
 This is the setting that decides song progress marks (see song-progress) for signed-out people, who have no server switch to read.
-While off, signed-out people see no progress marks.
+While on, signed-out people see the same progress marks as signed-in people.
 
 ## practice-loop
 
@@ -87,9 +87,9 @@ With the switch off, the song page is as before.
 
 ## PracticeLoop.releaseEnabled
 
-Off in this build.
+On in this build.
 This is the setting that decides the practice loop (see practice-loop) for signed-out people, who have no server switch to read.
-While off, signed-out people see no Loop.
+While on, signed-out people see Loop and the tempo ladder.
 
 ## practice-today
 
@@ -105,9 +105,9 @@ With the switch off, the first tab and Settings > Notifications are as before.
 
 ## TodaysPractice.releaseEnabled
 
-Off in this build.
+On in this build.
 This is the setting that decides Today's practice (see practice-today) for signed-out people, who have no server switch to read.
-While off, signed-out people see no Today's practice card and no practice reminder.
+While on, signed-out people see the Today's practice card and can turn on the practice reminder.
 
 ## Payments.releaseEnabled
 
