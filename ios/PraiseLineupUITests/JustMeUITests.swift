@@ -293,8 +293,9 @@ final class JustMeUITests: UITestCase {
         app.assertNewInstallChoices("after Start over")
         app.assertClickSound("after Start over")
 
-        // A new launch reads what the device kept: nothing.
+        // A new launch reads what the device kept: nothing. It leaves out the reset, which forgets My part whatever the erase kept.
         app.terminate()
+        app.launchArguments.removeAll { $0 == "-plResetStore" }
         app.launch()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
         app.assertNewInstallChoices("on the next launch")

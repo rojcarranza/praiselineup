@@ -144,11 +144,18 @@ final class DisplaySettings {
         showSongOrder = defaults.object(forKey: "songOrder") == nil || defaults.bool(forKey: "songOrder")
     }
 
+    /// The keys of what this person plays: My part, the tile, what a song leader holds and the chord diagrams, which `plays` reads.
+    private static let playsKeys = ["myPart", "myPartPlays", "myPartLeaderHolds", "diagramInstrument"]
+
     /// Every key a choice is kept under, the old "stageAppearance" included: no longer read, but still the person's.
-    private static let keys = [
-        "appearance", stageKey, "stageAppearance", "lightTheme", "smallestTextSize", "myPart", "myPartPlays", "myPartLeaderHolds", "lastEditScope",
-        "diagramInstrument", "songOrder",
-    ]
+    private static let keys = ["appearance", stageKey, "stageAppearance", "lightTheme", "smallestTextSize", "lastEditScope", "songOrder"] + playsKeys
+
+    /// A launch from an empty store (`-plResetStore`, the UI tests) forgets what this person plays, as it forgets the tuner's own choice, so the
+    /// tuner and the chord sheet start on the guitar whatever an earlier test on the simulator picked. Settings read afterwards see a new
+    /// install's part; launch arguments still choose one, since `removeObject` leaves UserDefaults' argument domain alone.
+    static func forgetPlays(in defaults: UserDefaults = .standard) {
+        for key in playsKeys { defaults.removeObject(forKey: key) }
+    }
 
     /// This device is erased (`DeviceErase`): every choice goes back to what a new install starts with, on screen at once, and none is kept.
     func forget() {
