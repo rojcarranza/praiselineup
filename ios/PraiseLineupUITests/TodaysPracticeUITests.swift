@@ -138,7 +138,8 @@ final class TodaysPracticeUITests: UITestCase {
         XCTAssertTrue(title.exists && goal.exists, "the card's title or goal is missing")
         XCTAssertGreaterThanOrEqual(goal.frame.minY, title.frame.maxY - 1, "the goal does not stand under the title")
         // Squeezed beside the goal the title broke inside its words (Tod / ay's / prac / tice): four lines. Whole words are two.
-        XCTAssertLessThan(title.frame.height, goal.frame.height * 3, "the title takes more than two lines: \(title.frame.height) against the goal's \(goal.frame.height)")
+        XCTAssertLessThan(
+            title.frame.height, goal.frame.height * 3, "the title takes more than two lines: \(title.frame.height) against the goal's \(goal.frame.height)")
         let row = songRows(app).firstMatch
         XCTAssertTrue(row.exists, "the card has no song")
         XCTAssertTrue(row.label.contains("Played"), "the first song is not played, so Played does not show")
@@ -160,11 +161,13 @@ final class TodaysPracticeUITests: UITestCase {
     func testLargestTextOnThisSundayKeepsTheCardsWordsWhole() {
         let app = launch(state: "readySongs=holy,practiceDays=2,played=fount", extra: Self.largestText)
         assertLargestTextKeepsWordsWhole(app, shotName: "todays-practice-sunday-largest")
+        XCTAssertTrue(element(app, "todays-practice-source").label.contains("songs to go before"))
     }
 
     func testLargestTextOnJustMePracticeKeepsTheCardsWordsWhole() {
         let app = launch(state: "justMe=1,own=3,ownSetlist=1,practiceDays=1,played=own-1", extra: Self.largestText)
         assertLargestTextKeepsWordsWhole(app, shotName: "todays-practice-just-me-largest")
+        XCTAssertEqual(element(app, "todays-practice-source").label, "From your setlist")
     }
 
     func testTheCardAndTheReminderStayHiddenWhileTheSwitchIsOff() {
