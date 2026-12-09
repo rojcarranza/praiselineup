@@ -229,9 +229,12 @@ final class ChartFitTests: XCTestCase {
         XCTAssertEqual(ChartLineWrap.place(inWord, in: .infinity)[1].x, inWord[0].chordWidth, "G clears the wider chord before it")
     }
 
-    /// The songs whose lines the chart is drawn for and measured against the fit: the sample church's, and one with chords wider than
-    /// their syllables inside words, so the room for a split word's hyphen (issue #1124) is drawn and measured too.
-    private static let drawnSongs = SampleChurch.songs + StarterLibrary.songs.filter { $0.id == "jesus-lives-thy-terrors-now" }
+    /// The songs whose lines the chart is drawn for and measured against the fit: the sample church's, one with chords wider than their
+    /// syllables inside words, so the room for a split word's hyphen (issue #1124) is drawn and measured too, and the two with two chords
+    /// side by side inside a word, whose hyphen spans both (issue #1143).
+    private static let drawnSongs = SampleChurch.songs + StarterLibrary.songs.filter {
+        ["jesus-lives-thy-terrors-now", "praise-ye-the-lord-tis-good-to-raise", "how-shall-the-young-secure-their-hearts"].contains($0.id)
+    }
 
     /// The fit has to count the rows the chart draws, or a fitted chart runs under the dock. A wrong row count is off by at least a row
     /// of lyrics. At accessibility sizes analytic measuring runs up to 3% wider than SwiftUI's text, so where a line ends within that
