@@ -175,7 +175,10 @@ extension SongScreen {
     func readyRow(_ song: Song) -> some View {
         HStack {
             Spacer()
+            // The chart's narrow last column proposed less than the words' width and broke "Mark ready" onto two lines. From the
+            // accessibility sizes the words may still wrap, between words, so the button never goes wider than the column.
             PLReadyCheck(ready: Binding(get: { store.isReady(song.id) }, set: { store.setReady($0, for: song.id) }), large: true)
+                .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
             Spacer()
         }
         .padding(.top, 20)

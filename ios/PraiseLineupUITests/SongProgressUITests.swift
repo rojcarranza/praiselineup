@@ -10,7 +10,7 @@ final class SongProgressUITests: UITestCase {
         let app = XCUIApplication()
         app.launchArguments =
             ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
-            + (on ? ["-plSongProgress"] : []) + extra
+            + (on ? ["-plSongProgress"] : ["-plSongProgressOff"]) + extra
         if !state.isEmpty { app.launchArguments += ["-plState", state] }
         app.launch()
         return app
@@ -80,6 +80,31 @@ final class SongProgressUITests: UITestCase {
             app.buttons["No mark"].tap()
             XCTAssertEqual(menu.label, "Your progress, no mark", "No mark did not clear the mark")
         }
+    }
+
+    func testMarkReadyKeepsOneLineBelowTheProgressRow() {
+        // The song page's narrow chart column once broke "Mark ready" onto two lines just under Your progress.
+        let app = launch(route: "lineup-song-holy", state: "practice=76")
+        let mark = app.buttons["Mark ready"]
+        turnToLastPage(app, until: mark)
+        XCTAssertLessThan(mark.frame.height, 60, "Mark ready wraps onto two lines")
+        shot(app, "progress-song-mark-ready")
+    }
+
+    func testLargestTextKeepsTheProgressRowWithinThePage() {
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let app = launch(route: "lineup-song-holy", state: "practice=76", extra: largest)
+        let tempo = app.staticTexts["song-progress-tempo"]
+        turnToLastPage(app, until: tempo)
+        let page = app.windows.firstMatch.frame
+        let control = app.buttons["song-progress-menu"].exists ? app.buttons["song-progress-menu"] : app.buttons["song-progress-learning"]
+        XCTAssertTrue(control.exists, "no progress control at the largest text size")
+        for element in [control, tempo, app.buttons["Mark ready"]] where element.exists {
+            XCTAssertGreaterThanOrEqual(element.frame.minX, page.minX, "\(element.identifier) starts off the page")
+            XCTAssertLessThanOrEqual(element.frame.maxX, page.maxX, "\(element.identifier) ends off the page")
+        }
+        XCTAssertGreaterThan(control.frame.height, 44, "the progress control does not grow with the text size")
+        shot(app, "progress-song-largest")
     }
 
     func testMarkingReadyOffersCanPlayInOneTap() {
