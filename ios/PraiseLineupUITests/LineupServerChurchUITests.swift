@@ -154,11 +154,24 @@ final class LineupServerChurchUITests: UITestCase {
     }
 
     /// Holds requests matching `rule` until the next call. A hold under the app's 20-second timeout slows the request; one past it ends
-    /// the request on the phone while the proxy still lets it reach the server.
+    /// the request on the phone while the proxy still lets it reach the server. The proxy's list of held requests is emptied first, so
+    /// it names only requests this rule holds.
     private func hold(_ rule: String) throws {
         let file = try XCTUnwrap(env["PL_SLOW_RULES"])
+        try "".write(toFile: file + ".held", atomically: true, encoding: .utf8)
         try rule.write(toFile: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? "".write(toFile: file, atomically: true, encoding: .utf8) }
+    }
+
+    /// Waits until the proxy holds a request whose `METHOD path` matches `request`: it has left the phone and its hold has started.
+    private func waitUntilHeld(_ request: String, _ what: String, timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) throws {
+        let list = try XCTUnwrap(env["PL_SLOW_RULES"]) + ".held"
+        let pattern = try Regex(request)
+        let held = NSPredicate { _, _ in
+            ((try? String(contentsOfFile: list, encoding: .utf8)) ?? "").split(separator: "\n").contains { $0.contains(pattern) }
+        }
+        let listed = XCTNSPredicateExpectation(predicate: held, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [listed], timeout: timeout), .completed, "the proxy never held \(what)", file: file, line: line)
     }
 
     private func deleteAccount(_ id: String) {
@@ -330,18 +343,27 @@ final class LineupServerChurchUITests: UITestCase {
     }
 
     /// A slow connection: the proxy holds the lineup's save while the leader adds a second hymn. The row added during that save stays.
+    /// The hymn's own first save, which goes just before the lineup's, is held as well, so the library is open again and the second hymn
+    /// one tap away by the time the lineup's save leaves the phone: its 17 seconds then hold only that tap. On a busy Mac, opening the
+    /// library and adding the hymn take about 15 seconds, too close to the hold to fit inside it as well.
     func testAHymnAddedWhileTheLineupIsBeingSavedKeepsItsRow() throws {
         try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-add-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
         let session = token(id, name: "Anna Visser")
-        try hold("PUT /churches/[^/]+/sundays/[^/]+/songs$ 17")
+        let lineupSave = "PUT /churches/[^/]+/sundays/[^/]+/songs$"
+        try hold("POST /churches/[^/]+/songs$ 15\n\(lineupSave) 17")
         add("add-all-hail", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
-        // The hymn has become a church song, so the lineup's save is on its way and being held.
-        wait(rowWithServerID(app), 30, "the row takes the church song's id")
-        add("add-mighty-fortress", app)
+        app.buttons["Add from library"].tap()
+        let second = element(app, "add-mighty-fortress")
+        wait(second, 15, "the library offers add-mighty-fortress")
+        // The hymn has become a church song, so the lineup's save, with it alone, is on its way and being held. From here only the
+        // lineup's saves are held: the second hymn's own save goes at once.
+        try waitUntilHeld(lineupSave, "the lineup's save")
+        try hold("\(lineupSave) 17")
+        second.tap()
         wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
         XCTAssertTrue(remote(session).lineup.isEmpty, "the second hymn went in before the first save reached the server")
         shoot("add-1-second-hymn-during-save")
