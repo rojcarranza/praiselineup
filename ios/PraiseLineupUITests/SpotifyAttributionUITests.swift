@@ -52,12 +52,13 @@ final class SpotifyAttributionUITests: UITestCase {
         let links = app.buttons.matching(identifier: "listen-result-open")
         XCTAssertEqual(results.count, 3, "the demo search answers three recordings")
         XCTAssertEqual(links.count, results.count, "not every Spotify result links to its track")
-        XCTAssertEqual(links.element(boundBy: 1).label, "Open Who You Say I Am (Live) in Spotify")
-        for i in 0..<links.count {
-            XCTAssertGreaterThanOrEqual(links.element(boundBy: i).frame.height, 44, "result \(i + 1)'s link is smaller than a touch target")
+        let liveLink = links["Open Who You Say I Am (Live) in Spotify"]
+        XCTAssertTrue(liveLink.exists, "the live recording's link does not name its track")
+        for link in links.allElementsBoundByIndex {
+            XCTAssertGreaterThanOrEqual(link.frame.height, 44, "\(link.label) is smaller than a touch target")
         }
 
-        results.element(boundBy: 1).tap()
+        results.matching(NSPredicate(format: "label CONTAINS %@", "Who You Say I Am (Live)")).firstMatch.tap()
         let listen = app.buttons["song-listen"]
         XCTAssertTrue(listen.waitForExistence(timeout: 10), "Listen did not close after the pick")
         listen.tap()

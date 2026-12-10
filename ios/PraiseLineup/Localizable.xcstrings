@@ -4890,17 +4890,6 @@
         }
       }
     },
-    "Plays the recording of the song you practise from your own Spotify Premium, with the chart on screen. Your sign-in stays on this device; nothing about it is sent to PraiseLineup.": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speelt de opname van het nummer dat je oefent af vanuit je eigen Spotify Premium, met het akkoordenblad in beeld. Je inlog blijft op dit apparaat; er wordt niets over verstuurd naar PraiseLineup."
-          }
-        }
-      }
-    },
     "Plays your saved recording of %@ from your Apple Music, with the chart still on screen.": {
       "localizations": {
         "nl": {
@@ -16588,16 +16577,6 @@
         }
       }
     },
-    "When a song is on your screen or on the next lineup, the app finds its recording: the one you picked in Listen, else the one a Spotify or Apple Music link on the lineup names, else the one by the song's artist that ReccoBeats (reccobeats.com), a free service that lists each recording's tempo, finds by the song's title. It sends the title and artist of that recording to LRCLIB (lrclib.net), a free public library of timed lyrics, and the title to ReccoBeats; for a Spotify link it sends the link's Spotify track number to ReccoBeats. It sends nothing else: not your name, account, team or chart, and chord timing never records or analyses the sound of a recording, only reads the tempo ReccoBeats lists for it. Like any web service, LRCLIB and ReccoBeats see your device's network address when asked. The answers are used and kept on your device only, to time the chords of the song's chart. The chord light follows only the app's own click, never a Spotify or Apple Music recording. When the part buttons are on and a recording plays, the app sends that recording's title and artist to LRCLIB once more, to learn where each part of the song is sung so the player bar can jump there; it sends nothing else, and keeps nothing of the answer after you leave the song.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Als een nummer op je scherm staat of in de volgende lineup, zoekt de app de opname erbij: de opname die je in Luisteren hebt gekozen, anders de opname van een Spotify- of Apple Music-link in de lineup, anders de opname van de artiest van het nummer die ReccoBeats (reccobeats.com), een gratis dienst met het tempo van elke opname, vindt op de titel van het nummer. De app stuurt de titel en artiest van die opname naar LRCLIB (lrclib.net), een gratis openbare bibliotheek met getimede songteksten, en de titel naar ReccoBeats; bij een Spotify-link stuurt ze het Spotify-tracknummer van de link naar ReccoBeats. Er wordt niets anders verstuurd: niet je naam, account, team of akkoordenblad, en de akkoordtiming neemt het geluid van een opname nooit op of analyseert het, ze leest alleen het tempo dat ReccoBeats ervoor vermeldt. Zoals elke webdienst zien LRCLIB en ReccoBeats het netwerkadres van je apparaat als ze worden gevraagd. De antwoorden worden alleen op je apparaat gebruikt en bewaard, om de akkoorden van het akkoordenblad van het nummer te timen. Het akkoordlicht volgt alleen de eigen click van de app, nooit een opname van Spotify of Apple Music. Als de knoppen voor de delen aan staan en er een opname speelt, stuurt de app de titel en artiest van die opname nog een keer naar LRCLIB, om te weten waar elk deel van het nummer wordt gezongen zodat de spelerbalk erheen kan springen; er wordt niets anders verstuurd, en de app bewaart niets van het antwoord als je het nummer verlaat."
-          }
-        }
-      }
-    },
     "This chart says %lld BPM, but the recording plays at about %lld BPM, so the chord light stays off. Check the song's tempo.": {
       "localizations": {
         "nl": {
@@ -18543,6 +18522,87 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noemt de nummers van vandaag"
+          }
+        }
+      }
+    },
+    "When a song is on your screen or on the next lineup, the app finds its recording: the one you picked from Apple Music in Listen, else the one a Spotify or Apple Music link on the lineup names, else the one by the song's artist that ReccoBeats (reccobeats.com), a free service that lists each recording's tempo, finds by the song's title. It sends the title and artist of that recording to LRCLIB (lrclib.net), a free public library of timed lyrics, and the title to ReccoBeats; for a Spotify link it sends the link's Spotify track number to ReccoBeats. It sends nothing else: not your name, account, team or chart, and chord timing never records or analyses the sound of a recording, only reads the tempo ReccoBeats lists for it. Like any web service, LRCLIB and ReccoBeats see your device's network address when asked. The answers are used and kept on your device only, to time the chords of the song's chart. The chord light follows only the app's own click, never a Spotify or Apple Music recording. A recording you picked from Spotify is never sent anywhere: for it the app uses the lineup's link or the song's own title. When the part buttons are on and an Apple Music recording plays, the app sends that recording's title and artist to LRCLIB once more, to learn where each part of the song is sung so the player bar can jump there; it sends nothing else, and keeps nothing of the answer after you leave the song. A Spotify recording gets no part buttons.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als een nummer op je scherm staat of in de volgende lineup, zoekt de app de opname erbij: de opname die je in Luisteren uit Apple Music hebt gekozen, anders de opname van een Spotify- of Apple Music-link in de lineup, anders de opname van de artiest van het nummer die ReccoBeats (reccobeats.com), een gratis dienst met het tempo van elke opname, vindt op de titel van het nummer. De app stuurt de titel en artiest van die opname naar LRCLIB (lrclib.net), een gratis openbare bibliotheek met getimede songteksten, en de titel naar ReccoBeats; bij een Spotify-link stuurt ze het Spotify-tracknummer van de link naar ReccoBeats. Er wordt niets anders verstuurd: niet je naam, account, team of akkoordenblad, en de akkoordtiming neemt het geluid van een opname nooit op of analyseert het, ze leest alleen het tempo dat ReccoBeats ervoor vermeldt. Zoals elke webdienst zien LRCLIB en ReccoBeats het netwerkadres van je apparaat als ze worden gevraagd. De antwoorden worden alleen op je apparaat gebruikt en bewaard, om de akkoorden van het akkoordenblad van het nummer te timen. Het akkoordlicht volgt alleen de eigen click van de app, nooit een opname van Spotify of Apple Music. Een opname die je uit Spotify hebt gekozen, wordt nergens heen gestuurd: daarvoor gebruikt de app de link in de lineup of de eigen titel van het nummer. Als de knoppen voor de delen aan staan en er een opname van Apple Music speelt, stuurt de app de titel en artiest van die opname nog een keer naar LRCLIB, om te weten waar elk deel van het nummer wordt gezongen zodat de spelerbalk erheen kan springen; er wordt niets anders verstuurd, en de app bewaart niets van het antwoord als je het nummer verlaat. Een opname van Spotify krijgt geen knoppen voor de delen."
+          }
+        }
+      }
+    },
+    "Plays the recording of the song you practise from your own Spotify Premium, with the chart on screen. Your sign-in stays on this device; nothing about it is sent to PraiseLineup. Connecting Spotify means agreeing to the terms of use.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speelt de opname van het nummer dat je oefent af vanuit je eigen Spotify Premium, met het akkoordenblad in beeld. Je inlog blijft op dit apparaat; er wordt niets over verstuurd naar PraiseLineup. Wie Spotify koppelt, gaat akkoord met de gebruiksvoorwaarden."
+          }
+        }
+      }
+    },
+    "Connecting Spotify means agreeing to the terms of use.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie Spotify koppelt, gaat akkoord met de gebruiksvoorwaarden."
+          }
+        }
+      }
+    },
+    "Opens the terms of use": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opent de gebruiksvoorwaarden"
+          }
+        }
+      }
+    },
+    "Open %@ in Spotify": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ openen in Spotify"
+          }
+        }
+      }
+    },
+    "Terms of use": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruiksvoorwaarden"
+          }
+        }
+      }
+    },
+    "Cover": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoes"
+          }
+        }
+      }
+    },
+    "If you connect Spotify, in Settings or in Listen, you sign in on Spotify's own page; your Spotify sign-in and display name are kept in this device's keychain only, never sent to us, and Disconnect Spotify in Settings removes them.\n\nWith it the app searches Spotify for the song's recording, keeps the recording you pick (its title, artist, length and Spotify address) on this device only, and asks the Spotify app on this device to play, pause or move it, showing the track, artist and cover it plays; nothing from your Spotify account or from Spotify's catalog goes to our server, to LRCLIB, to ReccoBeats or to any other service.\n\nSpotify handles what you do in Spotify under its own privacy policy, at spotify.com/privacy, and using Spotify in PraiseLineup also means agreeing to our terms of use, at praiselineup.com/terms.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als je Spotify koppelt, in Instellingen of in Luisteren, log je in op de eigen pagina van Spotify; je Spotify-inlog en weergavenaam worden alleen in de sleutelhanger van dit apparaat bewaard, nooit naar ons gestuurd, en Spotify ontkoppelen in Instellingen verwijdert ze.\n\nDaarmee zoekt de app in Spotify de opname van het nummer, bewaart de opname die je kiest (titel, artiest, lengte en Spotify-adres) alleen op dit apparaat, en vraagt de Spotify-app op dit apparaat om af te spelen, te pauzeren of te verspringen, met het nummer, de artiest en de hoes die worden afgespeeld in beeld; niets uit je Spotify-account of uit de catalogus van Spotify gaat naar onze server, naar LRCLIB, naar ReccoBeats of naar een andere dienst.\n\nSpotify behandelt wat je in Spotify doet volgens zijn eigen privacybeleid, op spotify.com/privacy, en wie Spotify in PraiseLineup gebruikt, gaat ook akkoord met onze gebruiksvoorwaarden, op praiselineup.com/terms."
           }
         }
       }
