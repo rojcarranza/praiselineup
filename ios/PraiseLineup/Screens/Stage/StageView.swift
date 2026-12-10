@@ -266,6 +266,7 @@ struct StageView: View {
         let bpm = session.tempos[song.id] ?? song.bpm
         return VStack(spacing: 0) {
             topBar
+            StageNowPlaying(song: song, inset: EdgeInsets(top: 0, leading: wide ? 28 : 16, bottom: 4, trailing: (wide ? 28 : 16) + rail))
             header(song, bpm: bpm)
             songOrder(song)
             if let note = song.stageNote { noteChip(note) }
