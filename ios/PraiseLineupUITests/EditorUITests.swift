@@ -182,6 +182,10 @@ final class EditorUITests: UITestCase {
         title.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
         let typed = (title.value as? String) ?? ""
         title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count) + "Hosanna\n")
+        // typeText can return while the app is still taking the keys, the keyboard still over the credits. A swipe then reaches
+        // the page once the return key has put the keyboard away, coasts to the page's foot and leaves the copyright line under the
+        // navigation bar, where swiping up never brings it back. So the page is read only once the return key has been taken.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 15), "the app did not take the typed title and its return key")
         reveal(app.textFields["Public domain, or © and the publisher"], in: app, swipes: 20)
         shoot("editor-renamed-credits", app)
         XCTAssertTrue(app.buttons["Save"].isEnabled, "Save stayed off for a song that came without writers or a copyright line")
