@@ -7,9 +7,9 @@ import XCTest
 /// Intent (issue #1168's goal): after a UI test saves a song it typed, its next taps keep their usual pace. XCTest waits before and after each step
 /// until its count of the app's animations reads idle, and now and then UIKit leaves a start in that count whose stop never comes, as it frees the
 /// keys' animation state when the keys go down with a screen. These tests read XCTest's own count, which XCTest keeps in the unit tests' host too.
-#if DEBUG && targetEnvironment(simulator)
-    @MainActor
-    final class IdleAfterLastAnimationTests: XCTestCase {
+@MainActor
+final class IdleAfterLastAnimationTests: XCTestCase {
+    #if DEBUG && targetEnvironment(simulator)
         /// The start UIKit's lost stop leaves behind no longer holds XCTest once the app's last running animation ends. UIKit loses one only now and
         /// then, and removing or freeing a view mid-animation stops its animations, so the test adds that start to XCTest's count as the loss does.
         func testALostStopNoLongerHoldsXCTestOnceTheLastAnimationEnds() throws {
@@ -84,5 +84,5 @@ import XCTest
             while !done(), Date() < end { spin(for: 0.05) }
             return done()
         }
-    }
-#endif
+    #endif
+}
