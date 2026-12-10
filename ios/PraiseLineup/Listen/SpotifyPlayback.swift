@@ -292,7 +292,13 @@ enum DemoCover {
 /// Spotify's Web API for the `-plState spotify=demo` test launch: a search answers with three fixed recordings, so Listen's results and the saved
 /// pick can be seen and tested without Spotify; every other request is refused.
 enum DemoSpotifyWeb {
-    static let search = #"{"tracks":{"items":[{"uri":"spotify:track:demo","name":"Who You Say I Am","artists":[{"name":"Hillsong Worship"}],"duration_ms":303000},{"uri":"spotify:track:demolive","name":"Who You Say I Am (Live)","artists":[{"name":"Hillsong Worship"}],"duration_ms":338000},{"uri":"spotify:track:demosing","name":"Who You Say I Am (Instrumental)","artists":[{"name":"Worship Backing Band"}],"duration_ms":301000}]}}"#
+    static let search = #"""
+        {"tracks":{"items":[
+        {"uri":"spotify:track:demo","name":"Who You Say I Am","artists":[{"name":"Hillsong Worship"}],"duration_ms":303000},
+        {"uri":"spotify:track:demolive","name":"Who You Say I Am (Live)","artists":[{"name":"Hillsong Worship"}],"duration_ms":338000},
+        {"uri":"spotify:track:demosing","name":"Who You Say I Am (Instrumental)","artists":[{"name":"Worship Backing Band"}],"duration_ms":301000}
+        ]}}
+        """#
 
     static func answer(_ request: URLRequest) async throws -> (Data, Int) {
         request.url?.path == "/v1/search" ? (Data(search.utf8), 200) : (Data(), 404)

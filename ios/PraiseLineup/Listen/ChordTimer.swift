@@ -58,39 +58,27 @@ struct ChordTimingStore {
     }
 }
 
-/// The recording a song is timed from: the one this device picked in Listen (the sing-along version does not line up with the timed lyrics).
+/// The recording a song is timed from: the one this device picked from Apple Music in Listen (the sing-along version does not line up with the
+/// timed lyrics). A Spotify pick is never one: Spotify's Developer Terms (IV.2.5) and Policy (III.5, III.9) keep its track data from other
+/// services and its recordings from lyrics, so a song picked from Spotify is timed from its lineup link or its own title and artist.
 struct TimingPick: Equatable {
     var recording: LRCLib.Recording
     /// Names the pick, so another recording of the song is timed again.
     var id: String
 
     static func current(for songID: String, picks: RememberedRecordings = RememberedRecordings()) -> TimingPick? {
-        if let track = picks.track(for: songID, mode: .recording) {
-            return TimingPick(recording: LRCLib.Recording(title: track.title, artist: track.artist, duration: track.duration), id: track.uri)
-        }
         if let track = picks.appleTrack(for: songID, mode: .recording) {
             return TimingPick(recording: LRCLib.Recording(title: track.title, artist: track.artist, duration: track.duration), id: "apple:" + track.id)
         }
         return nil
     }
 
-    /// The recording to time the song from: this phone's pick with its recording's length, which tells one recording of a title from another (its
-    /// own, or for a Spotify pick saved before picks kept it, read from Spotify once and kept with the pick); with no pick, the recording
-    /// `finder` finds from the lineup's links or the tempo service's search. Without an answer the song is not timed.
-    @MainActor static func resolved(for songID: String, spotify: SpotifyAccount, title: String = "", artist: String = "", links: [ReferenceLink] = [],
+    /// The recording to time the song from: this phone's Apple Music pick, whose length tells one recording of a title from another; with no
+    /// pick, the recording `finder` finds from the lineup's links or the tempo service's search. Without an answer the song is not timed.
+    @MainActor static func resolved(for songID: String, title: String = "", artist: String = "", links: [ReferenceLink] = [],
                                     finder: RecordingFinder) async -> TimingPick? {
-        guard var pick = current(for: songID) else {
-            return await finder.find(songID: songID, title: title, artist: artist, links: links)
-        }
-        if pick.recording.duration == nil {
-            let picks = RememberedRecordings()
-            if let track = picks.track(for: songID, mode: .recording), spotify.isConnected,
-               let token = try? await spotify.validAccessToken(), let length = try? await spotify.length(of: track, token: token) {
-                picks.keepLength(length, ofTrack: track.uri, for: songID)
-                pick.recording.duration = length
-            }
-        }
-        return pick
+        if let pick = current(for: songID) { return pick }
+        return await finder.find(songID: songID, title: title, artist: artist, links: links)
     }
 }
 
@@ -102,11 +90,11 @@ extension TimingPick {
 
     /// The recording for a library song: this phone's pick, else its lineup link, else the tempo service's search.
     /// Apple Music's catalog is read only once Apple Music is allowed, so timing never brings up Apple's permission sheet.
-    @MainActor static func resolved(for song: Song, in store: ChurchStore, spotify: SpotifyAccount, apple: AppleMusicPlayback) async -> TimingPick? {
+    @MainActor static func resolved(for song: Song, in store: ChurchStore, apple: AppleMusicPlayback) async -> TimingPick? {
         let links = lineupLinks(of: song.id, in: store)
         if apple.access == .unknown, links.contains(where: { $0.appleMusicSongID != nil }) { await apple.refreshAccess() }
         let catalog: (([String]) async throws -> [AppleMusicTrack])? = apple.access == .ready ? { try await apple.library.tracks(ids: $0) } : nil
-        return await resolved(for: song.id, spotify: spotify, title: song.title, artist: song.artist, links: links,
+        return await resolved(for: song.id, title: song.title, artist: song.artist, links: links,
                               finder: RecordingFinder(appleTracks: catalog))
     }
 }

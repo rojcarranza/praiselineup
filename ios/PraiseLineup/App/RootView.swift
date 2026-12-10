@@ -40,10 +40,7 @@ struct RootView: View {
 
     /// Whether a streamed recording sounds or is about to (a paused one does not: its phase stays playing).
     private var recordingSounds: Bool {
-        guard recording.isSounding else { return false }
-        if recording.isStarting { return true }
-        let paused = recording.plays(.spotify) ? playback.state?.isPaused : appleMusic.state?.isPaused
-        return paused != true
+        recording.sounds { $0 == .spotify ? playback.state?.isPaused : appleMusic.state?.isPaused }
     }
     @State private var section: AppSection = LaunchRoute.current.section
     @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
@@ -334,7 +331,7 @@ struct RootView: View {
     private func timeLineupAhead() async {
         guard lineupTimingWanted != nil else { return }
         for song in store.stageSongs(on: store.thisSunday.id).compactMap({ store.song($0.id) }) {
-            let pick = await TimingPick.resolved(for: song, in: store, spotify: spotify, apple: appleMusic)
+            let pick = await TimingPick.resolved(for: song, in: store, apple: appleMusic)
             guard !Task.isCancelled else { return }
             chordTimer.want(song, pick: pick, priority: .ahead)
         }

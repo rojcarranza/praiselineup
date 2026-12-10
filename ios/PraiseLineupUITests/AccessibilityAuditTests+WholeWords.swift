@@ -591,14 +591,14 @@ extension AccessibilityAuditTests {
         defer { try? FileManager.default.removeItem(at: file) }
         // An imported song's id is "cho-" and the first 40 letters and digits of its title.
         let songID = "cho-praisetothelordthealmightythekingofcreat"
-        // With the switch on and a recording picked in Listen the song is timed by itself, which adds no button: a pick as Listen saves it, given as a
-        // launch argument, whose <hex> value the app reads as a property list's data.
-        let pick = Data(#"{"uri":"spotify:track:placeholder","title":"Praise to the Lord, the Almighty","artist":"Choir","duration":200}"#.utf8)
+        // With the switch on and a recording picked in Listen the song is timed by itself, which adds no button: an Apple Music pick as Listen saves
+        // it (a Spotify pick never times a song), given as a launch argument, whose <hex> value the app reads as a property list's data.
+        let pick = Data(#"{"id":"placeholder","title":"Praise to the Lord, the Almighty","artist":"Choir","duration":200}"#.utf8)
             .map { String(format: "%02x", $0) }.joined()
         for timing in [false, true] {
             let app = launch(route: "song-" + songID, extra: ["-plImport", file.path, "-plImportSave", "-plState", "edit=all",
                                                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-                             + (timing ? ["-plSwitchesOn", "chord-timing", "-spotifyTrack." + songID, "<\(pick)>"] : []))
+                             + (timing ? ["-plSwitchesOn", "chord-timing", "-appleMusicTrack." + songID, "<\(pick)>"] : []))
             let hint = app.staticTexts["edit-hint"]
             XCTAssertTrue(hint.waitForExistence(timeout: 15), "Edit chart did not open")
             XCTAssertTrue(hint.label.hasSuffix("Everyone sees it."), "Edit chart did not open for everyone: \(hint.label)")
