@@ -48,8 +48,7 @@ final class PadLibrarySearchUITests: UITestCase {
     /// Taps the dock's Click and returns whether the click started at `tempo`.
     private func clickStarts(at tempo: Int, in app: XCUIApplication) -> Bool {
         app.buttons["Click"].tap()
-        // While the click plays, the dock's Click shows its tempo. The bar's Stop click hides 3 s after the count-in, and now and then the
-        // keys going down leave XCTest waiting 60 s before and after each later step (ios/README.md), so by then it has gone.
+        // While the click plays, the dock's Click shows its tempo. The bar's Stop click hides 3 s after the count-in, so a later step can miss it.
         return app.buttons["Click, \(tempo)"].waitForExistence(timeout: 5)
     }
 

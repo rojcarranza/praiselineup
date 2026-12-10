@@ -43,6 +43,7 @@ struct PraiseLineupApp: App {
 
     init() {
         KeepKeysOnScreen.applyIfAsked()
+        IdleAfterLastAnimation.applyIfTesting()
         PLNavigationAppearance.apply()
         StageActivity.shared.endLeftoversAtLaunch()
         // Before the settings read what is kept, and before `-plState` below picks a part for this launch.
