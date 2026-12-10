@@ -41,6 +41,7 @@
     { "from": "Domain", "to": "Listen", "why": "reads a pasted Spotify link; forgets Listen's picks and kept recording answers when the phone is erased" },
     { "from": "Stage mode", "to": "Domain", "why": "reads the set's songs" },
     { "from": "Stage mode", "to": "Practice audio", "why": "plays the click" },
+    { "from": "Stage mode", "to": "Listen", "why": "plays and pauses the song's recording, which the pad pauses; shows what Spotify plays" },
     { "from": "Import", "to": "Domain", "why": "saves the songs it read" },
     { "from": "Sync", "to": "Domain", "why": "applies pulled rows and reads waiting changes" },
     { "from": "Sync", "to": "server", "why": "sends changes and pulls" },
