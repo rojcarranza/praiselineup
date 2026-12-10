@@ -4,7 +4,9 @@
     python3 ios/Tools/slow_proxy.py <listen port> <server port> <rules file> [<log file>]
 
 The rules file is read for each request, one rule a line: METHOD regex seconds. An empty or missing file holds nothing, so a test can
-write the hold it needs. The log, when named, gets a line for each request as it is answered.
+write the hold it needs. Each request a rule holds is added, as METHOD path, to the rules file's name with .held after it as its hold
+starts, so a test can wait until a request has left the phone before it acts inside that hold. The log, when named, gets a line for each
+request as it is answered.
 """
 import http.client
 import re
@@ -14,6 +16,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LISTEN, SERVER, RULES = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+HELD = RULES + ".held"
 LOG = sys.argv[4] if len(sys.argv) > 4 else None
 log_lock = threading.Lock()
 
@@ -41,6 +44,8 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(length) if length else None
         held = held_seconds(self.command, self.path)
         if held:
+            with log_lock, open(HELD, "a") as listed:
+                listed.write(f"{self.command} {self.path}\n")
             time.sleep(held)
         connection = http.client.HTTPConnection("127.0.0.1", SERVER, timeout=60)
         connection.request(self.command, self.path, body, {k: v for k, v in self.headers.items() if k.lower() != "host"})
