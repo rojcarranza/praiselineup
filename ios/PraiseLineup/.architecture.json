@@ -310,6 +310,8 @@
         { "from": "playing", "to": "playing", "why": "another song is shown: the recording pauses and stays its song's (the shown event)", "by": "Stage mode" },
         { "from": "starting", "to": "idle", "why": "a click sounds (the clickSounds event; a streamed recording never sounds under it): the start in flight is stopped", "by": "Practice audio" },
         { "from": "playing", "to": "playing", "why": "a click sounds (the clickSounds event): the recording pauses and stays its song's, and Play picks it up", "by": "Practice audio" },
+        { "from": "starting", "to": "idle", "why": "stage mode's pad starts (the padStarted event; a streamed recording never sounds mixed with the pad): the start in flight is stopped", "by": "Stage mode" },
+        { "from": "playing", "to": "playing", "why": "stage mode's pad starts (the padStarted event): the recording pauses and stays its song's; Play picks it up and fades the pad out", "by": "Stage mode" },
         { "from": "problem", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
         { "from": "problem", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" }
       ]

@@ -14,6 +14,8 @@ struct StageView: View {
     @Environment(ChurchStore.self) private var store
     @Environment(DisplaySettings.self) private var settings
     @Environment(RecordingSession.self) private var recording
+    @Environment(SpotifyPlayback.self) private var spotifyPlayback
+    @Environment(AppleMusicPlayback.self) private var appleMusic
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -134,6 +136,10 @@ struct StageView: View {
         // The same song with another tempo or time: the click that is playing follows it.
         .onChange(of: song.map { "\($0.bpm)|\($0.time)|\($0.countInBars)" }) { _, _ in restartClickIfPlaying() }
         .onChange(of: song.map(shownKey)) { _, key in if let key { pad.follow(key: key) } }
+        // A streamed recording never sounds mixed with the pad, which lets other apps play along (Spotify's developer policy III.7). Whichever
+        // starts second wins: the pad starting quiets the recording, and the recording starting or going on again fades the pad out.
+        .onChange(of: pad.isOn) { _, on in if on { recording.handle(.padStarted) } }
+        .onChange(of: recordingSounds) { _, sounds in if sounds, pad.isOn { pad.stop() } }
         // Follow the leader: a leader's own turns go to the server (opening stage mode sends nothing, so a leader who comes back does not
         // move the team), a teammate's stage mode moves to the leader's song and page. The server is never needed to play; a failed call
         // changes nothing here.
@@ -261,6 +267,11 @@ struct StageView: View {
     /// The click stage mode started: a click from Tools is not its own.
     private var clickOwner: ClickOwner { .stage }
     private var clicking: Bool { metronome.isPlaying(for: clickOwner) }
+
+    /// Whether a streamed recording sounds or is about to; a paused one does not.
+    private var recordingSounds: Bool {
+        recording.sounds { $0 == .spotify ? spotifyPlayback.state?.isPaused : appleMusic.state?.isPaused }
+    }
 
     private func page(_ song: Song) -> some View {
         let bpm = session.tempos[song.id] ?? song.bpm

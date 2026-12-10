@@ -162,7 +162,8 @@ final class StageModeUITests: UITestCase {
         let app = launch(route: "stage", state: "stageSong=5,spotify=demo")
         defer { app.terminate() }
         let stage = app.descendants(matching: .any)["stage-mode"]
-        let pad = stage.buttons["stage-pad"], play = stage.buttons["stage-play"]
+        let pad = stage.buttons["stage-pad"]
+        let play = stage.buttons["stage-play"]
         XCTAssertTrue(play.waitForExistence(timeout: 10), "stage mode has no recording control")
         XCTAssertEqual(play.label, "Pause recording", "the demo recording is not playing")
         XCTAssertTrue(reads(pad, "Off"), "the pad started by itself")
