@@ -154,8 +154,10 @@ final class LineupServerChurchUITests: UITestCase {
     }
 
     /// Holds requests matching `rule` until the next call. A hold under the app's 20-second timeout slows the request; one past it ends
-    /// the request on the phone while the proxy still lets it reach the server. The proxy's list of held requests is emptied first, so
-    /// it names only requests this rule holds.
+    /// the request on the phone while the proxy still lets it reach the server. A hold `until-released` keeps the request on its way
+    /// until the next call takes the rule away, however long the steps in between take: the proxy keeps the phone waiting past its
+    /// timeout, and sends the request on at that call. The proxy's list of held requests is emptied first, so it names only requests
+    /// this rule holds.
     private func hold(_ rule: String) throws {
         let file = try XCTUnwrap(env["PL_SLOW_RULES"])
         try "".write(toFile: file + ".held", atomically: true, encoding: .utf8)
@@ -318,15 +320,17 @@ final class LineupServerChurchUITests: UITestCase {
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
         let session = token(id, name: "Anna Visser")
-        try hold("POST /churches/[^/]+/songs$ 17")
+        try hold("\(Self.firstSave) until-released")
         add("add-all-hail", app)
         let row = element(app, "lineup-all-hail")
         wait(row, 10, "the row is there before the sync")
+        try waitUntilHeld(Self.firstSave, "the hymn's first save")
         row.tap()
         wait(app.buttons["Save for this Sunday"], 15, "the song's sheet opens")
         XCTAssertTrue(remote(session).lineup.isEmpty, "the sheet opened before the hymn's first save reached the server")
         app.buttons["Increase"].tap()
         shoot("sheet-1-open-before-rename")
+        try hold("")
         waitForServer(session, "the church song in the lineup") { $0.lineup.map(\.title) == ["All Hail the Power of Jesus' Name"] }
         let lineupSong = remote(session).lineup[0].id
         Thread.sleep(forTimeInterval: 2)
@@ -343,9 +347,6 @@ final class LineupServerChurchUITests: UITestCase {
     }
 
     /// A slow connection: the proxy holds the lineup's save while the leader adds a second hymn. The row added during that save stays.
-    /// The hymn's own first save, which goes just before the lineup's, is held as well, so the library is open again and the second hymn
-    /// one tap away by the time the lineup's save leaves the phone: its 17 seconds then hold only that tap. On a busy Mac, opening the
-    /// library and adding the hymn take about 15 seconds, too close to the hold to fit inside it as well.
     func testAHymnAddedWhileTheLineupIsBeingSavedKeepsItsRow() throws {
         try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-add-\(UUID().uuidString.prefix(8))"
@@ -353,22 +354,18 @@ final class LineupServerChurchUITests: UITestCase {
         let app = leaderOnTheEditor(id)
         let session = token(id, name: "Anna Visser")
         let lineupSave = "PUT /churches/[^/]+/sundays/[^/]+/songs$"
-        try hold("POST /churches/[^/]+/songs$ 15\n\(lineupSave) 17")
+        try hold("\(lineupSave) until-released")
         add("add-all-hail", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
-        app.buttons["Add from library"].tap()
-        let second = element(app, "add-mighty-fortress")
-        wait(second, 15, "the library offers add-mighty-fortress")
-        // The hymn has become a church song, so the lineup's save, with it alone, is on its way and being held. From here only the
-        // lineup's saves are held: the second hymn's own save goes at once.
+        // The hymn has become a church song, so the lineup's save, with it alone, is on its way and held until this test lets it go.
         try waitUntilHeld(lineupSave, "the lineup's save")
-        try hold("\(lineupSave) 17")
-        second.tap()
+        add("add-mighty-fortress", app)
         wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
         XCTAssertTrue(remote(session).lineup.isEmpty, "the second hymn went in before the first save reached the server")
         shoot("add-1-second-hymn-during-save")
-        // The held save answers and the round's pull follows; that pull is what could take the new row away.
-        Thread.sleep(forTimeInterval: 20)
+        // The held save answers. The next lineup save, with both hymns, is held 17 seconds, so the rows are read between the two answers.
+        try hold("\(lineupSave) 17")
+        try waitUntilHeld(lineupSave, "the second lineup save")
         shoot("add-2-after-first-save")
         XCTAssertTrue(app.staticTexts["Songs · 2"].exists, "the hymn added during the save went away")
         XCTAssertTrue(app.buttons["Remove A Mighty Fortress Is Our God"].exists, "the hymn added during the save has no row")
@@ -560,8 +557,11 @@ final class LineupServerChurchUITests: UITestCase {
 
     // MARK: An open screen when the first save's answer renames the song
 
-    /// A first save held long enough to open another screen, under the app's 20-second timeout.
-    private static let longEnoughToOpenAScreen = "POST /churches/[^/]+/songs$ 17"
+    /// A song's first save. A test that opens a screen while it is on its way holds it until released, not for some seconds under the
+    /// app's 20-second timeout: on an iPad the keys going down at Save can leave XCTest's count of running animations stuck, and each
+    /// later tap then waits 60 seconds for the app to idle, so the editor opened five minutes after Save in the nightly run of 10
+    /// December 2026, long after a 17-second hold had ended (`ios/README.md`).
+    private static let firstSave = "POST /churches/[^/]+/songs$"
 
     /// The chart opens under the song's local id, and the first save's answer gives the song the server's id. No slow connection is
     /// needed. The chart stays, its dock saves this person's setting on the church song, and Edit changes that one song.
@@ -610,13 +610,15 @@ final class LineupServerChurchUITests: UITestCase {
         let session = token(id, name: "Anna Visser")
         openChurchSongs(app)
         typeEveningHymn(app)
-        try hold(Self.longEnoughToOpenAScreen)
+        try hold("\(Self.firstSave) until-released")
         app.buttons["Save"].tap()
         wait(app.buttons["Key, G"], 15, "the new song's chart opens")
+        try waitUntilHeld(Self.firstSave, "the song's first save")
         app.openTextEditor()
         wait(app.textViews["chart-editor"], 15, "the song editor opens")
         XCTAssertTrue(remote(session).songs.isEmpty, "the editor opened after the first save reached the server")
 
+        try hold("")
         waitForServer(session, "the song's first save") { $0.songs.values.contains("Evening Hymn") }
         Thread.sleep(forTimeInterval: 2) // the answer reaches the phone
         shoot("editor-1-open-after-first-save")
@@ -638,9 +640,10 @@ final class LineupServerChurchUITests: UITestCase {
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
         let session = token(id, name: "Anna Visser")
-        try hold(Self.longEnoughToOpenAScreen)
+        try hold("\(Self.firstSave) until-released")
         add("add-all-hail", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
+        try waitUntilHeld(Self.firstSave, "the hymn's first save")
         app.navigationBars.buttons.firstMatch.tap()
         let row = element(app, "song-all-hail")
         wait(row, 15, "This Sunday lists the hymn")
@@ -648,6 +651,7 @@ final class LineupServerChurchUITests: UITestCase {
         wait(app.buttons["Key, G"], 15, "the hymn's chart opens")
         XCTAssertTrue(remote(session).songs.isEmpty, "the chart opened after the first save reached the server")
 
+        try hold("")
         waitForServer(session, "the hymn's first save") { $0.songs.values.contains("All Hail the Power of Jesus' Name") }
         let blank = app.staticTexts["Song not found"].waitForExistence(timeout: 5)
         shoot("sunday-chart-after-first-save")
