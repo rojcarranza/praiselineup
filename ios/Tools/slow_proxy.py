@@ -3,10 +3,14 @@
 
     python3 ios/Tools/slow_proxy.py <listen port> <server port> <rules file> [<log file>]
 
-The rules file is read for each request, one rule a line: METHOD regex seconds. An empty or missing file holds nothing, so a test can
-write the hold it needs. Each request a rule holds is added, as METHOD path, to the rules file's name with .held after it as its hold
-starts, so a test can wait until a request has left the phone before it acts inside that hold. The log, when named, gets a line for each
-request as it is answered.
+The rules file is read for each request, one rule a line: METHOD regex seconds, or METHOD regex until-released. An empty or missing
+file holds nothing, so a test can write the hold it needs. A hold of some seconds sends the request on after them; one past the app's
+20-second timeout ends the request on the phone while it still reaches the server. A hold until released sends the request on once no
+until-released rule in the file matches it any more, so the test that wrote the rule says when, however long its own steps took. Meanwhile
+the proxy answers the phone "102 Processing" every few seconds, so the app's timeout, which counts only time with nothing received,
+never ends the request; the phone then gets the server's own answer. Each request a rule holds is added, as METHOD path, to the rules
+file's name with .held after it as its hold starts, so a test can wait until a request has left the phone before it acts inside that
+hold. The log, when named, gets a line for each request as it is answered.
 """
 import http.client
 import re
@@ -18,16 +22,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 LISTEN, SERVER, RULES = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 HELD = RULES + ".held"
 LOG = sys.argv[4] if len(sys.argv) > 4 else None
+UNTIL_RELEASED = "until-released"
+# Well under the app's 20 seconds, so a late interim answer on a loaded Mac still comes in time.
+INTERIM_EVERY = 5.0
 log_lock = threading.Lock()
 
 
-def held_seconds(method, path):
+def hold_for(method, path):
+    """The first rule naming this request: its seconds, UNTIL_RELEASED, or 0 when none does."""
     try:
         with open(RULES) as rules:
             for line in rules:
                 parts = line.split()
                 if len(parts) == 3 and parts[0] == method and re.search(parts[1], path):
-                    return float(parts[2])
+                    return parts[2] if parts[2] == UNTIL_RELEASED else float(parts[2])
     except FileNotFoundError:
         pass
     return 0.0
@@ -39,21 +47,40 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def wait_until_released(self):
+        interim = 0.0
+        while hold_for(self.command, self.path) == UNTIL_RELEASED:
+            if time.monotonic() - interim >= INTERIM_EVERY:
+                interim = time.monotonic()
+                try:
+                    self.send_response_only(102)
+                    self.end_headers()
+                except OSError:
+                    # The phone hung up; as with a hold past its timeout, the request still reaches the server once released.
+                    interim = float("inf")
+            time.sleep(0.2)
+
     def forward(self):
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length) if length else None
-        held = held_seconds(self.command, self.path)
-        if held:
+        hold = hold_for(self.command, self.path)
+        started = time.monotonic()
+        if hold:
             with log_lock, open(HELD, "a") as listed:
                 listed.write(f"{self.command} {self.path}\n")
-            time.sleep(held)
+            if hold == UNTIL_RELEASED:
+                self.wait_until_released()
+            else:
+                time.sleep(hold)
+        held = time.monotonic() - started
         connection = http.client.HTTPConnection("127.0.0.1", SERVER, timeout=60)
         connection.request(self.command, self.path, body, {k: v for k, v in self.headers.items() if k.lower() != "host"})
         response = connection.getresponse()
         data = response.read()
         if LOG:
+            until = " until released" if hold == UNTIL_RELEASED else ""
             with log_lock, open(LOG, "a") as log:
-                log.write(f"{time.strftime('%H:%M:%S')} {self.command} {self.path} -> {response.status} held {held:.0f}s body {(body or b'')[:400].decode('utf8', 'replace')}\n")
+                log.write(f"{time.strftime('%H:%M:%S')} {self.command} {self.path} -> {response.status} held {held:.0f}s{until} body {(body or b'')[:400].decode('utf8', 'replace')}\n")
         self.send_response(response.status)
         for key, value in response.getheaders():
             if key.lower() not in ("transfer-encoding", "connection", "content-length"):
