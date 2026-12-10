@@ -6,9 +6,15 @@ The paragraphs before the first `## ` heading are pasted into Notes for Review t
 
 PraiseLineup is free. Anyone can sign in with Apple, which creates a church on the live server, so no demo account is needed.
 
+A song's Listen sheet plays its recording from Apple Music, or from Spotify for a person who connects a Spotify Premium account in Settings or in Listen.
+The app is on Spotify's development tier, which lets only the accounts the owner adds connect, so a reviewer's own Spotify account will not connect; Apple Music and Open in Spotify work for anyone.
+While a Spotify recording plays, the song page and stage mode show its cover, track, artist and Spotify's icon with Open in Spotify, and Listen marks each Spotify result with the icon as a link to the track.
+Nothing the app gets from Spotify is sent to our server or to any other service.
+Connecting Spotify means agreeing to the terms of use at praiselineup.com/terms, linked from Settings and from Connect Spotify.
+
 ## chord-timing
 
-Off in this build for everyone until the app's owner turns it on, for the owner's own group first. When on, a song that has a recording (picked in Listen, linked on the lineup or found by a search) is timed on the phone itself: the chords' beats are worked out from the recording's timed lyrics, with no button and nothing written into the team's chart. The chord light follows only the metronome click and never a recording, and the click pauses a recording that plays. In Edit chart, For everyone, a tempo note shows only on a chart whose tempo is far from the recording's. Nothing is saved by it.
+Off in this build for everyone until the app's owner turns it on, for the owner's own group first. When on, a song that has a recording (picked from Apple Music in Listen, linked on the lineup or found by a search; a Spotify pick is never used) is timed on the phone itself: the chords' beats are worked out from the recording's timed lyrics, with no button and nothing written into the team's chart. The chord light follows only the metronome click and never a recording, and the click pauses a recording that plays. In Edit chart, For everyone, a tempo note shows only on a chart whose tempo is far from the recording's. Nothing is saved by it.
 
 ## licensed-catalog
 
@@ -16,7 +22,7 @@ Off in this build while the app's owner has no licence deal, for the review acco
 
 ## listen-parts
 
-Off in this build until the owner turns it on, for the owner's own group first. When on, while a recording plays from Spotify or Apple Music, the player bar shows a row of buttons named after the song's parts (Verse 1, Chorus, and so on) when LRCLIB has timed lyrics for the recording. A button moves the recording to that part.
+Off in this build until the owner turns it on, for the owner's own group first. When on, while a recording plays from Apple Music, the player bar shows a row of buttons named after the song's parts (Verse 1, Chorus, and so on) when LRCLIB has timed lyrics for the recording. A button moves the recording to that part. A recording playing from Spotify gets no part buttons.
 
 ## library-home
 
