@@ -137,11 +137,15 @@ final class ChordTimingUITests: UITestCase {
         return app
     }
 
+    /// Where the journeys that time the next lineup ahead launch: the Library shows no song page on an iPhone or an iPad. This Sunday would not do,
+    /// because on an iPad it opens the lineup's first song beside the list, and that page asks for its own timing.
+    private let noSongPage = ["-plRoute", "library"]
+
     /// PLS-767 part 3, ahead of time: with this Sunday's lineup holding an imported chart whose recording was picked, the app times it without the
     /// song being opened. The readout (a debug-build element) names what each song's timing came to; a not-timed answer fails the test, and the
     /// song's page is never opened. Real lrclib.net and reccobeats.com.
     func testTheNextLineupsSongIsTimedWithoutBeingOpened() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Ahead", switchOn: true, route: false, extra: ["-plRoute", "sunday", "-plImportLineup", "-plTimingReadout"])
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Ahead", switchOn: true, route: false, extra: noSongPage + ["-plImportLineup", "-plTimingReadout"])
         let readout = app.otherElements["chord-timing-readout"]
         XCTAssertTrue(readout.waitForExistence(timeout: 20), "the debug readout is missing")
         let timed = NSPredicate(format: "label CONTAINS 'cho-praiseyouanywhereahead=timed'")
@@ -165,7 +169,7 @@ final class ChordTimingUITests: UITestCase {
     func testASongTimedEarlierIsTimedFromThePhonesStoreWithNoNetwork() throws {
         let store = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: store) }
-        let lineup = ["-plRoute", "sunday", "-plImportLineup", "-plTimingReadout", "-plTimingStore", store.path]
+        let lineup = noSongPage + ["-plImportLineup", "-plTimingReadout", "-plTimingStore", store.path]
         let first = try launch(tempo: 109, title: "Praise You Anywhere Offline", switchOn: true, route: false, extra: lineup)
         let (online, timedOnline) = waitForReadout(first) { $0.contains("cho-praiseyouanywhereoffline=timed") }
         XCTAssertTrue(timedOnline, "the song was not timed with the services reachable: \(online)")
