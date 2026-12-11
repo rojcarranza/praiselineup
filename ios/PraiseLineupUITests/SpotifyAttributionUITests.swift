@@ -36,7 +36,8 @@ final class SpotifyAttributionUITests: UITestCase {
         let open = playing.buttons["stage-spotify-open"]
         XCTAssertTrue(open.exists, "the stage has no Open in Spotify")
         XCTAssertEqual(open.label, "Open in Spotify")
-        XCTAssertGreaterThanOrEqual(open.frame.height, 44, "Open in Spotify is smaller than a touch target")
+        // Layout gives a 44-point frame as 43.99999999999997, so a hundredth of a point is allowed.
+        XCTAssertGreaterThanOrEqual(open.frame.height, 43.99, "Open in Spotify is smaller than a touch target")
     }
 
     /// Policy II.4: each Spotify result in Listen, and the saved pick, carries Spotify's mark as a link to its own track in Spotify.
@@ -55,7 +56,7 @@ final class SpotifyAttributionUITests: UITestCase {
         let liveLink = links["Open Who You Say I Am (Live) in Spotify"]
         XCTAssertTrue(liveLink.exists, "the live recording's link does not name its track")
         for link in links.allElementsBoundByIndex {
-            XCTAssertGreaterThanOrEqual(link.frame.height, 44, "\(link.label) is smaller than a touch target")
+            XCTAssertGreaterThanOrEqual(link.frame.height, 43.99, "\(link.label) is smaller than a touch target")
         }
 
         results.matching(NSPredicate(format: "label CONTAINS %@", "Who You Say I Am (Live)")).firstMatch.tap()
