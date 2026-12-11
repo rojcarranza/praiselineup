@@ -44,18 +44,24 @@ Before each TestFlight build, run the stage mode test with networking off and th
 
 ## A hot reload session
 
-A change to how a screen looks iterates here before it runs the screen's UI suite (AGENTS.md, "Hot reload"); the session is never evidence.
+A change to how a screen looks starts its session as its first build and checks every look in it before the final UI suite (AGENTS.md, "Hot reload"); the session is never evidence.
 
-1. Start it inside the Mac's line, counting the simulator's memory, and in the same command register its stop: `infinitary-stops-axi add --label "hot reload session" 'sh <working copy>/ios/Tools/hot_reload.sh stop' && infinitary-load-axi run --processors 8 --memory-mib 12000 -- sh ios/Tools/hot_reload.sh start -- -plRoute <route>`.
+1. Start it in the background before reading the code, so the line wait and the build overlap the reading: run this as a background command of your shell, and in the same command register its stop: `infinitary-stops-axi add --label "hot reload session" 'sh <working copy>/ios/Tools/hot_reload.sh stop' && infinitary-load-axi run --processors 8 --memory-mib 12000 -- sh ios/Tools/hot_reload.sh start -- -plRoute <route>`.
+   Its `ready:` line says the app is up; read the code meanwhile and make the first edit once it is.
+   8 processors and 12,000 MiB is a cold start, the first of a working copy: a process sampler saw 7.3 cores and 6.6 GB of build processes before the simulator booted.
+   The line's own peak line shows only about 200 MiB, because Xcode's build service runs outside the run's process tree, so never size from it.
+   A warm restart (after exit 2 or 3, or `stop`) builds only what changed: a sampler saw at most 1.5 cores and 1.8 GB of build processes, so reserve `--processors 2 --memory-mib 6000`, counting the simulator.
    `start` boots the task's simulator with `task_simulator.sh up`, so it stays booted until `stop` (`task_simulator.sh down`).
    For an iPad, put its id in `STOKE_DEVICE` (`task_simulator.sh up --device "iPad Pro 11-inch (M5)"` prints it) and shut it down yourself afterwards.
 2. Save, `hot_reload.sh wait <file> --check`, look with `hot_reload.sh shot <picture.png>`; run `start` again after exit 2 or 3.
    `--check` adds one JSON line per layout fault after an exit 0, and `hot_reload.sh tree` prints the screen's elements with their labels, identifiers and frames (AGENTS.md, "Hot reload").
-3. `hot_reload.sh stop` and drop the stop as soon as the looks are done.
+3. `hot_reload.sh stop` and drop the stop as soon as the looks are done, then `hot_reload.sh totals` for the report's Hot session line (AGENTS.md, "Hot reload").
    The final pictures and UI suites come from a normal build: the hot build has `PL_HOT_RELOAD` on, and a reloaded app is not the app a person installs.
 
+A task skips the session only for a reason AGENTS.md lists, named in its report; its Hot session line then reads `skipped (<reason>)`.
+
 The first `start` of a release downloads it into `~/Library/Caches/praiselineup/stoke`; the session's build and files are in `.stoke/` in the working copy, which git ignores.
-`python3 ios/Tools/test_hot_reload.py` tests the launcher: the pinned release, the checksum refusal and the simulator it runs on.
+`python3 ios/Tools/test_hot_reload.py` tests the launcher: the pinned release, the checksum refusal, the simulator it runs on and `totals` leaving the simulator alone.
 
 ## How the per-task simulator script works
 

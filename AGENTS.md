@@ -75,21 +75,39 @@ It is booted only while a build or test runs on it, since every booted simulator
 
 ## Hot reload
 
-A task that changes how a screen looks iterates in a hot reload session before it runs that screen's UI tests; a task that skips the session says why in its report.
+A task that changes how a screen looks starts a hot reload session as its first build, in the background before it reads the code, so the line wait and the build overlap the reading.
+Every look before the final UI suite happens in the session: save, `wait`, then `shot` or `tree`, never a rebuild and relaunch.
 The session is for iterating only: the final pictures and UI suites come from a normal build, never from the hot build.
+
+A task skips the session only for one of these reasons, named in its report:
+
+- the change adds a type, stored property, enum case, member or file before any look can be seen;
+- it changes only assets, string catalogs or project settings;
+- the session failed to start (quote the error).
 
 Hot reload is [stoke](https://github.com/rojcarranza/stoke): a saved Swift edit is swapped into the app running on the task's simulator, with no rebuild (simulator only; nothing is linked into the app).
 `.stoke.json` pins the release and names the app's facts; `ios/Tools/hot_reload.sh` downloads that release, refuses one whose checksum differs, picks the task's simulator and runs it.
 
 1. `sh ios/Tools/hot_reload.sh start -- -plRoute settings` builds the app in hot reload mode, boots the task's simulator and launches the app; the words after `--` are its launch arguments.
-   Register `sh <working copy>/ios/Tools/hot_reload.sh stop` as the task's stop.
+   Run it in the background inside the Mac's line and register `sh <working copy>/ios/Tools/hot_reload.sh stop` as the task's stop; the `ios-tests` skill gives the command and what to reserve.
 2. Save a Swift file, then `sh ios/Tools/hot_reload.sh wait <file>`: exit 0 reloaded, 1 compile errors as `file:line:column: error:`, 2 rebuild needed (it says why), 3 stale or no answer.
    `sh ios/Tools/hot_reload.sh wait <file> --check` also prints, after an exit 0, one JSON line per layout fault on the screen: a tap target under 44 pt, a control with no accessibility label, overlapping controls.
    A fault does not change the exit status, so read the lines.
    `sh ios/Tools/hot_reload.sh tree` prints the screen's accessibility elements, one line each: role, label, identifier and frame in points.
    `sh ios/Tools/hot_reload.sh shot <picture.png>` photographs the simulator without the status pill.
    After exit 2 or 3, run `start` again.
-3. `sh ios/Tools/hot_reload.sh stop` when done.
+3. `sh ios/Tools/hot_reload.sh stop` when done, then `sh ios/Tools/hot_reload.sh totals`, which adds up this working copy's starts, reloads and failed waits for the report line below.
+
+Every screen task's report ends with one line, so whether stoke saves time can be counted:
+
+```
+Hot session: ran[, in the background] | skipped (<reason>). Start <s> s, waited <s> s; <n> looks, median <s> s; <k> restarts, <s> s; rebuild loop <b> s per look; saved about <x> min.
+```
+
+`totals` gives the rest: start is the first start's seconds (the cold one), looks are the reloads with their median, and restarts are the other starts with their seconds.
+Waited is how long the task sat idle waiting for the first start, 0 when it was ready before the first edit.
+The rebuild loop is the time one look takes without stoke, as `ios/README.md` gives it.
+Saved is looks x (rebuild loop - median reload) - (start waited for + restarts), in minutes, and may be negative.
 
 Reloads: bodies of computed properties and functions on non-generic top-level types, `private` ones included, so values, colors and text in a view, added and removed modifiers, conditions and view model logic.
 Needs a rebuild (exit 2): stored properties (design tokens among them), enum cases, new or nested types, added or removed members, signatures, generics, top-level code and new files.
