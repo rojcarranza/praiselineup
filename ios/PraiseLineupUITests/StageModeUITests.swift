@@ -155,6 +155,32 @@ final class StageModeUITests: UITestCase {
         XCTAssertTrue(reads(pad, "Off"), "the pad played on after stage mode ended")
     }
 
+    /// Spotify's Developer Policy III.7 (binding existing apps from January 7, 2027): a Spotify recording never sounds mixed with the app's own
+    /// audio. The pad lets other apps play along, so on stage the pad starting pauses the recording that plays, and the recording starting
+    /// again fades the pad out. Amazing Grace, the sample lineup's fifth song, plays the demo recording.
+    func testThePadPausesTheRecordingAndTheRecordingFadesThePad() {
+        let app = launch(route: "stage", state: "stageSong=5,spotify=demo")
+        defer { app.terminate() }
+        let stage = app.descendants(matching: .any)["stage-mode"]
+        let pad = stage.buttons["stage-pad"]
+        let play = stage.buttons["stage-play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "stage mode has no recording control")
+        // On an iPad the launch also shows This Sunday's first song under stage mode, which pauses the demo recording as any other song's page
+        // does; Play starts it again, as a person would.
+        if play.label == "Play recording" { play.tap() }
+        let sounding = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Pause recording'"), object: play)
+        XCTAssertEqual(XCTWaiter.wait(for: [sounding], timeout: 5), .completed, "the demo recording is not playing: \(play.label)")
+        XCTAssertTrue(reads(pad, "Off"), "the pad started by itself")
+        pad.tap()
+        XCTAssertTrue(reads(pad, "Playing in \(shownKey(stage))"), "the pad did not start: \(pad.value ?? "nothing")")
+        let paused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Play recording'"), object: play)
+        XCTAssertEqual(XCTWaiter.wait(for: [paused], timeout: 5), .completed, "the recording played on under the pad: \(play.label)")
+        play.tap()
+        let playing = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Pause recording'"), object: play)
+        XCTAssertEqual(XCTWaiter.wait(for: [playing], timeout: 5), .completed, "Play did not start the recording again: \(play.label)")
+        XCTAssertTrue(reads(pad, "Off"), "the pad played on under the recording")
+    }
+
     /// The key in the stage header, as its label reads: "Key D, 4/4, 92 beats per minute".
     private func shownKey(_ stage: XCUIElement) -> String {
         let header = stage.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Key '")).firstMatch

@@ -258,8 +258,9 @@ final class ListenStripUITests: UITestCase {
 
     // MARK: Song parts (PLS-786 piece 2)
 
-    /// Intent (PLS-786 piece 2, "Spotify and Apple Music should work the same"): behind the listen-parts switch the bar shows a button per part the
-    /// recording sings, on either service, and a tap moves the recording there. `parts=demo` reads the three verses of Amazing Grace's timed lyrics
+    /// Intent (PLS-786 piece 2, narrowed by the captain's song_parts answer on PLS-1065: "Part jumps on Apple Music only; none on a Spotify
+    /// recording"): behind the listen-parts switch the bar shows a button per part an Apple Music recording sings, and a tap moves the recording
+    /// there. `parts=demo` reads the three verses of Amazing Grace's timed lyrics
     /// at 10, 40 and 70 seconds; the demo players play on from the second they are moved to.
     private func launchWithParts(_ service: String, switchOn: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
@@ -276,8 +277,8 @@ final class ListenStripUITests: UITestCase {
         return words.count == 2 ? words[0] * 60 + words[1] : nil
     }
 
-    func testPartButtonsMoveTheRecordingOnBothServices() throws {
-        for service in ["spotify", "appleMusic"] {
+    func testPartButtonsMoveAnAppleMusicRecording() throws {
+        for service in ["appleMusic"] {
             let app = launchWithParts(service)
             XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10), "no strip on \(service)")
             let second = app.buttons["strip-part-1"]
@@ -297,9 +298,9 @@ final class ListenStripUITests: UITestCase {
         }
     }
 
-    /// Intent (the same): a tap on a section's name on the chart moves the recording to that section while it plays.
-    func testTapOnASectionNameMovesTheRecordingOnBothServices() throws {
-        for service in ["spotify", "appleMusic"] {
+    /// Intent (the same): a tap on a section's name on the chart moves an Apple Music recording to that section while it plays.
+    func testTapOnASectionNameMovesAnAppleMusicRecording() throws {
+        for service in ["appleMusic"] {
             let app = launchWithParts(service)
             XCTAssertTrue(app.buttons["strip-part-0"].waitForExistence(timeout: 10), "no part buttons on \(service)")
             let names = app.descendants(matching: .any).matching(identifier: "chart-section-name")
@@ -312,9 +313,19 @@ final class ListenStripUITests: UITestCase {
         }
     }
 
+    /// Intent (the captain's song_parts answer on PLS-1065): with the switch on and timed lyrics found, a Spotify recording gets no part
+    /// buttons, so its title and artist never go to LRCLIB.
+    func testASpotifyRecordingGetsNoPartButtons() throws {
+        let app = launchWithParts("spotify")
+        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.sliders["Position"].exists)
+        XCTAssertFalse(app.buttons["strip-part-0"].waitForExistence(timeout: 3), "a Spotify recording got part buttons")
+        app.terminate()
+    }
+
     /// Intent (the plan's switch rule): with the listen-parts switch off the bar is as it was, only the position bar.
     func testNoPartButtonsWithTheSwitchOff() throws {
-        let app = launchWithParts("spotify", switchOn: false)
+        let app = launchWithParts("appleMusic", switchOn: false)
         XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.sliders["Position"].exists)
         sleep(2)

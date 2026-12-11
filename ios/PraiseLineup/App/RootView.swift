@@ -40,10 +40,7 @@ struct RootView: View {
 
     /// Whether a streamed recording sounds or is about to (a paused one does not: its phase stays playing).
     private var recordingSounds: Bool {
-        guard recording.isSounding else { return false }
-        if recording.isStarting { return true }
-        let paused = recording.plays(.spotify) ? playback.state?.isPaused : appleMusic.state?.isPaused
-        return paused != true
+        recording.sounds { $0 == .spotify ? playback.state?.isPaused : appleMusic.state?.isPaused }
     }
     @State private var section: AppSection = LaunchRoute.current.section
     @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
@@ -334,7 +331,7 @@ struct RootView: View {
     private func timeLineupAhead() async {
         guard lineupTimingWanted != nil else { return }
         for song in store.stageSongs(on: store.thisSunday.id).compactMap({ store.song($0.id) }) {
-            let pick = await TimingPick.resolved(for: song, in: store, spotify: spotify, apple: appleMusic)
+            let pick = await TimingPick.resolved(for: song, in: store, apple: appleMusic)
             guard !Task.isCancelled else { return }
             chordTimer.want(song, pick: pick, priority: .ahead)
         }
@@ -345,11 +342,11 @@ struct RootView: View {
         guard !launchedStage, LaunchRoute.current.stage else { return }
         launchedStage = true
         let index = LaunchState.current.int("stageSong").map { $0 - 1 } ?? 0
+        let ids = store.identity == nil ? [] : store.stageSongs(on: store.thisSunday.id).map(\.id)
         // `columns=` sets the staged song's column choice, as it does the routed song of a song page (pictures and tests of stage following 1 or 2).
-        if let columns = LaunchState.current.int("columns"), store.identity != nil {
-            let ids = store.stageSongs(on: store.thisSunday.id).map(\.id)
-            if ids.indices.contains(index) { store.update(ids[index]) { $0.columns = columns } }
-        }
+        if let columns = LaunchState.current.int("columns"), ids.indices.contains(index) { store.update(ids[index]) { $0.columns = columns } }
+        // `spotify=demo` plays the demo recording for the staged song, as it does for the routed song of a song page.
+        if LaunchState.current["spotify"] == "demo", ids.indices.contains(index) { playback.showDemo(songID: ids[index]) }
         startStage(on: nil, index: index)
     }
 

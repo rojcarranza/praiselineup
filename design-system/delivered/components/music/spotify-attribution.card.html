@@ -1,0 +1,47 @@
+<!-- @dsCard group="Music" viewport="780x1500" name="Spotify on stage and in Listen" subtitle="What Spotify plays on stage (cover, track, artist, Spotify icon, Open in Spotify), and Spotify's icon as a link on each Listen result and the saved pick" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
+body{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);margin:0 0 8px}
+.phone{border:1px solid var(--surface-sunken);border-radius:28px;background:var(--bg-app);padding:14px 16px 18px;display:flex;flex-direction:column;gap:6px}
+.phone.dark{background:#111214;color:#f3f3f1;border-color:#2a2b2f;--text-secondary:#b4b6bb;--surface-raised:#26272b;--accent:#9fd36b}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:44px}
+.pill{font:600 13px/1 var(--font-sans);color:var(--text-secondary);background:var(--surface-raised);border-radius:999px;padding:0 14px;height:30px;display:inline-flex;align-items:center;gap:6px}
+.hold{margin-right:auto}
+.now{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 0 6px}
+.cover{width:40px;height:40px;border-radius:4px;flex:none;background:linear-gradient(135deg,#2e5a8c,#d98c4d)}
+.txt{flex:1;display:flex;flex-direction:column;min-width:0}.txt b{font:500 15px/1.3 var(--font-sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.txt span{font:400 12.5px/1.3 var(--font-sans);color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.open{font:600 13px/1 var(--font-sans);color:var(--accent);display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;white-space:nowrap}
+.mark{width:21px;height:21px;border-radius:50%;background:#000;display:inline-block;flex:none}.dark .mark{background:#fff}.dark .chart{color:#f3f3f1}
+.chart{font:500 15px/1.5 var(--font-sans);color:var(--text-primary);padding-top:6px}.chart i{display:block;font:600 12px/1 var(--font-mono);color:var(--accent);font-style:normal}
+.sheet{background:var(--surface-card);border:1px solid var(--surface-sunken);border-radius:var(--radius-md);padding:14px;display:flex;flex-direction:column;gap:0}
+.row{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--surface-sunken)}.row:last-child{border-bottom:0}
+.row .pick{flex:1;padding:10px 0;display:flex;flex-direction:column;min-width:0}.row .pick b{font:400 16px/1.3 var(--font-sans)}.row .pick span{font:400 12.5px/1.3 var(--font-sans);color:var(--text-secondary)}
+.row .lnk{width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none}
+.note{margin:0;font:400 12.5px/1.35 var(--font-sans);color:var(--text-secondary)}
+.big .txt b{font-size:28px}.big .open{font-size:20px}
+</style></head><body><div class="grid">
+<div><p class="lbl">Stage, Spotify playing (light)</p><div class="phone">
+<div class="top"><span class="pill hold">Hold to exit</span><span class="pill">Pad</span><span class="pill">Pause recording</span><span class="pill" style="background:none">Offline ready</span></div>
+<div class="now"><div class="cover" title="The track's cover, whole, 4-point corners"></div><div class="txt"><b>Who You Say I Am</b><span>Hillsong Worship</span></div><a class="open"><span class="mark" title="Spotify icon, at least 21 px"></span>Open in Spotify</a></div>
+<div class="chart"><i>SONG 5 OF 5</i>Amazing Grace</div></div></div>
+<div><p class="lbl">Stage, Spotify paused (dark)</p><div class="phone dark">
+<div class="top"><span class="pill hold">Hold to exit</span><span class="pill">Pad</span><span class="pill">Play recording</span><span class="pill" style="background:none">Offline ready</span></div>
+<div class="now"><div class="cover"></div><div class="txt"><b>Who You Say I Am</b><span>Hillsong Worship</span></div><a class="open"><span class="mark"></span>Open in Spotify</a></div>
+<div class="chart"><i>SONG 5 OF 5</i>Amazing Grace</div></div></div>
+<div><p class="lbl">Stage, accessibility text size: no cover, Open in Spotify under the names</p><div class="phone big">
+<div class="top"><span class="pill hold" style="font-size:20px;height:44px">Hold to exit</span></div>
+<div class="now" style="flex-direction:column;align-items:flex-start;gap:0"><div class="txt" style="width:100%"><b>Who You Say I Am</b><span style="font-size:22px">Hillsong Worship</span></div><a class="open"><span class="mark"></span>Open in Spotify</a></div></div></div>
+<div><p class="lbl">Stage, Apple Music playing: no row (unchanged)</p><div class="phone">
+<div class="top"><span class="pill hold">Hold to exit</span><span class="pill">Pad</span><span class="pill">Pause recording</span><span class="pill" style="background:none">Offline ready</span></div>
+<div class="chart"><i>SONG 5 OF 5</i>Amazing Grace</div></div></div>
+<div><p class="lbl">Listen, Spotify results: the icon on each row opens that track</p><div class="sheet">
+<p class="note" style="margin-bottom:6px">Pick the recording to copy. The artist line on the chart lists the writers, so check who performs it.</p>
+<div class="row"><div class="pick"><b>Who You Say I Am</b><span>Hillsong Worship</span></div><a class="lnk" title="Open Who You Say I Am in Spotify"><span class="mark"></span></a></div>
+<div class="row"><div class="pick"><b>Who You Say I Am (Live)</b><span>Hillsong Worship</span></div><a class="lnk" title="Open Who You Say I Am (Live) in Spotify"><span class="mark"></span></a></div>
+<div class="row"><div class="pick"><b>Who You Say I Am (Instrumental)</b><span>Worship Backing Band</span></div><a class="lnk"><span class="mark"></span></a></div></div></div>
+<div><p class="lbl">Listen, the saved Spotify pick</p><div class="sheet">
+<p class="note" style="margin-bottom:6px">Plays your saved recording of Amazing Grace from your Spotify, with the chart still on screen.</p>
+<div class="row"><div class="pick"><b>Who You Say I Am (Live)</b><span>Hillsong Worship</span></div><a class="lnk" title="Open Who You Say I Am (Live) in Spotify"><span class="mark"></span></a></div></div></div>
+</div>
+<p class="note" style="margin-top:16px">Spotify's Developer Policy asks that whatever Spotify plays shows its cover, track and artist with Spotify's icon, and that Spotify's tracks link back to Spotify. Stage mode covers the song page and its player bar, so while a Spotify recording of the song on stage plays, is paused or lost its link, a row under the top bar names it: the cover at 40 points with 4-point corners, never cropped; the track in callout and the artist in footnote, one line each; then Open in Spotify, led by the Spotify icon (black on light, white on dark, at least 21 points), in the accent colour at a 44-point touch target. The row sits on the page with no card or fill, so stage stays a focus mode, and the chart fits under it. At accessibility text sizes the cover steps aside and Open in Spotify goes under the names. Apple Music shows no row: its rules do not ask for one. In Listen each Spotify result and the saved pick end in the Spotify icon as a 44-point button that opens that track in Spotify (VoiceOver: Open &lt;track&gt; in Spotify); a tap on the rest of the row still picks it. Song parts' Jump to buttons show only for an Apple Music recording.</p>
+</body></html>

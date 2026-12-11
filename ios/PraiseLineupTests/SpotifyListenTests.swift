@@ -54,3 +54,19 @@ final class SpotifyListenTests: XCTestCase {
         XCTAssertNil(recordings.track(for: "song-a"))
     }
 }
+
+/// PLS-1065 fix 6: LRCLIB and ReccoBeats get the chart's own title and artist, never a Spotify pick's track data (Spotify's Developer Terms
+/// IV.2.5, Policy III.5 and III.9). A song timed from its pick takes only an Apple Music pick.
+final class TimingPickTests: XCTestCase {
+    @MainActor func testASpotifyPickNeverTimesASongAndAnAppleMusicPickDoes() {
+        let picks = RememberedRecordings(defaults: UserDefaults(suiteName: "pl-test-\(UUID().uuidString)")!)
+        let spotifyPick = SpotifyTrack(
+            uri: "spotify:track:1mMmA3puXjtI9EzrScvE86", title: "Who You Say I Am", artist: "Hillsong Worship", duration: 303)
+        picks.setTrack(spotifyPick, for: "song-a")
+        XCTAssertNil(TimingPick.current(for: "song-a", picks: picks), "a Spotify pick's title, artist and length would go to LRCLIB")
+        picks.setAppleTrack(AppleMusicTrack(id: "1440866375", title: "Who You Say I Am", artist: "Hillsong Worship", duration: 302), for: "song-a")
+        let expected = TimingPick(
+            recording: .init(title: "Who You Say I Am", artist: "Hillsong Worship", duration: 302), id: "apple:1440866375")
+        XCTAssertEqual(TimingPick.current(for: "song-a", picks: picks), expected)
+    }
+}

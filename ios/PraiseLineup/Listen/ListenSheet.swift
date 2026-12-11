@@ -134,7 +134,11 @@ struct ListenSheet: View {
             Text(singAlong ? "Plays your saved sing-along version of \(song.title) from your Spotify, with the chart still on screen."
                  : "Plays your saved recording of \(song.title) from your Spotify, with the chart still on screen.").plText(.callout, color: PLColor.textSecondary)
             if let track {
-                RecordingRow(title: track.title, artist: track.artist, keyLabel: singAlong ? SingAlongKey.read(track.title)?.label : nil)
+                HStack(spacing: 8) {
+                    RecordingRow(title: track.title, artist: track.artist, keyLabel: singAlong ? SingAlongKey.read(track.title)?.label : nil)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    SpotifyTrackLink(track: track).accessibilityIdentifier("listen-pick-open")
+                }
             } else if let remembered, !singAlong {
                 Text(remembered.absoluteString).plText(.footnote, color: PLColor.textSecondary).lineLimit(1).truncationMode(.middle)
             }
@@ -158,12 +162,17 @@ struct ListenSheet: View {
         if case .results(let results) = state.state {
             VStack(spacing: 0) {
                 ForEach(results) { result in
-                    Button { picker.send(.picked(result.track)) } label: {
-                        RecordingRow(title: result.track.title, artist: result.track.artist, keyLabel: result.key?.label, match: result.match)
-                            .padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    HStack(spacing: 8) {
+                        Button {
+                            picker.send(.picked(result.track))
+                        } label: {
+                            RecordingRow(title: result.track.title, artist: result.track.artist, keyLabel: result.key?.label, match: result.match)
+                                .padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        }
+                        .buttonStyle(PLRowPressStyle())
+                        .accessibilityIdentifier("listen-result")
+                        SpotifyTrackLink(track: result.track).accessibilityIdentifier("listen-result-open")
                     }
-                    .buttonStyle(PLRowPressStyle())
-                    .accessibilityIdentifier("listen-result")
                 }
             }
         }
@@ -182,6 +191,15 @@ struct ListenSheet: View {
         PLButton(title: spotify.isConnecting ? "Connecting…" : "Connect Spotify", variant: .secondary, full: true) { Task { await spotify.connect(using: webAuthentication) } }
             .disabled(spotify.isConnecting).accessibilityIdentifier("listen-connect")
         if let problem = spotify.problem { Text(problem.message).plText(.footnote, color: PLColor.danger).accessibilityIdentifier("listen-connect-problem") }
+        Button {
+            openURL(PLContact.termsOfUse)
+        } label: {
+            Text("Connecting Spotify means agreeing to the terms of use.").plText(.footnote, color: PLColor.accent)
+                .frame(maxWidth: .infinity, minHeight: PLLayout.hitMin, alignment: .leading).contentShape(Rectangle())
+        }
+        .buttonStyle(PLPressStyle(scale: 1))
+        .accessibilityHint("Opens the terms of use")
+        .accessibilityIdentifier("listen-terms")
     }
 
     @ViewBuilder private var anyone: some View {
@@ -219,5 +237,25 @@ struct ListenSheet: View {
     private func forget() {
         store.forgetSpotify(for: song.id, mode: .recording)
         reload()
+    }
+}
+
+/// Spotify's icon at the end of a row that shows one of its tracks, as a button that opens that track in Spotify: Spotify's Developer Policy
+/// (II.4) asks that its metadata carry its mark and link back to it. A tap on the rest of the row still picks the track.
+struct SpotifyTrackLink: View {
+    let track: SpotifyTrack
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if let link = track.link {
+            Button {
+                openURL(link)
+            } label: {
+                Image("SpotifyMark").resizable().frame(width: 24, height: 24)
+                    .frame(width: PLLayout.hitMin, height: PLLayout.hitMin).contentShape(Rectangle())
+            }
+            .buttonStyle(PLPressStyle())
+            .accessibilityLabel("Open \(track.title) in Spotify")
+        }
     }
 }

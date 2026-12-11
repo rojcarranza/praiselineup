@@ -87,7 +87,7 @@ struct PraiseLineupApp: App {
         if spotifyDemo == "demo" || spotifyDemo == "lost" || spotifyDemo == "moved" {
             // A connected account with a recording playing, for the pictures and UI tests; nothing reaches Spotify.
             let tokens = SpotifyTokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture, signedInAt: Date(), displayName: "Roj")
-            spotify = SpotifyAccount(clientID: "demo", storage: MemorySpotifyStorage(tokens: tokens))
+            spotify = SpotifyAccount(clientID: "demo", storage: MemorySpotifyStorage(tokens: tokens), transport: DemoSpotifyWeb.answer)
             playback = SpotifyPlayback(remote: DemoRemote(), installed: { true }, session: recordings)
             if let id = LaunchRoute.current.songID { playback.showDemo(songID: id, linkLost: spotifyDemo == "lost", movedOn: spotifyDemo == "moved") }
         } else {

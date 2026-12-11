@@ -4,6 +4,9 @@ import SwiftUI
 enum PLContact {
     static let contactAddress = "rojjamescarranza@gmail.com"
     static let takedownAddress = "rojjamescarranza@gmail.com"
+    /// The terms of use on the live server's public pages, beside `/privacy`. Spotify's Developer Terms (V.11) ask that people who connect
+    /// Spotify agree to terms that carry Spotify's minimum points, so Connect Spotify links here in Settings and in Listen.
+    static let termsOfUse = ServerConfig.liveServer.appendingPathComponent("terms")
 }
 
 /// Settings > Contact and privacy (PRD 7.3 screen 22): the contact address, the song takedown address and the privacy policy.
@@ -22,9 +25,13 @@ struct ContactPrivacyScreen: View {
         ScrollView {
             VStack(spacing: 22) {
                 PLListGroup(header: "Contact", footer: "Questions, problems, and reports about a post or a person.") {
-                    PLListRow(icon: "envelope", tile: .sky, title: "Write to us", subtitle: PLContact.contactAddress, accessory: .chevron,
-                              action: { if let url = mail(PLContact.contactAddress, subject: "PraiseLineup") { openURL(url) } })
-                        .accessibilityIdentifier("contact-address")
+                    PLListRow(
+                        icon: "envelope", tile: .sky, title: "Write to us", subtitle: PLContact.contactAddress, accessory: .chevron,
+                        action: {
+                            if let url = mail(PLContact.contactAddress, subject: "PraiseLineup") { openURL(url) }
+                        }
+                    )
+                    .accessibilityIdentifier("contact-address")
                 }
                 PLListGroup(header: "Songs", footer: "If a song in PraiseLineup is yours and you did not agree to it being shared, write to this address and we remove it.") {
                     PLListRow(icon: "envelope", tile: .red, title: "Song takedown", subtitle: PLContact.takedownAddress, accessory: .chevron,
@@ -56,7 +63,8 @@ struct PrivacyPolicyScreen: View {
         (String(localized: "Where it is kept"), String(localized: "Our server and database are in the European Union. Only the app's owner can reach the data, it is not browsed, and access is logged. We have a data processing agreement with our hosting provider.")),
         (String(localized: "Who sees it"), String(localized: "Your team sees what you add to the team. A note or drawing is private to you until a leader shares it. We do not sell your data and do not show ads.")),
         (String(localized: "Analytics"), String(localized: "While you are signed in, we count anonymous usage with TelemetryDeck, a service that keeps no personal data: which screen was opened; which practice tool was started, with the kind of group you play in and how many days are left until your next date; and that stage mode or a published setlist was used. Each count carries a random number made on your device, not linked to your name or account. We never put song titles, post text, names or notes in logs or analytics.")),
-        (String(localized: "Timed lyrics"), String(localized: "When a song is on your screen or on the next lineup, the app finds its recording: the one you picked in Listen, else the one a Spotify or Apple Music link on the lineup names, else the one by the song's artist that ReccoBeats (reccobeats.com), a free service that lists each recording's tempo, finds by the song's title. It sends the title and artist of that recording to LRCLIB (lrclib.net), a free public library of timed lyrics, and the title to ReccoBeats; for a Spotify link it sends the link's Spotify track number to ReccoBeats. It sends nothing else: not your name, account, team or chart, and chord timing never records or analyses the sound of a recording, only reads the tempo ReccoBeats lists for it. Like any web service, LRCLIB and ReccoBeats see your device's network address when asked. The answers are used and kept on your device only, to time the chords of the song's chart. The chord light follows only the app's own click, never a Spotify or Apple Music recording. When the part buttons are on and a recording plays, the app sends that recording's title and artist to LRCLIB once more, to learn where each part of the song is sung so the player bar can jump there; it sends nothing else, and keeps nothing of the answer after you leave the song.")),
+        (String(localized: "Timed lyrics"), String(localized: "When a song is on your screen or on the next lineup, the app finds its recording: the one you picked from Apple Music in Listen, else the one a Spotify or Apple Music link on the lineup names, else the one by the song's artist that ReccoBeats (reccobeats.com), a free service that lists each recording's tempo, finds by the song's title. It sends the title and artist of that recording to LRCLIB (lrclib.net), a free public library of timed lyrics, and the title to ReccoBeats; for a Spotify link it sends the link's Spotify track number to ReccoBeats. It sends nothing else: not your name, account, team or chart, and chord timing never records or analyses the sound of a recording, only reads the tempo ReccoBeats lists for it. Like any web service, LRCLIB and ReccoBeats see your device's network address when asked. The answers are used and kept on your device only, to time the chords of the song's chart. The chord light follows only the app's own click, never a Spotify or Apple Music recording. A recording you picked from Spotify is never sent anywhere: for it the app uses the lineup's link or the song's own title. When the part buttons are on and an Apple Music recording plays, the app sends that recording's title and artist to LRCLIB once more, to learn where each part of the song is sung so the player bar can jump there; it sends nothing else, and keeps nothing of the answer after you leave the song. A Spotify recording gets no part buttons.")),
+        (String(localized: "Spotify"), String(localized: "If you connect Spotify, in Settings or in Listen, you sign in on Spotify's own page; your Spotify sign-in and display name are kept in this device's keychain only, never sent to us, and Disconnect Spotify in Settings removes them.\n\nWith it the app searches Spotify for the song's recording, keeps the recording you pick (its title, artist, length and Spotify address) on this device only, and asks the Spotify app on this device to play, pause or move it, showing the track, artist and cover it plays; nothing from your Spotify account or from Spotify's catalog goes to our server, to LRCLIB, to ReccoBeats or to any other service.\n\nSpotify handles what you do in Spotify under its own privacy policy, at spotify.com/privacy, and using Spotify in PraiseLineup also means agreeing to our terms of use, at praiselineup.com/terms.")),
         (String(localized: "Age"), String(localized: "You must be 16 or older to start or join a team.")),
         (String(localized: "Removing your data"), String(localized: "Delete my account in Settings removes you from the server, ends your sign-in and removes your posts. Start over erases everything on this device.")),
         (String(localized: "Safety"), String(localized: "You can report a post, block a member, and a leader can remove posts. Write to the contact address if something is wrong.")),
