@@ -106,8 +106,8 @@ Hot session: ran[, in the background] | skipped (<reason>). Start <s> s, waited 
 
 `totals` gives the rest: start is the first start's seconds (the cold one), looks are the reloads with their median, and restarts are the other starts with their seconds.
 Waited is how long the task sat idle waiting for the first start, 0 when it was ready before the first edit.
-The rebuild loop is the time one look takes without stoke, as `ios/README.md` gives it.
-Saved is looks x (rebuild loop - median reload) - (start waited for + restarts), in minutes, and may be negative.
+The rebuild loop is the time one look takes without stoke as this file runs it, booting the simulator each time: the booting figure `ios/README.md` gives (about 27 s), never its kept-on one.
+Saved is looks x (rebuild loop - median reload) - (waited + restarts), in minutes, and may be negative.
 
 Reloads: bodies of computed properties and functions on non-generic top-level types, `private` ones included, so values, colors and text in a view, added and removed modifiers, conditions and view model logic.
 Needs a rebuild (exit 2): stored properties (design tokens among them), enum cases, new or nested types, added or removed members, signatures, generics, top-level code and new files.

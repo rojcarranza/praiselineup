@@ -48,8 +48,8 @@ A change to how a screen looks starts its session as its first build and checks 
 
 1. Start it in the background before reading the code, so the line wait and the build overlap the reading: run this as a background command of your shell, and in the same command register its stop: `infinitary-stops-axi add --label "hot reload session" 'sh <working copy>/ios/Tools/hot_reload.sh stop' && infinitary-load-axi run --processors 8 --memory-mib 12000 -- sh ios/Tools/hot_reload.sh start -- -plRoute <route>`.
    Its `ready:` line says the app is up; read the code meanwhile and make the first edit once it is.
-   8 processors and 12,000 MiB is a cold start, the first of a working copy: a process sampler saw 7.3 cores and 6.6 GB of build processes before the simulator booted.
-   The line's own peak line shows only about 200 MiB, because Xcode's build service runs outside the run's process tree, so never size from it.
+   8 processors and 12,000 MiB is a cold start, the first of a working copy: a process sampler saw at most 7.5 cores and 7.3 GB of build processes, not counting the simulator, which `start` boots before stoke builds.
+   The line's own peak line showed only 31 to 38 MiB for those starts, because Xcode's build service runs outside the run's process tree, so never size from it.
    A warm restart (after exit 2 or 3, or `stop`) builds only what changed: a sampler saw at most 1.5 cores and 1.8 GB of build processes, so reserve `--processors 2 --memory-mib 6000`, counting the simulator.
    `start` boots the task's simulator with `task_simulator.sh up`, so it stays booted until `stop` (`task_simulator.sh down`).
    For an iPad, put its id in `STOKE_DEVICE` (`task_simulator.sh up --device "iPad Pro 11-inch (M5)"` prints it) and shut it down yourself afterwards.
