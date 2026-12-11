@@ -9,6 +9,8 @@
 #   hot_reload.sh shot [<picture.png>]         photograph the simulator without the status pill
 #   hot_reload.sh relaunch                     launch the same build again, without its loaded edits
 #   hot_reload.sh stop                         end the session and shut the task's simulator down
+#   hot_reload.sh totals                       add up this working copy's sessions: starts and their seconds, reloads and their
+#                                              median from save to reload, waits that exited 1, 2 and 3 (for the Hot session line)
 #
 # This script only picks the simulator and runs the stoke release .stoke.json pins; the commands are stoke's. It downloads
 # that release once into ~/Library/Caches/praiselineup/stoke and runs nothing whose SHA-256 differs from .stoke.json's.

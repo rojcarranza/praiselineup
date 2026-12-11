@@ -133,6 +133,14 @@ class HotReloadLauncherTests(unittest.TestCase):
         status, marks, errors = self.run_script("stop", PL_STOKE_STATUS="1")
         self.assertEqual((status, marks), (1, [self.stoke_line("stop"), "simulator down"]), errors)
 
+    def test_totals_reads_the_session_history_without_touching_a_simulator(self):
+        # Intent (plan for making screen tasks use stoke, item 1): each screen task's report line is filled from stoke's totals,
+        # which a task runs after its session has stopped, so the launcher must pass it to the pinned release and leave the
+        # simulator alone.
+        self.run_script("relaunch")
+        status, marks, errors = self.run_script("totals")
+        self.assertEqual((status, marks), (0, [self.stoke_line("totals")]), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

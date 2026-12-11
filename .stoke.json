@@ -1,6 +1,6 @@
 {
-  "stoke": "0.2.0",
-  "checksum": "sha256:45e7b2328b6a60215cab86ecc93a1cc40adbbba34915ea9e485830faed4b801e",
+  "stoke": "0.2.1",
+  "checksum": "sha256:261f219ac632f7107ca94cb589a047259e44e8662dbbae6f61d710f78163bb43",
   "scheme": "PraiseLineup",
   "bundleId": "com.rojcarranza.praiselineup",
   "module": "PraiseLineup",
