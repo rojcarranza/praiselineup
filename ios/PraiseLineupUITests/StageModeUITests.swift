@@ -165,7 +165,11 @@ final class StageModeUITests: UITestCase {
         let pad = stage.buttons["stage-pad"]
         let play = stage.buttons["stage-play"]
         XCTAssertTrue(play.waitForExistence(timeout: 10), "stage mode has no recording control")
-        XCTAssertEqual(play.label, "Pause recording", "the demo recording is not playing")
+        // On an iPad the launch also shows This Sunday's first song under stage mode, which pauses the demo recording as any other song's page
+        // does; Play starts it again, as a person would.
+        if play.label == "Play recording" { play.tap() }
+        let sounding = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Pause recording'"), object: play)
+        XCTAssertEqual(XCTWaiter.wait(for: [sounding], timeout: 5), .completed, "the demo recording is not playing: \(play.label)")
         XCTAssertTrue(reads(pad, "Off"), "the pad started by itself")
         pad.tap()
         XCTAssertTrue(reads(pad, "Playing in \(shownKey(stage))"), "the pad did not start: \(pad.value ?? "nothing")")
