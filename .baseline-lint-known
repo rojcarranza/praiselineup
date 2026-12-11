@@ -173,7 +173,7 @@ step:swift-format	ios/PraiseLineup/Listen/SingAlong.swift	10
 step:swift-format	ios/PraiseLineup/Listen/SpotifyAccount.swift	49
 step:swift-format	ios/PraiseLineup/Listen/SpotifyListen.swift	20
 step:swift-format	ios/PraiseLineup/Listen/SpotifyPlayback.swift	116
-step:swift-format	ios/PraiseLineup/Listen/SpotifySearch.swift	26
+step:swift-format	ios/PraiseLineup/Listen/SpotifySearch.swift	25
 step:swift-format	ios/PraiseLineup/Notifications/CalendarSync.swift	16
 step:swift-format	ios/PraiseLineup/Notifications/PushDevice.swift	14
 step:swift-format	ios/PraiseLineup/Notifications/PushModel.swift	7
@@ -437,7 +437,7 @@ step:swift-format	ios/PraiseLineupUITests/ChartEditUITests.swift	11
 step:swift-format	ios/PraiseLineupUITests/ChartStateScreenshots.swift	9
 step:swift-format	ios/PraiseLineupUITests/ChordDiagramUITests.swift	1
 step:swift-format	ios/PraiseLineupUITests/ChordLightsUITests.swift	6
-step:swift-format	ios/PraiseLineupUITests/ChordTimingUITests.swift	38
+step:swift-format	ios/PraiseLineupUITests/ChordTimingUITests.swift	13
 step:swift-format	ios/PraiseLineupUITests/CrashReportsTests.swift	17
 step:swift-format	ios/PraiseLineupUITests/DeviceWordsUITests.swift	1
 step:swift-format	ios/PraiseLineupUITests/EditorScreenshots.swift	3
@@ -553,7 +553,6 @@ test-sleep	ios/PraiseLineupUITests/AccessibilityAuditTests.swift	1
 test-sleep	ios/PraiseLineupUITests/AppStoreScreenshots.swift	1
 test-sleep	ios/PraiseLineupUITests/ChartStateScreenshots.swift	2
 test-sleep	ios/PraiseLineupUITests/ChordLightsUITests.swift	1
-test-sleep	ios/PraiseLineupUITests/ChordTimingUITests.swift	1
 test-sleep	ios/PraiseLineupUITests/DeviceWordsUITests.swift	1
 test-sleep	ios/PraiseLineupUITests/EditorScreenshots.swift	3
 test-sleep	ios/PraiseLineupUITests/GigUITests.swift	12
