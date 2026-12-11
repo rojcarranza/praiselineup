@@ -67,6 +67,9 @@ final class RecordingSession {
         /// The click track sounds. A streamed recording never sounds under it (Spotify's developer policy III.7, Apple's DPLA 3.3.6(D)): a
         /// start in flight is stopped and one that plays is paused, as when its song leaves the screen.
         case clickSounds
+        /// Stage mode's pad starts. The pad lets other apps' audio play along, so the recording is quieted as for the click (Spotify's
+        /// developer policy III.7); a recording started after the pad fades the pad instead (`StageView`).
+        case padStarted
     }
 
     /// The song of the latest start, and the player that plays it.
@@ -164,7 +167,7 @@ final class RecordingSession {
         case .shown(let shown):
             guard let service, let playing = songID, playing != shown else { break }
             quiet(service)
-        case .clickSounds:
+        case .clickSounds, .padStarted:
             guard let service else { break }
             quiet(service)
         }
@@ -184,6 +187,13 @@ final class RecordingSession {
 
     /// Whether a recording is on its way to sounding: the player's paused state still describes what it played before.
     var isStarting: Bool { phase == .starting }
+
+    /// Whether the recording sounds now: starting, or playing and not paused on the player that plays it (`paused` reads that player).
+    func sounds(paused: (RecordingService) -> Bool?) -> Bool {
+        guard isSounding, let service else { return false }
+        if isStarting { return true }
+        return paused(service) != true
+    }
 
     private var isProblem: Bool { if case .problem = phase { true } else { false } }
 

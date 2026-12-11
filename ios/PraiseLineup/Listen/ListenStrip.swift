@@ -338,12 +338,13 @@ extension SpotifyAccount {
 /// Settings: Connect Spotify (device only), who is connected, Disconnect and the month to sign in again.
 struct SpotifySettingsGroup: View {
     @Environment(SpotifyAccount.self) private var spotify
+    @Environment(\.openURL) private var openURL
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(\.webAuthenticationSession) private var webAuthentication
 
     var body: some View {
         if spotify.isAvailable {
-            PLListGroup(header: "Spotify", footer: "Plays the recording of the song you practise from your own Spotify Premium, with the chart on screen. Your sign-in stays on this device; nothing about it is sent to PraiseLineup.") {
+            PLListGroup(header: "Spotify", footer: "Plays the recording of the song you practise from your own Spotify Premium, with the chart on screen. Your sign-in stays on this device; nothing about it is sent to PraiseLineup. Connecting Spotify means agreeing to the terms of use.") {
                 if let tokens = spotify.tokens {
                     PLListRow(icon: "music-2", tile: .sky, title: String(localized: "Connected as \(tokens.displayName)"),
                               subtitle: String(localized: "Sign in again by \(tokens.signInAgainBy.formatted(.dateTime.month(.wide).year()))"))
@@ -355,6 +356,8 @@ struct SpotifySettingsGroup: View {
                               subtitle: spotify.problem?.message, accessory: .chevron, action: connect)
                         .accessibilityIdentifier("spotify-connect")
                 }
+                PLListRow(icon: "scroll-text", tile: .dawn, title: "Terms of use", accessory: .chevron, action: { openURL(PLContact.termsOfUse) })
+                    .accessibilityIdentifier("spotify-terms")
             }
         }
     }

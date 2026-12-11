@@ -30,11 +30,14 @@ extension SongScreen {
     }
 
     /// What the part buttons are made for: the recording's own version playing for this song (the sing-along version's seconds do not line up
-    /// with the recording's lyrics), a chart as it stands, and the switch on. Nil when nothing is wanted.
+    /// with the recording's lyrics) from Apple Music, a chart as it stands, and the switch on. Nil when nothing is wanted. A Spotify recording
+    /// gets none (the captain's song_parts answer, PLS-1065): Spotify's Developer Policy (III.5) bars lyrics with its recordings, and asking
+    /// LRCLIB would send Spotify's track data to another service.
     struct PartsKey: Hashable { var songID: String; var uri: String; var chart: String }
     func partsWanted(_ song: Song) -> PartsKey? {
-        guard appStatus.isEnabled(SongParts.switchKey, in: store.state.account?.church?.id), recording.version(for: song.id) == .recording,
-              recording.showsBar(for: song.id), let state = playerState(song) else { return nil }
+        guard appStatus.isEnabled(SongParts.switchKey, in: store.state.account?.church?.id), recording.plays(.appleMusic),
+              recording.version(for: song.id) == .recording, recording.showsBar(for: song.id), let state = playerState(song)
+        else { return nil }
         return PartsKey(songID: song.id, uri: state.uri, chart: ChordTimer.chartHash(of: song))
     }
 
@@ -75,7 +78,9 @@ extension SongScreen {
     /// Asks the timer to time the song from the recording this device picked in Listen, else its lineup link, else the tempo service's search, ahead of any
     /// song only coming. With no recording found, nothing is asked.
     func wantTiming(_ song: Song) async {
-        guard timingWanted(song) != nil, let master = store.song(song.id), let pick = await TimingPick.resolved(for: master, in: store, spotify: spotify, apple: appleMusic) else { return }
+        guard timingWanted(song) != nil, let master = store.song(song.id),
+              let pick = await TimingPick.resolved(for: master, in: store, apple: appleMusic)
+        else { return }
         guard !Task.isCancelled else { return }
         timer.want(master, pick: pick, priority: .shown)
     }

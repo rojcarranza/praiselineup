@@ -114,7 +114,7 @@ final class ChordTimingUITests: UITestCase {
         """
     }
 
-    /// `recording` is the pick written into the app's defaults for this chart (a Spotify pick saved with a length); `live` marks a test that
+    /// `recording` is the pick written into the app's defaults for this chart (an Apple Music pick, with its length); `live` marks a test that
     /// reaches lrclib.net.
     private func launch(tempo: Int, title: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
                         switchOn: Bool, live: Bool = true, timed: Bool = false, route: Bool = true, extra: [String] = []) throws -> XCUIApplication {
@@ -123,14 +123,15 @@ final class ChordTimingUITests: UITestCase {
         try (timed ? timedChart(title: title) : chart(tempo: tempo, title: title)).write(to: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
         let songID = "cho-" + title.lowercased().filter(\.isLetter)
-        let pick = #"{"uri":"spotify:track:placeholder","title":"\#(recording.title)","artist":"\#(recording.artist)","duration":\#(recording.seconds)}"#
+        // An Apple Music pick: a Spotify pick never times a song (Spotify's Developer Terms IV.2.5 and Policy III.5).
+        let pick = #"{"id":"placeholder","title":"\#(recording.title)","artist":"\#(recording.artist)","duration":\#(recording.seconds)}"#
         // A launch argument's value is read as a property list, where <hex> is data: the app finds the pick as it finds one saved from Listen.
         let hex = Data(pick.utf8).map { String(format: "%02x", $0) }.joined()
         let app = XCUIApplication()
         // Each launch starts from an empty store: one left by an earlier run keeps a chart this test saved with typed beats, so the
         // song would time nothing, and one left by another suite can make this person a member, who is not offered For everyone.
         app.launchArguments = (route ? ["-plRoute", "song-" + songID] : []) + ["-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
-                               "-spotifyTrack." + songID, "<\(hex)>",
+                               "-appleMusicTrack." + songID, "<\(hex)>",
                                "-plImport", file.path, "-plImportSave"] + (switchOn ? ["-plSwitchesOn", "chord-timing"] : []) + extra
         app.launch()
         return app
