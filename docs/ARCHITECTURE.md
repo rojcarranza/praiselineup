@@ -85,7 +85,7 @@ The app's state machines (one thing with a few named states, such as first run, 
 
 | What | Where | Notes |
 |---|---|---|
-| Songs, dates, groups, own songs, preferences, ink, chord marks | `church.json` in Application Support | One JSON file, written atomically by `ChurchStore`. A parked group's rows are saved under `rows` and carry the person they belong to (`owner`); a file saved before reads the old shape once and writes the new one, and a file with no saved `sessionState` reads as the session its account implies. GRDB was the plan ([TECH-SPEC.md](TECH-SPEC.md) section 2); it is not used. |
+| Songs, dates, groups, own songs, preferences, ink, chord marks | `church.json` in Application Support | One JSON file, written atomically by `ChurchStore`. A parked group's rows are saved under `rows` and carry the person they belong to (`owner`); a file saved before reads the old shape once and writes the new one, and a file with no saved `sessionState` reads as the session its account implies. A file the app cannot decode at launch is moved aside, unchanged, as `church-unreadable-<UTC time>.json` in the same folder and a new store starts; a file it cannot read at all is left in place and nothing writes it that launch (`Domain/StoreFile.swift`). Either is logged under subsystem `com.rojcarranza.praiselineup`, category `store`, and Start over deletes what was kept. GRDB was the plan ([TECH-SPEC.md](TECH-SPEC.md) section 2); it is not used. |
 | Changes waiting to be sent | The outbox, inside the same store | Sent in order when online. |
 | Session token | Keychain (`KeychainSessionStorage`) | Never in defaults or files. |
 | Spotify tokens | Keychain, marked "this device only" | Nothing reaches the server. Erasing the phone removes them. |
