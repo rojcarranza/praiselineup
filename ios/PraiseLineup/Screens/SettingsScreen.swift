@@ -80,13 +80,10 @@ struct SettingsScreen: View {
         }
     }
 
-    /// With a new player's first songs on (PLS-923), the switch off means only the Songbook songs the person picked, not none.
+    /// The switch off means only the Songbook songs the person picked, not none (PLS-923).
     private var songbookFooter: String {
         let count = SampleChurch.allStarters.count
-        if store.firstSongsOn {
-            return String(localized: "\(count) songs come with the app. On, every one is in your lists; off, only the ones you pick. The switch follows your sign-in.")
-        }
-        return String(localized: "\(count) songs come with the app. The switch follows your sign-in. A Sunday or setlist that already uses one still plays it.")
+        return String(localized: "\(count) songs come with the app. On, every one is in your lists; off, only the ones you pick. The switch follows your sign-in.")
     }
 
     var body: some View {

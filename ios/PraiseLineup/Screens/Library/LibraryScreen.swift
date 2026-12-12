@@ -114,7 +114,7 @@ struct LibraryScreen: View {
     }
 
     /// The Songbook tab picks from the Songbook while its songs are not all in the person's lists (PLS-923).
-    private var picksFromSongbook: Bool { store.firstSongsOn && !store.showStarterSongs }
+    private var picksFromSongbook: Bool { !store.showStarterSongs }
 
     /// The library open now, nil on the home: where Library was left, else where it opens (a person in one group opens on that group, Just me on Mine).
     private func openLibrary(in entries: [LibraryEntry]) -> LibraryEntry? {
@@ -180,11 +180,8 @@ struct LibraryScreen: View {
         ScrollView {
             VStack(spacing: PLSpace.s5) {
                 PLSearchField(text: $query.timedSearch(), placeholder: "Title, artist or key", focus: $searchFocused)
-                // With only All left there is nothing to pick between, so the tabs go.
-                if chips.count > 1 {
-                    PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, icon: $0 == "Starter" ? "file-music" : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }, verbatim: $0 == "Mine", rename: $0 == "Mine" ? { showName = true } : nil) }, selection: $filter, compact: true, scrolls: true)
-                    if chips.contains("Mine") && store.state.libraryNameHintSeen != true { nameHint }
-                }
+                PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, icon: $0 == "Starter" ? "file-music" : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }, verbatim: $0 == "Mine", rename: $0 == "Mine" ? { showName = true } : nil) }, selection: $filter, compact: true, scrolls: true)
+                if chips.contains("Mine") && store.state.libraryNameHintSeen != true { nameHint }
                 let library = store.library
                 let chip = library.chips.contains(filter) ? filter : "All"
                 let tags = library.tags(in: chip)
@@ -303,7 +300,7 @@ struct AddSongSheet: View {
 
     /// Pick from the Songbook (PLS-923): for the person's own songs while the Songbook switch leaves Songbook songs out of their lists, and
     /// for a group, whose picks become its own songs.
-    private var offersSongbook: Bool { store.firstSongsOn && (targetGroup != nil || !store.showStarterSongs) }
+    private var offersSongbook: Bool { (targetGroup != nil || !store.showStarterSongs) }
 
     /// Add to: Mine or a group this person leads, asked first when they are in two or more groups (PRD L).
     private var addTo: some View {

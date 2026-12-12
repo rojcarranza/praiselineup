@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (PLS-923, the captain's words): "kinda confusing that there already existing 5 songs below. the user should be the one selecting
 /// the songs he wants. we just help the user navigate the app. let's fix the bug and work flow for the new users navigating the app",
-/// answered "Start empty; pick from the Songbook or add your own". With the first-songs switch on (`-plFirstSongs`), a new Just me start
+/// answered "Start empty; pick from the Songbook or add your own". With no feature switch (PLS-1074), a new Just me start
 /// lists no songs, step one of Getting started picks from the Songbook or adds a song of their own, and the picks fill Keep practising,
 /// the Library and the setlist picker. Runs on the iPhone and the iPad Pro 11-inch, whose layout the captain's report came from.
 final class FirstSongsUITests: UITestCase {
@@ -13,7 +13,7 @@ final class FirstSongsUITests: UITestCase {
     private func launch(state: String? = nil, route: String? = nil, extra: [String] = [], appearance: String = "Light") -> XCUIApplication {
         let app = XCUIApplication()
         let base = ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", appearance]
-        app.launchArguments = base + ["-plFirstSongs"] + extra
+        app.launchArguments = base + extra
         if let state { app.launchArguments += ["-plState", state] }
         if let route { app.launchArguments += ["-plRoute", route] }
         app.launch()

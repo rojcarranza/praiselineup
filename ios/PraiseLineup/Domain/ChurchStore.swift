@@ -235,18 +235,16 @@ final class ChurchStore {
     /// Counts the writes that can change what Library lists; `library` is built again when it moves. `mutateQuietly` does not move it, so
     /// it must never touch a song, a group or a setting a Library tab reads.
     @ObservationIgnored var libraryWrites = 0
-    @ObservationIgnored var libraryCache: (writes: Int, firstSongs: Bool, model: LibraryModel)?
-    /// Whether a new player's first songs are on (`FirstSongs.isOn`). The app reads the account and the server's switches through it; tests
-    /// set it. Not observed itself: a screen that reads it observes what the closure reads.
-    @ObservationIgnored var firstSongsSwitch: () -> Bool = { FirstSongs.forced || FirstSongs.releaseEnabled }
-    /// Whether the song order guide is on (`SongOrder.isOn`), read as `firstSongsSwitch` is.
+    @ObservationIgnored var libraryCache: (writes: Int, model: LibraryModel)?
+    /// Whether the song order guide is on (`SongOrder.isOn`). The app reads the account and the server's switches through it; tests set it.
+    /// Not observed itself: a screen that reads it observes what the closure reads.
     @ObservationIgnored var songOrderSwitch: () -> Bool = { SongOrder.forced || SongOrder.releaseEnabled }
-    /// Whether song progress marks are on (`SongProgress.isOn`), read as `firstSongsSwitch` is.
+    /// Whether song progress marks are on (`SongProgress.isOn`), read as `songOrderSwitch` is.
     @ObservationIgnored var songProgressSwitch: () -> Bool = { !SongProgress.forcedOff && (SongProgress.forced || SongProgress.releaseEnabled) }
-    /// Whether the practice loop and tempo ladder are on (`PracticeLoop.isOn`), read as `firstSongsSwitch` is.
+    /// Whether the practice loop and tempo ladder are on (`PracticeLoop.isOn`), read as `songOrderSwitch` is.
     @ObservationIgnored var practiceLoopSwitch: () -> Bool = { !PracticeLoop.forcedOff && (PracticeLoop.forced || PracticeLoop.releaseEnabled) }
     var practiceLoopOn: Bool { practiceLoopSwitch() }
-    /// Whether Today's practice is on (`TodaysPractice.isOn`), read as `firstSongsSwitch` is.
+    /// Whether Today's practice is on (`TodaysPractice.isOn`), read as `songOrderSwitch` is.
     @ObservationIgnored var practiceTodaySwitch: () -> Bool = { !TodaysPractice.forcedOff && (TodaysPractice.forced || TodaysPractice.releaseEnabled) }
 
     /// Changes the state and saves it without telling the screens. For bookkeeping no screen draws, such as when the last sync ended: the state is

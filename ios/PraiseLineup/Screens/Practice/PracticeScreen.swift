@@ -23,13 +23,9 @@ struct PracticeScreen: View {
                 if store.showsGuide { GettingStartedCard(onStep: step, onWhere: { showWhere = true }) }
                 TodaysPracticeCard { song, _ in onOpen(song.id) }
                 freeSongs
-                if store.songs.isEmpty && store.firstSongsOn {
+                if store.songs.isEmpty {
                     // With the guide showing, its first step already offers both.
                     if !store.showsGuide { NoSongsCard(onPick: { pickingSongbook = true }, onAddOwn: { step(.addSong) }) }
-                } else if store.songs.isEmpty {
-                    PLCard(variant: .tint) {
-                        Text("No songs yet. Tap Add song in the Library, or turn on Songbook in Settings.").plText(.body)
-                    }
                 } else {
                     PLListGroup(header: "Keep practising", inset: false) {
                         ForEach(store.practisingSongs) { song in
@@ -144,24 +140,19 @@ struct SetlistEditorSheet: View {
         .plSheet(isPresented: $pickingSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { pickingSongbook = false } }
     }
 
-    /// A setlist is made of songs: with none to pick, the sheet says so instead of showing an empty list (PLS-435). With a new player's first
-    /// songs on, the Songbook picker opens over the sheet, and the picked songs are then listed to pick from (PLS-923).
+    /// A setlist is made of songs: with none to pick, the sheet says so instead of showing an empty list (PLS-435). The Songbook picker opens
+    /// over the sheet, and the picked songs are then listed to pick from (PLS-923).
     private var noSongs: some View {
         PLCard(variant: .tint) {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text("Add a song first").plText(.headline)
-                if store.firstSongsOn {
-                    Text("A setlist is made of songs. Pick some from the Songbook, or add your own in the Library.")
-                        .plText(.subhead, color: PLColor.textSecondary)
-                    PLButton(title: "Pick from the Songbook", variant: .tinted, full: true) {
-                        pickingSongbook = true
-                    }
-                    .accessibilityIdentifier("setlist-pick-songbook")
-                    PLButton(title: "Go to Library", variant: .secondary, full: true, action: onLibrary).accessibilityIdentifier("setlist-go-library")
-                } else {
-                    Text("A setlist is made of songs. Add one in the Library, then come back.").plText(.subhead, color: PLColor.textSecondary)
-                    PLButton(title: "Go to Library", variant: .tinted, full: true, action: onLibrary).accessibilityIdentifier("setlist-go-library")
+                Text("A setlist is made of songs. Pick some from the Songbook, or add your own in the Library.")
+                    .plText(.subhead, color: PLColor.textSecondary)
+                PLButton(title: "Pick from the Songbook", variant: .tinted, full: true) {
+                    pickingSongbook = true
                 }
+                .accessibilityIdentifier("setlist-pick-songbook")
+                PLButton(title: "Go to Library", variant: .secondary, full: true, action: onLibrary).accessibilityIdentifier("setlist-go-library")
             }
         }
     }
