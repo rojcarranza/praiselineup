@@ -38,8 +38,7 @@ extension ChurchStore {
     /// `FirstSongs`). A Songbook switch already set, on or off, keeps its value, so no existing player loses a song.
     /// `starterSongs: true` starts with every Songbook song on, as installs did before (PLS-435); tests and pictures that need songs use it.
     func startJustMe(starterSongs: Bool = false) {
-        let turnOn = starterSongs
-        mutate { $0.justMe = true; if turnOn, $0.showStarterSongs == nil { $0.showStarterSongs = true } }
+        mutate { $0.justMe = true; if starterSongs, $0.showStarterSongs == nil { $0.showStarterSongs = true } }
     }
 
     /// Plus is on: the App Store holds the purchase (or restored it), or a launch argument set it for a picture.

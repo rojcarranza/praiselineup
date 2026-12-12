@@ -85,8 +85,8 @@ struct LibraryEntry: Identifiable, Equatable {
 
 extension ChurchStore {
     /// The libraries this person has, in the order Library lists them and a search ranks them: each group, then Mine, then the licensed
-    /// catalog, then the Songbook. Mine is always there, so a person can add a first song; the catalog and the Songbook only while the
-    /// model lists songs of them, which keeps the catalog away while its switch is off.
+    /// catalog, then the Songbook. Mine and the Songbook are always there, so a person can add a first song or pick from the Songbook;
+    /// the catalog only while the model lists songs of it, which keeps it away while its switch is off.
     var libraryEntries: [LibraryEntry] {
         let model = library
         let groupIDs = groups.map(\.church.id)
