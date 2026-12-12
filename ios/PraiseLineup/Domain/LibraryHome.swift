@@ -102,7 +102,8 @@ extension ChurchStore {
         if model.chips.contains("Catalog") {
             entries.append(LibraryEntry(id: "Catalog", kind: .catalog, name: String(localized: "Catalog"), count: model.count(in: "Catalog")))
         }
-        entries.append(LibraryEntry(id: "Starter", kind: .songbook, name: String(localized: "Songbook"), count: model.count(in: "Starter")))
+        let songbook = String(localized: "Songbook")
+        entries.append(LibraryEntry(id: "Starter", kind: .songbook, name: songbook, count: model.count(in: "Starter")))
         return entries
     }
 
