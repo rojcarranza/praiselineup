@@ -156,6 +156,9 @@ final class SyncStamp {
 final class ChurchStore {
     private(set) var state: ChurchState
     private let fileURL: URL?
+    /// False while `church.json` was left in place unread at launch (`StoreFile.Load.leftInPlace`): no save may replace it, until Start over
+    /// erases it (`eraseFiles`).
+    @ObservationIgnored private var writesFile = true
     /// Where Listen's device-only picks live; a rename of a song's or date's id moves them (see DeviceKeys).
     @ObservationIgnored let listenDefaults: UserDefaults
     /// Called after a song's id changes, so a recording playing under the old id follows it.
@@ -193,10 +196,14 @@ final class ChurchStore {
         fileURL = directory?.appendingPathComponent("church.json")
         if let dir = directory { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
         if reset, let fileURL { try? FileManager.default.removeItem(at: fileURL) }
-        if let fileURL, let data = try? Data(contentsOf: fileURL), let saved = try? JSONDecoder().decode(ChurchState.self, from: data) {
+        switch fileURL.map({ StoreFile.load($0) }) ?? .missing {
+        case .read(let saved):
             state = saved
-        } else {
+        case .missing, .keptAside:
             state = ChurchState()
+        case .leftInPlace:
+            state = ChurchState()
+            writesFile = false
         }
         state.migrateLegacyReady()
         // The first-save values come first, so the person-key migration finds a deleted date's copy in one place.
@@ -281,10 +288,24 @@ final class ChurchStore {
     func save() {
         // A write while another group's rows stand here is saved once, by `inGroup`, when they are back.
         if rowsSwapped { wrote = true; return }
-        guard let fileURL else { return }
+        guard let fileURL, writesFile else { return }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         if let data = try? encoder.encode(state) { try? data.write(to: fileURL, options: .atomic) }
+    }
+
+    /// Start over's part on disk, before the erased store is saved: the copies of earlier files kept aside, and a file left in place unread,
+    /// hold the person's songs and marks too, so they go, and the store saves again.
+    func eraseFiles() {
+        guard let fileURL else { return }
+        var gone = StoreFile.keptCopies(beside: fileURL)
+        if !writesFile { gone.append(fileURL) }
+        for file in gone {
+            do { try FileManager.default.removeItem(at: file) } catch {
+                StoreFile.log.error("Start over could not delete \(file.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        writesFile = true
     }
 
     // MARK: Songs
