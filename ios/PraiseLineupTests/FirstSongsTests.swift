@@ -3,7 +3,7 @@ import XCTest
 
 /// Intent (PLS-923, the captain's words): "kinda confusing that there already existing 5 songs below. the user should be the one selecting
 /// the songs he wants. we just help the user navigate the app", answered "Start empty; pick from the Songbook or add your own" for everyone
-/// new. A new Just me start, signed in or not and with no feature switch (PLS-1074), lists no songs; Songbook picks are kept as ids in the order picked and fill
+/// new. A new Just me start, with no feature switch (PLS-1074), lists no songs; Songbook picks are kept as ids in the order picked and fill
 /// every list; Getting started's first step ticks on a pick or an own song; Start over erases the picks; a player whose Songbook switch is
 /// already on keeps every song; a leader's picks become the group's own songs.
 @MainActor

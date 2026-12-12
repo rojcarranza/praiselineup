@@ -180,11 +180,8 @@ struct LibraryScreen: View {
         ScrollView {
             VStack(spacing: PLSpace.s5) {
                 PLSearchField(text: $query.timedSearch(), placeholder: "Title, artist or key", focus: $searchFocused)
-                // With only All left there is nothing to pick between, so the tabs go.
-                if chips.count > 1 {
-                    PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, icon: $0 == "Starter" ? "file-music" : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }, verbatim: $0 == "Mine", rename: $0 == "Mine" ? { showName = true } : nil) }, selection: $filter, compact: true, scrolls: true)
-                    if chips.contains("Mine") && store.state.libraryNameHintSeen != true { nameHint }
-                }
+                PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, icon: $0 == "Starter" ? "file-music" : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }, verbatim: $0 == "Mine", rename: $0 == "Mine" ? { showName = true } : nil) }, selection: $filter, compact: true, scrolls: true)
+                if chips.contains("Mine") && store.state.libraryNameHintSeen != true { nameHint }
                 let library = store.library
                 let chip = library.chips.contains(filter) ? filter : "All"
                 let tags = library.tags(in: chip)

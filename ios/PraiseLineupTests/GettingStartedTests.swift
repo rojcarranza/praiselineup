@@ -64,11 +64,13 @@ final class GettingStartedTests: XCTestCase {
 
     /// PLS-1074, the captain's words: "Let the user decide for their first songs, can be from songbook or his uploaded song". Choose your first
     /// songs comes first whether or not the library holds songs; Add a song of your own is no longer a step of its own.
-    func testChooseYourFirstSongsComesFirstWithNoSongsInTheLibrary() {
-        let store = justMe(starters: false)
-        XCTAssertTrue(store.songs.isEmpty)
-        XCTAssertEqual(store.guideSteps.first, .chooseSongs)
-        XCTAssertEqual(Set(store.guideSteps), Set(GuideStep.allCases).subtracting([.addSong]))
+    func testChooseYourFirstSongsComesFirstWithOrWithoutSongsInTheLibrary() {
+        for starters in [false, true] {
+            let store = justMe(starters: starters)
+            XCTAssertEqual(store.songs.isEmpty, !starters)
+            XCTAssertEqual(store.guideSteps.first, .chooseSongs, "starters: \(starters)")
+            XCTAssertEqual(Set(store.guideSteps), Set(GuideStep.allCases).subtracting([.addSong]), "starters: \(starters)")
+        }
     }
 
     func testHideRemovesTheCardAndShowBringsItBackAfterARelaunch() {

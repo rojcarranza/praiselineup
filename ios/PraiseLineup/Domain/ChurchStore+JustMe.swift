@@ -37,8 +37,8 @@ extension ChurchStore {
     /// Just me: this device is the whole app, no sign-in, no network. A new start lists no songs and the person picks their own (PLS-923,
     /// `FirstSongs`). A Songbook switch already set, on or off, keeps its value, so no existing player loses a song.
     /// `starterSongs: true` starts with every Songbook song on, as installs did before (PLS-435); tests and pictures that need songs use it.
-    func startJustMe(starterSongs: Bool? = nil) {
-        let turnOn = starterSongs ?? false
+    func startJustMe(starterSongs: Bool = false) {
+        let turnOn = starterSongs
         mutate { $0.justMe = true; if turnOn, $0.showStarterSongs == nil { $0.showStarterSongs = true } }
     }
 

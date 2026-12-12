@@ -1,7 +1,7 @@
 import Foundation
 
 /// A new player's first songs (PLS-923): a new start lists no Songbook songs, and the person picks the ones they want from the Songbook or
-/// adds their own. It is how every new player starts, signed in or not, with no feature switch (PLS-1074); an install whose Songbook switch
+/// adds their own. It is how every new Just me player starts, with no feature switch (PLS-1074); an install whose Songbook switch
 /// is already set keeps its lists.
 enum FirstSongs {
     /// The picks after the picker's Add: songs picked before keep their place, newly ticked ones follow in the order they are listed,

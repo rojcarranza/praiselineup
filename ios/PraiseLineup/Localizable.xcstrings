@@ -2058,16 +2058,6 @@
         }
       }
     },
-    "Combine songs needs two songs. Add a song in the Library, or turn on Songbook in Settings.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voor nummers combineren heb je twee nummers nodig. Voeg een nummer toe in de bibliotheek, of zet Songbook aan in Instellingen."
-          }
-        }
-      }
-    },
     "Combined": {
       "extractionState": "manual",
       "localizations": {
@@ -3970,16 +3960,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nog geen nummers. Voeg ze toe vanuit de bibliotheek."
-          }
-        }
-      }
-    },
-    "No songs yet. Tap Add song in the Library, or turn on Songbook in Settings.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nog geen nummers. Tik op Nummer toevoegen in de bibliotheek, of zet Songbook aan in Instellingen."
           }
         }
       }
@@ -6637,17 +6617,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tempo deze zondag"
-          }
-        }
-      }
-    },
-    "%lld songs come with the app. The switch follows your sign-in. A Sunday or setlist that already uses one still plays it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld nummers horen bij de app. De schakelaar volgt je inlog. Een zondag of setlist die er al een gebruikt, speelt het nog steeds."
           }
         }
       }
@@ -14387,16 +14356,6 @@
         }
       }
     },
-    "Turn on Songbook": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zet Songbook aan"
-          }
-        }
-      }
-    },
     "Where things are": {
       "localizations": {
         "nl": {
@@ -14463,16 +14422,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voeg eerst een nummer toe"
-          }
-        }
-      }
-    },
-    "A setlist is made of songs. Add one in the Library, then come back.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Een setlist bestaat uit nummers. Voeg er een toe in de bibliotheek en kom dan terug."
           }
         }
       }

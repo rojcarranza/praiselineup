@@ -34,7 +34,7 @@ Off in this build. This is the setting that decides the libraries-first Library 
 
 ## First songs
 
-No feature switch: every new player starts with no songs instead of every Songbook song, signed in or not.
+No feature switch: every new Just me player starts with no songs instead of every Songbook song; a new account that signs in follows once the server stops starting it with the Songbook on.
 Practice's Getting started card opens on Choose your first songs, with Pick from the Songbook and Add your own.
 Pick from the Songbook opens a list of the 1182 songs that come with the app, with a search and a tick on each row; the ticked songs then show in Practice, the Library and the setlist picker.
 The same list opens from the Add song sheet, the setlist sheet and the Library's Songbook tab, and a Songbook song's page has Add to my songs.

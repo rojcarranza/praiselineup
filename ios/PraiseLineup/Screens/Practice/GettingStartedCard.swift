@@ -6,7 +6,6 @@ struct GettingStartedCard: View {
     var onStep: (GuideStep) -> Void
     var onWhere: () -> Void
     @Environment(ChurchStore.self) private var store
-    @Environment(AccountModel.self) private var account
 
     private func title(_ step: GuideStep) -> String {
         switch step {
