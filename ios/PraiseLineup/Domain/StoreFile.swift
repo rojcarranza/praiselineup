@@ -64,8 +64,9 @@ enum StoreFile {
         case .dataCorrupted(let c): (kind, context) = ("dataCorrupted", c)
         @unknown default: return String(describing: error)
         }
-        let path = context.codingPath.map(\.stringValue).joined(separator: ".")
-        return "\(kind) at \(path.isEmpty ? "the top" : path): \(context.debugDescription)"
+        let keys = context.codingPath.map(\.stringValue)
+        let place = keys.isEmpty ? "the top level" : keys.joined(separator: ".")
+        return "\(kind) at \(place): \(context.debugDescription)"
     }
 
     /// Moves the file to the first free kept name for this second; nil when it cannot be moved.
