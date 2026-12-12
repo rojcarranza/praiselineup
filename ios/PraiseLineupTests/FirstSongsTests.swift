@@ -3,7 +3,7 @@ import XCTest
 
 /// Intent (PLS-923, the captain's words): "kinda confusing that there already existing 5 songs below. the user should be the one selecting
 /// the songs he wants. we just help the user navigate the app", answered "Start empty; pick from the Songbook or add your own" for everyone
-/// new. With the first-songs switch on, a new Just me start lists no songs; Songbook picks are kept as ids in the order picked and fill
+/// new. A new Just me start, with no feature switch (PLS-1074), lists no songs; Songbook picks are kept as ids in the order picked and fill
 /// every list; Getting started's first step ticks on a pick or an own song; Start over erases the picks; a player whose Songbook switch is
 /// already on keeps every song; a leader's picks become the group's own songs.
 @MainActor
@@ -15,10 +15,8 @@ final class FirstSongsTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func store(on: Bool = true) -> ChurchStore {
-        let store = ChurchStore(directory: dir)
-        store.firstSongsSwitch = { on }
-        return store
+    private func store() -> ChurchStore {
+        return ChurchStore(directory: dir)
     }
 
     private func own(_ id: String, _ title: String) -> Song {
@@ -108,14 +106,6 @@ final class FirstSongsTests: XCTestCase {
         XCTAssertEqual(after.songs.count, SampleChurch.allStarters.count, "every Songbook song is still listed")
         XCTAssertEqual(after.library.count(in: "All"), SampleChurch.allStarters.count)
         XCTAssertTrue(after.isDone(.chooseSongs), "with every Songbook song in their lists, step one is done")
-    }
-
-    func testWithTheSwitchOffJustMeStillStartsWithTheSongbookOn() {
-        let store = store(on: false)
-        store.startJustMe()
-        XCTAssertTrue(store.showStarterSongs)
-        XCTAssertEqual(store.guideSteps.first, .openSong)
-        XCTAssertFalse(store.guideSteps.contains(.chooseSongs))
     }
 
     /// The captain's answer who = everyone_new: a leader's Songbook picks become the group's own songs, sent to the server.

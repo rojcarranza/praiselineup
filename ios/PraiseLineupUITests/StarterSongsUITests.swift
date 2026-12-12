@@ -1,7 +1,7 @@
 import XCTest
 
 /// Intent (PLS-21, the captain's words): "have a way to feature toggle the starter ... toggle off by default". A fresh app lists no
-/// starter song and offers no Songbook filter; turning Songbook on in Settings lists all of them, and off hides them again.
+/// starter song and offers the Songbook filter only to browse; turning Songbook on in Settings lists all of them, and off hides them again.
 /// PLS-445, the captain's words "lets remove the old starter song in our list": the list the switch shows is the starter library, without
 /// the eight first starter songs (Holy, Holy, Holy, Come Thou Fount, Be Thou My Vision and the rest). The Library builds a row only near
 /// the screen (PLS-567), so a missing row proves nothing: the header's song count, the number of songs in StarterLibrary.json, shows the
@@ -41,7 +41,7 @@ final class StarterSongsUITests: UITestCase {
 
         openLibrary()
         XCTAssertFalse(app.buttons["song-mighty-fortress"].exists, "a fresh app lists no starter song")
-        XCTAssertFalse(app.buttons["Songbook"].exists, "and offers no Songbook filter")
+        XCTAssertTrue(app.buttons["Songbook"].exists, "and offers the Songbook filter to browse and pick from (PLS-923)")
         XCTAssertTrue(app.staticTexts["0 songs"].exists)
 
         openSettings()
@@ -53,7 +53,7 @@ final class StarterSongsUITests: UITestCase {
         // The list builds a row as it scrolls near the screen (PLS-567), so the last song is found by scrolling to it.
         for _ in 0..<150 where !app.buttons["song-hopefulness"].exists { app.swipeUp(velocity: .fast) }
         XCTAssertTrue(app.buttons["song-hopefulness"].exists, "and so is its last")
-        XCTAssertTrue(app.buttons["Songbook"].exists, "the Songbook filter is back")
+        XCTAssertTrue(app.buttons["Songbook"].exists, "the Songbook filter is still there")
 
         openSettings()
         app.switches["Songbook"].tap()

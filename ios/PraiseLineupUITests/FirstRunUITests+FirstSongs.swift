@@ -1,6 +1,6 @@
 import XCTest
 
-/// Intent (PLS-923, the captain's answer "Everyone new, bands and church teams too"): with the first-songs switch on, a band's leader picks
+/// Intent (PLS-923, the captain's answer "Everyone new, bands and church teams too"): a band's leader picks
 /// Songbook songs into the band's library, and each becomes the band's own song on the server, from Getting started's Add your songs and
 /// from the Library's Add song. Against the local server, as the rest of FirstRunUITests.
 extension FirstRunUITests {
@@ -26,7 +26,7 @@ extension FirstRunUITests {
 
     func testABandLeadersSongbookPicksBecomeTheBandsOwnSongs() throws {
         let id = "ui-first-songs-\(UUID().uuidString.prefix(8))"
-        let app = launch(id, name: "Sam Mulder", extra: ["-plFirstSongs"])
+        let app = launch(id, name: "Sam Mulder")
         app.buttons["Get started"].tap()
         XCTAssertTrue(app.buttons["choice-band"].waitForExistence(timeout: 5))
         app.buttons["choice-band"].tap()

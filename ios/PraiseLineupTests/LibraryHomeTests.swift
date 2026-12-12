@@ -121,7 +121,7 @@ final class LibraryHomeTests: XCTestCase {
         let store = ChurchStore(directory: dir, reset: true)
         store.seedTwoGroups()
         let kinds = store.libraryEntries.map(\.kind)
-        XCTAssertEqual(kinds.count, store.groups.count + 1 + (store.showStarterSongs ? 1 : 0))
+        XCTAssertEqual(kinds.count, store.groups.count + 1 + 1, "the Songbook is always listed to browse (PLS-923)")
         XCTAssertEqual(kinds.prefix(store.groups.count).compactMap { if case .group(let id) = $0 { id } else { nil } }.count, store.groups.count)
         XCTAssertEqual(kinds[store.groups.count], .mine, "Mine follows the groups even before the person has a song of their own")
         XCTAssertEqual(store.libraryStart, .home)

@@ -6,7 +6,6 @@ struct GettingStartedCard: View {
     var onStep: (GuideStep) -> Void
     var onWhere: () -> Void
     @Environment(ChurchStore.self) private var store
-    @Environment(AccountModel.self) private var account
 
     private func title(_ step: GuideStep) -> String {
         switch step {
@@ -61,12 +60,6 @@ struct GettingStartedCard: View {
                             .accessibilityValue(done ? Text("Done") : Text(""))
                             .accessibilityIdentifier("guide-\(step.rawValue)")
                     }
-                }
-                // With a new player's first songs on, the Songbook is picked from instead: this button would put every Songbook song in every list.
-                if !store.firstSongsOn && store.songs.isEmpty && !store.showStarterSongs {
-                    PLButton(title: "Turn on Songbook", variant: .tinted, full: true) { Task { await account.setStarterSongs(true) } }
-                        .padding(.horizontal, PLSpace.s6).padding(.top, PLSpace.s3)
-                        .accessibilityIdentifier("guide-starter-songs")
                 }
                 HStack {
                     PLButton(title: "Where things are", variant: .plain, size: .sm, action: onWhere).accessibilityIdentifier("guide-where")

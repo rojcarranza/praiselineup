@@ -21,8 +21,8 @@ struct GroupGettingStartedCard: View {
     @State private var showWhere = false
     @State private var pickingSongbook = false
 
-    /// With a new player's first songs on (PLS-923), Add your songs offers the Songbook too: a leader picks songs into the group's library.
-    private var picksFromSongbook: Bool { store.firstSongsOn && store.account?.church != nil }
+    /// Add your songs offers the Songbook too: a leader picks songs into the group's library (PLS-923).
+    private var picksFromSongbook: Bool { store.account?.church != nil }
 
     private func title(_ step: GroupGuideStep) -> String {
         let band = store.words.isBand

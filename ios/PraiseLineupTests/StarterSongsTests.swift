@@ -40,7 +40,7 @@ final class StarterSongsTests: XCTestCase {
         let old = Set(SampleChurch.songs.map(\.id))
         let kept = try XCTUnwrap(StarterLibrary.songs.first)
         let store = ChurchStore(directory: dir)
-        store.startJustMe()
+        store.startJustMe(starterSongs: true)
         store.saveSetlist(PersonalSetlist(name: "Sunday at home", songIDs: ["grace", "wayfaring", kept.id]))
         store.setReady(true, for: "grace")
 
@@ -53,10 +53,11 @@ final class StarterSongsTests: XCTestCase {
     }
 
     /// PLS-435, the captain's words: "there's no songs so let's all disabled the starter by default now", answered "Turn them on for everyone new".
-    /// This holds while the first-songs switch is off; with it on, a new start lists no songs (PLS-923, `FirstSongsTests`).
+    /// A start that asks for the Songbook (`starterSongs: true`, as tests and pictures do) lists all of it; a plain new start lists no songs
+    /// (PLS-1074, `FirstSongsTests`).
     func testChoosingJustMeTurnsTheStarterSongsOnAndListsAllOfThem() {
         let store = ChurchStore(directory: dir)
-        store.startJustMe()
+        store.startJustMe(starterSongs: true)
         XCTAssertTrue(store.showStarterSongs)
         XCTAssertEqual(Set(store.songs.map(\.id)), Set(starterIDs))
         XCTAssertTrue(ChurchStore(directory: dir).showStarterSongs, "and after a relaunch")
@@ -85,7 +86,7 @@ final class StarterSongsTests: XCTestCase {
     func testAJustMePlayersSwitchWinsAtTheirSignIn() async {
         stubSignIn(false)
         let (account, store) = model()
-        store.startJustMe()
+        store.startJustMe(starterSongs: true)
         await account.signInForTest(id: "anna", name: "Anna")
         XCTAssertNotNil(account.snapshot, "the sign-in went through")
         XCTAssertTrue(store.showStarterSongs, "the server's off does not replace it")
