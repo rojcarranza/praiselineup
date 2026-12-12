@@ -114,7 +114,7 @@ struct LibraryScreen: View {
     }
 
     /// The Songbook tab picks from the Songbook while its songs are not all in the person's lists (PLS-923).
-    private var picksFromSongbook: Bool { store.firstSongsOn && !store.showStarterSongs }
+    private var picksFromSongbook: Bool { !store.showStarterSongs }
 
     /// The library open now, nil on the home: where Library was left, else where it opens (a person in one group opens on that group, Just me on Mine).
     private func openLibrary(in entries: [LibraryEntry]) -> LibraryEntry? {
@@ -303,7 +303,7 @@ struct AddSongSheet: View {
 
     /// Pick from the Songbook (PLS-923): for the person's own songs while the Songbook switch leaves Songbook songs out of their lists, and
     /// for a group, whose picks become its own songs.
-    private var offersSongbook: Bool { store.firstSongsOn && (targetGroup != nil || !store.showStarterSongs) }
+    private var offersSongbook: Bool { (targetGroup != nil || !store.showStarterSongs) }
 
     /// Add to: Mine or a group this person leads, asked first when they are in two or more groups (PRD L).
     private var addTo: some View {

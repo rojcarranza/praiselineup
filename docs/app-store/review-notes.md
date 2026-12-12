@@ -32,22 +32,15 @@ Off in this build until the owner turns it on, for the owner's own group first. 
 
 Off in this build. This is the setting that decides the libraries-first Library (see library-home) for signed-out people, who have no server switch to read. While off, signed-out people see today's Library.
 
-## first-songs
+## First songs
 
-Off in this build until the owner turns it on, for the owner's own group first.
-When on, a new player starts with no songs instead of every Songbook song: Practice's Getting started card opens on Choose your first songs, with Pick from the Songbook and Add your own.
+No feature switch: every new player starts with no songs instead of every Songbook song, signed in or not.
+Practice's Getting started card opens on Choose your first songs, with Pick from the Songbook and Add your own.
 Pick from the Songbook opens a list of the 1182 songs that come with the app, with a search and a tick on each row; the ticked songs then show in Practice, the Library and the setlist picker.
 The same list opens from the Add song sheet, the setlist sheet and the Library's Songbook tab, and a Songbook song's page has Add to my songs.
 A band or church leader picks Songbook songs into the group's library from the group's Getting started card.
 Picks are kept on the device only.
-A player whose Songbook switch in Settings is already on keeps every song.
-With the switch off, a new player starts with every Songbook song, as before.
-
-## FirstSongs.releaseEnabled
-
-Off in this build.
-This is the setting that decides a new player's first songs (see first-songs) for signed-out people, who have no server switch to read.
-While off, a new Just me player starts with every Songbook song, as before.
+A player whose Songbook switch in Settings is already set keeps their lists as they are.
 
 ## song-order
 

@@ -159,7 +159,7 @@ The app does not link ChordSheetJS or any other GPL code ([TECH-SPEC.md](TECH-SP
 
 ## A new player's first songs (PLS-923)
 
-Behind the `first-songs` switch (`FirstSongs.isOn`: the server switch for a signed-in person, `FirstSongs.releaseEnabled` for a signed-out one, read through `ChurchStore.firstSongsSwitch`), a new Just me start leaves the Songbook switch off.
+With no feature switch (PLS-1074: every new player, signed in or not), a new Just me start leaves the Songbook switch off, and an install whose switch is already set keeps it.
 The person picks Songbook songs in `SongbookPickerSheet`, and `ChurchState.songbookPicks` keeps them on the device as Songbook ids in the order picked, never copies, so a correction to a Songbook song reaches them; `listedSongs` lists a Songbook song while it is picked, and Start over erases the picks.
 While the Songbook switch is off, `LibraryModel` still lists every Songbook song under the Songbook tab, browse-only: they stay out of All and every other list until picked.
 A leader picking for a group adds each song as the group's own copy (`copySongbookSongs`, through `addGroupCopy`), sent to the server like any other group song.

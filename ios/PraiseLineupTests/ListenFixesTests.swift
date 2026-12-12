@@ -115,7 +115,7 @@ final class ListenFixesTests: XCTestCase {
     func testErasingThisDeviceForgetsEveryListenRecord() throws {
         let d = defaults()
         let store = ChurchStore(directory: nil, listenDefaults: d)
-        store.startJustMe()
+        store.startJustMe(starterSongs: true)
         let starter = try XCTUnwrap(store.songs.first { $0.id == "mighty-fortress" }, "Just me starts with the starter songs")
         let remembered = RememberedRecordings(defaults: d)
         fill(remembered, starter.id)

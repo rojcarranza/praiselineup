@@ -24,10 +24,10 @@ final class GettingStartedTests: XCTestCase {
     }
 
     func testANewJustMePlayerSeesTheCardWithNothingTicked() {
-        let store = justMe()
+        let store = justMe(starters: false)
         XCTAssertTrue(store.showsGuide)
         XCTAssertEqual(store.guideDoneCount, 0)
-        XCTAssertEqual(store.guideSteps, [.openSong, .addSong, .buildSetlist, .playStage])
+        XCTAssertEqual(store.guideSteps, [.chooseSongs, .openSong, .buildSetlist, .playStage])
     }
 
     func testEachStepTicksWhenItHappens() {
@@ -62,12 +62,13 @@ final class GettingStartedTests: XCTestCase {
         XCTAssertFalse(store.guideIsHidden, "nothing to bring back")
     }
 
-    func testAddASongComesFirstWithNoSongsInTheLibrary() {
+    /// PLS-1074, the captain's words: "Let the user decide for their first songs, can be from songbook or his uploaded song". Choose your first
+    /// songs comes first whether or not the library holds songs; Add a song of your own is no longer a step of its own.
+    func testChooseYourFirstSongsComesFirstWithNoSongsInTheLibrary() {
         let store = justMe(starters: false)
         XCTAssertTrue(store.songs.isEmpty)
-        XCTAssertEqual(store.guideSteps.first, .addSong)
-        // Choose your first songs shows only with the first-songs switch on (FirstSongsTests).
-        XCTAssertEqual(Set(store.guideSteps), Set(GuideStep.allCases).subtracting([.chooseSongs]))
+        XCTAssertEqual(store.guideSteps.first, .chooseSongs)
+        XCTAssertEqual(Set(store.guideSteps), Set(GuideStep.allCases).subtracting([.addSong]))
     }
 
     func testHideRemovesTheCardAndShowBringsItBackAfterARelaunch() {

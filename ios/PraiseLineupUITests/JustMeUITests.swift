@@ -24,9 +24,8 @@ final class JustMeUITests: UITestCase {
     }
 
     func testJustMeStartsWithNoSignInAndReachesPractice() {
-        // No -showStarterSongs here: choosing Just me itself turns the Starter songs on (PLS-435) while the first-songs switch is off;
-        // FirstSongsUITests starts with it on (PLS-923).
-        let app = launch(starterSwitch: nil)
+        // The Songbook switch is set on, as an install that already had it is; a new install starts with no songs (FirstSongsUITests, PLS-923).
+        let app = launch()
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 10), "a fresh app opens on Welcome")
         XCTAssertFalse(app.buttons["sign-in-apple"].exists || app.buttons["sign-in-google"].exists, "Welcome asks for no sign-in")
         shoot(app, "1-welcome")
@@ -252,8 +251,10 @@ final class JustMeUITests: UITestCase {
         let library = app.section("Library")
         XCTAssertTrue(library.waitForExistence(timeout: 10))
         library.tap()
+        // A new start lists no songs (PLS-923): the Songbook filter browses the same starter song.
+        app.buttons["Songbook"].tap()
         let song = app.buttons["song-mighty-fortress"]
-        XCTAssertTrue(song.waitForExistence(timeout: 10), "the new start lists the same starter song")
+        XCTAssertTrue(song.waitForExistence(timeout: 10), "the new start offers the same starter song")
         song.tap()
         XCTAssertTrue(listen.waitForExistence(timeout: 10))
         listen.tap()
@@ -363,7 +364,8 @@ final class JustMeUITests: UITestCase {
     func testGettingStartedCardTicksHidesAndComesBackFromSettings() {
         let app = launch(state: "justMe=1")
         XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["guide-count"].label, "0 of 4 done")
+        // The Songbook switch is on in this launch, so step one, Choose your first songs, is already done (PLS-923).
+        XCTAssertEqual(app.staticTexts["guide-count"].label, "1 of 4 done")
         shoot(app, "11-practice-getting-started")
         app.buttons["guide-where"].tap()
         XCTAssertTrue(app.staticTexts["Groups"].waitForExistence(timeout: 5), "Where things are names the places")
@@ -373,7 +375,7 @@ final class JustMeUITests: UITestCase {
         app.buttons["setlist-pick-mighty-fortress"].tap()
         app.buttons["save-setlist"].tap()
         XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["guide-count"].label, "1 of 4 done", "the setlist step ticked itself")
+        XCTAssertEqual(app.staticTexts["guide-count"].label, "2 of 4 done", "the setlist step ticked itself")
         app.buttons["guide-hide"].tap()
         XCTAssertFalse(app.staticTexts["guide-count"].exists, "Hide removes the card")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
@@ -382,13 +384,14 @@ final class JustMeUITests: UITestCase {
         show.tap()
         leaveSettingsForPractice(app)
         XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["guide-count"].label, "1 of 4 done", "Show Getting started brings the card back with its ticks")
+        XCTAssertEqual(app.staticTexts["guide-count"].label, "2 of 4 done", "Show Getting started brings the card back with its ticks")
     }
 
     func testBuildSetlistWithNoSongsSaysToAddASongFirst() {
         let app = launch(state: "justMe=1", starterSwitch: "0")
-        XCTAssertTrue(app.buttons["guide-starter-songs"].waitForExistence(timeout: 10), "with no songs the card offers the starter songs")
-        XCTAssertEqual(app.buttons["guide-addSong"].frame.minY < app.buttons["guide-openSong"].frame.minY, true, "Add a song comes first")
+        let choose = app.descendants(matching: .any)["guide-chooseSongs"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 10), "with no songs the card offers to choose first songs")
+        XCTAssertEqual(choose.frame.minY < app.buttons["guide-openSong"].frame.minY, true, "Choose your first songs comes first")
         app.buttons["build-setlist"].tap()
         XCTAssertTrue(app.staticTexts["Add a song first"].waitForExistence(timeout: 5))
         shoot(app, "13-setlist-no-songs")
@@ -400,7 +403,8 @@ final class JustMeUITests: UITestCase {
     func testTheMineTabShowsOnceYouHaveASongAndCanBeRenamed() {
         let empty = launch(state: "justMe=1", route: "library", payments: false, starterSwitch: "0")
         XCTAssertTrue(empty.staticTexts["No songs here yet."].waitForExistence(timeout: 10))
-        XCTAssertFalse(empty.buttons["Mine"].exists || empty.buttons["All"].exists, "no song of your own and no Songbook: nothing to pick between")
+        XCTAssertFalse(empty.buttons["Mine"].exists, "no song of your own: no Mine tab")
+        XCTAssertTrue(empty.buttons["Songbook"].exists, "the Songbook is always there to browse (PLS-923)")
         empty.terminate()
 
         let app = launch(state: "justMe=1,own=2", route: "library", payments: false, starterSwitch: "0")

@@ -111,10 +111,6 @@ struct PraiseLineupApp: App {
         SessionMirror.shared.set(account.isSignedIn)
         let appStatus = AppStatusModel(account: account)
         _appStatus = State(initialValue: appStatus)
-        // A new player's first songs follow their switch, the open group's own setting first (TECH-SPEC section 13).
-        store.firstSongsSwitch = { [weak appStatus, weak account, weak store] in
-            FirstSongs.isOn(signedIn: account?.isSignedIn ?? false) { appStatus?.isEnabled(FirstSongs.switchKey, in: store?.account?.church?.id) ?? false }
-        }
         // The song order guide follows its switch the same way (TECH-SPEC section 13).
         store.songOrderSwitch = { [weak appStatus, weak account, weak store] in
             SongOrder.isOn(signedIn: account?.isSignedIn ?? false) { appStatus?.isEnabled(SongOrder.switchKey, in: store?.account?.church?.id) ?? false }

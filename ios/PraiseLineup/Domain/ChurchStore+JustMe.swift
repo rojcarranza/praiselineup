@@ -35,11 +35,10 @@ extension ChurchStore {
     var canAddNewSong: Bool { newSongIsMine ? canAddMine : canAddOwnSong }
 
     /// Just me: this device is the whole app, no sign-in, no network. A new start lists no songs and the person picks their own (PLS-923,
-    /// `FirstSongs`); while that feature is off, Starter songs start on instead (PLS-435), so Practice and the Library are not empty. A
-    /// switch already set, on or off, keeps its value, so no existing player loses a song.
-    /// Test launches and pictures start with `starterSongs: false` so their lists stay as they were.
+    /// `FirstSongs`). A Songbook switch already set, on or off, keeps its value, so no existing player loses a song.
+    /// `starterSongs: true` starts with every Songbook song on, as installs did before (PLS-435); tests and pictures that need songs use it.
     func startJustMe(starterSongs: Bool? = nil) {
-        let turnOn = starterSongs ?? !firstSongsOn
+        let turnOn = starterSongs ?? false
         mutate { $0.justMe = true; if turnOn, $0.showStarterSongs == nil { $0.showStarterSongs = true } }
     }
 

@@ -1,29 +1,9 @@
 import Foundation
 
 /// A new player's first songs (PLS-923): a new start lists no Songbook songs, and the person picks the ones they want from the Songbook or
-/// adds their own. It sits behind a feature switch (TECH-SPEC section 13) that stays off until the owner turns it on; while it is off the
-/// app is as it was, and a new Just me start turns the Songbook switch on.
+/// adds their own. It is how every new player starts, signed in or not, with no feature switch (PLS-1074); an install whose Songbook switch
+/// is already set keeps its lists.
 enum FirstSongs {
-    /// The feature switch, read through `AppStatusModel.isEnabled` with the default `fallback: false`.
-    static let switchKey = "first-songs"
-
-    /// Release builds: set to true in the release that starts signed-out people with no songs. They have no server switch to read, so
-    /// they follow this one (TECH-SPEC section 13). Debug builds turn it on for one run with `-plFirstSongs`.
-    static let releaseEnabled = false
-
-    #if DEBUG
-        nonisolated(unsafe) static var forced = CommandLine.arguments.contains("-plFirstSongs")
-    #else
-        static let forced = false
-    #endif
-
-    /// Whether the feature is on: a signed-in person follows the server's switch, their open group's own setting first; a signed-out person
-    /// follows the build-time switch, since no server answers them.
-    static func isOn(signedIn: Bool, serverSwitch: () -> Bool) -> Bool {
-        if forced { return true }
-        return signedIn ? serverSwitch() : releaseEnabled
-    }
-
     /// The picks after the picker's Add: songs picked before keep their place, newly ticked ones follow in the order they are listed,
     /// and unticked ones go.
     static func picks(_ earlier: [String], ticked: Set<String>, listed: [String]) -> [String] {
@@ -34,9 +14,6 @@ enum FirstSongs {
 }
 
 extension ChurchStore {
-    /// Whether a new player's first songs are on for this person (`FirstSongs.isOn`); the app sets `firstSongsSwitch` at launch.
-    var firstSongsOn: Bool { firstSongsSwitch() }
-
     /// The Songbook songs picked into this person's lists, as Songbook ids in the order picked. Kept on this device only.
     var songbookPicks: [String] { state.songbookPicks ?? [] }
 

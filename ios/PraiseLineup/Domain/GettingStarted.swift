@@ -34,12 +34,8 @@ extension ChurchStore {
         }
     }
 
-    /// The steps in the order the card lists them: Choose your first songs first while a new player's first songs are on; otherwise, with
-    /// no songs in the Library, Add a song comes first.
-    var guideSteps: [GuideStep] {
-        if firstSongsOn { return [.chooseSongs, .openSong, .buildSetlist, .playStage] }
-        return songs.isEmpty ? [.addSong, .openSong, .buildSetlist, .playStage] : [.openSong, .addSong, .buildSetlist, .playStage]
-    }
+    /// The steps in the order the card lists them: Choose your first songs comes first (PLS-923).
+    var guideSteps: [GuideStep] { [.chooseSongs, .openSong, .buildSetlist, .playStage] }
 
     var guideDoneCount: Int { guideSteps.filter(isDone).count }
 

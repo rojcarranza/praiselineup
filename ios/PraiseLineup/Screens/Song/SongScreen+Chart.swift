@@ -64,7 +64,7 @@ extension SongScreen {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             // A Songbook song the person can put in their lists or take out again (PLS-923), while the Songbook switch leaves Songbook songs out.
-            if edit == nil, song.starter, store.firstSongsOn, !store.showStarterSongs {
+            if edit == nil, song.starter, !store.showStarterSongs {
                 let picked = store.isPicked(song.id)
                 let icon = picked ? "check" : "plus"
                 PLButton(title: picked ? "In my songs" : "Add to my songs", variant: picked ? .secondary : .tinted, size: .sm, icon: icon) {
