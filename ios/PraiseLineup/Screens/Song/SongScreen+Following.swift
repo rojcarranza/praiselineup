@@ -35,7 +35,7 @@ extension SongScreen {
     /// LRCLIB would send Spotify's track data to another service.
     struct PartsKey: Hashable { var songID: String; var uri: String; var chart: String }
     func partsWanted(_ song: Song) -> PartsKey? {
-        guard appStatus.isEnabled(SongParts.switchKey, in: store.state.account?.church?.id), recording.plays(.appleMusic),
+        guard recording.plays(.appleMusic),
               recording.version(for: song.id) == .recording, recording.showsBar(for: song.id), let state = playerState(song)
         else { return nil }
         return PartsKey(songID: song.id, uri: state.uri, chart: ChordTimer.chartHash(of: song))
@@ -71,7 +71,7 @@ extension SongScreen {
     /// switch on. `listenClosed` makes it ask again after Listen, where the recording is picked.
     struct TimingWanted: Equatable { var songID: String; var chordPro: String; var bpm: Int; var time: String; var listenClosed: Bool }
     func timingWanted(_ song: Song) -> TimingWanted? {
-        guard appStatus.isEnabled(ChordTimingMachine.switchKey, in: store.state.account?.church?.id), let master = store.song(song.id) else { return nil }
+        guard let master = store.song(song.id) else { return nil }
         return TimingWanted(songID: master.id, chordPro: master.chordPro, bpm: master.bpm, time: master.time, listenClosed: sheet == nil)
     }
 

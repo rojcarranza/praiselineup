@@ -66,7 +66,7 @@ final class ChordLightsUITests: UITestCase {
         let app = launch(state: "playing=1,practice=36,autoScroll=1")
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
         XCTAssertTrue(lit(app).waitForExistence(timeout: 12), "no chord lit once the count-in ended")
-        let verse2 = app.staticTexts["Verse 2"].firstMatch
+        let verse2 = app.chartHeading("Verse 2")
         XCTAssertTrue(verse2.waitForExistence(timeout: 2), "Verse 2's name is not on the chart")
         // On an iPhone the chart pages in two columns, Verse 2 beside Verse 1 on the right; on an upright iPad the chart's first column
         // holds Verse 2 under Verse 1. Either way a light in Verse 1 sits before Verse 2's name.
@@ -76,7 +76,7 @@ final class ChordLightsUITests: UITestCase {
         let deadline = Date().addingTimeInterval(15)
         var inVerse2 = false
         while Date() < deadline, !inVerse2 {
-            let light = lit(app), heading = app.staticTexts["Verse 2"].firstMatch
+            let light = lit(app), heading = app.chartHeading("Verse 2")
             if light.exists, heading.exists {
                 inVerse2 = light.frame.minY > heading.frame.maxY && light.frame.minX >= heading.frame.minX - 8
             }
@@ -97,7 +97,7 @@ final class ChordLightsUITests: UITestCase {
     func testSectionNameTapWithAutoScrollOffMovesNoLight() {
         let app = launch(state: "playing=1,practice=36,autoScroll=0")
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
-        let verse2 = app.staticTexts["Verse 2"].firstMatch
+        let verse2 = app.chartHeading("Verse 2")
         XCTAssertTrue(verse2.waitForExistence(timeout: 2))
         verse2.tap()
         let appeared = lit(app).waitForExistence(timeout: 8)

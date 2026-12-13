@@ -162,11 +162,4 @@ final class SongOrderTests: XCTestCase {
         XCTAssertTrue(first.showSongOrder)
         XCTAssertTrue(DisplaySettings(defaults: suite).showSongOrder)
     }
-
-    // TECH-SPEC section 13: a signed-in person follows the server's switch; a signed-out person follows the build-time one.
-    func testTheFeatureSwitchFollowsTheServerOnlyWhenSignedIn() {
-        XCTAssertTrue(SongOrder.isOn(signedIn: true) { true })
-        XCTAssertFalse(SongOrder.isOn(signedIn: true) { false })
-        XCTAssertEqual(SongOrder.isOn(signedIn: false) { true }, SongOrder.releaseEnabled)
-    }
 }

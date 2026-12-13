@@ -92,6 +92,11 @@ final class SundayUITests: UITestCase {
     /// starter songs only with the Starter songs switch on, which is off by default, and no longer lists the lineup's old starter hymns (PLS-445).
     func testMarkReadyShowsOnlyOnASongOpenedFromTheLineup() {
         let library = launch(route: "library", extra: ["-showStarterSongs", "1"])
+        XCTAssertTrue(library.openLibrary("Starter"), "the Songbook did not open")
+        let find = library.librarySearch
+        XCTAssertTrue(find.waitForExistence(timeout: 10))
+        find.tap()
+        find.typeText("Mighty Fortress")
         element(library, "song-mighty-fortress").tap()
         XCTAssertTrue(library.buttons["Display"].waitForExistence(timeout: 10), "A Mighty Fortress Is Our God did not open from the Library")
         let chart = library.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch

@@ -8,13 +8,13 @@ import XCTest
 final class PracticeLoopUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(loop: Bool = true, state: String = "playing=1,practice=36,autoScroll=1", extra: [String] = []) -> XCUIApplication {
+    private func launch(state: String = "playing=1,practice=36,autoScroll=1", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
             [
                 "-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
                 "-plState", state,
-            ] + (loop ? ["-plPracticeLoop"] : ["-plPracticeLoopOff"]) + extra
+            ] + extra
         app.launch()
         return app
     }
@@ -220,19 +220,6 @@ final class PracticeLoopUITests: UITestCase {
         XCTAssertEqual(result, .completed, "Loop moved or left for a moment while it showed")
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
         XCTAssertTrue(element(app, "loop-panel").waitForExistence(timeout: 3), "a tap where Loop appeared started no loop")
-        app.terminate()
-    }
-
-    /// The switch off: a tag tap moves the light as before and offers nothing.
-    func testWithTheSwitchOffATagTapOffersNoLoop() {
-        let app = launch(loop: false)
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
-        let tag = app.staticTexts["Verse 2"].firstMatch
-        XCTAssertTrue(tag.waitForExistence(timeout: 5))
-        tag.tap()
-        let offered = element(app, "loop-offer").waitForExistence(timeout: 3)
-        shot(app, "switch-off-tag-tap")
-        XCTAssertFalse(offered, "Loop was offered with the switch off")
         app.terminate()
     }
 }

@@ -225,10 +225,10 @@ final class SongChartUITests: UITestCase {
     /// lowest row stood behind the dots; at XXL and XXXL Come Thou Fount's credits ran on under them from its last line. On every page shown,
     /// each text of the chart must end above the dots; a chart that scrolls has none.
     func testEveryLineOfAPagedChartStandsClearOfThePageDots() throws {
-        var pagedAtXXL: Set<String> = []
+        var pagedSomewhere: Set<String> = []
         let songs = [("grace", "Amazing Grace", "Words: John Newton (1779)"), ("fount", "Come Thou Fount", "Words: Robert Robinson (1758)")]
         for (song, title, credit) in songs {
-            for size in ["AccessibilityXXL", "AccessibilityXXXL"] {
+            for size in ["AccessibilityM", "AccessibilityXXL", "AccessibilityXXXL"] {
                 let app = XCUIApplication()
                 app.launchArguments = [
                     "-plRoute", "song-\(song)", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
@@ -246,18 +246,21 @@ final class SongChartUITests: UITestCase {
                     app.terminate()
                     continue
                 }
-                if size == "AccessibilityXXL" { pagedAtXXL.insert(song) }
+                pagedSomewhere.insert(song)
                 let margin = app.staticTexts[title].frame.minX
                 for page in 1...count {
                     if page > 1 { pager.swipeLeft() }
                     // A page has come to rest once its label names it and a section's name, the name carried on from the page before, or
                     // the credits, which can stand on a page of their own, stand at its left margin. Each check reads the chart in one
                     // snapshot: on a busy Mac a query takes a second or two, and a query per text outlasted the wait.
+                    let screenWidth = app.windows.firstMatch.frame.maxX
                     let resting = NSPredicate { _, _ in
                         guard let chart = try? pager.snapshot(), chart.label.hasPrefix("Chart page \(page) of ") else { return false }
                         return Self.contains(chart) { text in
-                            (["chart-section-name", "chart-continued"].contains(text.identifier) || text.label == credit)
-                                && abs(text.frame.minX - margin) < 1
+                            // The credits stand in the last page's narrow column beside Your progress, not at the margin, so they have come to
+                            // rest once the whole of them is on the screen.
+                            (["chart-section-name", "chart-continued"].contains(text.identifier) && abs(text.frame.minX - margin) < 1)
+                                || (text.label == credit && text.frame.minX >= margin - 1 && text.frame.maxX <= screenWidth)
                         }
                     }
                     XCTAssertEqual(
@@ -273,7 +276,7 @@ final class SongChartUITests: UITestCase {
                 app.terminate()
             }
         }
-        XCTAssertEqual(pagedAtXXL, ["grace", "fount"], "a chart did not page at Accessibility XXL, so this run proved less than it should")
+        XCTAssertEqual(pagedSomewhere, ["grace", "fount"], "a chart never paged, so this run proved less than it should")
     }
 
     private static func contains(_ element: XCUIElementSnapshot, where match: (XCUIElementSnapshot) -> Bool) -> Bool {

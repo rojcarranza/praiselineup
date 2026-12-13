@@ -394,4 +394,20 @@ final class ChordTimerTests: XCTestCase {
         XCTAssertTrue(reference.sections.contains { $0.lines.contains { $0.beats != nil } }, "the master chart is timed")
         XCTAssertEqual(timed.sections.map { $0.lines.map(\.beats) }, reference.sections.map { $0.lines.map(\.beats) })
     }
+
+    /// PLS-1082: with chord timing on and no team order, the song page's order line names the order the click plays, which comes from the
+    /// recording. The chart writes both verses before the chorus; the recording sings Verse 1, Chorus, Verse 2, Chorus. The line used to read
+    /// the saved chart, so it said "Verse 1, Verse 2, Chorus" while the click played the recording's order.
+    func testTheOrderLineNamesTheOrderTheClickPlaysWhenTheRecordingSetsIt() async throws {
+        let services = Services()
+        services.lyrics = .success(try XCTUnwrap(TimedLyrics(lrc: ChordTimingTests.lrcWithVerseTwoAndTheChorusAgain)))
+        let timer = timer(services)
+        let master = song(chordPro: ChordTimingTests.versesThenChorus)
+        timer.want(master, pick: pick, priority: .shown)
+        await timer.settled()
+        let saved = SongOrder.shown(master.chart)
+        let timed = SongOrder.shown(ChordPro.parse(timer.timed(master.chordPro, for: master)))
+        XCTAssertEqual(saved, ["Verse 1", "Verse 2", "Chorus"], "the saved chart writes the order of its text")
+        XCTAssertEqual(timed, ["Verse 1", "Chorus", "Verse 2", "Chorus"], "the click plays the recording's order")
+    }
 }

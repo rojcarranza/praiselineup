@@ -48,12 +48,13 @@ extension AccessibilityAuditTests {
                 try assertShowsWhole(group.split(separator: " ").map(String.init), in: sidebar.staticTexts[group].firstMatch, of: app)
             }
             let card = sidebar.buttons["Settings, Ruth Jansen"]
-            let band = sidebar.staticTexts["The Wanderers"].firstMatch
             // The list makes a row only as it nears the screen: on its side the card is not there until the sidebar scrolls.
             func cardEnd() -> CGFloat { card.exists ? card.frame.maxY : .infinity }
-            for _ in 0..<4 where cardEnd() > app.frame.maxY {
-                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: band.frame.midX, dy: band.frame.midY))
-                drag(from: start, by: -min(cardEnd() - app.frame.maxY + 20, band.frame.midY - 60))
+            for _ in 0..<8 where cardEnd() > app.frame.maxY {
+                // Libraries stand above the groups, so the band's row can scroll off before the card shows: each drag starts on the
+                // row in the middle of the sidebar, as a person's finger would.
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: sidebar.frame.midX, dy: sidebar.frame.midY))
+                drag(from: start, by: -min(cardEnd() - app.frame.maxY + 20, sidebar.frame.height / 2 - 60))
             }
             XCTAssertLessThanOrEqual(cardEnd(), app.frame.maxY, "a drag on The Wanderers did not bring the name card into view \(name)")
             try keep("card")
@@ -97,7 +98,7 @@ extension AccessibilityAuditTests {
             ("tools", nil, [(nil, ["Tuner", "Metronome"])]),
             // The free tempo's time signatures sit in a narrow control of their own, in the font of the Free option above them.
             ("tools", "Free", [(nil, ["Free", "2/4", "3/4", "4/4", "6/8"])]),
-            ("library", nil, [(nil, ["All", "Church", "Songbook"])]),
+            ("library", nil, [(nil, ["A to Z", "Recently added"])]),
             ("song-holy", nil, [(nil, ["Click", "Lyrics", "Display"])]),
         ]
         for page in pages {
@@ -204,10 +205,23 @@ extension AccessibilityAuditTests {
         continueAfterFailure = true
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
 
-        let library = launch(route: "library", extra: largest)
+        // Two groups, so Library opens on its libraries; the Songbook's hymns are in the Starter library.
+        let library = launch(route: "library", extra: largest + ["-showStarterSongs", "1", "-plState", "groups=2"])
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // Upright, an iPad's column is Library's home, whose search reaches every library; its sidebar is off the screen.
+            let every = library.textFields["Search all libraries"]
+            XCTAssertTrue(every.waitForExistence(timeout: 15), "Library's home has no search")
+            every.tap()
+            every.typeText("Mighty Fortress")
+        } else {
+            XCTAssertTrue(library.openLibrary("Starter"), "the Songbook did not open")
+            library.searchLibrary("Mighty Fortress")
+        }
+        // The keys cover the lower rows of a row at this size, and the picture is of what shows.
+        library.keyboards.buttons["return"].firstMatch.tap()
         let songRow = library.buttons["song-mighty-fortress"]
         XCTAssertTrue(songRow.waitForExistence(timeout: 10), "the Library did not show A Mighty Fortress Is Our God")
-        try assertShowsWhole(["Mighty", "Fortress", "Songbook", "Martin", "Luther"], in: songRow, of: library)
+        try assertShowsWhole(["Mighty", "Fortress", "Martin", "Luther"], in: songRow, of: library)
         library.terminate()
 
         let tools = launch(route: "tools", extra: largest)
@@ -239,7 +253,8 @@ extension AccessibilityAuditTests {
     /// a hymn's; it is typed as EditorUITests types a song, since no starter song has a word this long.
     func testPadLibraryRowKeepsALongWordWhole() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPhone opens a saved song on its own, not beside the Library")
-        let app = launch(route: "song-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let app = launch(route: "song-editor", extra: ["-plState", "justMe=1"] + largest)
         defer { app.terminate() }
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
@@ -247,8 +262,6 @@ extension AccessibilityAuditTests {
         editor.tap()
         editor.typeText("{title: Jesus Thy Blood and Righteousness}\n{lyricist: Nikolaus Zinzendorf}\n{copyright: Public domain}\n{key: D}\n{tempo: 72}\n{time: 4/4}\n[D]Jesus Thy blood and righteousness")
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Church"].waitForExistence(timeout: 10), "the Library did not show beside the new song")
-        app.buttons["Church"].tap()
         let row = app.buttons["song-typed-jesusthybloodandrighteousness"]
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the Library did not show the typed song")
         try assertShowsWhole(["Jesus", "Blood", "Righteousness", "Nikolaus", "Zinzendorf"], in: row, of: app)
@@ -581,7 +594,7 @@ extension AccessibilityAuditTests {
 
     /// Issue #812: "At Accessibility XXXL on an iPhone, Edit chart's Versions title keeps whole words and Edit as text does not wrap onto three lines or
     /// cover the help text under For everyone." Before, the bar over the chart read "Versi / ons" and "Edit / as / text", over the help text, with the
-    /// chord timing switch off and on; the switch adds no button to them (PLS-767). Each label holds its words whatever the screen shows, so
+    /// no recording picked and one picked; chord timing adds no button to them (PLS-767). Each label holds its words whatever the screen shows, so
     /// the test reads pictures of the buttons, each first moved clear of the bar, which would otherwise be in the picture.
     func testPhoneEditChartButtonsKeepTheirWordsWholeClearOfTheHelpText() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is the iPhone's largest text size")
@@ -591,26 +604,27 @@ extension AccessibilityAuditTests {
         defer { try? FileManager.default.removeItem(at: file) }
         // An imported song's id is "cho-" and the first 40 letters and digits of its title.
         let songID = "cho-praisetothelordthealmightythekingofcreat"
-        // With the switch on and a recording picked in Listen the song is timed by itself, which adds no button: an Apple Music pick as Listen saves
+        // With a recording picked in Listen the song is timed by itself, which adds no button: an Apple Music pick as Listen saves
         // it (a Spotify pick never times a song), given as a launch argument, whose <hex> value the app reads as a property list's data.
         let pick = Data(#"{"id":"placeholder","title":"Praise to the Lord, the Almighty","artist":"Choir","duration":200}"#.utf8)
             .map { String(format: "%02x", $0) }.joined()
         for timing in [false, true] {
+            let state = timing ? "a recording picked" : "no recording picked"
             let app = launch(route: "song-" + songID, extra: ["-plImport", file.path, "-plImportSave", "-plState", "edit=all",
                                                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-                             + (timing ? ["-plSwitchesOn", "chord-timing", "-appleMusicTrack." + songID, "<\(pick)>"] : []))
+                             + (timing ? ["-appleMusicTrack." + songID, "<\(pick)>"] : []))
             let hint = app.staticTexts["edit-hint"]
             XCTAssertTrue(hint.waitForExistence(timeout: 15), "Edit chart did not open")
             XCTAssertTrue(hint.label.hasSuffix("Everyone sees it."), "Edit chart did not open for everyone: \(hint.label)")
             let buttons = [(app.buttons["Versions"], ["Versions"]), (app.buttons["Edit as text"], ["Edit", "text"])]
             for (button, words) in buttons {
-                XCTAssertTrue(button.exists, "\(words.joined(separator: " ")) is missing with the switch \(timing ? "on" : "off")")
-                XCTAssertFalse(button.frame.intersects(hint.frame), "\(button.label) covers the help text with the switch \(timing ? "on" : "off")")
+                XCTAssertTrue(button.exists, "\(words.joined(separator: " ")) is missing with \(state)")
+                XCTAssertFalse(button.frame.intersects(hint.frame), "\(button.label) covers the help text with \(state)")
                 app.revealAboveTheBar(button)
                 try assertShowsWhole(words, in: button, of: app)
                 if words == ["Edit", "text"] {
                     let lines = try linesShown(in: button, of: app)
-                    XCTAssertLessThan(lines.count, 3, "Edit as text took three lines with the switch \(timing ? "on" : "off"): \(lines)")
+                    XCTAssertLessThan(lines.count, 3, "Edit as text took three lines with \(state): \(lines)")
                 }
             }
             app.terminate()

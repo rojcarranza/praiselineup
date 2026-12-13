@@ -8,13 +8,13 @@ import XCTest
 final class TodaysPracticeUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(route: String = "sunday", state: String, switchOn: Bool = true, extra: [String] = []) -> XCUIApplication {
+    private func launch(route: String = "sunday", state: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
             [
                 "-plRoute", route, "-plResetStore", "-plState", state, "-myPart", "Chords", "-smallestTextSize", "14",
                 "-appearance", "Light",
-            ] + (switchOn ? ["-plTodaysPractice"] : ["-plTodaysPracticeOff"]) + extra
+            ] + extra
         app.launch()
         return app
     }
@@ -170,18 +170,6 @@ final class TodaysPracticeUITests: UITestCase {
         XCTAssertEqual(element(app, "todays-practice-source").label, "From your setlist")
     }
 
-    func testTheCardAndTheReminderStayHiddenWhileTheSwitchIsOff() {
-        let app = launch(state: "readySongs=holy,practiceDays=2", switchOn: false)
-        XCTAssertTrue(element(app, "song-fount").waitForExistence(timeout: 10), "This Sunday did not open")
-        XCTAssertFalse(element(app, "todays-practice").exists, "the card shows with its switch off")
-        shot(app, "todays-practice-off-sunday")
-        app.terminate()
-
-        let settings = launch(route: "notifications", state: "announce=0", switchOn: false)
-        XCTAssertTrue(settings.navigationBars.firstMatch.waitForExistence(timeout: 10))
-        XCTAssertFalse(element(settings, "practice-reminder").exists, "the reminder shows with the switch off")
-    }
-
     func testTheDailyReminderHasItsOwnSwitchOffUntilTurnedOn() {
         let app = launch(route: "notifications", state: "announce=0")
         let reminder = element(app, "practice-reminder")
@@ -202,9 +190,7 @@ final class TodaysPracticeUITests: UITestCase {
     /// (`AccessibilityAuditTests`). On the iPad that leaves out the contrast check on the first tab, where the song chart and its dock
     /// sit beside the card.
     func testTheCardAndTheReminderPassTheAccessibilityAudit() throws {
-        // Song progress is off here: on an iPad the audit reads text of the Your progress row, in the chart beside the card, as possibly
-        // clipped, with no element named. That row has its own bounds test (SongProgressUITests).
-        let app = launch(state: "readySongs=holy,practiceDays=2,played=fount", extra: ["-plSongProgressOff"])
+        let app = launch(state: "readySongs=holy,practiceDays=2,played=fount")
         let card = card(app)
         XCTAssertTrue(card.isHittable, "the card is not on screen to audit")
         let findings = try AccessibilityAuditTests.audit(

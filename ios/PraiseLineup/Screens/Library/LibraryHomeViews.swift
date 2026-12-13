@@ -1,15 +1,5 @@
 import SwiftUI
 
-/// Whether Library shows the libraries-first screens (PLS-765). A signed-in person follows the server's switch, their open group's own
-/// setting first; a signed-out person follows the build-time switch, since no server answers them.
-extension LibraryHome {
-    @MainActor static func isOn(status: AppStatusModel, account: AccountModel, store: ChurchStore) -> Bool {
-        if forced { return true }
-        guard account.isSignedIn else { return releaseEnabled }
-        return status.isEnabled(switchKey, in: store.account?.church?.id)
-    }
-}
-
 /// A library's tile: a group's own mark, or the icon of Mine, the catalog and the Songbook, read aloud by the library's name.
 struct LibraryTile: View {
     let entry: LibraryEntry

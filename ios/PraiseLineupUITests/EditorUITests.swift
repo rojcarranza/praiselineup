@@ -56,7 +56,7 @@ final class EditorUITests: UITestCase {
     }
 
     func testTypingAmazingGraceAndFillingTheCreditsSavesASongSearchFinds() {
-        let app = launch(route: "song-editor")
+        let app = launch(route: "song-editor", state: "justMe=1")
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
         XCTAssertFalse(app.buttons["Save"].isEnabled, "Save is off until the chart and credits are there")
@@ -86,11 +86,10 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 73 BPM"].waitForExistence(timeout: 10), "the edited tempo did not show on the chart")
         XCTAssertTrue(app.buttons["Key, G"].exists, "the chart lost its key")
 
-        // The Library's search and Church filter find the typed song. On an iPhone the chart covers the Library; on an iPad both show.
-        let search = app.textFields["Title, artist or key"]
+        // The church's library search finds the typed song. On an iPhone the chart covers the Library; on an iPad both show.
+        let search = app.librarySearch
         if !search.exists { back(app) }
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the Library did not show")
-        app.buttons["Church"].tap()
         search.tap()
         search.typeText("Newton")
         XCTAssertTrue(element(app, "song-typed-amazinggrace").waitForExistence(timeout: 5), "search did not find the typed song")
@@ -168,7 +167,7 @@ final class EditorUITests: UITestCase {
     /// song". The sheet they scanned, Hosanna in the Not SongSelect folder, has no writers or copyright line. It is imported in place,
     /// renamed in the song editor and saved. Skipped where the folder is absent; no song text is printed.
     func testAnImportedSheetWithNoCreditsSavesANewTitle() throws {
-        let app = launch(route: "library", extra: ["-plImport", try NotSongSelect.hosanna(), "-plImportSave"])
+        let app = launch(route: "library", state: "justMe=1,events=solo-leader", extra: ["-plImport", try NotSongSelect.hosanna(), "-plImportSave"])
         let row = showChurchSongs(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the imported sheet is not in the Library")
         row.tap()
@@ -218,7 +217,7 @@ final class EditorUITests: UITestCase {
     /// Intent (PLS-50's goal): a song with no writers shows "4/4 · 80 BPM" under its title in the Library and on its chart, with no
     /// leading dot. The Hosanna sheet came without writers, as pictures often do.
     func testASheetWithoutWritersShowsTimeAndTempoUnderItsTitle() throws {
-        let app = launch(route: "library", extra: ["-plImport", try NotSongSelect.hosanna(), "-plImportSave"])
+        let app = launch(route: "library", state: "justMe=1,events=solo-leader", extra: ["-plImport", try NotSongSelect.hosanna(), "-plImportSave"])
         let row = showChurchSongs(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the imported sheet is not in the Library")
         reveal(row, in: app)
@@ -261,13 +260,20 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
-    /// The imported sheet's Library row, under the Church chip. The app reads the sheet at launch, before the Library shows, so the chip
-    /// waits as long as the reading takes. The Library draws only the rows on screen, and under All the sheet comes after the bundled
-    /// starter songs, below the screen; the Church chip lists the church's own songs, where the sheet is the first.
+    /// The imported sheet's Library row, in the church's library. The app reads the sheet at launch, before the Library shows, so the
+    /// library's search waits as long as the reading takes. The library draws only the rows on screen, and in A to Z the sheet is among
+    /// the church's own songs, where it is found by its id.
     private func showChurchSongs(_ app: XCUIApplication) -> XCUIElement {
-        XCTAssertTrue(app.buttons["Church"].waitForExistence(timeout: 120), "the Library did not show after reading the sheet")
-        app.buttons["Church"].tap()
-        return app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-cho-hosanna'")).firstMatch
+        let back = app.buttons["library-back"]
+        if back.waitForExistence(timeout: 120) { back.tap() }
+        let every = app.textFields["Search all libraries"]
+        if every.waitForExistence(timeout: 20) {
+            every.tap()
+            every.typeText("Hosanna")
+        }
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND label CONTAINS[c] 'hosanna'")).firstMatch
+        _ = row.waitForExistence(timeout: 120)
+        return row
     }
 
     /// With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), a journey's pictures are kept there; without it nothing is written.
@@ -329,6 +335,8 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Martin Luther; tr. Frederic H. Hedge · 4/4 · 86 BPM"].exists, "This Sunday does not show the lineup's tempo")
         app.terminate()
         let library = launch(route: "library", reset: false)
+        XCTAssertTrue(library.openLibrary("Starter"), "the Songbook did not open")
+        library.searchLibrary("Mighty Fortress")
         XCTAssertTrue(library.staticTexts["Martin Luther; tr. Frederic H. Hedge · 4/4 · 84 BPM"].waitForExistence(timeout: 10), "the library's own tempo changed")
         library.terminate()
     }

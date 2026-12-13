@@ -1,21 +1,8 @@
 import Foundation
 
 /// The libraries-first Library (PLS-765): Library opens on the person's libraries with one search across them, and each library opens
-/// on its own list. It sits behind a feature switch (TECH-SPEC section 13) that stays off until the owner turns it on.
+/// on its own list.
 enum LibraryHome {
-    /// The feature switch, read through `AppStatusModel.isEnabled` with the default `fallback: false`.
-    static let switchKey = "library-home"
-
-    /// Release builds: set to true in the release that shows the new Library to signed-out people. They have no server switch to read, so
-    /// they follow this one (TECH-SPEC section 13). Debug builds turn it on for one run with `-plLibraryHome`.
-    static let releaseEnabled = false
-
-    #if DEBUG
-    nonisolated(unsafe) static var forced = CommandLine.arguments.contains("-plLibraryHome")
-    #else
-    static let forced = false
-    #endif
-
     /// The charts in Recently opened, newest first.
     static let recentLimit = 10
 

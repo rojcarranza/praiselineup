@@ -42,7 +42,7 @@ final class SongOrderUITests: UITestCase {
         let app = XCUIApplication()
         app.launchArguments =
             [
-                "-plRoute", route, "-plResetStore", "-plSilentAudio", "-plSongOrder", "-myPart", "Chords", "-smallestTextSize", "14",
+                "-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
                 "-appearance", "Light",
             ] + (shown ? ["-songOrder", "YES"] : []) + extra
         if !state.isEmpty { app.launchArguments += ["-plState", state] }

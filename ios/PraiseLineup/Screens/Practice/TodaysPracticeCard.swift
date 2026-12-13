@@ -12,7 +12,7 @@ struct TodaysPracticeCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if store.practiceTodayOn, let target = store.practiceTarget() {
+        if let target = store.practiceTarget() {
             card(target)
         }
     }

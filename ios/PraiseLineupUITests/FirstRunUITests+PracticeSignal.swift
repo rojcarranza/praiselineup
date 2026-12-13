@@ -49,7 +49,7 @@ extension FirstRunUITests {
             ).0, 200, "the server takes the band's song")
 
         let app = launch(
-            id, name: "Anna Visser", extra: ["-plAnalyticsEcho", listener.address, "-plSilentAudio", "-showStarterSongs", "1", "-plPracticeLoop"])
+            id, name: "Anna Visser", extra: ["-plAnalyticsEcho", listener.address, "-plSilentAudio", "-showStarterSongs", "1"])
         app.buttons["welcome-sign-in"].tap()
         app.chooseSignIn()
         // `section` brings out an upright iPad's tucked sidebar only if the page beside it shows when it is called (issue #1052).

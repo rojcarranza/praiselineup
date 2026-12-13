@@ -180,7 +180,7 @@ struct PadShell: View {
             NavigationSplitView(columnVisibility: $libraryColumns) {
                 PadSidebar(section: $section, group: $openGroup)
             } content: {
-                LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { store.currentSongID(id) } else { nil } }, librariesInSidebar: LibraryHome.isOn(status: appStatus, account: account, store: store)) { route in
+                LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { store.currentSongID(id) } else { nil } }, librariesInSidebar: true) { route in
                     // A tap that would replace the detail column asks first when it holds typed work, an Edit chart session, a Combine draft or an open review.
                     guard libraryPath != [route] else { return }
                     gate.request { libraryPath = [route] }
@@ -323,8 +323,8 @@ struct PadSidebar: View {
 
     /// The group row that is open: the one the sidebar opened, as long as it is still the open group.
     private var openGroup: UUID? { section == .team && group == store.account?.church?.id ? group : nil }
-    /// Each library sits under Library while the libraries-first Library is on (PLS-765).
-    private var libraries: [LibraryEntry] { LibraryHome.isOn(status: appStatus, account: account, store: store) ? store.libraryEntries : [] }
+    /// Each library sits under Library (PLS-765).
+    private var libraries: [LibraryEntry] { store.libraryEntries }
     private func selected(in libraries: [LibraryEntry]) -> SidebarItem {
         if section == .library, !libraries.isEmpty, case .library(let id) = store.libraryPlace(libraryNav.place, in: libraries) { return .library(id) }
         return openGroup.map(SidebarItem.group) ?? .section(section)
@@ -410,13 +410,26 @@ struct PadSidebar: View {
     /// A library by name under Library, with its tile and song count.
     @ViewBuilder private func libraryLabel(_ id: String, open: Bool, libraries: [LibraryEntry]) -> some View {
         if let entry = libraries.first(where: { $0.id == id }) {
-            HStack(spacing: PLSpace.s4) {
-                LibraryTile(entry: entry, size: 24)
-                Text(verbatim: entry.name).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                Spacer(minLength: 0)
-                Text("\(entry.count)").plText(.subhead, color: open ? PLColor.textOnAccent : PLColor.textSecondary)
+            let color = open ? PLColor.textOnAccent : PLColor.textPrimary
+            let count = Text("\(entry.count)").plText(.subhead, color: open ? PLColor.textOnAccent : PLColor.textSecondary)
+            // From accessibility 3 the name takes the sidebar's width, keeping its words whole as a group's name does, and the count goes
+            // under it, as a group's mark goes above its name.
+            if typeSize >= .accessibility3 {
+                VStack(alignment: .leading, spacing: PLSpace.s3) {
+                    LibraryTile(entry: entry, size: 24)
+                    PLWholeWords(entry.name).plText(.body, color: color)
+                    count
+                }
+                .padding(.leading, PLSpace.s5).accessibilityElement(children: .combine).accessibilityIdentifier("sidebar-library-\(id)")
+            } else {
+                HStack(spacing: PLSpace.s4) {
+                    LibraryTile(entry: entry, size: 24)
+                    Text(verbatim: entry.name).plText(.body, color: color).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                    Spacer(minLength: 0)
+                    count
+                }
+                .padding(.leading, PLSpace.s5).accessibilityElement(children: .combine).accessibilityIdentifier("sidebar-library-\(id)")
             }
-            .padding(.leading, PLSpace.s5).accessibilityElement(children: .combine).accessibilityIdentifier("sidebar-library-\(id)")
         }
     }
 

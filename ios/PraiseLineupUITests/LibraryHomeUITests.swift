@@ -18,7 +18,7 @@ final class LibraryHomeUITests: UITestCase {
     private func launch(state: String?) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", "library", "-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light",
-                               "-showStarterSongs", "1", "-plLibraryHome"]
+                               "-showStarterSongs", "1"]
         if let state { app.launchArguments += ["-plState", state] }
         app.launch()
         return app

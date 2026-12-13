@@ -11,17 +11,11 @@ struct LibraryScreen: View {
 
     @Environment(ChurchStore.self) private var store
     @Environment(SyncEngine.self) private var sync
-    @Environment(AppStatusModel.self) private var appStatus
-    @Environment(AccountModel.self) private var account
     @Environment(LibraryNav.self) private var nav
     @State private var query = ""
     /// On iPad a song opens beside the Library, where the search stays on screen and would keep its keys up over the song's dock, so a
     /// tapped song takes the keys away; the search keeps its words.
     @FocusState private var searchFocused: Bool
-    /// "All", "Mine", "Catalog", "Starter", or a group's id (names are not unique, so two groups with one name stay two chips).
-    @State private var filter = "All"
-    /// The picked tag chips, by `SongTags.key`.
-    @State private var pickedTags: Set<String> = []
     @State private var showAdd = false
     @State private var showPlus = false
     @State private var removing: Song?
@@ -44,73 +38,39 @@ struct LibraryScreen: View {
     /// person's own (PRD screen 10). Playing alone, every song is theirs, so no row needs it.
     private var tagsOwners: Bool { several || store.account?.church != nil }
 
-    /// The tabs, the songs each holds and the search text are built once per edit of the store (`ChurchStore.library`), not on each letter typed.
-    /// The Starter tab exists while Starter songs is on, or with a new player's first songs on (PLS-923), where it lists the Songbook to pick from. The Mine tab exists only while the person has a song of their own (PLS-524),
-    /// in one group too: songs kept from playing alone, and a member's own new songs, stay apart from its Church or Band chip (PLS-493).
-    /// The Catalog tab exists only while a church group lists songs of the licensed catalog (PLS-310), which keeps it away while its
-    /// switch is off.
-    private var chips: [String] { store.library.chips }
-
-    private func chipLabel(_ chip: String) -> String {
-        switch chip {
-        case "Mine": store.libraryName
-        case "Starter": "Songbook"
-        case "Catalog": String(localized: "Catalog")
-        default: UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }.map { _ in store.tagName(of: id) } } ?? chip
-        }
-    }
-
-    /// The libraries-first Library (PLS-765), while its switch is on.
-    private var homeOn: Bool { LibraryHome.isOn(status: appStatus, account: account, store: store) }
-
     var body: some View {
-        list(homeOn ? store.libraryEntries : nil).removeSongDialog($removing, store: store)
-            // The tab that was picked can go when its last song does.
-            .onChange(of: chips) { _, now in if !now.contains(filter) { filter = "All" } }
+        list(store.libraryEntries).removeSongDialog($removing, store: store)
             .plSheet(isPresented: $showName, detent: .auto, takesTyping: true) { LibraryNameSheet { showName = false } }
     }
 
-    /// Said once, when the tab first shows.
-    private var nameHint: some View {
-        HStack(spacing: PLSpace.s4) {
-            Text("Hold the tab and choose Rename to give it your own name.").plText(.footnote, color: PLColor.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            PLButton(title: "Got it", variant: .secondary, size: .sm) { store.markLibraryNameHintSeen() }
-                .accessibilityIdentifier("library-name-hint-dismiss")
-        }
-        .accessibilityIdentifier("library-name-hint")
-    }
-
-    /// `entries` is the person's libraries while the libraries-first Library is on, nil for the classic one; read once per redraw.
-    private func list(_ entries: [LibraryEntry]?) -> some View {
-        Group {
-            if let entries { librariesFirst(entries) } else { classic }
-        }
-        .plRefreshable { await sync.syncNow() }
-        .plScreenBackground(takesTyping: true)
-        // A Getting started step asked for Add song.
-        .onChange(of: store.pendingAddSong, initial: true) { _, asked in
-            // While an import reads or its review is held or open, the step waits: Add song would take a pick the run refuses.
-            guard asked, imports.run.isIdle else { return }
-            openPendingAddSong()
-        }
-        .onChange(of: imports.run.isIdle) { _, idle in
-            guard idle, store.pendingAddSong else { return }
-            openPendingAddSong()
-        }
-        .toolbar { toolbar(entries) }
-        .plSheet(isPresented: $showAdd, detent: store.isJustMe || store.hasSeveralGroups ? .large : .auto) {
-            // At 30 of 30 free songs a Just me player gets the Plus offer instead of a new song (PRD I).
-            let canAdd = { store.canAddNewSong }
-            let add: (@escaping () -> Void) -> () -> Void = { go in { showAdd = false; if canAdd() { go() } else { showPlus = true } } }
-            AddSongSheet(onPaste: add { onOpen(.pasteChords) }, onType: add { onOpen(.songEditor(nil)) },
-                         onImport: { urls in showAdd = false; if canAdd() { importFiles(urls) } else { showPlus = true } },
-                         onPhotos: { items in showAdd = false; if canAdd() { importPhotos(items) } else { showPlus = true } },
-                         onScan: { pages in showAdd = false; if canAdd() { importScan(pages) } else { showPlus = true } },
-                         onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: Payments.enabled && (store.newSongIsMine || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
-        }
-        .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
-        .plSheet(isPresented: $showSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { showSongbook = false } }
+    /// `entries` is the person's libraries, read once per redraw.
+    private func list(_ entries: [LibraryEntry]) -> some View {
+        librariesFirst(entries)
+            .plRefreshable { await sync.syncNow() }
+            .plScreenBackground(takesTyping: true)
+            // A Getting started step asked for Add song.
+            .onChange(of: store.pendingAddSong, initial: true) { _, asked in
+                // While an import reads or its review is held or open, the step waits: Add song would take a pick the run refuses.
+                guard asked, imports.run.isIdle else { return }
+                openPendingAddSong()
+            }
+            .onChange(of: imports.run.isIdle) { _, idle in
+                guard idle, store.pendingAddSong else { return }
+                openPendingAddSong()
+            }
+            .toolbar { toolbar(entries) }
+            .plSheet(isPresented: $showAdd, detent: store.isJustMe || store.hasSeveralGroups ? .large : .auto) {
+                // At 30 of 30 free songs a Just me player gets the Plus offer instead of a new song (PRD I).
+                let canAdd = { store.canAddNewSong }
+                let add: (@escaping () -> Void) -> () -> Void = { go in { showAdd = false; if canAdd() { go() } else { showPlus = true } } }
+                AddSongSheet(onPaste: add { onOpen(.pasteChords) }, onType: add { onOpen(.songEditor(nil)) },
+                             onImport: { urls in showAdd = false; if canAdd() { importFiles(urls) } else { showPlus = true } },
+                             onPhotos: { items in showAdd = false; if canAdd() { importPhotos(items) } else { showPlus = true } },
+                             onScan: { pages in showAdd = false; if canAdd() { importScan(pages) } else { showPlus = true } },
+                             onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: Payments.enabled && (store.newSongIsMine || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
+            }
+            .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
+            .plSheet(isPresented: $showSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { showSongbook = false } }
     }
 
     /// The Songbook tab picks from the Songbook while its songs are not all in the person's lists (PLS-923).
@@ -141,8 +101,8 @@ struct LibraryScreen: View {
         }
     }
 
-    @ToolbarContentBuilder private func toolbar(_ entries: [LibraryEntry]?) -> some ToolbarContent {
-        if let entries, let entry = openLibrary(in: entries) {
+    @ToolbarContentBuilder private func toolbar(_ entries: [LibraryEntry]) -> some ToolbarContent {
+        if let entry = openLibrary(in: entries) {
             if !librariesInSidebar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { nav.place = .home } label: { Label("Library", systemImage: "chevron.backward").labelStyle(.titleAndIcon) }
@@ -174,35 +134,6 @@ struct LibraryScreen: View {
     private func addSong(to entry: LibraryEntry) {
         store.addTarget = entry.groupID.map { .group($0) } ?? .mine
         showAdd = true
-    }
-
-    private var classic: some View {
-        ScrollView {
-            VStack(spacing: PLSpace.s5) {
-                PLSearchField(text: $query.timedSearch(), placeholder: "Title, artist or key", focus: $searchFocused)
-                PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, icon: $0 == "Starter" ? "file-music" : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }, verbatim: $0 == "Mine", rename: $0 == "Mine" ? { showName = true } : nil) }, selection: $filter, compact: true, scrolls: true)
-                if chips.contains("Mine") && store.state.libraryNameHintSeen != true { nameHint }
-                let library = store.library
-                let chip = library.chips.contains(filter) ? filter : "All"
-                let tags = library.tags(in: chip)
-                if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
-                let picked = SongTagFilter.active(pickedTags, among: tags)
-                let rows = library.rows(in: chip, query: query, picked: picked)
-                if chip == "Starter" && picksFromSongbook {
-                    PLButton(title: "Pick from the Songbook", variant: .tinted, icon: "plus", full: true) { showSongbook = true }
-                        .accessibilityIdentifier("library-pick-songbook")
-                }
-                PLLazyListGroup(header: String(localized: "\(rows.count) songs"), inset: false, items: rows) { entry in
-                    songRow(entry)
-                } empty: {
-                    Text(!query.isEmpty ? "No songs match “\(query)”." : picked.isEmpty ? "No songs here yet." : "No songs have every tag you picked.")
-                        .plText(.body, color: PLColor.textSecondary)
-                        .padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s8)
-        }
-        .navigationTitle("Library")
     }
 
     /// One song's row, with the tile of its library at its end when `entries` are the libraries of a list that mixes them.
