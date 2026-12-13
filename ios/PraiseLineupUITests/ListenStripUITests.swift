@@ -148,7 +148,7 @@ final class ListenStripUITests: UITestCase {
 
     /// PLS-827: once the controls scroll in their own area, a control scrolled out of sight must not take a tap. Sideways with Apple
     /// Music's bar, the dock lies just past the area's bottom edge, where the chart shows beside the tab bar: a tap there belongs to the
-    /// chart's line, which opens its note.
+    /// chart, which opens the line's note or the chord's diagram.
     func testTurnedSidewaysAControlOutOfSightTakesNoTap() throws {
         // On an iPad Pro 11-inch on its side the strip and the dock stay under two thirds of the page at every accessibility text size, so
         // they never scroll and Key stays in sight, where a tap on it rightly opens Key.
@@ -167,8 +167,12 @@ final class ListenStripUITests: UITestCase {
         XCTAssertTrue(y > strip.frame.maxY && y < window.maxY, "Key at \(key.frame) is not just past the strip's edge (\(strip.frame)) on screen (\(window))")
         key.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
         shot("hidden-control-tap", of: app)
-        XCTAssertTrue(app.descendants(matching: .any)["line-note-field"].waitForExistence(timeout: 3),
-                      "a tap on the chart beside the tab bar did not open the line's note; Key, scrolled out of sight, may have taken it")
+        // The chart answers by what lies under the point, a line with its note or a chord with its diagram (on the guitar or ukulele, or on
+        // the piano when the device's diagram choice is the piano). Which one lies there moves with whatever sits above the chart.
+        let chartSheet = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier IN %@", ["line-note-field", "chord-diagram", "piano-diagram"])).firstMatch
+        XCTAssertTrue(chartSheet.waitForExistence(timeout: 3),
+                      "a tap on the chart beside the tab bar opened neither the line's note nor the chord's diagram; Key, scrolled out of sight, may have taken it")
         app.terminate()
     }
 
