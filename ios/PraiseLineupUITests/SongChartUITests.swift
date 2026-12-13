@@ -233,6 +233,9 @@ final class SongChartUITests: UITestCase {
                 app.launchArguments = [
                     "-plRoute", "song-\(song)", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
                     "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)",
+                    // With the Songbook switch off, an Add to my songs button stands above a Songbook song's chart (PLS-923). Its height leaves
+                    // these two charts' pages too short for their lines at XXL and XXXL, so they scroll and no page dots show to stand clear of.
+                    "-showStarterSongs", "1",
                 ]
                 app.launch()
                 let markers = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'chart-section-name', 'chart-continued'}"))
