@@ -672,15 +672,15 @@ final class LineupServerChurchUITests: UITestCase {
     private static let slowRefresh = "GET /churches/[^/]+/changes 4"
 
     /// Owns task PLS-862's goal: "After a pull to refresh of any length, the Library list springs back to its resting place as soon as
-    /// the refresh ends, with no empty band above its title." A church song added on the server before the pull reaches the phone through
-    /// the held sync, which shows the pull ran its refresh; the Library is taller than the screen, as only such a list kept the band.
+    /// the refresh ends, with no empty band above its title." The sync the pull runs is held 4 seconds by the proxy; the Library shown is
+    /// taller than the screen, as only such a list kept the band.
     func testTheLibraryComesBackToItsTopWhenASlowRefreshEnds() throws {
         try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-pull-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let session = token(id, name: "Anna Visser")
         api("PATCH", "me", token: session, body: ["ageConfirmed16": true])
-        let church = try XCTUnwrap((api("POST", "churches", token: session, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1
+        _ = try XCTUnwrap((api("POST", "churches", token: session, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1
             as? [String: Any])?["id"] as? String)
         let app = launch(id, reset: true)
         wait(app.buttons["I have an invite code"], 30, "a fresh app opens on Welcome")
@@ -703,19 +703,16 @@ final class LineupServerChurchUITests: UITestCase {
         }
         shoot("library-pull-1-at-rest")
 
-        XCTAssertEqual(api("POST", "churches/\(church)/songs", token: session, body: [
-            "title": "Evening Hymn", "artist": "John Newton", "writers": "John Newton", "copyright": "Public domain", "key": "G", "tempo": 72, "timeSignature": "3/4",
-            "chordpro": "{title: Evening Hymn}\n{key: G}\n\n{start_of_verse}\nA[G]bide with [G7]me\n{end_of_verse}",
-        ]).0, 200, "the server takes the church song")
         try hold(Self.slowRefresh)
         let list = app.scrollViews.containing(NSPredicate(format: "label == 'A to Z'")).firstMatch
         // Over the songs, not the A to Z control, which takes a touch for itself.
         list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
-        // The proxy lists a held request as METHOD and path, without the rule's seconds.
+        // The proxy lists a held request as METHOD and path, without the rule's seconds. Holding the sync proves the pull reached the server;
+        // the list's place during the hold is not readable, as a screen read outlasts it, so only its return is checked.
         try waitUntilHeld("GET /churches/[^/]+/changes", "the pull's sync")
-        // The list rests on the spinner while the sync is held, then comes back to its top once the refresh ends.
+        // The list is back at its top within 5 seconds of the 4-second hold ending.
         let back = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in chips.frame.minY == rest }, object: nil)
-        let settled = XCTWaiter().wait(for: [back], timeout: 20)
+        let settled = XCTWaiter().wait(for: [back], timeout: 9)
         shoot("library-pull-2-after-the-refresh")
         XCTAssertTrue(settled == .completed, "the Library stayed \(chips.frame.minY - rest) points below its top after the refresh ended")
     }

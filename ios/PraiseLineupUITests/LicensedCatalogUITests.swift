@@ -215,10 +215,11 @@ final class LicensedCatalogUITests: UITestCase {
         let river = app.buttons["song-\(riverID.uppercased())"]
         // While refreshInFull sends the app home and back no element exists, so River of Mercy's absence alone passes before the refresh
         // lands, and its id alone cannot tell this River of Mercy from another church's song of the same title. So the wait also needs the
-        // Catalog library's count line on Library's home, which reads "1 songs" only once the refresh took River of Mercy out. The full
+        // Catalog library's count line on Library's home, which reads "1 song" only once the refresh took River of Mercy out. The full
         // refresh makes several requests in turn, and on a Mac loaded with other runs one look at the screen took 12 s: the wait allows a minute.
         let catalog = app.descendants(matching: .any)["library-Catalog"].firstMatch
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in catalog.exists && catalog.label.contains("1 songs") }, object: nil)
+        let gone = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in catalog.exists && catalog.label.hasSuffix(", 1 song licensed for churches") }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 60), .completed, "the song whose licence ended leaves the Library")
         XCTAssertTrue(app.openLibrary("Catalog"), "the Catalog library is still there")
         XCTAssertTrue(morning.waitForExistence(timeout: 10), "the running one stays")
