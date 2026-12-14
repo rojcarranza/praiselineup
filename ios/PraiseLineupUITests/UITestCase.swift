@@ -25,12 +25,6 @@ import os
 /// it has run since before the test started.
 @MainActor
 class UITestCase: XCTestCase {
-    /// A test that turned the iPad on its side to reach the libraries (`XCUIApplication.showSidebar`) leaves it upright for the next.
-    override func tearDown() {
-        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .portrait }
-        super.tearDown()
-    }
-
     nonisolated override func record(_ issue: XCTIssue) {
         super.record(CrashReports.onThisMac.issue(for: issue, since: testRun?.startDate))
     }
@@ -65,12 +59,6 @@ extension XCUIApplication {
             if keyboards.firstMatch.waitForExistence(timeout: 5), field.value(forKey: "hasKeyboardFocus") as? Bool == true { break }
         }
         field.typeText(text)
-    }
-
-    /// An iPad upright keeps its sidebar off the screen; on its side it shows it.
-    func showSidebar() {
-        guard UIDevice.current.userInterfaceIdiom == .pad, !XCUIDevice.shared.orientation.isLandscape else { return }
-        XCUIDevice.shared.orientation = .landscapeLeft
     }
 
     /// A section's heading on the song page's chart. The song order line above the chart names the same sections, so the heading is the

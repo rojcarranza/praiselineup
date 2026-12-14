@@ -4,8 +4,6 @@ import SwiftUI
 struct LibraryTile: View {
     let entry: LibraryEntry
     var size: CGFloat = 30
-    /// A tile beside the library's name is decoration; named too, it reads to the accessibility audit as text that does not grow.
-    var decorative = false
     @Environment(ChurchStore.self) private var store
 
     private var plain: (icon: String, tile: PLRowTile) {
@@ -18,14 +16,6 @@ struct LibraryTile: View {
     }
 
     var body: some View {
-        if decorative {
-            glyph.accessibilityHidden(true)
-        } else {
-            glyph.accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: entry.name))
-        }
-    }
-
-    private var glyph: some View {
         Group {
             if let id = entry.groupID {
                 let look = store.look(of: id)
@@ -37,6 +27,8 @@ struct LibraryTile: View {
                     .background(plain.tile.color, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: entry.name))
     }
 }
 

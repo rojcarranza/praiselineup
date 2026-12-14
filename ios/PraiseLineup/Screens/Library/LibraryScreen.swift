@@ -1,7 +1,7 @@
 import PhotosUI
 import SwiftUI
 
-/// Library (PRD 7.2): search by title, artist or key; All, Church and Starter; the songs' tags (PLS-330); the song count; Add song.
+/// Library (PRD 7.2, PLS-765): one search across the libraries on its home, each library a screen of its own with its songs, and Add song.
 struct LibraryScreen: View {
     /// The song open beside the list on iPad.
     var selection: String?
@@ -28,13 +28,6 @@ struct LibraryScreen: View {
         if song.title.localizedCaseInsensitiveContains(q) || song.artist.localizedCaseInsensitiveContains(q) { return true }
         return q.count <= 2 && KeyNames.normalized(q) == song.key
     }
-
-    /// With two or more groups the chips are All, Mine, each group by name and Starter (PRD L).
-    private var several: Bool { store.hasSeveralGroups }
-
-    /// In a group, with one group too, each row carries whose song it is: the group's name, or the library's name for a song of this
-    /// person's own (PRD screen 10). Playing alone, every song is theirs, so no row needs it.
-    private var tagsOwners: Bool { several || store.account?.church != nil }
 
     var body: some View {
         list(store.libraryEntries).removeSongDialog($removing, store: store)
@@ -82,7 +75,7 @@ struct LibraryScreen: View {
 
     @ViewBuilder private func librariesFirst(_ entries: [LibraryEntry]) -> some View {
         if let entry = openLibrary(in: entries) {
-            LibraryListView(entry: entry, searchFocused: $searchFocused) { songRow($0, ownerTag: false) }
+            LibraryListView(entry: entry, searchFocused: $searchFocused) { songRow($0) }
                 // On iPad a library takes the home's place in the same column, and its title stays large, as the design draws it: an inline
                 // title there left the bar at the home's large-title height, over this library's search, which then took no tap (iOS 27.0,
                 // iPad Pro 11-inch). The iPhone keeps the inline title beside its back button.
@@ -93,7 +86,7 @@ struct LibraryScreen: View {
                 LibraryHomeView(entries: entries, onOpenLibrary: { entry, carried in
                     nav.carriedQuery = carried
                     nav.place = .library(entry.id)
-                }, onRename: { showName = true }, searchFocused: $searchFocused) { songRow($0, ownerTag: false, tileFrom: entries) }
+                }, onRename: { showName = true }, searchFocused: $searchFocused) { songRow($0, tileFrom: entries) }
             }
             .navigationTitle("Library")
         }
@@ -133,9 +126,9 @@ struct LibraryScreen: View {
     }
 
     /// One song's row, with the tile of its library at its end when `entries` are the libraries of a list that mixes them.
-    private func songRow(_ entry: LibrarySong, ownerTag: Bool = true, tileFrom entries: [LibraryEntry]? = nil) -> some View {
+    private func songRow(_ entry: LibrarySong, tileFrom entries: [LibraryEntry]? = nil) -> some View {
         HStack(spacing: 0) {
-            songButton(entry, ownerTag: ownerTag)
+            songButton(entry)
             if let library = entries?.entry(of: entry) { LibraryTile(entry: library, size: 24).padding(.trailing, PLSpace.s5) }
         }
         // The open song's tint fills the whole row, its tile included, and the list's card clips it. Its shape is named: a plain
@@ -144,15 +137,10 @@ struct LibraryScreen: View {
         .background(selection == entry.song.id ? PLColor.surfaceTint : .clear, in: Rectangle())
     }
 
-    @ViewBuilder private func songButton(_ entry: LibrarySong, ownerTag: Bool) -> some View {
+    @ViewBuilder private func songButton(_ entry: LibrarySong) -> some View {
         let song = entry.song
-        let ownerName = entry.groupID.map {
-            let tagName = store.tagName(of: $0)
-            return tagName.isEmpty ? entry.owner.tag : tagName
-        } ?? (entry.owner == .mine ? store.libraryName : entry.owner.tag)
         PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                  starter: ownerTag && song.starter, combined: song.combined, owner: ownerTag && tagsOwners ? ownerName : nil, ownerLook: ownerTag && tagsOwners ? entry.groupID.map(store.look(of:)) : nil,
-                  ownerSpoken: ownerTag && tagsOwners ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil, ownerVerbatim: entry.owner == .mine,
+                  combined: song.combined, ownerVerbatim: entry.owner == .mine,
                   ready: store.isReady(song.id) ? true : nil) { searchFocused = false; onOpen(.song(song.id)) }.progress(store.shownProgress(song.id))
             .accessibilityIdentifier("song-\(song.id)")
             .contextMenu {

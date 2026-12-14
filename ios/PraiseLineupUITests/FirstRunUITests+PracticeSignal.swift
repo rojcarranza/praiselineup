@@ -65,10 +65,9 @@ extension FirstRunUITests {
 
         app.section("Library").tap()
         let hymn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Evening Hymn'")).firstMatch
-        let search = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Title, artist or key'")).firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 15), "the Library has a search")
-        search.tap()
-        search.typeText("Evening Hymn")
+        // A band of one group opens its Library on the band's own songs, with their own search.
+        XCTAssertTrue(app.librarySearch.waitForExistence(timeout: 15), "the Library has a search")
+        app.searchLibrary("Evening Hymn")
         XCTAssertTrue(hymn.waitForExistence(timeout: 30), "the Library lists the band's song")
         hymn.tap()
         XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 10), "the song page opened")
@@ -89,7 +88,7 @@ extension FirstRunUITests {
             XCTAssertTrue(app.buttons["Tuner"].waitForExistence(timeout: 10), "the sidebar opened Tools")
             app.section("Library").tap()
         } else {
-            app.navigationBars.buttons["Library"].tap()
+            app.navigationBars.buttons.firstMatch.tap()
             XCTAssertTrue(hymn.waitForExistence(timeout: 10), "the Library still lists the band's song")
             hymn.tap()
         }
