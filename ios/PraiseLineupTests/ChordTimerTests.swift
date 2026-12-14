@@ -426,4 +426,22 @@ final class ChordTimerTests: XCTestCase {
         XCTAssertEqual(plain.order, ["Verse 1", "Verse 2", "Chorus"])
         XCTAssertFalse(plain.fromRecording, "no recording times the song, so the sheet keeps its own heading")
     }
+
+    /// The captain's answer on PLS-1084's review: Back to written order, saved over a recording's order, makes the click play the written order.
+    /// The saved line is kept when a recording would set another, so the recording's order is not taken in its place.
+    func testSavingTheWrittenOrderOverARecordingsOrderMakesTheClickPlayIt() async throws {
+        let services = Services()
+        services.lyrics = .success(try XCTUnwrap(TimedLyrics(lrc: ChordTimingTests.lrcWithVerseTwoAndTheChorusAgain)))
+        let timer = timer(services)
+        let master = song(chordPro: ChordTimingTests.versesThenChorus)
+        timer.want(master, pick: pick, priority: .shown)
+        await timer.settled()
+        let written = SongOrder.written(master.chart.sections)
+        let kept = SongOrder.setting(written, in: master.chordPro, overRecording: true)
+        XCTAssertEqual(SongOrder.shown(timer.timedChart(kept, for: master)), written, "the click plays the written order")
+        let dropped = SongOrder.setting(written, in: master.chordPro)
+        XCTAssertEqual(
+            SongOrder.shown(timer.timedChart(dropped, for: master)), ["Verse 1", "Chorus", "Verse 2", "Chorus"],
+            "without the line the recording's order plays")
+    }
 }

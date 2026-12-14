@@ -51,9 +51,12 @@ enum SongOrder {
         return String(localized: "Song order: \(parts.joined(separator: ", "))")
     }
 
-    /// The chart's text with `order` as its play order. The written order takes the line out, so the chart reads as one that never had one.
-    static func setting(_ order: [String], in chordPro: String) -> String {
-        ChordPro.settingOrder(in: chordPro, to: order == written(ChordPro.parse(chordPro).sections) ? nil : order)
+    /// The chart's text with `order` as its play order. The written order takes the line out, so the chart reads as one that never had one,
+    /// unless `overRecording` says a recording would set another order: the line then stays, so the click plays the written order and the
+    /// recording's is not taken in its place (`ChordTiming.plan`'s `saved`).
+    static func setting(_ order: [String], in chordPro: String, overRecording: Bool = false) -> String {
+        let plain = order == written(ChordPro.parse(chordPro).sections) && !overRecording
+        return ChordPro.settingOrder(in: chordPro, to: plain ? nil : order)
     }
 }
 
@@ -128,11 +131,12 @@ struct SongOrderDraft: Equatable {
 extension ChurchStore {
     /// Saves the team's order of a song as its chart's play order, kept as a version of the song as any chart edit is (`saveEdited`). The
     /// order is checked against the song as it is now, which a sync may have changed since the sheet opened: false when it no longer fits.
-    @discardableResult func saveSongOrder(_ order: [String], for id: String) -> Bool {
+    /// `overRecording` is set when the sheet opened on the order a recording sings, which the person may leave for the written one.
+    @discardableResult func saveSongOrder(_ order: [String], for id: String, overRecording: Bool = false) -> Bool {
         guard var song = song(id) else { return false }
         let sections = song.chart.sections
         guard ChordTiming.isOrderable(sections), sections.fitting(order) != nil else { return false }
-        let text = SongOrder.setting(order, in: song.chordPro)
+        let text = SongOrder.setting(order, in: song.chordPro, overRecording: overRecording)
         guard text != song.chordPro else { return true }
         song.chordPro = text
         saveEdited(song)

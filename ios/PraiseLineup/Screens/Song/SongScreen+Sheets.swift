@@ -41,9 +41,11 @@ extension SongScreen {
             soundSheet(song, prefs, drummer: settings.myPart == .drums, onClose: { close(); barTouch += 1 })
         case .order:
             let teamOrder = store.words.isBand ? String(localized: "The band's order") : String(localized: "The team's order")
+            let timed = timedChart(song)
+            let overRecording = SongOrder.opening(saved: song.chart, timed: timed).fromRecording
             SongOrderSheet(
-                chart: song.chart, timed: timedChart(song), teamOrder: teamOrder, readOnly: songOrderReadOnly(song),
-                onSave: { store.saveSongOrder($0, for: song.id) }, onClose: close)
+                chart: song.chart, timed: timed, teamOrder: teamOrder, readOnly: songOrderReadOnly(song),
+                onSave: { store.saveSongOrder($0, for: song.id, overRecording: overRecording) }, onClose: close)
         case .ladder:
             ladderSheet(song)
         case .chord(let name):
