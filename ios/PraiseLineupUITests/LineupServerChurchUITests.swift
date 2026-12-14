@@ -707,12 +707,12 @@ final class LineupServerChurchUITests: UITestCase {
         let list = app.scrollViews.containing(NSPredicate(format: "label == 'A to Z'")).firstMatch
         // Over the songs, not the A to Z control, which takes a touch for itself.
         list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
-        // The proxy lists a held request as METHOD and path, without the rule's seconds. Holding the sync proves the pull reached the server;
-        // the list's place during the hold is not readable, as a screen read outlasts it, so only its return is checked.
-        try waitUntilHeld("GET /churches/[^/]+/changes", "the pull's sync")
-        // The list is back at its top within 5 seconds of the 4-second hold ending.
+        // The drag returns only once the app idles, which the pull's refresh holds off until the 4-second hold ends, so a real pull's sync is
+        // already listed here. The short wait keeps the foreground sync, which asks again every 30 seconds, from standing in for a missed pull.
+        try waitUntilHeld("GET /churches/[^/]+/changes", "the pull's sync", timeout: 2)
+        // The refresh has ended; the list is back at its top within 5 seconds.
         let back = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in chips.frame.minY == rest }, object: nil)
-        let settled = XCTWaiter().wait(for: [back], timeout: 9)
+        let settled = XCTWaiter().wait(for: [back], timeout: 5)
         shoot("library-pull-2-after-the-refresh")
         XCTAssertTrue(settled == .completed, "the Library stayed \(chips.frame.minY - rest) points below its top after the refresh ended")
     }
