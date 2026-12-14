@@ -48,13 +48,12 @@ extension AccessibilityAuditTests {
                 try assertShowsWhole(group.split(separator: " ").map(String.init), in: sidebar.staticTexts[group].firstMatch, of: app)
             }
             let card = sidebar.buttons["Settings, Ruth Jansen"]
+            let band = sidebar.staticTexts["The Wanderers"].firstMatch
             // The list makes a row only as it nears the screen: on its side the card is not there until the sidebar scrolls.
             func cardEnd() -> CGFloat { card.exists ? card.frame.maxY : .infinity }
-            for _ in 0..<8 where cardEnd() > app.frame.maxY {
-                // Libraries stand above the groups, so the band's row can scroll off before the card shows: each drag starts on the
-                // row in the middle of the sidebar, as a person's finger would.
-                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: sidebar.frame.midX, dy: sidebar.frame.midY))
-                drag(from: start, by: -min(cardEnd() - app.frame.maxY + 20, sidebar.frame.height / 2 - 60))
+            for _ in 0..<4 where cardEnd() > app.frame.maxY {
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: band.frame.midX, dy: band.frame.midY))
+                drag(from: start, by: -min(cardEnd() - app.frame.maxY + 20, band.frame.midY - 60))
             }
             XCTAssertLessThanOrEqual(cardEnd(), app.frame.maxY, "a drag on The Wanderers did not bring the name card into view \(name)")
             try keep("card")

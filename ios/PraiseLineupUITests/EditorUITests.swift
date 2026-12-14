@@ -174,7 +174,8 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(app.buttons["Edit chart"].waitForExistence(timeout: 10), "the leader's Edit is not on the imported song's chart")
         app.openTextEditor()
 
-        let title = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Hosanna'")).firstMatch
+        // The Library's search, which still reads "Hosanna", stays on screen beside the editor on an iPad.
+        let title = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Hosanna' AND NOT placeholderValue CONTAINS 'Search'")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10), "the editor did not open on the imported title")
         // A whole song's live preview sits above the credits.
         reveal(title, in: app, swipes: 20)

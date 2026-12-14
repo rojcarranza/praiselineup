@@ -22,7 +22,7 @@ On for everyone. While a recording plays from Apple Music, the player bar shows 
 
 ## Library
 
-On for everyone. Library opens on a list of the person's libraries (each group, Mine, the licensed catalog for church groups while it has songs, and the Songbook) with one search across them and a shelf of the charts opened last. A person in one group, or playing alone, opens straight on that group or on Mine. A library opens on its own A to Z or Recently added list with a letter index, and on iPad each library is a row under Library in the sidebar. The shelf, Recently opened, keeps up to ten chart ids on the device only and is never synced.
+On for everyone. Library opens on a list of the person's libraries (each group, Mine, the licensed catalog for church groups while it has songs, and the Songbook) with one search across them and a shelf of the charts opened last. A person in one group, or playing alone, opens straight on that group or on Mine. A library opens on its own A to Z or Recently added list with a letter index; iPad lists the libraries on the same home, behind the sidebar's Library row. The shelf, Recently opened, keeps up to ten chart ids on the device only and is never synced.
 
 ## licensed-catalog
 

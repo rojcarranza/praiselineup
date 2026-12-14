@@ -5,8 +5,6 @@ import SwiftUI
 struct LibraryScreen: View {
     /// The song open beside the list on iPad.
     var selection: String?
-    /// iPad: each library is a row of the sidebar, so this column holds the search and the shelf, and one library when the sidebar picked it.
-    var librariesInSidebar = false
     var onOpen: (LibraryRoute) -> Void
 
     @Environment(ChurchStore.self) private var store
@@ -88,11 +86,11 @@ struct LibraryScreen: View {
                 // On iPad a library takes the home's place in the same column, and its title stays large, as the design draws it: an inline
                 // title there left the bar at the home's large-title height, over this library's search, which then took no tap (iOS 27.0,
                 // iPad Pro 11-inch). The iPhone keeps the inline title beside its back button.
-                .navigationTitle(Text(verbatim: entry.name)).navigationBarTitleDisplayMode(librariesInSidebar ? .large : .inline)
+                .navigationTitle(Text(verbatim: entry.name)).navigationBarTitleDisplayMode(UIDevice.current.userInterfaceIdiom == .pad ? .large : .inline)
                 .id(entry.id)
         } else {
             ScrollView {
-                LibraryHomeView(entries: entries, librariesInSidebar: librariesInSidebar, onOpenLibrary: { entry, carried in
+                LibraryHomeView(entries: entries, onOpenLibrary: { entry, carried in
                     nav.carriedQuery = carried
                     nav.place = .library(entry.id)
                 }, onRename: { showName = true }, searchFocused: $searchFocused) { songRow($0, ownerTag: false, tileFrom: entries) }
@@ -103,11 +101,9 @@ struct LibraryScreen: View {
 
     @ToolbarContentBuilder private func toolbar(_ entries: [LibraryEntry]) -> some ToolbarContent {
         if let entry = openLibrary(in: entries) {
-            if !librariesInSidebar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { nav.place = .home } label: { Label("Library", systemImage: "chevron.backward").labelStyle(.titleAndIcon) }
-                        .accessibilityIdentifier("library-back")
-                }
+            ToolbarItem(placement: .topBarLeading) {
+                Button { nav.place = .home } label: { Label("Library", systemImage: "chevron.backward").labelStyle(.titleAndIcon) }
+                    .accessibilityIdentifier("library-back")
             }
             if store.canAdd(to: entry) { addItem { addSong(to: entry) } }
             if entry.kind == .songbook && picksFromSongbook {
@@ -309,6 +305,6 @@ struct AddSongSheet: View {
 /// are the same screen; what Library reads from the store still redraws it.
 extension LibraryScreen: Equatable {
     nonisolated static func == (a: LibraryScreen, b: LibraryScreen) -> Bool {
-        a.selection == b.selection && a.librariesInSidebar == b.librariesInSidebar
+        a.selection == b.selection
     }
 }

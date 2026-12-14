@@ -270,10 +270,9 @@ final class GroupsUITests: UITestCase {
         XCTAssertEqual(app.buttons["look-icon-cross"].isSelected, true, "and the saved icon")
     }
 
-    /// A library's row on Library's home (a phone's list or an iPad's sidebar), found by the name it carries.
+    /// A library's row on Library's home, found by the name it carries.
     private func libraryRow(_ name: String, in app: XCUIApplication) -> XCUIElement {
-        app.showSidebar()
-        return app.descendants(matching: .any).matching(NSPredicate(format: "identifier CONTAINS 'library-' AND label CONTAINS %@", name)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier CONTAINS 'library-' AND label CONTAINS %@", name)).firstMatch
     }
 
     func testLibraryHasARowForEachGroupAndAddSongAsksWhereItGoes() {
@@ -294,8 +293,7 @@ final class GroupsUITests: UITestCase {
         for _ in 0..<25 where !faithfulness.exists { list.swipeUp(velocity: .fast) }
         XCTAssertTrue(faithfulness.waitForExistence(timeout: 3), "the list scrolls to Great Is Thy Faithfulness")
         // A member does not lead New Life Church, so its library has no Add song; Library's home has one.
-        // An iPad's sidebar lists Mine beside the open library, where a person can always add; a phone goes back to Library's home.
-        if UIDevice.current.userInterfaceIdiom == .pad { libraryRow("Mine", in: app).tap() } else { app.buttons["library-back"].tap() }
+        app.buttons["library-back"].tap()
         app.buttons["Add song"].tap()
         XCTAssertTrue(app.staticTexts["Add to"].waitForExistence(timeout: 3), "Add song asks where the song goes")
         XCTAssertTrue(app.buttons["Mine"].exists || app.staticTexts["Mine"].exists)

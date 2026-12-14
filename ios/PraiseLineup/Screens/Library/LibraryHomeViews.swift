@@ -43,8 +43,6 @@ struct LibraryTile: View {
 /// Library's first screen: one search across every library, the person's libraries and a shelf of the charts opened last.
 struct LibraryHomeView<Row: View>: View {
     let entries: [LibraryEntry]
-    /// iPad with the libraries in the sidebar: the home then holds only the search and the shelf.
-    var librariesInSidebar = false
     var onOpenLibrary: (LibraryEntry, String) -> Void
     var onRename: () -> Void
     var searchFocused: FocusState<Bool>.Binding
@@ -66,13 +64,11 @@ struct LibraryHomeView<Row: View>: View {
     @ViewBuilder private var browse: some View {
         let yours = entries.filter { $0.kind != .catalog && $0.kind != .songbook }
         let more = entries.filter { $0.kind == .catalog || $0.kind == .songbook }
-        if !librariesInSidebar {
-            PLListGroup(header: store.isJustMe ? "Your songs" : "Your groups", footer: "Hold Mine to give it your own name.", inset: false, separatorInset: 58) {
-                ForEach(yours) { libraryRow($0) }
-            }
-            if !more.isEmpty {
-                PLListGroup(header: "More songs", inset: false, separatorInset: 58) { ForEach(more) { libraryRow($0) } }
-            }
+        PLListGroup(header: store.isJustMe ? "Your songs" : "Your groups", footer: "Hold Mine to give it your own name.", inset: false, separatorInset: 58) {
+            ForEach(yours) { libraryRow($0) }
+        }
+        if !more.isEmpty {
+            PLListGroup(header: "More songs", inset: false, separatorInset: 58) { ForEach(more) { libraryRow($0) } }
         }
         shelf
     }
@@ -115,9 +111,6 @@ struct LibraryHomeView<Row: View>: View {
                 plLocalized("The charts you opened last, kept on this \(plDeviceWord) only.").plText(.footnote, color: PLColor.textSecondary)
                     .padding(.horizontal, PLSpace.s6)
             }
-        } else if librariesInSidebar {
-            Text("Pick a library on the left, or search them all.").plText(.subhead, color: PLColor.textSecondary)
-                .multilineTextAlignment(.center).padding(.vertical, PLSpace.s7).frame(maxWidth: .infinity)
         }
     }
 

@@ -16446,16 +16446,6 @@
         }
       }
     },
-    "Pick a library on the left, or search them all.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kies links een bibliotheek, of zoek in allemaal."
-          }
-        }
-      }
-    },
     "See all %lld in %@": {
       "localizations": {
         "nl": {

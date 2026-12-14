@@ -38,14 +38,11 @@ class UITestCase: XCTestCase {
 
 /// Walking the libraries-first Library (PLS-765), which every test that used to read the flat list goes through.
 extension XCUIApplication {
-    /// Opens one library, by the id Library gives it: "Mine", "Starter" (the Songbook) or a group's id. An iPad's sidebar row is found by
-    /// the name it shows, so there only "Mine" (unrenamed), "Starter" and a library whose name is its id work. It works from Library's
-    /// home (a phone's rows, an iPad's sidebar) and from a library that is open (a phone's way back first). False when no way to it shows.
+    /// Opens one library, by the id Library gives it: "Mine", "Starter" (the Songbook) or a group's id. It works from Library's home
+    /// and from a library that is open (the way back first). False when no way to it shows.
     @discardableResult func openLibrary(_ id: String, timeout: TimeInterval = 15) -> Bool {
-        showSidebar()
         let any = descendants(matching: .any)
         let row = any["library-\(id)"].firstMatch
-        let sidebar = sidebarLibraryRow(id)
         let back = buttons["library-back"]
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
@@ -53,18 +50,9 @@ extension XCUIApplication {
                 row.tap()
                 return true
             }
-            if sidebar.exists {
-                sidebar.tap()
-                return true
-            }
             if back.exists { back.tap() }
         }
         return false
-    }
-
-    /// An iPad sidebar's row for a library, found by the name it shows: the row carries no identifier of its own.
-    func sidebarLibraryRow(_ id: String) -> XCUIElement {
-        cells.containing(.staticText, identifier: id == "Starter" ? "Songbook" : id).firstMatch
     }
 
     /// Types `text` into the open library's search once its keyboard is up, as a tap that has not yet focused the field drops the keys.
@@ -79,7 +67,7 @@ extension XCUIApplication {
         field.typeText(text)
     }
 
-    /// An iPad upright keeps its sidebar, where the libraries sit, off the screen; on its side it shows it.
+    /// An iPad upright keeps its sidebar off the screen; on its side it shows it.
     func showSidebar() {
         guard UIDevice.current.userInterfaceIdiom == .pad, !XCUIDevice.shared.orientation.isLandscape else { return }
         XCUIDevice.shared.orientation = .landscapeLeft
