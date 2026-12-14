@@ -437,11 +437,16 @@ final class ChordTimerTests: XCTestCase {
         timer.want(master, pick: pick, priority: .shown)
         await timer.settled()
         let written = SongOrder.written(master.chart.sections)
-        let kept = SongOrder.setting(written, in: master.chordPro, overRecording: true)
-        XCTAssertEqual(SongOrder.shown(timer.timedChart(kept, for: master)), written, "the click plays the written order")
-        let dropped = SongOrder.setting(written, in: master.chordPro)
-        XCTAssertEqual(
-            SongOrder.shown(timer.timedChart(dropped, for: master)), ["Verse 1", "Chorus", "Verse 2", "Chorus"],
-            "without the line the recording's order plays")
+        // After the save the song's text has changed, so the timer plans the recording again on it, as it does for any edit.
+        func orderPlayed(_ text: String) async -> [String] {
+            let saved = song(chordPro: text)
+            timer.want(saved, pick: pick, priority: .shown)
+            await timer.settled()
+            return SongOrder.shown(timer.timedChart(text, for: saved))
+        }
+        let kept = await orderPlayed(SongOrder.setting(written, in: master.chordPro, overRecording: true))
+        XCTAssertEqual(kept, written, "the click plays the written order")
+        let dropped = await orderPlayed(SongOrder.setting(written, in: master.chordPro))
+        XCTAssertEqual(dropped, ["Verse 1", "Chorus", "Verse 2", "Chorus"], "without the line the recording's order plays")
     }
 }
