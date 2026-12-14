@@ -180,6 +180,11 @@ final class LineupServerChurchUITests: UITestCase {
         addTeardownBlock { [self] in api("DELETE", "me", token: token(id, name: "Anna Visser")) }
     }
 
+    /// The song rows on screen whose title starts with `title`: an iPad shows more than the open library's rows.
+    private func songRows(_ app: XCUIApplication, titled title: String) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND label CONTAINS %@", title))
+    }
+
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     /// What a swipe scrolls in the song editor: the screen on an iPhone. On an iPad the screen's middle is the Library's column.
@@ -426,7 +431,7 @@ final class LineupServerChurchUITests: UITestCase {
         let after = remote(session)
         XCTAssertEqual(after.songs.values.sorted(), ["All Hail the Power of Jesus' Name"], "the repeated save made another church song")
         XCTAssertEqual(after.lineup.first.map(\.songID), after.songs.keys.first, "the lineup uses the one church song")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND label CONTAINS 'All Hail'")).count, 1, "the Library lists the church's song more than once")
+        XCTAssertEqual(songRows(app, titled: "All Hail").count, 1, "the Library lists the church's song more than once")
     }
 
     /// The server answers a repeat with the copy it stored, which is older than an edit made after the phone gave up. That edit stays.
@@ -463,7 +468,7 @@ final class LineupServerChurchUITests: UITestCase {
         wait(app.buttons["library-back"], 15, "the Library opens on the church's songs")
         Thread.sleep(forTimeInterval: 35)
         shoot("edit-2-library")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND label CONTAINS 'Evening Hymn'")).count, 1, "the Library lists the church's song more than once")
+        XCTAssertEqual(songRows(app, titled: "Evening Hymn").count, 1, "the Library lists the church's song more than once")
         XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 73 BPM"].exists, "the Library lost the edit")
     }
 
@@ -596,7 +601,7 @@ final class LineupServerChurchUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Lyrics only"].exists, "the chart lost this person's setting")
 
         if !isPad { app.navigationBars.buttons.firstMatch.tap() }
-        let songs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND label CONTAINS 'Evening Hymn'"))
+        let songs = songRows(app, titled: "Evening Hymn")
         wait(songs.firstMatch, 15, "the Library lists the song")
         XCTAssertEqual(songs.count, 1, "the Library lists the song more than once")
         shoot("chart-3-library")
