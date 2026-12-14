@@ -16,18 +16,19 @@ struct SongOrderSheet: View {
     @State private var draft: SongOrderDraft
     @State private var failed = false
 
-    /// `chart` is the song's saved chart, which Back to written order and Add a section read; `order` is the order the sheet opens on when it is
-    /// not the chart's own (the one the click plays while a recording times the song).
+    /// `chart` is the song's saved chart, which Back to written order and Add a section read; `timed` is the chart as the click plays it while
+    /// a recording times the song, whose order the sheet opens on when it differs from the saved chart's own.
     init(
-        chart: ChordProSong, order: [String]? = nil, teamOrder: String, readOnly: String?, onSave: @escaping ([String]) -> Bool,
+        chart: ChordProSong, timed: ChordProSong, teamOrder: String, readOnly: String?, onSave: @escaping ([String]) -> Bool,
         onClose: @escaping () -> Void
     ) {
         self.teamOrder = teamOrder
-        fromRecording = order.map { $0 != SongOrder.shown(chart) } ?? false
+        let opening = SongOrder.opening(saved: chart, timed: timed)
+        fromRecording = opening.fromRecording
         self.readOnly = readOnly
         self.onSave = onSave
         self.onClose = onClose
-        _draft = State(initialValue: SongOrderDraft(saved: order ?? SongOrder.shown(chart), written: SongOrder.written(chart.sections)))
+        _draft = State(initialValue: SongOrderDraft(saved: opening.order, written: SongOrder.written(chart.sections)))
     }
 
     private var editable: Bool { readOnly == nil }

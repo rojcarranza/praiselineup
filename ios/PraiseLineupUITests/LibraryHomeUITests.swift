@@ -1,6 +1,6 @@
 import XCTest
 
-/// Intent (PLS-765, the approved plan from PLS-764): with its switch on, Library opens on the person's libraries with one search across
+/// Intent (PLS-765, the approved plan from PLS-764): Library opens on the person's libraries with one search across
 /// them; a library opens on its own songs with a way back; a person alone opens on Mine. With PL_SHOTS_DIR set each step is photographed.
 final class LibraryHomeUITests: UITestCase {
     override func setUpWithError() throws {

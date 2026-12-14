@@ -318,7 +318,7 @@ final class ListenStripUITests: UITestCase {
         }
     }
 
-    /// Intent (the captain's song_parts answer on PLS-1065): with the switch on and timed lyrics found, a Spotify recording gets no part
+    /// Intent (the captain's song_parts answer on PLS-1065): with timed lyrics found, a Spotify recording gets no part
     /// buttons, so its title and artist never go to LRCLIB.
     func testASpotifyRecordingGetsNoPartButtons() throws {
         let app = launchWithParts("spotify")

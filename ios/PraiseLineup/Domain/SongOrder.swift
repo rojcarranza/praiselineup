@@ -19,6 +19,13 @@ enum SongOrder {
         chart.sections.fitting(chart.order) ?? written(chart.sections)
     }
 
+    /// The order the Song order sheet opens on and whether it comes from a recording: the order of `timed`, the chart as a recording times
+    /// it, when that differs from the saved chart's own, else the saved chart's order.
+    static func opening(saved chart: ChordProSong, timed: ChordProSong) -> (order: [String], fromRecording: Bool) {
+        let order = shown(timed)
+        return (order, order != shown(chart))
+    }
+
     /// Whether the team set an order of its own: a play order that fits the chart and is not the written order.
     static func isTeamOrder(_ chart: ChordProSong) -> Bool {
         guard let order = chart.sections.fitting(chart.order) else { return false }

@@ -408,4 +408,22 @@ final class ChordTimerTests: XCTestCase {
         XCTAssertEqual(SongOrder.shown(master.chart), ["Verse 1", "Verse 2", "Chorus"], "the saved chart writes the order of its text")
         XCTAssertEqual(SongOrder.shown(timer.timedChart(master.chordPro, for: master)), ["Verse 1", "Chorus", "Verse 2", "Chorus"])
     }
+
+    /// The captain's answer on PLS-1084's review: Song order opens on the order the recording sings, headed as the recording's. The sheet's
+    /// opening order is `SongOrder.opening` of the saved chart and the chart the recording times; with no recording it is the chart's own.
+    func testTheSongOrderSheetOpensOnTheRecordingsOrderOnlyWhileARecordingTimesTheSong() async throws {
+        let services = Services()
+        services.lyrics = .success(try XCTUnwrap(TimedLyrics(lrc: ChordTimingTests.lrcWithVerseTwoAndTheChorusAgain)))
+        let timer = timer(services)
+        let master = song(chordPro: ChordTimingTests.versesThenChorus)
+        timer.want(master, pick: pick, priority: .shown)
+        await timer.settled()
+        let timed = timer.timedChart(master.chordPro, for: master)
+        let opening = SongOrder.opening(saved: master.chart, timed: timed)
+        XCTAssertEqual(opening.order, ["Verse 1", "Chorus", "Verse 2", "Chorus"])
+        XCTAssertTrue(opening.fromRecording)
+        let plain = SongOrder.opening(saved: master.chart, timed: master.chart)
+        XCTAssertEqual(plain.order, ["Verse 1", "Verse 2", "Chorus"])
+        XCTAssertFalse(plain.fromRecording, "no recording times the song, so the sheet keeps its own heading")
+    }
 }

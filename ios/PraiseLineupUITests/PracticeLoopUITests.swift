@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (PLS-751, the plan the captain approved): while the song page's click plays, a tap on a section's tag offers Loop for it; looping
 /// shows a panel, and the tempo ladder starts at 80% of the song's tempo and climbs 2 BPM after each pass; Again keeps the tempo for one
-/// more pass; the close button ends the loop. With the feature switch off the tag tap only moves the light, as before.
+/// more pass; the close button ends the loop.
 /// Amazing Grace (3/4, 72 BPM) carries beats: Verse 2 is 36 beats. The saved practice tempo of 36 lies under the ladder's slowest start
 /// (40), so the ladder starts at 80% of 72, which is 58, and a pass at 58 BPM lasts about 37 s.
 final class PracticeLoopUITests: UITestCase {

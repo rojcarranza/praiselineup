@@ -236,11 +236,11 @@ Song chart, practice song and stage mode share one toolbar.
 - **Song order (PLS-750; on for everyone since 0.6.0).**
   A line under the song's title shows the order the song is played in as section names joined by arrows, such as Intro → Verse 1 → Chorus → Verse 2 → Chorus → Bridge, as a guide; a section played twice in a row is one name with its count (Chorus ×2).
   It is the order the chart is written in, each repeat where it is written, until the team agrees on another; while a recording times the song, it is the order the recording sings, which the click and the chord light follow.
-  A tap opens Song order, one row for each time a section is played.
+  A tap opens Song order, one row for each time a section is played; while a recording times the song it opens on the recording's order, headed "As the recording sings it" until the person changes it.
   A person who may change the song for the group (their own songs, or a group's songs for its leader) drags the rows into another order, adds a section again, takes out an extra time of a section played more than once, or goes back to the written order, and saves: the order goes into the chart for everyone in the group, kept as a version of the song, and the click, the band and the chord light play it.
   Every section stays in the order at least once.
   Everyone else reads it with a line saying why they cannot change it; the Songbook's and the catalog's songs keep their written order.
-  Stage mode shows the same line under the song's title.
+  Stage mode shows the song's written order under its title, whatever a recording sings.
   The Song order switch in the Display sheet (On every song) turns it off on every song on this device; it is on until turned off.
   Lyrics only keeps it; Edit chart hides it.
 - **Song progress (PLS-975; on for everyone since 0.6.0, signed in or not).**
