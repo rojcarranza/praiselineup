@@ -41,7 +41,7 @@ A player whose Songbook switch in Settings is already set keeps their lists as t
 ## Song order
 
 On for everyone.
-A song's page shows the order the song is played in under its title, as section names joined by arrows (for example Intro, Verse 1, Chorus, Verse 2, Chorus, Bridge), and stage mode shows the song's written order under its title.
+A song's page shows the order the song is played in under its title, as section names joined by arrows (for example Intro, Verse 1, Chorus, Verse 2, Chorus, Bridge), and stage mode shows the saved order (the team's, else the written one) under its title.
 The order is the one the chart is written in until the team sets its own; with a recording picked and the song timed to it, the line shows the order the recording sings.
 A tap on the line opens Song order: someone who may change the song for the group (the person's own songs, or the group's songs for its leader) drags the sections into another order, adds a section again or takes out an extra time of one, and saves; the order is written into the song's chart, so everyone in the group sees it and the click and the chord light follow it.
 Everyone else reads the order with a line saying why they cannot change it; the Songbook's songs keep their written order.

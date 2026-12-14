@@ -38,8 +38,9 @@ class UITestCase: XCTestCase {
 
 /// Walking the libraries-first Library (PLS-765), which every test that used to read the flat list goes through.
 extension XCUIApplication {
-    /// Opens one library, by the id Library gives it: "Mine", "Starter" (the Songbook) or a group's id. It works from Library's home (a
-    /// phone's rows, an iPad's sidebar) and from a library that is open (a phone's way back first). False when no way to it shows.
+    /// Opens one library, by the id Library gives it: "Mine", "Starter" (the Songbook) or a group's id. An iPad's sidebar row is found by
+    /// the name it shows, so there only "Mine" (unrenamed), "Starter" and a library whose name is its id work. It works from Library's
+    /// home (a phone's rows, an iPad's sidebar) and from a library that is open (a phone's way back first). False when no way to it shows.
     @discardableResult func openLibrary(_ id: String, timeout: TimeInterval = 15) -> Bool {
         showSidebar()
         let any = descendants(matching: .any)

@@ -240,7 +240,7 @@ Song chart, practice song and stage mode share one toolbar.
   A person who may change the song for the group (their own songs, or a group's songs for its leader) drags the rows into another order, adds a section again, takes out an extra time of a section played more than once, or goes back to the written order, and saves: the order goes into the chart for everyone in the group, kept as a version of the song, and the click, the band and the chord light play it.
   Every section stays in the order at least once.
   Everyone else reads it with a line saying why they cannot change it; the Songbook's and the catalog's songs keep their written order.
-  Stage mode shows the song's written order under its title, whatever a recording sings.
+  Stage mode shows the saved order under its title (the team's, else the written one), whatever a recording sings.
   The Song order switch in the Display sheet (On every song) turns it off on every song on this device; it is on until turned off.
   Lyrics only keeps it; Edit chart hides it.
 - **Song progress (PLS-975; on for everyone since 0.6.0, signed in or not).**
