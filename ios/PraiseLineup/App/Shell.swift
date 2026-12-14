@@ -317,7 +317,6 @@ struct PadSidebar: View {
     @Environment(LibraryNav.self) private var libraryNav
     /// The row a finger rests on, washed until it lifts or moves.
     @State private var pressed: SidebarItem?
-    @State private var renamingMine = false
 
     /// The group row that is open: the one the sidebar opened, as long as it is still the open group.
     private var openGroup: UUID? { section == .team && group == store.account?.church?.id ? group : nil }
@@ -401,31 +400,29 @@ struct PadSidebar: View {
         switch item {
         case .section(let s): sectionLabel(s, open: open)
         case .group(let id): groupLabel(id, open: open)
-        case .library(let id): libraryLabel(id, open: open, libraries: libraries).renamableMine(item, $renamingMine)
+        case .library(let id): libraryLabel(id, open: open, libraries: libraries)
         }
     }
 
-    /// A library by name under Library, with its tile. The song count stays on Library's home: a count beside the name in the sidebar failed
-    /// the Dynamic Type and clipping audit at every size.
+    /// A library by name under Library. Drawn like `sectionLabel` on purpose: a song count, a tile, a row-level padding or identifier, or a
+    /// context menu here makes the iPad accessibility audit flag the sidebar on every page, with no element named. Tests find a row by its name.
     @ViewBuilder private func libraryLabel(_ id: String, open: Bool, libraries: [LibraryEntry]) -> some View {
         if let entry = libraries.first(where: { $0.id == id }) {
-            let name = PLWholeWords(entry.name).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
-            // From accessibility 3 the tile goes above the name, as a group's mark does, so the name takes the sidebar's width.
-            Group {
-                if typeSize >= .accessibility3 {
-                    VStack(alignment: .leading, spacing: PLSpace.s3) {
-                        LibraryTile(entry: entry, size: 24, decorative: true)
-                        name
-                    }
-                } else {
-                    Label {
-                        name
-                    } icon: {
-                        LibraryTile(entry: entry, size: 24, decorative: true)
-                    }
+            let color = open ? PLColor.textOnAccent : PLColor.textPrimary
+            let title = PLWholeWords(entry.name).plText(.body, color: color)
+            let icon = PLIcon(name: "book-open", size: 20, color: color)
+            if typeSize >= .accessibility3 {
+                VStack(alignment: .leading, spacing: PLSpace.s3) {
+                    icon
+                    title
+                }
+            } else {
+                Label {
+                    title
+                } icon: {
+                    icon
                 }
             }
-            .padding(.leading, PLSpace.s5).accessibilityIdentifier("sidebar-library-\(id)")
         }
     }
 
@@ -583,18 +580,6 @@ struct ToolbarAvatar: View {
         let _ = renderer.scale = displayScale
         if let image = renderer.uiImage {
             Image(uiImage: image).renderingMode(.original).accessibilityHidden(true)
-        }
-    }
-}
-
-extension View {
-    /// Holding the sidebar's Mine row offers Rename, as holding Mine on a phone's Library home does.
-    @ViewBuilder fileprivate func renamableMine(_ item: SidebarItem, _ renaming: Binding<Bool>) -> some View {
-        if item == .library("Mine") {
-            contextMenu { Button("Rename", systemImage: "pencil") { renaming.wrappedValue = true } }
-                .plSheet(isPresented: renaming, detent: .auto, takesTyping: true) { LibraryNameSheet { renaming.wrappedValue = false } }
-        } else {
-            self
         }
     }
 }

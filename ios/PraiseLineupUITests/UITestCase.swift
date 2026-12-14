@@ -44,7 +44,7 @@ extension XCUIApplication {
         showSidebar()
         let any = descendants(matching: .any)
         let row = any["library-\(id)"].firstMatch
-        let sidebar = any["sidebar-library-\(id)"].firstMatch
+        let sidebar = sidebarLibraryRow(id)
         let back = buttons["library-back"]
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
@@ -59,6 +59,11 @@ extension XCUIApplication {
             if back.exists { back.tap() }
         }
         return false
+    }
+
+    /// An iPad sidebar's row for a library, found by the name it shows: the row carries no identifier of its own.
+    func sidebarLibraryRow(_ id: String) -> XCUIElement {
+        cells.containing(.staticText, identifier: id == "Starter" ? "Songbook" : id).firstMatch
     }
 
     /// Types `text` into the open library's search once its keyboard is up, as a tap that has not yet focused the field drops the keys.

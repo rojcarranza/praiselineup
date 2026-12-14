@@ -31,7 +31,7 @@ final class LibraryHomeUITests: UITestCase {
     }
 
     private func library(_ id: String, in app: XCUIApplication) -> XCUIElement {
-        isPad ? app.descendants(matching: .any)["sidebar-library-\(id)"].firstMatch : app.descendants(matching: .any)["library-\(id)"].firstMatch
+        isPad ? app.sidebarLibraryRow(id) : app.descendants(matching: .any)["library-\(id)"].firstMatch
     }
 
     func testTwoGroupsOpenOnTheirLibrariesAndEachLibraryOpensAndComesBack() {

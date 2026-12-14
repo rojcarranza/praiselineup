@@ -18,6 +18,14 @@ struct LibraryTile: View {
     }
 
     var body: some View {
+        if decorative {
+            glyph.accessibilityHidden(true)
+        } else {
+            glyph.accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: entry.name))
+        }
+    }
+
+    private var glyph: some View {
         Group {
             if let id = entry.groupID {
                 let look = store.look(of: id)
@@ -29,9 +37,6 @@ struct LibraryTile: View {
                     .background(plain.tile.color, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: entry.name))
-        .accessibilityHidden(decorative)
     }
 }
 

@@ -403,6 +403,8 @@ final class JustMeUITests: UITestCase {
     /// Intent (PLS-524, moved to the libraries-first Library): Mine is a library of its own whatever the person has, it says there are no
     /// songs while there are none, and its name is the person's to change by holding it on Library's home.
     func testTheMineLibraryIsThereFromTheStartAndCanBeRenamed() throws {
+        // An iPad lists libraries in its sidebar, whose rows take no menu: a menu there fails the accessibility audit (see PadSidebar.libraryLabel).
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's sidebar rows take no Rename menu")
         let empty = launch(state: "justMe=1", route: "library", payments: false, starterSwitch: "0")
         XCTAssertTrue(empty.staticTexts["No songs here yet."].waitForExistence(timeout: 10))
         XCTAssertTrue(empty.openLibrary("Starter"), "the Songbook is always there to browse (PLS-923)")
@@ -411,8 +413,7 @@ final class JustMeUITests: UITestCase {
         let app = launch(state: "justMe=1,own=2", route: "library", payments: false, starterSwitch: "0")
         XCTAssertTrue(app.staticTexts["My song 1"].waitForExistence(timeout: 10), "a song of your own is in Mine")
         app.showSidebar()
-        let mineID = UIDevice.current.userInterfaceIdiom == .pad ? "sidebar-library-Mine" : "library-Mine"
-        let mine = app.descendants(matching: .any)[mineID].firstMatch
+        let mine = app.descendants(matching: .any)["library-Mine"].firstMatch
         if !mine.exists, app.buttons["library-back"].exists { app.buttons["library-back"].tap() }
         XCTAssertTrue(mine.waitForExistence(timeout: 10), "Library's home lists Mine")
         mine.press(forDuration: 1.2)
@@ -427,7 +428,7 @@ final class JustMeUITests: UITestCase {
         field.typeText("Lyrics")
         app.buttons["library-name-save"].tap()
 
-        let renamed = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label CONTAINS 'Lyrics'", mineID)).firstMatch
+        let renamed = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'library-Mine' AND label CONTAINS 'Lyrics'")).firstMatch
         XCTAssertTrue(renamed.waitForExistence(timeout: 5), "the library shows the name as typed")
         shoot(app, "library-renamed")
     }
