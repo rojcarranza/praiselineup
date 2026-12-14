@@ -86,7 +86,7 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 73 BPM"].waitForExistence(timeout: 10), "the edited tempo did not show on the chart")
         XCTAssertTrue(app.buttons["Key, G"].exists, "the chart lost its key")
 
-        // The church's library search finds the typed song. On an iPhone the chart covers the Library; on an iPad both show.
+        // The open library's search finds the typed song. On an iPhone the chart covers the Library; on an iPad both show.
         let search = app.librarySearch
         if !search.exists { back(app) }
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the Library did not show")
@@ -260,7 +260,7 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
-    /// The imported sheet's Library row, in the church's library. The app reads the sheet at launch, before the Library shows, so the
+    /// The imported sheet's Library row, found through Library's search across libraries. The app reads the sheet at launch, before the Library shows, so the
     /// library's search waits as long as the reading takes. The library draws only the rows on screen, and in A to Z the sheet is among
     /// the church's own songs, where it is found by its id.
     private func showChurchSongs(_ app: XCUIApplication) -> XCUIElement {

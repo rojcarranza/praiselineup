@@ -332,7 +332,6 @@ final class ChurchStore {
         if case .name(let name) = result { mutate { $0.libraryName = name; $0.libraryNameHintSeen = true } }
         return result
     }
-    func markLibraryNameHintSeen() { mutate { $0.libraryNameHintSeen = true } }
 
     /// Turns the switch on or off here. Signed in, it stays marked unsent until the server has it.
     func setShowStarterSongs(_ on: Bool) {

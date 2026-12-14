@@ -121,14 +121,7 @@ final class AccessibilityAuditTests: UITestCase {
         let unplacedUnderBar = UIDevice.current.userInterfaceIdiom == .phone && !barBand.isNull
         let screenBottom = app.frame.maxY
         var findings: [String] = []
-        // The iPad's sidebar lists the person's libraries under Library on every page. The audit reads the names and counts of those rows
-        // as fixed in size and as cut, although they scale and draw whole (testPadSidebarShowsEachGroupNameAndTheNameCardWhole reads them at
-        // accessibility XL), as it does the Library's own rows, which its page skips the same two checks for.
-        let rowQuery = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'sidebar-library-'"))
-        let libraryRows = UIDevice.current.userInterfaceIdiom == .pad ? rowQuery.allElementsBoundByIndex.map(\.frame) : []
         let judge: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
-            let inLibraryRow = issue.element.map { element in libraryRows.contains { $0.contains(element.frame) } } ?? false
-            if [.dynamicType, .textClipped].contains(issue.auditType), inLibraryRow { return true }
             // On a song's chart a section's name and a note chip take the tap that adds a typed note (PLS-293), and the hit-area check
             // measures their words, 13 to 18 points tall. Their tap area is larger than the words: a heading's spans its column and the
             // gaps between it and the lines around it (LineNoteUITests' testASectionHeadingTakesATapAcrossItsColumnAndAboveItsWords), and a chip's is the
@@ -148,11 +141,6 @@ final class AccessibilityAuditTests: UITestCase {
             if issue.auditType == .contrast, issue.element?.label == "Start stage mode" { return true }
             if issue.auditType == .contrast, let frame = issue.element?.frame, frame.intersects(barBand) { return true }
             if issue.auditType == .contrast, unplacedUnderBar, issue.element.map({ $0.frame.minY >= screenBottom }) ?? true { return true }
-            // On an iPad the song chart beside This Sunday shows Your progress, and the audit reads text of that row as possibly clipped
-            // with no element named, so nothing says what to check. SongProgressUITests holds the row's bounds.
-            // The Tools tuner page on an iPad also gets a font-size finding with no element named; the sidebar rows are its sample.
-            let unnamed = [.textClipped, .dynamicType].contains(issue.auditType) && issue.element == nil
-            if unnamed, UIDevice.current.userInterfaceIdiom == .pad { return true }
             if let frame = issue.element?.frame, besidePage.contains(frame) { return true }
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "nil"
             findings.append("\(issue.auditType) \(issue.detailedDescription) element=\(element)")

@@ -403,7 +403,6 @@ final class JustMeUITests: UITestCase {
     /// Intent (PLS-524, moved to the libraries-first Library): Mine is a library of its own whatever the person has, it says there are no
     /// songs while there are none, and its name is the person's to change by holding it on Library's home.
     func testTheMineLibraryIsThereFromTheStartAndCanBeRenamed() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "an iPad lists its libraries in a sidebar with no rename hold")
         let empty = launch(state: "justMe=1", route: "library", payments: false, starterSwitch: "0")
         XCTAssertTrue(empty.staticTexts["No songs here yet."].waitForExistence(timeout: 10))
         XCTAssertTrue(empty.openLibrary("Starter"), "the Songbook is always there to browse (PLS-923)")
@@ -411,7 +410,9 @@ final class JustMeUITests: UITestCase {
 
         let app = launch(state: "justMe=1,own=2", route: "library", payments: false, starterSwitch: "0")
         XCTAssertTrue(app.staticTexts["My song 1"].waitForExistence(timeout: 10), "a song of your own is in Mine")
-        let mine = app.descendants(matching: .any)["library-Mine"].firstMatch
+        app.showSidebar()
+        let mineID = UIDevice.current.userInterfaceIdiom == .pad ? "sidebar-library-Mine" : "library-Mine"
+        let mine = app.descendants(matching: .any)[mineID].firstMatch
         if !mine.exists, app.buttons["library-back"].exists { app.buttons["library-back"].tap() }
         XCTAssertTrue(mine.waitForExistence(timeout: 10), "Library's home lists Mine")
         mine.press(forDuration: 1.2)
@@ -426,7 +427,7 @@ final class JustMeUITests: UITestCase {
         field.typeText("Lyrics")
         app.buttons["library-name-save"].tap()
 
-        let renamed = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'library-Mine' AND label CONTAINS 'Lyrics'")).firstMatch
+        let renamed = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label CONTAINS 'Lyrics'", mineID)).firstMatch
         XCTAssertTrue(renamed.waitForExistence(timeout: 5), "the library shows the name as typed")
         shoot(app, "library-renamed")
     }
@@ -462,18 +463,24 @@ final class JustMeUITests: UITestCase {
     /// library each song is listed under, the church's song under the church's name and each song of the person's own under Mine. The
     /// same set-up as the test above: Riverside Church is the only group, with two songs of its own.
     func testInOneChurchASearchSaysWhoseEachSongIs() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "an iPad in one church opens on its library, with no home search")
         let songFile = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
         try AccessibilityAuditTests.praiseToTheLord.write(to: songFile, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: songFile) }
         let app = launch(state: "justMe=1,own=2,events=solo-leader", route: "library", extra: ["-plImport", songFile.path, "-plImportSave"],
                          payments: false, starterSwitch: "0")
-        let back = app.buttons["library-back"]
-        if back.waitForExistence(timeout: 10) { back.tap() }
+        // An iPad opens on the church's library; the sidebar's Library row goes to Library's home. A phone goes back to it.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            app.showSidebar()
+            app.section("Library").tap()
+        } else if app.buttons["library-back"].waitForExistence(timeout: 10) {
+            app.buttons["library-back"].tap()
+        }
         let every = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Search all libraries'")).firstMatch
         XCTAssertTrue(every.waitForExistence(timeout: 10), "Library's home has one search")
-        every.tap()
-        every.typeText("o")
+        // The field's placeholder changes once it takes focus, so the app types into whatever has the keyboard.
+        every.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "tapping the search brings up the keyboard")
+        app.typeText("o")
         func header(_ text: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
         XCTAssertTrue(header("Riverside Church · ").waitForExistence(timeout: 10), "the church's song is listed under the church's name")
         XCTAssertTrue(header("Mine · ").exists, "the person's own songs are listed under Mine")

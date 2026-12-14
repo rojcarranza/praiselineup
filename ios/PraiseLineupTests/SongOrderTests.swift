@@ -162,4 +162,17 @@ final class SongOrderTests: XCTestCase {
         XCTAssertTrue(first.showSongOrder)
         XCTAssertTrue(DisplaySettings(defaults: suite).showSongOrder)
     }
+
+    /// The captain's answer on PLS-1084's review: Song order opens on the order the recording sings. That order is what the sheet starts from,
+    /// so Save waits for a change and Back to written order is on, as the click plays an order the chart does not write.
+    func testTheSheetOpenedOnTheRecordingsOrderStartsFromItAndCanGoBackToTheWrittenOne() {
+        let written = ["Verse 1", "Verse 2", "Chorus"]
+        var draft = SongOrderDraft(saved: ["Verse 1", "Chorus", "Verse 2", "Chorus"], written: written)
+        XCTAssertEqual(draft.order, ["Verse 1", "Chorus", "Verse 2", "Chorus"])
+        XCTAssertFalse(draft.changed, "nothing to save until the person changes the order")
+        XCTAssertFalse(draft.isWritten, "Back to written order is on")
+        draft.backToWritten()
+        XCTAssertEqual(draft.order, written)
+        XCTAssertTrue(draft.changed)
+    }
 }

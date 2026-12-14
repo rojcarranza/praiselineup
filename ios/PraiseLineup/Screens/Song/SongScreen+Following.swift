@@ -30,7 +30,7 @@ extension SongScreen {
     }
 
     /// What the part buttons are made for: the recording's own version playing for this song (the sing-along version's seconds do not line up
-    /// with the recording's lyrics) from Apple Music, a chart as it stands, and the switch on. Nil when nothing is wanted. A Spotify recording
+    /// with the recording's lyrics) from Apple Music, and a chart as it stands. Nil when nothing is wanted. A Spotify recording
     /// gets none (the captain's song_parts answer, PLS-1065): Spotify's Developer Policy (III.5) bars lyrics with its recordings, and asking
     /// LRCLIB would send Spotify's track data to another service.
     struct PartsKey: Hashable { var songID: String; var uri: String; var chart: String }
@@ -67,8 +67,8 @@ extension SongScreen {
 
     // MARK: Timing by itself (PLS-767 part 3)
 
-    /// What this phone is asked to time for the song on screen: the library's chart (a lineup's key or tempo does not time a song twice), with the
-    /// switch on. `listenClosed` makes it ask again after Listen, where the recording is picked.
+    /// What this phone is asked to time for the song on screen: the library's chart (a lineup's key or tempo does not time a song twice).
+    /// `listenClosed` makes it ask again after Listen, where the recording is picked.
     struct TimingWanted: Equatable { var songID: String; var chordPro: String; var bpm: Int; var time: String; var listenClosed: Bool }
     func timingWanted(_ song: Song) -> TimingWanted? {
         guard let master = store.song(song.id) else { return nil }
@@ -85,7 +85,7 @@ extension SongScreen {
         timer.want(master, pick: pick, priority: .shown)
     }
 
-    /// What the phone worked out for the song's chart, for the chart as the library holds it now; nil while it is being worked out and with the switch off.
+    /// What the phone worked out for the song's chart, for the chart as the library holds it now; nil while it is being worked out.
     func timingOutcome(_ song: Song) -> ChordTimer.Outcome? {
         guard timingWanted(song) != nil, let master = store.song(song.id) else { return nil }
         return timer.outcome(for: master)
@@ -94,7 +94,7 @@ extension SongScreen {
     /// The song's chart with the beats the phone worked out written in (never saved), which its timeline reads.
     func timedChart(_ song: Song) -> ChordProSong {
         guard timingWanted(song) != nil, let master = store.song(song.id) else { return song.chart }
-        return ChordPro.parse(timer.timed(song.chordPro, for: master))
+        return timer.timedChart(song.chordPro, for: master)
     }
 
     struct TimelineInput: Equatable { var chordPro: String; var beatsPerBar: Int; var outcome: ChordTimer.Outcome? }

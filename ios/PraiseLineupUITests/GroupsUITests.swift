@@ -294,7 +294,7 @@ final class GroupsUITests: UITestCase {
         for _ in 0..<25 where !faithfulness.exists { list.swipeUp(velocity: .fast) }
         XCTAssertTrue(faithfulness.waitForExistence(timeout: 3), "the list scrolls to Great Is Thy Faithfulness")
         // A member does not lead New Life Church, so its library has no Add song; Library's home has one.
-        // An iPad's library has no way back to the home, so it takes Mine, where a person can always add.
+        // An iPad's sidebar lists Mine beside the open library, where a person can always add; a phone goes back to Library's home.
         if UIDevice.current.userInterfaceIdiom == .pad { libraryRow("Mine", in: app).tap() } else { app.buttons["library-back"].tap() }
         app.buttons["Add song"].tap()
         XCTAssertTrue(app.staticTexts["Add to"].waitForExistence(timeout: 3), "Add song asks where the song goes")

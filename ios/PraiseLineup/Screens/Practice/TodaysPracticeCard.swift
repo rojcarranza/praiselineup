@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Today's practice (PRD 6.2, design TodaysPractice): one or two songs to practise today and this week's practice days against the person's
 /// own goal, on the first tab under the next date. Progress only: days are counted, never scored, and a week short of the goal shows the
-/// count and nothing else (PRD 7.1). Draws nothing while the feature's switch is off or there is nothing to practise from.
+/// count and nothing else (PRD 7.1). Draws nothing while there is nothing to practise from.
 struct TodaysPracticeCard: View {
     /// Opens a song's page from the target: the date's id when the songs come from a date, nil for the person's own setlist.
     var onOpen: (Song, PracticeTarget) -> Void

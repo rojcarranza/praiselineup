@@ -62,7 +62,8 @@ struct SongProgressRow: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Text(progress?.title ?? String(localized: "Set a mark")).font(PLFont.sans(600, 15, relativeTo: .body)).lineLimit(1)
+                Text(progress?.title ?? String(localized: "Set a mark")).font(PLFont.sans(600, 15, relativeTo: .body))
+                    .fixedSize(horizontal: false, vertical: true)
                 PLIcon(name: "chevron-down", size: 14, color: progress == nil ? PLColor.textPrimary : PLColor.accentSoftText)
             }
             .foregroundStyle(progress == nil ? PLColor.textPrimary : PLColor.accentSoftText)

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Logs practice on the song page while its click or band plays (Today's practice, PRD 6.2): the time played goes to this device's practice
 /// log for the song on screen, every 15 seconds and once more when it stops, so a song played for two minutes in a day counts. Nothing is
-/// sent anywhere. Off while Today's practice's switch is off.
+/// sent anywhere.
 private struct LogsPractice: ViewModifier {
     /// The song on screen, as the store keeps its id.
     var songID: String

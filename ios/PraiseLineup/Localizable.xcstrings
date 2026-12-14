@@ -17545,6 +17545,16 @@
         }
       }
     },
+    "As the recording sings it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoals de opname het zingt"
+          }
+        }
+      }
+    },
     "As the song is written": {
       "localizations": {
         "nl": {
