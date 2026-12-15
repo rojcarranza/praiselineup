@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // the click's bar hiding into the Click button and coming back, a drummer's tempo panel folding into its strip, chart
 // lines breaking between words (Holy, Holy, Holy at the default size in lyrics-only mode and at the accessibility
 // text sizes), a tapped chord on the ukulele and piano as well as the guitar, the instrument kept for the next chord

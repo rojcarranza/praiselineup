@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 355):
-//
 // The tuner's listening is checked by four unit suites (PLS-845), and its instruments by two more (PLS-848).
 // `TunerFixtureTests` plays 27 recorded acoustic guitar notes (NSynth, CC BY 4.0, in
 // `PraiseLineupTests/Fixtures/Tuner` with their README) through the tap's window code at the recorded level, -30 dBFS

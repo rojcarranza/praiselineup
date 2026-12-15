@@ -1,3 +1,9 @@
+// and roles (the intent of adding custom roles not in the default list, adding from the assign sheet, up to twenty
+// roles per group, icon guessing from the name with a neutral fallback, a member sees them read-only, persistence for
+// a group with no signed-in church). people without the app (named on the Schedule and This Sunday from the server's
+// answer, offered beside the members, sent as a person and never as a member, not counted as teammates, and taken off
+// a date by a removal only until that date starts, as the server does)
+
 import XCTest
 @testable import PraiseLineup
 

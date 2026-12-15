@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 141):
-//
 // Also described together with `SingAlongTests`: see the comment at the top of `SingAlongTests.swift`.
 
 import XCTest

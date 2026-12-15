@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 142):
-//
 // `SetlistPlaylistTests` covers each song's recording (the leader's link, the person's pick, the title match) in
 // setlist order and set by set, making the playlist again, and finding nothing, against a stand-in library;
 // `SetlistPlaylistUITests` launches with `-plState appleMusic=demo,appleLink=well` and makes This Sunday's and a

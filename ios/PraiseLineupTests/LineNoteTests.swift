@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // typed notes on a line or a section's heading (`LineNoteTests`: a note shows on its line or heading after a
 // `{comment}` already there, a teammate's shared note carries their first name, a note whose line is gone moves to
 // its section's heading and one whose section is gone leaves, a note never unfolds the repeats, at most 300

@@ -1,6 +1,4 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
-// Also described together with `PadTests`: see the comment at the top of `PadTests.swift`.
+// it also leaves another sound its session, and a key listen ending under a playing holder brings playback back
 
 import Foundation
 import Testing

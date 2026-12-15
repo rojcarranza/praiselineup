@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // a chord page shared from Safari or Chrome read as the song it shows, in a real web view: the title and artist from
 // the page title, the key the page states, every section and chord placed, the block with the most chord lines, a
 // selection read in place of the page, a link read the way Chrome shares it, shared text, and a page with no chords

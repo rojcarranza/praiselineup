@@ -1,19 +1,8 @@
-// Moved from ios/README.md, where this suite was described (README line 358, 99):
+// the Tuner and the key finder listening with the microphone allowed and the app still running
+// (`MicrophoneListenUITests`, on request only)
 //
-// This Sunday's ready ring, Mark ready on a song opened from This Sunday and never on one opened from the Library,
-// and the leader's assign sheet, stage mode (offline opening time, taps never leave, hold exits, arrow keys, the Pad
-// button off until tapped, naming the key the header shows on every lineup song and off after a second tap or leaving
-// stage mode, the locked drummer panel, a drummer reaching every button on an iPhone at the largest text size,
-// upright and on its side, and the whole page on its side at the ordinary text sizes, a singer reaching the whole
-// chart there by finger, tap and pedal, the chart above the footer with the song's details whole at every
-// accessibility text size, a drummer's title whole there however long, upright and on its side, and the page filling
-// the screen's width in each part from the smallest text size to the largest), first run (live against the test
-// server with its test sign-in: create a church, join by code, members, hand-over and Delete my account, how This
-// Sunday and the Schedule name the leader, and a session the server ends on This Sunday going back to Welcome;
-// skipped when the server is unreachable), the feed, the tuner's microphone question, the Tuner and the key finder
-// listening with the microphone allowed and the app still running (`MicrophoneListenUITests`, on request only)
-//
-// Also described together with `TunerUITests`: see the comment at the top of `TunerUITests.swift`.
+// It answers Allow and listens through the Mac's microphone, so it runs only with `TEST_RUNNER_PL_LIVE_MICROPHONE=1`
+// and skips otherwise; it resets the app's microphone answer before and after each test.
 
 import XCTest
 

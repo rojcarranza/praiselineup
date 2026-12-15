@@ -1,3 +1,6 @@
+// the click's drift (rendered offline, each block only once the player nodes have taken every click handed to them,
+// since a node takes them in on a queue of its own in real time)
+
 import XCTest
 import AVFoundation
 import AudioToolbox

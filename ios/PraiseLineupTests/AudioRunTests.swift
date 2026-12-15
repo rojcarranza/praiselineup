@@ -1,3 +1,9 @@
+// a call, Siri or an alarm (`AudioRunTests`, with the pad's in `PadTests`; the captain's answer `resume: carry-on`):
+// one interruption reaches every holder and listener once, the click shows as stopped and carry on by themselves only
+// when iOS offers to resume, with the tempo and time of the song shown then, the pad stays on and carries on on iOS's
+// offer, and the tuner closes its microphone for the call, listens again when iOS gives the audio back and ends a
+// listen that its page left during the microphone question)
+
 import AVFoundation
 import Foundation
 import Testing

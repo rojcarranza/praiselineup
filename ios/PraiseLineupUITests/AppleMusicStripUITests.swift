@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 140, 141):
-//
 // Also described together with `AppleMusicPlaybackTests`: see the comment at the top of
 // `AppleMusicPlaybackTests.swift`.
 //

@@ -152,7 +152,8 @@ Get them once with:
 git -C ~/Dev/github.com/rojcarranza/praiselineup pull
 ```
 
-If git says your local changes would be overwritten, your copy has edits of its own, often ones Xcode made when it opened the project. `git -C ~/Dev/github.com/rojcarranza/praiselineup stash` sets them aside and keeps them, then the pull works; `git stash pop` brings them back.
+If git says your local changes would be overwritten, your copy has edits of its own, often ones Xcode made when it opened the project.
+`git -C ~/Dev/github.com/rojcarranza/praiselineup stash` sets them aside and keeps them, then the pull works; `git stash pop` brings them back.
 
 ### From Xcode instead
 
@@ -305,7 +306,8 @@ Whether the live server can send pushes to TestFlight phones has not been tried.
    The What's New text for the version the project file holds is merged to `main`, and `latest/summary.md` in the nightly folder says a commit passed (`docs/RELEASING.md`).
 2. **Run `python3 ios/Tools/release.py upload`** from the repository root (the newest passed commit on `origin/main` by default; `--commit <sha>` for another).
    It makes a clean clone of that commit, stamps the next build number, writes the ids from Infisical, and asks `Type yes` before it builds anything.
-3. **Type yes** to archive and upload to TestFlight. `upload` archives with **Any iOS Device**, Xcode signs the build for distribution and uploads it; `upload` then tags the passed commit and pushes the tag.
+3. **Type yes** to archive and upload to TestFlight.
+   `upload` archives with **Any iOS Device**, Xcode signs the build for distribution and uploads it; `upload` then tags the passed commit and pushes the tag.
    If the upload step fails after the archive, distribute from the Organizer the archive `upload` already made (kept in `~/Library/Developer/Xcode/Archives/<date>/`, with **Manage Version and Build Number** off), then tag the passed commit with `git tag -a <tag> <commit>` and push `refs/tags/<tag>` to `origin`.
    Never archive a working copy or stamp numbers by hand.
 4. **Choose TestFlight Internal Only** in the Organizer only when you distribute by the fallback above for a build that must never go beyond your internal testers.
@@ -320,7 +322,8 @@ Whether the live server can send pushes to TestFlight phones has not been tried.
 Every upload needs a build number that has not been used before.
 Xcode does not raise it: `python3 ios/Tools/release.py upload` (the newest passed commit on `origin/main`, or `--commit <sha>`) stamps the next number into a clean clone of the commit it builds, which builds the version the project file holds, so no release commit is merged (see `docs/RELEASING.md`).
 Builds are whole numbers, such as 0.3.0 (7), then 0.3.1 (8): a build testers have received closes its version, so a fix gets the next patch version.
-The number comes from the highest `vX.Y.Z-bN` tag on any branch; never change the version in the target's **General** tab. `upload` does the archive and upload for you (after a yes, asked before the archive) and, once Apple says `Upload succeeded`, tags the passed commit and pushes the tag; the fallback above covers an upload step that fails after the archive.
+The number comes from the highest `vX.Y.Z-bN` tag on any branch; never change the version in the target's **General** tab.
+`upload` does the archive and upload for you (after a yes, asked before the archive) and, once Apple says `Upload succeeded`, tags the passed commit and pushes the tag; the fallback above covers an upload step that fails after the archive.
 
 ### Send the build to testers
 

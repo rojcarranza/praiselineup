@@ -5,4 +5,5 @@ Date row for Lineup and Schedule lists.
   <DateRow weekday="Tue" day="10" title="Rehearsal" kind="Rehearsal" subtitle="Studio 3" group="band" groupName="The Wanderers" />
 </ListGroup>
 ```
-- `highlight` fills the day tile for the soonest date. `group={null}` inside a single group's Schedule.
+- `highlight` fills the day tile for the soonest date.
+  `group={null}` inside a single group's Schedule.

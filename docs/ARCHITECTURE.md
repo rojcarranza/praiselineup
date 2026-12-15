@@ -235,6 +235,7 @@ Nothing new is kept: the practice tempo is the one the song page already keeps, 
 
 ## Library, libraries first (PLS-765)
 
-For everyone since 0.6.0 (the `library-home` switch and the flat Library are gone), `LibraryScreen` shows `LibraryHomeView` (one search across every library, the libraries, the Recently opened shelf) or `LibraryListView` (one library: its own search, A to Z or Recently added, tags). `ChurchStore.libraryEntries` lists the libraries from `LibraryModel`'s tabs (each group, Mine, Catalog, Songbook).
+For everyone since 0.6.0 (the `library-home` switch and the flat Library are gone), `LibraryScreen` shows `LibraryHomeView` (one search across every library, the libraries, the Recently opened shelf) or `LibraryListView` (one library: its own search, A to Z or Recently added, tags).
+`ChurchStore.libraryEntries` lists the libraries from `LibraryModel`'s tabs (each group, Mine, Catalog, Songbook).
 Where Library was left is `LibraryNav`, shared by the phone and the iPad, where the sidebar lists only sections and groups; `RecentlyOpened` keeps the shelf's chart ids on the device in user defaults, and forgets them when the phone is erased.
 Nothing new is stored on the server or synced except the song's `createdAt`, read when the server sends it.

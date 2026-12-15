@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // Save for team in Tools, Metronome, Lineup saving this Sunday's tempo for a leader and a member, which a chart
 // opened from This Sunday then plays, while the song's own tempo stays, an earlier date picked in Choose a lineup
 // playing its own songs with no Save for team, the open group's next date pickable with no songs to go back from an

@@ -1,7 +1,8 @@
 # Notes for Review
 
 The text App Review reads, pasted into App Store Connect's **Notes for Review** on each submission.
-Apple's guideline 2.3.1 asks for new features to be "described with specificity", and generic descriptions are rejected. `release.py upload` and `release.py notes-check` refuse a build whose code holds a feature switch with no `## <switch>` section below, so a switch cannot ship undescribed.
+Apple's guideline 2.3.1 asks for new features to be "described with specificity", and generic descriptions are rejected.
+`release.py upload` and `release.py notes-check` refuse a build whose code holds a feature switch with no `## <switch>` section below, so a switch cannot ship undescribed.
 A section is named exactly as the check lists the switch: a remote switch by its key, a build-time switch as `Type.releaseEnabled`.
 Keep a section's words true for the build: say what App Review sees when the switch is on, and that it is off in this build when it is.
 Switches are explained in `docs/TECH-SPEC.md` section 13 and turned on by the routine in `docs/RELEASE.md`.

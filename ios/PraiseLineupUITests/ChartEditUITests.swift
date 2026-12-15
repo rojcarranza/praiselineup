@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // editing the chart by tapping (`ChartEditUITests`: a member's Edit chart with the chord menu's Hide for me, Strike
 // through for me, Play another chord and Back to the team's chord, Undo, Redo and Revert, Done asking about unsaved
 // changes, and the marks on the song page and in stage mode across a relaunch; a leader's For everyone removing,

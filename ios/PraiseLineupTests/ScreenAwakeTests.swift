@@ -1,3 +1,5 @@
+// the screen kept awake while the app is on screen and auto-lock in the background
+
 import SwiftUI
 import UIKit
 import XCTest

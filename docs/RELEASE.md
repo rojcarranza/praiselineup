@@ -26,7 +26,8 @@ Changes reach `main` only as a pull request pushed after `baseline gate` passed 
   The server answers `426 Upgrade Required` with the oldest version it serves when the app is older than its minimum; the app shows an update message.
   Raise the server's minimum only after the new version is live in the App Store, and never above a version people can install.
 - `release.py upload` writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into a clean clone of the passed commit, stamps the version and the build number there, archives the clone (keeping the archive in Xcode's Organizer, `~/Library/Developer/Xcode/Archives`), checks the archived app carries all three ids, uploads and, after `Upload succeeded`, tags the passed commit and pushes the tag (see [RELEASING.md](RELEASING.md)).
-- Server versions are tagged in the server repository: `scripts/deploy-prod.sh` tags each revision it makes live as `live-YYYY-MM-DD-N` and pushes the tag. `git ls-remote --tags origin 'live-*'` in the server repository lists them.
+- Server versions are tagged in the server repository: `scripts/deploy-prod.sh` tags each revision it makes live as `live-YYYY-MM-DD-N` and pushes the tag.
+  `git ls-remote --tags origin 'live-*'` in the server repository lists them.
   Note in `CHANGELOG.md` which server version a release needs.
   Keep server changes to the database additive (new columns and tables, nothing dropped or renamed in the same release), so the previous server revision still works with the new schema and a rollback stays possible.
 - Releases are cut from `main`.
@@ -36,11 +37,13 @@ Changes reach `main` only as a pull request pushed after `baseline gate` passed 
 
 ## Before any build goes out
 
-1. Pick a commit on `origin/main` that the nightly full run passed (`latest/summary.md`). `main` may move on: the passed commit itself is built, in a clean clone.
+1. Pick a commit on `origin/main` that the nightly full run passed (`latest/summary.md`).
+   `main` may move on: the passed commit itself is built, in a clean clone.
 2. The unit tests pass (`ios/Tools/gate_unit_tests.sh`); the gate already ran them for each merged change.
 3. Run the two tests `docs/TECH-SPEC.md` section 16 requires before each TestFlight build: the stage mode UI test with networking off, and the onboarding UI test with an invite code.
 4. Run the release steps in [RELEASING.md](RELEASING.md): the What's New text is already merged to `main` (`notes-check`), then `upload` on a passed commit; the change log is drafted after the upload.
-5. Check that Infisical is signed in on this Mac (`infisical login`), or that the upload runs with the release login ([SECRETS.md](SECRETS.md), "The release login"), which needs no sign-in. `release.py upload` writes the Google and Spotify client ids and the TelemetryDeck app id from it into the build (`ios/Tools/write_google_config.sh`, `write_spotify_config.sh` and `write_telemetrydeck_config.sh`) and stops before the yes if any cannot be read.
+5. Check that Infisical is signed in on this Mac (`infisical login`), or that the upload runs with the release login ([SECRETS.md](SECRETS.md), "The release login"), which needs no sign-in.
+   `release.py upload` writes the Google and Spotify client ids and the TelemetryDeck app id from it into the build (`ios/Tools/write_google_config.sh`, `write_spotify_config.sh` and `write_telemetrydeck_config.sh`) and stops before the yes if any cannot be read.
    After the archive it reads the archived app's `PLGoogleClientID`, `PLSpotifyClientID` and `PLTelemetryDeckAppID`, and uploads nothing when any is empty: a build without them has no Sign in with Google, no in-app Spotify player or no anonymous usage signals.
    Secrets stay in Infisical; never commit them.
 6. Confirm which server the build talks to.

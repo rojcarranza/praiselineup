@@ -22,7 +22,8 @@ The rule is in `docs/TECH-SPEC.md` section 13.
 ## Branches and releases
 
 `main` is the only long-lived branch.
-Each change is a task branch its sender pushes after Infinitary's review and checks, and its sender opens the pull request against `main`; the branch is deleted when the pull request merges. `release/X.Y` is made only with `ios/Tools/release.py fix-branch X.Y`, by the fleet and only after the captain's yes on a card naming the branch, for a fix to a released build that cannot wait; the fix merges to `main` first.
+Each change is a task branch its sender pushes after Infinitary's review and checks, and its sender opens the pull request against `main`; the branch is deleted when the pull request merges.
+`release/X.Y` is made only with `ios/Tools/release.py fix-branch X.Y`, by the fleet and only after the captain's yes on a card naming the branch, for a fix to a released build that cannot wait; the fix merges to `main` first.
 Releases follow `docs/RELEASING.md` and `docs/RELEASE.md`.
 
 ## Keep the technical documentation current
@@ -61,7 +62,8 @@ The nightly run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on a
 ## Simulators per task
 
 Each task runs on its own simulator, named `PL-<task id> <device>`, so parallel runs never share one.
-It is booted only while a build or test runs on it, since every booted simulator holds gigabytes of the Mac's memory. `ios/Tools/task_simulator.sh` does the work:
+It is booted only while a build or test runs on it, since every booted simulator holds gigabytes of the Mac's memory.
+`ios/Tools/task_simulator.sh` does the work:
 
 1. Run each build or test through `sh ios/Tools/task_simulator.sh run -- <command>`, writing `{udid}` where the command takes the simulator's id, as in `-destination 'platform=iOS Simulator,id={udid}'`.
    It creates the simulator the first time, boots it, runs the command, shuts the simulator down when the command ends or is stopped, and exits with the command's status.
@@ -115,12 +117,13 @@ Needs a rebuild (exit 2): stored properties (design tokens among them), enum cas
 Assets, string catalogs and project settings are not reloaded: run `start` again after changing one.
 After a reload the app goes back to the launched route and closes open sheets; launch on the screen you need.
 
-## Pushing
+## Pushing Infinitary's own review and `baseline gate` replace the no-mistakes gate: never run `no-mistakes` (its init, gate or daemon) and never push with `--no-verify`.
 
-Infinitary's own review and `baseline gate` replace the no-mistakes gate: never run `no-mistakes` (its init, gate or daemon) and never push with `--no-verify`.
 Run the quick check first: `baseline lint .`, a few seconds.
 Then commit and run `baseline gate`, which runs the lint and the tests the change reaches on the committed tree and, on a pass, writes a record for that tree.
-Then `git push origin <branch>`; `.githooks/pre-push` lets `origin` take a branch other than `main` and `release/*` only when the gate has a record for its tree (a `tmp/` branch and a commit already on `origin`'s default branch need none), and new `v*` release tags.
+Then `git push origin <branch>`;
+   `.githooks/pre-push` lets `origin` take a branch other than `main` and `release/*` only when the gate has a record for its tree (a `tmp/` branch and a commit already on `origin`'s default branch need none), and new `v*` release tags.
+
 A failing check comes back to you to fix, commit and run the gate again.
 Open an issue that describes the problem first; the pull request's text carries a plain `Closes #<n>`.
 The `gate-push` skill has the rest.

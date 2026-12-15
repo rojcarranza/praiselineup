@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // the licensed catalog behind its `licensed-catalog` switch (`LicensedCatalogTests`: a church with the switch on
 // lists the catalog with its licence credit and nobody can change a catalog song, a band never asks for it, a switch
 // that is off lists none, even a song the server still sends as offered, turning the switch off, a licence ending or

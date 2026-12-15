@@ -40,7 +40,8 @@ In the listing's order, the same in both languages, in light mode at the default
 sh ios/Tools/app_store_screenshots.sh            # writes build/app-store-screenshots/<language>/<size>/
 ```
 
-It boots the task's own simulator of each device, sets the status bar to 9:41 with full signal and battery, takes both languages, shuts the simulator down, and fails if a picture is not the size App Store Connect takes or has an alpha channel. `PL_STORE_SIZES=iphone-6.3` and `PL_STORE_LANGUAGES=nl` narrow a run.
+It boots the task's own simulator of each device, sets the status bar to 9:41 with full signal and battery, takes both languages, shuts the simulator down, and fails if a picture is not the size App Store Connect takes or has an alpha channel.
+`PL_STORE_SIZES=iphone-6.3` and `PL_STORE_LANGUAGES=nl` narrow a run.
 The simulators are the task's own, `PL-<task id> <device>` (AGENTS.md, "Simulators per task", and the `ios-tests` skill); outside a task's working copy, `PL_SIM_TASK=<8 hex digits>` names them.
 Delete them when the task is done (`sh ios/Tools/task_simulator.sh delete --device "<device>"`).
 

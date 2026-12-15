@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // drawing on the chart (`InkUITests`: a finger draws after Draw is tapped, the drawing stays at a bigger text size,
 // Show notes off hides it and on brings it back, it is kept across a relaunch, another key hides it behind a "Drawn
 // in G · back to G" badge that brings it back in one tap, and stage mode shows it; with Draw on the dock stays in

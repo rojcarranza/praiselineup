@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 143):
-//
 // Also described together with `ArtistReleasesTests`: see the comment at the top of `ArtistReleasesTests.swift`.
 
 import XCTest

@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 91):
-//
 // `ChurchEventTests` covers arrival and tombstones, outbox sends and retries, validation, Lineup across churches and
 // the calendar plan;
 

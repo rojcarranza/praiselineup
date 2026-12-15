@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 91):
-//
 // `ChurchEventsUITests` adds, edits and deletes an event as a leader, reads as a member and finds the Calendar link
 // as a church admin (`PL_SHOTS_DIR` photographs them).
 

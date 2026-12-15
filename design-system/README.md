@@ -19,7 +19,8 @@ The delivered files sit one folder down so that this README stays the project's 
 ## Notes for the iOS build
 
 - The tokens and components are web references.
-  The SwiftUI app re-creates them; it does not ship the CSS or JSX. `python3 ios/Tools/generate_tokens.py` turns `delivered/tokens/*.css` into the app's tokens.
+  The SwiftUI app re-creates them; it does not ship the CSS or JSX.
+  `python3 ios/Tools/generate_tokens.py` turns `delivered/tokens/*.css` into the app's tokens.
 - Display text and the wordmark are Newsreader Medium (static files, bundled with their OFL texts); UI text is Figtree; ChordPro and codes are JetBrains Mono; Newsreader italic is for scripture lines only.
   The width axis (88%) is not applied: SwiftUI loads the file at its default width.
 - The app's icons follow the light theme (see Light themes): the main icon `AppIcon.appiconset` is the volt icon (`app-icon-volt.svg` with square corners and no alpha, light and tinted pictures); `AppIconEvergreen.appiconset` is the earlier green icon (light, dark and tinted pictures, built from `app-icon-square.svg`, `app-icon-dark.svg` and `app-icon-tinted.svg`); `AppIconSunrise.appiconset` is the volt drawing with its gradient in #ffc927 to #c98d1e, reusing the volt tinted picture.
@@ -69,7 +70,8 @@ The delivered files sit one folder down so that this README stays the project's 
 - Chart columns differ from `delivered/` until the Claude Design page is updated (PLS-585, the captain's choice to build in the app first): with Columns on Auto and Fit to screen on, the app takes two columns on every screen, stage mode included, where `ui_kits/ios/SongScreen.jsx` takes two only on a wide screen and `StageScreen.jsx` ignores the song's own choice.
   Auto takes one column where a word would break at the smallest text size, a column would be narrower than seven text sizes, one column needs fewer pages, or the second column would stay empty; a song set to 1 or 2 keeps it in stage mode too; with Fit to screen off Auto stays one scrolling column.
 - No keys, tokens, passwords or email addresses are in any text file of the zip.
-- Songbook (PLS-699, the captain's choice to build in the app first): the starter songs are named Songbook, with a sheet music icon (`file-music`, new in `assets/icons` and `components/core/iconData.js`) on the Library tab and the row badge. `components/lists/SongRow.jsx`, `components/groups/GroupChips.jsx` (an option may carry an `icon`), `ui_kits/ios/LibraryScreen.jsx` and `data.js` carry it.
+- Songbook (PLS-699, the captain's choice to build in the app first): the starter songs are named Songbook, with a sheet music icon (`file-music`, new in `assets/icons` and `components/core/iconData.js`) on the Library tab and the row badge.
+  `components/lists/SongRow.jsx`, `components/groups/GroupChips.jsx` (an option may carry an `icon`), `ui_kits/ios/LibraryScreen.jsx` and `data.js` carry it.
   The app maps `file-music` to the SF Symbol `music.pages`.
   These files are ahead of the Claude Design page, which still has to be brought in line.
 
@@ -124,7 +126,8 @@ The delivered files sit one folder down so that this README stays the project's 
 ## Light themes
 
 The app's light mode has three themes, as data in [`delivered/tokens/themes.css`](delivered/tokens/themes.css) and `tokens.json` (`lightThemes`): Volt by day (the default), Fresh evergreen and Sunrise.
-A person picks one in Settings › Appearance, and the theme sets the app icon (`--theme-icon`; iOS shows its own alert when the icon changes). `generate_tokens.py` turns each block into `DesignTokens.lightThemes`, the picker lists them from there, and `LightThemeReadabilityTests` holds every theme's text pairs at 4.5:1 and the ready mark at 3:1.
+A person picks one in Settings › Appearance, and the theme sets the app icon (`--theme-icon`; iOS shows its own alert when the icon changes).
+`generate_tokens.py` turns each block into `DesignTokens.lightThemes`, the picker lists them from there, and `LightThemeReadabilityTests` holds every theme's text pairs at 4.5:1 and the ready mark at 3:1.
 To add a theme, copy a block in `themes.css`, change its `data-light-theme`, `--theme-name`, `--theme-icon` and values, add the same entry (with its `icon`) to `tokens.json`, add the icon's `<icon>.appiconset` and a `<icon>Tile.imageset` picture to `ios/PraiseLineup/Assets.xcassets` and its name to `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` in the Xcode project (unless it is `AppIcon`, the main icon), add the theme's name with its Dutch translation to `ios/PraiseLineup/Localizable.xcstrings` (the picker draws it through `plLocalized`), and run the generator; nothing else changes.
 Dark mode never reads the themes.
 Stage mode follows the app's light or dark and the chosen light theme by default (Settings › Appearance › Stage mode: Same as app, Dark or Light), and its page number, Next label and arrow use text-secondary, not text-tertiary, for 4.5:1 on the light page; the Claude Design page still shows a stage that is always dark.

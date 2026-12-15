@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // `SyncLiveTests` (a leader and a member through the real engine against a local server named by `PL_SYNC_SERVER`, a
 // tempo and key a leader saves for the team from a chart keeping the date published on the server with its publish
 // time and reaching the member, a tempo a member saves for the team from a chart reaching the leader with nothing

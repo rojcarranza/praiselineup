@@ -178,8 +178,7 @@ Churches and joining stay free; Plus is the one purchase (section 9).
 These requirements now describe a group whose kind is church.
 Bands, Just me and several groups at once come in 6.2.
 
-**A.
-Accounts, church and teams**
+**A. Accounts, church and teams** <!-- baseline:allow-one-sentence -->
 
 - Sign in with Apple or with Google, asked only when a person starts or joins a group or buys Plus.
   One sign-in sheet offers Apple first and Google under it; the two are separate accounts until linked in Settings (PLS-265), and Settings says which one(s) is/are in use.
@@ -204,8 +203,7 @@ Accounts, church and teams**
   - [ ] A member of church A can never read any data of church B (checked by backend tests, not only the app).
   - [ ] Account deletion removes personal data and keeps the church's songs and setlists.
 
-**B.
-Song library**
+**B. Song library** <!-- baseline:allow-one-sentence -->
 
 - Each church has a **private library**.
   Copyrighted songs never leave it.
@@ -241,8 +239,7 @@ Song library**
   - [ ] An imported ChordPro file keeps its title, writers, copyright and CCLI lines as song details.
   - [ ] No screen shows a church's songs to another church.
 
-**C.
-Charts: key, capo, lyrics only and chord diagrams**
+**C. Charts: key, capo, lyrics only and chord diagrams** <!-- baseline:allow-one-sentence -->
 
 Song chart, practice song and stage mode share one toolbar.
 
@@ -404,8 +401,7 @@ Song chart, practice song and stage mode share one toolbar.
   - [ ] A private note is never shown to anyone else.
   - [ ] A guitarist's personal capo does not change what the drummer or vocalist sees.
 
-**D.
-Setlists and schedule**
+**D. Setlists and schedule** <!-- baseline:allow-one-sentence -->
 
 - Build a setlist from the library: order, per-song key, tempo and time signature, arrangement (sections with repeats), notes, and the leader's script note.
 - **Singers' keys** (PLS-328).
@@ -428,8 +424,7 @@ Setlists and schedule**
   - [ ] A drummer's saved tempo change for one setlist does not change the song's master tempo.
   - [ ] A rota change shows in the member's calendar the next time their app syncs.
 
-**E.
-Practice**
+**E. Practice** <!-- baseline:allow-one-sentence -->
 
 - Practice view for each setlist song: chart in the set key, click at the set tempo with a count-in, and the arrangement in order.
 - Tuner for guitar, bass and ukulele, with Chromatic for any other instrument (screen 16).
@@ -455,8 +450,7 @@ Practice**
   - [ ] A ready mark reaches the leader's app within a minute when both are online, and syncs later when offline.
   - [ ] The evening before a date, a member with a part gets one push naming the songs they have not marked Ready; a member ready for every song gets none.
 
-**F.
-Sunday stage mode and metronome**
+**F. Sunday stage mode and metronome** <!-- baseline:allow-one-sentence -->
 
 - Opens the setlist full screen, keeps the screen awake, large type, now and next song.
 - Works with no connection for any setlist published in the last 14 days.
@@ -469,8 +463,7 @@ Sunday stage mode and metronome**
   - [ ] The click stays in time for 10 minutes with the screen locked.
   - [ ] A Bluetooth pedal that sends arrow or page keys turns pages.
 
-**G.
-Team feed**
+**G. Team feed** <!-- baseline:allow-one-sentence -->
 
 - Posts inside a team only: announcements (leader) and posts (any member), a post being a devotion, a prayer request or anything else (task PLS-7).
   A band's feed holds announcements and notes, with no devotions or prayer requests (K).
@@ -481,8 +474,7 @@ Team feed**
 - Acceptance:
   - [ ] A reported post is hidden from the reporter at once and appears in the leader's review list.
 
-**H.
-Owner admin (inside the app)**
+**H. Owner admin (inside the app)** <!-- baseline:allow-one-sentence -->
 
 - Admin screens visible only to the owner's account.
 - App-wide announcements shown as an in-app banner.
@@ -497,8 +489,7 @@ Agreed by the owner in rounds 8 to 10 (section 14).
 Each requirement is one build piece in section 12 and none is built yet.
 Screen numbers point to 7.3.
 
-**I.
-Start as Just me (piece 1)**
+**I. Start as Just me (piece 1)** <!-- baseline:allow-one-sentence -->
 
 - The name PraiseLineup shows wherever a person sees the app's name: the home screen, Welcome, Settings and notifications.
   The App Store listing is in `docs/app-store/en.txt` and `nl.txt` for English and Dutch (assumption 25).
@@ -536,8 +527,7 @@ Start as Just me (piece 1)**
   - [ ] Just me reaches Practice with airplane mode on and no Apple Account signed in to the app.
   - [ ] Adding a 31st song of your own offers Plus instead of saving; a song added to a group still saves.
 
-**J.
-Paste chords and lyrics (piece 2)**
+**J. Paste chords and lyrics (piece 2)** <!-- baseline:allow-one-sentence -->
 
 - Add song gains Paste chords and lyrics (screen 30): text with chords on the line above the words, as copied from any chord sheet, becomes ChordPro, with a preview to check before saving.
 - Labels such as "Verse 1" and "Chorus" become sections.
@@ -555,8 +545,7 @@ Paste chords and lyrics (piece 2)**
   - [ ] Parser tests built from public-domain chord sheets put every chord over the right syllable.
   - [ ] A pasted song with no title asks for one before it saves.
 
-**K.
-Bands as a kind of group (piece 3, needs I)**
+**K. Bands as a kind of group (piece 3, needs I)** <!-- baseline:allow-one-sentence -->
 
 Built in task PLS-11: the server stores a kind on each group and a part on each membership; the app starts a band from the choose step (Start a band), reads the group's kind in tab names, titles, key badge, feed, Settings and Library, and says Setlist for a date's songs in churches too.
 The server's group list is `GET /churches`, which now carries each group's kind.
@@ -578,8 +567,7 @@ The Lineup tab (L) is a later piece, so a band's first tab is Gigs.
   - [x] A UI test starts a band, invites a member and posts a note.
   - [x] A band never shows CCLI, SongSelect, devotion, prayer or Sunday words.
 
-**L.
-Several groups, one Lineup, joining and leaving (piece 4, needs K)**
+**L. Several groups, one Lineup, joining and leaving (piece 4, needs K)** <!-- baseline:allow-one-sentence -->
 
 Built in task PLS-12 with no server change (the server already lists every group at `GET /churches`, takes a second invite, lists a group's dates and lets a person leave).
 The app keeps the open group's rows in the store as before and parks every other group's rows beside them; opening a group swaps them.
@@ -618,14 +606,14 @@ Settings still hands over the open group only.
   - [x] Leaving a group keeps every song of your own and removes that group's songs, dates and feed from the device.
   - [x] An only leader cannot leave until they hand the group to another member.
 
-**M.
-Gigs, rehearsals and sets (piece 5, needs K)**
+**M. Gigs, rehearsals and sets (piece 5, needs K)** <!-- baseline:allow-one-sentence -->
 
 Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (service, gig or rehearsal), a place and sets, each with a name and a length the leader types; the app shows the songs' total beside it, estimated at four minutes a song since songs carry no length.
 A lineup song names its set.
 The server keeps these on the Sunday row (migration M012) and the group's list of parts on the church (`PUT /churches/{id}/parts`); every new field is optional, so an older store or server still reads.
 The Date page, New date sheet and setlist editor are built from the wireframe and design-system components.
-Stage mode keeps one flat song list and shows "Set 1 · Song 1 of 5" per song, with "After the break" before a set's first song. `-plState band=1` starts a band with a gig and a rehearsal for pictures and tests.
+Stage mode keeps one flat song list and shows "Set 1 · Song 1 of 5" per song, with "After the break" before a set's first song.
+`-plState band=1` starts a band with a gig and a rehearsal for pictures and tests.
 
 - A band's date is a gig or a rehearsal, with a place, a start time and one or more sets (screens 28 and 29).
 - A setlist can hold several sets, each with a name and a length, such as "Set 1, 45 minutes" (screen 8).
@@ -636,8 +624,7 @@ Stage mode keeps one flat song list and shows "Set 1 · Song 1 of 5" per song, w
   - [ ] Server tests store and return a date with a place and two sets.
   - [ ] A stage mode test plays across two sets without leaving stage mode.
 
-**N.
-Plus, bought once (piece 6, needs I)**
+**N. Plus, bought once (piece 6, needs I)** <!-- baseline:allow-one-sentence -->
 
 - Plus is one non-consumable in-app purchase of $14.99.
   No subscription, no renewals and no trial (section 9).
@@ -1188,13 +1175,8 @@ Three credits on the pages needed correcting: Spread, O Spread, Thou Mighty Word
 
 **The last batch 4 hymns not charted yet (PLS-1026).**
 The 7 hymns PLS-1022 recorded as not charted yet were read from page images of hymnals printed by 1930, by the rules above.
-5 joined: What Various Hindrances We Meet to CONTRITION (Christian Knorr von Rosenroth's tune, printed as Old 29th in the Moravian Church's Liturgy and Hymns of 1908), Jesus! the Name High over All to LYDIA (The Song Companion to the Scriptures, 1911, no.
-459, which prints the words under the notes and sings each verse's last line twice, as the chart does), Lord, Be Thy Word My Rule to KINGSLAND (The Oxford Hymn Book, 1908, no.
-58), Let All the World in Every Corner Sing to LUCKINGTON (Basil Harwood's own setting in The Oxford Hymn Book, 1908, no.
-238) and The Heavens Declare Thy Glory to FAITHFUL (The American Student Hymnal, 1928, no.
-64).
-2 stay out: no four-part printing of IST GOTT FÜR MICH by 1930 was found (The Harvard University Hymn Book of 1926, no.
-285, prints Bach's KEINEN HAT GOTT VERLASSEN, another form of the same 1609 melody whose pickups and seventh line differ, so its chords would clash with the list tune), and NÜRNBERG exists as a hymn tune only in John Wilson's adaptation of 1936 (he died in 1992).
+5 joined: What Various Hindrances We Meet to CONTRITION (Christian Knorr von Rosenroth's tune, printed as Old 29th in the Moravian Church's Liturgy and Hymns of 1908), Jesus! the Name High over All to LYDIA (The Song Companion to the Scriptures, 1911, no. 459, which prints the words under the notes and sings each verse's last line twice, as the chart does), Lord, Be Thy Word My Rule to KINGSLAND (The Oxford Hymn Book, 1908, no. 58), Let All the World in Every Corner Sing to LUCKINGTON (Basil Harwood's own setting in The Oxford Hymn Book, 1908, no. 238) and The Heavens Declare Thy Glory to FAITHFUL (The American Student Hymnal, 1928, no. 64). <!-- baseline:allow-one-sentence -->
+2 stay out: no four-part printing of IST GOTT FÜR MICH by 1930 was found (The Harvard University Hymn Book of 1926, no. 285, prints Bach's KEINEN HAT GOTT VERLASSEN, another form of the same 1609 melody whose pickups and seventh line differ, so its chords would clash with the list tune), and NÜRNBERG exists as a hymn tune only in John Wilson's adaptation of 1936 (he died in 1992). <!-- baseline:allow-one-sentence -->
 Where PLS-1022 was wrong: it took the Harvard 1926 setting to be IST GOTT FÜR MICH.
 
 **The songs free from 1 January 2027 (PLS-725).**
@@ -1249,8 +1231,7 @@ The other 16 stay out: *I Have Decided to Follow Jesus* (the melody's first prin
 All 292 hymns printed in 5 to 11 of the 54 current hymnals are in the library, under the same rules as batch 1: both tests on two agreeing sources, words copied from the song's Cyber Hymnal page, chords written from the melody of a checked score.
 Each song's first line, credits and score were compared with the list before it was written, because this batch was not read song by song when the list was made.
 215 came first; the other 77 followed in PLS-986.
-For 72 of them the page's main score is another tune than the one the list names, so each was charted from a score of the named tune itself (an alternate score on the same page, or the page of another text sung to that tune), except two whose named tune does not fit the words: Praise to God, Immortal Praise keeps the page's NUREMBERG instead of DIX, and Welcome, Happy Morning! keeps the page's FORTUNATUS (Sullivan) instead of ST.
-ALBAN, each passing both tests itself.
+For 72 of them the page's main score is another tune than the one the list names, so each was charted from a score of the named tune itself (an alternate score on the same page, or the page of another text sung to that tune), except two whose named tune does not fit the words: Praise to God, Immortal Praise keeps the page's NUREMBERG instead of DIX, and Welcome, Happy Morning! keeps the page's FORTUNATUS (Sullivan) instead of ST. ALBAN, each passing both tests itself. <!-- baseline:allow-one-sentence -->
 The other 5 were held for a rewording, an added reviser or another composer, and each passes with the original words or with the added writer named: the first printings of Conder's 'Tis Not That I Did Choose Thee and Cawood's Almighty God, Thy Word Is Cast, Walter's three stanzas of I Would Be True without Harlow's later three, Love M. Willis's Father, Hear the Prayer We Offer as Samuel Longfellow (died 1892) altered it, and Blessed Be the Name with Ralph E. Hudson (died 1901) named for its tune.
 The chords of this batch were placed from the melody phrase by phrase, not bar by bar, and have had no musician's proofread.
 
@@ -1267,11 +1248,8 @@ It is now in G at the score's tempo of 110, with chords named from the score's f
 The other 48 batch 3 charts keyed in a minor key were then checked against the scores their pages link.
 23 are right: their tunes are in that minor key.
 24 were keyed in the relative minor of a tune in a major key, and were charted again the same way, in the score's major key and at its tempo; a fermata inside a line also takes a chord, and a diminished chord that stands for a dominant seventh is written as that seventh.
-*Faith of Our Mothers* moves to G, a tone above its ST.
-CATHERINE score in F, so it keeps the range it was charted in.
-The last of the 48, *Awake and Sing the Song*, was charted again from the first printing of its tune ST.
-ETHELWALD, William Henry Monk's own four parts in *Hymns Ancient and Modern* (1861), no.
-181: the tune is in G major there and in the 1875 and 1909 editions of that hymnal.
+*Faith of Our Mothers* moves to G, a tone above its ST. CATHERINE score in F, so it keeps the range it was charted in. <!-- baseline:allow-one-sentence -->
+The last of the 48, *Awake and Sing the Song*, was charted again from the first printing of its tune ST. ETHELWALD, William Henry Monk's own four parts in *Hymns Ancient and Modern* (1861), no. 181: the tune is in G major there and in the 1875 and 1909 editions of that hymnal. <!-- baseline:allow-one-sentence -->
 It is now in G at its earlier tempo, as the score prints none, with the score's chord under each line's first note and on the strong beats, and on the held note that closes a line the chord leading into it, the same on all 14 verses.
 
 ---

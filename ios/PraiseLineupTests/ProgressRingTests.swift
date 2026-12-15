@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // settings, the progress ring's count on one line inside the ring at every text size, read from pictures of the ring
 // as the import overlay draws it (`ProgressRingTests`)
 

@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 139):
-//
 // `ListenFixesTests` covers Premium read from the Spotify app (not the Web API), the pick's end pausing Spotify and a
 // mid-song track change offering Use or Back; `SpotifyAccountTests` covers the PKCE challenge, the sign-in and
 // refresh requests, the search and the remembered pick against stand-ins for Spotify's servers; `SongPartsTests`

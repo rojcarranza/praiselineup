@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // `SyncTests` (outbox order, offline and relaunch, conflict, refusal, ids, a session the server ends, against the
 // live server's answer shapes; a drawing sent as a song note and back on the same person's other device, shared by a
 // leader and seen by a teammate until unshared, made again on the lineup song when its note named none, kept on the

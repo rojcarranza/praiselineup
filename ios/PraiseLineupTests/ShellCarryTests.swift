@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // `ShellCarryTests` (the iPhone's Sunday stack read back in push order and rebuilt, Settings and the Sunday pages
 // carried between the iPhone and iPad shells, Settings left open on Sunday leaving a person on another tab where they
 // are, a launch route to Settings opening from Sunday on the phone, sign-out leaving Sunday with no page open, and a

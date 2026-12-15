@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // chord marks and editing the chart by tapping (`ChordEditTests`: a chord removed, added, moved or changed, or a word
 // edited, by tapping saves the ChordPro typing it would, with the rest of the file as it was; Undo, Redo and Revert;
 // a saved version back in the editor until Save; a person's hide, strike and swap marks on their own chart alone,

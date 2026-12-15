@@ -1,7 +1,4 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
-// token parity against the CSS (including each light theme in `themes.css`) and every light theme's text pairs at
-// 4.5:1 (`LightThemeReadabilityTests`)
+// and every light theme's text pairs at 4.5:1 (`LightThemeReadabilityTests`)
 
 import XCTest
 @testable import PraiseLineup

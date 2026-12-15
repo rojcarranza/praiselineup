@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // `SyncReportsTests` (a leader's full sync lists every open report the server holds, one post a row and none for a
 // post removed since; Keep and Remove send each report on the post as resolved and Remove deletes the post; a kept
 // report stays off the list while its resolve waits to be sent)

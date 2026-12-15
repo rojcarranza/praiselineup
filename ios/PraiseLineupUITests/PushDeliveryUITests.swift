@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 90):
-//
 // `PushDeliveryUITests` runs on request (`PL_PUSH_SERVER`): a member on a simulator receives each kind from Apple's
 // sandbox with the app closed.
 

@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // the licensed catalog (the owner adds a song to it in Owner admin from a pasted chart, a church whose
 // `licensed-catalog` switch is on lists it under Catalog in Library with who licensed it and until when under the
 // chart, and ending its licence takes it out of Library; after the switch goes off for a church, a new phone still

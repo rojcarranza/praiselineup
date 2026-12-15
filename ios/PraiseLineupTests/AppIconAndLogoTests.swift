@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // the app shows the PraiseLineup lockup and every theme's app icon exists with light and tinted versions that App
 // Store upload accepts, the default theme sets the main icon and the others are alternate icons listed in the build
 // (`AppIconAndLogoTests`)

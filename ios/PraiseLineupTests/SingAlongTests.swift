@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 141):
-//
 // `SingAlongTests` covers the two picks per service, the version chosen last and what stage mode plays, reading a key
 // from real titles, the merged list (the song's title only, the chart's key first, at most 10) and one failed search
 // left out, with the count of failed searches told; `RecordingPickerTests` covers the one recording picker both

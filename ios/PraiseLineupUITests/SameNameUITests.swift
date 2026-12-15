@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // two members named Member each seeing only their own parts and posts as theirs on the schedule, Members and the feed
 // menu, and blocking one leaving the other shown (`SameNameUITests`)
 

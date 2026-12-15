@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 142):
-//
 // Also described together with `SetlistPlaylistTests`: see the comment at the top of `SetlistPlaylistTests.swift`.
 
 import XCTest

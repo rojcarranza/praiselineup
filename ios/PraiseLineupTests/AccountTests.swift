@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 148):
-//
 // Also described together with `GoogleSignInTests`: see the comment at the top of `GoogleSignInTests.swift`.
 
 import os

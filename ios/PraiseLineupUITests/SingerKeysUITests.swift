@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // the lineup editor (remove and add back, reorder, this Sunday's tempo, publish), singers' keys (`SingerKeysUITests`:
 // two singers' keys saved in the song editor and kept on reopening, then the leader's key on the setlist row and
 // first in its sheet, tapped and saved as this Sunday's key)

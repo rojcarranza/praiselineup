@@ -10,7 +10,8 @@ The plan fixes them as 39 separate changes: 32 in the app (praiselineup) and 7 o
 37 are new tasks; two are the filed tasks PLS-399 and PLS-418 with revised plans.
 PLS-422 is narrowed and stays in the backlog.
 
-This file is the index. `build-plan-details.md` beside it holds, for each change, every place it takes with the audit's full record:
+This file is the index.
+`build-plan-details.md` beside it holds, for each change, every place it takes with the audit's full record:
 the values and states today, each fault with its place in the code, the second reader's corrections, the shape after, the first fix,
 the break risks and the tests.
 

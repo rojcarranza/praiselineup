@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 143):
-//
 // `ArtistReleasesTests` covers reading the artists from the songs' artist lines (band names kept whole, "Traditional"
 // left out, most songs first, at most 12), asking by the whole name before a joint credit's pieces of two or more
 // words, the last 90 days newest first with an album kept over its later single, the catalog artist of the same name

@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // the backing band (`BackingBandTests`: each chord keeps its chord and a repeat plays its chorus again, the band
 // plays the chord the chart lights on every beat, the bass sounds each root or slash note in the person's key and
 // never the capo's, rendered offline through the real player at the chord's first beat, a tempo change keeps it on

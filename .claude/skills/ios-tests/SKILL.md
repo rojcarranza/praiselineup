@@ -23,7 +23,8 @@ UI tests use the unit test command with `-only-testing:PraiseLineupUITests`, or 
   A UI test that opens the Tuner without `-plState tuner=demo` answers the microphone question before it ends: XCTest's own handler answers a question left on screen with Allow in the next test, and an allowed microphone aborts the app on a Mac in a dark wake (`ios/README.md`).
 - Some suites skip unless set up: `SyncLiveTests`, `FirstRunUITests`, `LineupServerChurchUITests`, `OwnerAdminUITests`, `LicensedCatalogUITests` and `TwoDeviceJourney` need a local server: run the test command inside `sh ios/Tools/with_local_server.sh ...`, which starts the backend's server on a throwaway Postgres database and sets their environment variables.
   They never use the shared test server, which holds the church's songs.
-  For `OwnerAdminUITests` and `LicensedCatalogUITests`, also set `TEST_RUNNER_PL_OWNER_ID=<test id>` and start the server with `OWNER_APPLE_USER_ID=test:<test id>`. `PushDeliveryUITests` needs its environment variables, and `TwoDeviceJourney` needs its phases.
+  For `OwnerAdminUITests` and `LicensedCatalogUITests`, also set `TEST_RUNNER_PL_OWNER_ID=<test id>` and start the server with `OWNER_APPLE_USER_ID=test:<test id>`.
+  `PushDeliveryUITests` needs its environment variables, and `TwoDeviceJourney` needs its phases.
   Without them they skip, which is not a pass.
 - Screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`) run in one of three modes: `PL_SHOTS_DIR=<folder>` to photograph each state once into that folder; `PL_SHOTS_BASELINES=check` to photograph each steady state in four looks (light and dark, default and largest text sizes) and compare with approved pictures in `ios/ShotBaselines`; `PL_SHOTS_BASELINES=record` to write new approved pictures there.
   Without one of these they skip.
@@ -82,7 +83,8 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
 ## How the per-task simulator script works
 
 - For work between commands that needs the simulator booted, such as installing the app and photographing it by hand, `sh ios/Tools/task_simulator.sh up` boots it and prints its id, and `sh ios/Tools/task_simulator.sh down` shuts it down; run `down` as soon as that work is done.
-- When the task finishes, leave its simulator: `run` and `up` first delete every `PL-<task id>` simulator whose task has no working copy in Infinitary's worktrees folders on this Mac and that no build or test is using, so the next task to start a simulator on this Mac deletes yours once your task closes. `delete` still removes the simulator at once.
+- When the task finishes, leave its simulator: `run` and `up` first delete every `PL-<task id>` simulator whose task has no working copy in Infinitary's worktrees folders on this Mac and that no build or test is using, so the next task to start a simulator on this Mac deletes yours once your task closes.
+  `delete` still removes the simulator at once.
   The script reads the task id from the working copy's folder name, else from an `fm/task-<id>` branch.
 - A simulator counts as in use only while an xcodebuild, xctest or UI test runner program runs on it, or while a `task_simulator.sh run` holds it, from its boot until its own shutdown, the steps between its programs included, and the script never shuts down or deletes one that is.
   A run that only waits in a line does not count, though its command line already names the simulator, so `down` and `sweep` shut its simulator down.

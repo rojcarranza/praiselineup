@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 148):
-//
 // `GoogleSignInTests` covers the request Google's page gets (the app's client id, `openid profile`, PKCE and the
 // nonce's hash), the code traded for Google's token, and a closed or refused page; `AccountTests` covers
 // `POST /auth/google` and the device keeping which sign-in it used. `FirstRunUITests` picks Google in the sign-in

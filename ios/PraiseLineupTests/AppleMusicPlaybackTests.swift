@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 140):
-//
 // `AppleMusicPlaybackTests` covers access (a failed subscription read is not read as no subscription, and does not
 // take away a working recording), search, play and the per-service pick against a stand-in for MusicKit;
 // `AppleMusicStripUITests` launches with `-plState appleMusic=demo` and checks the strip (cover art, Open in Apple

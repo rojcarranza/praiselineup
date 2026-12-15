@@ -1,5 +1,3 @@
-// Moved from ios/README.md, where this suite was described (README line 99):
-//
 // Also described together with `LineNoteTests`: see the comment at the top of `LineNoteTests.swift`.
 
 import XCTest

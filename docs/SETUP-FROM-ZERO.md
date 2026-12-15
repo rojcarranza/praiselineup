@@ -120,7 +120,8 @@ Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
    sh ios/Tools/write_spotify_config.sh
    ```
 
-3. If you use TelemetryDeck, write its app id from Infisical the same way with `sh ios/Tools/write_telemetrydeck_config.sh`. `release.py upload` runs all three before each TestFlight build.
+3. If you use TelemetryDeck, write its app id from Infisical the same way with `sh ios/Tools/write_telemetrydeck_config.sh`.
+   `release.py upload` runs all three before each TestFlight build.
 4. Install the gate's guard hooks once, so the gate's own copies of the hooks are the ones that run, including the one that refuses a push naming no issue for its pull request to close:
 
    ```sh
@@ -222,7 +223,8 @@ Each Mac's job claims the newest `main` on GitHub before it runs, as a commit st
 1. In the clone, run `sh ios/Tools/nightly_install.sh install` from a shell where `gh-axi`, `infinitary-axi` and `infisical` work: the job finds `gh-axi`, `gh`, `infinitary-axi` (the command that notes a failed full run in Infinitary's inbox) and `infisical` in the folders this shell finds them in.
    It warns when this shell finds no `infisical`.
    While the job is running a night it refuses and changes nothing, since reloading the job would stop that run: run it again once `status` shows the job not running.
-   It loads a launchd job that starts a run once a night at 1:00 AM when `origin/main` has a commit with no result and no other Mac has claimed it. `status` shows it, what its newest start decided and the newest run's result; `uninstall` removes it.
+   It loads a launchd job that starts a run once a night at 1:00 AM when `origin/main` has a commit with no result and no other Mac has claimed it.
+   `status` shows it, what its newest start decided and the newest run's result; `uninstall` removes it.
    A job installed before the nights could be shared starts without `--scheduled` and claims the night busy or not: run `install` again.
 2. Make the nightly's own Infisical login and write its client id and client secret into `~/Library/Application Support/PraiseLineup/nightly/infisical-identity`, as [SECRETS.md](SECRETS.md) shows.
 3. Keep the Mac awake (the job does not run while it sleeps) and signed in to its user account.
@@ -233,7 +235,8 @@ Each Mac's job claims the newest `main` on GitHub before it runs, as a commit st
 
 - **Xcode will not sign:** check that the Apple Account is signed in under Xcode > Settings > Apple Accounts, and that the App IDs and App Group exist (steps 2 and 9).
 - **The build leaves out Google or Spotify:** the writer scripts could not read the id from Infisical.
-  Sign in with `infisical login` if it is signed out, or set `GOOGLE_IOS_CLIENT_ID` or `SPOTIFY_CLIENT_ID` if it is empty there ([SECRETS.md](SECRETS.md)), and run them again. `release.py upload` stops with the same cause instead of leaving them out, and does the same for `TELEMETRYDECK_APP_ID`.
+  Sign in with `infisical login` if it is signed out, or set `GOOGLE_IOS_CLIENT_ID` or `SPOTIFY_CLIENT_ID` if it is empty there ([SECRETS.md](SECRETS.md)), and run them again.
+  `release.py upload` stops with the same cause instead of leaving them out, and does the same for `TELEMETRYDECK_APP_ID`.
 - **A writer script says Infisical printed more than the value:** Infisical's session had expired, so it signed in again first and printed its welcome on the same output.
   The writer wrote nothing; run it, or `release.py upload`, again.
 - **The nightly's `Release archive, unsigned` row says Infisical refused the nightly's own login:** its client secret was deleted or replaced in Infisical, or the file holds a wrong value.

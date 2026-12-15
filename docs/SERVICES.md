@@ -205,7 +205,8 @@ Its services (Google Cloud Run, Neon Postgres, the push key, the backend's own s
 
 - **Dashboard:** none.
   A free tempo-by-track service, read with no account, no key and no sign-in ([reccobeats.com](https://reccobeats.com)).
-- **Used for:** a recording's tempo, so a phone can fit a chart to the recording's timed lyrics at the pace the band plays (PLS-767 part 1; on for everyone since 0.6.0, PLS-1084). `Listen/RecordingTempo.swift` sends `GET /v1/track/search?searchText=<title>&size=25` with the recording's title, keeps the tracks whose artist and length (within 3 seconds) are the recording's, then `GET /v1/audio-features?ids=<ids>` and reads `tempo`.
+- **Used for:** a recording's tempo, so a phone can fit a chart to the recording's timed lyrics at the pace the band plays (PLS-767 part 1; on for everyone since 0.6.0, PLS-1084).
+  `Listen/RecordingTempo.swift` sends `GET /v1/track/search?searchText=<title>&size=25` with the recording's title, keeps the tracks whose artist and length (within 3 seconds) are the recording's, then `GET /v1/audio-features?ids=<ids>` and reads `tempo`.
   Only the title and those track ids are sent: no artist, account, team or chart.
   A song with no artist is not looked up.
   The automatic timing of every shown song and of the next lineup's songs (`Listen/ChordTimer.swift`), and the Listen clock, ask for it (only for a song with a recording, by the pick, link or search below) and time the chart at it (`RecordingPace`); a failed lookup times the chart at its own tempo and keeps that timing for a day only, so the phone has it with no connection and asks the tempo again after the day.
@@ -236,7 +237,9 @@ Its services (Google Cloud Run, Neon Postgres, the push key, the backend's own s
 - **Set up from scratch:**
   1. Create a TelemetryDeck app and copy its app id.
   2. Put the id into Infisical as `TELEMETRYDECK_APP_ID` in the `dev` environment.
-  3. Run `sh ios/Tools/write_telemetrydeck_config.sh`, which writes the git-ignored `ios/Config/TelemetryDeck.local.xcconfig`. `release.py upload` runs it before each TestFlight build; the install scripts do not, so a device build from a clean copy of `main` sends nothing, while a build from a working copy that holds the file (written there by hand with the writer) does. `upload` writes it only into its own clean clone, which it removes.
+  3. Run `sh ios/Tools/write_telemetrydeck_config.sh`, which writes the git-ignored `ios/Config/TelemetryDeck.local.xcconfig`.
+     `release.py upload` runs it before each TestFlight build; the install scripts do not, so a device build from a clean copy of `main` sends nothing, while a build from a working copy that holds the file (written there by hand with the writer) does.
+     `upload` writes it only into its own clean clone, which it removes.
 - **Without the id:** nothing is sent.
   Tests and launches with a route send nothing, except to a `-plAnalyticsEcho` listener in a Debug build.
 - **Privacy:** the label and the manifest list the signal as product interaction, not linked, not used for tracking.
@@ -280,7 +283,8 @@ Its services (Google Cloud Run, Neon Postgres, the push key, the backend's own s
 ### no-mistakes gate and review
 
 - **Where it lives:** a local tool on the owner's Mac.
-  The project's `.no-mistakes.yaml` names the checks it runs: the lint, `baseline lint .` (swift-format against the listed findings, shellcheck, the secret scan, the file-size limit), the guard tests and the unit tests the change reaches (`baseline tests`). `baseline` comes from the owner's dotfiles; the gate runs no AI review.
+  The project's `.no-mistakes.yaml` names the checks it runs: the lint, `baseline lint .` (swift-format against the listed findings, shellcheck, the secret scan, the file-size limit), the guard tests and the unit tests the change reaches (`baseline tests`).
+  `baseline` comes from the owner's dotfiles; the gate runs no AI review.
 - **Used for:** no task runs it any more: Infinitary's own review and checks replace it.
   The sender pushes the branch to GitHub (`git push origin <branch>`), which `.githooks/pre-push` allows for a branch other than `main` and `release/*` once `baseline gate` has passed on its tree, and opens the pull request with `Closes #<n>` in its text.
   Its files stay in the repository.
