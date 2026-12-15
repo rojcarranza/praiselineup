@@ -1,4 +1,4 @@
-<!-- @dsCard group="Music" viewport="780x2200" name="Song order" subtitle="The order a song is played in, as a strip of section tags under the song's title; the team's order a leader sets, and the Display switch" -->
+<!-- @dsCard group="Music" viewport="780x2740" name="Song order" subtitle="The order a song is played in, as a strip of section tags under the song's title; the team's order a leader sets, and the Display switch" -->
 <!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
 .so{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px;align-items:start}
@@ -107,6 +107,24 @@
  <p class="note">The click, the band and the chord light play this order too.</p>
  <button class="btn pri">Save</button>
  <p class="note">Press and hold a row, anywhere on it, then drag it to move it. Only a section played more than once has a remove button, so every part of the song stays in the order. The two buttons wrap onto two lines when they do not fit on one. On the written order, Back to written order is off; Save is off until something changed. A save that no longer fits the chart, because a sync changed it while the sheet was open, shows a Could not save banner above Save.</p>
+</div></div>
+
+<div><p class="lbl">Song order sheet, while a recording times the song: the order the recording sings</p><div class="sheet">
+ <div class="sbar"><b>Song order</b><span class="x">&times;</span></div>
+ <p class="src">As the recording sings it</p>
+ <div class="card">
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">1</span><div class="t"><span class="tag other">Intro</span></div></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">2</span><div class="t"><span class="tag verse">Verse 1</span></div></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">3</span><div class="t"><span class="tag verse">Verse 2</span></div></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">4</span><div class="t"><span class="tag chorus">Chorus</span></div><span class="rm" aria-label="Remove this Chorus"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg></span></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">5</span><div class="t"><span class="tag verse">Verse 3</span></div></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">6</span><div class="t"><span class="tag chorus">Chorus</span></div><span class="rm" aria-label="Remove this Chorus"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg></span></div>
+  <div class="row"><span class="grip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span><span class="num">7</span><div class="t"><span class="tag other">Outro</span></div></div>
+ </div>
+ <div class="btns"><button class="btn tinted">+ Add a section</button><button class="btn sec">&#8634; Back to written order</button></div>
+ <p class="note">The click, the band and the chord light play this order too.</p>
+ <button class="btn pri dis">Save</button>
+ <p class="note">When a recording times the song in another order than the chart's, the sheet opens on the recording's order, headed As the recording sings it in the line that names the order. Save is off, as the click already plays this order. Once a row moves, the line names the order as usual: The team's order, or As the song is written. Saving the written order here keeps it as the chart's order, so the click plays the written order instead of the recording's. On the song page, the strip under the title reads the recording's order too. A member sees the same line, read only.</p>
 </div></div>
 
 <div><p class="lbl">Add a section: the song's parts, in written order</p><div class="sheet">

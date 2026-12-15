@@ -76,7 +76,7 @@ The name is the product (praise, and the lineup); the verse is the mission.
 - **Motion:** calm. `--ease-out` 220ms for most transitions; sheets 360ms. `--ease-spring` only for the ready check and switch thumb. Beat lights snap on and fade 160ms. Auto-scroll linear and slow. No navigation bounces, no parallax.
 - **Press / hover:** touch-first. Buttons scale 0.97, cards 0.985; filled buttons darken to `--accent-pressed`, others dim to 70%. Rows highlight with `--surface-sunken`. Pointer: links darken to `--accent-hover`.
 - **Dark mode:** every alias is redefined under `[data-theme="dark"]`. Stage mode is dark unless the person picks light.
-- **Layout:** large-title nav bars that scroll with content; floating glass tab bar 22px above the bottom; song screens float a dock and never pin a header. iPad: sidebar (first tab, Library with each library under it, Tools, each group by name), Settings behind the avatar, landscape on a music stand.
+- **Layout:** large-title nav bars that scroll with content; floating glass tab bar 22px above the bottom; song screens float a dock and never pin a header. iPad: sidebar (first tab, Library, Tools, each group by name) beside a songs column where Library's home lists the libraries as on iPhone, Settings behind the avatar, landscape on a music stand.
 
 ## ICONOGRAPHY
 

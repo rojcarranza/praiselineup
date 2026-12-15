@@ -12,8 +12,9 @@ function IPadDevice({ children, dark }) {
     </div>
   );
 }
-// Library's libraries sit under it in the sidebar (each group, Mine, the catalog, the Songbook), unless the left panel puts them in the songs column.
-const libsInSidebar = () => (window.PL.ipadLibs || 'Sidebar') === 'Sidebar';
+// The app lists the libraries on Library's home in the songs column, as on iPhone. The left panel's iPad libraries switch on Sidebar draws
+// the layout the app does not build: each library (each group, Mine, the catalog, the Songbook) under Library in the sidebar.
+const libsInSidebar = () => (window.PL.ipadLibs || 'Songs column') === 'Sidebar';
 const navFor = M => [['sunday', M.groups.length > 1 ? 'Lineup' : M.tab, M.tabIcon], ['library', 'Library', 'library-big']]
   .concat(libsInSidebar() ? window.PLLibraries().map(l => ['lib:' + l.id, l.name, l.icon, l]) : [])
   .concat([['tools', 'Tools', 'audio-lines']], M.groups.map(g => ['group:' + g, window.PL.GROUPS[g].name, window.PL.GROUPS[g].icon]));
