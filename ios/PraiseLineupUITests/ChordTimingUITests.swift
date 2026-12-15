@@ -181,6 +181,52 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertFalse(second.buttons["song-edit"].exists, "the song was opened")
     }
 
+    /// The captain's order_sheet and written_order answers (PLS-1084): a song the phone timed from its recording, whose order the recording sings
+    /// differently from the chart's, shows that order on the song page and opens Song order on "As the recording sings it"; Back to written order
+    /// then Save makes the page follow the written order. The first launch times the song for real (lrclib.net and reccobeats.com); the stored
+    /// timing then has the recording's order written in, so the second launch needs no network and no recording that sings a different order.
+    func testTheSongOrderSheetOpensOnTheOrderTheRecordingSings() throws {
+        let store = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: store) }
+        let args = ["-plTimingReadout", "-plTimingStore", store.path]
+        let first = try launch(tempo: 109, title: "Praise You Anywhere Sings", extra: args)
+        let (label, timed) = waitForReadout(first) { $0.contains("cho-praiseyouanywheresings=timed") }
+        XCTAssertTrue(timed, "the song was not timed: \(label)")
+        first.terminate()
+
+        let sung = ["Intro", "Verse 1", "Verse 2", "Chorus", "Verse 3", "Chorus", "Outro"]
+        let data = try Data(contentsOf: store)
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var entry = try XCTUnwrap(entries["cho-praiseyouanywheresings"] as? [String: Any], "the phone kept no timing for the song")
+        var outcome = try XCTUnwrap(entry["outcome"] as? [String: Any])
+        var timing = try XCTUnwrap((outcome["timed"] as? [String: Any])?["_0"] as? [String: Any], "the stored outcome is not a timing")
+        timing["setsOrder"] = true
+        timing["order"] = sung
+        outcome["timed"] = ["_0": timing]
+        entry["outcome"] = outcome
+        entries["cho-praiseyouanywheresings"] = entry
+        try JSONSerialization.data(withJSONObject: entries).write(to: store, options: .atomic)
+
+        let second = try launch(tempo: 109, title: "Praise You Anywhere Sings", extra: args + ["-songOrder", "YES", "-plTimingServices", "offline"])
+        let strip = second.buttons["song-order"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 20), "the song page shows no song order")
+        let sungLabel = "Song order: Intro, Verse 1, Verse 2, Chorus, Verse 3, Chorus, Outro"
+        let followed = NSPredicate(format: "label == %@", sungLabel)
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: followed, object: strip)], timeout: 20), .completed,
+                       "the page does not show the recording's order: \(strip.label)")
+        strip.tap()
+        let source = second.staticTexts["song-order-source"]
+        XCTAssertTrue(source.waitForExistence(timeout: 5), "Song order did not open")
+        XCTAssertEqual(source.label, "As the recording sings it")
+        shot(second, "song-order-recording")
+        second.buttons["song-order-written"].tap()
+        XCTAssertEqual(source.label, "As the song is written")
+        second.buttons["song-order-save"].tap()
+        XCTAssertTrue(source.waitForNonExistence(timeout: 5), "Save did not close Song order")
+        XCTAssertEqual(strip.label, "Song order: Intro, Verse 1, Verse 2, Chorus, Verse 3, Outro", "the page did not follow the written order")
+        shot(second, "song-order-written-saved")
+    }
+
     /// PLS-767 part 3 (scenario edit-times-again): a leader changes the team's chart in Edit chart and saves; the phone times the song again for the
     /// chart as it is now, which the readout shows as another chart and a timed answer. Real lrclib.net and reccobeats.com.
     func testAChartChangedAndSavedIsTimedAgain() throws {
