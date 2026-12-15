@@ -1,0 +1,12 @@
+Deze build zet de functies aan die nog uit stonden: iedereen krijgt ze nu, ingelogd of niet. Werk graag bij naar deze build.
+
+Nieuw voor iedereen
+- De Bibliotheek opent op je bibliotheken: kies een bibliotheek om de liederen te zien, zoek in alle bibliotheken tegelijk en vind je recent geopende akkoordenbladen.
+- Akkoordtiming: heeft een lied een opname (gekozen bij Luisteren, of gekoppeld op de lijst), dan worden de akkoorden ervan getimed voor de klik en het akkoordlicht. Liederen worden opgezocht met de titel en artiest van de opname via de gratis diensten LRCLIB en ReccoBeats.
+- Volgorde van een lied: de liedpagina toont de volgorde, zoals Couplet, Refrein, Couplet, en een tik erop opent Volgorde van een lied. Met een opname gekozen is dat de volgorde die de opname zingt.
+- Delen van een lied: bij een opname van Apple Music heeft de Luisterbalk een knop per deel, en een tik springt de opname daarheen.
+- Je voortgang: markeer een lied als Aan het leren, Kan ik spelen of Uit mijn hoofd. Alleen jij ziet het, en als je bent ingelogd volgt het je naar je andere apparaten.
+- Vandaag oefenen: je eerste tabblad stelt een of twee liederen voor vandaag voor en houdt je weekdoel bij. Een dagelijkse herinnering staat bij Meldingen.
+- Herhaalfunctie: herhaal een deel van een lied, met een tempoladder die Kan ik spelen aanbiedt als je het tempo van het lied haalt.
+
+Laat het ons weten als de Bibliotheek er niet goed uitziet, een akkoordlicht niet gelijk loopt, of een markering je andere apparaat niet bereikt.

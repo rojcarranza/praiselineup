@@ -30,6 +30,52 @@ class UITestCase: XCTestCase {
     }
 }
 
+/// Walking the libraries-first Library (PLS-765), which every test that used to read the flat list goes through.
+extension XCUIApplication {
+    /// Opens one library, by the id Library gives it: "Mine", "Starter" (the Songbook) or a group's id. It works from Library's home
+    /// and from a library that is open (the way back first). False when no way to it shows.
+    @discardableResult func openLibrary(_ id: String, timeout: TimeInterval = 15) -> Bool {
+        let any = descendants(matching: .any)
+        let row = any["library-\(id)"].firstMatch
+        let back = buttons["library-back"]
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if row.waitForExistence(timeout: 1) {
+                row.tap()
+                return true
+            }
+            if back.exists { back.tap() }
+        }
+        return false
+    }
+
+    /// Types `text` into the open library's search once its keyboard is up, as a tap that has not yet focused the field drops the keys.
+    func searchLibrary(_ text: String) {
+        let field = librarySearch
+        let settled = NSPredicate { _, _ in field.exists && field.isHittable }
+        _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 10)
+        for _ in 0..<4 {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            if keyboards.firstMatch.waitForExistence(timeout: 5), field.value(forKey: "hasKeyboardFocus") as? Bool == true { break }
+        }
+        field.typeText(text)
+    }
+
+    /// A section's heading on the song page's chart. The song order line above the chart names the same sections, so the heading is the
+    /// first one under that line.
+    func chartHeading(_ name: String) -> XCUIElement {
+        let line = buttons["song-order"]
+        let below = line.exists ? line.frame.maxY : 0
+        let headings = staticTexts.matching(NSPredicate(format: "label ==[c] %@", name)).allElementsBoundByIndex
+        return headings.first { $0.frame.minY >= below } ?? staticTexts.matching(NSPredicate(format: "label ==[c] %@", name)).firstMatch
+    }
+
+    /// The search of the library that is open: its placeholder is "Search <library>", unlike Library's home, which searches every library.
+    var librarySearch: XCUIElement {
+        textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH 'Search ' AND placeholderValue != 'Search all libraries'")).firstMatch
+    }
+}
+
 /// Fails a UI test case that does not derive from `UITestCase`, so no new suite misses the check above. `PasteboardLinkCheck`, the
 /// bundle's principal class, adds it.
 final class UITestCaseCheck: NSObject, XCTestObservation {

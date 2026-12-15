@@ -141,29 +141,35 @@ extension AccessibilityAuditTests {
     }
 
     /// Issue #1119: "On an iPad Pro 11 at Accessibility XXXL with a song open, the Library's All / Church / Songbook control shows
-    /// Songbook whole, not cut at the column's edge." Upright, the Library stays beside the song in a narrow column, where the filters
-    /// read "All Church Song"; an iPhone's Library at this size read "All Church Songb". The search field above them ends where the
-    /// column's content ends, so each filter stands inside the column and its search field's end, as tall as All, which holds one line.
+    /// Songbook whole, not cut at the column's edge." The chips are now libraries, and a library's own control is A to Z / Recently added,
+    /// so the test keeps the intent there: upright, the Library stays beside the song in a narrow column, and each button of that control
+    /// stands inside the screen and the search field's end, as tall as A to Z, which holds one line.
     /// With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), the screen is kept.
     func testLibraryFiltersStayWholeInTheirColumnAtTheLargestTextSize() throws {
         let pad = UIDevice.current.userInterfaceIdiom == .pad
         XCUIDevice.shared.orientation = .portrait
-        let app = launch(route: pad ? "song-grace" : "library", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let app = launch(route: pad ? "song-grace" : "library", extra: pad ? largest : largest + ["-plState", "groups=2"])
         defer { app.terminate() }
-        let search = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Title, artist or key'")).firstMatch
+        if !pad {
+            let mine = app.descendants(matching: .any)["library-Mine"].firstMatch
+            XCTAssertTrue(mine.waitForExistence(timeout: 15), "the Library did not list its libraries")
+            mine.tap()
+        }
+        let ownSearch = NSPredicate(format: "placeholderValue BEGINSWITH 'Search ' AND placeholderValue != 'Search all libraries'")
+        let search = app.textFields.matching(ownSearch).firstMatch
         // A cold launch on a busy Mac can take longer than 10 seconds to show the song page (testDockGrowsWithSystemTextSize).
-        XCTAssertTrue(search.waitForExistence(timeout: 30), pad ? "the Library did not stay beside the song" : "the Library did not open")
+        XCTAssertTrue(search.waitForExistence(timeout: 30), pad ? "the Library did not stay beside the song" : "the library did not open")
         if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
             let name = pad ? "library-filters-beside-a-song.png" : "library-filters.png"
             try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent(name))
         }
-        let column = app.navigationBars["Library"].frame
-        let all = app.buttons["All"].firstMatch
-        for name in ["All", "Church", "Songbook"] {
+        let all = app.buttons["A to Z"].firstMatch
+        for name in ["A to Z", "Recently added"] {
             let filter = app.buttons[name].firstMatch
-            XCTAssertTrue(filter.exists, "the Library did not show \(name)")
-            XCTAssertGreaterThanOrEqual(filter.frame.minX, column.minX, "\(name) starts past the column's edge: \(filter.frame)")
-            XCTAssertLessThanOrEqual(filter.frame.maxX, search.frame.maxX, "\(name) runs past the column's edge at \(search.frame.maxX): \(filter.frame)")
+            XCTAssertTrue(filter.waitForExistence(timeout: 5), "the library did not show \(name)")
+            XCTAssertGreaterThanOrEqual(filter.frame.minX, app.frame.minX, "\(name) starts past the screen's edge: \(filter.frame)")
+            XCTAssertLessThanOrEqual(filter.frame.maxX, search.frame.maxX + 1, "\(name) runs past the column's edge at \(search.frame.maxX): \(filter.frame)")
             XCTAssertEqual(filter.frame.height, all.frame.height, accuracy: 2, "\(name) broke across lines")
         }
     }

@@ -77,7 +77,7 @@ private struct SchedulesPracticeReminder: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
-        let on = practice.reminderOn && store.practiceTodayOn && push.access == .allowed
+        let on = practice.reminderOn && push.access == .allowed
         let planned =
             on
             ? PracticeReminder.plan(

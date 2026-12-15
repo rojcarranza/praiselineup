@@ -77,7 +77,7 @@ struct NotificationsScreen: View {
                         }
                     }
                 }
-                if store.practiceTodayOn { practiceReminder }
+                practiceReminder
             }
             .padding(.vertical, PLSpace.s4).padding(.bottom, PLSpace.s9)
         }

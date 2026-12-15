@@ -1,16 +1,10 @@
 import XCTest
 
-/// Intent (PLS-765, the approved plan from PLS-764): with its switch on, Library opens on the person's libraries with one search across
+/// Intent (PLS-765, the approved plan from PLS-764): Library opens on the person's libraries with one search across
 /// them; a library opens on its own songs with a way back; a person alone opens on Mine. With PL_SHOTS_DIR set each step is photographed.
 final class LibraryHomeUITests: UITestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
-        // Landscape keeps the iPad's sidebar on screen, where the libraries sit. Each test turns the iPad upright again: the suites that
-        // run after this one on the same iPad expect it upright, and left on its side it failed the theme, line note and server church suites.
-        if isPad {
-            XCUIDevice.shared.orientation = .landscapeLeft
-            addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
-        }
     }
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
@@ -18,7 +12,7 @@ final class LibraryHomeUITests: UITestCase {
     private func launch(state: String?) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", "library", "-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light",
-                               "-showStarterSongs", "1", "-plLibraryHome"]
+                               "-showStarterSongs", "1"]
         if let state { app.launchArguments += ["-plState", state] }
         app.launch()
         return app
@@ -31,14 +25,13 @@ final class LibraryHomeUITests: UITestCase {
     }
 
     private func library(_ id: String, in app: XCUIApplication) -> XCUIElement {
-        isPad ? app.descendants(matching: .any)["sidebar-library-\(id)"].firstMatch : app.descendants(matching: .any)["library-\(id)"].firstMatch
+        app.descendants(matching: .any)["library-\(id)"].firstMatch
     }
 
     func testTwoGroupsOpenOnTheirLibrariesAndEachLibraryOpensAndComesBack() {
         let app = launch(state: "groups=2")
-        XCTAssertTrue(app.textFields["Search all libraries"].waitForExistence(timeout: 15) || isPad, "Library opens on the home with one search across libraries")
+        XCTAssertTrue(app.textFields["Search all libraries"].waitForExistence(timeout: 15), "Library opens on the home with one search across libraries")
         let mine = library("Mine", in: app)
-        if isPad { shoot(app, "0-pad-home") }
         XCTAssertTrue(mine.waitForExistence(timeout: 10), "Mine is one of the libraries")
         XCTAssertTrue(library("Starter", in: app).exists, "the Songbook is one of them while its switch is on")
         shoot(app, "1-home")
@@ -46,11 +39,12 @@ final class LibraryHomeUITests: UITestCase {
         mine.tap()
         XCTAssertTrue(app.buttons["A to Z"].waitForExistence(timeout: 10), "a library opens on its own list")
         XCTAssertTrue(app.buttons["Recently added"].exists)
-        if !isPad { XCTAssertTrue(app.buttons["library-back"].exists, "a way back to the libraries") }
+        XCTAssertTrue(app.buttons["library-back"].exists, "a way back to the libraries")
         shoot(app, "2-mine")
 
         let starter = library("Starter", in: app)
-        if isPad { starter.tap() } else { app.buttons["library-back"].tap(); starter.tap() }
+        app.buttons["library-back"].tap()
+        starter.tap()
         XCTAssertTrue(app.buttons["A to Z"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["A"].waitForExistence(timeout: 5), "A to Z puts songs under their first letter")
         shoot(app, "3-songbook-a-to-z")
@@ -74,18 +68,18 @@ final class LibraryHomeUITests: UITestCase {
         app.terminate()
     }
 
-    /// Intent (issue #1083): on an iPad, a tap on the search of a library its sidebar row opened gives that search the keys.
-    func testALibraryOpenedFromItsSidebarRowTakesTypingInItsSearch() throws {
-        try XCTSkipIf(!isPad, "only the iPad lists the libraries in a sidebar")
+    /// Intent (issue #1083): on an iPad, a tap on the search of a library opened from Library's home gives that search the keys.
+    func testALibraryOpenedFromTheHomeTakesTypingInItsSearchOnAnIPad() throws {
+        try XCTSkipIf(!isPad, "the title that once took this tap is the iPad's")
         let app = launch(state: "groups=2")
         let songbook = library("Starter", in: app)
-        XCTAssertTrue(songbook.waitForExistence(timeout: 15), "the Songbook is one of the sidebar's libraries")
+        XCTAssertTrue(songbook.waitForExistence(timeout: 15), "the Songbook is one of the libraries")
         songbook.tap()
         let search = app.textFields["Search Songbook"]
         XCTAssertTrue(search.waitForExistence(timeout: 10), "the Songbook opens on its own search")
         search.tap()
         let keys = app.keyboards.firstMatch.waitForExistence(timeout: 5)
-        shoot(app, "6-songbook-search-from-sidebar")
+        shoot(app, "6-songbook-search-from-home")
         XCTAssertTrue(keys, "a tap on the Songbook's search brought up no keys")
         search.typeText("Mighty")
         XCTAssertEqual(search.value as? String, "Mighty", "the Songbook's search took no typing")

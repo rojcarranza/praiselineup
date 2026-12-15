@@ -81,8 +81,9 @@ extension SongScreen {
                 .padding(.bottom, 6)
             }
             // The order the song is played in (PLS-750), above the chord diagrams: it is read before the song starts, the diagrams while it plays.
-            if store.songOrderOn, settings.showSongOrder, edit == nil {
-                let order = SongOrder.shown(song.chart)
+            // It reads the timed chart, whose order the recording sets when the team set none, so the line names what the click plays.
+            if settings.showSongOrder, edit == nil {
+                let order = SongOrder.shown(timedChart(song))
                 if order.count >= 2 { SongOrderStrip(order: order) { sheet = .order }.padding(.bottom, 6) }
             }
             if prefs.showDiagrams == true, edit == nil, !lyricsOnly {

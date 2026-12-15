@@ -419,7 +419,7 @@ struct StageView: View {
     /// room is measured under it, so the chart fits what is left.
     @ViewBuilder private func songOrder(_ song: Song) -> some View {
         let order = SongOrder.shown(song.chart)
-        if store.songOrderOn, settings.showSongOrder, order.count >= 2 {
+        if settings.showSongOrder, order.count >= 2 {
             SongOrderStrip(order: order, size: wide ? 13 : 12).padding(.horizontal, margin).padding(.bottom, 8)
         }
     }

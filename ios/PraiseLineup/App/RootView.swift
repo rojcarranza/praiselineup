@@ -320,9 +320,9 @@ struct RootView: View {
         leaveGate.request(proceed)
     }
 
-    /// The songs of the next lineup, the charts they have and what names their recording (a pick, else their links), while the switch is on and the app is open.
+    /// The songs of the next lineup, the charts they have and what names their recording (a pick, else their links), while the app is open.
     private var lineupTimingWanted: [String]? {
-        guard scenePhase == .active, appStatus.isEnabled(ChordTimingMachine.switchKey, in: store.state.account?.church?.id) else { return nil }
+        guard scenePhase == .active else { return nil }
         return store.stageSongs(on: store.thisSunday.id).compactMap { store.song($0.id) }.compactMap { song in
             ChordTimer.chartHash(of: song) + song.id + (TimingPick.current(for: song.id)?.id ?? TimingPick.lineupLinks(of: song.id, in: store).map(\.id).joined(separator: ","))
         }

@@ -16408,20 +16408,80 @@
     },
     "%lld songs licensed for churches": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld song licensed for churches"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld songs licensed for churches"
+                }
+              }
+            }
+          }
+        },
         "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld nummers met licentie voor kerken"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nummer met licentie voor kerken"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nummers met licentie voor kerken"
+                }
+              }
+            }
           }
         }
       }
     },
     "%lld songs anyone may play": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld song anyone may play"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld songs anyone may play"
+                }
+              }
+            }
+          }
+        },
         "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld nummers die iedereen mag spelen"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nummer dat iedereen mag spelen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nummers die iedereen mag spelen"
+                }
+              }
+            }
           }
         }
       }
@@ -16442,16 +16502,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "De charts die je het laatst opende, alleen bewaard op deze %@."
-          }
-        }
-      }
-    },
-    "Pick a library on the left, or search them all.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kies links een bibliotheek, of zoek in allemaal."
           }
         }
       }
@@ -17541,6 +17591,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bij elk nummer"
+          }
+        }
+      }
+    },
+    "As the recording sings it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoals de opname het zingt"
           }
         }
       }

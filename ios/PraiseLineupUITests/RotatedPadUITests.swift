@@ -90,9 +90,11 @@ final class RotatedPadUITests: UITestCase {
                 problems.append("\(name): the \(column)'s background stopped short of the bottom")
             }
         }
-        func open(_ section: String, title: String) {
+        func open(_ section: String, title: String?) {
             sidebar.staticTexts[section].tap()
-            if !app.navigationBars[title].waitForExistence(timeout: 10) { problems.append("\(section) did not open") }
+            // Library opens on the person's own library, titled with its name, so it is known by its Add song button.
+            let shown = title.map { app.navigationBars[$0] } ?? app.buttons["Add song"]
+            if !shown.waitForExistence(timeout: 10) { problems.append("\(section) did not open") }
             check(section)
         }
         func push(_ button: String, title: String) {
@@ -111,7 +113,7 @@ final class RotatedPadUITests: UITestCase {
         open("Settings", title: "Settings")
         push("Notifications", title: "Notifications")
         push("Design system", title: "Design system")
-        open("Library", title: "Library")
+        open("Library", title: nil)
         XCTAssertEqual(problems, [], "the keyboard that is not there still moved the sidebar or a column")
     }
 

@@ -180,6 +180,11 @@ final class LineupServerChurchUITests: UITestCase {
         addTeardownBlock { [self] in api("DELETE", "me", token: token(id, name: "Anna Visser")) }
     }
 
+    /// The song rows on screen whose title starts with `title`: an iPad shows more than the open library's rows.
+    private func songRows(_ app: XCUIApplication, titled title: String) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND label CONTAINS %@", title))
+    }
+
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     /// What a swipe scrolls in the song editor: the screen on an iPhone. On an iPad the screen's middle is the Library's column.
@@ -396,8 +401,8 @@ final class LineupServerChurchUITests: UITestCase {
             wait(tab, 15, "the Library's tab is there")
             tab.tap()
         }
-        wait(app.buttons["Church"], 15, "the Library opens")
-        app.buttons["Church"].tap()
+        // A church of one group opens its Library on the church's own songs.
+        wait(app.buttons["library-back"], 15, "the Library opens on the church's songs")
     }
 
     func testASongSaveRepeatedAfterTheAppsTimeoutLeavesOneChurchSong() throws {
@@ -426,7 +431,7 @@ final class LineupServerChurchUITests: UITestCase {
         let after = remote(session)
         XCTAssertEqual(after.songs.values.sorted(), ["All Hail the Power of Jesus' Name"], "the repeated save made another church song")
         XCTAssertEqual(after.lineup.first.map(\.songID), after.songs.keys.first, "the lineup uses the one church song")
-        XCTAssertTrue(app.staticTexts["1 song"].exists, "the Library lists the church's song more than once")
+        XCTAssertEqual(songRows(app, titled: "All Hail").count, 1, "the Library lists the church's song more than once")
     }
 
     /// The server answers a repeat with the copy it stored, which is older than an edit made after the phone gave up. That edit stays.
@@ -460,10 +465,10 @@ final class LineupServerChurchUITests: UITestCase {
 
         // What a person sees: the Library lists the song once at the edited tempo. The round after the sync brings any other copy.
         app.navigationBars.buttons.firstMatch.tap()
-        wait(app.buttons["Church"], 15, "the Library opens")
+        wait(app.buttons["library-back"], 15, "the Library opens on the church's songs")
         Thread.sleep(forTimeInterval: 35)
         shoot("edit-2-library")
-        XCTAssertTrue(app.staticTexts["1 song"].exists, "the Library lists the church's song more than once")
+        XCTAssertEqual(songRows(app, titled: "Evening Hymn").count, 1, "the Library lists the church's song more than once")
         XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 73 BPM"].exists, "the Library lost the edit")
     }
 
@@ -596,7 +601,9 @@ final class LineupServerChurchUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Lyrics only"].exists, "the chart lost this person's setting")
 
         if !isPad { app.navigationBars.buttons.firstMatch.tap() }
-        wait(app.staticTexts["1 song"], 15, "the Library lists the song once")
+        let songs = songRows(app, titled: "Evening Hymn")
+        wait(songs.firstMatch, 15, "the Library lists the song")
+        XCTAssertEqual(songs.count, 1, "the Library lists the song more than once")
         shoot("chart-3-library")
     }
 
@@ -664,25 +671,16 @@ final class LineupServerChurchUITests: UITestCase {
     /// The sync a pull to refresh runs, held long enough that the list has finished its bounce and rests on the spinner.
     private static let slowRefresh = "GET /churches/[^/]+/changes 4"
 
-    /// The Library's count line, such as "1.013 songs", and with `songs` only the line that counts that many. Past 999 the count carries
-    /// the region's group separator ("1,013" in the United States, "1.013" in the Netherlands, a narrow space in France), so one
-    /// non-digit may stand between any two digits. The Songbook passed 1,000 songs in December 2026, and a digits-only pattern then
-    /// never found the line.
-    private static func songCount(_ songs: Int? = nil) -> NSPredicate {
-        let digits = songs.map { String($0).map(String.init).joined(separator: #"\D?"#) } ?? #"\d(?:\D?\d)*"#
-        return NSPredicate(format: "label MATCHES %@", digits + " songs")
-    }
-
     /// Owns task PLS-862's goal: "After a pull to refresh of any length, the Library list springs back to its resting place as soon as
-    /// the refresh ends, with no empty band above its title." A church song added on the server before the pull reaches the phone through
-    /// the held sync, which shows the pull ran its refresh; the Library is taller than the screen, as only such a list kept the band.
+    /// the refresh ends, with no empty band above its title." The sync the pull runs is held 4 seconds by the proxy; the Library shown is
+    /// taller than the screen, as only such a list kept the band.
     func testTheLibraryComesBackToItsTopWhenASlowRefreshEnds() throws {
         try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-pull-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let session = token(id, name: "Anna Visser")
         api("PATCH", "me", token: session, body: ["ageConfirmed16": true])
-        let church = try XCTUnwrap((api("POST", "churches", token: session, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1
+        _ = try XCTUnwrap((api("POST", "churches", token: session, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1
             as? [String: Any])?["id"] as? String)
         let app = launch(id, reset: true)
         wait(app.buttons["I have an invite code"], 30, "a fresh app opens on Welcome")
@@ -693,10 +691,10 @@ final class LineupServerChurchUITests: UITestCase {
         let library = app.section("Library")
         wait(library, 10, "the app offers the Library")
         library.tap()
-        let chips = app.buttons["All"].firstMatch
-        let count = app.staticTexts.matching(Self.songCount()).firstMatch
-        wait(count, 30, "the Library lists the starter songs")
-        let songs = try XCTUnwrap(Int(count.label.filter(\.isWholeNumber)))
+        // The Songbook is the library long enough to scroll, which the slow refresh's band needs.
+        XCTAssertTrue(app.openLibrary("Starter", timeout: 30), "the Library offers the Songbook")
+        let chips = app.buttons["A to Z"].firstMatch
+        wait(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch, 30, "the Library lists the starter songs")
         var rest = chips.frame.minY
         for _ in 0..<10 {
             Thread.sleep(forTimeInterval: 0.5)
@@ -705,15 +703,14 @@ final class LineupServerChurchUITests: UITestCase {
         }
         shoot("library-pull-1-at-rest")
 
-        XCTAssertEqual(api("POST", "churches/\(church)/songs", token: session, body: [
-            "title": "Evening Hymn", "artist": "John Newton", "writers": "John Newton", "copyright": "Public domain", "key": "G", "tempo": 72, "timeSignature": "3/4",
-            "chordpro": "{title: Evening Hymn}\n{key: G}\n\n{start_of_verse}\nA[G]bide with [G7]me\n{end_of_verse}",
-        ]).0, 200, "the server takes the church song")
         try hold(Self.slowRefresh)
-        let list = app.scrollViews.containing(.button, identifier: "All").firstMatch
-        list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
-        wait(app.staticTexts.matching(Self.songCount(songs + 1)).firstMatch, 20, "the pull's refresh brought the church song")
-
+        let list = app.scrollViews.containing(NSPredicate(format: "label == 'A to Z'")).firstMatch
+        // Over the songs, not the A to Z control, which takes a touch for itself.
+        list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        // The drag returns only once the app idles, which the pull's refresh holds off until the 4-second hold ends, so a real pull's sync is
+        // already listed here. The short wait keeps the foreground sync, which asks again every 30 seconds, from standing in for a missed pull.
+        try waitUntilHeld("GET /churches/[^/]+/changes", "the pull's sync", timeout: 2)
+        // The refresh has ended; the list is back at its top within 5 seconds.
         let back = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in chips.frame.minY == rest }, object: nil)
         let settled = XCTWaiter().wait(for: [back], timeout: 5)
         shoot("library-pull-2-after-the-refresh")

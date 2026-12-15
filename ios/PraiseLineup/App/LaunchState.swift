@@ -73,7 +73,7 @@ struct LaunchState {
         UserDefaults.standard.object(forKey: "showStarterSongs") == nil ? nil : UserDefaults.standard.bool(forKey: "showStarterSongs")
     }
 
-    /// `-plSwitchesOn chord-timing+other` turns those feature switches on for a run, whatever the server says. Debug builds only.
+    /// `-plSwitchesOn some-switch+other` turns those feature switches on for a run, whatever the server says. Debug builds only.
     static var switchedOn: Set<String> {
         #if DEBUG
         Set((UserDefaults.standard.string(forKey: "plSwitchesOn") ?? "").split(separator: "+").map(String.init))

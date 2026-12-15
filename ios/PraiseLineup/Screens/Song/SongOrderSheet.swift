@@ -11,24 +11,37 @@ struct SongOrderSheet: View {
     /// Saves the order; false when the chart changed under the sheet so the order no longer fits it.
     var onSave: ([String]) -> Bool
     var onClose: () -> Void
+    /// The sheet opened on the order a recording sings, not the chart's own: it is headed so until the person changes it.
+    let fromRecording: Bool
     @State private var draft: SongOrderDraft
     @State private var failed = false
 
-    init(chart: ChordProSong, teamOrder: String, readOnly: String?, onSave: @escaping ([String]) -> Bool, onClose: @escaping () -> Void) {
+    /// `chart` is the song's saved chart, which Back to written order and Add a section read; `timed` is the chart as the click plays it while
+    /// a recording times the song, whose order the sheet opens on when it differs from the saved chart's own.
+    init(
+        chart: ChordProSong, timed: ChordProSong, teamOrder: String, readOnly: String?, onSave: @escaping ([String]) -> Bool,
+        onClose: @escaping () -> Void
+    ) {
         self.teamOrder = teamOrder
+        let opening = SongOrder.opening(saved: chart, timed: timed)
+        fromRecording = opening.fromRecording
         self.readOnly = readOnly
         self.onSave = onSave
         self.onClose = onClose
-        _draft = State(initialValue: SongOrderDraft(saved: SongOrder.shown(chart), written: SongOrder.written(chart.sections)))
+        _draft = State(initialValue: SongOrderDraft(saved: opening.order, written: SongOrder.written(chart.sections)))
     }
 
     private var editable: Bool { readOnly == nil }
 
+    private var sourceLine: String {
+        if fromRecording, draft.order == draft.saved { return String(localized: "As the recording sings it") }
+        return draft.isWritten ? String(localized: "As the song is written") : teamOrder
+    }
+
     var body: some View {
         PLSheetContent(title: "Song order", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
-                Text(draft.isWritten ? String(localized: "As the song is written") : teamOrder).plText(.footnote, color: PLColor.textSecondary)
-                    .accessibilityIdentifier("song-order-source")
+                Text(sourceLine).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("song-order-source")
                 rows
                 if editable {
                     PLFlowLayout(alignment: .center, spacing: PLSpace.s3, lineSpacing: PLSpace.s3) {

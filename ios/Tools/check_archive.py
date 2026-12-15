@@ -36,8 +36,7 @@ LIVE_SERVER = "https://praiselineup.com"
 TEST_DOMAIN = "test.praiselineup.com"
 RELEASE_ENTITLEMENTS = "ios/PraiseLineup.Release.entitlements"
 # Each switch that must be off in a build for the store: its file and the name the failure gives.
-SWITCHES = (("ios/PraiseLineup/Purchase/Payments.swift", "Payments.releaseEnabled"),
-            ("ios/PraiseLineup/Domain/LibraryHome.swift", "LibraryHome.releaseEnabled"))
+SWITCHES = (("ios/PraiseLineup/Purchase/Payments.swift", "Payments.releaseEnabled"),)
 SWITCH = re.compile(r"static\s+let\s+releaseEnabled\s*(?::\s*Bool\s*)?=\s*(\w+)")
 # The nightly's own Infisical login (a machine identity with Universal Auth, read-only on the app's project), kept in the nightly folder
 # as one KEY=value line for each of IDENTITY_KEYS, the names `infisical login --method=universal-auth` reads them under.

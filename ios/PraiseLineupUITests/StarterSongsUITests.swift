@@ -28,36 +28,42 @@ final class StarterSongsUITests: UITestCase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 15), "Settings has a Songbook switch")
         XCTAssertEqual(toggle.value as? String, "0", "it starts off")
 
-        func openLibrary() {
+        func showHome() {
             app.buttons["BackButton"].tap()
             app.tabBars.buttons["Library"].tap()
-            XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10))
+            if app.buttons["library-back"].waitForExistence(timeout: 5) { app.buttons["library-back"].tap() }
         }
         func openSettings() {
             app.tabBars.buttons["Sunday"].tap()
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
             XCTAssertTrue(app.switches["Songbook"].waitForExistence(timeout: 10))
         }
+        let pick = app.buttons["library-pick-songbook"]
 
-        openLibrary()
-        XCTAssertFalse(app.buttons["song-mighty-fortress"].exists, "a fresh app lists no starter song")
-        XCTAssertTrue(app.buttons["Songbook"].exists, "and offers the Songbook filter to browse and pick from (PLS-923)")
-        XCTAssertTrue(app.staticTexts["0 songs"].exists)
+        showHome()
+        let row = app.descendants(matching: .any)["library-Starter"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the Library lists the Songbook as a library")
+        row.tap()
+        XCTAssertTrue(pick.waitForExistence(timeout: 10), "a fresh app offers to pick songs from the Songbook (PLS-923)")
 
         openSettings()
         app.switches["Songbook"].tap()
-        openLibrary()
+        showHome()
+        let count = "\(songbook.count.formatted(.number.locale(Self.region))) songs"
+        let listed = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'library-Starter' AND label CONTAINS %@", count)).firstMatch
+        XCTAssertTrue(listed.waitForExistence(timeout: 10), "the Songbook counts the starter library and not the eight old starter songs")
+        listed.tap()
         XCTAssertTrue(app.buttons["song-mighty-fortress"].waitForExistence(timeout: 10), "the starter library's first song is listed")
-        let count = app.staticTexts["\(songbook.count.formatted(.number.locale(Self.region))) songs"]
-        XCTAssertTrue(count.waitForExistence(timeout: 10), "the Library lists the starter library and not the eight old starter songs")
+        XCTAssertFalse(pick.exists, "with the switch on, every Songbook song is already in the lists")
         // The list builds a row as it scrolls near the screen (PLS-567), so the last song is found by scrolling to it.
         for _ in 0..<150 where !app.buttons["song-hopefulness"].exists { app.swipeUp(velocity: .fast) }
         XCTAssertTrue(app.buttons["song-hopefulness"].exists, "and so is its last")
-        XCTAssertTrue(app.buttons["Songbook"].exists, "the Songbook filter is still there")
 
+        app.buttons["library-back"].tap()
         openSettings()
         app.switches["Songbook"].tap()
-        openLibrary()
-        XCTAssertTrue(app.staticTexts["0 songs"].waitForExistence(timeout: 10), "turning it off hides them again")
+        showHome()
+        app.descendants(matching: .any)["library-Starter"].firstMatch.tap()
+        XCTAssertTrue(pick.waitForExistence(timeout: 10), "turning it off offers the picks again")
     }
 }

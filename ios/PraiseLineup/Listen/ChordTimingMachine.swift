@@ -4,8 +4,6 @@ import Foundation
 /// machine runs one at a time, a shown song before one that is only coming, and keeps what each came to. `handle(_:)` is the only place the
 /// state moves; `ChordTimer` runs the work it asks for and keeps the answers on the phone. Nothing here reaches the team's chart.
 struct ChordTimingMachine: Equatable {
-    /// The feature switch (`AppStatusModel.isEnabled`): off until the owner turns it on, for their own group first.
-    static let switchKey = "chord-timing"
     /// Bumped when the way a chart is fitted changes, so every phone times its songs again with the better method.
     static let method = 1
 

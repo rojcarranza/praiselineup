@@ -33,8 +33,8 @@ flowchart LR
   Phone -->|"sign-in, PKCE"| Google["Google sign-in"]
   Phone -->|"Listen, Spotify SDK and Web API"| Spotify["Spotify"]
   Phone -->|"Listen, MusicKit"| AppleMusic["Apple Music on device"]
-  Phone -->|"timed lyrics of a song's recording, behind a switch"| LRCLIB["LRCLIB"]
-  Phone -->|"a recording and its tempo, by title or Spotify link, behind a switch"| Recco["ReccoBeats"]
+  Phone -->|"timed lyrics of a song's recording"| LRCLIB["LRCLIB"]
+  Phone -->|"a recording and its tempo, by title or Spotify link"| Recco["ReccoBeats"]
   Phone -->|"anonymous counts, signed in only"| TD["TelemetryDeck intake"]
   Phone -->|"crash and hang reports, anonymous"| Server
   Phone -->|"events written to"| EK["EventKit calendar"]
@@ -68,7 +68,7 @@ Folders inside the app target, as built:
 | `ChordDiagrams/` | Guitar and ukulele shapes from chords-db (MIT), bundled as JSON and corrected by `patch_chords.py`; a lookup that shows a fingering only when its notes are the chord's (`ChordShapes.swift`, reading the quality with `ChordKit/ChordQuality.swift`); and a piano keyboard worked out from the same reading. |
 | `PracticeAudio/` | Metronome on the audio clock, tuner (YIN pitch), stage pad, and the backing band: `BandArranger` and `BandStyle` turn the chart's chords in time into drum hits, bass notes and pad chords, `BandSound` makes the bass and pad in code, and `BandLanes` plays them beside the click's drum lanes in `ClickPlayer` on the same sample clock. |
 | `KeyFinder/` | Key detection from a recording against the chart, in 12 keys. |
-| `Listen/` | Spotify (App Remote SDK, its own sign-in), Apple Music (MusicKit), setlist playlists, new releases of the artists in a group's songs, LRCLIB's timed lyrics and a recording's tempo from ReccoBeats (`LRCLib`, `RecordingTempo`, `RecordingFinder` for a song with no Listen pick), from which each phone times a song by itself when it shows and ahead of time for the next lineup (`ChordTimer` runs the one-at-a-time queue `ChordTimingMachine` decides, `ChordKit/ChordFit` and `ChordKit/RecordingPace` fit the chart, and `ChordTimingStore` keeps what it found in the phone's caches, never synced; erasing the phone forgets it, with every Listen key `DeviceKeys` lists). Behind the `listen-parts` switch `ChordKit/SongParts` turns the playing recording's timed lyrics into the part buttons on the Listen strip, the same for Spotify and Apple Music. |
+| `Listen/` | Spotify (App Remote SDK, its own sign-in), Apple Music (MusicKit), setlist playlists, new releases of the artists in a group's songs, LRCLIB's timed lyrics and a recording's tempo from ReccoBeats (`LRCLib`, `RecordingTempo`, `RecordingFinder` for a song with no Listen pick), from which each phone times a song by itself when it shows and ahead of time for the next lineup (`ChordTimer` runs the one-at-a-time queue `ChordTimingMachine` decides, `ChordKit/ChordFit` and `ChordKit/RecordingPace` fit the chart, and `ChordTimingStore` keeps what it found in the phone's caches, never synced; erasing the phone forgets it, with every Listen key `DeviceKeys` lists). `ChordKit/SongParts` turns the playing recording's timed lyrics into the part buttons on the Listen strip, the same for Spotify and Apple Music. |
 | `Import/` | SongSelect PDFs (PDFKit), ChordPro files, pictures of sheets (Vision), document camera scans (VisionKit). One import run at a time is `ImportRun` (`ImportRun.swift`), held by the shell's `ImportRunHost`: Cancel, a Review button while an editor holds typed work, and the add target taken when the run starts. |
 | `Notifications/` | Push registration and mutes, notification settings, reminder song file, calendar sync (EventKit, services and church events). Church events live in `Domain/ChurchEvent.swift` and `ChurchStore+Events.swift` and sync through the same outbox as dates. |
 | `Analytics/` | Four anonymous signals sent to TelemetryDeck, with no SDK. |
@@ -167,8 +167,9 @@ Nothing new goes to the server for a person's own picks.
 
 ## A song's order as a guide (PLS-750)
 
-Behind the `song-order` switch (`SongOrder.isOn`: the server switch for a signed-in person, `SongOrder.releaseEnabled` for a signed-out one, read through `ChurchStore.songOrderSwitch`), the song page and stage mode show `SongOrderStrip` under the song's title.
+For everyone since 0.6.0 (the `song-order` switch is gone), the song page and stage mode show `SongOrderStrip` under the song's title.
 The order is `SongOrder.shown`: the chart's play order (`{x_order}`, `ChordProSong.order`) while it fits the chart (`fitting`), else `SongOrder.written`, the sections as the chart writes them with each repeat as many times as its count says.
+While a recording times the song, the song page reads the order from the timed chart (`timedChart`), the one the click and the chord light play, so the line and the click agree.
 It is the same order the timeline plays, so the click, the band backing and the chord light follow what the strip shows.
 `SongOrderSheet` edits a `SongOrderDraft` (each place keeps its id through moves, and only a section played more than once can lose a place), and `ChurchStore.saveSongOrder` writes the order into the chart's text with `ChordPro.settingOrder` through `saveEdited`, as Edit as text saves a chart: a version of the song, sent to the server like any chart edit.
 The written order takes the line out again.
@@ -178,7 +179,7 @@ Nothing new goes to the server: the order rides in the chart's text.
 
 ## A song's progress mark (PLS-975)
 
-Behind the `song-progress` switch (`SongProgress.isOn`: the server switch for a signed-in person, `SongProgress.releaseEnabled` for a signed-out one, read through `ChurchStore.songProgressSwitch`), each song carries the person's own mark, `SongPrefs.progress` (Learning, Can play or By heart).
+For everyone since 0.6.0 (the `song-progress` switch is gone), each song carries the person's own mark, `SongPrefs.progress` (Learning, Can play or By heart).
 It is a person-set value like capo, not a state machine: the person's tap sets it through `ChurchStore.setProgress`, and nothing else writes it.
 It travels with the person's other song preferences as `progress` on the prefs body ("" is no mark; a server that leaves the field out keeps the device's mark).
 `ChurchStore.setReady` offers Can play (`SongPrefs.canPlayOffer`, kept on the device only) while the song is unmarked or Learning, and `SongPrefs.ladderReached` does the same for the tempo ladder; `shownOffer` hides an offer below the mark.
@@ -187,7 +188,7 @@ It travels with the person's other song preferences as `progress` on the prefs b
 
 ## Looping a section and the tempo ladder (PLS-751)
 
-Behind the `practice-loop` switch (`PracticeLoop.isOn`: the server switch for a signed-in person, `PracticeLoop.releaseEnabled` for a signed-out one, read through `ChurchStore.practiceLoopSwitch`), a tap on a section's tag while the song page's click plays offers Loop (`LoopOffer`), and the loop's panel (`LoopPanel`, with `LadderSheet` for the ladder's start and step) floats over the chart on the dock's side.
+For everyone since 0.6.0 (the `practice-loop` switch is gone), a tap on a section's tag while the song page's click plays offers Loop (`LoopOffer`), and the loop's panel (`LoopPanel`, with `LadderSheet` for the ladder's start and step) floats over the chart on the dock's side.
 The offer and the panel share the floating stack with the click's bar, which `hideBarLater` hides 3 s after the count-in or the last touch, so anything above the bar drops by its height when it goes.
 `sectionTapped` therefore sets `barShown` to false as an offer appears, and `hideBarLater` keeps a bar brought back over an offer until the offer goes; a drummer's panel opens over the offer instead and folds on time (issue #1038).
 `PracticeLoop` is the state machine (off, offered, looping with an optional ladder): `handle` is its only move and returns effects that `SongScreen+Loop.swift` carries out.
@@ -200,4 +201,4 @@ Nothing new is kept: the practice tempo is the one the song page already keeps, 
 
 ## Library, libraries first (PLS-765)
 
-Behind the `library-home` switch (`LibraryHome.isOn`: the server switch for a signed-in person, `LibraryHome.releaseEnabled` for a signed-out one), `LibraryScreen` shows `LibraryHomeView` (one search across every library, the libraries, the Recently opened shelf) or `LibraryListView` (one library: its own search, A to Z or Recently added, tags). `ChurchStore.libraryEntries` lists the libraries from `LibraryModel`'s tabs (each group, Mine, Catalog, Songbook). Where Library was left is `LibraryNav`, shared with the iPad sidebar's library rows (`SidebarItem.library`); `RecentlyOpened` keeps the shelf's chart ids on the device in user defaults, and forgets them when the phone is erased. Nothing new is stored on the server or synced except the song's `createdAt`, read when the server sends it.
+For everyone since 0.6.0 (the `library-home` switch and the flat Library are gone), `LibraryScreen` shows `LibraryHomeView` (one search across every library, the libraries, the Recently opened shelf) or `LibraryListView` (one library: its own search, A to Z or Recently added, tags). `ChurchStore.libraryEntries` lists the libraries from `LibraryModel`'s tabs (each group, Mine, Catalog, Songbook). Where Library was left is `LibraryNav`, shared by the phone and the iPad, where the sidebar lists only sections and groups; `RecentlyOpened` keeps the shelf's chart ids on the device in user defaults, and forgets them when the phone is erased. Nothing new is stored on the server or synced except the song's `createdAt`, read when the server sends it.

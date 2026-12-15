@@ -1,0 +1,12 @@
+This build turns on the features that were still switched off: everyone now gets them, signed in or not. Please update to this build.
+
+New for everyone
+- Library opens on your libraries: pick a library to see its songs, search across all of them, and find your recently opened charts.
+- Chord timing: when a song has a recording (picked in Listen or Apple Music, or linked on the lineup), the chart's chords are timed from it for the click and the chord light. Songs are looked up from the recording's title and artist through the free LRCLIB and ReccoBeats services.
+- Song order: a song's page shows its order, such as Verse, Chorus, Verse, and a tap on it opens Song order. With a recording picked, the order is the one the recording sings.
+- Song parts: with an Apple Music recording, the Listen bar has a button for each part, and a tap jumps the recording there.
+- Your progress: on a song, mark it Learning, Can play or By heart. Only you see it, and when you are signed in it follows you to your other devices.
+- Today's practice: your first tab suggests one or two songs for today and tracks your weekly goal. A daily reminder is in Notifications.
+- Practice loop: repeat a part of a song, with a tempo ladder that offers Can play when you reach the song's tempo.
+
+Tell us if the Library looks wrong, a chord light is out of step, or a mark does not reach your other device.

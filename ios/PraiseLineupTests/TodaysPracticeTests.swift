@@ -125,9 +125,6 @@ final class TodaysPracticeTests: XCTestCase {
 
         _ = justMe.add(song("own-2", "Evening Song"))
         justMe.setProgress(.learning, for: "own-2")
-        justMe.songProgressSwitch = { false }
-        XCTAssertEqual(justMe.practiceTarget()?.source, .setlist, "with song progress marks off, a Learning mark is not read")
-        justMe.songProgressSwitch = { true }
         XCTAssertEqual(justMe.practiceTarget()?.source, .learning, "the songs marked Learning come before the setlist")
         XCTAssertEqual(justMe.practiceTarget()?.songs.map(\.title), ["Evening Song"])
     }

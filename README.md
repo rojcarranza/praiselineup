@@ -29,8 +29,8 @@ flowchart LR
   Server -->|"push"| APNs["Apple Push Notification service"]
   App -->|"sign-in"| Auth["Sign in with Apple, Google"]
   App -->|"Listen"| Music["Spotify SDK, Apple Music"]
-  App -->|"timed lyrics, behind a switch"| LRC["LRCLIB"]
-  App -->|"a recording and its tempo, by title or Spotify link, behind a switch"| Recco["ReccoBeats"]
+  App -->|"timed lyrics"| LRC["LRCLIB"]
+  App -->|"a recording and its tempo, by title or Spotify link"| Recco["ReccoBeats"]
   App -->|"anonymous counts"| TD["TelemetryDeck"]
   App -->|"build time"| Infisical["Infisical, dev environment"]
 ```

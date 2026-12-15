@@ -3,8 +3,8 @@
 
 Intent (PLS-813's approved plan, part 3: "build the release version in every run"): 0.2.1 and 0.2.2 reached TestFlight without the
 Google, Spotify and TelemetryDeck ids, found only after upload (PLS-794, PLS-804). The full run now archives each tested commit unsigned and
-this checker reads the archive for the ids, the live server address, the privacy manifest, the three extensions and the two switches
-(Payments.releaseEnabled, LibraryHome.releaseEnabled) that must be false in a store build.
+this checker reads the archive for the ids, the live server address, the privacy manifest, the three extensions and the switch
+(Payments.releaseEnabled) that must be false in a store build.
 
 The fixtures are throwaway folders laid out like the archive Xcode wrote for PraiseLineup 0.2.3 (Products/Applications/PraiseLineup.app
 with PlugIns/*.appex) and the app's own Release entitlements and switch lines; the ids are stand-ins shaped like the real ones.
@@ -149,11 +149,6 @@ class Switches(Fixture):
         path = os.path.join(self.source, "ios/PraiseLineup/Purchase/Payments.swift")
         put(path, b"enum Payments {\n    static let releaseEnabled = true\n}\n")
         self.assertEqual(self.problems(), ["Payments.releaseEnabled is true; it must be false in a build for the store"])
-
-    def test_the_library_home_turned_on_fails(self):
-        path = os.path.join(self.source, "ios/PraiseLineup/Domain/LibraryHome.swift")
-        put(path, b"enum LibraryHome {\n    static let releaseEnabled: Bool = true\n}\n")
-        self.assertEqual(self.problems(), ["LibraryHome.releaseEnabled is true; it must be false in a build for the store"])
 
     def test_a_switch_the_checker_cannot_find_fails_instead_of_passing(self):
         path = os.path.join(self.source, "ios/PraiseLineup/Purchase/Payments.swift")

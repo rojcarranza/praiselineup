@@ -1,15 +1,5 @@
 import SwiftUI
 
-/// Whether Library shows the libraries-first screens (PLS-765). A signed-in person follows the server's switch, their open group's own
-/// setting first; a signed-out person follows the build-time switch, since no server answers them.
-extension LibraryHome {
-    @MainActor static func isOn(status: AppStatusModel, account: AccountModel, store: ChurchStore) -> Bool {
-        if forced { return true }
-        guard account.isSignedIn else { return releaseEnabled }
-        return status.isEnabled(switchKey, in: store.account?.church?.id)
-    }
-}
-
 /// A library's tile: a group's own mark, or the icon of Mine, the catalog and the Songbook, read aloud by the library's name.
 struct LibraryTile: View {
     let entry: LibraryEntry
@@ -45,8 +35,6 @@ struct LibraryTile: View {
 /// Library's first screen: one search across every library, the person's libraries and a shelf of the charts opened last.
 struct LibraryHomeView<Row: View>: View {
     let entries: [LibraryEntry]
-    /// iPad with the libraries in the sidebar: the home then holds only the search and the shelf.
-    var librariesInSidebar = false
     var onOpenLibrary: (LibraryEntry, String) -> Void
     var onRename: () -> Void
     var searchFocused: FocusState<Bool>.Binding
@@ -68,13 +56,11 @@ struct LibraryHomeView<Row: View>: View {
     @ViewBuilder private var browse: some View {
         let yours = entries.filter { $0.kind != .catalog && $0.kind != .songbook }
         let more = entries.filter { $0.kind == .catalog || $0.kind == .songbook }
-        if !librariesInSidebar {
-            PLListGroup(header: store.isJustMe ? "Your songs" : "Your groups", footer: "Hold Mine to give it your own name.", inset: false, separatorInset: 58) {
-                ForEach(yours) { libraryRow($0) }
-            }
-            if !more.isEmpty {
-                PLListGroup(header: "More songs", inset: false, separatorInset: 58) { ForEach(more) { libraryRow($0) } }
-            }
+        PLListGroup(header: store.isJustMe ? "Your songs" : "Your groups", footer: "Hold Mine to give it your own name.", inset: false, separatorInset: 58) {
+            ForEach(yours) { libraryRow($0) }
+        }
+        if !more.isEmpty {
+            PLListGroup(header: "More songs", inset: false, separatorInset: 58) { ForEach(more) { libraryRow($0) } }
         }
         shelf
     }
@@ -117,9 +103,6 @@ struct LibraryHomeView<Row: View>: View {
                 plLocalized("The charts you opened last, kept on this \(plDeviceWord) only.").plText(.footnote, color: PLColor.textSecondary)
                     .padding(.horizontal, PLSpace.s6)
             }
-        } else if librariesInSidebar {
-            Text("Pick a library on the left, or search them all.").plText(.subhead, color: PLColor.textSecondary)
-                .multilineTextAlignment(.center).padding(.vertical, PLSpace.s7).frame(maxWidth: .infinity)
         }
     }
 

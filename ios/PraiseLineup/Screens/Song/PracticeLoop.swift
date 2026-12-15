@@ -2,33 +2,8 @@ import Foundation
 
 /// Looping one section on the song page while its click or band plays, and the tempo ladder that climbs to the song's tempo a pass at a time
 /// (PLS-751, PRD 6.1 C). One value holds where it is and `handle` makes every move; what the page must do comes back as effects.
-/// It sits behind a feature switch (TECH-SPEC section 13) that stays off until the owner turns it on. Stage mode never loops.
+/// Stage mode never loops.
 struct PracticeLoop: Equatable {
-    /// The feature switch, read through `AppStatusModel.isEnabled` with the default `fallback: false`.
-    static let switchKey = "practice-loop"
-
-    /// Release builds: set to true in the release that shows signed-out people the loop. They have no server switch to read, so they follow
-    /// this one (TECH-SPEC section 13). Debug builds turn it on for one run with `-plPracticeLoop`.
-    static let releaseEnabled = true
-
-    #if DEBUG
-        nonisolated(unsafe) static var forced = CommandLine.arguments.contains("-plPracticeLoop")
-        /// A Debug launch with `-plPracticeLoopOff` turns it off whatever the build-time switch says, for the tests of the switch-off look now that
-        /// signed-out people have it on.
-        nonisolated(unsafe) static var forcedOff = CommandLine.arguments.contains("-plPracticeLoopOff")
-    #else
-        static let forced = false
-        static let forcedOff = false
-    #endif
-
-    /// Whether the feature is on: a signed-in person follows the server's switch, their open group's own setting first; a signed-out person
-    /// follows the build-time switch, since no server answers them.
-    static func isOn(signedIn: Bool, serverSwitch: () -> Bool) -> Bool {
-        if forcedOff { return false }
-        if forced { return true }
-        return signedIn ? serverSwitch() : releaseEnabled
-    }
-
     /// The ladder starts at this share of the target unless the person's saved practice tempo is already closer (the captain's plan: 80%).
     static let startShare = 0.8
     static let defaultStep = 2

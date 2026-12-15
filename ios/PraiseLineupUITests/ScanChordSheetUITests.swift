@@ -18,7 +18,8 @@ final class ScanChordSheetUITests: UITestCase {
         let sheet = try NotSongSelect.hosanna()
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", "library", "-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light",
-                               "-plScan", sheet]
+                               "-plState", "justMe=1", "-plScan", sheet,
+        ]
         app.launch()
         XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 30))
         app.buttons["Add song"].tap()
@@ -43,7 +44,9 @@ final class ScanChordSheetUITests: UITestCase {
         XCTAssertTrue(app.buttons["Save 1 song"].waitForExistence(timeout: 10), "the review saves one song from the two pages")
         shoot(app, "5-review")
         app.buttons["Save 1 song"].tap()
-        XCTAssertTrue(app.staticTexts["1 song"].waitForExistence(timeout: 10), "the library holds the one scanned song")
+        XCTAssertTrue(app.librarySearch.waitForExistence(timeout: 10), "the library opens after the save")
+        let song = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: 10), "the library holds the scanned song")
         shoot(app, "6-library")
     }
 }

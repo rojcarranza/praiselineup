@@ -263,13 +263,14 @@ final class ListenStripUITests: UITestCase {
     // MARK: Song parts (PLS-786 piece 2)
 
     /// Intent (PLS-786 piece 2, narrowed by the captain's song_parts answer on PLS-1065: "Part jumps on Apple Music only; none on a Spotify
-    /// recording"): behind the listen-parts switch the bar shows a button per part an Apple Music recording sings, and a tap moves the recording
+    /// recording"): the bar shows a button per part an Apple Music recording sings, and a tap moves the recording
     /// there. `parts=demo` reads the three verses of Amazing Grace's timed lyrics
     /// at 10, 40 and 70 seconds; the demo players play on from the second they are moved to.
-    private func launchWithParts(_ service: String, switchOn: Bool = true) -> XCUIApplication {
+    private func launchWithParts(_ service: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "\(service)=demo,parts=demo"]
-            + (switchOn ? ["-plSwitchesOn", "listen-parts"] : [])
+        app.launchArguments = [
+            "-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "\(service)=demo,parts=demo",
+        ]
         app.launch()
         return app
     }
@@ -317,23 +318,13 @@ final class ListenStripUITests: UITestCase {
         }
     }
 
-    /// Intent (the captain's song_parts answer on PLS-1065): with the switch on and timed lyrics found, a Spotify recording gets no part
+    /// Intent (the captain's song_parts answer on PLS-1065): with timed lyrics found, a Spotify recording gets no part
     /// buttons, so its title and artist never go to LRCLIB.
     func testASpotifyRecordingGetsNoPartButtons() throws {
         let app = launchWithParts("spotify")
         XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.sliders["Position"].exists)
         XCTAssertFalse(app.buttons["strip-part-0"].waitForExistence(timeout: 3), "a Spotify recording got part buttons")
-        app.terminate()
-    }
-
-    /// Intent (the plan's switch rule): with the listen-parts switch off the bar is as it was, only the position bar.
-    func testNoPartButtonsWithTheSwitchOff() throws {
-        let app = launchWithParts("appleMusic", switchOn: false)
-        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.sliders["Position"].exists)
-        sleep(2)
-        XCTAssertFalse(app.buttons["strip-part-0"].exists, "parts showed with the switch off")
         app.terminate()
     }
 }

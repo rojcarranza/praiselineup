@@ -142,6 +142,11 @@ final class SongOrderTests: XCTestCase {
         XCTAssertNil(store.song(id)?.chart.order, "the written order needs no line")
         XCTAssertFalse(try XCTUnwrap(store.song(id)).chordPro.contains("{x_order"))
 
+        XCTAssertTrue(store.saveSongOrder(agreed, for: id))
+        let writtenOrder = ["Intro", "Verse 1", "Chorus", "Verse 2", "Chorus", "Bridge"]
+        XCTAssertTrue(store.saveSongOrder(writtenOrder, for: id, overRecording: true))
+        XCTAssertEqual(store.song(id)?.chart.order, writtenOrder, "over a recording's order the written order keeps its line")
+
         let twoChoruses = "cho-twochoruses"
         let text = Self.blessedAssurance.replacingOccurrences(of: "{chorus}", with: "{start_of_chorus}\n[D]This is my story\n{end_of_chorus}")
         XCTAssertTrue(store.add(Song(id: twoChoruses, title: "Two Choruses", artist: "Me", key: "D", time: "4/4", bpm: 76, chordPro: text)))
@@ -161,12 +166,5 @@ final class SongOrderTests: XCTestCase {
         first.forget()
         XCTAssertTrue(first.showSongOrder)
         XCTAssertTrue(DisplaySettings(defaults: suite).showSongOrder)
-    }
-
-    // TECH-SPEC section 13: a signed-in person follows the server's switch; a signed-out person follows the build-time one.
-    func testTheFeatureSwitchFollowsTheServerOnlyWhenSignedIn() {
-        XCTAssertTrue(SongOrder.isOn(signedIn: true) { true })
-        XCTAssertFalse(SongOrder.isOn(signedIn: true) { false })
-        XCTAssertEqual(SongOrder.isOn(signedIn: false) { true }, SongOrder.releaseEnabled)
     }
 }
