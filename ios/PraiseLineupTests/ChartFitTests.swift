@@ -237,8 +237,8 @@ final class ChartFitTests: XCTestCase {
     }
 
     /// The fit has to count the rows the chart draws, or a fitted chart runs under the dock. A wrong row count is off by at least a row
-    /// of lyrics. At accessibility sizes analytic measuring runs up to 3% wider than SwiftUI's text, so where a line ends within that
-    /// much of a row's end the fit may count one row more than the chart draws, and never one fewer.
+    /// of lyrics. At accessibility sizes analytic measuring runs up to 3% either side of SwiftUI's text, so where a line ends within that
+    /// much of a row's end the fit counts the taller of its drawings and may count one row more than the chart draws, never one fewer.
     @MainActor func testTheFitMeasuresTheRowsTheChartDraws() {
         for song in Self.drawnSongs {
             for line in song.chart.sections.flatMap(\.lines) {
@@ -255,7 +255,10 @@ final class ChartFitTests: XCTestCase {
                                 let fitted = fitter.sectionHeight(section, size: size, width: width)
                                 let context = "\(song.id) \"\(line.lyrics)\" at \(size) pt \(typeSize.uiKit.rawValue), \(width) wide, lyrics only \(lyricsOnly)"
                                 XCTAssertLessThanOrEqual(drawn, fitted + row * 0.5, context)
-                                if fitter.sectionHeight(section, size: size, width: width * 1.03) == fitted { XCTAssertEqual(drawn, fitted, accuracy: row * 0.5, context) }
+                                let fitTells = BarRow(line, beatsPerBar: fitter.beatsPerBar) != nil || fitter.drawsOnOneRow(line, size: size, width: width) != nil
+                                if fitTells, fitter.sectionHeight(section, size: size, width: width * ChartFitter.measureSpread) == fitted {
+                                    XCTAssertEqual(drawn, fitted, accuracy: row * 0.5, context)
+                                }
                             }
                         }
                     }

@@ -37,8 +37,9 @@ struct ChartFitter {
     static let mostlyEmpty: CGFloat = 1.0 / 3
     /// Auto takes one column where two would make each narrower than this many text sizes (PLS-585).
     static let minColumnSizes: CGFloat = 7
-    /// At the accessibility sizes this measure of a line runs up to this factor either side of SwiftUI's text, which stands on the screen's whole
-    /// pixels, so its width changes with the screen's scale (`drawsOnOneRow`).
+    /// This measure of a line runs up to this factor either side of SwiftUI's text, as measured at the accessibility sizes: SwiftUI's text stands
+    /// on the screen's whole pixels, so its width changes with the screen's scale. At every text size a line that ends within this factor of its
+    /// row's end may be drawn either way (`drawsOnOneRow`, `measuredLineHeight`).
     static let measureSpread: CGFloat = 1.03
 
     /// `columns` 0 means auto: two columns (three where the area is 900 pt wide or more and they give larger text), except in the three cases `layout` names.
