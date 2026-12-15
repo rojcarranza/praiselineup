@@ -37,6 +37,9 @@ struct ChartFitter {
     static let mostlyEmpty: CGFloat = 1.0 / 3
     /// Auto takes one column where two would make each narrower than this many text sizes (PLS-585).
     static let minColumnSizes: CGFloat = 7
+    /// At the accessibility sizes this measure of a line runs up to this factor either side of SwiftUI's text, which stands on the screen's whole
+    /// pixels, so its width changes with the screen's scale (`drawsOnOneRow`).
+    static let measureSpread: CGFloat = 1.03
 
     /// `columns` 0 means auto: two columns (three where the area is 900 pt wide or more and they give larger text), except in the three cases `layout` names.
     /// `tail` is what must follow the last section in its last column (the Mark ready row); the credits are measured here.
@@ -128,8 +131,8 @@ struct ChartFitter {
     /// SwiftUI's text (testTheFitTellsHowTheChartDrawsEachLine), so a line that ends within 3% of the row's end is nil.
     func drawsOnOneRow(_ line: ChartLineModel, size: CGFloat, width: CGFloat) -> Bool? {
         let hasChords = !lyricsOnly && line.hasChords
-        if oneRowWidth(line, size: size, hasChords: hasChords) * 1.03 <= width { return true }
-        if oneRowWidth(line, size: size, hasChords: hasChords, rounded: false) / 1.03 > width { return false }
+        if oneRowWidth(line, size: size, hasChords: hasChords) * Self.measureSpread <= width { return true }
+        if oneRowWidth(line, size: size, hasChords: hasChords, rounded: false) / Self.measureSpread > width { return false }
         return nil
     }
 
@@ -455,23 +458,33 @@ struct ChartFitter {
         let bottom = size * (hasChords ? ChartSpacing.underChord : ChartSpacing.underLyric)
         let noteWidth = showNotes ? line.note.map { textWidth($0, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 + size * 0.6 } : nil
         // The chart draws a line that fits one row as whole segments, every one with room for a chord.
-        let oneRow = oneRowWidth(line, size: size, hasChords: hasChords)
-        if oneRow <= width { return max(chordH + lyricH, noteWidth == nil ? 0 : chipHeight) + bottom }
+        let oneRow = max(chordH + lyricH, noteWidth == nil ? 0 : chipHeight) + bottom
         // Otherwise it draws the rows ChartLineWrap gives it, and only a row with a chord has a chord row.
-        let pieces = line.pieces(showingChords: hasChords)
-        var items = wrapItems(pieces, size: size, hasChords: hasChords)
-        // A word or chord wider than the row wraps inside it, so it stands as many lines tall as it needs; a note wraps between its words.
-        func lines(_ itemWidth: CGFloat) -> CGFloat { max((itemWidth / width).rounded(.up), 1) }
-        var heights = zip(pieces, items).map { piece, item in (piece.chord == nil ? 0 : chordH * lines(item.chordWidth)) + lyricH * lines(item.width) }
-        if let noteWidth, let note = line.note {
-            items.append(ChartLineWrap.Item(width: noteWidth))
-            let noteFont = font("Newsreader-MediumItalic", size * 0.72, .caption1)
-            let wrapped = (note as NSString).boundingRect(with: CGSize(width: width - 16 - size * 0.6, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: noteFont], context: nil).height
-            heights.append(noteWidth > width ? chipHeight * (wrapped / noteFont.lineHeight).rounded() : chipHeight)
+        func wrapped(in width: CGFloat) -> CGFloat {
+            let pieces = line.pieces(showingChords: hasChords)
+            var items = wrapItems(pieces, size: size, hasChords: hasChords)
+            // A word or chord wider than the row wraps inside it, so it stands as many lines tall as it needs; a note wraps between its words.
+            func lines(_ itemWidth: CGFloat) -> CGFloat { max((itemWidth / width).rounded(.up), 1) }
+            var heights = zip(pieces, items).map { piece, item in (piece.chord == nil ? 0 : chordH * lines(item.chordWidth)) + lyricH * lines(item.width) }
+            if let noteWidth, let note = line.note {
+                items.append(ChartLineWrap.Item(width: noteWidth))
+                let noteFont = font("Newsreader-MediumItalic", size * 0.72, .caption1)
+                let wrapped = (note as NSString).boundingRect(with: CGSize(width: width - 16 - size * 0.6, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: noteFont], context: nil).height
+                heights.append(noteWidth > width ? chipHeight * (wrapped / noteFont.lineHeight).rounded() : chipHeight)
+            }
+            var rows: [Int: CGFloat] = [:]
+            for (i, placement) in ChartLineWrap.place(items, in: width).enumerated() { rows[placement.row] = max(rows[placement.row] ?? 0, heights[i]) }
+            return rows.values.reduce(0, +) + bottom
         }
-        var rows: [Int: CGFloat] = [:]
-        for (i, placement) in ChartLineWrap.place(items, in: width).enumerated() { rows[placement.row] = max(rows[placement.row] ?? 0, heights[i]) }
-        return rows.values.reduce(0, +) + bottom
+        switch drawsOnOneRow(line, size: size, width: width) {
+        case true?: return oneRow
+        case false?: return wrapped(in: width)
+        case nil:
+            // The chart measures this line itself (`lineRows`) with SwiftUI's text, which may draw it either way: the fit counts the taller,
+            // its rows placed as if every piece were as much wider as SwiftUI's can be. Counted as one row, a line SwiftUI wrapped ran page 1
+            // of Amazing Grace 27 pt under the page dots on an iPad Pro 11 at Accessibility XXL.
+            return max(oneRow, wrapped(in: width / Self.measureSpread))
+        }
     }
 }
 
