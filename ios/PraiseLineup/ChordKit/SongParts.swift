@@ -13,9 +13,6 @@ struct SongPart: Equatable, Identifiable {
 /// The parts of a chart in the order a recording sings them, from the recording's timed lyrics and the same three-words-in-a-row matching that times the chords
 /// (`ChordTiming.trustedSeconds`). Only sung seconds seek the recording: nothing here lights the chart with the sound.
 enum SongParts {
-    /// The owner's switch (`AppStatusModel.isEnabled`): off until turned on.
-    static let switchKey = "listen-parts"
-
     /// A section counts as found only when its own opening is matched: a section known by a later line alone could start well before the second it names.
     private static func opens(_ range: Range<Int>, at words: [Int]) -> Bool {
         guard let first = words.min() else { return false }

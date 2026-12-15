@@ -270,22 +270,30 @@ final class GroupsUITests: UITestCase {
         XCTAssertEqual(app.buttons["look-icon-cross"].isSelected, true, "and the saved icon")
     }
 
-    func testLibraryHasAChipForEachGroupAndAddSongAsksWhereItGoes() {
+    /// A library's row on Library's home, found by the name it carries.
+    private func libraryRow(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier CONTAINS 'library-' AND label CONTAINS %@", name)).firstMatch
+    }
+
+    func testLibraryHasARowForEachGroupAndAddSongAsksWhereItGoes() {
         let app = launch("library")
-        for chip in ["All", "Mine", "New Life Church", "The Wanderers", "Songbook"] {
-            XCTAssertTrue(app.buttons[chip].waitForExistence(timeout: 8), "chip \(chip)")
+        for name in ["Mine", "New Life Church", "The Wanderers", "Songbook"] {
+            XCTAssertTrue(libraryRow(name, in: app).waitForExistence(timeout: 8), "library \(name)")
         }
-        app.buttons["The Wanderers"].tap()
-        XCTAssertTrue(app.staticTexts["House of the Rising Sun"].waitForExistence(timeout: 3), "the band's song shows under its chip")
+        libraryRow("The Wanderers", in: app).tap()
+        XCTAssertTrue(app.staticTexts["House of the Rising Sun"].waitForExistence(timeout: 3), "the band's song shows in its library")
         XCTAssertFalse(app.staticTexts["Great Is Thy Faithfulness"].exists, "New Life's song does not")
         shoot("library-band")
-        app.buttons["All"].tap()
-        // The list builds a row as it scrolls near the screen (PLS-567), so a song far down is found by scrolling to it. The swipe is on
-        // the Library list itself: on an iPad the middle of the screen is the song pane beside it, which does not scroll the list.
+        if app.buttons["library-back"].exists { app.buttons["library-back"].tap() }
+        libraryRow("New Life Church", in: app).tap()
         let faithfulness = app.staticTexts["Great Is Thy Faithfulness"]
         let list = app.scrollViews.containing(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch
+        // The list builds a row as it scrolls near the screen (PLS-567), so a song far down is found by scrolling to it. The swipe is on
+        // the Library list itself: on an iPad the middle of the screen is the song pane beside it, which does not scroll the list.
         for _ in 0..<25 where !faithfulness.exists { list.swipeUp(velocity: .fast) }
         XCTAssertTrue(faithfulness.waitForExistence(timeout: 3), "the list scrolls to Great Is Thy Faithfulness")
+        // A member does not lead New Life Church, so its library has no Add song; Library's home has one.
+        app.buttons["library-back"].tap()
         app.buttons["Add song"].tap()
         XCTAssertTrue(app.staticTexts["Add to"].waitForExistence(timeout: 3), "Add song asks where the song goes")
         XCTAssertTrue(app.buttons["Mine"].exists || app.staticTexts["Mine"].exists)

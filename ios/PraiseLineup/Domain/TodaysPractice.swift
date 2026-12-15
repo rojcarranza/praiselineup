@@ -1,32 +1,8 @@
 import Foundation
 
 /// Today's practice (PRD 6.2): the first tab's small card with one or two songs to practise today, spread over the days before the next date,
-/// and this week's practice days against the person's own weekly goal. It sits behind a feature switch (TECH-SPEC section 13) that stays
-/// off until the owner turns it on; while it is off the card, the practice log and the reminder are all absent.
+/// and this week's practice days against the person's own weekly goal.
 enum TodaysPractice {
-    /// The feature switch, read through `AppStatusModel.isEnabled` with the default `fallback: false`.
-    static let switchKey = "practice-today"
-
-    /// Release builds: set to true in the release that shows signed-out people the card. They have no server switch to read, so they follow
-    /// this one (TECH-SPEC section 13). Debug builds turn it on for one run with `-plTodaysPractice`.
-    static let releaseEnabled = true
-
-    #if DEBUG
-        nonisolated(unsafe) static var forced = CommandLine.arguments.contains("-plTodaysPractice")
-        /// A Debug launch with `-plTodaysPracticeOff` turns it off whatever the build-time switch says, for the tests of the switch-off look now that
-        /// signed-out people have it on.
-        nonisolated(unsafe) static var forcedOff = CommandLine.arguments.contains("-plTodaysPracticeOff")
-    #else
-        static let forced = false
-        static let forcedOff = false
-    #endif
-
-    static func isOn(signedIn: Bool, serverSwitch: () -> Bool) -> Bool {
-        if forcedOff { return false }
-        if forced { return true }
-        return signedIn ? serverSwitch() : releaseEnabled
-    }
-
     /// Three days a week unless the person sets another goal: a goal most players keep, below the daily practice a streak would ask for.
     static let defaultGoal = 3
     static let goalRange = 1...7
@@ -87,9 +63,6 @@ struct PracticeTarget: Equatable {
 }
 
 extension ChurchStore {
-    /// Whether Today's practice is on for this person (`TodaysPractice.isOn`); the app sets `practiceTodaySwitch` at launch.
-    var practiceTodayOn: Bool { practiceTodaySwitch() }
-
     /// What Today's practice works toward on the first tab. A person in several groups practises for Lineup's next date in any group whose songs this device knows; one
     /// group practises for its next date; a band with nothing planned and a Just me player practise the songs they marked Learning, else
     /// their own setlist. nil when there is nothing to practise from: no date with songs, no song marked Learning and an empty setlist.
@@ -107,7 +80,7 @@ extension ChurchStore {
                     songs: songs.filter { !isReady($0.id) }, total: songs.count)
             }
         }
-        let learning = songProgressOn ? songs.filter { prefs($0.id).progress == .learning } : []
+        let learning = songs.filter { prefs($0.id).progress == .learning }
         if !learning.isEmpty { return PracticeTarget(source: .learning, songs: learning, total: learning.count) }
         let own = setlistSongs
         return own.isEmpty ? nil : PracticeTarget(source: .setlist, songs: own, total: own.count)

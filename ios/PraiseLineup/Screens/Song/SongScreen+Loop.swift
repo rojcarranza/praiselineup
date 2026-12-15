@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Looping a section and the tempo ladder while this page's click or band plays (PLS-751). `PracticeLoop` decides; this page plays what it says.
 extension SongScreen {
-    /// A tap on a section's tag can loop it: the switch is on and this page's click plays a song with beats. Stage mode has no loop.
-    var loopsSections: Bool { store.practiceLoopOn && clicking && timeline != nil && edit == nil }
+    /// A tap on a section's tag can loop it: this page's click plays a song with beats. Stage mode has no loop.
+    var loopsSections: Bool { clicking && timeline != nil && edit == nil }
 
     /// A tap on a section's tag while the click plays: the light moves there as before and Loop is offered; while a loop plays, the loop moves there.
     func sectionTapped(_ section: Int, _ song: Song, _ prefs: SongPrefs) {

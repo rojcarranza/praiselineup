@@ -394,4 +394,59 @@ final class ChordTimerTests: XCTestCase {
         XCTAssertTrue(reference.sections.contains { $0.lines.contains { $0.beats != nil } }, "the master chart is timed")
         XCTAssertEqual(timed.sections.map { $0.lines.map(\.beats) }, reference.sections.map { $0.lines.map(\.beats) })
     }
+
+    /// PLS-1082: the chart the song page's order line reads (`ChordTimer.timedChart`) takes its order from the recording when the team set
+    /// none. The chart writes both verses before the chorus; the recording sings Verse 1, Chorus, Verse 2, Chorus, which the saved chart's
+    /// order does not say. The line used to read the saved chart.
+    func testTheTimedChartTakesTheRecordingsOrderWhereTheSavedChartDoesNot() async throws {
+        let services = Services()
+        services.lyrics = .success(try XCTUnwrap(TimedLyrics(lrc: ChordTimingTests.lrcWithVerseTwoAndTheChorusAgain)))
+        let timer = timer(services)
+        let master = song(chordPro: ChordTimingTests.versesThenChorus)
+        timer.want(master, pick: pick, priority: .shown)
+        await timer.settled()
+        XCTAssertEqual(SongOrder.shown(master.chart), ["Verse 1", "Verse 2", "Chorus"], "the saved chart writes the order of its text")
+        XCTAssertEqual(SongOrder.shown(timer.timedChart(master.chordPro, for: master)), ["Verse 1", "Chorus", "Verse 2", "Chorus"])
+    }
+
+    /// The captain's answer on PLS-1084's review: Song order opens on the order the recording sings, headed as the recording's. The sheet's
+    /// opening order is `SongOrder.opening` of the saved chart and the chart the recording times; with no recording it is the chart's own.
+    func testTheSongOrderSheetOpensOnTheRecordingsOrderOnlyWhileARecordingTimesTheSong() async throws {
+        let services = Services()
+        services.lyrics = .success(try XCTUnwrap(TimedLyrics(lrc: ChordTimingTests.lrcWithVerseTwoAndTheChorusAgain)))
+        let timer = timer(services)
+        let master = song(chordPro: ChordTimingTests.versesThenChorus)
+        timer.want(master, pick: pick, priority: .shown)
+        await timer.settled()
+        let timed = timer.timedChart(master.chordPro, for: master)
+        let opening = SongOrder.opening(saved: master.chart, timed: timed)
+        XCTAssertEqual(opening.order, ["Verse 1", "Chorus", "Verse 2", "Chorus"])
+        XCTAssertTrue(opening.fromRecording)
+        let plain = SongOrder.opening(saved: master.chart, timed: master.chart)
+        XCTAssertEqual(plain.order, ["Verse 1", "Verse 2", "Chorus"])
+        XCTAssertFalse(plain.fromRecording, "no recording times the song, so the sheet keeps its own heading")
+    }
+
+    /// The captain's answer on PLS-1084's review: Back to written order, saved over a recording's order, makes the click play the written order.
+    /// The saved line is kept when a recording would set another, so the recording's order is not taken in its place.
+    func testSavingTheWrittenOrderOverARecordingsOrderMakesTheClickPlayIt() async throws {
+        let services = Services()
+        services.lyrics = .success(try XCTUnwrap(TimedLyrics(lrc: ChordTimingTests.lrcWithVerseTwoAndTheChorusAgain)))
+        let timer = timer(services)
+        let master = song(chordPro: ChordTimingTests.versesThenChorus)
+        timer.want(master, pick: pick, priority: .shown)
+        await timer.settled()
+        let written = SongOrder.written(master.chart.sections)
+        // After the save the song's text has changed, so the timer plans the recording again on it, as it does for any edit.
+        func orderPlayed(_ text: String) async -> [String] {
+            let saved = song(chordPro: text)
+            timer.want(saved, pick: pick, priority: .shown)
+            await timer.settled()
+            return SongOrder.shown(timer.timedChart(text, for: saved))
+        }
+        let kept = await orderPlayed(SongOrder.setting(written, in: master.chordPro, overRecording: true))
+        XCTAssertEqual(kept, written, "the click plays the written order")
+        let dropped = await orderPlayed(SongOrder.setting(written, in: master.chordPro))
+        XCTAssertEqual(dropped, ["Verse 1", "Chorus", "Verse 2", "Chorus"], "without the line the recording's order plays")
+    }
 }

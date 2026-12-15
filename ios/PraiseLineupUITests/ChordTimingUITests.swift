@@ -1,7 +1,6 @@
 import XCTest
 
-/// Intent (PLS-767 part 3): each phone times a song by itself from the Listen recording's timed lyrics and the recording's tempo, behind the
-/// `chord-timing` switch, with no button and nothing written into the team's chart. Drives an imported chart of a real song against the real
+/// Intent (PLS-767 part 3): each phone times a song by itself from the Listen recording's timed lyrics and the recording's tempo, with no button and nothing written into the team's chart. Drives an imported chart of a real song against the real
 /// lrclib.net and reccobeats.com, so the tests that reach them run on request: set TEST_RUNNER_PL_LIVE_LRCLIB=1 and nothing else (the recording
 /// pick of each chart is passed as a launch argument). A skip is not a pass. The test with no Time chords button needs no network and runs in every UI run.
 final class ChordTimingUITests: UITestCase {
@@ -117,7 +116,7 @@ final class ChordTimingUITests: UITestCase {
     /// `recording` is the pick written into the app's defaults for this chart (an Apple Music pick, with its length); `live` marks a test that
     /// reaches lrclib.net.
     private func launch(tempo: Int, title: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
-                        switchOn: Bool, live: Bool = true, timed: Bool = false, route: Bool = true, extra: [String] = []) throws -> XCUIApplication {
+                        live: Bool = true, timed: Bool = false, route: Bool = true, extra: [String] = []) throws -> XCUIApplication {
         if live { try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request") }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
         try (timed ? timedChart(title: title) : chart(tempo: tempo, title: title)).write(to: file, atomically: true, encoding: .utf8)
@@ -132,7 +131,7 @@ final class ChordTimingUITests: UITestCase {
         // song would time nothing, and one left by another suite can make this person a member, who is not offered For everyone.
         app.launchArguments = (route ? ["-plRoute", "song-" + songID] : []) + ["-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
                                "-appleMusicTrack." + songID, "<\(hex)>",
-                               "-plImport", file.path, "-plImportSave"] + (switchOn ? ["-plSwitchesOn", "chord-timing"] : []) + extra
+                               "-plImport", file.path, "-plImportSave"] + extra
         app.launch()
         return app
     }
@@ -145,7 +144,7 @@ final class ChordTimingUITests: UITestCase {
     /// song being opened. The readout (a debug-build element) names what each song's timing came to; a not-timed answer fails the test, and the
     /// song's page is never opened. Real lrclib.net and reccobeats.com.
     func testTheNextLineupsSongIsTimedWithoutBeingOpened() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Ahead", switchOn: true, route: false, extra: noSongPage + ["-plImportLineup", "-plTimingReadout"])
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Ahead", route: false, extra: noSongPage + ["-plImportLineup", "-plTimingReadout"])
         let readout = app.otherElements["chord-timing-readout"]
         XCTAssertTrue(readout.waitForExistence(timeout: 20), "the debug readout is missing")
         let timed = NSPredicate(format: "label CONTAINS 'cho-praiseyouanywhereahead=timed'")
@@ -170,22 +169,68 @@ final class ChordTimingUITests: UITestCase {
         let store = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: store) }
         let lineup = noSongPage + ["-plImportLineup", "-plTimingReadout", "-plTimingStore", store.path]
-        let first = try launch(tempo: 109, title: "Praise You Anywhere Offline", switchOn: true, route: false, extra: lineup)
+        let first = try launch(tempo: 109, title: "Praise You Anywhere Offline", route: false, extra: lineup)
         let (online, timedOnline) = waitForReadout(first) { $0.contains("cho-praiseyouanywhereoffline=timed") }
         XCTAssertTrue(timedOnline, "the song was not timed with the services reachable: \(online)")
         first.terminate()
         XCTAssertTrue(FileManager.default.fileExists(atPath: store.path), "the phone kept nothing")
-        let second = try launch(tempo: 109, title: "Praise You Anywhere Offline", switchOn: true, route: false, extra: lineup + ["-plTimingServices", "offline"])
+        let second = try launch(tempo: 109, title: "Praise You Anywhere Offline", route: false, extra: lineup + ["-plTimingServices", "offline"])
         let (offline, timedOffline) = waitForReadout(second, timeout: 30) { $0.contains("cho-praiseyouanywhereoffline=timed") }
         print("TIMING-READOUT-OFFLINE:", offline)
         XCTAssertTrue(timedOffline, "the song was not timed from the phone's store with no network: \(offline)")
         XCTAssertFalse(second.buttons["song-edit"].exists, "the song was opened")
     }
 
+    /// The captain's order_sheet and written_order answers (PLS-1084): a song the phone timed from its recording, whose order the recording sings
+    /// differently from the chart's, shows that order on the song page and opens Song order on "As the recording sings it"; Back to written order
+    /// then Save makes the page follow the written order. The first launch times the song for real (lrclib.net and reccobeats.com); the stored
+    /// timing then has the recording's order written in, so the second launch needs no network and no recording that sings a different order.
+    func testTheSongOrderSheetOpensOnTheOrderTheRecordingSings() throws {
+        let store = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: store) }
+        let args = ["-plTimingReadout", "-plTimingStore", store.path]
+        let first = try launch(tempo: 109, title: "Praise You Anywhere Sings", extra: args)
+        let (label, timed) = waitForReadout(first) { $0.contains("cho-praiseyouanywheresings=timed") }
+        XCTAssertTrue(timed, "the song was not timed: \(label)")
+        first.terminate()
+
+        let sung = ["Intro", "Verse 1", "Verse 2", "Chorus", "Verse 3", "Chorus", "Outro"]
+        let data = try Data(contentsOf: store)
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var entry = try XCTUnwrap(entries["cho-praiseyouanywheresings"] as? [String: Any], "the phone kept no timing for the song")
+        var outcome = try XCTUnwrap(entry["outcome"] as? [String: Any])
+        var timing = try XCTUnwrap((outcome["timed"] as? [String: Any])?["_0"] as? [String: Any], "the stored outcome is not a timing")
+        timing["setsOrder"] = true
+        timing["order"] = sung
+        outcome["timed"] = ["_0": timing]
+        entry["outcome"] = outcome
+        entries["cho-praiseyouanywheresings"] = entry
+        try JSONSerialization.data(withJSONObject: entries).write(to: store, options: .atomic)
+
+        let second = try launch(tempo: 109, title: "Praise You Anywhere Sings", extra: args + ["-songOrder", "YES", "-plTimingServices", "offline"])
+        let strip = second.buttons["song-order"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 20), "the song page shows no song order")
+        let sungLabel = "Song order: Intro, Verse 1, Verse 2, Chorus, Verse 3, Chorus, Outro"
+        let followed = NSPredicate(format: "label == %@", sungLabel)
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: followed, object: strip)], timeout: 20), .completed,
+                       "the page does not show the recording's order: \(strip.label)")
+        strip.tap()
+        let source = second.staticTexts["song-order-source"]
+        XCTAssertTrue(source.waitForExistence(timeout: 5), "Song order did not open")
+        XCTAssertEqual(source.label, "As the recording sings it")
+        shot(second, "song-order-recording")
+        second.buttons["song-order-written"].tap()
+        XCTAssertEqual(source.label, "As the song is written")
+        second.buttons["song-order-save"].tap()
+        XCTAssertTrue(source.waitForNonExistence(timeout: 5), "Save did not close Song order")
+        XCTAssertEqual(strip.label, "Song order: Intro, Verse 1, Verse 2, Chorus, Verse 3, Outro", "the page did not follow the written order")
+        shot(second, "song-order-written-saved")
+    }
+
     /// PLS-767 part 3 (scenario edit-times-again): a leader changes the team's chart in Edit chart and saves; the phone times the song again for the
     /// chart as it is now, which the readout shows as another chart and a timed answer. Real lrclib.net and reccobeats.com.
     func testAChartChangedAndSavedIsTimedAgain() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Edited", switchOn: true, extra: ["-plTimingReadout"])
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Edited", extra: ["-plTimingReadout"])
         let (before, timed) = waitForReadout(app) { $0.contains("cho-praiseyouanywhereedited=timed") }
         XCTAssertTrue(timed, "the song was not timed when it showed: \(before)")
         let chartsBefore = before.components(separatedBy: "|charts:").last ?? ""
@@ -206,7 +251,7 @@ final class ChordTimingUITests: UITestCase {
     /// PLS-767 part 1 (scenario tempo-failure-changes-nothing): with the tempo service failing, the song is still timed, at its own tempo,
     /// and Edit chart reports no far tempo and no change to the chart. Real lrclib.net; the tempo call fails by launch argument.
     func testAFailingTempoServiceStillTimesTheChartAndChangesNothing() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Tempoless", switchOn: true, extra: ["-plState", "spotify=demo", "-plTimingReadout", "-plTimingServices", "tempoFails"])
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Tempoless", extra: ["-plState", "spotify=demo", "-plTimingReadout", "-plTimingServices", "tempoFails"])
         let (label, timed) = waitForReadout(app) { $0.contains("cho-praiseyouanywheretempoless=timed") }
         XCTAssertTrue(timed, "the song was not timed with the tempo service failing: \(label)")
         openForEveryone(app)
@@ -233,7 +278,7 @@ final class ChordTimingUITests: UITestCase {
     /// PLS-786 piece 3 (the captain's light_rules answer): the chord light never follows a streamed recording. On a timed chart with the demo
     /// recording playing, no chord lights and the strip has no Chord light button; the recording keeps playing.
     func testTheLightDoesNotFollowTheRecordingThatPlaysInListen() throws {
-        let app = try launch(tempo: 108, title: "Praise You Anywhere Follows", switchOn: true, timed: true, extra: ["-plState", "spotify=demo", "-plTimingReadout"])
+        let app = try launch(tempo: 108, title: "Praise You Anywhere Follows", timed: true, extra: ["-plState", "spotify=demo", "-plTimingReadout"])
         XCTAssertTrue(app.buttons["strip-toggle"].waitForExistence(timeout: 20), "the recording's bar did not show")
         let (label, matched) = waitForReadout(app) { $0.contains("cho-praiseyouanywherefollows=not-timed:alreadyTimed") }
         XCTAssertTrue(matched, "the recording's timed lyrics did not match the chart's typed beats: \(label)")
@@ -246,7 +291,7 @@ final class ChordTimingUITests: UITestCase {
     /// PLS-767 part 3: a chart with no beats typed in and a recording picked in Listen times itself, with nothing typed, saved or tapped: the phone
     /// looked up the timed lyrics and the recording's tempo when the song showed.
     func testASongWithNoBeatsTypedIsTimedByItself() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Itself", switchOn: true, extra: ["-plState", "spotify=demo", "-plTimingReadout"])
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Itself", extra: ["-plState", "spotify=demo", "-plTimingReadout"])
         let (label, timed) = waitForReadout(app) { $0.contains("cho-praiseyouanywhereitself=timed") }
         XCTAssertTrue(timed, "the song was not timed by itself: \(label)")
         shot(app, "timed-by-itself")
@@ -256,7 +301,7 @@ final class ChordTimingUITests: UITestCase {
     /// PLS-767 parts 2 and 3: a chart 100 BPM against the recording's 108 is within a quarter of it, so it is timed at the recording's tempo
     /// and no far-tempo note shows.
     func testAChartNearTheRecordingsTempoIsTimedByItselfAtTheRecordingsTempo() throws {
-        let app = try launch(tempo: 100, title: "Praise You Anywhere Near", switchOn: true, extra: ["-plState", "spotify=demo", "-plTimingReadout"])
+        let app = try launch(tempo: 100, title: "Praise You Anywhere Near", extra: ["-plState", "spotify=demo", "-plTimingReadout"])
         let (label, timed) = waitForReadout(app) { $0.contains("cho-praiseyouanywherenear=timed") }
         XCTAssertTrue(timed, "a chart near the recording's tempo was not timed: \(label)")
         openForEveryone(app)
@@ -267,7 +312,7 @@ final class ChordTimingUITests: UITestCase {
     /// The captain's far_tempo answer (PLS-767): a chart 150 BPM against the recording's 108 is more than a quarter from 54, 108 and 216, so the
     /// song is left unlit and Edit chart tells a person who may change the chart both tempos.
     func testAChartFarFromTheRecordingsTempoStaysUnlitAndShowsBothTempos() throws {
-        let app = try launch(tempo: 150, title: "Praise You Anywhere Far", switchOn: true, extra: ["-plState", "spotify=demo"])
+        let app = try launch(tempo: 150, title: "Praise You Anywhere Far", extra: ["-plState", "spotify=demo"])
         openForEveryone(app)
         let far = app.staticTexts["far-tempo-message"]
         XCTAssertTrue(far.waitForExistence(timeout: 60), "Edit chart does not say the chart's tempo is far from the recording's")
@@ -279,16 +324,14 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertFalse(lit.exists, "a chord is lit on a chart that was not timed")
     }
 
-    /// PLS-767: Edit chart has no Time chords button, with the switch on or off, as every phone times a song by itself. Needs no network.
+    /// PLS-767: Edit chart has no Time chords button, as every phone times a song by itself. Needs no network.
     func testEditChartHasNoTimeChordsButton() throws {
-        for on in [false, true] {
-            let app = try launch(tempo: 109, title: "Praise You Anywhere Off \(on)", switchOn: on, live: false)
-            openForEveryone(app)
-            XCTAssertTrue(app.staticTexts["edit-status"].waitForExistence(timeout: 5))
-            XCTAssertTrue(app.buttons["Edit as text"].exists, "Versions and Edit as text are gone with the switch \(on ? "on" : "off")")
-            shot(app, "no-button-\(on ? "on" : "off")")
-            XCTAssertFalse(app.buttons["time-from-recording"].exists, "the button shows with the switch \(on ? "on" : "off")")
-            app.terminate()
-        }
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Off", live: false)
+        openForEveryone(app)
+        XCTAssertTrue(app.staticTexts["edit-status"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Edit as text"].exists, "Versions and Edit as text are gone")
+        shot(app, "no-button")
+        XCTAssertFalse(app.buttons["time-from-recording"].exists, "the Time chords button shows")
+        app.terminate()
     }
 }

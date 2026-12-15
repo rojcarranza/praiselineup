@@ -2,15 +2,15 @@ import XCTest
 
 /// Intent (PLS-975, from the owner's approved plan PLS-751, "progress only"): each song carries a private progress mark the person sets,
 /// Learning, Can play or By heart. Library and first-tab song rows show it as a small label; the song page shows the practice tempo
-/// against the song's tempo ("64 of 72 BPM"); marking a song ready offers Can play in one tap; with the switch off nothing shows.
+/// against the song's tempo ("64 of 72 BPM"); marking a song ready offers Can play in one tap.
 final class SongProgressUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(route: String, state: String = "", on: Bool = true, extra: [String] = []) -> XCUIApplication {
+    private func launch(route: String, state: String = "", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
             ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
-            + (on ? ["-plSongProgress"] : ["-plSongProgressOff"]) + extra
+            + extra
         if !state.isEmpty { app.launchArguments += ["-plState", state] }
         app.launch()
         return app
@@ -48,7 +48,9 @@ final class SongProgressUITests: UITestCase {
         sunday.terminate()
 
         // The Songbook's hymns, which the Library lists with its Songbook switch on, A to Z: the first ones carry marks.
-        let library = launch(route: "library", state: "progress=mighty-fortress:can-play+grace:learning", extra: ["-showStarterSongs", "1"])
+        let library = launch(route: "library", state: "groups=2,progress=mighty-fortress:can-play+grace:learning", extra: ["-showStarterSongs", "1"])
+        XCTAssertTrue(library.openLibrary("Starter"), "the Songbook did not open")
+        if !element(library, "song-mighty-fortress").waitForExistence(timeout: 5) { library.searchLibrary("Mighty Fortress") }
         XCTAssertTrue(element(library, "song-mighty-fortress").waitForExistence(timeout: 10), "the Library did not list A Mighty Fortress Is Our God")
         XCTAssertTrue(
             library.descendants(matching: .any).matching(identifier: "song-progress-badge").firstMatch.waitForExistence(timeout: 5),
@@ -130,18 +132,5 @@ final class SongProgressUITests: UITestCase {
         app.buttons["Ready"].tap()
         app.buttons["Mark ready"].tap()
         XCTAssertFalse(element(app, "song-progress-offer").waitForExistence(timeout: 2), "Can play was offered on a song already marked Can play")
-    }
-
-    func testNothingShowsWithTheSwitchOff() {
-        let app = launch(route: "sunday", state: "progress=holy:by-heart,practice=76", on: false)
-        XCTAssertTrue(element(app, "song-holy").waitForExistence(timeout: 10))
-        XCTAssertFalse(element(app, "song-progress-badge").exists, "a row shows a progress label with the switch off")
-        shot(app, "off-sunday")
-        element(app, "song-holy").tap()
-        turnToLastPage(app, until: app.buttons["Mark ready"])
-        shot(app, "off-song")
-        XCTAssertFalse(
-            element(app, "song-progress-learning").exists || element(app, "song-progress-menu").exists, "the song page shows progress marks with the switch off"
-        )
     }
 }

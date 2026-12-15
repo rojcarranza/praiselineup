@@ -140,47 +140,4 @@ final class LibraryHomeTests: XCTestCase {
         guard case .library(let chip) = church.libraryStart else { return XCTFail("one group opens on its own library") }
         XCTAssertEqual(church.libraryEntries.first { $0.id == chip }?.groupID, church.account?.church?.id)
     }
-
-    /// The rule of TECH-SPEC section 13: off until the owner turns the switch on; a group's own setting beats the global one; a signed-out
-    /// person follows the build-time switch.
-    func testTheSwitchIsOffUntilTheOwnerTurnsItOnAndTheOpenGroupsOwnSettingWins() async throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-home-\(UUID().uuidString)")
-        let suite = "pl-home-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        let groupsDir = dir.appendingPathExtension("groups")
-        defer { [dir, groupsDir].forEach { try? FileManager.default.removeItem(at: $0) }; defaults.removePersistentDomain(forName: suite) }
-        StubServer.reset()
-        let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [StubServer.self]
-        // The group open in Library, apart from the store the sign-in writes to.
-        let store = ChurchStore(directory: groupsDir, reset: true)
-        store.seedTwoGroups()
-        let group = try XCTUnwrap(store.account?.church?.id)
-        let account = AccountModel(store: ChurchStore(directory: dir, reset: true), storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
-        let status = AppStatusModel(account: account, defaults: defaults)
-        XCTAssertFalse(LibraryHome.isOn(status: status, account: account, store: store), "signed out, today's Library shows until a release turns it on")
-
-        let user = #"{"ageConfirmed16":true,"displayName":"Roj","id":"3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"}"#
-        func answer(global: Bool?, own: Bool?) -> String {
-            let flags = global.map { #"[{"key":"library-home","enabled":\#($0)}]"# } ?? "[]"
-            let groupFlags = own.map { #"[{"key":"library-home","churchID":"\#(group.uuidString)","enabled":\#($0)}]"# } ?? "[]"
-            return #"{"announcements":[],"maintenanceMessage":null,"minimumAppVersion":"1.0","flags":\#(flags),"groupFlags":\#(groupFlags)}"#
-        }
-        StubServer.routes = ["POST auth/test": (200, #"{"user":\#(user),"token":"tok"}"#), "GET churches": (200, "[]"), "GET app-status": (200, answer(global: nil, own: nil))]
-        await account.signInForTest(id: "roj", name: "Roj")
-        await status.refresh()
-        XCTAssertFalse(LibraryHome.isOn(status: status, account: account, store: store), "off while the owner has made no switch")
-
-        StubServer.routes["GET app-status"] = (200, answer(global: nil, own: true))
-        await status.refresh()
-        XCTAssertTrue(LibraryHome.isOn(status: status, account: account, store: store), "on for the group the owner turned it on for")
-
-        StubServer.routes["GET app-status"] = (200, answer(global: true, own: false))
-        await status.refresh()
-        XCTAssertFalse(LibraryHome.isOn(status: status, account: account, store: store), "the open group's own setting beats the global one")
-
-        StubServer.routes["GET app-status"] = (200, answer(global: true, own: nil))
-        await status.refresh()
-        XCTAssertTrue(LibraryHome.isOn(status: status, account: account, store: store), "a group with no setting of its own follows the global switch")
-    }
 }

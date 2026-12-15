@@ -1,21 +1,8 @@
 import Foundation
 
 /// The libraries-first Library (PLS-765): Library opens on the person's libraries with one search across them, and each library opens
-/// on its own list. It sits behind a feature switch (TECH-SPEC section 13) that stays off until the owner turns it on.
+/// on its own list.
 enum LibraryHome {
-    /// The feature switch, read through `AppStatusModel.isEnabled` with the default `fallback: false`.
-    static let switchKey = "library-home"
-
-    /// Release builds: set to true in the release that shows the new Library to signed-out people. They have no server switch to read, so
-    /// they follow this one (TECH-SPEC section 13). Debug builds turn it on for one run with `-plLibraryHome`.
-    static let releaseEnabled = false
-
-    #if DEBUG
-    nonisolated(unsafe) static var forced = CommandLine.arguments.contains("-plLibraryHome")
-    #else
-    static let forced = false
-    #endif
-
     /// The charts in Recently opened, newest first.
     static let recentLimit = 10
 
@@ -110,8 +97,8 @@ extension ChurchStore {
     /// Where Library opens: straight on the group for a person in one group, on Mine for Just me, on the home otherwise.
     var libraryStart: LibraryPlace { libraryPlace(nil, in: libraryEntries) }
 
-    /// Where Library is: where it was left while that library is still listed, else where it opens. Library's column and the iPad
-    /// sidebar both read it, so they agree on a library that went away.
+    /// Where Library is: where it was left while that library is still listed, else where it opens. Library's column reads it, so it
+    /// agrees on a library that went away.
     func libraryPlace(_ remembered: LibraryPlace?, in entries: [LibraryEntry]) -> LibraryPlace {
         switch remembered {
         case .home?: return .home
@@ -151,7 +138,7 @@ enum LibraryPlace: Hashable {
     case library(String)
 }
 
-/// Where Library was left, shared by Library's own column and the iPad sidebar's library rows. It is only memory of a place; nothing is saved.
+/// Where Library was left, kept by Library's own column. It is only memory of a place; nothing is saved.
 @MainActor @Observable
 final class LibraryNav {
     /// nil until Library first opens, then it takes `ChurchStore.libraryStart`.

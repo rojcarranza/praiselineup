@@ -101,11 +101,11 @@ final class FirstSongsUITests: UITestCase {
         XCTAssertFalse(app.buttons["setlist-pick-all-hail"].exists)
         app.buttons["Close"].tap()
 
-        // The Library's All list holds the two; the Songbook tab holds the whole Songbook.
+        // The Songbook library lists the whole Songbook, drawing only the rows on screen, and offers Pick songs while its switch is off.
         app.section("Library").tap()
-        XCTAssertTrue(app.staticTexts["2 songs"].waitForExistence(timeout: 5), "All lists the two picks")
-        app.buttons["Songbook"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts[songbookLine].waitForExistence(timeout: 5), "the Songbook tab lists every Songbook song")
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(app.openLibrary("Starter"), "the Songbook did not open")
+        XCTAssertTrue(any["library-pick-songbook"].firstMatch.waitForExistence(timeout: 5), "the Songbook offers Pick songs")
         shoot(app, "5-library-songbook")
 
         // Unticking one in the picker takes it out of every list.
@@ -156,7 +156,7 @@ final class FirstSongsUITests: UITestCase {
         // Library, leads to the list.
         let back = app.buttons["BackButton"]
         if back.waitForExistence(timeout: 2) { back.tap() }
-        app.buttons["Songbook"].firstMatch.tap()
+        app.openLibrary("Starter")
         app.buttons["library-pick-songbook"].tap()
         app.searchSongbookPicker("fortress")
         app.buttons["songbook-pick-mighty-fortress"].tap()
@@ -200,11 +200,9 @@ final class FirstSongsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Keep practising"].waitForExistence(timeout: 10))
         XCTAssertTrue(row(app, "A Mighty Fortress Is Our God").exists)
         app.section("Library").tap()
-        app.buttons["Songbook"].firstMatch.tap()
-        let songbookLine = try XCTUnwrap(songsLine(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' songs'")).firstMatch))
-        XCTAssertNotNil(songCount(songbookLine), "the Songbook tab counts its songs: \(songbookLine)")
-        app.buttons["All"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts[songbookLine].waitForExistence(timeout: 5), "All still lists every Songbook song")
+        XCTAssertTrue(app.openLibrary("Starter"), "the Songbook did not open")
+        XCTAssertTrue(app.descendants(matching: .any)["song-mighty-fortress"].firstMatch.waitForExistence(timeout: 5), "the Songbook lists every song")
+        XCTAssertFalse(app.buttons["library-pick-songbook"].exists, "and offers no picking, as the switch is on")
     }
 
     /// The picker and Practice pass the accessibility audit; the picker in Dark at the largest text size keeps its words.

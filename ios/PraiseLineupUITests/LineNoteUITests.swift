@@ -30,7 +30,7 @@ final class LineNoteUITests: UITestCase {
 
     func testANoteOnASectionHeadingShowsOnTheChartAndShowNotesHidesIt() {
         let app = launch()
-        let heading = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Verse 1'")).firstMatch
+        let heading = app.chartHeading("Verse 1")
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no Verse 1 heading on the chart")
         shot(app, "note-before")
         heading.tap()
@@ -70,7 +70,7 @@ final class LineNoteUITests: UITestCase {
     /// beside it (the chart is pinned to one column: in two columns Verse 2 heads the right column, which gives no tap room above it); one tap lands right of that note and one between Verse 1's last line and the heading, and each opens Verse 2's note.
     func testASectionHeadingTakesATapAcrossItsColumnAndAboveItsWords() {
         let app = launch(route: "song-holy", state: "me=member,columns=1")
-        let heading = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Verse 2'")).firstMatch
+        let heading = app.chartHeading("Verse 2")
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no Verse 2 heading on the chart")
         let note = app.staticTexts["full band"]
         XCTAssertTrue(note.exists, "Verse 2's heading shows no full band note")
@@ -90,7 +90,7 @@ final class LineNoteUITests: UITestCase {
 
     func testALeaderOpeningASongFromTheLineupCanShareANote() {
         let app = launch(route: "lineup-song-grace", state: "sharedInk=1")
-        let heading = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Verse 1'")).firstMatch
+        let heading = app.chartHeading("Verse 1")
         XCTAssertTrue(heading.waitForExistence(timeout: 10))
         heading.tap()
         XCTAssertTrue(app.switches["Share with the team"].waitForExistence(timeout: 5), "the leader was not offered Share with the team")

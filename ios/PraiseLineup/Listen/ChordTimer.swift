@@ -165,6 +165,9 @@ final class ChordTimer {
         return chordPro
     }
 
+    /// The chart the song page reads for its order line and its timeline: `chordPro` as the timing of `song` reads it, parsed.
+    func timedChart(_ chordPro: String, for song: Song) -> ChordProSong { ChordPro.parse(timed(chordPro, for: song)) }
+
     /// The machine hands over one run at a time; the next starts when this one answers.
     private func start(_ first: ChordTimingMachine.Key) {
         Task {

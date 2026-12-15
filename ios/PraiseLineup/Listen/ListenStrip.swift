@@ -11,7 +11,7 @@ struct ListenStrip: View {
     var onOpenListen: (RecordingMode, _ changing: Bool) -> Void
     /// Moves the chart into the song's original key; the strip offers it and never does it by itself.
     var onPlayInOriginal: () -> Void
-    /// The parts the recording sings, in the order it sings them (`SongParts`): empty with the listen-parts switch off, for a recording with no
+    /// The parts the recording sings, in the order it sings them (`SongParts`): empty for a recording with no
     /// timed lyrics, and for the sing-along version. Each is a button that moves the recording there, on either service.
     var parts: [SongPart] = []
     @Environment(SpotifyAccount.self) private var spotify

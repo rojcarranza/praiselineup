@@ -99,10 +99,8 @@ struct DisplaySheet: View {
                     PLListRow(title: "Lyrics only") { PLSwitch(isOn: Binding(get: { lyricsOnlyNow }, set: { v in store.update(songID) { $0.lyricsOnly = v } }), label: "Lyrics only") }
                     PLListRow(title: "Chord diagrams") { PLSwitch(isOn: Binding(get: { prefs.showDiagrams == true }, set: { v in store.update(songID) { $0.showDiagrams = v ? true : nil } }), label: "Chord diagrams") }
                     // Song order (PLS-750) is one switch for every song on this device, unlike the rows around it, which are this song's.
-                    if store.songOrderOn {
-                        PLListRow(title: "Song order", subtitle: String(localized: "On every song")) {
-                            PLSwitch(isOn: Binding(get: { settings.showSongOrder }, set: { settings.showSongOrder = $0 }), label: "Song order")
-                        }
+                    PLListRow(title: "Song order", subtitle: String(localized: "On every song")) {
+                        PLSwitch(isOn: Binding(get: { settings.showSongOrder }, set: { settings.showSongOrder = $0 }), label: "Song order")
                     }
                     PLListRow(title: "Nashville numbers") { PLSwitch(isOn: Binding(get: { prefs.nashville == true }, set: { v in store.update(songID) { $0.nashville = v ? true : nil } }), label: "Nashville numbers") }
                     PLListRow(title: "Show notes") { PLSwitch(isOn: Binding(get: { prefs.showNotes }, set: { v in store.update(songID) { $0.showNotes = v } }), label: "Show notes") }

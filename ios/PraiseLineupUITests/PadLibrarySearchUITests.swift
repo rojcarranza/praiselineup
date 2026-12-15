@@ -54,15 +54,16 @@ final class PadLibrarySearchUITests: UITestCase {
 
     func testASongFoundInTheLibrarySearchOpensWithItsDockInReach() {
         let app = launch()
-        let search = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Title, artist or key'")).firstMatch
-        XCTAssertTrue(open("mighty-fortress", typing: "Mighty", into: search, in: app, shot: "library-search-song"), "the keys stayed up over the song's dock")
+        XCTAssertTrue(app.openLibrary("Starter"), "the Songbook library opens")
+        let opened = open("mighty-fortress", typing: "Mighty", into: app.librarySearch, in: app, shot: "library-search-song")
+        XCTAssertTrue(opened, "the keys stayed up over the song's dock")
         XCTAssertTrue(clickStarts(at: 84, in: app), "a tap on the dock's Click did not start the click")
         app.terminate()
     }
 
     /// The libraries-first Library (PLS-765) has two searches: one across every library on its first screen, and one in each library. A person
     /// in one group opens straight on that group's library, so this one is in two.
-    private func launchLibrariesFirst() -> XCUIApplication { launch(["-plLibraryHome", "-plState", "groups=2"]) }
+    private func launchLibrariesFirst() -> XCUIApplication { launch(["-plState", "groups=2"]) }
 
     private func searchOfEveryLibrary(in app: XCUIApplication) -> XCUIElement {
         app.textFields.matching(NSPredicate(format: "placeholderValue == 'Search all libraries'")).firstMatch

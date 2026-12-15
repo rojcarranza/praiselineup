@@ -1,29 +1,8 @@
 import Foundation
 
 /// The order a song is played in, shown as a guide above its chart (PLS-750): the order the chart writes its sections in, or the play order
-/// the team agreed on (`{x_order}`, `ChordProSong.order`), which the click, the band backing and the chord lights already follow. It sits
-/// behind a feature switch (TECH-SPEC section 13) that stays off until the owner turns it on.
+/// the team agreed on (`{x_order}`, `ChordProSong.order`), which the click, the band backing and the chord lights already follow.
 enum SongOrder {
-    /// The feature switch, read through `AppStatusModel.isEnabled` with the default `fallback: false`.
-    static let switchKey = "song-order"
-
-    /// Release builds: set to true in the release that shows signed-out people the order. They have no server switch to read, so they
-    /// follow this one (TECH-SPEC section 13). Debug builds turn it on for one run with `-plSongOrder`.
-    static let releaseEnabled = false
-
-    #if DEBUG
-        nonisolated(unsafe) static var forced = CommandLine.arguments.contains("-plSongOrder")
-    #else
-        static let forced = false
-    #endif
-
-    /// Whether the feature is on: a signed-in person follows the server's switch, their open group's own setting first; a signed-out person
-    /// follows the build-time switch, since no server answers them.
-    static func isOn(signedIn: Bool, serverSwitch: () -> Bool) -> Bool {
-        if forced { return true }
-        return signedIn ? serverSwitch() : releaseEnabled
-    }
-
     /// The sections in the order the chart writes them, named as `ChordTiming` names them when it writes a play order: a section with lines by
     /// its label, a repeat by the section it repeats, as many times as its count says. A section with neither is not played. A section with
     /// lines and no label is "Part N", N its place in the chart, as Listen's part buttons call it.
@@ -38,6 +17,13 @@ enum SongOrder {
     /// The order the chart is played in: its play order while that still fits it, as the click plays it, else as written.
     static func shown(_ chart: ChordProSong) -> [String] {
         chart.sections.fitting(chart.order) ?? written(chart.sections)
+    }
+
+    /// The order the Song order sheet opens on and whether it comes from a recording: the order of `timed`, the chart as a recording times
+    /// it, when that differs from the saved chart's own, else the saved chart's order.
+    static func opening(saved chart: ChordProSong, timed: ChordProSong) -> (order: [String], fromRecording: Bool) {
+        let order = shown(timed)
+        return (order, order != shown(chart))
     }
 
     /// Whether the team set an order of its own: a play order that fits the chart and is not the written order.
@@ -65,9 +51,12 @@ enum SongOrder {
         return String(localized: "Song order: \(parts.joined(separator: ", "))")
     }
 
-    /// The chart's text with `order` as its play order. The written order takes the line out, so the chart reads as one that never had one.
-    static func setting(_ order: [String], in chordPro: String) -> String {
-        ChordPro.settingOrder(in: chordPro, to: order == written(ChordPro.parse(chordPro).sections) ? nil : order)
+    /// The chart's text with `order` as its play order. The written order takes the line out, so the chart reads as one that never had one,
+    /// unless `overRecording` says a recording would set another order: the line then stays, so the click plays the written order and the
+    /// recording's is not taken in its place (`ChordTiming.plan`'s `saved`).
+    static func setting(_ order: [String], in chordPro: String, overRecording: Bool = false) -> String {
+        let plain = order == written(ChordPro.parse(chordPro).sections) && !overRecording
+        return ChordPro.settingOrder(in: chordPro, to: plain ? nil : order)
     }
 }
 
@@ -140,16 +129,14 @@ struct SongOrderDraft: Equatable {
 }
 
 extension ChurchStore {
-    /// Whether the song order guide is on for this person (`SongOrder.isOn`); the app sets `songOrderSwitch` at launch.
-    var songOrderOn: Bool { songOrderSwitch() }
-
     /// Saves the team's order of a song as its chart's play order, kept as a version of the song as any chart edit is (`saveEdited`). The
     /// order is checked against the song as it is now, which a sync may have changed since the sheet opened: false when it no longer fits.
-    @discardableResult func saveSongOrder(_ order: [String], for id: String) -> Bool {
+    /// `overRecording` is set when the sheet opened on the order a recording sings, which the person may leave for the written one.
+    @discardableResult func saveSongOrder(_ order: [String], for id: String, overRecording: Bool = false) -> Bool {
         guard var song = song(id) else { return false }
         let sections = song.chart.sections
         guard ChordTiming.isOrderable(sections), sections.fitting(order) != nil else { return false }
-        let text = SongOrder.setting(order, in: song.chordPro)
+        let text = SongOrder.setting(order, in: song.chordPro, overRecording: overRecording)
         guard text != song.chordPro else { return true }
         song.chordPro = text
         saveEdited(song)

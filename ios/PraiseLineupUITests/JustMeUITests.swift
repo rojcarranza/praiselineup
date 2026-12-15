@@ -251,8 +251,9 @@ final class JustMeUITests: UITestCase {
         let library = app.section("Library")
         XCTAssertTrue(library.waitForExistence(timeout: 10))
         library.tap()
-        // A new start lists no songs (PLS-923): the Songbook filter browses the same starter song.
-        app.buttons["Songbook"].tap()
+        // A new start lists no songs (PLS-923): the Songbook library browses the same starter song.
+        XCTAssertTrue(app.openLibrary("Starter"), "the Songbook did not open")
+        app.searchLibrary("Mighty Fortress")
         let song = app.buttons["song-mighty-fortress"]
         XCTAssertTrue(song.waitForExistence(timeout: 10), "the new start offers the same starter song")
         song.tap()
@@ -396,21 +397,22 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Add a song first"].waitForExistence(timeout: 5))
         shoot(app, "13-setlist-no-songs")
         app.buttons["setlist-go-library"].tap()
-        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 5), "the button goes to the Library")
+        XCTAssertTrue(app.librarySearch.waitForExistence(timeout: 5), "the button goes to the Library")
     }
 
-    /// Intent (PLS-524): the Mine tab is listed only once there is a song of your own, and its name is yours to change by holding it.
-    func testTheMineTabShowsOnceYouHaveASongAndCanBeRenamed() {
+    /// Intent (PLS-524, moved to the libraries-first Library): Mine is a library of its own whatever the person has, it says there are no
+    /// songs while there are none, and its name is the person's to change by holding it on Library's home.
+    func testTheMineLibraryIsThereFromTheStartAndCanBeRenamed() throws {
         let empty = launch(state: "justMe=1", route: "library", payments: false, starterSwitch: "0")
         XCTAssertTrue(empty.staticTexts["No songs here yet."].waitForExistence(timeout: 10))
-        XCTAssertFalse(empty.buttons["Mine"].exists, "no song of your own: no Mine tab")
-        XCTAssertTrue(empty.buttons["Songbook"].exists, "the Songbook is always there to browse (PLS-923)")
+        XCTAssertTrue(empty.openLibrary("Starter"), "the Songbook is always there to browse (PLS-923)")
         empty.terminate()
 
         let app = launch(state: "justMe=1,own=2", route: "library", payments: false, starterSwitch: "0")
-        let mine = app.buttons["Mine"]
-        XCTAssertTrue(mine.waitForExistence(timeout: 10), "a song of your own lists the Mine tab")
-        XCTAssertTrue(app.staticTexts["library-name-hint"].exists || app.otherElements["library-name-hint"].exists)
+        XCTAssertTrue(app.staticTexts["My song 1"].waitForExistence(timeout: 10), "a song of your own is in Mine")
+        let mine = app.descendants(matching: .any)["library-Mine"].firstMatch
+        if !mine.exists, app.buttons["library-back"].exists { app.buttons["library-back"].tap() }
+        XCTAssertTrue(mine.waitForExistence(timeout: 10), "Library's home lists Mine")
         mine.press(forDuration: 1.2)
         app.buttons["Rename"].tap()
         let field = app.textFields.firstMatch
@@ -423,15 +425,15 @@ final class JustMeUITests: UITestCase {
         field.typeText("Lyrics")
         app.buttons["library-name-save"].tap()
 
-        XCTAssertTrue(app.buttons["Lyrics"].waitForExistence(timeout: 5), "the tab shows the name as typed")
-        XCTAssertFalse(app.buttons["Mine"].exists)
+        let renamed = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'library-Mine' AND label CONTAINS 'Lyrics'")).firstMatch
+        XCTAssertTrue(renamed.waitForExistence(timeout: 5), "the library shows the name as typed")
         shoot(app, "library-renamed")
     }
 
-    /// Intent (PLS-493, PRD screen 10: "chips for All, Mine, each group by name, and Starter"): a Just me player who started a church and
-    /// kept their songs finds them under the Mine tab, and the Church tab lists only the church's songs. `events=solo-leader` stands in for
+    /// Intent (PLS-493, PRD screen 10, in the libraries-first Library): a Just me player who started a church and
+    /// kept their songs finds them in Mine, and the church's library lists only the church's songs. `events=solo-leader` stands in for
     /// the church they started; its song is a ChordPro file imported at launch, before the Just me songs are added.
-    func testInOneChurchYourOwnSongsAreUnderMineAndNotUnderChurch() throws {
+    func testInOneChurchYourOwnSongsAreInMineAndNotInTheChurchsLibrary() throws {
         let songFile = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
         try AccessibilityAuditTests.praiseToTheLord.write(to: songFile, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: songFile) }
@@ -439,22 +441,12 @@ final class JustMeUITests: UITestCase {
         let app = launch(state: state, route: "library", extra: ["-plImport", songFile.path, "-plImportSave"], payments: false, starterSwitch: "0")
         let churchSong = app.staticTexts["Praise to the Lord, the Almighty, the King of Creation"]
         XCTAssertTrue(churchSong.waitForExistence(timeout: 10), "the church's song is in the Library")
-        XCTAssertTrue(app.staticTexts["My song 1"].exists && app.staticTexts["My song 2"].exists, "All lists your own songs too")
-        shoot(app, "one-church-all")
-
-        app.buttons["Church"].tap()
-        XCTAssertTrue(app.staticTexts["1 song"].waitForExistence(timeout: 3), "the Church tab counts only the church's song")
         shoot(app, "one-church-church")
-        XCTAssertTrue(churchSong.exists)
         XCTAssertFalse(app.staticTexts["My song 1"].exists || app.staticTexts["My song 2"].exists, "your own songs are not the church's")
 
-        let mine = app.buttons["Mine"]
-        XCTAssertTrue(mine.exists, "a song of your own lists the Mine tab in one church too")
-        mine.tap()
-        XCTAssertTrue(app.staticTexts["2 songs"].waitForExistence(timeout: 3), "the Mine tab counts only your own songs")
-        XCTAssertTrue(app.staticTexts["My song 1"].exists && app.staticTexts["My song 2"].exists)
+        XCTAssertTrue(app.openLibrary("Mine"), "a song of your own lists Mine in one church too")
+        XCTAssertTrue(app.staticTexts["My song 1"].waitForExistence(timeout: 5) && app.staticTexts["My song 2"].exists)
         XCTAssertFalse(churchSong.exists, "the church's song is not yours")
-        XCTAssertTrue(app.otherElements["library-name-hint"].exists || app.staticTexts["library-name-hint"].exists, "the hint says how to rename the tab")
         shoot(app, "one-church-mine")
         app.terminate()
 
@@ -465,25 +457,26 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(row.exists, "Settings offers Your library in one church with a song of your own")
     }
 
-    /// Intent (PRD screen 10: "each row shows title, writer, time signature, tempo and key, and a tag naming whose song it is (the library's
-    /// name, or the group's name)"): in one church, as with two or more groups, the church's song carries the church's tag and each song of
-    /// the person's own carries Mine. The same set-up as the test above: Riverside Church is the only group, with one song of its own.
-    func testInOneChurchEachLibraryRowSaysWhoseSongItIs() throws {
+    /// Intent (PRD screen 10: "a tag naming whose song it is"), in the libraries-first Library: one search across the libraries names the
+    /// library each song is listed under, the church's song under the church's name and each song of the person's own under Mine. The
+    /// same set-up as the test above: Riverside Church is the only group, with two songs of its own.
+    func testInOneChurchASearchSaysWhoseEachSongIs() throws {
         let songFile = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
         try AccessibilityAuditTests.praiseToTheLord.write(to: songFile, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: songFile) }
         let app = launch(state: "justMe=1,own=2,events=solo-leader", route: "library", extra: ["-plImport", songFile.path, "-plImportSave"],
                          payments: false, starterSwitch: "0")
-        func row(_ title: String) -> XCUIElement {
-            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).containing(NSPredicate(format: "label == %@", title)).firstMatch
-        }
-        let churchSong = row("Praise to the Lord, the Almighty, the King of Creation")
-        XCTAssertTrue(churchSong.waitForExistence(timeout: 10), "the church's song is in the Library")
+        // The Library opens on the church's library; its back button goes to Library's home, on an iPad as on a phone.
+        if app.buttons["library-back"].waitForExistence(timeout: 10) { app.buttons["library-back"].tap() }
+        let every = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Search all libraries'")).firstMatch
+        XCTAssertTrue(every.waitForExistence(timeout: 10), "Library's home has one search")
+        // The field's placeholder changes once it takes focus, so the app types into whatever has the keyboard.
+        every.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "tapping the search brings up the keyboard")
+        app.typeText("o")
+        func header(_ text: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
+        XCTAssertTrue(header("Riverside Church · ").waitForExistence(timeout: 10), "the church's song is listed under the church's name")
+        XCTAssertTrue(header("Mine · ").exists, "the person's own songs are listed under Mine")
         shoot(app, "one-church-row-tags")
-        // The tag shows the church's short name, Riverside, and VoiceOver reads its full name.
-        XCTAssertTrue(churchSong.descendants(matching: .any)["Riverside Church"].exists, "the church's song says it is the church's: \(churchSong.label)")
-        for title in ["My song 1", "My song 2"] {
-            XCTAssertTrue(row(title).staticTexts["Mine"].exists, "\(title) says it is yours: \(row(title).label)")
-        }
     }
 }

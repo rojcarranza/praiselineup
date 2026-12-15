@@ -2,19 +2,19 @@ import XCTest
 
 /// Intent (PLS-751, the plan the captain approved): while the song page's click plays, a tap on a section's tag offers Loop for it; looping
 /// shows a panel, and the tempo ladder starts at 80% of the song's tempo and climbs 2 BPM after each pass; Again keeps the tempo for one
-/// more pass; the close button ends the loop. With the feature switch off the tag tap only moves the light, as before.
+/// more pass; the close button ends the loop.
 /// Amazing Grace (3/4, 72 BPM) carries beats: Verse 2 is 36 beats. The saved practice tempo of 36 lies under the ladder's slowest start
 /// (40), so the ladder starts at 80% of 72, which is 58, and a pass at 58 BPM lasts about 37 s.
 final class PracticeLoopUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(loop: Bool = true, state: String = "playing=1,practice=36,autoScroll=1", extra: [String] = []) -> XCUIApplication {
+    private func launch(state: String = "playing=1,practice=36,autoScroll=1", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
             [
                 "-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
                 "-plState", state,
-            ] + (loop ? ["-plPracticeLoop"] : ["-plPracticeLoopOff"]) + extra
+            ] + extra
         app.launch()
         return app
     }
@@ -220,19 +220,6 @@ final class PracticeLoopUITests: UITestCase {
         XCTAssertEqual(result, .completed, "Loop moved or left for a moment while it showed")
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
         XCTAssertTrue(element(app, "loop-panel").waitForExistence(timeout: 3), "a tap where Loop appeared started no loop")
-        app.terminate()
-    }
-
-    /// The switch off: a tag tap moves the light as before and offers nothing.
-    func testWithTheSwitchOffATagTapOffersNoLoop() {
-        let app = launch(loop: false)
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
-        let tag = app.staticTexts["Verse 2"].firstMatch
-        XCTAssertTrue(tag.waitForExistence(timeout: 5))
-        tag.tap()
-        let offered = element(app, "loop-offer").waitForExistence(timeout: 3)
-        shot(app, "switch-off-tag-tap")
-        XCTAssertFalse(offered, "Loop was offered with the switch off")
         app.terminate()
     }
 }

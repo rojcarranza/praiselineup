@@ -243,17 +243,6 @@ final class ChurchStore {
     /// it must never touch a song, a group or a setting a Library tab reads.
     @ObservationIgnored var libraryWrites = 0
     @ObservationIgnored var libraryCache: (writes: Int, model: LibraryModel)?
-    /// Whether the song order guide is on (`SongOrder.isOn`). The app reads the account and the server's switches through it; tests set it.
-    /// Not observed itself: a screen that reads it observes what the closure reads.
-    @ObservationIgnored var songOrderSwitch: () -> Bool = { SongOrder.forced || SongOrder.releaseEnabled }
-    /// Whether song progress marks are on (`SongProgress.isOn`), read as `songOrderSwitch` is.
-    @ObservationIgnored var songProgressSwitch: () -> Bool = { !SongProgress.forcedOff && (SongProgress.forced || SongProgress.releaseEnabled) }
-    /// Whether the practice loop and tempo ladder are on (`PracticeLoop.isOn`), read as `songOrderSwitch` is.
-    @ObservationIgnored var practiceLoopSwitch: () -> Bool = { !PracticeLoop.forcedOff && (PracticeLoop.forced || PracticeLoop.releaseEnabled) }
-    var practiceLoopOn: Bool { practiceLoopSwitch() }
-    /// Whether Today's practice is on (`TodaysPractice.isOn`), read as `songOrderSwitch` is.
-    @ObservationIgnored var practiceTodaySwitch: () -> Bool = { !TodaysPractice.forcedOff && (TodaysPractice.forced || TodaysPractice.releaseEnabled) }
-
     /// Changes the state and saves it without telling the screens. For bookkeeping no screen draws, such as when the last sync ended: the state is
     /// one observed value, so a plain `mutate` redraws every screen that reads any of it, which froze the open screen for up to 1.6 s at the end of
     /// each sync round (PLS-567).
@@ -343,7 +332,6 @@ final class ChurchStore {
         if case .name(let name) = result { mutate { $0.libraryName = name; $0.libraryNameHintSeen = true } }
         return result
     }
-    func markLibraryNameHintSeen() { mutate { $0.libraryNameHintSeen = true } }
 
     /// Turns the switch on or off here. Signed in, it stays marked unsent until the server has it.
     func setShowStarterSongs(_ on: Bool) {

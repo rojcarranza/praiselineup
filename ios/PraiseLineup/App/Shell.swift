@@ -111,8 +111,6 @@ struct PadShell: View {
     @Environment(ChurchStore.self) private var store
     @Environment(PushModel.self) private var push
     @Environment(LeaveGate.self) private var gate
-    @Environment(AppStatusModel.self) private var appStatus
-    @Environment(AccountModel.self) private var account
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
     @State private var sundayColumns: NavigationSplitViewVisibility = .all
     @State private var portrait = false
@@ -180,7 +178,7 @@ struct PadShell: View {
             NavigationSplitView(columnVisibility: $libraryColumns) {
                 PadSidebar(section: $section, group: $openGroup)
             } content: {
-                LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { store.currentSongID(id) } else { nil } }, librariesInSidebar: LibraryHome.isOn(status: appStatus, account: account, store: store)) { route in
+                LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { store.currentSongID(id) } else { nil } }) { route in
                     // A tap that would replace the detail column asks first when it holds typed work, an Edit chart session, a Combine draft or an open review.
                     guard libraryPath != [route] else { return }
                     gate.request { libraryPath = [route] }
@@ -305,7 +303,7 @@ struct PadShell: View {
 }
 
 /// A row of the iPad sidebar: a section, or one of this person's groups when they are in two or more.
-enum SidebarItem: Hashable { case section(AppSection), group(UUID), library(String) }
+enum SidebarItem: Hashable { case section(AppSection), group(UUID) }
 
 struct PadSidebar: View {
     @Binding var section: AppSection
@@ -316,31 +314,21 @@ struct PadSidebar: View {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(LeaveGate.self) private var gate
-    @Environment(AppStatusModel.self) private var appStatus
-    @Environment(LibraryNav.self) private var libraryNav
     /// The row a finger rests on, washed until it lifts or moves.
     @State private var pressed: SidebarItem?
 
     /// The group row that is open: the one the sidebar opened, as long as it is still the open group.
     private var openGroup: UUID? { section == .team && group == store.account?.church?.id ? group : nil }
-    /// Each library sits under Library while the libraries-first Library is on (PLS-765).
-    private var libraries: [LibraryEntry] { LibraryHome.isOn(status: appStatus, account: account, store: store) ? store.libraryEntries : [] }
-    private func selected(in libraries: [LibraryEntry]) -> SidebarItem {
-        if section == .library, !libraries.isEmpty, case .library(let id) = store.libraryPlace(libraryNav.place, in: libraries) { return .library(id) }
-        return openGroup.map(SidebarItem.group) ?? .section(section)
-    }
+    private var selected: SidebarItem { openGroup.map(SidebarItem.group) ?? .section(section) }
 
     /// A row that leaves a screen holding unsaved work asks first; a row for where the person already is does not.
     private func choose(_ item: SidebarItem) {
-        let libraries = self.libraries
-        guard item != selected(in: libraries) else { return }
+        guard item != selected else { return }
         gate.request {
             switch item {
             case .section(let s):
                 group = nil
                 section = s
-                if s == .library, !libraries.isEmpty { libraryNav.place = .home }
-            case .library(let id): group = nil; section = .library; libraryNav.place = .library(id)
             case .group(let id):
                 store.open(group: id)
                 group = id
@@ -351,24 +339,22 @@ struct PadSidebar: View {
     }
 
     /// Row order: the sections, then each group by name below Groups, then Settings.
-    private func items(_ libraries: [LibraryEntry]) -> [SidebarItem] {
-        let libraries = libraries.map { SidebarItem.library($0.id) }
-        let sections = AppSection.allCases.filter { $0 != .settings }.flatMap { section -> [SidebarItem] in section == .library ? [.section(section)] + libraries : [.section(section)] }
+    private var items: [SidebarItem] {
+        let sections = AppSection.allCases.filter { $0 != .settings }.map { SidebarItem.section($0) }
         let groups = store.hasSeveralGroups ? store.groups.map { SidebarItem.group($0.church.id) } : []
         return sections + groups + [.section(.settings)]
     }
 
     var body: some View {
-            let libraries = self.libraries
-            let current = selected(in: libraries)
+            let current = selected
             // The getter reads the selection afresh, never `current`: the split view reads it back after a tap sets it, and only when it
             // reads a new row does it take the detail column back to its first page. A value kept from before the tap reads as no move, and
             // a Settings page left open would still be there when the person comes back to Settings.
-            List(selection: Binding<SidebarItem?>(get: { selected(in: libraries) }, set: { if let item = $0 { choose(item) } })) {
+            List(selection: Binding<SidebarItem?>(get: { selected }, set: { if let item = $0 { choose(item) } })) {
                 Image(scheme == .dark ? "LogoReversed" : "Logo").resizable().scaledToFit().frame(width: 150)
                     .accessibilityLabel("PraiseLineup").listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.bottom, PLSpace.s4)
-                ForEach(items(libraries), id: \.self) { item in
-                    rowLabel(item, selected: current, libraries: libraries)
+                ForEach(items, id: \.self) { item in
+                    rowLabel(item, selected: current)
                         .tag(item).frame(minHeight: PLLayout.hitMin)
                         // The open row is solid in the app tint, drawn here so the name's colour always sits on it, at every text size (PLS-343);
                         // a pressed, not yet open row gets a wash until the finger lifts or moves.
@@ -398,25 +384,11 @@ struct PadSidebar: View {
         else { Color.clear }
     }
 
-    @ViewBuilder private func rowLabel(_ item: SidebarItem, selected: SidebarItem, libraries: [LibraryEntry]) -> some View {
+    @ViewBuilder private func rowLabel(_ item: SidebarItem, selected: SidebarItem) -> some View {
         let open = selected == item
         switch item {
         case .section(let s): sectionLabel(s, open: open)
         case .group(let id): groupLabel(id, open: open)
-        case .library(let id): libraryLabel(id, open: open, libraries: libraries)
-        }
-    }
-
-    /// A library by name under Library, with its tile and song count.
-    @ViewBuilder private func libraryLabel(_ id: String, open: Bool, libraries: [LibraryEntry]) -> some View {
-        if let entry = libraries.first(where: { $0.id == id }) {
-            HStack(spacing: PLSpace.s4) {
-                LibraryTile(entry: entry, size: 24)
-                Text(verbatim: entry.name).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                Spacer(minLength: 0)
-                Text("\(entry.count)").plText(.subhead, color: open ? PLColor.textOnAccent : PLColor.textSecondary)
-            }
-            .padding(.leading, PLSpace.s5).accessibilityElement(children: .combine).accessibilityIdentifier("sidebar-library-\(id)")
         }
     }
 

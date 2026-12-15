@@ -110,7 +110,7 @@ final class PerformanceUITests: UITestCase {
             let bar = app.tabBars.firstMatch
             XCTAssertTrue(bar.waitForExistence(timeout: 60), "the tab bar did not show")
             bar.buttons["Library"].tap()
-            let search = app.textFields["Title, artist or key"]
+            let search = app.textFields["Search all libraries"]
             XCTAssertTrue(search.waitForExistence(timeout: 30), "Library did not show")
             search.tap()
             search.typeText("g")

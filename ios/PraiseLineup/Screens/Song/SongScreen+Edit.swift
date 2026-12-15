@@ -35,7 +35,7 @@ extension SongScreen {
         edit = e
     }
 
-    /// Whether Edit chart says the chart's tempo is far from the recording's: the switch is on for the open group and the person may change the team's
+    /// Whether Edit chart says the chart's tempo is far from the recording's: the person may change the team's
     /// chart, who is the one to fix the tempo. The song is not timed then, and its light stays off.
     func farTempoShown(_ song: Song, _ edit: ChartEditSession) -> (chart: Int, recording: Int)? {
         guard edit.allows(.seeTempo), case .notTimed(.farTempo(let chart, let recording))? = timingOutcome(song) else { return nil }

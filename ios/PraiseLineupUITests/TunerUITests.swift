@@ -60,7 +60,7 @@ final class TunerUITests: UITestCase {
         app.buttons["Tuner"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForExistence(timeout: 5), "the Tuner did not open")
         app.section("Library").tap()
-        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 5), "the Library did not open")
+        XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForNonExistence(timeout: 5), "the Library did not open")
         app.section("Tools").tap()
         XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForExistence(timeout: 5), "Tools went back to the metronome")
         XCTAssertTrue(app.buttons["Tuner"].isSelected, "the Tuner is not the picked side")

@@ -66,9 +66,10 @@ final class SongTagsUITests: UITestCase {
         }
     }
 
-    func testATagAddedInTheEditorFiltersTheLibraryAndAddFromLibrary() throws {
-        // The leader writes Amazing Grace (the editor's sample) and tags it Communion and Slow: one with the return key, one with Add.
-        let app = launch(route: "song-editor", state: "editor=sample")
+    /// The leader writes Amazing Grace in the editor, tags it Communion and Slow and saves it, on the app launched in `state`.
+    private func writeTaggedSong(state: String) throws -> XCUIApplication {
+        // Amazing Grace is the editor's sample; one tag goes in with the return key, one with Add.
+        let app = launch(route: "song-editor", state: state)
         let field = app.textFields["Add a tag"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the song editor has no tag field")
         reveal(field, in: app)
@@ -86,9 +87,14 @@ final class SongTagsUITests: UITestCase {
         try audit(app, page: "song editor")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the tagged song's chart did not open")
+        return app
+    }
+
+    func testATagAddedInTheEditorFiltersTheLibrary() throws {
+        let app = try writeTaggedSong(state: "editor=sample,justMe=1,own=1")
 
         // The Library offers the song's tags; Communion leaves the tagged song alone, and a second tap shows every song again.
-        let search = app.textFields["Title, artist or key"]
+        let search = app.librarySearch
         if !search.exists {
             let back = app.buttons["BackButton"]
             if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
@@ -97,18 +103,24 @@ final class SongTagsUITests: UITestCase {
         let communion = element(app, "tag-filter-Communion")
         XCTAssertTrue(communion.waitForExistence(timeout: 5), "the Library offers no Communion tag")
         XCTAssertTrue(element(app, "tag-filter-Slow").exists)
-        XCTAssertTrue(element(app, "song-mighty-fortress").exists, "the starter hymn shows before a tag is picked")
+        XCTAssertTrue(element(app, "song-own-1").exists, "an own song shows before a tag is picked")
         shoot("library-tags")
         communion.tap()
-        XCTAssertTrue(app.staticTexts["1 song"].waitForExistence(timeout: 5), "the Communion tag did not leave one song")
-        XCTAssertTrue(element(app, "song-typed-amazinggrace").exists, "the tagged song is not listed under its tag")
-        XCTAssertFalse(element(app, "song-mighty-fortress").exists, "an untagged song is listed under the tag")
+        XCTAssertTrue(element(app, "song-typed-amazinggrace").waitForExistence(timeout: 5), "the tagged song is not listed under its tag")
+        XCTAssertFalse(element(app, "song-own-1").exists, "an untagged song is listed under the tag")
         XCTAssertTrue(communion.isSelected, "the picked tag does not read as selected")
         shoot("library-communion")
         try audit(app, page: "Library")
         communion.tap()
-        XCTAssertTrue(element(app, "song-mighty-fortress").waitForExistence(timeout: 5), "taking the tag off did not show every song again")
+        XCTAssertTrue(element(app, "song-own-1").waitForExistence(timeout: 5), "taking the tag off did not show every song again")
         app.terminate()
+        XCTAssertEqual(findings, [], "the accessibility audit found problems on the pages with tags")
+    }
+
+    func testATagAddedInTheEditorFiltersAddFromLibrary() throws {
+        // The planner needs This Sunday's lineup, which only a church has.
+        let editor = try writeTaggedSong(state: "editor=sample")
+        editor.terminate()
 
         // Planning: the setlist editor's Add from library offers the same tag and adds the tagged song.
         let planner = launch(route: "lineup-editor", reset: false)

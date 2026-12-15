@@ -111,22 +111,6 @@ struct PraiseLineupApp: App {
         SessionMirror.shared.set(account.isSignedIn)
         let appStatus = AppStatusModel(account: account)
         _appStatus = State(initialValue: appStatus)
-        // The song order guide follows its switch the same way (TECH-SPEC section 13).
-        store.songOrderSwitch = { [weak appStatus, weak account, weak store] in
-            SongOrder.isOn(signedIn: account?.isSignedIn ?? false) { appStatus?.isEnabled(SongOrder.switchKey, in: store?.account?.church?.id) ?? false }
-        }
-        // Song progress marks follow their switch the same way (TECH-SPEC section 13).
-        store.songProgressSwitch = { [weak appStatus, weak account, weak store] in
-            SongProgress.isOn(signedIn: account?.isSignedIn ?? false) { appStatus?.isEnabled(SongProgress.switchKey, in: store?.account?.church?.id) ?? false }
-        }
-        // The practice loop follows its switch the same way (TECH-SPEC section 13).
-        store.practiceLoopSwitch = { [weak appStatus, weak account, weak store] in
-            PracticeLoop.isOn(signedIn: account?.isSignedIn ?? false) { appStatus?.isEnabled(PracticeLoop.switchKey, in: store?.account?.church?.id) ?? false }
-        }
-        // Today's practice follows its switch the same way (TECH-SPEC section 13).
-        store.practiceTodaySwitch = { [weak appStatus, weak account, weak store] in
-            TodaysPractice.isOn(signedIn: account?.isSignedIn ?? false) { appStatus?.isEnabled(TodaysPractice.switchKey, in: store?.account?.church?.id) ?? false }
-        }
         let sync = SyncEngine(store: store, account: account)
         // The licensed catalog follows its switch, the group's own setting first (TECH-SPEC section 13).
         sync.catalogSwitch = { [weak appStatus] group in appStatus?.isEnabled(SongLicence.switchKey, in: group) ?? false }

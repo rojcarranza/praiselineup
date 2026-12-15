@@ -45,7 +45,6 @@ struct SongScreen: View {
 
     @Environment(ChurchStore.self) var store
     @Environment(SyncEngine.self) var sync
-    @Environment(AppStatusModel.self) var appStatus
     @Environment(SpotifyAccount.self) var spotify
     @Environment(SpotifyPlayback.self) var playback
     @Environment(AppleMusicPlayback.self) var appleMusic
@@ -216,8 +215,8 @@ struct SongScreen: View {
 
     func showsReady(_ song: Song) -> Bool { fromThisSunday && edit == nil && store.isOnThisSunday(song.id) }
 
-    /// The person's progress mark shows at the end of the chart while its switch is on, never while editing.
-    var showsProgress: Bool { store.songProgressOn && edit == nil }
+    /// The person's progress mark shows at the end of the chart, never while editing.
+    var showsProgress: Bool { edit == nil }
 
     /// The height `SongProgressRow` takes under the chart, kept free when the chart is fitted, as `readyBlock` is for Mark ready. Worked out
     /// from the row's parts at the person's text size, since the fit runs before the row is drawn. The Can play offer takes the marks' row.
@@ -526,7 +525,7 @@ struct SongScreen: View {
         .onChange(of: drawing) { _, on in follow.send(.drawing(on)) }
         // While the click plays the chord sounding is lit and the chart follows it, from the audio clock, not a timer of the screen's own.
         .task(id: playing ? timeline : nil) { await followClick() }
-        // The recording's parts, for the bar's buttons: read while a recording plays, with the switch on.
+        // The recording's parts, for the bar's buttons: read while a recording plays.
         .task(id: partsWanted(song)) { await loadParts(song) }
         // Two minutes of the click or the band on this song in a day count as practice (Today's practice).
         .logsPractice(songID: store.currentSongID(currentID), playing: clicking)
@@ -553,7 +552,7 @@ struct SongScreen: View {
         let state = LaunchState.current
         if state.flag("playing") == true { toggleClick(song, prefs) }
         // `loop=<section>` loops that section (its place in the chart, from 0) once the click plays, and `ladder=1` turns the tempo ladder on.
-        if let section = state.int("loop"), store.practiceLoopOn {
+        if let section = state.int("loop") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 practiceLoop.handle(.tagTapped(section: section))
                 apply(practiceLoop.handle(.loop), song)
