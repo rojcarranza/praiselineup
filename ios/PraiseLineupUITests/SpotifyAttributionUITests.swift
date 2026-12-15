@@ -1,3 +1,7 @@
+// Moved from ios/README.md, where this suite was described (README line 139):
+//
+// Also described together with `ListenFixesTests`: see the comment at the top of `ListenFixesTests.swift`.
+
 import XCTest
 
 /// Spotify's Developer Policy (II.4 and II.5, binding existing apps from January 7, 2027): wherever the app shows Spotify's tracks or plays

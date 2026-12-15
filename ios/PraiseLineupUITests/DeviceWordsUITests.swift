@@ -1,3 +1,11 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// roles (the leader adds a role from the Sunday sheet, it shows on every date and can be filled, the Roles page under
+// Members lists it editable for the leader and read-only for a member), the Settings rows that open a page
+// (Notifications, Design system and its groups, upright and on its side), the words that name the device the person
+// holds (`DeviceWordsUITests` and `GroupsUITests`: the Leave sheet and Add song's Choose from Photos say this iPad on
+// an iPad and this phone on an iPhone, and the privacy policy names no device)
+
 import XCTest
 
 /// Intent (PLS-618, "On an iPad, every sentence outside Settings and the account questions that names the device says this iPad (or a

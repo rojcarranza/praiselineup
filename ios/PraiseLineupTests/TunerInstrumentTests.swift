@@ -1,3 +1,7 @@
+// Moved from ios/README.md, where this suite was described (README line 355):
+//
+// Also described together with `TunerFixtureTests`: see the comment at the top of `TunerFixtureTests.swift`.
+
 import AVFoundation
 import XCTest
 @testable import PraiseLineup

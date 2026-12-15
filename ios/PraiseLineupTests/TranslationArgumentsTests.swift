@@ -1,3 +1,8 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// every Dutch string naming only the arguments its English source hands over, read from the tables the app and its
+// widget ship (`TranslationArgumentsTests`)
+
 import Foundation
 import Testing
 @testable import PraiseLineup

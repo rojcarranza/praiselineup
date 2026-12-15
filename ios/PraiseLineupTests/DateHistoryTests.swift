@@ -1,3 +1,9 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// `DateHistoryTests` (the one-time read of a group's whole date list for the Earlier list: a missing past date
+// arrives with its setlist, a queued change and a removed date win, and a passed date a leader removes leaves
+// Earlier, sends one delete and stays gone)
+
 import XCTest
 @testable import PraiseLineup
 

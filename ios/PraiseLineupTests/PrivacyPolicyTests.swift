@@ -1,3 +1,8 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// the privacy policy the app shows having the sections of `docs/PRIVACY-POLICY.md`, in its order and with its words
+// (`PrivacyPolicyTests`)
+
 import XCTest
 @testable import PraiseLineup
 

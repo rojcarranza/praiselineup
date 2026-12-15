@@ -1,3 +1,7 @@
+// Moved from ios/README.md, where this suite was described (README line 143):
+//
+// Also described together with `ArtistReleasesTests`: see the comment at the top of `ArtistReleasesTests.swift`.
+
 import XCTest
 
 /// PRD 6.3 "New releases from artists in the church's library": a launch with `-plState appleMusic=demo` stands in for Apple Music's catalog

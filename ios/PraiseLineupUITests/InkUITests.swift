@@ -1,3 +1,18 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// drawing on the chart (`InkUITests`: a finger draws after Draw is tapped, the drawing stays at a bigger text size,
+// Show notes off hides it and on brings it back, it is kept across a relaunch, another key hides it behind a "Drawn
+// in G · back to G" badge that brings it back in one tap, and stage mode shows it; with Draw on the dock stays in
+// reach above Apple's drawing tools (under the top bar, as the tools float over its place), on its side and turned
+// back upright too, and Done puts it back under the chart, the dock sits inside the song's column with even margins
+// and both rounded ends whole, under the chart, with Draw on and on an iPad on its side (on an iPad upright with the
+// Library beside the song, the column is narrower than the dock's widest), on an iPhone every tab stays in sight and
+// can be tapped beside the pen button in either bottom corner and after a turn, and Done or Sunday tapped while
+// drawing gives the tab bar its whole width back, the top bar reads Undo, Redo, Clear drawing and Done, Undo and Redo
+// step one line at a time and survive the phone turning, and Clear drawing asks first and Undo brings the drawing
+// back; a leader's Share drawing with the team switch on a song opened from This Sunday, the page saying Shared with
+// the team, and a teammate seeing Anna's drawing under their own with no switch of their own)
+
 import XCTest
 
 /// Intent (PLS-107, the captain's ask): "draw notes ... so I can easily update our song and chords during practice or rehearsal".

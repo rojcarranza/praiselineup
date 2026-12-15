@@ -1,3 +1,11 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// editing the chart by tapping (`ChartEditUITests`: a member's Edit chart with the chord menu's Hide for me, Strike
+// through for me, Play another chord and Back to the team's chord, Undo, Redo and Revert, Done asking about unsaved
+// changes, and the marks on the song page and in stage mode across a relaunch; a leader's For everyone removing,
+// adding and changing the team's chords on an imported hymn, Save as a version listed under Versions, Discard
+// changes, and Edit as text opening the song editor)
+
 import XCTest
 
 /// Intent (PLS-112, the captain's ask): "easily modify the song and chords ... remove the chords, strike through it, change the chords instead of

@@ -1,3 +1,11 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// the owner admin screen (a member sees the announcement banner and no admin row in Settings; the owner opens the
+// admin screen from Settings, posts and removes announcements, sets the maintenance message and minimum version,
+// manages global and per-group feature switches, blocks groups by id, and reads usage counts; run with
+// `TEST_RUNNER_PL_OWNER_ID=<test id>` through `ios/Tools/with_local_server.sh` against a server started with
+// `OWNER_APPLE_USER_ID=test:<test id>`; `OwnerAdminUITests`)
+
 import XCTest
 
 /// Intent (PLS-288's goal): "Only the owner's account sees an admin screen for announcements, maintenance message, minimum app version,

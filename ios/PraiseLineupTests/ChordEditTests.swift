@@ -1,3 +1,13 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// chord marks and editing the chart by tapping (`ChordEditTests`: a chord removed, added, moved or changed, or a word
+// edited, by tapping saves the ChordPro typing it would, with the rest of the file as it was; Undo, Redo and Revert;
+// a saved version back in the editor until Save; a person's hide, strike and swap marks on their own chart alone,
+// kept across a relaunch and never in the ChordPro, following a key change and a capo; a mark finding its chord again
+// after the team's change, or going with one notice; drawings and marks following their words when a chord is added
+// or removed in their line; the marks travelling with the song's personal settings in the server's shape; the chord
+// picker's suggestions and typed chords)
+
 import XCTest
 @testable import PraiseLineup
 

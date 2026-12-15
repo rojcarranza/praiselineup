@@ -1,3 +1,9 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// chord diagrams (`InstrumentDiagramTests`: every starter chord in every key and capo has a ukulele shape and a
+// keyboard, each guitar and ukulele shape sounds only the keyboard's notes, the keyboard spells its notes for the
+// chord and puts a slash chord's bass lowest, and with a capo the keyboard shows the chord as it sounds)
+
 import Foundation
 import Testing
 @testable import PraiseLineup

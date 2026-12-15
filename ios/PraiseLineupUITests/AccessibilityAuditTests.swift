@@ -1,3 +1,14 @@
+// Moved from ios/README.md, where this suite was described (README line 148, 99):
+//
+// `PraiseLineupUITests` – accessibility audit of every page and of the song editor scrolled down to its original key
+// and Look it up link (its hit-area check exempts the chart's section names and note chips by name: their tap reaches
+// past their words, and 44-point headings would push the sections apart and shrink the chart), of a leader's coming
+// and passed date pages on the iPhone in light, dark and at accessibility XL (the coming page skips the Dynamic Type
+// check for its Edit pill in the navigation bar, which holds its items to a size of its own; the iPad skips the test,
+// as its Lineup pages skip the contrast check)
+//
+// Also described together with `GoogleSignInTests`: see the comment at the top of `GoogleSignInTests.swift`.
+
 import XCTest
 
 /// Intent (captain, PRE-9 piece 1): "Text grows with the system text size, and an accessibility audit passes on each page."

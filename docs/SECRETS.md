@@ -1,12 +1,17 @@
 # Secrets
 
-Where every secret the PraiseLineup app needs is kept, how it reaches a build, and what must never leave the owner's Mac. This page names places and key names only. It never holds a value.
+Where every secret the PraiseLineup app needs is kept, how it reaches a build, and what must never leave the owner's Mac.
+This page names places and key names only.
+It never holds a value.
 
 ## The rule
 
 - Every secret for the app (keys, tokens, client ids that the project treats as secret, signing or service credentials) is stored in **Infisical**, project `4629619f-7f76-42b5-b5e7-b1d139449c3d`, environment **`dev`**.
-- Never commit a secret, never write one into a file under git, and never put one on a command line. The reader scripts pass the value straight from Infisical into a git-ignored file, and do not print it. They write only the value: when Infisical answers with anything but one line shaped like the id, such as the welcome it prints ahead of the value when it signs in again after its session expired, they write nothing and stop with a one-line message (`ios/Tools/infisical_id.sh`).
-- `baseline lint .` scans for secrets: `ios/Tools/secret_scan.py` fails a change that adds a key, token or password. The file `.secret-scan-allow` lists the few reviewed exceptions: test stand-ins and one sentence of prose in this file.
+- Never commit a secret, never write one into a file under git, and never put one on a command line.
+  The reader scripts pass the value straight from Infisical into a git-ignored file, and do not print it.
+  They write only the value: when Infisical answers with anything but one line shaped like the id, such as the welcome it prints ahead of the value when it signs in again after its session expired, they write nothing and stop with a one-line message (`ios/Tools/infisical_id.sh`).
+- `baseline lint .` scans for secrets: `ios/Tools/secret_scan.py` fails a change that adds a key, token or password.
+  The file `.secret-scan-allow` lists the few reviewed exceptions: test stand-ins and one sentence of prose in this file.
 
 ## The app's secrets
 
@@ -16,26 +21,37 @@ Where every secret the PraiseLineup app needs is kept, how it reaches a build, a
 | `SPOTIFY_CLIENT_ID` | `4629619f-…` | `dev` | The Spotify app's client id (PKCE, no client secret) | `ios/Tools/write_spotify_config.sh` | `ios/Config/Spotify.local.xcconfig` (as `PL_SPOTIFY_CLIENT_ID`) | `Info.plist` key `PLSpotifyClientID`, `Listen/SpotifyAccount.swift` |
 | `TELEMETRYDECK_APP_ID` | `4629619f-…` | `dev` | The TelemetryDeck app id | `ios/Tools/write_telemetrydeck_config.sh` | `ios/Config/TelemetryDeck.local.xcconfig` (as `PL_TELEMETRYDECK_APP_ID`) | `Info.plist` key `PLTelemetryDeckAppID`, `Analytics/Analytics.swift` |
 
-- The three `.local.xcconfig` files are listed in `ios/.gitignore`. Their committed twins (`Google.xcconfig`, `Spotify.xcconfig`, `TelemetryDeck.xcconfig`) hold empty values and `#include?` the local file, so a clean copy of `main` still builds without them.
-- The install scripts run the Google and Spotify writers before each device build (`ios/Tools/install_common.sh`). If Infisical cannot be read, the build leaves out Google sign-in or the Spotify player and says so. It does not stop. They do not write the TelemetryDeck id, so a device build from a clean copy of `main` sends no usage signals.
+- The three `.local.xcconfig` files are listed in `ios/.gitignore`.
+  Their committed twins (`Google.xcconfig`, `Spotify.xcconfig`, `TelemetryDeck.xcconfig`) hold empty values and `#include?` the local file, so a clean copy of `main` still builds without them.
+- The install scripts run the Google and Spotify writers before each device build (`ios/Tools/install_common.sh`).
+  If Infisical cannot be read, the build leaves out Google sign-in or the Spotify player and says so.
+  It does not stop.
+  They do not write the TelemetryDeck id, so a device build from a clean copy of `main` sends no usage signals.
 - `ios/Tools/release.py upload` runs all three writers into a clean clone before it archives a TestFlight build, and stops instead: it builds nothing when Infisical cannot give any one of the ids, and uploads nothing when the archived app's `PLGoogleClientID`, `PLSpotifyClientID` or `PLTelemetryDeckAppID` is empty ([RELEASING.md](RELEASING.md)). `upload` writes them into its clean clone, which it removes when it ends, so they never reach the working copy; a device build from a copy of `main` sends no signals unless its own writers ran there.
-- The nightly full run (`ios/Tools/nightly_ui_tests.sh`) runs the same three writers in its own checkout before it makes its unsigned Release archive (`ios/Tools/check_archive.py build`), so the Mac that runs it needs the `infisical` command and a way into Infisical: the nightly's own login (below) when the nightly folder holds it, or else the Mac's own `infisical login`. When neither works or an id is empty, the run's `Release archive, unsigned` row fails with the writer's or Infisical's message; it never prints an id, the login's secret or its token.
+- The nightly full run (`ios/Tools/nightly_ui_tests.sh`) runs the same three writers in its own checkout before it makes its unsigned Release archive (`ios/Tools/check_archive.py build`), so the Mac that runs it needs the `infisical` command and a way into Infisical: the nightly's own login (below) when the nightly folder holds it, or else the Mac's own `infisical login`.
+  When neither works or an id is empty, the run's `Release archive, unsigned` row fails with the writer's or Infisical's message; it never prints an id, the login's secret or its token.
 - To rotate one of these ids: create the new id in the provider's dashboard, change the `dev` value in Infisical, run the writer again, and rebuild.
 
 ## The nightly's own Infisical login
 
-A person's `infisical login` session is never renewed: it ends after the session length the Infisical server sets (10 days by default; **unverified** for Infisical Cloud), and then `infisical` waits for a sign-in in a browser that nobody gives at night. So each Mac that runs the nightly signs in with a login of its own: an Infisical machine identity with Universal Auth, added to the project `4629619f-…` with the read-only Viewer role.
+A person's `infisical login` session is never renewed: it ends after the session length the Infisical server sets (10 days by default; **unverified** for Infisical Cloud), and then `infisical` waits for a sign-in in a browser that nobody gives at night.
+So each Mac that runs the nightly signs in with a login of its own: an Infisical machine identity with Universal Auth, added to the project `4629619f-…` with the read-only Viewer role.
 
 | What | Where | Notes |
 |---|---|---|
 | Its client id and client secret | The file `~/Library/Application Support/PraiseLineup/nightly/infisical-identity` on each Mac that runs the nightly, mode 600, outside every checkout. The owner also keeps both in Infinitary's Secrets as `Infisical nightly client id` and `Infisical nightly client secret`. | Two lines: `INFISICAL_UNIVERSAL_AUTH_CLIENT_ID=<client id>` and `INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET=<client secret>`. Never in git, and on no Mac that does not run the nightly. |
 | The access token it is traded for | Only in the memory of the archive stage, for that stage | `check_archive.py build` runs `infisical login --method=universal-auth` against `https://eu.infisical.com` with the two values in its environment, never on its command line, and gives the writers only the token, as `INFISICAL_TOKEN`. Neither is printed. |
 
-- The Viewer role can read every value in the project and change none. The `dev` environment holds the three ids above and nothing else (seen in Infisical on 29 November 2026). **Unverified:** whether `staging` or `production` hold anything.
-- To set it up on a new Mac: in Infisical, open the project's **Access Control**, then **Machine Identities**, and add an identity with the role **Viewer**; open it and press **Add Client Secret** under Universal Auth. Write the two lines into the file with a text editor and run `chmod 600` on it.
-- To rotate the secret, or when it may have leaked: add a new client secret to the identity in Infisical, replace the second line of the file, then delete the old client secret in Infisical. Deleting the identity stops the nightly's archive stage at once.
+- The Viewer role can read every value in the project and change none.
+  The `dev` environment holds the three ids above and nothing else (seen in Infisical on 29 November 2026).
+  **Unverified:** whether `staging` or `production` hold anything.
+- To set it up on a new Mac: in Infisical, open the project's **Access Control**, then **Machine Identities**, and add an identity with the role **Viewer**; open it and press **Add Client Secret** under Universal Auth.
+  Write the two lines into the file with a text editor and run `chmod 600` on it.
+- To rotate the secret, or when it may have leaked: add a new client secret to the identity in Infisical, replace the second line of the file, then delete the old client secret in Infisical.
+  Deleting the identity stops the nightly's archive stage at once.
 
-**Not secrets, so they are not in Infisical:** bundle ids, the team id `GS774V78F4`, the App Group name, the server addresses, the Spotify redirect URI `praiselineup-spotify://callback`, the URL schemes, and the Infisical project id itself. They are written in the project files on purpose.
+**Not secrets, so they are not in Infisical:** bundle ids, the team id `GS774V78F4`, the App Group name, the server addresses, the Spotify redirect URI `praiselineup-spotify://callback`, the URL schemes, and the Infisical project id itself.
+They are written in the project files on purpose.
 
 ## Secrets kept on the device
 
@@ -49,7 +65,8 @@ The app stores no signing key for the server.
 
 ## The release login and the App Store Connect key
 
-`release.py upload` can run without a person at the terminal (PLS-912). It then uses a login of its own, so a tap on Infinitary's secret-approval card is the only step that gives a run the means to upload.
+`release.py upload` can run without a person at the terminal (PLS-912).
+It then uses a login of its own, so a tap on Infinitary's secret-approval card is the only step that gives a run the means to upload.
 
 | What | Where it is kept | Notes |
 |---|---|---|
@@ -60,8 +77,10 @@ The app stores no signing key for the server.
 
 - The run also logs in to the nightly Mac and to GitHub with the owner's SSH key, through the ssh agent launchd keeps for the Mac's login session, since Infinitary passes it no `SSH_AUTH_SOCK` ([RELEASING.md](RELEASING.md), step 3a).
   The agent signs for the run and never hands it the key.
-- The login's token lives in memory for the run. The key id and issuer id appear on the `xcodebuild` command line; they are identifiers, not secrets, and the `.p8` is passed by path.
-- To make it from zero: in App Store Connect, **Users and Access > Integrations > Team Keys**, make a key with the Admin role and download its `.p8`; in Infisical, make the new project with those three keys in `prod`; make a machine identity, give it Viewer on both projects, and add a client secret (Infisical can set it never to expire); add the two values and the project id with Infinitary's Add secret card. To rotate or revoke, delete the client secret in Infisical, or revoke the key in App Store Connect.
+- The login's token lives in memory for the run.
+  The key id and issuer id appear on the `xcodebuild` command line; they are identifiers, not secrets, and the `.p8` is passed by path.
+- To make it from zero: in App Store Connect, **Users and Access > Integrations > Team Keys**, make a key with the Admin role and download its `.p8`; in Infisical, make the new project with those three keys in `prod`; make a machine identity, give it Viewer on both projects, and add a client secret (Infisical can set it never to expire); add the two values and the project id with Infinitary's Add secret card.
+  To rotate or revoke, delete the client secret in Infisical, or revoke the key in App Store Connect.
 - The free Infisical plan allows 5 identities; how many exist now is **unverified**.
 
 ## Secrets kept on the owner's Mac
@@ -76,10 +95,13 @@ The app stores no signing key for the server.
 
 ## Secrets that belong to the server
 
-The backend holds its own secrets: its database connection, the Apple push key and the sign-in checks. They are kept in the backend's own store and documented in the backend repository, [praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend). This page does not list them, so that nothing is repeated here that could go out of date.
+The backend holds its own secrets: its database connection, the Apple push key and the sign-in checks.
+They are kept in the backend's own store and documented in the backend repository, [praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend).
+This page does not list them, so that nothing is repeated here that could go out of date.
 
 ## If a secret leaks
 
 1. Revoke or rotate it at its provider (the dashboard on [SERVICES.md](SERVICES.md)).
 2. Put the new value in Infisical under the same key, `dev` environment.
-3. Re-run the writer scripts, and rebuild. Check the git history of the file that held it: if it was ever committed, remove it from history with the owner's approval, and tell the owner.
+3. Re-run the writer scripts, and rebuild.
+   Check the git history of the file that held it: if it was ever committed, remove it from history with the owner's approval, and tell the owner.

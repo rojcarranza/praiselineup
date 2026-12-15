@@ -1,3 +1,13 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// the glyph on each row tile, in any colour, at 4.5:1 or better in light and dark mode on Settings, Add song, the
+// Leave sheet, a chord's menu and the import review, read from pictures of them, the iPad sidebar's section names on
+// one line at the larger accessibility text sizes, the iPad sidebar's section names and Settings' Stage mode row
+// title with every word whole in Dutch at the largest text size, read from pictures of them, the iPad sidebar's group
+// names and its name card whole at accessibility XL with two groups, upright and on its side, a drag on a group's row
+// bringing the card into view, read from pictures of them, iPad sidebar section selection where tapping each section
+// selects only that row with visual and VoiceOver feedback (`SidebarSelectionUITests`)
+
 import XCTest
 
 /// Intent (task PLS-343's ask): "highlight what I press on in the navigation panel to see what is currently selected." On an iPad, tapping

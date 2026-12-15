@@ -1,14 +1,22 @@
 # PraiseLineup: wireframe prototype (scope)
 
-> **Frozen and superseded (2 November 2026).** The app is now PraiseLineup, and its design comes from [DESIGN-BRIEF.md](DESIGN-BRIEF.md), PRD section 7 and the wireframe [redesign/wireframe.html](redesign/wireframe.html). This prototype shows the round 7 app: its round 7 name, five tabs including Practice, and church teams only. It is kept for its song chart, stage mode and Tools states, which have not changed. Where it differs from the PRD, the PRD wins, and it is no longer updated when the PRD changes.
+> **Frozen and superseded (2 November 2026).**
+> The app is now PraiseLineup, and its design comes from [DESIGN-BRIEF.md](DESIGN-BRIEF.md), PRD section 7 and the wireframe [redesign/wireframe.html](redesign/wireframe.html).
+> This prototype shows the round 7 app: its round 7 name, five tabs including Practice, and church teams only.
+> It is kept for its song chart, stage mode and Tools states, which have not changed.
+> Where it differs from the PRD, the PRD wins, and it is no longer updated when the PRD changes.
 
-This file defines the clickable wireframe prototype of the app, then in its round 7 form. It belongs to the [PRD](PRD.md), section 7.6, and used PRD sections 7.3 (screens), 7.4 (flows) and 7.5 (sample content) of round 7 as its only source.
+This file defines the clickable wireframe prototype of the app, then in its round 7 form.
+It belongs to the [PRD](PRD.md), section 7.6, and used PRD sections 7.3 (screens), 7.4 (flows) and 7.5 (sample content) of round 7 as its only source.
 
-It is a scope document and a way to try the product on paper. It is **not** a design and **not** iOS code. It exists so that screens, concepts and user flows can be reviewed, clicked through and argued about before any Swift is written or any visual design is drawn.
+It is a scope document and a way to try the product on paper.
+It is **not** a design and **not** iOS code.
+It exists so that screens, concepts and user flows can be reviewed, clicked through and argued about before any Swift is written or any visual design is drawn.
 
 ## 1. How to open it
 
-The prototype is plain HTML, CSS and JavaScript in [`prototype/`](prototype/). It needs no install, no build and no network.
+The prototype is plain HTML, CSS and JavaScript in [`prototype/`](prototype/).
+It needs no install, no build and no network.
 
 | Way | How |
 |---|---|
@@ -26,14 +34,25 @@ Files, all flat in one folder (Lavish reads sibling files by relative path only)
 
 ## 2. What you see
 
-- **Switches (top).** Role (Leader · Anna, Member · Esther, Owner · Roj), Network (Online, Offline), Device (iPhone, iPad sideways), Style (Clean boxes, Sketch), Tap hints (On, Off), View (Prototype, Map) and Reset data.
-- **Navigator (left).** The 9 flows, the 23 screens grouped by tab, and the 8 concepts.
-- **Device frame (middle).** Every screen is drawn on an iPhone (393 by 852 points, drawn at about 0.8). The song chart (11) and stage mode (9) can also be drawn on an iPad held sideways (1194 by 834 points, drawn smaller).
-- **Flow bar (above the frame).** While a flow plays it shows the flow name, "step n of N", the instruction, Back, Skip step and End flow. The control to tap has a dashed outline and a "tap" tag. The last step shows "Flow complete."
-- **Notes panel (right).** The screen number and name, its PRD reference, purpose, states (each playable state is a button), notes, the flows and concepts that touch the screen, and "Seen as" (role, offline, iPad).
-- **Map view.** All 23 screens as thumbnails grouped by tab, drawn live in the selected role and network, with the flows and concepts below. Click a thumbnail to open that screen.
+- **Switches (top).**
+  Role (Leader · Anna, Member · Esther, Owner · Roj), Network (Online, Offline), Device (iPhone, iPad sideways), Style (Clean boxes, Sketch), Tap hints (On, Off), View (Prototype, Map) and Reset data.
+- **Navigator (left).**
+  The 9 flows, the 23 screens grouped by tab, and the 8 concepts.
+- **Device frame (middle).**
+  Every screen is drawn on an iPhone (393 by 852 points, drawn at about 0.8).
+  The song chart (11) and stage mode (9) can also be drawn on an iPad held sideways (1194 by 834 points, drawn smaller).
+- **Flow bar (above the frame).**
+  While a flow plays it shows the flow name, "step n of N", the instruction, Back, Skip step and End flow.
+  The control to tap has a dashed outline and a "tap" tag.
+  The last step shows "Flow complete."
+- **Notes panel (right).**
+  The screen number and name, its PRD reference, purpose, states (each playable state is a button), notes, the flows and concepts that touch the screen, and "Seen as" (role, offline, iPad).
+- **Map view.**
+  All 23 screens as thumbnails grouped by tab, drawn live in the selected role and network, with the flows and concepts below.
+  Click a thumbnail to open that screen.
 
-Only grays are used. Stage mode is dark (or light when set so in Settings); everything else is light grayscale.
+Only grays are used.
+Stage mode is dark (or light when set so in Settings); everything else is light grayscale.
 
 ## 3. What is real and what is fake
 
@@ -81,7 +100,8 @@ Not drawn, on purpose: the chord diagram strip on the song chart, importing file
 
 ## 5. Flows (PRD 7.4)
 
-Each flow starts with its role and device set, plays step by step, and ends at "Flow complete." Skip step does the step for you.
+Each flow starts with its role and device set, plays step by step, and ends at "Flow complete."
+Skip step does the step for you.
 
 | # | Flow | Role | Screens | Steps |
 |---|---|---|---|---|
@@ -99,7 +119,8 @@ Stand-ins: "Open its link" on Welcome stands for tapping an invite link (flow 2)
 
 ## 6. Concepts
 
-Concept pages explain a rule behind the screens. Each is listed in the navigator and linked from the screens it explains.
+Concept pages explain a rule behind the screens.
+Each is listed in the navigator and linked from the screens it explains.
 
 | # | Concept | Rule it explains | PRD |
 |---|---|---|---|
@@ -116,10 +137,13 @@ Concept pages explain a rule behind the screens. Each is listed in the navigator
 
 In scope: the 23 screens, 9 flows and 8 concepts above, iPhone for every screen, iPad sideways for the song chart and stage mode, the PRD 7.3 states, the role and offline switches.
 
-Out of scope: colour and polish, real sign-in, a server, notifications, audio files, real pitch detection, saving data, version 1.1 features, Android, and any iOS code. The prototype does not change the PRD or TECH-SPEC.
+Out of scope: colour and polish, real sign-in, a server, notifications, audio files, real pitch detection, saving data, version 1.1 features, Android, and any iOS code.
+The prototype does not change the PRD or TECH-SPEC.
 
 ## 8. Changing it
 
-- The prototype is frozen at round 7 (see the note at the top). Changes to the PRD go to the PraiseLineup wireframe, `redesign/wireframe.html`, not to `screens.js` or `flows.js`.
-- A flow step names the action the guide waits for (`t`). Add a step by adding an entry in `flows.js`.
+- The prototype is frozen at round 7 (see the note at the top).
+  Changes to the PRD go to the PraiseLineup wireframe, `redesign/wireframe.html`, not to `screens.js` or `flows.js`.
+- A flow step names the action the guide waits for (`t`).
+  Add a step by adding an entry in `flows.js`.
 - When a note from Lavish asks for a change, edit the file, then reload; the page keeps no state.

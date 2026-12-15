@@ -1,3 +1,10 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// `SyncTimingTests` (Swift Testing, on a `ManualClock` the test moves itself, so no test waits on real time: the
+// foreground loop's 30 seconds between rounds, the 1.5 seconds that gather a burst of edits into one round, the full
+// refresh at 5 minutes, and a cancelled loop ending; new tests are written in Swift Testing, and timing code takes an
+// `AppClock`)
+
 import Foundation
 import Testing
 @testable import PraiseLineup

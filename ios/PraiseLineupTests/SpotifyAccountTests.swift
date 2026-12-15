@@ -1,3 +1,7 @@
+// Moved from ios/README.md, where this suite was described (README line 139):
+//
+// Also described together with `ListenFixesTests`: see the comment at the top of `ListenFixesTests.swift`.
+
 import XCTest
 import CryptoKit
 @testable import PraiseLineup

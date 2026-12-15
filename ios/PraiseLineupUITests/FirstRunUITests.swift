@@ -1,3 +1,7 @@
+// Moved from ios/README.md, where this suite was described (README line 148):
+//
+// Also described together with `GoogleSignInTests`: see the comment at the top of `GoogleSignInTests.swift`.
+
 import XCTest
 
 /// Intent (captain's backend plan, piece 5 done-when): "sign in, create a church, join by code, see the members, hand the

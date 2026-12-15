@@ -1,3 +1,26 @@
+// Moved from ios/README.md, where this suite was described (README line 358):
+//
+// The tuner's microphone question is checked by `TunerUITests`, which resets the app's microphone answer itself
+// (`resetAuthorizationStatus(for: .microphone)`) before it launches the app, so it always finds the permission
+// undecided.
+//
+// The test answers Don't allow, so no sound is taken from the Mac.
+//
+// A system question a UI test leaves on screen is answered by XCTest's own interruption handler in the next test that
+// meets it, with its default button: for the microphone question that is Allow, and with the microphone allowed the
+// Tuner opens the input, which a Mac in a dark wake answers by aborting the app 9 seconds later (above).
+//
+// In the nightly run of 6 December 2026 a first-run test left the question up after it opened the Tuner, the next
+// test allowed the microphone that way, and `TunerUITests`, which then expected the permission undecided without
+// resetting it, opened the input and the app aborted on both devices.
+//
+// So a UI test that opens the Tuner without the demo reading answers the question before it ends.
+//
+// The suite also checks, with the demo reading and no microphone, that Tools stays on the Tuner after a trip to the
+// Library, through an iPad's sidebar as an iPhone's tabs. `MicrophoneListenUITests` answers Allow and listens through
+// the Mac's microphone, so it runs only with `TEST_RUNNER_PL_LIVE_MICROPHONE=1` and skips otherwise; it resets the
+// app's microphone answer before and after each test.
+
 import XCTest
 
 /// Intent (captain's plan PRE-9, piece 4 done-when): the tuner "asks for the microphone only when it opens".

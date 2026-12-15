@@ -1,3 +1,8 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// song tags saved in the chart, kept through the server's copy of a group's song and filtering by every picked tag
+// (`SongTagsTests`)
+
 import XCTest
 @testable import PraiseLineup
 

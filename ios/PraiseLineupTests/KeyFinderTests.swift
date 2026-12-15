@@ -1,3 +1,15 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// the click's drift (rendered offline, each block only once the player nodes have taken every click handed to them,
+// since a node takes them in on a queue of its own in real time), the sounds (the new click at least 5 dB louder than
+// the old, nothing past full scale, every drum hit on its scheduled sample over 10 minutes), the pitch detector
+// (every string within 2 cents), the tuner's and the key finder's microphone taps (each put on an engine that renders
+// a recording offline in place of the microphone, run on that engine's own audio thread, the A string's reading
+// reaching the Tuner and the whole recording reaching the key finder; `TunerTests`, `KeyFinderTests`)
+//
+// key detection by FFT (chord progressions rendered as stacked harmonics, one second a chord, transposed to all 12
+// keys and scored against the detection algorithm; `KeyFinderTests`)
+
 import AVFoundation
 import XCTest
 @testable import PraiseLineup

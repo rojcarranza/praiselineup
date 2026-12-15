@@ -1,3 +1,16 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// and roles (the intent of adding custom roles not in the default list, adding from the assign sheet, up to twenty
+// roles per group, icon guessing from the name with a neutral fallback, a member sees them read-only, persistence for
+// a group with no signed-in church). people without the app (named on the Schedule and This Sunday from the server's
+// answer, offered beside the members, sent as a person and never as a member, not counted as teammates, and taken off
+// a date by a removal only until that date starts, as the server does), the app's own announcements, maintenance
+// messages and feature switches (`AppStatusTests`: the banner, the account that is the owner by checking the server's
+// `/admin/config` route, the switches' enable calls, and the last switch values kept on the phone through an offline
+// relaunch until a sign-out; empty and whitespace-only config values are trimmed and sent as nil to clear them; a
+// save after a failed config read sends nothing, the owner's page reads the minimum the server applies again after a
+// save, and a failed counts read says so)
+
 import XCTest
 @testable import PraiseLineup
 

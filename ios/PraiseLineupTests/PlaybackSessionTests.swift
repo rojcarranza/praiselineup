@@ -1,3 +1,7 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// Also described together with `PadTests`: see the comment at the top of `PadTests.swift`.
+
 import Foundation
 import Testing
 @testable import PraiseLineup

@@ -1,3 +1,8 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// an erase leaving none of the person's choices kept on the device or showing on screen, in the app's settings or the
+// app group's (`DeviceEraseTests`)
+
 import AVFoundation
 import XCTest
 @testable import PraiseLineup

@@ -1,3 +1,11 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// the lineup editor's and Add from library's Last used marks on a leader's phone, a leader removing a passed date
+// from Earlier, and a coming and a passed date page with a plain setlist showing its Setlist heading once, in line
+// with Who plays what (`GroupsUITests`)
+//
+// Also described together with `DeviceWordsUITests`: see the comment at the top of `DeviceWordsUITests.swift`.
+
 import XCTest
 
 /// Intent (PLS-12, PRD L "Several groups"): "With two or more groups the first tab is Lineup and lists every group's coming dates soonest

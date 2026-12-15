@@ -1,3 +1,8 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// the Band choice in that sheet for a song with chords, its style and switches kept for the song, a drummer's band
+// starting without drums (`BandUITests`, and the audit of the open choice in `AccessibilityAuditTests`)
+
 import XCTest
 
 /// PLS-489 (captain: approve and build the backing band, made in code, played by the click): the song page's Sound sheet offers a Band choice for a

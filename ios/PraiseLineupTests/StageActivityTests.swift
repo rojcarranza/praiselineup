@@ -1,3 +1,10 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// the store (including the schedule), group looks (automatic colours assigned in order, persistence across refreshes,
+// accessibility), the stage session (pages, songs, pedal keys), the Live Activity's now and next song and place in
+// the setlist, and a launch asking Live Activities nothing unless an earlier run started one and left it showing
+// (`StageActivityTests`)
+
 import XCTest
 @testable import PraiseLineup
 

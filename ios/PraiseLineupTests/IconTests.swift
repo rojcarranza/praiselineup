@@ -1,3 +1,7 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// fonts, every icon name the app's sources write and every name in the icon map drawing a glyph (`IconTests`)
+
 import XCTest
 import SwiftUI
 @testable import PraiseLineup

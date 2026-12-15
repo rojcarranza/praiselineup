@@ -1,23 +1,27 @@
 # PLS-492: the build plan for PraiseLineup's implicit state machines
 
-Written by the planner of PLS-492 on 17 Nov 2026. It builds nothing by itself: the owner approves on the PLS-492 card first.
+Written by the planner of PLS-492 on 17 Nov 2026.
+It builds nothing by itself: the owner approves on the PLS-492 card first.
 
 ## What this is
 
 The audit found 88 places where PraiseLineup keeps one state in several separate values (an implicit state machine).
 The plan fixes them as 39 separate changes: 32 in the app (praiselineup) and 7 on the server (praiselineup-backend).
-37 are new tasks; two are the filed tasks PLS-399 and PLS-418 with revised plans. PLS-422 is narrowed and stays in the backlog.
+37 are new tasks; two are the filed tasks PLS-399 and PLS-418 with revised plans.
+PLS-422 is narrowed and stays in the backlog.
 
 This file is the index. `build-plan-details.md` beside it holds, for each change, every place it takes with the audit's full record:
 the values and states today, each fault with its place in the code, the second reader's corrections, the shape after, the first fix,
 the break risks and the tests.
 
-The audit read the app at commit ff71fd5 and the server at commit d053427, and ran nothing. The code changes daily: read it again
+The audit read the app at commit ff71fd5 and the server at commit d053427, and ran nothing.
+The code changes daily: read it again
 before you build, and say in your report where a record no longer matches.
 
 ## The owner's answers
 
-The card asks 20 questions. The owner's submitted values win over this table; a question left unpicked takes the recommended value.
+The card asks 20 questions.
+The owner's submitted values win over this table; a question left unpicked takes the recommended value.
 The first mate's task brief carries the actual values.
 
 | Control | Recommended value | What it means | Other values |
@@ -47,17 +51,23 @@ The first mate's task brief carries the actual values.
 
 1. One value holds the state, and one function makes every move.
 2. The compiler refuses a write to that value from anywhere else.
-3. A test first shows the fault, and tests pin only the moves the owner decided on the card. Use the cheapest layer that sees the intent
+3. A test first shows the fault, and tests pin only the moves the owner decided on the card.
+   Use the cheapest layer that sees the intent
    (the project's own test rule): a pure machine gets unit tests, and a fault only a screen shows gets one UI test or one run on a phone.
 4. The same change adds or updates the machine in the project's list of machines (see the change List of machines).
 
-New machines use `after(_:)` for a pure step and `handle(_:)` when the step returns effects. Existing names stay. No shared state machine library.
+New machines use `after(_:)` for a pure step and `handle(_:)` when the step returns effects.
+Existing names stay.
+No shared state machine library.
 
 ## Limits every builder keeps
 
 - Payment code stays untouched: `ios/PraiseLineup/Purchase/`, `Screens/Practice/PlusSheet.swift`, the server's `Sources/App/Plus/`, and every
-  free-song limit check (for example the check inside `ChurchStore.add()`, and RemoveSong). Propose nothing there. PLS-301, PLS-291 and PLS-319 are on hold.
-- Older app versions must get the same answers from the server. Server changes are additive.
+  free-song limit check (for example the check inside `ChurchStore.add()`, and RemoveSong).
+  Propose nothing there.
+  PLS-301, PLS-291 and PLS-319 are on hold.
+- Older app versions must get the same answers from the server.
+  Server changes are additive.
 - A server change that alters a saved answer re-records it; the app change that reads it syncs the contract files in its own pull request.
 - Tests that pin today's behaviour stay, except where the owner picked a new answer on the card or the fix itself corrects the pinned fault.
   Known pins: `AccountTests` 294-311 (Welcome after Sign out, keep songs, for a group member), `LeaderFollowTests` 156 and 161-165
@@ -70,7 +80,9 @@ New machines use `after(_:)` for a pure step and `handle(_:)` when the step retu
 
 ## Order
 
-Changes in a row touch the same code and run in order. Rows run side by side. A change also waits for the changes named after "waits for".
+Changes in a row touch the same code and run in order.
+Rows run side by side.
+A change also waits for the changes named after "waits for".
 
 - Rules: 1 List of machines
 - Sync: 2 Sync fixes -> 3 Outbox value -> 4 Conflict choice -> 5 Sync status -> 6 PLS-418
@@ -103,7 +115,9 @@ Waits across rows:
 - 30 Recording picker waits for PLS-522.
 - 32 Post delivery waits for App needs.
 
-Tasks named in the waits that are not part of this plan: PLS-487 (a leader's Save for team on their own song), PLS-493 (own songs in one group, built: they sit under Mine and the group's chip leaves them out, docs/PRD.md screen 10), PLS-511 (the backing band on the click), PLS-522 (sing-along versions in Listen). PLS-488 merged on 17 Nov 2026. PLS-509 and PLS-510 (church events) change the server's sync and the Schedule and Lineup pages; bring a branch up to date with them.
+Tasks named in the waits that are not part of this plan: PLS-487 (a leader's Save for team on their own song), PLS-493 (own songs in one group, built: they sit under Mine and the group's chip leaves them out, docs/PRD.md screen 10), PLS-511 (the backing band on the click), PLS-522 (sing-along versions in Listen).
+PLS-488 merged on 17 Nov 2026.
+PLS-509 and PLS-510 (church events) change the server's sync and the Schedule and Lineup pages; bring a branch up to date with them.
 
 Changes that stop a loss of a person's work, to start first: Sync fixes, Outbox value, Conflict choice, PLS-418, Blocked notice, Library fixes, Song editor, Import run, Member's song, Drawing undo, Newer chart, Dates fixes, Listen fixes, Setlist state, Account fixes, Blocked group.
 
@@ -117,11 +131,18 @@ Changes that stop a loss of a person's work, to start first: Sync fixes, Outbox 
 
 What to build:
 
-- This change adds no machine. It writes down the rules every later change follows, so it merges first.
-- With the answer machine_list = map-files: write .architecture.json map files as the advanced-architecture runbook of Infinitary describes (its parts/map.schema.json is the format; check every file against it). One file at the project's top and one in each folder that holds machines. Name the 14 machines built under PLS-394 with their states and moves, read from the code, never from this plan: Edit chart sides (PLS-395), Setlist phase (PLS-396), Click owner (PLS-397), First-run flow (PLS-398), Stage run (PLS-413), Parked unsent changes (PLS-414), Date identity (PLS-415), Picture check walk (PLS-416), Calendar link (PLS-417), Edit chart focus (PLS-419), Chart follow (PLS-420), Recording status (PLS-421), Picture sheet row walk (PLS-423), Audio session owner (PLS-424). Map only machines a person would talk about; skip a flag with two states.
-- With machine_list = one-document: the same content as one document under docs. With machine_list = none: only the AGENTS.md line.
+- This change adds no machine.
+  It writes down the rules every later change follows, so it merges first.
+- With the answer machine_list = map-files: write .architecture.json map files as the advanced-architecture runbook of Infinitary describes (its parts/map.schema.json is the format; check every file against it).
+  One file at the project's top and one in each folder that holds machines.
+  Name the 14 machines built under PLS-394 with their states and moves, read from the code, never from this plan: Edit chart sides (PLS-395), Setlist phase (PLS-396), Click owner (PLS-397), First-run flow (PLS-398), Stage run (PLS-413), Parked unsent changes (PLS-414), Date identity (PLS-415), Picture check walk (PLS-416), Calendar link (PLS-417), Edit chart focus (PLS-419), Chart follow (PLS-420), Recording status (PLS-421), Picture sheet row walk (PLS-423), Audio session owner (PLS-424).
+  Map only machines a person would talk about; skip a flag with two states.
+- With machine_list = one-document: the same content as one document under docs.
+  With machine_list = none: only the AGENTS.md line.
 - Add one line to AGENTS.md that points to the list and states the four rules: (1) one value holds the state and one function makes every move; (2) the compiler refuses a write to that value from anywhere else (private(set), or a private stored value behind the function); (3) a test first shows the fault, and tests pin only moves the owner decided; (4) the same change adds or updates the machine in the list.
-- Naming for new machines: after(_:) for a pure step that returns the next value, handle(_:) when the step also returns effects. Existing names stay (ClickState.after, FirstRunFlow.handle, SetlistPhase.after, ChartEditSession.send, RecordingSession.handle). No shared state machine library.
+- Naming for new machines: after(_:) for a pure step that returns the next value, handle(_:) when the step also returns effects.
+  Existing names stay (ClickState.after, FirstRunFlow.handle, SetlistPhase.after, ChartEditSession.send, RecordingSession.handle).
+  No shared state machine library.
 - Update docs/ARCHITECTURE.md with a pointer to the list, as AGENTS.md's rule on technical documents asks.
 - In the same change, correct docs/TECH-SPEC.md's sessions row: it lists sessions.last_used_at, which no model or migration has (server finding session-life).
 - The server project gets its own top map file from the first server change that builds a machine there (Setlist state); every server change follows the same four rules.
@@ -135,10 +156,15 @@ What to build:
 What to build:
 
 - Four small fixes, each the first fix of its place as the second reader corrected it.
-- refused-change: after a refusal, clear the open group's since so the next pull reads the whole group once (my pick over re-reading only the refused thing: one line, and a refusal is rare). Clear the refusal line only when a round ends with nothing refused. sendSong refuses for a non-leader, and does not return silently. A refused create still stays on the phone; the full refused-change machine is not built here, since PLS-418 owns the refused event.
-- waiting-outside-outbox: the count of unsent work also counts away dates changed offline and open conflict questions, so the sign-out warning and Settings stop under-counting. This stops a loss: sign-out drops away dates changed offline with no warning.
-- parked-archived-songs: applyParkedSongs keeps an archived song and its version when the parked group's lineups use it, as applyChanges does for the open group, so a date in another group does not lose songs a leader removed from the library. The rule needs the parked group's lineups as input.
-- group-song-removal: when a song removal is refused, unarchive the song unless a setlist uses it, so it shows again on that phone. Match both a removeSong and a song save that archives.
+- refused-change: after a refusal, clear the open group's since so the next pull reads the whole group once (my pick over re-reading only the refused thing: one line, and a refusal is rare).
+  Clear the refusal line only when a round ends with nothing refused. sendSong refuses for a non-leader, and does not return silently.
+  A refused create still stays on the phone; the full refused-change machine is not built here, since PLS-418 owns the refused event.
+- waiting-outside-outbox: the count of unsent work also counts away dates changed offline and open conflict questions, so the sign-out warning and Settings stop under-counting.
+  This stops a loss: sign-out drops away dates changed offline with no warning.
+- parked-archived-songs: applyParkedSongs keeps an archived song and its version when the parked group's lineups use it, as applyChanges does for the open group, so a date in another group does not lose songs a leader removed from the library.
+  The rule needs the parked group's lineups as input.
+- group-song-removal: when a song removal is refused, unarchive the song unless a setlist uses it, so it shows again on that phone.
+  Match both a removeSong and a song save that archives.
 - Leave every free-song limit check as it is (payment code).
 
 ## Change 3: Outbox value (the app, row Sync)
@@ -150,7 +176,8 @@ What to build:
 What to build:
 
 - Build the Outbox value now, as its own change (my pick over building it inside PLS-418): one value holds the waiting changes and names the change on its way, so finishing or refusing acts on that change and never on whichever row is first.
-- It needs no change to saved data. PLS-418 then builds its sent and refused events on it, and PLS-399 moves it into each group's rows.
+- It needs no change to saved data.
+  PLS-418 then builds its sent and refused events on it, and PLS-399 moves it into each group's rows.
 - Also rename a queued removeSong when its song id changes, as the second reader found.
 - Two traced faults drop a waiting change unsent today; the first test shows a delete queued during a save being dropped.
 
@@ -185,7 +212,8 @@ What to build:
 
 What to build:
 
-- PLS-418 exists (One sync round owns every group's sync rows). Revise its plan; do not file a second task.
+- PLS-418 exists (One sync round owns every group's sync rows).
+  Revise its plan; do not file a second task.
 - Still to build, four faults: parked changes are never sent; a group switch during a send drops a change; one write (recordSync) is unguarded; a parked song's edit is saved as Mine.
 - Already fixed and dropped from its plan: three of its seven faults (PLS-414 and one later fix, commit 616c1b7).
 - Plan changes: the round keeps the group id it started with; it builds on the Outbox value; a tempo, drawing or note on a parked song is queued to that song's own group (my pick over opening that group first: no group switch under the person, and it matches the accepted answer below); a parked-aware save beside add(), which leaves add()'s free-song limit check untouched; the Versions address for a parked song; the third-group move for Add to.
@@ -201,11 +229,17 @@ What to build:
 What to build:
 
 - Four small fixes on launch and first run, each the first fix of its place as corrected.
-- first-run-reads-session: joined carries the group id, so a made page for that group closes; Sign out here sends signedIn; signedOut keeps an open create or join page (a typed band name is no longer lost). Also clear madeGroup. FirstRunFlowTests:71-73 pins the reset today and is re-typed by this fix.
-- restore-undoes-switch: AccountModel.restore checks the token and the open group after each await. GroupsTests:365-373 must keep passing. The full shape stays in PLS-399.
-- account-request-status: Welcome clears a failure on appear. No new type.
+- first-run-reads-session: joined carries the group id, so a made page for that group closes; Sign out here sends signedIn; signedOut keeps an open create or join page (a typed band name is no longer lost).
+  Also clear madeGroup.
+  FirstRunFlowTests:71-73 pins the reset today and is re-typed by this fix.
+- restore-undoes-switch: AccountModel.restore checks the token and the open group after each await.
+  GroupsTests:365-373 must keep passing.
+  The full shape stays in PLS-399.
+- account-request-status: Welcome clears a failure on appear.
+  No new type.
 - invite-code-check: write the answer only for the code now typed; say offline when offline; run again on sign-in.
-- App halves of two server places ride here. group-create-join-repeat: send a clientID when creating a group (an older server ignores the field). What deleting an account does to groups: correct the delete words in Screens/AccountExit.swift, which say group songs stay, to say a group where the person is the only member is deleted with its songs.
+- App halves of two server places ride here. group-create-join-repeat: send a clientID when creating a group (an older server ignores the field).
+  What deleting an account does to groups: correct the delete words in Screens/AccountExit.swift, which say group songs stay, to say a group where the person is the only member is deleted with its songs.
 
 ## Change 8: Unknown values (the app, row Session)
 
@@ -217,7 +251,8 @@ What to build:
 What to build:
 
 - Step 1 of refusal-kinds, in the app only: ServerRole and GroupKind gain an unknown case that any new value decodes to, and an answer the app cannot read is reported as its own kind, not as offline.
-- It changes no server answer. Step 2 is the server change Refusal codes.
+- It changes no server answer.
+  Step 2 is the server change Refusal codes.
 
 ## Change 9: PLS-399 (the app, row Session)
 
@@ -228,10 +263,17 @@ What to build:
 
 What to build:
 
-- PLS-399 exists (One session value says who is signed in and which group). Revise its plan; do not file a second task. All seven of its faults still stand (fault 5 is narrower).
-- Plan changes: (1) Session.handle also returns the FirstRunFlow events and replaces RootView's three onChange handlers. (2) A failed read of the groups stays loadingGroups with a retry and never becomes noGroups. (3) A group's rows also hold teammates' shared typed notes (sharedLineNotes); groupGuide is already per group. (4) A parked group records whose it is (a user id on ParkedGroup). (5) Ship first: clearAccount parks the open group under the ended user, and parked groups list only while signed in (faults 1, 4 and 5).
+- PLS-399 exists (One session value says who is signed in and which group).
+  Revise its plan; do not file a second task.
+  All seven of its faults still stand (fault 5 is narrower).
+- Plan changes: (1) Session.handle also returns the FirstRunFlow events and replaces RootView's three onChange handlers.
+  (2) A failed read of the groups stays loadingGroups with a retry and never becomes noGroups.
+  (3) A group's rows also hold teammates' shared typed notes (sharedLineNotes); groupGuide is already per group.
+  (4) A parked group records whose it is (a user id on ParkedGroup).
+  (5) Ship first: clearAccount parks the open group under the ended user, and parked groups list only while signed in (faults 1, 4 and 5).
 - Five places fold in: the landing page after a session ends (answer landing; AccountTests:294-311 pins Welcome for a group member, which stays, and the Just me case follows the answer), shared typed notes across a group switch, the Just me or several groups rule (reconcileGroups forgets a dropped open group and opens none), answers written to whichever group is open, and the open group switched back by a late load.
-- It waits for Outbox value, because it moves that queue into each group's rows. PLS-418 and Push device wait for it.
+- It waits for Outbox value, because it moves that queue into each group's rows.
+  PLS-418 and Push device wait for it.
 
 ## Change 10: Push device (the app, row Session)
 
@@ -244,7 +286,8 @@ What to build:
 
 - One value for this phone's push registration, with the phases No token, Unsent, Sending, Sent, Failed and Removing.
 - It ends three faults: a muted kind still arrives, a signed-out phone still gets the old account's notifications, and a new account on the phone gets none.
-- App half of device-token: the unregister is queued so it is sent once the phone is online. The server half (delete a token Apple reports as gone) is in App needs.
+- App half of device-token: the unregister is queued so it is sent once the phone is online.
+  The server half (delete a token Apple reports as gone) is in App needs.
 
 ## Change 11: Blocked notice (the app, row Session)
 
@@ -257,7 +300,8 @@ What to build:
 What to build:
 
 - The app half of blocked-group, built on the server's typed refusal codes: a blocked group keeps its rows and its unsent changes on the phone and shows a notice, per the answer blocked.
-- The app reads the refusal code, never the status number or the words. It syncs the re-recorded saved answers (error-forbidden.json, churches.json) in this pull request.
+- The app reads the refusal code, never the status number or the words.
+  It syncs the re-recorded saved answers (error-forbidden.json, churches.json) in this pull request.
 - Older app versions keep today's behaviour; nothing here can change them.
 
 ## Change 12: Library fixes (the app, row Library)
@@ -269,7 +313,8 @@ What to build:
 What to build:
 
 - Four small fixes.
-- parked-song-edit: canEditTeam is false for a song that is not in the open group's rows and is not the person's own, so a leader's edit to another group's song is no longer saved as a copy of their own (VISION: songs do not leave their group). The full parked-aware save belongs to PLS-418.
+- parked-song-edit: canEditTeam is false for a song that is not in the open group's rows and is not the person's own, so a leader's edit to another group's song is no longer saved as a copy of their own (VISION: songs do not leave their group).
+  The full parked-aware save belongs to PLS-418.
 - combine-key: the key shown and the saved mix agree (one file).
 - starter-switch-stale-send: the last flip of Starter songs wins.
 - Song archive mark lost on edit: Edit as text keeps the archived mark.
@@ -295,7 +340,8 @@ What to build:
 
 What to build:
 
-- One value for an import reading run, held by the shell (my pick over the Library screen: it survives leaving Library on iPad). It adds Cancel, refuses a second run, and holds a finished review behind a Review button while an editor is open.
+- One value for an import reading run, held by the shell (my pick over the Library screen: it survives leaving Library on iPad).
+  It adds Cancel, refuses a second run, and holds a finished review behind a Review button while an editor is open.
 - Build after Song editor, which owns the leaving question the review must ask.
 - Fold in add-target-hidden: the run and the editor take their add target when they start. add() and its free-song limit check stay unchanged (payment code).
 - Also remove the wait for a label that is never shown at ScanChordSheetUITests:35.
@@ -311,7 +357,8 @@ What to build:
 
 - Today a member's Add song in a one-group Library is saved as a group song, skipped by the send and finished as sent, so it never reaches the group and leaves at Sign out, keep my songs.
 - With the answer member_song = own-song, a member's Add song makes a song of their own. docs/PRD.md Q15 already says only leaders and admins add to a group's library.
-- It waits for PLS-493, which decides how the Library shows a person's own songs; read the outcome of the plan PLS-524 (the Mine tab) first. If PLS-493 stays in the backlog, this fix does not need it: own songs then show as a leader's own songs do today.
+- It waits for PLS-493, which decides how the Library shows a person's own songs; read the outcome of the plan PLS-524 (the Mine tab) first.
+  If PLS-493 stays in the backlog, this fix does not need it: own songs then show as a leader's own songs do today.
 - Leave every free-song limit check as it is (payment code).
 
 ## Change 16: Drawing undo (the app, row Song)
@@ -334,7 +381,8 @@ What to build:
 
 What to build:
 
-- ChartEditSession keeps the server version it opened with. On Save for everyone, when the server holds a newer chart, hand both copies to the conflict choice, so a teammate's newer chart is never replaced without asking.
+- ChartEditSession keeps the server version it opened with.
+  On Save for everyone, when the server holds a newer chart, hand both copies to the conflict choice, so a teammate's newer chart is never replaced without asking.
 - Check the rename case with a SyncSaveTests case first, as the second reader asked.
 - It waits for Conflict choice, which owns that question.
 
@@ -347,9 +395,13 @@ What to build:
 
 What to build:
 
-- One rule for where Save for team writes: a TempoTarget with the cases date, groupSong, ownSong, thisPhone and notOffered, answered by the store, with one writer that sets and queues by it. Edit chart's canEditTeam shares the rule.
-- PLS-488 merged on 17 Nov 2026 (the Tools metronome now saves the date's tempo, and offers it to members). PLS-487 fixes the own-song fault. Build after PLS-487 merges, on both.
-- Remaining person-facing fault: a group leader's Save for team on a starter song stays on their own phone. It follows the answer starter_tempo.
+- One rule for where Save for team writes: a TempoTarget with the cases date, groupSong, ownSong, thisPhone and notOffered, answered by the store, with one writer that sets and queues by it.
+  Edit chart's canEditTeam shares the rule.
+- PLS-488 merged on 17 Nov 2026 (the Tools metronome now saves the date's tempo, and offers it to members).
+  PLS-487 fixes the own-song fault.
+  Build after PLS-487 merges, on both.
+- Remaining person-facing fault: a group leader's Save for team on a starter song stays on their own phone.
+  It follows the answer starter_tempo.
 - Take the added place: opened from This Sunday after the song left the date, date-only actions stay on screen and do nothing.
 - The personal key's nil rule is not tempo and is not part of this value.
 
@@ -365,8 +417,12 @@ What to build:
 - Small fixes on the song page and in Tools.
 - versions-load and versions-list-load are one fix: the Versions sheet says when the server was not reached, and rows do not change under the finger while it loads.
 - click-after-next-song: after Next in the drum panel, restart the click at the new song's tempo, as stage mode does.
-- beats-after-chord-edit: remove a line's beats when its chords change in number or order. Read the backing band's code first (PLS-511), which reads beats. Since the audit, commit 3d95848 merged: a line with no matching beats now plays a guess from its words (BeatGuess), not a bar a chord. The fault stands, and a line whose beats this fix removes now plays that guess.
-- play-along-outlives-tools: nothing to build. PLS-890 removed the Play along tool, so the answer playalong no longer applies.
+- beats-after-chord-edit: remove a line's beats when its chords change in number or order.
+  Read the backing band's code first (PLS-511), which reads beats.
+  Since the audit, commit 3d95848 merged: a line with no matching beats now plays a guess from its words (BeatGuess), not a bar a chord.
+  The fault stands, and a line whose beats this fix removes now plays that guess.
+- play-along-outlives-tools: nothing to build.
+  PLS-890 removed the Play along tool, so the answer playalong no longer applies.
 - Tap tempo's first tap: one tap must not save an unrelated tempo as the song's practice tempo.
 
 ## Change 20: Dates fixes (the app, row Dates)
@@ -379,7 +435,8 @@ What to build:
 What to build:
 
 - Four small fixes.
-- calendar-event-date-identity: when a date's id changes, move its Calendar event to the new id; do not remove and remake it. Today the remake loses alerts and notes the person added in Calendar.
+- calendar-event-date-identity: when a date's id changes, move its Calendar event to the new id; do not remove and remake it.
+  Today the remake loses alerts and notes the person added in Calendar.
 - date-arriving-no-exit: the Loading card of a date opened from a notification shows the reason and Try again.
 - getting-started-finished: store that the card was finished (answer guide).
 - Stage set keeps a renamed date's id: a set started on a date planned offline follows the date's new id.
@@ -393,9 +450,12 @@ What to build:
 
 What to build:
 
-- SetlistPhase gains the state published with an edit waiting, so every reader goes through after(_:). Today that state has no name: the leader's page turns stop reaching the team and members get 404.
-- The server sends firstPublishedAt (my pick over the phone remembering the move: every leader's phone reads the same state, also after a reinstall). It waits for the server change Setlist state.
-- What the leader sees follows the answer edited_badge. No Discard changes move unless discard_edit = add-discard.
+- SetlistPhase gains the state published with an edit waiting, so every reader goes through after(_:).
+  Today that state has no name: the leader's page turns stop reaching the team and members get 404.
+- The server sends firstPublishedAt (my pick over the phone remembering the move: every leader's phone reads the same state, also after a reinstall).
+  It waits for the server change Setlist state.
+- What the leader sees follows the answer edited_badge.
+  No Discard changes move unless discard_edit = add-discard.
 - Also settle the Publish button's promise of a notice that the server does not send: make the words true.
 
 ## Change 22: Ready marks (the app, row Dates)
@@ -406,7 +466,8 @@ What to build:
 
 What to build:
 
-- Ready marks are kept for each date's song, read from the server's per-date marks (the server already keys marks by lineup song). Today one set keyed by song makes old marks show on new setlists.
+- Ready marks are kept for each date's song, read from the server's per-date marks (the server already keys marks by lineup song).
+  Today one set keyed by song makes old marks show on new setlists.
 - The second reader cut the size: Mark ready shows only on charts opened from This Sunday, so most of the migration falls away.
 
 ## Change 23: Who can make it (the app, row Dates)
@@ -433,9 +494,13 @@ What to build:
 What to build:
 
 - stage-forward-press: give the drummer's scrolling page the singer's scroll-before-turn, so a tap or pedal does not turn the page before the rest was seen.
-- Two places cannot be settled by reading. Check each with one run first, and change code only if the run shows the fault.
-- stage-cover-hidden: one StageModeUITests case opens a sheet, then praiselineup://stage. Fix only if stage mode stays hidden.
-- stage-request-stale: turn the Stage Focus on with the app in the background, turn it off, open the app. Fix only if it opens in stage mode. This needs a device or a simulator that can set a Focus; report the gap if neither can.
+- Two places cannot be settled by reading.
+  Check each with one run first, and change code only if the run shows the fault.
+- stage-cover-hidden: one StageModeUITests case opens a sheet, then praiselineup://stage.
+  Fix only if stage mode stays hidden.
+- stage-request-stale: turn the Stage Focus on with the app in the background, turn it off, open the app.
+  Fix only if it opens in stage mode.
+  This needs a device or a simulator that can set a Focus; report the gap if neither can.
 
 ## Change 25: Leader follow (the app, row Stage)
 
@@ -451,7 +516,8 @@ What to build:
 - It ends: a leader reopening stage mode sends every follower to song 1; an edited setlist silences the leader; the pills disagree.
 - Fold in leader-live-end: the set's end is queued like any change, so it survives offline and a relaunch, and a new run on that date removes it.
 - The server half of live-position-freshness (no position older than 4 hours) is in App needs; this change needs no other server change.
-- Who leads follows the answer who_leads; stepping out follows follow_page. LeaderFollowTests:156 and 161-165 pin today's answers and change only with those answers. docs/TECH-SPEC.md:252 states today's rule and is updated with them.
+- Who leads follows the answer who_leads; stepping out follows follow_page.
+  LeaderFollowTests:156 and 161-165 pin today's answers and change only with those answers. docs/TECH-SPEC.md:252 states today's rule and is updated with them.
 
 ## Change 26: Audio run (the app, row Stage)
 
@@ -465,7 +531,9 @@ What to build:
 - One AudioRun value for each engine, fed by PlaybackSession (my pick over PlaybackSession alone gaining an interrupted state), so every sound follows one rule when iOS stops and resumes audio: the click, the pad, Play along, the tuner, key detection, and the backing band of PLS-511.
 - One builder takes the tuner with it, since it reads the same system events: the tuner listens again when shown and closes the microphone when left.
 - What happens after a call follows the answer resume.
-- Every person-facing fault here rests on iOS behaviour nobody ran. Run a phone call on a real phone before and after the change; a simulator does not interrupt audio the same way. Ask the first mate for the device run if it is out of reach.
+- Every person-facing fault here rests on iOS behaviour nobody ran.
+  Run a phone call on a real phone before and after the change; a simulator does not interrupt audio the same way.
+  Ask the first mate for the device run if it is out of reach.
 
 ## Change 27: Tools click (the app, row Stage)
 
@@ -475,7 +543,8 @@ What to build:
 
 What to build:
 
-- The Tools metronome holds the loaded song by id, never by its position, and restarts a playing click when the shown song's id, tempo or time changes, as stage mode does. The mode is a named value, not the segment's English label.
+- The Tools metronome holds the loaded song by id, never by its position, and restarts a playing click when the shown song's id, tempo or time changes, as stage mode does.
+  The mode is a named value, not the segment's English label.
 - Read PLS-488's merged code first (it changed what Save for team writes there).
 
 ## Change 28: Listen fixes (the app, row Listen)
@@ -486,8 +555,10 @@ What to build:
 
 What to build:
 
-- recording-picks-renamed: when a song's id changes, move its Listen keys (the saved recording and the pasted link) with it. Today a pick is lost when the song first joins a lineup.
-- listen-spotify-link: reconnect on return and count the limit only while in front (my pick over building a link value: only five Spotify accounts can use in-app playback today). Then one run on a phone with the Spotify app.
+- recording-picks-renamed: when a song's id changes, move its Listen keys (the saved recording and the pasted link) with it.
+  Today a pick is lost when the song first joins a lineup.
+- listen-spotify-link: reconnect on return and count the limit only while in front (my pick over building a link value: only five Spotify accounts can use in-app playback today).
+  Then one run on a phone with the Spotify app.
 - spotify-sign-in-run: a second tap does not open a second sign-in.
 
 ## Change 29: Recording shown (the app, row Listen)
@@ -499,7 +570,8 @@ What to build:
 
 What to build:
 
-- RecordingSession gains one shown event: every screen sends the song it shows and the session decides (my pick over patching stage mode alone). One rule and one test cover every screen.
+- RecordingSession gains one shown event: every screen sends the song it shows and the session decides (my pick over patching stage mode alone).
+  One rule and one test cover every screen.
 - It ends a recording starting under the next stage song with no control, and the stage play button that does nothing.
 - What the song page does follows the answer recording_leave.
 - It waits for PLS-522, which adds sing-along versions to the same Listen code.
@@ -528,7 +600,8 @@ What to build:
 - Navigation gets five small fixes, not one value for the whole app's place (my pick, following the second reader: the large value would not save typed work, which was its main promise).
 - shell-place: share the Sunday stack in RootView for both shells; carry Settings routes across a shell swap; reset the section and paths on sign-out; light the iPad group row; pop a page whose group changed.
 - page-requests: clear pendingMembers when the Groups list shows; retry the review-list scroll.
-- owner-admin-requests: a refusal keeps the pasted group id. Only the owner meets it.
+- owner-admin-requests: a refusal keeps the pasted group id.
+  Only the owner meets it.
 - App halves of two server places ride here. invite-life: share the live invite that expires last, and make a new one when it has under a day left. version-gate: the owner's page shows the minimum that is applied.
 - Also remove the three navigation targets no code pushes any more (App/Shell.swift:65-67, 162-164, 229-231).
 
@@ -541,7 +614,8 @@ What to build:
 
 What to build:
 
-- One value for a post's way to the team: draft, sending, sent, refused, removed. Unit tests already sit beside this domain.
+- One value for a post's way to the team: draft, sending, sent, refused, removed.
+  Unit tests already sit beside this domain.
 - It ends: a post deleted before it is sent still reaches the team and notifies teammates; a refused post stays on its author's feed for good.
 - What the author sees after a refusal follows the answer post_refused.
 - It waits for App needs, where the server makes a repeated send one post.
@@ -556,8 +630,10 @@ What to build:
 What to build:
 
 - Step 1 only: lock the date row (SELECT FOR UPDATE) inside one transaction in the publish, lineup, date and tempo saves, read the publish columns inside it, and name the states in one type in one file (my pick; the version check is a separate later step).
-- It sends firstPublishedAt for the app's Edit waiting change. Additive only: every route's answer stays the same for older app versions.
-- Two faults lose work today: a waiting edit that removes a song deletes members' ready marks and unshares notes at once; a lineup save replaces the whole list with no version check, and a stale list answers 404, so the app drops the whole edit. Step 1 closes the races; keeping ready marks and the version check are named as later steps in the report.
+- It sends firstPublishedAt for the app's Edit waiting change.
+  Additive only: every route's answer stays the same for older app versions.
+- Two faults lose work today: a waiting edit that removes a song deletes members' ready marks and unshares notes at once; a lineup save replaces the whole list with no version check, and a stale list answers 404, so the app drops the whole edit.
+  Step 1 closes the races; keeping ready marks and the version check are named as later steps in the report.
 - No Discard changes move unless discard_edit = add-discard.
 - Create the server project's top map file with this machine (rule 4).
 
@@ -571,11 +647,15 @@ What to build:
 
 What to build:
 
-- Four small server changes that app changes read. Each is additive; older app versions see no change.
-- cant-make-it-two-copies: send the caller's own answer as an optional field on each date in GET sundays and /changes, and touch the date on mark and unmark. With moved_date = clear, moving a date to another day clears its answers.
+- Four small server changes that app changes read.
+  Each is additive; older app versions see no change.
+- cant-make-it-two-copies: send the caller's own answer as an optional field on each date in GET sundays and /changes, and touch the date on mark and unmark.
+  With moved_date = clear, moving a date to another day clears its answers.
 - live-position-freshness: GET live answers 404 for a row older than 4 hours, the answer it gives when nobody leads.
-- device-token: delete the device row when Apple answers Unregistered or BadDeviceToken. That write must not fail the request.
-- post-send-once: a partial unique index on posts (author_id, client_id) where client_id is set; catch the constraint as createSong does; keep removed posts out of the match. Check the live database for duplicates before the index is built.
+- device-token: delete the device row when Apple answers Unregistered or BadDeviceToken.
+  That write must not fail the request.
+- post-send-once: a partial unique index on posts (author_id, client_id) where client_id is set; catch the constraint as createSong does; keep removed posts out of the match.
+  Check the live database for duplicates before the index is built.
 - Re-record the saved answers that change.
 
 ## Change 35: Data fixes (the server, row Server data)
@@ -603,9 +683,12 @@ What to build:
 What to build:
 
 - Six small server fixes.
-- group-create-join-repeat: createChurch takes an optional clientID with a partial unique index and returns the existing group on a repeat; accept answers 200 with the existing membership, not 409. FlowTests line 99 changes with it.
-- version-gate: putConfig refuses a minimum above the version the owner's own app sent; a request without the header stays allowed. Add the effective minimum to the config answer.
-- sign-ins-identity: follows the answer apple_delete; also catch the unique violation in findOrCreateUser as the Google path does. The full SignIns type waits for PLS-286.
+- group-create-join-repeat: createChurch takes an optional clientID with a partial unique index and returns the existing group on a repeat; accept answers 200 with the existing membership, not 409.
+  FlowTests line 99 changes with it.
+- version-gate: putConfig refuses a minimum above the version the owner's own app sent; a request without the header stays allowed.
+  Add the effective minimum to the config answer.
+- sign-ins-identity: follows the answer apple_delete; also catch the unique violation in findOrCreateUser as the Google path does.
+  The full SignIns type waits for PLS-286.
 - invite-life: liveInvite and createInvite refuse an archived team; with invite = links-end, removing a member ends the group's open invites.
 - session-life: delete sessions 30 days past expiry in DailyCleanup.
 - What deleting an account does to groups: openapi.yaml and the privacy page say group songs stay, which is false for a group of one; make the words true, and name the group in the 409 Hand over your church.
@@ -619,8 +702,10 @@ What to build:
 
 What to build:
 
-- One verdict function in one locked transaction replaces the five copies of the last-admin rule (leave, changeRole, removeMember, deleteMe, transfer). It closes the race that can leave a group with members and no admin, which nothing can repair.
-- Keep every answer and its words. Do not hold the lock during Apple's revoke call; lock several groups in one order.
+- One verdict function in one locked transaction replaces the five copies of the last-admin rule (leave, changeRole, removeMember, deleteMe, transfer).
+  It closes the race that can leave a group with members and no admin, which nothing can repair.
+- Keep every answer and its words.
+  Do not hold the lock during Apple's revoke call; lock several groups in one order.
 
 ## Change 38: Refusal codes (the server, row Server accounts)
 
@@ -631,8 +716,10 @@ What to build:
 
 What to build:
 
-- Step 2 of refusal-kinds: each refusal names its kind once, as a typed code in the error body beside reason (my pick over mapping status numbers and words in the app). Additive: older apps read only reason.
-- Re-record error-forbidden.json and error-not-found.json. The planned Android app (PLS-286) reads the same list.
+- Step 2 of refusal-kinds: each refusal names its kind once, as a typed code in the error body beside reason (my pick over mapping status numbers and words in the app).
+  Additive: older apps read only reason.
+- Re-record error-forbidden.json and error-not-found.json.
+  The planned Android app (PLS-286) reads the same list.
 
 ## Change 39: Blocked group (the server, row Server accounts)
 
@@ -646,7 +733,9 @@ What to build:
 
 - One status type for a group with allows(), in place of the free string read five ways.
 - Per the answer blocked: list a blocked group with a blocked field (the app keeps its rows); let leave and transfer through the block; deleteMe hands over, and does not skip, a sole admin's blocked group.
-- AccessTests line 212 gains the exceptions. Re-record churches.json. Older apps ignore the field.
+- AccessTests line 212 gains the exceptions.
+  Re-record churches.json.
+  Older apps ignore the field.
 - It comes after Refusal codes, so the refusal a blocked group gives carries its kind.
 
 ## Places with no change
@@ -659,9 +748,29 @@ What to build:
 
 ## PLS-422
 
-The fault a person meets (an erased drawing comes back) is already built and tested. What is left is structure only (one NoteCopy table and one send loop), payoff 2. Narrow PLS-422 to that and leave it in the backlog. If it is built later, it must take drawing undo, redo and clear as events, since a layer whose server note was deleted can be shared again.
+The fault a person meets (an erased drawing comes back) is already built and tested.
+What is left is structure only (one NoteCopy table and one send loop), payoff 2. Narrow PLS-422 to that and leave it in the backlog.
+If it is built later, it must take drawing undo, redo and clear as events, since a layer whose server note was deleted can be shared again.
 
-- Finder of sync-store on PLS-422: still stands: partly. Changed since it was filed: 8396855 keeps an erased layer on a server song until a send has looked for its note (ios/PraiseLineup/Domain/Ink.swift:224-227), and sendInk reads the song's notes before deleting an erased layer with no note id (ios/PraiseLineup/Sync/SyncEngine.swift:209-213). Three SyncDrawingTests pin it. The erased drawing that came back is fixed. Shared typed notes still clear on a first group open (ios/PraiseLineup/Sync/ChurchStore+Sync.swift:29). Plan change: Drop the erase fault and its first fix: both are built. What is left is structure, payoff 2: one NoteCopy table and one send loop for drawings and typed notes, with one erase encoding and one waiting rule. Move the shared typed notes fault to PLS-399, whose group rows park them. It is now developer and agent work only.
-- Finder of song-chart on PLS-422: still stands: partly. Changed since it was filed: Commit 8396855 keeps a drawing erased during its first post erased after the next sync: an erased layer on a server song waits for a send (ios/PraiseLineup/Domain/Ink.swift:224-227). Commit 3b6248f added drawing undo, redo and clear; an undo after a cleared shared drawing lost its note shares the layer again (ios/PraiseLineup/Domain/InkSteps.swift:147-151). The typed note rules did not change. Plan change: The note copy machine must take the drawing steps as events: an undo or redo can bring back a layer whose server note was deleted and share it again (ios/PraiseLineup/Domain/InkSteps.swift:147-151), and Clear erases every page as one step (InkSteps.swift:115-118). The song page reads share state in the Share drawing switch (ios/PraiseLineup/Screens/Song/SongSheets.swift:96-103), the note sheet (SongScreen+Sheets.swift:7-22) and Clear's message (SongScreen+InkSteps.swift:20-22).
-- Second reader of sync-store on PLS-422: agrees: True. The erase fault is built (Ink.swift:224-227; SyncEngine.swift:209-213; three SyncDrawingTests). Only structure is left, payoff 2. The shared typed notes fault belongs to PLS-399, whose GroupRows already lists sharedLineNotes.
-- Second reader of song-chart on PLS-422: agrees: True. Ink.swift:224-227 and InkSteps.swift:147-151 read as the finder says. Song page readers confirmed: SongSheets.swift:96-103, SongScreen+Sheets.swift:7-22, SongScreen+InkSteps.swift:20-22. If drawing-undo-lifetime keeps steps per place, an undo can re-share a layer from more places.
+- Finder of sync-store on PLS-422: still stands: partly.
+  Changed since it was filed: 8396855 keeps an erased layer on a server song until a send has looked for its note (ios/PraiseLineup/Domain/Ink.swift:224-227), and sendInk reads the song's notes before deleting an erased layer with no note id (ios/PraiseLineup/Sync/SyncEngine.swift:209-213).
+  Three SyncDrawingTests pin it.
+  The erased drawing that came back is fixed.
+  Shared typed notes still clear on a first group open (ios/PraiseLineup/Sync/ChurchStore+Sync.swift:29).
+  Plan change: Drop the erase fault and its first fix: both are built.
+  What is left is structure, payoff 2: one NoteCopy table and one send loop for drawings and typed notes, with one erase encoding and one waiting rule.
+  Move the shared typed notes fault to PLS-399, whose group rows park them.
+  It is now developer and agent work only.
+- Finder of song-chart on PLS-422: still stands: partly.
+  Changed since it was filed: Commit 8396855 keeps a drawing erased during its first post erased after the next sync: an erased layer on a server song waits for a send (ios/PraiseLineup/Domain/Ink.swift:224-227).
+  Commit 3b6248f added drawing undo, redo and clear; an undo after a cleared shared drawing lost its note shares the layer again (ios/PraiseLineup/Domain/InkSteps.swift:147-151).
+  The typed note rules did not change.
+  Plan change: The note copy machine must take the drawing steps as events: an undo or redo can bring back a layer whose server note was deleted and share it again (ios/PraiseLineup/Domain/InkSteps.swift:147-151), and Clear erases every page as one step (InkSteps.swift:115-118).
+  The song page reads share state in the Share drawing switch (ios/PraiseLineup/Screens/Song/SongSheets.swift:96-103), the note sheet (SongScreen+Sheets.swift:7-22) and Clear's message (SongScreen+InkSteps.swift:20-22).
+- Second reader of sync-store on PLS-422: agrees: True.
+  The erase fault is built (Ink.swift:224-227; SyncEngine.swift:209-213; three SyncDrawingTests).
+  Only structure is left, payoff 2. The shared typed notes fault belongs to PLS-399, whose GroupRows already lists sharedLineNotes.
+- Second reader of song-chart on PLS-422: agrees: True.
+  Ink.swift:224-227 and InkSteps.swift:147-151 read as the finder says.
+  Song page readers confirmed: SongSheets.swift:96-103, SongScreen+Sheets.swift:7-22, SongScreen+InkSteps.swift:20-22.
+  If drawing-undo-lifetime keeps steps per place, an undo can re-share a layer from more places.

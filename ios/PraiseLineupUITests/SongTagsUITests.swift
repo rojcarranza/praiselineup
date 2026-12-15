@@ -1,3 +1,8 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// a tag added in the song editor narrowing the Library and the setlist editor's Add from library to its songs
+// (`SongTagsUITests`)
+
 import XCTest
 
 /// Intent (captain, PLS-330): "Song tags and themes. Tags such as Communion, Christmas or Fast, and a Library filter for them when

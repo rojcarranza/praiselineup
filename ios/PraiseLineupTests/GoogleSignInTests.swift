@@ -1,3 +1,12 @@
+// Moved from ios/README.md, where this suite was described (README line 148):
+//
+// `GoogleSignInTests` covers the request Google's page gets (the app's client id, `openid profile`, PKCE and the
+// nonce's hash), the code traded for Google's token, and a closed or refused page; `AccountTests` covers
+// `POST /auth/google` and the device keeping which sign-in it used. `FirstRunUITests` picks Google in the sign-in
+// sheet against a local server and reads Settings' Signed in with Google, and `AccessibilityAuditTests` audits the
+// sheet in light, dark and at accessibility XL, skipping the text-clipped check as Welcome and Join do, and reads its
+// words and buttons whole from pictures at the largest text size, where the sheet opens at full height.
+
 import AuthenticationServices
 import XCTest
 @testable import PraiseLineup

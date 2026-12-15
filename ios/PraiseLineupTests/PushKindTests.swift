@@ -1,3 +1,7 @@
+// Moved from ios/README.md, where this suite was described (README line 136):
+//
+// `PushKindTests` check each kind's mute and where a tap goes.
+
 import XCTest
 @testable import PraiseLineup
 

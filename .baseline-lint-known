@@ -1,32 +1,6 @@
 # Lint findings when each check was first listed: check, tab, path, tab, findings.
 # A count may shrink but not grow. A check named alone had no findings then.
 one-sentence
-one-sentence	.claude/skills/gate-agent/SKILL.md	7
-one-sentence	.claude/skills/gate-push/SKILL.md	5
-one-sentence	.claude/skills/ios-tests/SKILL.md	12
-one-sentence	AGENTS.md	11
-one-sentence	README.md	8
-one-sentence	design-system/README.md	23
-one-sentence	docs/ARCHITECTURE.md	22
-one-sentence	docs/CI-CD.md	59
-one-sentence	docs/DESIGN-BRIEF.md	16
-one-sentence	docs/PRD.md	291
-one-sentence	docs/PRIVACY-POLICY.md	10
-one-sentence	docs/PROTOTYPE.md	16
-one-sentence	docs/RELEASE.md	36
-one-sentence	docs/RELEASING.md	30
-one-sentence	docs/SECRETS.md	16
-one-sentence	docs/SERVICES.md	67
-one-sentence	docs/SETUP-FROM-ZERO.md	36
-one-sentence	docs/TECH-SPEC.md	162
-one-sentence	docs/app-store/privacy-label.md	6
-one-sentence	docs/app-store/review-notes.md	8
-one-sentence	docs/app-store/screenshots.md	6
-one-sentence	docs/iphone-and-testflight.md	70
-one-sentence	docs/state-machines/build-plan-details.md	1525
-one-sentence	docs/state-machines/build-plan.md	74
-one-sentence	ios/PraiseLineupTests/Fixtures/Tuner/README.md	4
-one-sentence	ios/README.md	43
 step:biome
 step:biome	docs/prototype/flows.js	1
 step:biome	docs/prototype/screens.js	40

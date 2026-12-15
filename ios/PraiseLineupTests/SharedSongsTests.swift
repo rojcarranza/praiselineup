@@ -1,3 +1,9 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// the share panel's one state (nothing handed over before Save, a song already held never handed over) and the app's
+// pickup of songs saved in the panel: the picked library, the fall-back to the person's own songs, and a held song
+// never written over (`SharedSongsTests`)
+
 import XCTest
 @testable import PraiseLineup
 

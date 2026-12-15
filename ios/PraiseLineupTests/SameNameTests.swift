@@ -1,3 +1,9 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// two members of a group who share a name told apart by account in a date's parts and what is sent for them, You on
+// the schedule and Members, a post's author and Block, a store an earlier build saved by names moved to accounts,
+// reading its dates again where a name was shared, and an erased store never moved (`SameNameTests`)
+
 import XCTest
 @testable import PraiseLineup
 

@@ -1,3 +1,7 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// Also described together with `ChordReaderTests`: see the comment at the top of `ChordReaderTests.swift`.
+
 import Foundation
 import Testing
 @testable import PraiseLineup

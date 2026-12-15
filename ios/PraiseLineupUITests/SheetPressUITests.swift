@@ -1,3 +1,9 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// a finger that rests on a row of a sheet and then scrolls its list, or drags the sheet taller, opening no role in
+// the leader's assign sheet and picking no key in the Key sheet when it lifts, while a tap still does, at the largest
+// text size (`SheetPressUITests`)
+
 import XCTest
 
 /// Intent (issue #969's goal): "a press that turns into a scroll of a sheet's list never triggers the row it started on, while a tap still

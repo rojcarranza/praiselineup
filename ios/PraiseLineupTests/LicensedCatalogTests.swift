@@ -1,3 +1,12 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// the licensed catalog behind its `licensed-catalog` switch (`LicensedCatalogTests`: a church with the switch on
+// lists the catalog with its licence credit and nobody can change a catalog song, a band never asks for it, a switch
+// that is off lists none, even a song the server still sends as offered, turning the switch off, a licence ending or
+// the server no longer offering a song takes it out of Library while a date that plays it keeps it, a new phone of
+// the church plays a date whose song's licence has ended or whose song the switch no longer offers, and a pasted
+// chart becomes a catalog song only with a licensor and a copyright line)
+
 import XCTest
 @testable import PraiseLineup
 

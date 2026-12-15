@@ -1,3 +1,17 @@
+// Moved from ios/README.md, where this suite was described (README line 99):
+//
+// the screen kept awake while the app is on screen and auto-lock in the background, the pad (`PadTests`: each starter
+// song's key gives a pad strongest on its root with no third and nothing near full scale, the loop joins without a
+// click, and rendered offline through its own engine the pad follows the sample lineup from D to D to C, playing on
+// into the song in the same key, sounding both keys halfway across and never going quiet, then fading out; stopping
+// the click leaves the pad its audio session; `PlaybackSessionTests`: it also leaves another sound its session, and a
+// key listen ending under a playing holder brings playback back; a call, Siri or an alarm (`AudioRunTests`, with the
+// pad's in `PadTests`; the captain's answer `resume: carry-on`): one interruption reaches every holder and listener
+// once, the click shows as stopped and carry on by themselves only when iOS offers to resume, with the tempo and time
+// of the song shown then, the pad stays on and carries on on iOS's offer, and the tuner closes its microphone for the
+// call, listens again when iOS gives the audio back and ends a listen that its page left during the microphone
+// question)
+
 import Accelerate
 import AVFoundation
 import Foundation
