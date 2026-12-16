@@ -82,7 +82,7 @@ final class ChartPageDotsTests: XCTestCase {
         let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: 14, compatibleWith: xxl)
         XCTAssertEqual(fitted(3), drawn(3), accuracy: row / 2, "at 3x the chart draws one row, and the fit counts one")
         XCTAssertGreaterThan(drawn(2), drawn(3) + row / 2, "at 2x the chart wraps the line")
-        XCTAssertGreaterThanOrEqual(fitted(2), drawn(2), "below 3x the fit counts the wrapped rows")
+        XCTAssertEqual(fitted(2), drawn(2), accuracy: row / 2, "below 3x the fit counts the wrapped rows")
     }
 
     /// Intent (#1047, the owner's goal): every line of a paged song chart stands clear of the page dots, the credits under the last line too.
