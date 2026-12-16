@@ -239,7 +239,7 @@ final class ChartFitTests: XCTestCase {
     /// The fit has to count the rows the chart draws, or a fitted chart runs under the dock. A wrong row count is off by at least a row
     /// of lyrics. At accessibility sizes analytic measuring runs up to 3% either side of SwiftUI's text, so where a line ends within that
     /// much of a row's end the fit may count one row more than the chart draws, never one fewer. The chart is drawn at the test simulator's
-    /// 3x and the fit's traits name no scale, which it counts as 3x.
+    /// 3x and the fit is given no scale, which it counts as 3x.
     @MainActor func testTheFitMeasuresTheRowsTheChartDraws() {
         for song in Self.drawnSongs {
             for line in song.chart.sections.flatMap(\.lines) {

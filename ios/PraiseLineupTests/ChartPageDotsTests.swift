@@ -37,11 +37,9 @@ final class ChartPageDotsTests: XCTestCase {
     /// line is 397.7 pt wide on one row (396.7 at the test simulator's own scale of 3, where it fits).
     @MainActor func testEveryPageOfAnIPadChartAtAccessibilityXXLEndsAboveThePageDots() {
         let song = SampleChurch.songs.first { $0.id == "grace" }!
-        let traits = UITraitCollection(traitsFrom: [
-            UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraLarge), UITraitCollection(displayScale: 2),
-        ])
         let fitter = ChartFitter(
-            sections: song.chart.sections.anchoredToChart, display: .identity, credits: song.credits, traits: traits, beatsPerBar: song.beatsPerBar)
+            sections: song.chart.sections.anchoredToChart, display: .identity, credits: song.credits,
+            traits: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraLarge), beatsPerBar: song.beatsPerBar, displayScale: 2)
         let area = CGSize(width: 397, height: 725.61)
         let dotsTop: CGFloat = 693.5
         let layout = fitter.layout(
@@ -72,10 +70,8 @@ final class ChartPageDotsTests: XCTestCase {
             return UIHostingController(rootView: chart).sizeThatFits(in: CGSize(width: 397, height: 10_000)).height
         }
         func fitted(_ scale: CGFloat) -> CGFloat {
-            let traits = UITraitCollection(traitsFrom: [
-                UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraLarge), UITraitCollection(displayScale: scale),
-            ])
-            let fitter = ChartFitter(sections: [section], display: .identity, traits: traits, beatsPerBar: song.beatsPerBar)
+            let traits = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraLarge)
+            let fitter = ChartFitter(sections: [section], display: .identity, traits: traits, beatsPerBar: song.beatsPerBar, displayScale: scale)
             return fitter.sectionHeight(section, size: 14, width: 397)
         }
         let xxl = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraLarge)

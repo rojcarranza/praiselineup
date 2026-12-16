@@ -185,9 +185,10 @@ struct StageView: View {
     /// unless drums; a song that overflows even at the stage size is paged there (assumption 7: a tap then turns the page).
     private func refit(_ song: Song) {
         guard fitArea.width > 0, fitArea.height > 0 else { return }
-        // The fit counts a line that nearly fills its row by the screen's scale (`ChartFitter.textMayRunWider`).
-        let traits = UITraitCollection(traitsFrom: [UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory), UITraitCollection(displayScale: displayScale)])
-        let fitter = ChartFitter(sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true, credits: [], traits: traits, beatsPerBar: song.beatsPerBar)
+        let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
+        let fitter = ChartFitter(
+            sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true, credits: [], traits: traits, beatsPerBar: song.beatsPerBar,
+            displayScale: displayScale)
         // A song set to 1 or 2 columns keeps them here too; Auto is the song page's rule (PLS-585).
         var new = fitter.layout(in: fitArea, smallest: stageSize, columns: store.prefs(song.id).columns, fit: true, maxColumns: maxColumns)
         if new.pages.isEmpty { new = ChartLayout(size: stageSize, pages: [[[]]]) }

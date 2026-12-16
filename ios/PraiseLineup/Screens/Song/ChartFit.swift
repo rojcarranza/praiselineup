@@ -27,6 +27,10 @@ struct ChartFitter {
     var credits: [String] = []
     var traits: UITraitCollection = .current
     var beatsPerBar = 4
+    /// The screen's scale, for a line that nearly fills its row (`textMayRunWider`). It stays out of `traits`, from which the fit's fonts are
+    /// scaled: UIFontMetrics given a scale rounds a size to its pixels (25.5 pt at 2x, 25.33 at 3x), while SwiftUI draws a Dynamic Type face
+    /// at the same size on a 2x and a 3x screen.
+    var displayScale: CGFloat = 0
 
     static let largestSize: CGFloat = 30
     /// The largest size Fit to screen enlarges a short song to on an iPhone: the app's normal chart size. Long songs still shrink below it.
@@ -311,7 +315,7 @@ struct ChartFitter {
     }
 
     private func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle) -> UIFont {
-        MeasureCache.shared.font(name, size, style, traits.preferredContentSizeCategory, traits.displayScale) {
+        MeasureCache.shared.font(name, size, style, traits.preferredContentSizeCategory) {
             UIFont(name: name, size: scaled(size, style)) ?? UIFont.systemFont(ofSize: scaled(size, style))
         }
     }
@@ -322,7 +326,7 @@ struct ChartFitter {
 
     /// With `asName`, as `PLFont.sansText` draws a chord's name: the characters the face lacks, such as ♭ and ♯, in the system font.
     private func textWidth(_ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, asName: Bool = false) -> CGFloat {
-        MeasureCache.shared.width(text, name, size, style, traits.preferredContentSizeCategory, traits.displayScale, asName: asName) {
+        MeasureCache.shared.width(text, name, size, style, traits.preferredContentSizeCategory, asName: asName) {
             let face = font(name, size, style)
             if asName { return PLFont.sansAttributed(text, face: face).size().width }
             return (text as NSString).size(withAttributes: [.font: face]).width
@@ -447,7 +451,7 @@ struct ChartFitter {
     private func lineHeight(_ line: ChartLineModel, size: CGFloat, width: CGFloat, chipHeight: CGFloat) -> CGFloat {
         let key = MeasureCache.LineKey(
             line: line, size: size, width: width, lyricsOnly: lyricsOnly, showNotes: showNotes, display: display, beatsPerBar: beatsPerBar,
-            category: traits.preferredContentSizeCategory, scale: traits.displayScale)
+            category: traits.preferredContentSizeCategory, scale: displayScale)
         return MeasureCache.shared.lineHeight(key) { measuredLineHeight(line, size: size, width: width, chipHeight: chipHeight) }
     }
 
@@ -491,15 +495,15 @@ struct ChartFitter {
 
     /// Below 3x SwiftUI's text stands on fewer pixels and can run wider than this measure (a 2x iPad drew "Was blind, but now I see." 397.7 pt
     /// wide, a 3x screen 396.7); at 3x the chart's drawing checks find it never draws a line on more rows than this measure counts
-    /// (testTheFitMeasuresTheRowsTheChartDraws). Traits with no scale, as a test gives naming only the text size, count as 3x.
-    private var textMayRunWider: Bool { traits.displayScale > 0 && traits.displayScale < 3 }
+    /// (testTheFitMeasuresTheRowsTheChartDraws). No scale, as a test gives naming only the text size, counts as 3x.
+    private var textMayRunWider: Bool { displayScale > 0 && displayScale < 3 }
 }
 
 /// Fonts, text widths and line heights the fit has already measured. A fit measures the same words and lines at the same sizes again and
 /// again (every size it tries, every refit while a song opens), so the answers are kept. Each key holds everything a measurement depends on.
 private final class MeasureCache: @unchecked Sendable {
     static let shared = MeasureCache()
-    private struct FontKey: Hashable { var name: String, size: CGFloat, style: UIFont.TextStyle, category: UIContentSizeCategory, scale: CGFloat }
+    private struct FontKey: Hashable { var name: String, size: CGFloat, style: UIFont.TextStyle, category: UIContentSizeCategory }
     private struct WidthKey: Hashable { var text: String, font: FontKey, asName: Bool }
     private let lock = NSLock()
     private var fonts: [FontKey: UIFont] = [:]
@@ -512,10 +516,8 @@ private final class MeasureCache: @unchecked Sendable {
     /// A library of long charts measured in one session stays far below this; it only stops growth without end.
     private let limit = 200_000
 
-    func font(
-        _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, _ scale: CGFloat, make: () -> UIFont
-    ) -> UIFont {
-        let key = FontKey(name: name, size: size, style: style, category: category, scale: scale)
+    func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, make: () -> UIFont) -> UIFont {
+        let key = FontKey(name: name, size: size, style: style, category: category)
         if let font = lock.withLock({ fonts[key] }) { return font }
         let font = make()
         lock.withLock { fonts[key] = font }
@@ -523,10 +525,9 @@ private final class MeasureCache: @unchecked Sendable {
     }
 
     func width(
-        _ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, _ scale: CGFloat, asName: Bool,
-        make: () -> CGFloat
+        _ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, asName: Bool, make: () -> CGFloat
     ) -> CGFloat {
-        let key = WidthKey(text: text, font: FontKey(name: name, size: size, style: style, category: category, scale: scale), asName: asName)
+        let key = WidthKey(text: text, font: FontKey(name: name, size: size, style: style, category: category), asName: asName)
         // `make` measures with a cached font, so it runs outside the lock.
         if let width = lock.withLock({ widths[key] }) { return width }
         let width = make()

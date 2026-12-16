@@ -244,10 +244,9 @@ struct SongScreen: View {
     private func refit(_ song: Song, _ prefs: SongPrefs) {
         // The header's height arrives a frame after the area; fitting before it fitted a chart that is then fitted again.
         guard chartArea.width > 0, headerHeight > 0 else { return }
-        // The fit counts a line that nearly fills its row by the screen's scale (`ChartFitter.textMayRunWider`).
-        let traits = UITraitCollection(traitsFrom: [UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory), UITraitCollection(displayScale: displayScale)])
+        let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
         let fitter = ChartFitter(sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs),
-                                 showNotes: prefs.showNotes, credits: song.credits, traits: traits, beatsPerBar: song.beatsPerBar)
+                                 showNotes: prefs.showNotes, credits: song.credits, traits: traits, beatsPerBar: song.beatsPerBar, displayScale: displayScale)
         let width = chartArea.width - margin * 2
         let height = chartArea.height - headerHeight - 12
         let smallest = CGFloat(settings.smallestTextSize)
