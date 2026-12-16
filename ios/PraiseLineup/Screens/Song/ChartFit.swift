@@ -311,7 +311,7 @@ struct ChartFitter {
     }
 
     private func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle) -> UIFont {
-        MeasureCache.shared.font(name, size, style, traits.preferredContentSizeCategory) {
+        MeasureCache.shared.font(name, size, style, traits.preferredContentSizeCategory, traits.displayScale) {
             UIFont(name: name, size: scaled(size, style)) ?? UIFont.systemFont(ofSize: scaled(size, style))
         }
     }
@@ -322,7 +322,7 @@ struct ChartFitter {
 
     /// With `asName`, as `PLFont.sansText` draws a chord's name: the characters the face lacks, such as ♭ and ♯, in the system font.
     private func textWidth(_ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, asName: Bool = false) -> CGFloat {
-        MeasureCache.shared.width(text, name, size, style, traits.preferredContentSizeCategory, asName: asName) {
+        MeasureCache.shared.width(text, name, size, style, traits.preferredContentSizeCategory, traits.displayScale, asName: asName) {
             let face = font(name, size, style)
             if asName { return PLFont.sansAttributed(text, face: face).size().width }
             return (text as NSString).size(withAttributes: [.font: face]).width
@@ -499,7 +499,7 @@ struct ChartFitter {
 /// again (every size it tries, every refit while a song opens), so the answers are kept. Each key holds everything a measurement depends on.
 private final class MeasureCache: @unchecked Sendable {
     static let shared = MeasureCache()
-    private struct FontKey: Hashable { var name: String, size: CGFloat, style: UIFont.TextStyle, category: UIContentSizeCategory }
+    private struct FontKey: Hashable { var name: String, size: CGFloat, style: UIFont.TextStyle, category: UIContentSizeCategory, scale: CGFloat }
     private struct WidthKey: Hashable { var text: String, font: FontKey, asName: Bool }
     private let lock = NSLock()
     private var fonts: [FontKey: UIFont] = [:]
@@ -512,8 +512,10 @@ private final class MeasureCache: @unchecked Sendable {
     /// A library of long charts measured in one session stays far below this; it only stops growth without end.
     private let limit = 200_000
 
-    func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, make: () -> UIFont) -> UIFont {
-        let key = FontKey(name: name, size: size, style: style, category: category)
+    func font(
+        _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, _ scale: CGFloat, make: () -> UIFont
+    ) -> UIFont {
+        let key = FontKey(name: name, size: size, style: style, category: category, scale: scale)
         if let font = lock.withLock({ fonts[key] }) { return font }
         let font = make()
         lock.withLock { fonts[key] = font }
@@ -521,9 +523,10 @@ private final class MeasureCache: @unchecked Sendable {
     }
 
     func width(
-        _ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, asName: Bool, make: () -> CGFloat
+        _ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, _ scale: CGFloat, asName: Bool,
+        make: () -> CGFloat
     ) -> CGFloat {
-        let key = WidthKey(text: text, font: FontKey(name: name, size: size, style: style, category: category), asName: asName)
+        let key = WidthKey(text: text, font: FontKey(name: name, size: size, style: style, category: category, scale: scale), asName: asName)
         // `make` measures with a cached font, so it runs outside the lock.
         if let width = lock.withLock({ widths[key] }) { return width }
         let width = make()
