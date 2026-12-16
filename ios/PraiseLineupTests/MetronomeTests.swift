@@ -1,5 +1,7 @@
 // the click's drift (rendered offline, each block only once the player nodes have taken every click handed to them,
 // since a node takes them in on a queue of its own in real time)
+//
+// the player rendered offline (key and tempo change while playing, the loop never goes quiet)
 
 import XCTest
 import AVFoundation

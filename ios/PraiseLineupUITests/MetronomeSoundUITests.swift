@@ -1,5 +1,4 @@
-// key change and click through the dock, the metronome's sound choice and volume in Tools and in the song screen's
-// Sound sheet (`MetronomeSoundUITests`)
+// the metronome's sound choice and volume in Tools and in the song screen's Sound sheet (`MetronomeSoundUITests`)
 
 import XCTest
 

@@ -16,8 +16,11 @@ final class PrivacyPolicyTests: XCTestCase {
             .appendingPathComponent("docs/PRIVACY-POLICY.md")
         let document = try String(contentsOf: url, encoding: .utf8)
         return document.components(separatedBy: "\n## ").dropFirst().map { part in
-            let lines = part.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-            return (lines[0], lines.dropFirst().joined(separator: "\n\n"))
+            // A blank line ends a paragraph; the lines inside one are its sentences.
+            let paragraphs = part.components(separatedBy: "\n\n")
+                .map { $0.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ") }
+                .filter { !$0.isEmpty }
+            return (paragraphs[0], paragraphs.dropFirst().joined(separator: "\n\n"))
         }
     }
 

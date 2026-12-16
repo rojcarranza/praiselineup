@@ -1,3 +1,9 @@
+// the click's bar hiding into the Click button and coming back, a drummer's tempo panel folding into its strip, chart
+// lines breaking between words (Holy, Holy, Holy at the default size in lyrics-only mode and at the accessibility
+// text sizes)
+//
+// key change and click through the dock
+
 import XCTest
 
 /// Intent (captain's plan PRE-9, piece 2 done-when): "key change in two taps" and "the click starts in one tap at the

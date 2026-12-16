@@ -1,13 +1,6 @@
-// the player rendered offline (key and tempo change while playing, the loop never goes quiet), the feed rules, the
-// import against the church's SongSelect folder read in place (the folder read several files at once giving each file
-// as it reads alone, counted in order; `PL_WORSHIP_CHORDS` overrides its path; skipped where it is absent;
-// `RealSheets.swift` reads each real sheet and folder once per test run and shares the reading, so the suite stays
-// fast), the song editor (PRD 7.5's Amazing Grace pasted and saved, every imported SongSelect song through the editor
-// and back with every chord where it was, over the same folder; a credit a song has cannot be cleared, and one it
-// came without is not asked for), the lineup (built, reordered, published; a lineup tempo or key leaves the song's
-// own alone), singers' keys (`SingerKeysTests`: the `{x_singer_key}` lines read, written and left alone by a
-// transpose, kept through the song editor, pasted ChordPro and the server's song body, a minor song's keys, the
-// date's leader and the short names)
+// singers' keys (`SingerKeysTests`: the `{x_singer_key}` lines read, written and left alone by a transpose, kept
+// through the song editor, pasted ChordPro and the server's song body, a minor song's keys, the date's leader and the
+// short names)
 
 import XCTest
 @testable import PraiseLineup
