@@ -222,8 +222,10 @@ final class SongChartUITests: UITestCase {
 
     /// Intent (#1047, the owner's goal): on an iPhone at Accessibility XXXL every line of a paged song chart stands clear of the page dots, as it
     /// does at Accessibility XXL. At XXXL four of Amazing Grace's 13 pages held a verse's name and one line wrapped into three rows, and the
-    /// lowest row stood behind the dots; at XXL and XXXL Come Thou Fount's credits ran on under them from its last line. On every page shown,
-    /// each text of the chart must end above the dots; a chart that scrolls has none.
+    /// lowest row stood behind the dots; at XXL and XXXL Come Thou Fount's credits ran on under them from its last line. On an iPad Pro 11 at XXL
+    /// with the Song order line shown (the owner's goal once the line showed for everyone), page 1 of Amazing Grace ran 27 pt behind the dots:
+    /// the chart wrapped a line the fit had counted on one row. On every page shown, each text of the chart must end above the dots; a chart
+    /// that scrolls has none.
     func testEveryLineOfAPagedChartStandsClearOfThePageDots() throws {
         var pagedSomewhere: Set<String> = []
         let songs = [("grace", "Amazing Grace", "Words: John Newton (1779)"), ("fount", "Come Thou Fount", "Words: Robert Robinson (1758)")]
@@ -235,9 +237,8 @@ final class SongChartUITests: UITestCase {
                     "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)",
                     // With the Songbook switch off, an Add to my songs button stands above a Songbook song's chart (PLS-923). Its height leaves
                     // these two charts' pages too short for their lines at XXL and XXXL, so they scroll and no page dots show to stand clear of.
-                    // The Song order line, shown unless Display hides it, makes page 1 of both charts run 27 pt behind the page dots on an iPad Pro 11 at XXL: the
-                    // fit's height for a page is short there. The test launches with the line off (-songOrder NO) until the fit is fixed.
-                    "-showStarterSongs", "1", "-songOrder", "NO",
+                    // The Song order line stands above the pages, as a person sees it by default; the simulator keeps its switch between runs.
+                    "-showStarterSongs", "1", "-songOrder", "YES",
                 ]
                 app.launch()
                 let markers = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'chart-section-name', 'chart-continued'}"))
