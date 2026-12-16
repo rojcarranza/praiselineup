@@ -447,7 +447,7 @@ struct ChartFitter {
     private func lineHeight(_ line: ChartLineModel, size: CGFloat, width: CGFloat, chipHeight: CGFloat) -> CGFloat {
         let key = MeasureCache.LineKey(
             line: line, size: size, width: width, lyricsOnly: lyricsOnly, showNotes: showNotes, display: display, beatsPerBar: beatsPerBar,
-            category: traits.preferredContentSizeCategory)
+            category: traits.preferredContentSizeCategory, scale: traits.displayScale)
         return MeasureCache.shared.lineHeight(key) { measuredLineHeight(line, size: size, width: width, chipHeight: chipHeight) }
     }
 
@@ -481,12 +481,18 @@ struct ChartFitter {
         case true?: return oneRow
         case false?: return wrapped(in: width)
         case nil:
-            // The chart measures this line itself (`lineRows`) with SwiftUI's text, which may draw it either way: the fit counts the taller,
-            // its rows placed as if every piece were as much wider as SwiftUI's can be. Counted as one row, a line SwiftUI wrapped ran page 1
-            // of Amazing Grace 27 pt under the page dots on an iPad Pro 11 at Accessibility XXL.
+            // The chart measures this line itself (`lineRows`) with SwiftUI's text, which may draw it either way. Below 3x the fit counts the
+            // taller, its rows placed as if every piece were as much wider as SwiftUI's can be: counted as one row, a line SwiftUI wrapped ran
+            // page 1 of Amazing Grace 27 pt under the page dots on an iPad Pro 11 at Accessibility XXL. At 3x it counts what its measure gives.
+            guard textMayRunWider else { return oneRowWidth(line, size: size, hasChords: hasChords) <= width ? oneRow : wrapped(in: width) }
             return max(oneRow, wrapped(in: width / Self.measureSpread))
         }
     }
+
+    /// Below 3x SwiftUI's text stands on fewer pixels and can run wider than this measure (a 2x iPad drew "Was blind, but now I see." 397.7 pt
+    /// wide, a 3x screen 396.7); at 3x the chart's drawing checks find it never draws a line on more rows than this measure counts
+    /// (testTheFitMeasuresTheRowsTheChartDraws). Traits with no scale, as a test gives naming only the text size, count as 3x.
+    private var textMayRunWider: Bool { traits.displayScale > 0 && traits.displayScale < 3 }
 }
 
 /// Fonts, text widths and line heights the fit has already measured. A fit measures the same words and lines at the same sizes again and
@@ -500,7 +506,7 @@ private final class MeasureCache: @unchecked Sendable {
     private var widths: [WidthKey: CGFloat] = [:]
     struct LineKey: Hashable {
         var line: ChartLineModel, size: CGFloat, width: CGFloat, lyricsOnly: Bool, showNotes: Bool, display: ChordDisplay, beatsPerBar: Int
-        var category: UIContentSizeCategory
+        var category: UIContentSizeCategory, scale: CGFloat
     }
     private var lineHeights: [LineKey: CGFloat] = [:]
     /// A library of long charts measured in one session stays far below this; it only stops growth without end.

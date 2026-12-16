@@ -19,6 +19,7 @@ struct StageView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.displayScale) private var displayScale
     /// Where the run is in the lineup and on the page; the run that opened this view owns it and follows lineup changes.
     let session: StageSession
     /// Follow-the-leader for this run; nil plays from the phone alone.
@@ -164,7 +165,7 @@ struct StageView: View {
     // MARK: Layout
 
     private struct FitInputs: Equatable {
-        var songID: String, key: String, capo: Int, size: CGFloat, area: CGSize, columns: Int, chosenColumns: Int, lyricsOnly: Bool, typeSize: DynamicTypeSize, nashville: Bool
+        var songID: String, key: String, capo: Int, size: CGFloat, area: CGSize, columns: Int, chosenColumns: Int, lyricsOnly: Bool, typeSize: DynamicTypeSize, scale: CGFloat, nashville: Bool
         var marks: [ChordMark]
         var added: [AddedChord]
     }
@@ -177,14 +178,15 @@ struct StageView: View {
     private func inputs(_ song: Song) -> FitInputs {
         let prefs = store.prefs(song.id)
         return FitInputs(songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, size: stageSize, area: fitArea,
-                         columns: maxColumns, chosenColumns: prefs.columns, lyricsOnly: part != .chords, typeSize: typeSize, nashville: prefs.nashville == true, marks: store.shownMarks(for: song), added: store.shownAddedChords(for: song))
+                         columns: maxColumns, chosenColumns: prefs.columns, lyricsOnly: part != .chords, typeSize: typeSize, scale: displayScale, nashville: prefs.nashville == true, marks: store.shownMarks(for: song), added: store.shownAddedChords(for: song))
     }
 
     /// Fits upward from the stage size (PRD 6.1 C: the largest text that fits a music stand), in up to three columns on a wide screen
     /// unless drums; a song that overflows even at the stage size is paged there (assumption 7: a tap then turns the page).
     private func refit(_ song: Song) {
         guard fitArea.width > 0, fitArea.height > 0 else { return }
-        let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
+        // The fit counts a line that nearly fills its row by the screen's scale (`ChartFitter.textMayRunWider`).
+        let traits = UITraitCollection(traitsFrom: [UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory), UITraitCollection(displayScale: displayScale)])
         let fitter = ChartFitter(sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true, credits: [], traits: traits, beatsPerBar: song.beatsPerBar)
         // A song set to 1 or 2 columns keeps them here too; Auto is the song page's rule (PLS-585).
         var new = fitter.layout(in: fitArea, smallest: stageSize, columns: store.prefs(song.id).columns, fit: true, maxColumns: maxColumns)

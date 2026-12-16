@@ -51,6 +51,7 @@ struct SongScreen: View {
     @Environment(DisplaySettings.self) var settings
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) var typeSize
+    @Environment(\.displayScale) private var displayScale
     /// At the accessibility text sizes the chord sheet's drawing, key of fingers and instrument switch stack taller than an automatic sheet, so it opens full height and nothing is cut off.
     private var chordSheetNeedsRoom: Bool { if case .chord = openSheet, typeSize.isAccessibilitySize { true } else { false } }
     /// A chord sheet opens a little higher than an automatic sheet, for every instrument, so a guitar or ukulele drawing with its string names and key of fingers shows "Swipe for other fingerings" whole and switching instruments keeps the sheet still.
@@ -198,7 +199,7 @@ struct SongScreen: View {
 
     private struct FitInputs: Equatable {
         var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, diagrams: Bool, nashville: Bool, fit: Bool, size: Int?, columns: Int
-        var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, wide: Bool
+        var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, scale: CGFloat, wide: Bool
         var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote], ready: Bool, progressTail: CGFloat
     }
 
@@ -208,7 +209,7 @@ struct SongScreen: View {
     private func inputs(_ song: Song, _ prefs: SongPrefs) -> FitInputs {
         FitInputs(songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes, diagrams: prefs.showDiagrams == true, nashville: numbers(prefs),
                   fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
-                  smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
+                  smallest: settings.smallestTextSize, typeSize: typeSize, scale: displayScale, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
                   added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil,
                   notes: edit == nil ? store.shownLineNotes(song.id) : [], ready: showsReady(song), progressTail: progressBlock(song, prefs))
     }
@@ -243,7 +244,8 @@ struct SongScreen: View {
     private func refit(_ song: Song, _ prefs: SongPrefs) {
         // The header's height arrives a frame after the area; fitting before it fitted a chart that is then fitted again.
         guard chartArea.width > 0, headerHeight > 0 else { return }
-        let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
+        // The fit counts a line that nearly fills its row by the screen's scale (`ChartFitter.textMayRunWider`).
+        let traits = UITraitCollection(traitsFrom: [UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory), UITraitCollection(displayScale: displayScale)])
         let fitter = ChartFitter(sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs),
                                  showNotes: prefs.showNotes, credits: song.credits, traits: traits, beatsPerBar: song.beatsPerBar)
         let width = chartArea.width - margin * 2
