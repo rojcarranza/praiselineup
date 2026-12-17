@@ -131,7 +131,7 @@ flowchart TD
     claimed -- "no, and this Mac is busy" --> busy["Look again in 5 minutes;<br/>after 2 hours claim it anyway"]
     busy --> claimed
     claimed -- "no, and this Mac is free" --> claim["Claim it: a pending status<br/>Running on this Mac"]
-    claim --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Thread Sanitizer stages, every UI suite on an iPhone and an iPad"]
+    claim --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Mac smoke check, Thread Sanitizer stages, every UI suite on an iPhone and an iPad"]
     stages --> result["result file: passed or failed, with the commit<br/>summary.md in the run folder"]
     result --> notify["macOS notification, a comment on issue 690<br/>with the failing test ids and the commit range,<br/>and a commit status on the tested commit"]
     result --> upload["release.py upload --commit reads the result<br/>for the commit it builds"]
@@ -148,7 +148,7 @@ flowchart TD
   A scheduled start that cannot reach GitHub does not start; a run started by hand never waits and runs unclaimed when GitHub cannot be reached.
   `last-start` in the nightly folder holds what the newest start decided.
   (Fact: `nightly_pick.py`, `nightly_ui_tests.sh`, `nightly_install.sh`, `test_nightly_pick.py`.)
-- The stages are listed in `docs/TECH-SPEC.md` section 16 ("Nightly full run" and the other rows): the live sync tests, the two-person journey, the speed stage, the unsigned release archive (`ios/Tools/check_archive.py build`: the upload's id writers, then checks that the three ids are not empty, the live server address, the privacy manifest, the three extensions, and that `Payments.releaseEnabled` is false; PLS-813, part 3), both Thread Sanitizer stages, and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
+- The stages are listed in `docs/TECH-SPEC.md` section 16 ("Nightly full run" and the other rows): the live sync tests, the two-person journey, the speed stage, the unsigned release archive (`ios/Tools/check_archive.py build`: the upload's id writers, then checks that the three ids are not empty, the live server address, the privacy manifest, the three extensions, and that `Payments.releaseEnabled` is false; PLS-813, part 3), the Mac smoke check (`ios/Tools/mac_smoke.py`, on a Mac whose nightly folder holds `mac-smoke-signing`), both Thread Sanitizer stages, and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
 - The run writes `result` (`passed <commit>` or `failed <commit>`) and `summary.md` in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs`.
   It posts the summary to GitHub issue #690 (`PL_NIGHTLY_ISSUE`, default 690) and shows a macOS notification.
   (Fact: `nightly_ui_tests.sh`, `docs/RELEASING.md`.)

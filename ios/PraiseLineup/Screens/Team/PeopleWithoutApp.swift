@@ -40,7 +40,11 @@ struct PeopleWithoutAppSection: View {
                 }
             }
             .plSheet(isPresented: $adding, takesTyping: true) { AddPersonSheet { adding = false } }
-            .plSheet(item: $editing, detent: .large, takesTyping: true) { person in EditPersonSheet(person: person) { editing = nil } }
+            .plSheet(
+                item: $editing, detent: .large, takesTyping: true, smokeItems: Array(store.peopleWithoutApp.prefix(1))
+            ) { person in
+                EditPersonSheet(person: person) { editing = nil }
+            }
         }
     }
 }

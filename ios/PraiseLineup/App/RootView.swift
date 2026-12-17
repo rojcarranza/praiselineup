@@ -422,6 +422,8 @@ struct LaunchRoute {
         if raw == "paste-chords" { return LaunchRoute(section: .library, libraryPath: [.pasteChords]) }
         if raw == "song-editor" { return LaunchRoute(section: .library, libraryPath: [.songEditor(nil)]) }
         if raw.hasPrefix("song-editor-") { return LaunchRoute(section: .library, libraryPath: [.songEditor(String(raw.dropFirst(12)))]) }
+        if raw.hasPrefix("date-") { return LaunchRoute(section: .sunday, sundayPath: [.date(String(raw.dropFirst(5)))]) }
+        if raw.hasPrefix("event-") { return LaunchRoute(section: .sunday, sundayPath: [.event(String(raw.dropFirst(6)))]) }
         if raw.hasPrefix("lineup-song-") { return LaunchRoute(section: .sunday, sundayPath: [.song(String(raw.dropFirst(12)))]) }
         if raw.hasPrefix("song-") { return LaunchRoute(section: .library, libraryPath: [.song(String(raw.dropFirst(5)))]) }
         if raw == "combine" { return LaunchRoute(section: .library, libraryPath: [.combine]) }

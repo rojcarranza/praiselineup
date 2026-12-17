@@ -17,7 +17,8 @@
     "python3 ios/Tools/test_release_changelog.py",
     "python3 ios/Tools/test_release_login.py",
     "python3 ios/Tools/test_hot_reload.py",
-    "python3 ios/Tools/test_gate_claim.py"
+    "python3 ios/Tools/test_gate_claim.py",
+    "python3 ios/Tools/test_mac_smoke.py"
   ],
   "generated_folders": [
     "design-system/delivered"

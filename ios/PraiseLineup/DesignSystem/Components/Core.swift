@@ -315,10 +315,27 @@ func plLocalizedString(_ text: String) -> String {
 
 func plLocalized(_ text: String) -> Text { Text(verbatim: plLocalizedString(text)) }
 
-/// The device the person holds, as words name it: "iPad" on an iPad and "iPhone" on an iPhone. Words that say what stays on, or is
-/// erased from, this device use it, so an iPad never reads "this iPhone" (PLS-612).
-@MainActor var plDeviceName: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+/// The device the person holds, as words name it. Words that say what stays on, or is erased from, this device use these, so an iPad
+/// never reads "this iPhone" (PLS-612). `word` is for the sentences that call an iPhone "this phone" (PLS-618). The Mac is asked first:
+/// it runs the iPad app and reports the iPad idiom.
+struct PLDeviceWords: Equatable {
+    let name: String
+    let word: String
 
-/// The device the person holds, as the sentences that call an iPhone "this phone" name it: "iPad" on an iPad and "phone" (in the
-/// person's language) on an iPhone, so an iPad reads "this iPad" and an iPhone keeps its words (PLS-618).
-@MainActor var plDeviceWord: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : String(localized: "phone") }
+    init(idiom: UIUserInterfaceIdiom, onMac: Bool) {
+        if onMac {
+            (name, word) = ("Mac", "Mac")
+        } else if idiom == .pad {
+            (name, word) = ("iPad", "iPad")
+        } else {
+            (name, word) = ("iPhone", String(localized: "phone"))
+        }
+    }
+
+    @MainActor static var current: PLDeviceWords {
+        PLDeviceWords(idiom: UIDevice.current.userInterfaceIdiom, onMac: ProcessInfo.processInfo.isiOSAppOnMac)
+    }
+}
+
+@MainActor var plDeviceName: String { PLDeviceWords.current.name }
+@MainActor var plDeviceWord: String { PLDeviceWords.current.word }

@@ -68,7 +68,11 @@ struct GroupsScreen: View {
         }
         .plScreenBackground()
         .navigationTitle("Groups")
-        .plSheet(item: $changingLook, detent: .large) { target in GroupLookSheet(groupID: target.id) { changingLook = nil } }
+        .plSheet(
+            item: $changingLook, detent: .large, smokeItems: store.groups.prefix(1).map { LookTarget(id: $0.id) }
+        ) { target in
+            GroupLookSheet(groupID: target.id) { changingLook = nil }
+        }
     }
 }
 
