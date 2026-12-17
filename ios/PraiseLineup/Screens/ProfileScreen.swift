@@ -90,8 +90,9 @@ struct AddYourNameSheet: View {
 extension View {
     /// Shows the Add your name question while a join or a start waits on it.
     func asksForName(_ account: AccountModel) -> some View {
-        plSheet(isPresented: Binding(get: { account.askingName }, set: { if !$0, account.askingName { account.answerName(false) } }), detent: .large, takesTyping: true) {
-            AddYourNameSheet()
-        }
+        let close: (Bool) -> Void = { if !$0, account.askingName { account.answerName(false) } }
+        return plSheet(
+            isPresented: Binding(get: { account.askingName }, set: close), detent: .large, takesTyping: true,
+            smokeOpen: account.showNameQuestion, content: { AddYourNameSheet() })
     }
 }

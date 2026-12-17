@@ -79,7 +79,7 @@ PAGES = [
     ("date-page", "date-smoke", "date=smoke"),
     ("event-page", "event-AAAAAAAA-0000-4000-8000-000000000001", "events=solo-leader"),
     ("church-events", "schedule", "events=solo-leader"),
-    ("church-admin", "team-members", "events=solo-admin"),
+    ("church-admin", "team-members", "events=solo-admin,offApp=Sam Mulder"),
     ("gallery", "gallery-navigation", ""),
 ]
 
@@ -89,8 +89,6 @@ NOT_OPENED = {
     ("ImportReviewScreen.swift", "plSheet"): "the review comes up only for files a person picked",
     ("ImportReviewScreen.swift", "plFullScreenCover"): "the review comes up only for files a person picked",
     ("OwnerAdminScreen.swift", "admin: admin"): "the owner's page needs a server and the owner's sign-in",
-    ("PeopleWithoutApp.swift", "plSheet("): "the list shows only for a church synced with a server",
-    ("ProfileScreen.swift", "askingName"): "it asks only right after a first sign-in",
 }
 
 

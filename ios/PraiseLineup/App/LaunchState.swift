@@ -174,6 +174,8 @@ struct LaunchState {
         if seedsGroups { store.seedTwoGroups(); if flag("earlier") == true { store.seedEarlierDates(); if flag("lastused") == true { store.seedLastUsed() } } }
         if seedsGroups, let n = int("large") { store.seedLargeChurch(songs: n) }
         if let events = values["events"] { store.seedChurchEvents(events) }
+        // `offApp=<name>` adds a person who is not on the app to a synced group, so the list of them shows.
+        if let name = values["offApp"] { store.mutate { $0.sync?.people = [PersonDTO(id: UUID(), displayName: name, userID: nil)] } }
         // `date=<id>` adds a date with that id a week from now, so `-plRoute date-<id>` has a page to open.
         if let id = values["date"] {
             let day = Calendar.current.date(byAdding: .day, value: 7, to: PLClock.now) ?? PLClock.now

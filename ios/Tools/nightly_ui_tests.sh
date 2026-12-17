@@ -821,6 +821,8 @@ if wanted mac; then
     python3 -I "$here/nightly_summary.py" archive "Mac smoke check" "$run/mac-smoke.log" "$status_of_last" >> "$rows"
     tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
     rm -rf "$run/mac-smoke/derived"
+    # A passed run's pictures are some 500 MB that nothing reads; a failed run's show what was on screen.
+    [ "$status_of_last" -ne 0 ] || rm -f "$run/mac-smoke"/*.png
   fi
 fi
 
