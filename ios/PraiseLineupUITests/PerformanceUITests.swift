@@ -131,8 +131,10 @@ final class PerformanceUITests: UITestCase {
     /// to the sheet's drawn list) and each letter (`timedSearch("AddSearch")`); a new launch for each of five rounds, Release build.
     func testAddFromLibrary() {
         let app = app(route: "lineup-editor", songbook: true)
-        let metrics = [XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Sheet", name: "AddFromLibraryOpen"),
-                       XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Library", name: "AddSearch")]
+        let metrics = [
+            XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Sheet", name: "AddFromLibraryOpen"),
+            XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Library", name: "AddSearch"),
+        ]
         measure(metrics: metrics, options: options) {
             app.launch()
             let add = app.buttons["Add from library"]
@@ -142,12 +144,12 @@ final class PerformanceUITests: UITestCase {
             let search = app.textFields["Title, artist or key"]
             XCTAssertTrue(search.waitForExistence(timeout: 30), "Add from library did not open")
             // Leaves the opening's own work time to finish before the first letter.
-            Thread.sleep(forTimeInterval: 1.5)
+            Thread.sleep(forTimeInterval: 1.5)  // baseline:allow-test-sleep (a measurement must not overlap the previous step's own work)
             search.tap()
             search.typeText("h")
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-'")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 30), "the search did not answer")
-            Thread.sleep(forTimeInterval: 1.5)
+            Thread.sleep(forTimeInterval: 1.5)  // baseline:allow-test-sleep (a measurement must not overlap the previous step's own work)
             app.terminate()
         }
     }
@@ -164,7 +166,7 @@ final class PerformanceUITests: UITestCase {
             for _ in 0..<6 where !build.isHittable { app.swipeUp() }
             build.tap()
             XCTAssertTrue(app.buttons["save-setlist"].waitForExistence(timeout: 30), "Build a setlist did not open")
-            Thread.sleep(forTimeInterval: 1.5)
+            Thread.sleep(forTimeInterval: 1.5)  // baseline:allow-test-sleep (a measurement must not overlap the previous step's own work)
             app.terminate()
         }
     }

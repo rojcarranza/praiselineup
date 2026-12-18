@@ -57,7 +57,7 @@ enum PLListGroupLimit {
 
     static func check(rows count: Int, header: String?) {
         #if DEBUG
-        if let message = message(rows: count, header: header) { fatalError(message) }
+            if let message = message(rows: count, header: header) { fatalError(message) }
         #endif
     }
 }
