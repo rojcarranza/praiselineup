@@ -76,8 +76,9 @@ final class PadChartColumnUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["Choose a song"].waitForExistence(timeout: 3), "the unsaved Edit chart work was dropped when its song left the setlist")
         XCTAssertTrue(app.buttons["edit-done"].exists, "Edit chart closed under the leader")
         app.buttons["edit-done"].tap()
-        let asks = app.alerts["Discard your changes?"]
-        if asks.waitForExistence(timeout: 5) { asks.buttons["Discard changes"].tap() }
+        let asks = app.alerts["Save your changes?"]
+        XCTAssertTrue(asks.waitForExistence(timeout: 5), "Done did not ask about the unsaved chart change")
+        asks.buttons["Discard changes"].tap()
         XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 10), "the column kept a song taken out of the setlist after the edit ended")
     }
 }
