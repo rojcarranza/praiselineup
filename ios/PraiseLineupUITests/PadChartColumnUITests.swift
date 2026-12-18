@@ -10,7 +10,10 @@ final class PadChartColumnUITests: UITestCase {
 
     private func launch(route: String, state: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", state, "-lastEditScope", "Just for me"]
+        app.launchArguments = [
+            "-plRoute", route, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", state,
+            "-lastEditScope", "Just for me",
+        ]
         app.launch()
         return app
     }
@@ -43,7 +46,8 @@ final class PadChartColumnUITests: UITestCase {
 
     func testTheChartColumnStopsShowingASongTakenOutOfADatesSetlist() {
         let app = launch(route: "schedule", state: "band=1,announce=0,rehearsalSetlist=1")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch.waitForExistence(timeout: 10), "the Schedule shows no date")
+        let dates = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch
+        XCTAssertTrue(dates.waitForExistence(timeout: 10), "the Schedule shows no date")
         let open = app.buttons["Open rehearsal"].firstMatch
         let folded = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'service-'")).firstMatch
         if !open.exists, folded.exists { folded.tap() }
@@ -57,7 +61,9 @@ final class PadChartColumnUITests: UITestCase {
         shoot("date-before-removal")
         element(app, "edit-setlist").tap()
         remove("Be Thou My Vision", in: app)
-        XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 5), "the chart column kept showing a song taken out of the date's setlist")
+        XCTAssertTrue(
+            app.staticTexts["Choose a song"].waitForExistence(timeout: 5),
+            "the chart column kept showing a song taken out of the date's setlist")
         shoot("date-after-removal")
     }
 
@@ -80,5 +86,25 @@ final class PadChartColumnUITests: UITestCase {
         XCTAssertTrue(asks.waitForExistence(timeout: 5), "Done did not ask about the unsaved chart change")
         asks.buttons["Discard changes"].tap()
         XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 10), "the column kept a song taken out of the setlist after the edit ended")
+    }
+
+    /// Intent (the captain's choice on the review of PLS-1135): the column follows the song the chart shows, so a drummer's Next moves
+    /// what counts as the open song.
+    func testTheChartColumnFollowsADrummersNext() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "announce=0"]
+        app.launch()
+        let holy = element(app, "song-holy")
+        XCTAssertTrue(holy.waitForExistence(timeout: 15), "This Sunday did not open")
+        holy.tap()
+        let next = app.buttons["Next song"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "the drummer's chart has no Next song")
+        next.tap()
+        XCTAssertTrue(app.staticTexts["Come Thou Fount"].waitForExistence(timeout: 5), "Next did not move the chart to Come Thou Fount")
+        app.buttons["Edit setlist"].tap()
+        remove("Holy, Holy, Holy", in: app)
+        XCTAssertFalse(app.staticTexts["Choose a song"].waitForExistence(timeout: 3), "taking out the first song cleared a chart that shows another")
+        remove("Come Thou Fount", in: app)
+        XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 5), "the chart stayed after the song it shows left the setlist")
     }
 }
