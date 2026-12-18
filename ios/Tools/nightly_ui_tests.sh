@@ -18,7 +18,7 @@
 #   2. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's; the local server has no
 #      APNs key, so once C has posted the announcement this script delivers the push C saved to the member's clone (xcrun simctl push),
 #   3. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
-#      iPhone clone, and the three tab switches in a large church on a Release build (PLS-567), and Library's first open and a letter of search at 2,000 and 5,000 songs (PLS-743), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
+#      iPhone clone, and the three tab switches in a large church on a Release build (PLS-567), Library's first open and a letter of search at 2,000 and 5,000 songs (PLS-743), and Add from library and Build a setlist with the Songbook on (PLS-1116), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
 #      Each of its two clones measures only once its own processes are quiet after its first boot (ios/Tools/settle_simulator.py), and
 #      once the Mac is free of other work, waiting up to PL_NIGHTLY_QUIET_WAIT seconds (900) for it (nightly_pick.py quiet); a Mac
 #      still busy then is measured anyway, and the stage's row says why it was busy.
@@ -765,7 +765,8 @@ if [ $built -eq 0 ]; then
     quiet speed
     xcb "$run/speed.xcresult" "$run/speed.log" "$sim_speed" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests \
       -skip-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs \
-      -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs
+      -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs \
+      -skip-testing:PraiseLineupUITests/PerformanceUITests/testAddFromLibrary -skip-testing:PraiseLineupUITests/PerformanceUITests/testBuildASetlist
     speed_status=$status_of_last
     shut_down "$sim_speed"
     log "tab switches on an iPhone 18 Pro, Release build"
@@ -778,7 +779,8 @@ if [ $built -eq 0 ]; then
       settled "$sim_tabs" speed-tabs
       quiet speed-tabs
       xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Release test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches \
-        -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs
+        -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs \
+        -only-testing:PraiseLineupUITests/PerformanceUITests/testAddFromLibrary -only-testing:PraiseLineupUITests/PerformanceUITests/testBuildASetlist
     fi
     tabs_status=$status_of_last
     shut_down "$sim_tabs"

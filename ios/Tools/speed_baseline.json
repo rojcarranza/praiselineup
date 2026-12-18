@@ -48,5 +48,20 @@
     "median": 0.0719,
     "unit": "s",
     "allowedSlowdownPercent": 100
+  },
+  "Add from library first open with the Songbook": {
+    "median": 0.2491,
+    "unit": "s",
+    "allowedSlowdownPercent": 100
+  },
+  "Add from library search per letter with the Songbook": {
+    "median": 0.061,
+    "unit": "s",
+    "allowedSlowdownPercent": 100
+  },
+  "Build a setlist first open with the Songbook": {
+    "median": 0.1667,
+    "unit": "s",
+    "allowedSlowdownPercent": 100
   }
 }

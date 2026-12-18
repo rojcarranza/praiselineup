@@ -53,8 +53,8 @@ struct PracticeScreen: View {
         case .openSong: onLibrary()
         case .addSong: store.pendingAddSong = true; onLibrary()
         case .chooseSongs: pickingSongbook = true
-        case .buildSetlist: editingSetlist = true
-        case .playStage: if store.setlistSongs.isEmpty { editingSetlist = true } else { onStage() }
+        case .buildSetlist: openSetlist()
+        case .playStage: if store.setlistSongs.isEmpty { openSetlist() } else { onStage() }
         }
     }
 
@@ -93,6 +93,11 @@ struct PracticeScreen: View {
 
     // MARK: Setlist
 
+    private func openSetlist() {
+        SheetTiming.begin("SetlistOpen")
+        editingSetlist = true
+    }
+
     private var setlistCard: some View {
         let songs = store.setlistSongs
         return PLListGroup(header: "Setlists", inset: false) {
@@ -101,13 +106,13 @@ struct PracticeScreen: View {
                     if songs.isEmpty {
                         Text("No setlist yet").plText(.headline)
                         Text("Pick the songs you play together, in order, then play them in stage mode.").plText(.subhead, color: PLColor.textSecondary)
-                        PLButton(title: "Build setlist", variant: .tinted, icon: "plus", full: true) { editingSetlist = true }
+                        PLButton(title: "Build setlist", variant: .tinted, icon: "plus", full: true) { openSetlist() }
                             .accessibilityIdentifier("build-setlist")
                     } else {
                         Text(store.setlist.name).plText(.headline)
                         Text(ChurchStore.setlistSummary(count: songs.count)).plText(.subhead, color: PLColor.textSecondary)
                         PLButton(title: "Start stage mode", size: .lg, icon: "play", full: true, action: onStage)
-                        PLButton(title: "Edit setlist", variant: .plain, full: true) { editingSetlist = true }
+                        PLButton(title: "Edit setlist", variant: .plain, full: true) { openSetlist() }
                     }
                 }
             }
@@ -136,7 +141,10 @@ struct SetlistEditorSheet: View {
                 PLButton(title: "Save setlist", size: .lg, full: true) { store.saveSetlist(draft); onClose() }.accessibilityIdentifier("save-setlist")
             }
         }
-        .onAppear { draft = store.setlist; if draft.name == "My setlist" && draft.songIDs.isEmpty { draft.name = "" } }
+        .onAppear {
+            draft = store.setlist; if draft.name == "My setlist" && draft.songIDs.isEmpty { draft.name = "" }
+            SheetTiming.drawn("SetlistOpen")
+        }
         .plSheet(isPresented: $pickingSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { pickingSongbook = false } }
     }
 
@@ -160,15 +168,13 @@ struct SetlistEditorSheet: View {
     private var picker: some View {
         VStack(alignment: .leading, spacing: PLSpace.s6) {
             PLTextField(label: "Name", placeholder: "Open mic, Friday", text: $draft.name).autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("setlist-name")
-            PLListGroup(header: "Songs", footer: "Songs play in the order you tap them.", inset: false) {
-                ForEach(store.songs) { song in
-                    let place = draft.songIDs.firstIndex(of: song.id)
-                    PLListRow(title: song.title, subtitle: place.map { String(localized: "Song \($0 + 1)") } ?? song.artist, accessory: place == nil ? .none : .check) {
-                        if let place { draft.songIDs.remove(at: place) } else { draft.songIDs.append(song.id) }
-                    }
-                    .accessibilityIdentifier("setlist-pick-\(song.id)")
+            PLLazyListGroup(header: "Songs", footer: "Songs play in the order you tap them.", inset: false, items: store.songs) { song in
+                let place = draft.songIDs.firstIndex(of: song.id)
+                PLListRow(title: song.title, subtitle: place.map { String(localized: "Song \($0 + 1)") } ?? song.artist, accessory: place == nil ? .none : .check) {
+                    if let place { draft.songIDs.remove(at: place) } else { draft.songIDs.append(song.id) }
                 }
-            }
+                .accessibilityIdentifier("setlist-pick-\(song.id)")
+            } empty: { EmptyView() }
         }
     }
 }

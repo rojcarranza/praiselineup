@@ -71,7 +71,7 @@ struct LineupEditorScreen: View {
                     }
                 }
                 if service.kind != .service { setsBlock }
-                if service.sets.isEmpty { PLButton(title: "Add from library", variant: .tinted, icon: "plus", full: true) { addToSet = 0; showAdd = true } }
+                if service.sets.isEmpty { PLButton(title: "Add from library", variant: .tinted, icon: "plus", full: true) { openAdd(set: 0) } }
                 songs
                 PLTextField(label: "Script note", placeholder: store.words.isBand ? "Count in from the click, then straight into the next song." : "Pray after the second song, then keys pad into the next.",
                             text: Binding(get: { lineup.scriptNote ?? "" }, set: { new in change { $0.scriptNote = new.isEmpty ? nil : new } }),
@@ -107,6 +107,12 @@ struct LineupEditorScreen: View {
     }
 
     /// Every edit is kept at once as a draft, also one to a published setlist: the leader publishes again (PRD 6.1 D: the leader can leave and come back).
+    private func openAdd(set: Int) {
+        addToSet = set
+        SheetTiming.begin("AddFromLibraryOpen")
+        showAdd = true
+    }
+
     private func change(_ edit: (inout Lineup) -> Void) {
         var edited = lineup
         edit(&edited)
@@ -173,7 +179,7 @@ struct LineupEditorScreen: View {
                                 Text("No songs in this set yet.").plText(.subhead, color: PLColor.textSecondary).padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
-                        PLButton(title: String(localized: "Add to \(service.setName(set))"), variant: .tinted, size: .sm, icon: "plus") { addToSet = set; showAdd = true }
+                        PLButton(title: String(localized: "Add to \(service.setName(set))"), variant: .tinted, size: .sm, icon: "plus") { openAdd(set: set) }
                             .accessibilityIdentifier("add-to-set-\(set + 1)")
                     }
                 }
@@ -397,23 +403,21 @@ private struct AddToLineupSheet: View {
         let shown = songs.filter { LibraryScreen.matches($0, query: query) && SongTags.matches($0, picked: picked) }
         PLSheetContent(title: "Add from library", onClose: onClose) {
             VStack(spacing: PLSpace.s4) {
-                PLSearchField(text: $query, placeholder: "Title, artist or key")
+                PLSearchField(text: $query.timedSearch("AddSearch"), placeholder: "Title, artist or key")
                 if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
-                PLListGroup(inset: false) {
-                    ForEach(shown) { song in
-                        PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                                  starter: song.starter, combined: song.combined,
-                                  lastUsed: lastUsed[song.id].map(LastUsedText.badge), lastUsedRecent: lastUsed[song.id]?.recent ?? false) { onPick(song) }
-                            .accessibilityIdentifier("add-\(song.id)")
-                    }
-                    if shown.isEmpty {
-                        Text(songs.isEmpty ? "Every song in the library is already in the setlist."
-                             : !query.isEmpty ? "No songs match “\(query)”." : "No songs have every tag you picked.")
-                            .plText(.body, color: PLColor.textSecondary).padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                PLLazyListGroup(inset: false, items: shown) { song in
+                    PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
+                              starter: song.starter, combined: song.combined,
+                              lastUsed: lastUsed[song.id].map(LastUsedText.badge), lastUsedRecent: lastUsed[song.id]?.recent ?? false) { onPick(song) }
+                        .accessibilityIdentifier("add-\(song.id)")
+                } empty: {
+                    Text(songs.isEmpty ? "Every song in the library is already in the setlist."
+                         : !query.isEmpty ? "No songs match “\(query)”." : "No songs have every tag you picked.")
+                        .plText(.body, color: PLColor.textSecondary).padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
+        .onAppear { SheetTiming.drawn("AddFromLibraryOpen") }
     }
 }
 

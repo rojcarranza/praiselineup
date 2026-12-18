@@ -277,6 +277,11 @@ final class LineupServerChurchUITests: UITestCase {
         wait(app.staticTexts["Songs · 1"], 10, "the song came out")
         waitForServer(session, "one song") { $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God"] }
         app.buttons["Add from library"].tap()
+        // The sheet draws only the rows near its top, so the church's copy is found by searching for its title.
+        let search = app.textFields["Title, artist or key"]
+        wait(search, 10, "Add from library did not open")
+        search.tap()
+        search.typeText("All Hail")
         let offered = app.descendants(matching: .any).matching(NSPredicate(format: "identifier MATCHES 'add-[0-9A-Fa-f-]{36}'")).firstMatch
         wait(offered, 15, "the church's copy of the hymn is offered")
         offered.tap()

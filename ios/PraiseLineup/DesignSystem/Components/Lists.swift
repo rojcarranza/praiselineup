@@ -19,6 +19,7 @@ struct PLListGroup<Content: View>: View {
             }
             VStack(spacing: 0) {
                 Group(subviews: content()) { subviews in
+                    let _ = PLListGroupLimit.check(rows: subviews.count, header: header)
                     ForEach(Array(subviews.enumerated()), id: \.offset) { i, view in
                         view
                         if i < subviews.count - 1 {
@@ -41,10 +42,31 @@ struct PLListGroup<Content: View>: View {
     }
 }
 
+/// A `PLListGroup` builds and lays out every row, so a Debug build stops at more than 100 of them: a list that long is a `PLLazyListGroup`.
+/// Add from library drew all 1,182 Songbook songs in one and took 4.9 s to open and 3.7 s a letter (PLS-1116), and UI tests pass such a
+/// list because they wait out the freeze, so only a stop in the build that tests run on can keep it from coming back.
+enum PLListGroupLimit {
+    static let rows = 100
+
+    /// The words of the stop for a list of `count` rows, or nil when the list is short enough.
+    static func message(rows count: Int, header: String?) -> String? {
+        guard count > rows else { return nil }
+        let name = header.map { "the list headed \"\($0)\"" } ?? "a list with no header"
+        return "PLListGroup holds \(count) rows in \(name); above \(rows) rows draw it with PLLazyListGroup."
+    }
+
+    static func check(rows count: Int, header: String?) {
+        #if DEBUG
+        if let message = message(rows: count, header: header) { fatalError(message) }
+        #endif
+    }
+}
+
 /// `PLListGroup` for a long list of rows of one kind: the same header, separators, corners and shadow, but a row is built when it scrolls near
 /// the screen. `PLListGroup` builds and lays out every row, which at 559 Library songs took 0.2 to 0.7 s on every redraw (PLS-567).
 struct PLLazyListGroup<Data: RandomAccessCollection, Row: View, Empty: View>: View where Data.Element: Identifiable {
     var header: String?
+    var footer: String?
     var inset = true
     var separatorInset: CGFloat = 16
     let items: Data
@@ -72,6 +94,9 @@ struct PLLazyListGroup<Data: RandomAccessCollection, Row: View, Empty: View>: Vi
             .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.lg, style: .continuous))
             .clipShape(RoundedRectangle(cornerRadius: PLRadius.lg, style: .continuous))
             .plShadow(.xs)
+            if let footer {
+                plLocalized(footer).plText(.footnote, color: PLColor.textSecondary).padding(.horizontal, PLSpace.s6)
+            }
         }
         .padding(.horizontal, inset ? PLLayout.screenMargin : 0)
     }
