@@ -223,7 +223,7 @@ def stop(wrapper):
             os.kill(pid, 9)
         except ProcessLookupError:
             pass
-    # LaunchServices still counts a killed copy for a moment, and `open` of the next page then fails with -10670, or -10810 when it is slow to start the next, on a busy Mac.
+    # LaunchServices still counts a killed copy for a moment, and `open` of the next page then fails with -10670.
     deadline = time.time() + 30
     while pids(wrapper) and time.time() < deadline:
         time.sleep(0.5)
@@ -236,12 +236,13 @@ def launch(wrapper, out, name, route, state):
     arguments = ["-ApplePersistenceIgnoreState", "YES", "-plResetStore", "-plServer", "http://127.0.0.1:9", "-plRoute", route,
                  "-plSmoke", "-plSmokeShots",
                  "-plSmokeRun", run_name(wrapper)] + (["-plState", state] if state else [])
+    # On a busy Mac `open` also answers -10810 or "No such file" for a launch that works a moment later; retried whatever it says.
     for attempt in range(5):
         try:
             run("open", "-n", "-g", "--stdout", stdout, "--stderr", stderr, wrapper, "--args", *arguments)
             break
         except RuntimeError as error:
-            if not any(code in str(error) for code in ("-10670", "-10810")) or attempt == 4:
+            if attempt == 4:
                 raise
             time.sleep(3)
     started = time.time()
