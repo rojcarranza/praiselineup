@@ -200,6 +200,23 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (PLS-1141): the import review draws its song list lazily, so a folder of more than 100 songs opens without the Debug
+    /// stop on an eager `PLListGroup`.
+    func testAFolderOfOver100SongsOpensInTheImportReview() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("long-import-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for number in 1...120 {
+            let title = String(format: "Song %03d", number)
+            try "{title: \(title)}\n{key: G}\n{start_of_verse}\n[G]Amazing [C]grace how [G]sweet\n{end_of_verse}\n"
+                .write(to: folder.appendingPathComponent("\(title).cho"), atomically: true, encoding: .utf8)
+        }
+        let app = launch(route: "import", extra: ["-plImport", folder.path])
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Song 001'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 120), "the import review did not open on a folder of 120 songs")
+        app.terminate()
+    }
+
     /// The same sheet before it is saved: the check page's Edit opens the editor on it, and the editor saves it without the credits
     /// the sheet never had.
     func testASheetEditedOnItsCheckPageSavesWithoutCredits() throws {
