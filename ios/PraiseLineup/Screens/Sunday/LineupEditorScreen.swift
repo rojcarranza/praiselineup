@@ -12,6 +12,7 @@ struct LineupEditorScreen: View {
     var serviceID: String?
     @Environment(ChurchStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.dismiss) private var dismiss
     @State private var showAdd = false
     /// The set a song picked from the library goes into.
     @State private var addToSet = 0
@@ -115,6 +116,13 @@ struct LineupEditorScreen: View {
     private func publish() {
         store.saveLineup(lineup, for: service.id, publish: true)
         Analytics.shared.signal(.setlistPublished)
+    }
+
+    /// Publishing an edit ends the leader's work on a setlist the team already has, so the editor closes onto the page it was opened
+    /// from (issue #1195). The first publish keeps the editor open: its note is where the leader reads that the team was told.
+    private func publishChanges() {
+        publish()
+        dismiss()
     }
 
     // MARK: Songs
@@ -357,7 +365,7 @@ struct LineupEditorScreen: View {
         } else if service.lineup == .editWaiting {
             // The server tells people about the first publish only, so this button does not promise a notice.
             VStack(spacing: PLSpace.s3) {
-                PLButton(title: "Publish changes", size: .lg, icon: "megaphone", full: true, action: publish)
+                PLButton(title: "Publish changes", size: .lg, icon: "megaphone", full: true, action: publishChanges)
                 Text(store.words.isBand ? String(localized: "Edited. Your band still sees the earlier setlist until you publish. Publishing sends no new notice.")
                      : String(localized: "Edited. Your team still sees the earlier setlist until you publish. Publishing sends no new notice."))
                     .plText(.caption, color: PLColor.textSecondary)
