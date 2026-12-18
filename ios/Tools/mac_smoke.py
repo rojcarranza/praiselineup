@@ -223,7 +223,7 @@ def stop(wrapper):
             os.kill(pid, 9)
         except ProcessLookupError:
             pass
-    # LaunchServices still counts a killed copy for a moment, and `open` of the next page then fails with -10670 on a busy Mac.
+    # LaunchServices still counts a killed copy for a moment, and `open` of the next page then fails with -10670, or -10810 when it is slow to start the next, on a busy Mac.
     deadline = time.time() + 30
     while pids(wrapper) and time.time() < deadline:
         time.sleep(0.5)
@@ -241,7 +241,7 @@ def launch(wrapper, out, name, route, state):
             run("open", "-n", "-g", "--stdout", stdout, "--stderr", stderr, wrapper, "--args", *arguments)
             break
         except RuntimeError as error:
-            if "-10670" not in str(error) or attempt == 4:
+            if not any(code in str(error) for code in ("-10670", "-10810")) or attempt == 4:
                 raise
             time.sleep(3)
     started = time.time()
