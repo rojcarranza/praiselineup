@@ -419,7 +419,7 @@ final class ChartFitTests: XCTestCase {
         executionTimeAllowance = 1800
         let looks: [(UIContentSizeCategory, CGFloat)] = [(.large, 14), (.large, 12), (.large, 20), (.extraExtraExtraLarge, 14), (.accessibilityLarge, 14)]
         // The fits are independent and the measuring cache is locked, so each screen and look fits its songs on all cores: `baseline tests` runs this
-        // file five times inside one hour. A failure is collected with its context and asserted here, on the test's own thread.
+        // file four times (three rounds and once alone) inside one hour. A failure is collected with its context and asserted here, on the test's own thread.
         let failures = NSMutableArray()
         for screen in Self.screens {
             for (category, smallest) in looks {
