@@ -9,7 +9,7 @@ import XCTest
 /// PREB-36's goal: "A new Sunday's save that the phone repeats after its 20-second timeout leaves one Sunday on the server, not several."
 /// The three under "An open screen when the first save's answer renames the song" own task PREB-35's goal: "A song a leader has just
 /// typed in a church on the server keeps showing its chart after the server answers its first save, instead of Song not found." The one
-/// under "A refresh slower than the pull" owns task PLS-862's goal, quoted on it.
+/// under "A refresh slower than the pull" owns task PLS-862's goal, quoted on it, and the two under "Publish changes" issue #1195's.
 final class LineupServerChurchUITests: UITestCase {
     private var server: URL!
     private let env = ProcessInfo.processInfo.environment
@@ -53,6 +53,7 @@ final class LineupServerChurchUITests: UITestCase {
         var tempos: [String: Int] = [:]
         var lineup: [(id: String, songID: String, title: String, tempo: Int?)] = []
         var published = false
+        var sundayID = ""
         var sundays: [(songs: Int, published: Bool, scriptNote: String)] = []
     }
 
@@ -69,6 +70,7 @@ final class LineupServerChurchUITests: UITestCase {
         out.sundays = sundays.map { (($0["songs"] as? [[String: Any]])?.count ?? 0, $0["publishedAt"] is String, $0["scriptNote"] as? String ?? "") }
         guard let sunday = sundays.first else { return out }
         out.published = sunday["publishedAt"] is String
+        out.sundayID = sunday["id"] as? String ?? ""
         let lines = ((sunday["songs"] as? [[String: Any]]) ?? []).sorted { ($0["position"] as? Int ?? 0) < ($1["position"] as? Int ?? 0) }
         out.lineup = lines.map { line in
             let id = line["songID"] as? String ?? ""
@@ -97,10 +99,10 @@ final class LineupServerChurchUITests: UITestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
-    private func launch(_ id: String, reset: Bool, route: String? = nil) -> XCUIApplication {
+    private func launch(_ id: String, reset: Bool, route: String? = nil, push: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", "Anna Visser", "-plServer", server.absoluteString, "-showStarterSongs", "1"]
-            + (reset ? ["-plResetStore"] : []) + (route.map { ["-plRoute", $0] } ?? [])
+            + (reset ? ["-plResetStore"] : []) + (route.map { ["-plRoute", $0] } ?? []) + (push.map { ["-plOpenPush", $0] } ?? [])
         app.launch()
         return app
     }
@@ -378,6 +380,115 @@ final class LineupServerChurchUITests: UITestCase {
         Thread.sleep(forTimeInterval: 3)
         XCTAssertTrue(app.staticTexts["Songs · 2"].exists && app.buttons["Remove A Mighty Fortress Is Our God"].exists, "the rows stay after the second save's pull")
         shoot("add-3-after-sync")
+    }
+
+    // MARK: Publish changes
+
+    /// Intent (issue #1195): once a leader has edited a published setlist and taps Publish changes, the app takes them back to the page
+    /// they opened the editor from. Only a church on a server offers Publish changes: there an edit to a published setlist waits until the
+    /// leader publishes it again.
+    func testPublishChangesTakesTheLeaderBackToThisSunday() {
+        let id = "lineup-republish-\(UUID().uuidString.prefix(8))"
+        let (app, session) = leaderAfterTheFirstPublish(id)
+
+        // Back on This Sunday, the leader opens the published setlist again to change it.
+        app.buttons["BackButton"].tap()
+        let editSetlist = app.buttons["Edit setlist"]
+        wait(editSetlist, 15, "This Sunday offers Edit setlist")
+        editSetlist.tap()
+        let publishChanges = takeOutAllHail(app, session)
+        shoot("republish-1-edited")
+
+        // Publish changes publishes the edit and goes back to This Sunday, where the editor was opened.
+        publishChanges.tap()
+        let closed = app.buttons["Add from library"].waitForNonExistence(timeout: 10)
+        shoot("republish-2-after-publish-changes")
+        XCTAssertTrue(closed, "Publish changes left the leader on the setlist editor")
+        XCTAssertTrue(editSetlist.exists, "This Sunday did not come back after the editor closed")
+        XCTAssertFalse(app.staticTexts["All Hail the Power of Jesus' Name"].exists, "This Sunday still lists the song the edit took out")
+        waitForServer(session, "the edited setlist published") { $0.published && $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God"] }
+
+        // Opened again, the editor shows the edited setlist published.
+        editSetlist.tap()
+        wait(publishedNote(app), 15, "the reopened editor does not show the setlist published")
+        XCTAssertTrue(app.staticTexts["Songs · 1"].exists, "the reopened editor lost the edit")
+        shoot("republish-3-reopened")
+    }
+
+    /// The same intent from a date's page, the other page the editor opens from: a leader of one church reaches it from a push about
+    /// that date, and its Edit setlist shows the editor over the page itself.
+    func testPublishChangesTakesTheLeaderBackToTheDatesPage() {
+        let id = "lineup-republish-date-\(UUID().uuidString.prefix(8))"
+        let (editor, session) = leaderAfterTheFirstPublish(id)
+        let sunday = remote(session).sundayID
+        editor.terminate()
+
+        // A launch from an empty store keeps its session in memory only, so opened again the app asks the leader to sign in, and a push
+        // tapped then would open no page. Signing in from Welcome keeps the session in the Keychain for the next launch.
+        let again = launch(id, reset: false)
+        let returning = again.buttons["welcome-sign-in"]
+        wait(returning, 30, "opened again, the app does not ask the leader to sign in")
+        returning.tap()
+        again.chooseSignIn()
+        wait(again.buttons["Edit setlist"], 30, "signed in again, the leader is not back on This Sunday")
+        again.terminate()
+
+        // A tapped push about the date opens its page, where the leader opens the published setlist to change it.
+        let app = launch(id, reset: false, push: #"{"aps":{"alert":{"body":"Rota changed for New Life Church"}},"kind":"rota","sundayID":"\#(sunday)"}"#)
+        let datePage = app.buttons["edit-date"]
+        wait(datePage, 30, "the tapped push did not open the date's page")
+        let editSetlist = app.buttons["edit-setlist"]
+        wait(editSetlist, 10, "the date's page offers Edit setlist")
+        editSetlist.tap()
+        let publishChanges = takeOutAllHail(app, session)
+        shoot("republish-date-1-edited")
+
+        // Publish changes publishes the edit and goes back to the date's page.
+        publishChanges.tap()
+        let closed = app.buttons["Add from library"].waitForNonExistence(timeout: 10)
+        shoot("republish-date-2-after-publish-changes")
+        XCTAssertTrue(closed, "Publish changes left the leader on the setlist editor")
+        XCTAssertTrue(datePage.exists && editSetlist.exists, "the date's page did not come back after the editor closed")
+        let edited = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Setlist · 1 song'")).firstMatch
+        XCTAssertTrue(edited.exists, "the date's page does not show the edited setlist")
+        waitForServer(session, "the edited setlist published") { $0.published && $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God"] }
+    }
+
+    /// A leader of a new church on the server, still on the editor after publishing a setlist of two hymns, and their session. The first
+    /// publish keeps the editor open, with its note.
+    private func leaderAfterTheFirstPublish(_ id: String) -> (XCUIApplication, String) {
+        deleteAccount(id)
+        let app = leaderOnTheEditor(id)
+        let session = token(id, name: "Anna Visser")
+        add("add-all-hail", app)
+        wait(app.staticTexts["Songs · 1"], 10, "the first song is counted")
+        add("add-mighty-fortress", app)
+        wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
+        waitForServer(session, "both songs") { $0.lineup.count == 2 }
+        let publish = app.buttons["Publish and notify the team"]
+        if !publish.isHittable { app.swipeUp() }
+        publish.tap()
+        wait(publishedNote(app), 15, "the first publish did not show its note on the editor")
+        waitForServer(session, "the published setlist") { $0.published }
+        return (app, session)
+    }
+
+    private func publishedNote(_ app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published to your church'")).firstMatch
+    }
+
+    /// On the editor of the published setlist, the leader takes out All Hail. The edit keeps the editor open and waits for Publish
+    /// changes, which this returns.
+    private func takeOutAllHail(_ app: XCUIApplication, _ session: String) -> XCUIElement {
+        let remove = app.buttons["Remove All Hail the Power of Jesus' Name"]
+        wait(remove, 15, "Edit setlist opens the published setlist")
+        remove.tap()
+        let publishChanges = app.buttons["Publish changes"]
+        wait(publishChanges, 10, "the edit to the published setlist did not offer Publish changes")
+        waitForServer(session, "the edit waiting") { !$0.published && $0.lineup.count == 1 }
+        XCTAssertTrue(app.buttons["Add from library"].exists, "the edit closed the editor")
+        if !publishChanges.isHittable { app.swipeUp() }
+        return publishChanges
     }
 
     // MARK: A save the phone gave up on
