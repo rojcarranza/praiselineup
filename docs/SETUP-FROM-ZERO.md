@@ -169,7 +169,7 @@ python3 ios/Tools/test_release_changelog.py
 python3 ios/Tools/test_release_login.py
 ```
 
-Run the quick check, `baseline lint .`, then the gate: `no-mistakes axi run --intent-file <file> --skip pr,document,ci,test,intent,review,push`. Once it has passed, push the same commit with `git push origin <branch>`; `.githooks/pre-push` refuses a branch the gate has not checked at that commit. The gate opens no pull request; open it yourself with `Closes #<issue number>` in its text. The gate refuses any other push that names no issue.
+Run the quick check, `baseline lint .`, then push with `git push origin <branch>`; `.githooks/pre-push` refuses `main`, `release/*` and every other ref but a branch or a new `v*` tag. Open the pull request yourself with `Closes #<issue number>` in its text.
 
 ## 15. Run the nightly full run on a Mac (optional)
 

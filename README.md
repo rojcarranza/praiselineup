@@ -15,7 +15,7 @@ This repository is the **iOS app** (`ios/`). Its server is a separate repository
 | [docs/TECH-SPEC.md](docs/TECH-SPEC.md) | The full technical specification, section by section, with the as-built notes. |
 | [docs/iphone-and-testflight.md](docs/iphone-and-testflight.md) | Putting the app on your own iPhone or iPad, and sending it to testers with TestFlight. |
 | [docs/RELEASE.md](docs/RELEASE.md), [docs/RELEASING.md](docs/RELEASING.md) | The release runbook, and versions, the change log and What's New text. |
-| [docs/CI-CD.md](docs/CI-CD.md) | The CI and release workflow as it runs today, with diagrams: from a task branch through the gate and batched merges to the nightly run, the TestFlight upload and the server deploy. |
+| [docs/CI-CD.md](docs/CI-CD.md) | The CI and release workflow as it runs today, with diagrams: from a task branch through a pull request and batched merges to the nightly run, the TestFlight upload and the server deploy. |
 | [docs/app-store/](docs/app-store/) | The App Store listing, the privacy label and the screenshots. |
 | [ios/README.md](ios/README.md) | Building and testing the iOS app, the test suites, and the simulators. |
 | [AGENTS.md](AGENTS.md) | Notes for the coding agent: build and test commands, the gate, and the simulators. `CLAUDE.md` holds one line that points to it. |
@@ -55,7 +55,7 @@ ios/                 the iOS app, its extensions, tests and build and release sc
 design-system/       the design system export from Claude Design
 docs/                the technical and product documents, linked above
 scripts/             the gate's guard hooks and their tests
-.githooks/           git hooks the no-mistakes gate uses
+.githooks/           git hooks (the push guard)
 .github/workflows/   the workflow that closes the issues of changes merged through a batch pull request
 ```
 
@@ -66,7 +66,7 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 sh ios/Tools/install_on_iphone.sh     # build main and put it on your iPhone
 ```
 
-The unit tests run through the gate. To run them yourself, see [ios/README.md](ios/README.md) and [AGENTS.md](AGENTS.md). To set up from nothing, follow [docs/SETUP-FROM-ZERO.md](docs/SETUP-FROM-ZERO.md).
+To run them yourself, see [ios/README.md](ios/README.md) and [AGENTS.md](AGENTS.md). To set up from nothing, follow [docs/SETUP-FROM-ZERO.md](docs/SETUP-FROM-ZERO.md).
 
 ## Reviewing the agent notes
 

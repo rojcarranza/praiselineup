@@ -18,8 +18,8 @@ TASK_BRANCH = "inf/baseline-rollout-de50"
 
 
 class CloneHooks(Scratch):
-    """.githooks in a crewmate's clone: origin takes a task branch and new release tags; commits run as before.
-    No no-mistakes program is on the PATH, as on a Mac that no longer has the gate."""
+    """.githooks in a crewmate's clone: origin takes a branch and new release tags; commits run as before.
+    The clone has no gate run for any branch, so a push that works never depends on one."""
 
     def setUp(self):
         super().setUp()
@@ -41,11 +41,6 @@ class CloneHooks(Scratch):
         origin = os.path.join(self.scratch, "origin.git")
         return git(None, "--git-dir", origin, "rev-parse", "--verify", "-q", "refs/heads/" + branch,
                    env=self.env, check=False).stdout.strip()
-
-    def assertOriginRefused(self, result, reason):
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(reason, result.stderr)
-        self.assertEqual(self.origin_head(), "")
 
     def head(self):
         return git(self.clone, "rev-parse", "HEAD", env=self.env).stdout.strip()

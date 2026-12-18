@@ -43,7 +43,7 @@ State machines: where one thing has a few named states, follow the four rules of
 
 Set the toolchain first: `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 
-Unit tests, as the gate runs them (`ios/Tools/gate_unit_tests.sh`), on a simulator of your own:
+Unit tests, as `ios/Tools/gate_unit_tests.sh` runs them, on a simulator of your own:
 
 ```sh
 xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
@@ -117,13 +117,12 @@ After a reload the app goes back to the launched route and closes open sheets; l
 ## Pushing
 
 Infinitary's own review and checks replace the no-mistakes gate: never run `no-mistakes` (its init, gate or daemon) and never push with `--no-verify`.
-Run the quick check first: `baseline lint .`, a few seconds, the same lint the pull request's checks run.
+Run the quick check first: `baseline lint .`, a few seconds, the same lint the old gate ran.
 Then `git push origin <branch>`; `.githooks/pre-push` still lets `origin` take only a branch other than `main` and `release/*`, and new `v*` release tags.
 Open an issue that describes the problem first; the pull request's text carries a plain `Closes #<n>`.
 The `gate-push` skill has the rest.
 
 - A gate agent (`NO_MISTAKES_GATE` is set) follows the `gate-agent` skill, `.claude/skills/gate-agent/SKILL.md`: read it before the first command or edit of a gate run.
-- When you answer a gate finding with fix instructions, do not ask the agent to commit or give it a commit subject: it cannot commit.
 <!-- baseline:start v2 - kept current by baseline -->
 ## Working rules
 - Find or create the issue first. Name the branch `<type>/<short-topic>`.

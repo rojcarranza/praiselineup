@@ -1,5 +1,5 @@
 #!/bin/sh
-# Refuse a push that is not a task branch or a new release tag.
+# Refuse a push that is not a branch (other than main or release/*) or a new release tag.
 # Git passes the remote name as $1 and its URL as $2; both are the URL when the
 # push names no remote. Enable per clone with:
 #   git config core.hooksPath .githooks
@@ -34,7 +34,7 @@ fi
 # on stdin: <local ref> <local sha> <remote ref> <remote sha>.
 #   - A new refs/tags/v* tag: the release step tags each uploaded build and
 #     pushes only the tags (ios/Tools/release.py upload). No delete, no overwrite.
-#   - A task branch. Infinitary's own review and checks replace the no-mistakes
+#   - A branch other than main and release/*. Infinitary's own review and checks replace the no-mistakes
 #     gate, so no gate run is needed.
 # Nothing else: no delete, no other ref, and never main or a release/* branch.
 zero=0000000000000000000000000000000000000000
@@ -63,7 +63,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       ;;
     refs/heads/main|refs/heads/release/*)
       # main changes only through a merged pull request, and release/X.Y is made on GitHub by
-      # release.py fix-branch; the gate can hold a passed run for either, so the gate check is not enough.
+      # release.py fix-branch.
       echo "pre-push: refusing '$remote_ref' to origin: main and release branches change only through a merged pull request." >&2
       status=1
       continue

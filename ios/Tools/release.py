@@ -5,7 +5,7 @@ A build is made from a commit the nightly full run passed, never from a release 
 clone of that commit (default: the newest passed commit on origin/main) in a temporary folder, stamps the build number into the
 clone's project file only, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone,
 archives the clone, uploads after the captain's yes (typed, or the --confirm text a login run is given) and tags that exact commit. The version is the one the commit's project
-file holds (MARKETING_VERSION, the version main builds toward); `bump` changes it as an ordinary change through the gate, and a
+file holds (MARKETING_VERSION, the version main builds toward); `bump` changes it as an ordinary change through a pull request, and a
 release commit no longer exists. The checked-in CURRENT_PROJECT_VERSION is only a floor for the next build number: the real
 number is the highest build tag plus one. What's New text merges ahead of time with the work and is read from origin/main (or
 origin/release/X.Y); the change log is drafted after the upload, from the commits the build holds.
@@ -21,7 +21,7 @@ origin/release/X.Y); the change log is drafted after the upload, from the commit
                                        tags first, and refuses when they cannot be fetched, when no such tag is on origin, when
                                        origin/release/X.Y exists or when a newer line has its App Store tag
   release.py bump [VERSION]            set the version main builds toward (default: the proposed one; the build number is untouched);
-                                       merge it through the gate
+                                       merge it through a pull request
   release.py changelog VERSION         after an upload: draft CHANGELOG.md's section from the commits since the newest lower version's tag
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect, and that
                                        docs/app-store/review-notes.md describes every feature switch the code holds
@@ -711,7 +711,7 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
     if not SEMVER.match(held_version):
         raise ReleaseError(f"{commit[:8]} holds the version {held_version!r}, which is not like 1.0.0; nothing was built or uploaded")
     if version is not None and version != held_version:
-        raise ReleaseError(f"{commit[:8]} builds toward {held_version}, not {version}; bump the version through the gate first "
+        raise ReleaseError(f"{commit[:8]} builds toward {held_version}, not {version}; bump the version through a pull request first "
                            "(release.py bump); nothing was built or uploaded")
     version = held_version
     branch = holding_branch(root, commit, version)
@@ -872,10 +872,10 @@ def main(argv=None):
                 print("Proposed version: none; nothing since the last upload reaches the change log (type a version to bump by hand).")
         elif args.cmd == "bump":
             print(cmd_bump(root, args.version))
-            print("Merge it through the gate like any change; the next upload builds that version.")
+            print("Merge it through a pull request like any change; the next upload builds that version.")
         elif args.cmd == "changelog":
             print(cmd_changelog(root, args.version, datetime.date.today().isoformat()), end="")
-            print(f"Drafted into {CHANGELOG}. Edit it, then merge it through the gate.")
+            print(f"Drafted into {CHANGELOG}. Edit it, then merge it through a pull request.")
         elif args.cmd == "notes-check":
             version = args.version or read_version(root)[0]
             problems = check_notes(root, version) + check_review_notes(root, build_switches(root))

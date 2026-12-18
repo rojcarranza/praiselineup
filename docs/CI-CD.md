@@ -14,7 +14,7 @@ Every statement is marked:
 
 - **No hosted checks.** `.no-mistakes.yaml` sets `no_ci: true`, and GitHub runs no checks on pull requests here.
   Infinitary's own review and checks replace the no-mistakes gate: no task runs `no-mistakes` before a push, and `.githooks/pre-push` no longer asks for a gate run.
-  (Fact: `.no-mistakes.yaml`; `docs/TECH-SPEC.md` section 17.)
+  (Fact: `.no-mistakes.yaml` sets `no_ci: true`; `.github/workflows` holds one workflow, which runs no check.)
 - **One GitHub workflow.** `.github/workflows/close-batched-issues.yml` closes the issues named by a change that merged through a batch pull request.
   It runs on comments, not on pushes.
   (Fact: the workflow file.)
@@ -62,26 +62,21 @@ flowchart TD
 - The gate's agents may not stop processes they did not start.
   The test step's instructions say so, and the Claude Code hook `.claude/hooks/gate-agent-guard.py` refuses `killall`, `pkill` and `kill` of another process, as well as commits and pushes.
   (Fact: `.no-mistakes.yaml` `test.instructions`, `.claude/hooks/gate-agent-guard.py`, `.claude/settings.json`.)
-- The gate checks the branch and pushes nothing; its sender pushes it, opens the pull request and writes its description.
+- A task's sender pushes the branch, opens the pull request and writes its description.
   (Fact: `docs/SERVICES.md`, "no-mistakes gate and review", and `AGENTS.md`, "Pushing".)
 
 ## 2. The linked-issue rule
 
 ```mermaid
 flowchart LR
-    issue["Open a GitHub issue<br/>that describes the problem"] --> flag["axi run, pr on the skip list,<br/>and Closes #N in the PR text"]
-    flag --> guard{".githooks/pre-receive<br/>copied to the gate by<br/>install-gate-guard.sh"}
-    guard -- "neither" --> no["Refused: names no issue"]
-    guard -- "skip pr or closes" --> gate["Gate checks the branch;<br/>its sender pushes it"]
-    gate --> pr["Sender opens the pull request;<br/>its Closes #N closes the issue on merge"]
+    issue["Open a GitHub issue<br/>that describes the problem"] --> push["git push origin branch"]
+    push --> pr["Sender opens the pull request with Closes #N in its text;<br/>it closes the issue on merge"]
 ```
 
 **Facts**
 
-- A push that updates a branch, skips no `pr` step (`no-mistakes.skip` list) and names no `no-mistakes.closes=<n>` option is refused before the gate takes it (`.githooks/pre-receive`).
-  A push that only deletes a branch, or pushes a tag, is not checked.
-- With `pr` on the skip list the gate writes no description; the sender puts a plain `Closes #<n>` in the pull request's text.
-  When the gate does open a pull request it writes each issue in the Issues section, and puts any other issue reference in code formatting, where GitHub links nothing (`.githooks/pre-receive`, its comment).
+- No hook asks for an issue any more: a direct push to `origin` runs no `.githooks/pre-receive`, which only the no-mistakes gate ran.
+  The sender puts a plain `Closes #<n>` in the pull request's text.
 - Recent pull requests show this: the body of the licensed-catalog pull request ends with `Closes #749` in its Issues section.
   (Fact: pull request body, read through the GitHub API.)
 
@@ -209,7 +204,7 @@ flowchart TD
 
 **Facts**
 
-- The steps, in order, are `bump` (a version-only change through the gate; every upload needs a version above the last uploaded one, which `release.py status` proposes), the notes files merged with the work, `upload` on a passed commit (default: the newest on `origin/main`), then `changelog` after the upload.
+- The steps, in order, are `bump` (a version-only change through a pull request; every upload needs a version above the last uploaded one, which `release.py status` proposes), the notes files merged with the work, `upload` on a passed commit (default: the newest on `origin/main`), then `changelog` after the upload.
   There is no release commit.
   (Fact: `docs/RELEASING.md`, "Each release".)
 - `upload` refuses unless the newest `origin/main` (or release branch) holds the notes, the version is above the newest version a tag the commit holds names and above every tag of its `X.Y` line that the commit does not hold, such as an older commit or a fix on `release/X.Y` beside a TestFlight upload of `main` (a build testers have received closes its version) and is not below the version `status` proposes, and no tag holds the build number, and takes the version from the commit's project file.
@@ -231,7 +226,7 @@ flowchart TD
 
 **Inference**
 
-- The change-log draft is the only commit a release now makes, and it goes through the gate like any change (`docs/RELEASING.md`, "Each release", step 4), so the gate's pre-receive issue rule applies to it.
+- The change-log draft is the only commit a release now makes, and it goes through a pull request like any change (`docs/RELEASING.md`, "Each release", step 4).
   Whether `rojs-air` can sign and upload was not checked.
 
 ## 6. Server deploy that gates a release
@@ -283,7 +278,7 @@ flowchart TD
 | Name | Made by | Used for | Fact source |
 |---|---|---|---|
 | `main` | GitHub | The only long-lived branch; every change is squashed into it | `docs/RELEASING.md` |
-| `inf/...`, `fm/...` | Task runner or owner | One change, pushed through the gate, deleted on merge | `docs/RELEASING.md` |
+| `inf/...`, `fm/...` | Task runner or owner | One change, pushed with `git push origin`, deleted on merge | `docs/RELEASING.md` |
 | `release/X.Y` | `release.py fix-branch X.Y` through GitHub's API, at the newest App Store tag `vX.Y.Z` of the line (its newest TestFlight upload when the line never reached the App Store), after the captain's yes on a card | A fix to a released build that cannot wait | `docs/RELEASING.md` |
 | `vX.Y.Z-bN` | `release.py upload`, after `Upload succeeded` | One TestFlight upload | `docs/RELEASING.md` |
 | `vX.Y.Z` | `release.py upload --release` on a version's first upload, or by hand (`git tag -a`, `git push`) on the build chosen later | The build that goes to the App Store | `docs/RELEASING.md` |

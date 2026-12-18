@@ -1,6 +1,6 @@
 ---
 name: gate-push
-description: The maintainer's side of PraiseLineup's no-mistakes gate beyond the push command - the issue a push needs, how batched merges close issues, a fix to a released build on release/X.Y, the gate's guard hooks and their tests, and what to do when the gate finds a conflict. Read before pushing a release fix, changing .githooks or the gate's set-up, or when a push or gate run is refused.
+description: PraiseLineup's push rules beyond the push command - the issue a push needs, how batched merges close issues, a fix to a released build on release/X.Y, the push guard hooks and their tests, and what to do when a branch conflicts. Read before pushing a release fix, changing .githooks, or when a push is refused.
 ---
 
 # Pushing
@@ -8,7 +8,7 @@ description: The maintainer's side of PraiseLineup's no-mistakes gate beyond the
 Infinitary's own review and checks replace the no-mistakes gate: never run `no-mistakes`.
 AGENTS.md, "Pushing", holds the push command. `docs/CI-CD.md` describes the gate, the linked-issue rule and batched merges as they run; `docs/RELEASING.md` the release branches.
 
-- The gate opens no pull request (`pr` is on the skip list), so its `Closes #<n>` line never exists and `-o no-mistakes.closes=<n>` is not sent (`axi run` refuses `--closes` together with a skip list that holds `pr`). Open an issue that describes the problem first, then put a plain `Closes #<n>` in the pull request's text, the story's project text and its Why, as GitHub reads a closing line anywhere in the description that merges. `.githooks/pre-receive` accepts a push whose `no-mistakes.skip` list holds `pr` and refuses any other push that names no issue.
+- Open an issue that describes the problem first, then put a plain `Closes #<n>` in the pull request's text, the story's project text and its Why, as GitHub reads a closing line anywhere in the description that merges.
 - When Infinitary merges changes together through a batch pull request, it closes each change's own pull request unmerged with the note "This change merged as part of #N", and `.github/workflows/close-batched-issues.yml` then closes the issues that pull request named in its description; the job matches those words, so it stops if Infinitary changes them.
 - A crew push is `git push origin <branch>`; no gate run comes first.
   A gate agent's run worktrees (where `NO_MISTAKES_GATE` is set) take their git hooks from the gate's own hooks folder, not from `.githooks`.
