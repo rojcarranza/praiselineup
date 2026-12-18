@@ -127,7 +127,8 @@ struct PadShell: View {
     }
 
     /// The chart open in the detail column and the setlist it plays as.
-    /// A song the leader took out of its setlist is no longer shown: the column goes back to "Choose a song".
+    /// A song the leader took out of its setlist is no longer shown: the column goes back to "Choose a song", but only once an Edit chart
+    /// session on it has ended, so the removal never drops unsaved work unasked. The path may hold an id since renamed on the server.
     private var sundaySong: (songID: String, setlist: SongScreen.Setlist)? {
         let open = sundayPath.lazy.compactMap { route -> (songID: String, setlist: SongScreen.Setlist)? in
             if case .song(let id, let setlist) = route { (id, setlist) } else { nil }
@@ -136,9 +137,10 @@ struct PadShell: View {
         let dateID: String
         switch open.setlist {
         case .thisSunday: dateID = store.thisSunday.id
-        case .date(let id): dateID = id
+        case .date(let id): dateID = store.state.currentServiceID(id)
         }
-        return store.lineupSong(open.songID, on: dateID) == nil ? nil : open
+        let onSetlist = store.lineup(for: dateID).entries.contains { $0.songID == store.currentSongID(open.songID) }
+        return onSetlist || gate.held.contains(.chartEdit) ? open : nil
     }
     /// The open chart when it plays as This Sunday's setlist, so This Sunday lights its row; one opened from another date lights that date's.
     private var thisSundaySong: String? {

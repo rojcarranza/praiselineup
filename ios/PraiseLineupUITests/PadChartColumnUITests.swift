@@ -1,25 +1,79 @@
 import XCTest
 
-/// Intent (task follow-up to PLS-1124): "On an iPad, when a leader takes the song whose chart is open beside a date's page out of the
-/// setlist, the chart column stops showing that song."
+/// Intent (follow-up to PLS-1124, filed as PLS-1135): on an iPad, when a leader takes the song whose chart is open beside a page out of the
+/// setlist, the chart column stops showing that song. Unsaved Edit chart work is kept until it is saved or discarded (LeaveGate's contract).
 final class PadChartColumnUITests: UITestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "the chart column beside the page is the iPad's")
     }
 
-    func testTheChartColumnStopsShowingASongTakenOutOfTheSetlist() {
+    private func launch(route: String, state: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "announce=0"]
+        app.launchArguments = ["-plRoute", route, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", state, "-lastEditScope", "Just for me"]
         app.launch()
-        let holy = app.descendants(matching: .any)["song-holy"].firstMatch
+        return app
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    private func shoot(_ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"], !dir.isEmpty else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+    }
+
+    private func remove(_ title: String, in app: XCUIApplication) {
+        let remove = app.buttons["Remove \(title)"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 10), "the editor did not offer to remove \(title)")
+        remove.tap()
+    }
+
+    func testTheChartColumnStopsShowingASongTakenOutOfThisSundaysSetlist() {
+        let app = launch(route: "sunday", state: "announce=0")
+        let holy = element(app, "song-holy")
         XCTAssertTrue(holy.waitForExistence(timeout: 15), "This Sunday did not open")
         holy.tap()
         XCTAssertTrue(app.staticTexts["Choose a song"].waitForNonExistence(timeout: 10), "the chart did not open beside This Sunday")
+        shoot("this-sunday-before-removal")
         app.buttons["Edit setlist"].tap()
-        let remove = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove Holy'")).firstMatch
-        XCTAssertTrue(remove.waitForExistence(timeout: 10), "the editor did not offer to remove Holy, Holy, Holy")
-        remove.tap()
+        remove("Holy, Holy, Holy", in: app)
         XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 5), "the chart column kept showing a song taken out of the setlist")
+        shoot("this-sunday-after-removal")
+    }
+
+    func testTheChartColumnStopsShowingASongTakenOutOfADatesSetlist() {
+        let app = launch(route: "schedule", state: "band=1,announce=0,rehearsalSetlist=1")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch.waitForExistence(timeout: 10), "the Schedule shows no date")
+        let open = app.buttons["Open rehearsal"].firstMatch
+        let folded = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'service-'")).firstMatch
+        if !open.exists, folded.exists { folded.tap() }
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "the Schedule has no Open rehearsal button")
+        for _ in 0..<4 where !open.isHittable { app.swipeUp() }
+        open.tap()
+        let vision = element(app, "song-vision")
+        XCTAssertTrue(vision.waitForExistence(timeout: 10), "the rehearsal's setlist does not list Be Thou My Vision")
+        vision.tap()
+        XCTAssertTrue(app.buttons["Key, E"].waitForExistence(timeout: 10), "the rehearsal's chart did not open beside its page")
+        shoot("date-before-removal")
+        element(app, "edit-setlist").tap()
+        remove("Be Thou My Vision", in: app)
+        XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 5), "the chart column kept showing a song taken out of the date's setlist")
+        shoot("date-after-removal")
+    }
+
+    func testAnEditChartSessionSurvivesItsSongLeavingTheSetlistUntilItEnds() {
+        let app = launch(route: "sunday", state: "announce=0")
+        let edit = app.buttons["song-edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 15), "no chart is open beside This Sunday")
+        edit.tap()
+        let chord = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'chord D'")).firstMatch
+        XCTAssertTrue(chord.waitForExistence(timeout: 5), "Edit chart did not open")
+        chord.tap()
+        XCTAssertTrue(app.buttons["Hide for me"].waitForExistence(timeout: 5), "the chord's menu did not open")
+        app.buttons["Hide for me"].tap()
+        app.buttons["Edit setlist"].tap()
+        remove("Holy, Holy, Holy", in: app)
+        XCTAssertFalse(app.staticTexts["Choose a song"].waitForExistence(timeout: 3), "the unsaved Edit chart work was dropped when its song left the setlist")
+        XCTAssertTrue(app.buttons["edit-done"].exists, "Edit chart closed under the leader")
     }
 }
