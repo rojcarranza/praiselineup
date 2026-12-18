@@ -112,4 +112,25 @@ final class PadChartColumnUITests: UITestCase {
         remove("Come Thou Fount", in: app)
         XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 5), "the chart stayed after the song it shows left the setlist")
     }
+
+    /// Intent (the review of this change): a tap on a song opens its chart even after the song the chart showed has left the setlist.
+    func testATapOpensASongAfterTheSongTheChartShowedLeftTheSetlist() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "announce=0"]
+        app.launch()
+        let holy = element(app, "song-holy")
+        XCTAssertTrue(holy.waitForExistence(timeout: 15), "This Sunday did not open")
+        holy.tap()
+        let next = app.buttons["Next song"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "the drummer's chart has no Next song")
+        next.tap()
+        XCTAssertTrue(app.staticTexts["Come Thou Fount"].waitForExistence(timeout: 5), "Next did not move the chart to Come Thou Fount")
+        app.buttons["Edit setlist"].tap()
+        remove("Come Thou Fount", in: app)
+        XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 5), "the chart stayed after its song left the setlist")
+        app.buttons["BackButton"].tap()
+        XCTAssertTrue(holy.waitForExistence(timeout: 10), "This Sunday did not come back")
+        holy.tap()
+        XCTAssertTrue(app.staticTexts["Choose a song"].waitForNonExistence(timeout: 5), "a tap on Holy opened nothing")
+    }
 }

@@ -170,20 +170,23 @@ struct PadShell: View {
 
     /// One song, at the front: the detail shows the first song in the path, and the page it was opened from stays in its column. Asks
     /// first when the chart there holds unsaved work. A tap on the song the chart shows does nothing; a tap on another opens it, even when
-    /// the path still holds it from before a drummer's Next, which `reopened` counts so the chart is built again.
+    /// the path still holds it from before a drummer's Next, which `reopened` counts so the chart is built again. What the chart showed is
+    /// forgotten, since a chart that has left the setlist never reports again to replace it.
     private static func openSong(_ route: SundayRoute, shown: (songID: String, setlist: SongScreen.Setlist)?, store: ChurchStore,
-                                 in path: Binding<[SundayRoute]>, reopened: Binding<Int>, gate: LeaveGate) {
+                                 in path: Binding<[SundayRoute]>, reopened: Binding<Int>, chartShows: Binding<(opened: String, shown: String)?>,
+                                 gate: LeaveGate) {
         if case .song(let id, let setlist) = route, let shown, shown.songID == store.currentSongID(id), shown.setlist == setlist { return }
         let next = [route] + path.wrappedValue.filter { !isSong($0) }
         gate.request {
+            chartShows.wrappedValue = nil
             if path.wrappedValue == next { reopened.wrappedValue += 1 } else { path.wrappedValue = next }
         }
     }
 
     /// A date page in the content column opens its songs in the detail column, as This Sunday does.
     private var dateSongOpener: DateSongOpener {
-        DateSongOpener(shown: shownSundaySong) { [path = $sundayPath, reopened = $chartReopened, shown = shownSundaySong, store, gate] songID, dateID in
-            Self.openSong(.song(songID, from: .date(dateID)), shown: shown, store: store, in: path, reopened: reopened, gate: gate)
+        DateSongOpener(shown: shownSundaySong) { [path = $sundayPath, reopened = $chartReopened, chartShows = $chartShows, shown = shownSundaySong, store, gate] songID, dateID in
+            Self.openSong(.song(songID, from: .date(dateID)), shown: shown, store: store, in: path, reopened: reopened, chartShows: chartShows, gate: gate)
         }
     }
     /// The schedule and the lineup editor push over This Sunday in its column; the song stays in the detail column.
@@ -261,7 +264,7 @@ struct PadShell: View {
                 NavigationStack(path: columnPath) {
                     SundayScreen(selection: thisSundaySong, onOpen: { route in
                         switch route {
-                        case .song: Self.openSong(route, shown: shownSundaySong, store: store, in: $sundayPath, reopened: $chartReopened, gate: gate)
+                        case .song: Self.openSong(route, shown: shownSundaySong, store: store, in: $sundayPath, reopened: $chartReopened, chartShows: $chartShows, gate: gate)
                         case .schedule, .lineupEditor, .date, .event: sundayPath.append(route)
                         }
                     }, onStage: onStage)
