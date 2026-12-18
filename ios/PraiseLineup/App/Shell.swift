@@ -127,8 +127,8 @@ struct PadShell: View {
     }
 
     /// The chart open in the detail column and the setlist it plays as.
-    /// A song the leader took out of its setlist is no longer shown: the column goes back to "Choose a song", but only once an Edit chart
-    /// session on it has ended, so the removal never drops unsaved work unasked. The path may hold an id since renamed on the server.
+    /// A song the leader took out of its setlist is no longer shown: the column goes back to "Choose a song", but while Edit chart holds
+    /// unsaved changes on it the song stays, so the removal never drops that work unasked. The path may hold an id since renamed on the server.
     private var sundaySong: (songID: String, setlist: SongScreen.Setlist)? {
         let open = sundayPath.lazy.compactMap { route -> (songID: String, setlist: SongScreen.Setlist)? in
             if case .song(let id, let setlist) = route { (id, setlist) } else { nil }
