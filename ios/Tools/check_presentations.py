@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Presentation check for the no-mistakes gate's lint step: every sheet and full-screen cover goes through the design system.
+"""Presentation check run by `baseline lint .`: every sheet and full-screen cover goes through the design system.
 
 Why it exists: an iPad app running on a Mac draws a sheet's or full-screen cover's content without the objects its presenter has in
 the environment, and the first panel that reads one stops the app (PLS-922: Add a song of your own, Build a setlist and stage mode).

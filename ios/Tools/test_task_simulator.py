@@ -227,7 +227,7 @@ class ScratchSimulators(unittest.TestCase):
 
 
 class TaskWorkingCopy(ScratchSimulators):
-    """The script as a crewmate's task runs it, from a copy in a scratch working copy: the gate runs these tests in its
+    """The script as a crewmate's task runs it, from a copy in a scratch working copy: these tests also run in a gate's
     own run worktree, where the script in place would act for the gate run."""
 
     def setUp(self):

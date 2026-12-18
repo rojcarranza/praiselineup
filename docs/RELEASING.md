@@ -4,7 +4,7 @@ This covers how the app gets its version, its build number, its change log, its 
 
 ## Branches
 
-- **`main`** is the only branch that receives new work. Each change is a short task branch (`inf/...`, or `fm/...` for the fleet's tasks) that the no-mistakes gate checks and its sender pushes and opens as a pull request against `main`. The pull request is squashed into one commit on `main`.
+- **`main`** is the only branch that receives new work. Each change is a short task branch (`inf/...`, or `fm/...` for the fleet's tasks) that its sender pushes and opens as a pull request against `main`. The pull request is squashed into one commit on `main`.
 - **`release/X.Y`** exists only while a released build needs a fix that cannot wait (see "A fix to a released build" below). `release.py fix-branch X.Y` makes it on GitHub from the newest App Store tag `vX.Y.Z` of the line (its newest TestFlight upload when the line never reached the App Store), after the captain's yes on a card (the fleet runs it; no step is the captain's). `release.py status` names a fix branch a newer version from `main` has replaced, and says to delete it.
 - **Task branches are deleted when their pull request merges.** The GitHub setting "Automatically delete head branches" is on in both repositories (PLS-565 piece 6). Branches merged before the setting was on are removed once, by hand, after the captain's yes. A branch with an open pull request is never deleted.
 - There is no `develop` branch. Work that is not ready for people goes behind a feature switch (`docs/TECH-SPEC.md` section 13), not into a long-lived branch.

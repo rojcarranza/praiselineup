@@ -267,7 +267,7 @@ def github_api(root, args):
 
 def cmd_fix_branch(root, major_minor, dry_run=False, api=github_api):
     """Fetch origin's tags, then make release/X.Y on GitHub at the line's newest App Store tag vX.Y.Z (its newest upload when the line never reached the App Store), then fetch it. The branch is made through GitHub's API because
-    .githooks/pre-push refuses a branch push to origin the gate has not checked. Nothing is written when any refusal applies."""
+    .githooks/pre-push refuses a push to origin of main or a release branch. Nothing is written when any refusal applies."""
     if not MAJOR_MINOR.match(major_minor):
         raise ReleaseError(f"{major_minor!r} is not a version line like 0.2; nothing was made")
     try:
