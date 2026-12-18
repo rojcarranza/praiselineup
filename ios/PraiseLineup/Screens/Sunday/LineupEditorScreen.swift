@@ -106,13 +106,13 @@ struct LineupEditorScreen: View {
         }
     }
 
-    /// Every edit is kept at once as a draft, also one to a published setlist: the leader publishes again (PRD 6.1 D: the leader can leave and come back).
     private func openAdd(set: Int) {
         addToSet = set
         SheetTiming.begin("AddFromLibraryOpen")
         showAdd = true
     }
 
+    /// Every edit is kept at once as a draft, also one to a published setlist: the leader publishes again (PRD 6.1 D: the leader can leave and come back).
     private func change(_ edit: (inout Lineup) -> Void) {
         var edited = lineup
         edit(&edited)

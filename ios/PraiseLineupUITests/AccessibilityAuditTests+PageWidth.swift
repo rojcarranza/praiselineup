@@ -16,7 +16,7 @@ extension AccessibilityAuditTests {
         XCTAssertTrue(opened.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
         let page = opened.buttons["Add from library"].frame
         opened.buttons["Add from library"].tap()
-        let offered = opened.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-cho-'")).firstMatch
+        let offered = importedSongRow(in: opened, searching: "King of Creation")
         XCTAssertTrue(offered.waitForExistence(timeout: 5), "the library did not offer the song from the file")
         offered.tap()
         XCTAssertTrue(opened.staticTexts["Songs · 6"].waitForExistence(timeout: 5), "the song did not join the lineup")
