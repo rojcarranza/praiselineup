@@ -1,5 +1,5 @@
 #!/bin/sh
-# Refuse a push that is not a branch (other than main or release/*) or a new release tag.
+# Refuse a push that is not a gated branch (other than main or release/*) or a new release tag.
 # Git passes the remote name as $1 and its URL as $2; both are the URL when the
 # push names no remote. Enable per clone with:
 #   git config core.hooksPath .githooks
@@ -34,8 +34,8 @@ fi
 # on stdin: <local ref> <local sha> <remote ref> <remote sha>.
 #   - A new refs/tags/v* tag: the release step tags each uploaded build and
 #     pushes only the tags (ios/Tools/release.py upload). No delete, no overwrite.
-#   - A branch other than main and release/*. Infinitary's own review and checks replace the no-mistakes
-#     gate, so no gate run is needed.
+#   - A branch other than main and release/* whose tip's tree has a `baseline gate` record (lint and
+#     the tests passed on it). A tmp/ branch and a commit already on origin's default branch need none.
 # Nothing else: no delete, no other ref, and never main or a release/* branch.
 zero=0000000000000000000000000000000000000000
 zero256=0000000000000000000000000000000000000000000000000000000000000000
@@ -68,13 +68,30 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       status=1
       continue
       ;;
-    refs/heads/*) ;;
+    refs/heads/*) branch=${remote_ref#refs/heads/} ;;
     *)
       echo "pre-push: refusing '$remote_ref' to origin: only a branch or a new v* tag may go there." >&2
       status=1
       continue
       ;;
   esac
+  # A tmp/ branch only asks for checks, and a commit already on origin's default branch adds nothing
+  # a gate run could check; git also runs this hook for a --dry-run push.
+  case "$branch" in tmp/*) continue ;; esac
+  default_branch=0
+  for ref in refs/remotes/origin/HEAD refs/remotes/origin/main refs/remotes/origin/master; do
+    git merge-base --is-ancestor "$local_sha" "$ref" 2>/dev/null && default_branch=1
+  done
+  [ "$default_branch" = 1 ] && continue
+  # `baseline gate` runs lint and the tests on the committed tree and, on a pass, writes a record
+  # named for that tree here; the folder stays equal to RECORDS in baseline's gate.py.
+  tree=$(git rev-parse "$local_sha^{tree}" 2>/dev/null || :)
+  common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || :)
+  if [ -z "$tree" ] || [ ! -f "$common/baseline/gate-records/$tree" ]; then
+    echo "pre-push: refusing '$branch' to origin: no baseline gate record for tree ${tree:-unknown}." >&2
+    echo "pre-push: run the gate first: baseline gate" >&2
+    status=1
+  fi
 done
 if [ "$seen" = 0 ]; then
   echo "pre-push: refusing a push to origin that names no ref." >&2

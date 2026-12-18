@@ -169,7 +169,7 @@ python3 ios/Tools/test_release_changelog.py
 python3 ios/Tools/test_release_login.py
 ```
 
-Run the quick check, `baseline lint .`, then push with `git push origin <branch>`; `.githooks/pre-push` refuses `main`, `release/*` and every other ref but a branch or a new `v*` tag. Open the pull request yourself with `Closes #<issue number>` in its text.
+Run the quick check, `baseline lint .`, commit, run `baseline gate`, then push with `git push origin <branch>`; `.githooks/pre-push` refuses a branch with no gate record for its tree, `main`, `release/*` and every other ref but a branch or a new `v*` tag. Open the pull request yourself with `Closes #<issue number>` in its text.
 
 ## 15. Run the nightly full run on a Mac (optional)
 

@@ -13,7 +13,7 @@ Every statement is marked:
 ## Summary
 
 - **No hosted checks.** `.no-mistakes.yaml` sets `no_ci: true`, and GitHub runs no checks on pull requests here.
-  Infinitary's own review and checks replace the no-mistakes gate: no task runs `no-mistakes` before a push, and `.githooks/pre-push` no longer asks for a gate run.
+  Infinitary's own review and checks replace the no-mistakes gate: no task runs `no-mistakes` before a push, and `.githooks/pre-push` asks for a `baseline gate` record instead.
   (Fact: `.no-mistakes.yaml` sets `no_ci: true`; `.github/workflows` holds one workflow, which runs no check.)
 - **One GitHub workflow.** `.github/workflows/close-batched-issues.yml` closes the issues named by a change that merged through a batch pull request.
   It runs on comments, not on pushes.
@@ -33,8 +33,9 @@ Every statement is marked:
 ```mermaid
 flowchart TD
     task["Task branch inf/... or fm/...<br/>one change"] --> quick["Quick check<br/>baseline lint ."]
-    quick --> prepush{"pre-push: is it a branch other<br/>than main and release/*?"}
-    prepush -- "no" --> fix["Refused"]
+    quick --> gate["baseline gate<br/>lint and the tests the change reaches"]
+    gate --> prepush{"pre-push: a branch other than main and release/*<br/>with a gate record for its tree?"}
+    prepush -- "no" --> fix["Refused: fix and run the gate again"]
     prepush -- "yes" --> branch["git push origin branch<br/>its sender opens the pull request"]
     branch --> closes["Pull request text carries<br/>Closes #N"]
     closes --> ghnochecks["GitHub runs no checks<br/>no_ci: true"]
@@ -43,11 +44,11 @@ flowchart TD
 
 **Facts**
 
-- `.githooks/pre-push` refuses a push to any remote other than `origin`, except the old `no-mistakes` remote, and takes two kinds of push to `origin`: a branch other than `main` and `release/*`, with no gate run needed, and a new `refs/tags/v*` tag. Infinitary's own review and checks replace the no-mistakes gate (the captain's direction).
+- `.githooks/pre-push` refuses a push to any remote other than `origin`, except the old `no-mistakes` remote, and takes two kinds of push to `origin`: a branch other than `main` and `release/*` whose tree has a `baseline gate` record (a `tmp/` branch and a commit already on `origin`'s default branch need none), and a new `refs/tags/v*` tag. Infinitary's own review and checks replace the no-mistakes gate (the captain's direction).
   (Fact: `.githooks/pre-push`.)
 - Every task copy on a Mac shares one git config, so one gate. no-mistakes finds a copy by its folder, so a copy it never registered answers `repo not initialized`; `python3 ios/Tools/gate_claim.py` points the gate's database row at the current copy (the move `no-mistakes init` makes only when the registered folder is gone) and refuses while a run of the gate is unfinished. `no-mistakes init` in a task copy makes a second gate and rewrites the shared remote.
   (Fact: `ios/Tools/gate_claim.py`, checked on a scratch `NM_HOME` with no-mistakes 1.111.0.)
-- A crew push is `git push origin <branch>` after the quick check; no gate run comes first.
+- A crew push is the quick check, `baseline gate`, then `git push origin <branch>`: the gate runs the lint and the tests the change reaches and writes a record named for the tree in the clone's shared git folder (`baseline/gate-records/`), which the hook reads.
   (Fact: `AGENTS.md`, "Pushing".)
   The gate's own steps and files described below remain in the repository but no push depends on them.
 - The gate runs no AI review: its `gates` block has two entries after the `test` step, which a skip list never skips. `guard-tests` runs the guard tests (`scripts/test-gate-guard.py`, `scripts/test-gate-simulator-guard.py`, `scripts/test-gate-evidence.py`), `ios/Tools/test_task_simulator.py`, `ios/Tools/test_hot_reload.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, `test_release_changelog.py` and `test_release_login.py`. The same 11 guard commands are also the `extra_tests` list in `.baseline/profile.json`, which `baseline gate` runs beside the picker once it reads that key; the `guard-tests` entry stays until the gate stops reading `.no-mistakes.yaml`. `unit-tests` runs `baseline tests`, which picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh` on a gate simulator, every class when the change touches shared set-up.

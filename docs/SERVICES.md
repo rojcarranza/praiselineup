@@ -189,7 +189,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 ### no-mistakes gate and review
 
 - **Where it lives:** a local tool on the owner's Mac. The project's `.no-mistakes.yaml` names the checks it runs: the lint, `baseline lint .` (swift-format against the listed findings, shellcheck, the secret scan, the file-size limit), the guard tests and the unit tests the change reaches (`baseline tests`). `baseline` comes from the owner's dotfiles; the gate runs no AI review.
-- **Used for:** no task runs it any more: Infinitary's own review and checks replace it. The sender pushes the branch to GitHub (`git push origin <branch>`), which `.githooks/pre-push` allows for any branch other than `main` and `release/*`, and opens the pull request with `Closes #<n>` in its text. Its files stay in the repository.
+- **Used for:** no task runs it any more: Infinitary's own review and checks replace it. The sender pushes the branch to GitHub (`git push origin <branch>`), which `.githooks/pre-push` allows for a branch other than `main` and `release/*` once `baseline gate` has passed on its tree, and opens the pull request with `Closes #<n>` in its text. Its files stay in the repository.
 - **Set up from scratch:** install no-mistakes and `baseline` from the owner's dotfiles (**unverified** exact steps here), then run `sh scripts/install-gate-guard.sh` once in the repository, and again after `no-mistakes init` or a change to `.githooks`.
 
 ### Claude Design

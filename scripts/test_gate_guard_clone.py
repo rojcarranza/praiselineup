@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""A crewmate's clone: .githooks/pre-push lets origin take a task branch, with no gate run needed.
+"""A crewmate's clone: .githooks/pre-push lets origin take a branch only once `baseline gate` passed on its tree.
 
-Why these tests exist: Infinitary's own review and checks replace the no-mistakes gate (the captain's
-direction, AGENTS.md "Pushing"), so a push of a task branch must not depend on a gate run or on the
-no-mistakes program being installed. The hook still stops main, release/* branches, deletes, other
-remotes and other refs. Release tags keep their own path to origin (ios/Tools/release.py upload).
+Why these tests exist: `baseline gate` (lint and the tests) replaces the no-mistakes gate (the captain's
+direction, AGENTS.md "Pushing"), and the hook is all that stands between a push and a tree it never
+checked. A push must not depend on the no-mistakes program, which is not run. The hook also stops main,
+release/* branches, deletes, other remotes and other refs. Release tags keep their own path to origin (ios/Tools/release.py upload).
 Run with the other gate guard tests: python3 scripts/test-gate-guard.py
 """
 
@@ -18,8 +18,7 @@ TASK_BRANCH = "inf/baseline-rollout-de50"
 
 
 class CloneHooks(Scratch):
-    """.githooks in a crewmate's clone: origin takes a branch and new release tags; commits run as before.
-    The clone has no gate run for any branch, so a push that works never depends on one."""
+    """.githooks in a crewmate's clone: origin takes a branch with a gate record for its tree and new release tags; commits run as before."""
 
     def setUp(self):
         super().setUp()
@@ -45,18 +44,46 @@ class CloneHooks(Scratch):
     def head(self):
         return git(self.clone, "rev-parse", "HEAD", env=self.env).stdout.strip()
 
-    def test_allows_a_branch_with_no_gate_run(self):
+    def gate_passed(self):
+        """`baseline gate` passed on HEAD's tree: it writes a record named for the tree in the shared git folder."""
+        tree = git(self.clone, "rev-parse", "HEAD^{tree}", env=self.env).stdout.strip()
+        common = git(self.clone, "rev-parse", "--path-format=absolute", "--git-common-dir", env=self.env).stdout.strip()
+        os.makedirs(os.path.join(common, "baseline", "gate-records"), exist_ok=True)
+        write(os.path.join(common, "baseline", "gate-records", tree), "")
+        return tree
+
+    def test_refuses_a_branch_with_no_gate_record(self):
+        result = self.push("origin", marker=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no baseline gate record for tree", result.stderr)
+        self.assertEqual(self.origin_head(), "")
+
+    def test_allows_a_branch_whose_tree_has_a_gate_record(self):
+        self.gate_passed()
         result = self.push("origin", marker=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.origin_head(), self.head())
 
-    def test_allows_a_later_commit_with_no_gate_run(self):
+    def test_refuses_a_later_commit_the_gate_did_not_check(self):
+        self.gate_passed()
         self.assertEqual(self.push("origin", marker=False).returncode, 0)
-        write(os.path.join(self.clone, "README.md"), "after the first push\n")
-        git(self.clone, "commit", "-qam", "fix: after the first push", env=self.env)
+        write(os.path.join(self.clone, "README.md"), "after the gate\n")
+        git(self.clone, "commit", "-qam", "fix: after the gate", env=self.env)
+        before = self.origin_head()
+        result = self.push("origin", marker=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no baseline gate record for tree", result.stderr)
+        self.assertEqual(self.origin_head(), before)
+
+    def test_allows_a_tmp_branch_with_no_gate_record(self):
+        result = git(self.clone, "push", "origin", "HEAD:refs/heads/tmp/check-it", env=self.env_for(False), check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.origin_head("tmp/check-it"), self.head())
+
+    def test_allows_a_commit_already_on_origins_default_branch(self):
+        git(self.clone, "update-ref", "refs/remotes/origin/main", "HEAD", env=self.env)
         result = self.push("origin", marker=False)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.origin_head(), self.head())
 
     def test_refuses_another_remote(self):
         other = os.path.join(self.scratch, "other.git")
@@ -81,12 +108,14 @@ class CloneHooks(Scratch):
     def test_checks_every_ref_of_one_push(self):
         # A command in the hook's loop that reads stdin would take the rest of git's list of refs,
         # and the refs after the first would go to origin unchecked.
+        self.gate_passed()
         result = git(self.clone, "push", "origin", TASK_BRANCH, "HEAD:refs/heads/main", env=self.env_for(False), check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("refusing 'refs/heads/main' to origin", result.stderr)
         self.assertEqual(self.origin_head("main"), "")
 
     def test_refuses_deleting_a_branch_on_origin(self):
+        self.gate_passed()
         self.assertEqual(self.push("origin", marker=False).returncode, 0)
         result = git(self.clone, "push", "origin", "--delete", TASK_BRANCH, env=self.env_for(False), check=False)
         self.assertNotEqual(result.returncode, 0)

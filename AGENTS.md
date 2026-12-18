@@ -116,9 +116,11 @@ After a reload the app goes back to the launched route and closes open sheets; l
 
 ## Pushing
 
-Infinitary's own review and checks replace the no-mistakes gate: never run `no-mistakes` (its init, gate or daemon) and never push with `--no-verify`.
-Run the quick check first: `baseline lint .`, a few seconds, the same lint the old gate ran.
-Then `git push origin <branch>`; `.githooks/pre-push` still lets `origin` take only a branch other than `main` and `release/*`, and new `v*` release tags.
+Infinitary's own review and `baseline gate` replace the no-mistakes gate: never run `no-mistakes` (its init, gate or daemon) and never push with `--no-verify`.
+Run the quick check first: `baseline lint .`, a few seconds.
+Then commit and run `baseline gate`, which runs the lint and the tests the change reaches on the committed tree and, on a pass, writes a record for that tree.
+Then `git push origin <branch>`; `.githooks/pre-push` lets `origin` take a branch other than `main` and `release/*` only when the gate has a record for its tree (a `tmp/` branch and a commit already on `origin`'s default branch need none), and new `v*` release tags.
+A failing check comes back to you to fix, commit and run the gate again.
 Open an issue that describes the problem first; the pull request's text carries a plain `Closes #<n>`.
 The `gate-push` skill has the rest.
 
@@ -126,7 +128,7 @@ The `gate-push` skill has the rest.
 <!-- baseline:start v2 - kept current by baseline -->
 ## Working rules
 - Find or create the issue first. Name the branch `<type>/<short-topic>`.
-- Run the quick check, then `git push origin <branch>`. Never run no-mistakes: Infinitary's review and checks replace it.
+- Run the quick check, then `baseline gate`, then `git push origin <branch>`. Never run no-mistakes: `baseline gate` replaces it.
 - Secrets live in Infisical. Never commit one or put one on a command line.
 - No code file over 1,000 lines.
 - Keep the README and documents current in the same pull request.

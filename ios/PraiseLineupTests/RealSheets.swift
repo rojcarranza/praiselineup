@@ -4,7 +4,7 @@ import XCTest
 
 /// The church's real chord sheets, read once per test run and shared by every test that reads the same file or folder.
 ///
-/// Intent (the unit suite is run for most changes, so it has to stay fast): reading real sheets is most of the suite's
+/// Intent (`baseline gate` runs the unit suite for the change before each push, so it has to stay fast): reading real sheets is most of the suite's
 /// time. In a debug build PDFKit takes seconds over the Worship Chords folder and the picture reader seconds per page, and several
 /// tests read the same folder or the same hosanna sheet again. Each reading is a value, so a test that changes what it got changes
 /// no other test's copy. A test whose point is reading the same files a second time, as importing again does, calls the reader itself.
