@@ -20,8 +20,8 @@ The guards under test:
                                      with the gate's hooks turned off, and its commands that stop
                                      processes it did not start
   .githooks/pre-push                 refuses the push itself, also in the gate's run worktrees, and in a
-                                     crewmate's clone lets origin take only a branch the gate passed at that
-                                     commit, or new release tags (scripts/test_gate_guard_clone.py)
+                                     crewmate's clone lets origin take a branch with a baseline gate record for
+                                     its tree (not main or release/*), or new release tags (scripts/test_gate_guard_clone.py)
   .githooks/pre-commit               refuses a gate agent's commit in the gate's run worktrees
   .githooks/reference-transaction    refuses a gate agent's commit made with plumbing or --no-verify,
                                      and HEAD or a branch on a commit stacked on the change under review,

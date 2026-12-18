@@ -22,7 +22,7 @@ The rule is in `docs/TECH-SPEC.md` section 13.
 ## Branches and releases
 
 `main` is the only long-lived branch.
-Each change is a task branch the gate checks and its sender pushes, and its sender opens the pull request against `main`; the branch is deleted when the pull request merges. `release/X.Y` is made only with `ios/Tools/release.py fix-branch X.Y`, by the fleet and only after the captain's yes on a card naming the branch, for a fix to a released build that cannot wait; the fix merges to `main` first.
+Each change is a task branch its sender pushes after Infinitary's review and checks, and its sender opens the pull request against `main`; the branch is deleted when the pull request merges. `release/X.Y` is made only with `ios/Tools/release.py fix-branch X.Y`, by the fleet and only after the captain's yes on a card naming the branch, for a fix to a released build that cannot wait; the fix merges to `main` first.
 Releases follow `docs/RELEASING.md` and `docs/RELEASE.md`.
 
 ## Keep the technical documentation current
@@ -43,7 +43,7 @@ State machines: where one thing has a few named states, follow the four rules of
 
 Set the toolchain first: `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 
-Unit tests, as the gate runs them (`ios/Tools/gate_unit_tests.sh`), on a simulator of your own:
+Unit tests, as `ios/Tools/gate_unit_tests.sh` runs them, on a simulator of your own:
 
 ```sh
 xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
@@ -114,29 +114,21 @@ Needs a rebuild (exit 2): stored properties (design tokens among them), enum cas
 Assets, string catalogs and project settings are not reloaded: run `start` again after changing one.
 After a reload the app goes back to the launched route and closes open sheets; launch on the screen you need.
 
-## The no-mistakes gate
+## Pushing
 
-Run the quick check first: `baseline lint .`, a few seconds, the same lint the gate runs.
-A task copy that answers `repo not initialized` takes the shared gate with `python3 ios/Tools/gate_claim.py` (it refuses while a run of that gate is unfinished; run it again then).
-Never run `no-mistakes init` in a task copy: it makes a second gate and rewrites the remote every copy shares.
-Then push in two steps, never straight to `origin` first and never with `git push -o ...`:
-
-1. `no-mistakes axi run --intent-file <file> --skip pr,document,ci,test,intent,review,push` (add `--base-branch release/X.Y` for a release fix).
-   The gate checks its own copy of the branch with no AI step and commits nothing: it brings the branch up to date, runs the test gates and lint, and stops.
-   `axi run` ignores the saved `push.pushOption`, so the whole list must be on the command.
-2. Once that run has passed, `git push origin <branch>`.
-   `.githooks/pre-push` lets `origin` take a branch only when the gate's newest run for it finished at that exact commit with lint and every gate passed.
-
-A failing check comes back to you to fix and push again.
+Infinitary's own review and `baseline gate` replace the no-mistakes gate: never run `no-mistakes` (its init, gate or daemon) and never push with `--no-verify`.
+Run the quick check first: `baseline lint .`, a few seconds.
+Then commit and run `baseline gate`, which runs the lint and the tests the change reaches on the committed tree and, on a pass, writes a record for that tree.
+Then `git push origin <branch>`; `.githooks/pre-push` lets `origin` take a branch other than `main` and `release/*` only when the gate has a record for its tree (a `tmp/` branch and a commit already on `origin`'s default branch need none), and new `v*` release tags.
+A failing check comes back to you to fix, commit and run the gate again.
 Open an issue that describes the problem first; the pull request's text carries a plain `Closes #<n>`.
 The `gate-push` skill has the rest.
 
 - A gate agent (`NO_MISTAKES_GATE` is set) follows the `gate-agent` skill, `.claude/skills/gate-agent/SKILL.md`: read it before the first command or edit of a gate run.
-- When you answer a gate finding with fix instructions, do not ask the agent to commit or give it a commit subject: it cannot commit.
 <!-- baseline:start v2 - kept current by baseline -->
 ## Working rules
 - Find or create the issue first. Name the branch `<type>/<short-topic>`.
-- Run the quick check, then push once through the gate: `no-mistakes axi run --intent-file <file> --skip pr,document,ci,test,intent,review,push`, then `git push origin <branch>`.
+- Run the quick check, then `baseline gate`, then `git push origin <branch>`. Never run no-mistakes: `baseline gate` replaces it.
 - Secrets live in Infisical. Never commit one or put one on a command line.
 - No code file over 1,000 lines.
 - Keep the README and documents current in the same pull request.

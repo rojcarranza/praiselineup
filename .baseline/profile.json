@@ -43,7 +43,6 @@
   "unit_tests": "sh ios/Tools/gate_unit_tests.sh",
   "unit_time_limit": 60,
   "nightly_label": "the PraiseLineupUITests target, the live sync tests and the Thread Sanitizer stage, which only ios/Tools/nightly_ui_tests.sh runs",
-  "gate_command": "`no-mistakes axi run --intent-file <file> --skip pr,document,ci,test,intent,review,push`, then `git push origin <branch>`",
   "uses_secrets": true,
   "rule_files": [
     "AGENTS.md",

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Secret scan for the no-mistakes gate: fail a push that adds a key, token or password.
+"""Secret scan: fail a push that adds a key, token or password.
 
 Why it exists: a test server password was printed once already (PLS-56), and a pushed secret
-stays in GitHub's history after it is deleted. The gate's lint step runs this before the branch
-leaves this Mac. The same file lives in praiselineup and praiselineup-backend; keep them equal.
+stays in GitHub's history after it is deleted. `baseline lint .` runs this. The same file lives in praiselineup and praiselineup-backend; keep them equal.
 
 What it reads: the lines each commit of the push adds (default branch..HEAD, commit by commit, so a
 secret added in one commit and removed in the next is still found), and the names of added files.

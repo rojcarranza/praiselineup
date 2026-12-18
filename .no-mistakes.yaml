@@ -3,7 +3,7 @@
 # .github/workflows/close-batched-issues.yml, only closes issues after a batch
 # merge. The gate runs no AI step on crew pushes: they skip intent, review, the
 # AI test agent (test), the docs pass, the pull request and its checks watcher
-# (AGENTS.md, "The no-mistakes gate"), and auto_fix below keeps the gate from
+# (AGENTS.md, "Pushing"), and auto_fix below keeps the gate from
 # committing fixes. A failing check goes back to the pusher.
 no_ci: true
 allow_repo_commands: false

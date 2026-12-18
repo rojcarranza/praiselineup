@@ -6,7 +6,7 @@ Where every secret the PraiseLineup app needs is kept, how it reaches a build, a
 
 - Every secret for the app (keys, tokens, client ids that the project treats as secret, signing or service credentials) is stored in **Infisical**, project `4629619f-7f76-42b5-b5e7-b1d139449c3d`, environment **`dev`**.
 - Never commit a secret, never write one into a file under git, and never put one on a command line. The reader scripts pass the value straight from Infisical into a git-ignored file, and do not print it. They write only the value: when Infisical answers with anything but one line shaped like the id, such as the welcome it prints ahead of the value when it signs in again after its session expired, they write nothing and stop with a one-line message (`ios/Tools/infisical_id.sh`).
-- The no-mistakes gate scans every push: `ios/Tools/secret_scan.py` fails a push that adds a key, token or password. The file `.secret-scan-allow` lists the few reviewed exceptions, which are test stand-ins.
+- `baseline lint .` scans for secrets: `ios/Tools/secret_scan.py` fails a change that adds a key, token or password. The file `.secret-scan-allow` lists the few reviewed exceptions: test stand-ins and one sentence of prose in this file.
 
 ## The app's secrets
 
