@@ -128,6 +128,8 @@ struct PadShell: View {
 
     /// The song the open chart shows now, with the song it was opened as: a drummer's Prev and Next move the chart off the song it opened on.
     @State private var chartShows: (opened: String, shown: String)?
+    /// Counts the taps that build the chart again for a song the path already holds.
+    @State private var chartReopened = 0
 
     /// The first song in the path and the setlist it plays as, whatever the setlist now holds.
     private var openedSong: (songID: String, setlist: SongScreen.Setlist)? {
@@ -167,17 +169,21 @@ struct PadShell: View {
     private static func isSong(_ route: SundayRoute) -> Bool { if case .song = route { true } else { false } }
 
     /// One song, at the front: the detail shows the first song in the path, and the page it was opened from stays in its column. Asks
-    /// first when the chart there holds unsaved work.
-    private static func openSong(_ route: SundayRoute, in path: Binding<[SundayRoute]>, gate: LeaveGate) {
+    /// first when the chart there holds unsaved work. A tap on the song the chart shows does nothing; a tap on another opens it, even when
+    /// the path still holds it from before a drummer's Next, which `reopened` counts so the chart is built again.
+    private static func openSong(_ route: SundayRoute, shown: (songID: String, setlist: SongScreen.Setlist)?, store: ChurchStore,
+                                 in path: Binding<[SundayRoute]>, reopened: Binding<Int>, gate: LeaveGate) {
+        if case .song(let id, let setlist) = route, let shown, shown.songID == store.currentSongID(id), shown.setlist == setlist { return }
         let next = [route] + path.wrappedValue.filter { !isSong($0) }
-        guard path.wrappedValue != next else { return }
-        gate.request { path.wrappedValue = next }
+        gate.request {
+            if path.wrappedValue == next { reopened.wrappedValue += 1 } else { path.wrappedValue = next }
+        }
     }
 
     /// A date page in the content column opens its songs in the detail column, as This Sunday does.
     private var dateSongOpener: DateSongOpener {
-        DateSongOpener(shown: shownSundaySong) { [path = $sundayPath, gate] songID, dateID in
-            Self.openSong(.song(songID, from: .date(dateID)), in: path, gate: gate)
+        DateSongOpener(shown: shownSundaySong) { [path = $sundayPath, reopened = $chartReopened, shown = shownSundaySong, store, gate] songID, dateID in
+            Self.openSong(.song(songID, from: .date(dateID)), shown: shown, store: store, in: path, reopened: reopened, gate: gate)
         }
     }
     /// The schedule and the lineup editor push over This Sunday in its column; the song stays in the detail column.
@@ -255,7 +261,7 @@ struct PadShell: View {
                 NavigationStack(path: columnPath) {
                     SundayScreen(selection: thisSundaySong, onOpen: { route in
                         switch route {
-                        case .song: Self.openSong(route, in: $sundayPath, gate: gate)
+                        case .song: Self.openSong(route, shown: shownSundaySong, store: store, in: $sundayPath, reopened: $chartReopened, gate: gate)
                         case .schedule, .lineupEditor, .date, .event: sundayPath.append(route)
                         }
                     }, onStage: onStage)
@@ -284,7 +290,7 @@ struct PadShell: View {
                 NavigationStack {
                     Group {
                         if let shown = sundaySong {
-                            SongScreen(songID: shown.songID, focus: focus($sundayColumns), setlist: shown.setlist, onShown: { chartShows = (shown.songID, $0) }).id(SundayRoute.song(shown.songID, from: shown.setlist))
+                            SongScreen(songID: shown.songID, focus: focus($sundayColumns), setlist: shown.setlist, onShown: { chartShows = (shown.songID, $0) }).id(SundayRoute.song(shown.songID, from: shown.setlist)).id(chartReopened)
                         } else {
                             ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the setlist to see its chart.") }
                                 .plScreenBackground(PLColor.surfaceCard)

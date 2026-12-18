@@ -101,6 +101,16 @@ final class PadChartColumnUITests: UITestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 10), "the drummer's chart has no Next song")
         next.tap()
         XCTAssertTrue(app.staticTexts["Come Thou Fount"].waitForExistence(timeout: 5), "Next did not move the chart to Come Thou Fount")
+        // The row of the song the chart opened as is no longer the open one: a tap on it opens Holy, the first song, again.
+        holy.tap()
+        XCTAssertTrue(app.buttons["Previous song"].isEnabled == false, "a tap on Holy did not bring its chart back")
+        next.tap()
+        XCTAssertTrue(app.staticTexts["Come Thou Fount"].waitForExistence(timeout: 5), "Next did not move the chart on again")
+        // The row of the song the chart opened as is no longer the open one: a tap on it opens Holy, the first song, again.
+        holy.tap()
+        XCTAssertTrue(app.buttons["Previous song"].isEnabled == false, "a tap on Holy did not bring its chart back")
+        next.tap()
+        XCTAssertTrue(app.staticTexts["Come Thou Fount"].waitForExistence(timeout: 5), "Next did not move the chart on again")
         app.buttons["Edit setlist"].tap()
         remove("Holy, Holy, Holy", in: app)
         XCTAssertFalse(app.staticTexts["Choose a song"].waitForExistence(timeout: 3), "taking out the first song cleared a chart that shows another")
