@@ -9,7 +9,7 @@ import XCTest
 /// PREB-36's goal: "A new Sunday's save that the phone repeats after its 20-second timeout leaves one Sunday on the server, not several."
 /// The three under "An open screen when the first save's answer renames the song" own task PREB-35's goal: "A song a leader has just
 /// typed in a church on the server keeps showing its chart after the server answers its first save, instead of Song not found." The one
-/// under "A refresh slower than the pull" owns task PLS-862's goal, quoted on it.
+/// under "A refresh slower than the pull" owns task PLS-862's goal, quoted on it, and the one under "Publish changes" issue #1195's.
 final class LineupServerChurchUITests: UITestCase {
     private var server: URL!
     private let env = ProcessInfo.processInfo.environment
@@ -378,6 +378,61 @@ final class LineupServerChurchUITests: UITestCase {
         Thread.sleep(forTimeInterval: 3)
         XCTAssertTrue(app.staticTexts["Songs · 2"].exists && app.buttons["Remove A Mighty Fortress Is Our God"].exists, "the rows stay after the second save's pull")
         shoot("add-3-after-sync")
+    }
+
+    // MARK: Publish changes
+
+    /// Intent (issue #1195): once a leader has edited a published setlist and taps Publish changes, the app takes them back to the page
+    /// they opened the editor from. Only a church on a server offers Publish changes: there an edit to a published setlist waits until the
+    /// leader publishes it again.
+    func testPublishChangesTakesTheLeaderBackToThisSunday() {
+        let id = "lineup-republish-\(UUID().uuidString.prefix(8))"
+        deleteAccount(id)
+        let app = leaderOnTheEditor(id)
+        let session = token(id, name: "Anna Visser")
+        add("add-all-hail", app)
+        wait(app.staticTexts["Songs · 1"], 10, "the first song is counted")
+        add("add-mighty-fortress", app)
+        wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
+        waitForServer(session, "both songs") { $0.lineup.count == 2 }
+
+        // The first publish keeps the editor open, with its note.
+        let publish = app.buttons["Publish and notify the team"]
+        if !publish.isHittable { app.swipeUp() }
+        publish.tap()
+        let published = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published to your church'")).firstMatch
+        wait(published, 15, "the first publish did not show its note on the editor")
+        waitForServer(session, "the published setlist") { $0.published }
+
+        // Back on This Sunday, the leader opens the published setlist again to change it. An edit keeps the editor open, and waits
+        // for Publish changes.
+        app.navigationBars["Setlist editor"].buttons.firstMatch.tap()
+        let editSetlist = app.buttons["Edit setlist"]
+        wait(editSetlist, 15, "This Sunday offers Edit setlist")
+        editSetlist.tap()
+        wait(app.buttons["Remove All Hail the Power of Jesus' Name"], 15, "Edit setlist opens the published setlist")
+        app.buttons["Remove All Hail the Power of Jesus' Name"].tap()
+        let publishChanges = app.buttons["Publish changes"]
+        wait(publishChanges, 10, "the edit to the published setlist did not offer Publish changes")
+        waitForServer(session, "the edit waiting") { !$0.published && $0.lineup.count == 1 }
+        XCTAssertTrue(app.buttons["Add from library"].exists, "the edit closed the editor")
+        if !publishChanges.isHittable { app.swipeUp() }
+        shoot("republish-1-edited")
+
+        // Publish changes publishes the edit and goes back to This Sunday, where the editor was opened.
+        publishChanges.tap()
+        let closed = app.buttons["Add from library"].waitForNonExistence(timeout: 10)
+        shoot("republish-2-after-publish-changes")
+        XCTAssertTrue(closed, "Publish changes left the leader on the setlist editor")
+        XCTAssertTrue(editSetlist.exists, "This Sunday did not come back after the editor closed")
+        XCTAssertFalse(app.staticTexts["All Hail the Power of Jesus' Name"].exists, "This Sunday still lists the song the edit took out")
+        waitForServer(session, "the edited setlist published") { $0.published && $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God"] }
+
+        // Opened again, the editor shows the edited setlist published.
+        editSetlist.tap()
+        wait(published, 15, "the reopened editor does not show the setlist published")
+        XCTAssertTrue(app.staticTexts["Songs · 1"].exists, "the reopened editor lost the edit")
+        shoot("republish-3-reopened")
     }
 
     // MARK: A save the phone gave up on
