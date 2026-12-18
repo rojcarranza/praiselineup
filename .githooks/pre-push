@@ -1,5 +1,5 @@
 #!/bin/sh
-# Refuse any push the no-mistakes gate has not checked.
+# Refuse a push that is not a gated branch (other than main or release/*) or a new release tag.
 # Git passes the remote name as $1 and its URL as $2; both are the URL when the
 # push names no remote. Enable per clone with:
 #   git config core.hooksPath .githooks
@@ -26,7 +26,7 @@ esac
 
 [ "$1" = no-mistakes ] && exit 0
 if [ "$1" != origin ]; then
-  echo "pre-push: refusing push to '$1'. Run the gate, then push to origin (AGENTS.md, The no-mistakes gate)." >&2
+  echo "pre-push: refusing push to '$1'. Push to origin." >&2
   exit 1
 fi
 
@@ -34,11 +34,8 @@ fi
 # on stdin: <local ref> <local sha> <remote ref> <remote sha>.
 #   - A new refs/tags/v* tag: the release step tags each uploaded build and
 #     pushes only the tags (ios/Tools/release.py upload). No delete, no overwrite.
-#   - A branch at the exact commit the gate's newest run for that branch checked
-#     and passed, with its lint and every gate.* step run. A crew push runs the
-#     gate as a check only (the AI steps and its own push skipped), then pushes
-#     that same version here. The test step may be skipped: it is only the AI
-#     test agent, and the test commands are gate.* steps, which a skip never skips.
+#   - A branch other than main and release/* whose tip's tree has a `baseline gate` record (lint and
+#     the tests passed on it). A tmp/ branch and a commit already on origin's default branch need none.
 # Nothing else: no delete, no other ref, and never main or a release/* branch.
 zero=0000000000000000000000000000000000000000
 zero256=0000000000000000000000000000000000000000000000000000000000000000
@@ -66,52 +63,33 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       ;;
     refs/heads/main|refs/heads/release/*)
       # main changes only through a merged pull request, and release/X.Y is made on GitHub by
-      # release.py fix-branch; the gate can hold a passed run for either, so the gate check is not enough.
+      # release.py fix-branch.
       echo "pre-push: refusing '$remote_ref' to origin: main and release branches change only through a merged pull request." >&2
       status=1
       continue
       ;;
     refs/heads/*) branch=${remote_ref#refs/heads/} ;;
     *)
-      echo "pre-push: refusing '$remote_ref' to origin: only a branch the gate checked or a new v* tag may go there." >&2
+      echo "pre-push: refusing '$remote_ref' to origin: only a branch or a new v* tag may go there." >&2
       status=1
       continue
       ;;
   esac
-  # Its stdin is /dev/null: the loop's stdin is git's list of refs, and a read there would skip the rest unchecked.
-  if ! run=$(no-mistakes axi status --branch "$branch" 2>&1 < /dev/null); then
-    echo "pre-push: refusing '$branch' to origin: could not read the gate's runs for it." >&2
-    status=1
-    continue
-  fi
-  # The run block's fields sit two spaces in and its step rows four, so the
-  # runs list below it, whose rows are two spaces in, is not read.
-  # The record is TOON, which quotes a value that starts like a number, such as
-  # a commit starting with 0 and a digit, and prints every other one bare.
-  verdict=$(printf '%s\n' "$run" | awk -v sha="$local_sha" '
-    function bare(v) { if (v ~ /^".*"$/) v = substr(v, 2, length(v) - 2); return v }
-    /^  status: /   { st = bare($2) }
-    /^  outcome: /  { oc = bare($2) }
-    /^  head_sha: / { hd = bare($2) }
-    /^    [0-9]+,/ {
-      split($1, f, ",")
-      if (f[2] == "test" && f[4] != "completed" && f[4] != "skipped") bad = bad " test=" f[4]
-      if (f[2] == "lint" || f[2] ~ /^gate\./) {
-        checks++
-        if (f[4] != "completed") bad = bad " " f[2] "=" f[4]
-      }
-    }
-    END {
-      if (st != "completed") { print "the newest gate run is " (st == "" ? "missing" : st); exit }
-      if (oc != "passed" && oc != "passed-with-skips") { print "the newest gate run ended " oc; exit }
-      if (hd != sha) { print "the newest gate run checked " hd ", not " sha; exit }
-      if (checks == 0) { print "the newest gate run lists no lint or gate step"; exit }
-      if (bad != "") { print "checks not run or not passed:" bad; exit }
-      print "ok"
-    }')
-  if [ "$verdict" != ok ]; then
-    echo "pre-push: refusing '$branch' to origin: $verdict." >&2
-    echo "pre-push: run the gate first: no-mistakes axi run --intent-file <file> --skip pr,document,ci,test,intent,review,push" >&2
+  # A tmp/ branch only asks for checks, and a commit already on origin's default branch adds nothing
+  # a gate run could check; git also runs this hook for a --dry-run push.
+  case "$branch" in tmp/*) continue ;; esac
+  default_branch=0
+  for ref in refs/remotes/origin/HEAD refs/remotes/origin/main refs/remotes/origin/master; do
+    git merge-base --is-ancestor "$local_sha" "$ref" 2>/dev/null && default_branch=1
+  done
+  [ "$default_branch" = 1 ] && continue
+  # `baseline gate` runs lint and the tests on the committed tree and, on a pass, writes a record
+  # named for that tree here; the folder stays equal to RECORDS in baseline's gate.py.
+  tree=$(git rev-parse "$local_sha^{tree}" 2>/dev/null || :)
+  common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || :)
+  if [ -z "$tree" ] || [ ! -f "$common/baseline/gate-records/$tree" ]; then
+    echo "pre-push: refusing '$branch' to origin: no baseline gate record for tree ${tree:-unknown}." >&2
+    echo "pre-push: run the gate first: baseline gate" >&2
     status=1
   fi
 done
