@@ -127,8 +127,18 @@ struct PadShell: View {
     }
 
     /// The chart open in the detail column and the setlist it plays as.
+    /// A song the leader took out of its setlist is no longer shown: the column goes back to "Choose a song".
     private var sundaySong: (songID: String, setlist: SongScreen.Setlist)? {
-        sundayPath.lazy.compactMap { if case .song(let id, let setlist) = $0 { (id, setlist) } else { nil } }.first
+        let open = sundayPath.lazy.compactMap { route -> (songID: String, setlist: SongScreen.Setlist)? in
+            if case .song(let id, let setlist) = route { (id, setlist) } else { nil }
+        }.first
+        guard let open else { return nil }
+        let dateID: String
+        switch open.setlist {
+        case .thisSunday: dateID = store.thisSunday.id
+        case .date(let id): dateID = id
+        }
+        return store.lineupSong(open.songID, on: dateID) == nil ? nil : open
     }
     /// The open chart when it plays as This Sunday's setlist, so This Sunday lights its row; one opened from another date lights that date's.
     private var thisSundaySong: String? {
