@@ -115,6 +115,14 @@ class GateUnitTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(len(self.calls("build-for-testing")), 0)
 
+    def test_a_shell_whose_command_text_names_baseline_tests_is_no_gate(self):
+        """Claude Code runs a command as `zsh -c <text>`, and the text may be a commit message that says baseline tests."""
+        text = 'echo "fix(gate): match only baseline tests" > /dev/null; sh ios/Tools/gate_unit_tests.sh; true'
+        done = self.run_script(["sh", "-c", text])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.calls("build-for-testing")), 0)
+        self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
+
     def test_each_shared_run_erases_the_copy_before_it_tests(self):
         """The alone runs prove a test leans on no other test's setup only if the app starts with fresh data."""
         self.assertEqual(self.under_baseline("tests").returncode, 0)

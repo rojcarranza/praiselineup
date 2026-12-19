@@ -33,12 +33,17 @@ caffeinate -i -s -t 7200 -w $$ < /dev/null > /dev/null 2>&1 &
 cd "$(dirname "$0")/../.." || exit 1
 sh ios/Tools/make_gate_simulator.sh || exit 1
 
-# Whether process $1 is `baseline tests`, as the picker's program or an interpreter running it. The words are matched on the whole command
-# line, not split: a program path with a space in it, such as one under a folder named Application Support, would split wrong. Another
-# program's arguments may name baseline and tests apart, such as an agent's skill list; only the two words together count.
+# Whether process $1 is `baseline tests`: the program itself, or an interpreter running a path that ends in /baseline. The whole command
+# line is matched, not split into words, because a path may hold a space, such as under a folder named Application Support. A shell
+# started with -c holds its command text in its line, which may name baseline tests (a commit message does), so a line with -c before
+# the program is no gate; the picker's own `sh -c` wrapper is no loss, since its baseline child is the nearer ancestor.
 is_gate() {
-  case $(ps -o command= -p "$1" 2> /dev/null) in
-    "baseline tests"* | *"/baseline tests"* | *" baseline tests"*) return 0 ;;
+  cmd=$(ps -o command= -p "$1" 2> /dev/null)
+  case $cmd in
+    "baseline tests"*) return 0 ;;
+    *"/baseline tests"*)
+      case ${cmd%%/baseline tests*} in *" -c "*) return 1 ;; esac
+      return 0 ;;
   esac
   return 1
 }
