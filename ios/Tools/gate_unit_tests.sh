@@ -6,7 +6,8 @@
 # make_gate_simulator.sh makes once, and runs its tests on the copy.
 #
 # The test picker (baseline tests) runs this script once for each run it plans, up to one for each edited test file. Copying a simulator,
-# booting it and building the app costs about 53 of a run's 75 seconds, so the runs of one gate share that setup. The gate is the
+# booting it and building the app costs about 53 of a run's 75 seconds, so the runs of one gate share the copy and the build; each
+# run still boots the copy. The gate is the
 # `baseline tests` process above this script (`baseline gate` runs the picker through one); its process id names the one simulator copy
 # and the one build marker. The first run builds (build-for-testing) and later runs only test (test-without-building) on the same copy,
 # which each run first erases, so every run starts with the app's data fresh and the alone runs still prove a test leans on no other.
@@ -95,6 +96,7 @@ fi
 # The build goes to the project's usual derived data, so it stays incremental from one gate to the next; the marker says this gate built.
 marker=$builds/$owner
 # The copy is shut down, so it can be erased: the app installs over the last run's data otherwise.
+xcrun simctl shutdown "$udid" 2> /dev/null
 xcrun simctl erase "$udid" || exit 1
 if [ ! -f "$marker" ]; then
   xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" build-for-testing || exit 1
