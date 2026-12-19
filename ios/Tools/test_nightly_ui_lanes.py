@@ -26,7 +26,7 @@ class UIStagesOneAfterTheOther(stop.UIStagesSideBySide):
         del self.env["PL_NIGHTLY_UI_WORKERS"]
 
     def test_the_ipad_stage_starts_after_the_iphone_stage_ended_and_both_pass(self):
-        status, out = self.finish(self.start(self.env))
+        status, out = self.finish(self.start(self.env), timeout=180)
         self.assertEqual([r[:2] for r in self.stages()], [[stop.UI_ROWS[0], "passed"], [stop.UI_ROWS[2], "passed"]], out)
         marks = self.marks_seen()
         self.assertLess(marks.index("ui-iphone ended"), marks.index("ui-ipad started"), marks)
@@ -34,7 +34,7 @@ class UIStagesOneAfterTheOther(stop.UIStagesSideBySide):
 
     def test_a_stop_while_the_iphone_stage_runs_records_both_stages(self):
         proc = self.start(dict(self.env, PL_UI_WORKS_FOR="60"))
-        stop.wait_for_mark(self, self.marks, "ui-iphone started", proc)
+        stop.wait_for_mark(self, self.marks, "ui-iphone started", proc, wait=120)
         os.kill(proc.pid, signal.SIGTERM)
         status, out = self.finish(proc, timeout=180)
         self.assertNotEqual(status, 0)
@@ -48,11 +48,12 @@ class UIStagesOneAfterTheOther(stop.UIStagesSideBySide):
         self.assert_nothing_left(proc)
 
     def test_the_iphone_stage_using_the_night_up_leaves_the_ipad_stage_no_time_and_the_run_ends_in_its_limit(self):
-        # The deadline falls 45 seconds after the start; the stand-in iPhone stage works on for 60, as a real one does for hours (PLS-1158).
-        total, reserve = 150, 105
+        # The deadline falls 105 seconds after the start, so the checkouts and clones before the UI stages have room on a loaded Mac; the
+        # stand-in iPhone stage works on for 240, as a real one does for hours (PLS-1158).
+        total, reserve = 210, 105
         started = time.monotonic()
-        proc = self.start(dict(self.env, PL_UI_WORKS_FOR="60", PL_NIGHTLY_TOTAL_LIMIT=str(total), PL_NIGHTLY_END_RESERVE=str(reserve)))
-        status, out = self.finish(proc, timeout=total + 30)
+        proc = self.start(dict(self.env, PL_UI_WORKS_FOR="240", PL_NIGHTLY_TOTAL_LIMIT=str(total), PL_NIGHTLY_END_RESERVE=str(reserve)))
+        status, out = self.finish(proc, timeout=total + 60)
         self.assertLess(time.monotonic() - started, total, "the run did not end before its total limit")
         rows = self.stages()
         self.assertEqual([r[:2] for r in rows], [[stop.UI_ROWS[0], "failed"], [stop.UI_ROWS[2], "failed"]], out)
@@ -63,7 +64,7 @@ class UIStagesOneAfterTheOther(stop.UIStagesSideBySide):
 
     def test_a_stop_in_the_iphone_local_server_pass_records_that_pass_and_the_ipad_stage(self):
         proc = self.start(dict(self.env, PL_NIGHTLY_UI_WORKERS="2", PL_UI_SERVER_WORKS_FOR="60"))
-        stop.wait_for_mark(self, self.marks, "ui-iphone-server started", proc)
+        stop.wait_for_mark(self, self.marks, "ui-iphone-server started", proc, wait=120)
         os.kill(proc.pid, signal.SIGTERM)
         status, out = self.finish(proc, timeout=180)
         self.assertNotEqual(status, 0)

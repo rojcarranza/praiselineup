@@ -97,8 +97,8 @@ def end_group(pgid):
         pass
 
 
-def wait_for_mark(test, marks, mark, proc):
-    deadline = time.monotonic() + 30
+def wait_for_mark(test, marks, mark, proc, wait=30):
+    deadline = time.monotonic() + wait
     while time.monotonic() < deadline and proc.poll() is None:
         with open(marks) as f:
             if mark in f.read():
