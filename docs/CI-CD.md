@@ -33,7 +33,8 @@ Every statement is marked:
 ```mermaid
 flowchart TD
     task["Task branch inf/... or fm/...<br/>one change"] --> quick["Quick check<br/>baseline lint ."]
-    quick --> gate["baseline gate<br/>lint and the tests the change reaches"] gate --> prepush{"pre-push: a branch other than main and release/*<br/>with a gate record for its tree?"}
+    quick --> gate["baseline gate<br/>lint and the tests the change reaches"]
+    gate --> prepush{"pre-push: a branch other than main and release/*<br/>with a gate record for its tree?"}
     prepush -- "no" --> fix["Refused: fix and run the gate again"]
     prepush -- "yes" --> branch["git push origin branch<br/>its sender opens the pull request"]
     branch --> closes["Pull request text carries<br/>Closes #N"]
@@ -43,8 +44,7 @@ flowchart TD
 
 **Facts**
 
--
-  `.githooks/pre-push` refuses a push to any remote other than `origin`, except the old `no-mistakes` remote, and takes two kinds of push to `origin`: a branch other than `main` and `release/*` whose tree has a `baseline gate` record (a `tmp/` branch and a commit already on `origin`'s default branch need none), and a new `refs/tags/v*` tag.
+- `.githooks/pre-push` refuses a push to any remote other than `origin`, except the old `no-mistakes` remote, and takes two kinds of push to `origin`: a branch other than `main` and `release/*` whose tree has a `baseline gate` record (a `tmp/` branch and a commit already on `origin`'s default branch need none), and a new `refs/tags/v*` tag.
   Infinitary's own review and checks replace the no-mistakes gate (the captain's direction).
   (Fact: `.githooks/pre-push`.)
 - Every task copy on a Mac shares one git config, so one gate. no-mistakes finds a copy by its folder, so a copy it never registered answers `repo not initialized`; `python3 ios/Tools/gate_claim.py` points the gate's database row at the current copy (the move `no-mistakes init` makes only when the registered folder is gone) and refuses while a run of the gate is unfinished.
@@ -75,7 +75,8 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    issue["Open a GitHub issue<br/>that describes the problem"] --> push["git push origin branch"] push --> pr["Sender opens the pull request with Closes #N in its text;<br/>it closes the issue on merge"]
+    issue["Open a GitHub issue<br/>that describes the problem"] --> push["git push origin branch"]
+    push --> pr["Sender opens the pull request with Closes #N in its text;<br/>it closes the issue on merge"]
 ```
 
 **Facts**

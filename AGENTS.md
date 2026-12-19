@@ -117,13 +117,12 @@ Needs a rebuild (exit 2): stored properties (design tokens among them), enum cas
 Assets, string catalogs and project settings are not reloaded: run `start` again after changing one.
 After a reload the app goes back to the launched route and closes open sheets; launch on the screen you need.
 
-## Pushing Infinitary's own review and `baseline gate` replace the no-mistakes gate: never run `no-mistakes` (its init, gate or daemon) and never push with `--no-verify`.
+## Pushing
 
+Infinitary's own review and `baseline gate` replace the no-mistakes gate: never run `no-mistakes` (its init, gate or daemon) and never push with `--no-verify`.
 Run the quick check first: `baseline lint .`, a few seconds.
 Then commit and run `baseline gate`, which runs the lint and the tests the change reaches on the committed tree and, on a pass, writes a record for that tree.
-Then `git push origin <branch>`;
-   `.githooks/pre-push` lets `origin` take a branch other than `main` and `release/*` only when the gate has a record for its tree (a `tmp/` branch and a commit already on `origin`'s default branch need none), and new `v*` release tags.
-
+Then `git push origin <branch>`; `.githooks/pre-push` lets `origin` take a branch other than `main` and `release/*` only when the gate has a record for its tree (a `tmp/` branch and a commit already on `origin`'s default branch need none), and new `v*` release tags.
 A failing check comes back to you to fix, commit and run the gate again.
 Open an issue that describes the problem first; the pull request's text carries a plain `Closes #<n>`.
 The `gate-push` skill has the rest.
