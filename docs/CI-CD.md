@@ -58,7 +58,7 @@ flowchart TD
   The same 12 guard commands are also the `extra_tests` list in `.baseline/profile.json`, which `baseline gate` runs beside the picker once it reads that key; the `guard-tests` entry stays until the gate stops reading `.no-mistakes.yaml`.
   `unit-tests` runs `baseline tests`, which picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh` on a gate simulator, every class when the change touches shared set-up.
   (Fact: `.no-mistakes.yaml`, `.baseline/profile.json`.)
-- The `lint` command is `baseline lint .`: swift-format against the findings listed in `.baseline-lint-known` (only new ones fail), shellcheck, the secret scan (`ios/Tools/secret_scan.py` and the baseline's own scan), the presentation check (`ios/Tools/check_presentations.py`, which fails a sheet or full-screen cover opened without `plSheet` or `plFullScreenCover`) and a file-size limit of 1000 lines (files over it are listed in `.baseline-long-files` and may not grow).
+- The `lint` command is `baseline lint .`: swift-format in strict mode (no finding is allowed), shellcheck, the secret scan (`ios/Tools/secret_scan.py` and the baseline's own scan), the presentation check (`ios/Tools/check_presentations.py`, which fails a sheet or full-screen cover opened without `plSheet` or `plFullScreenCover`) and a file-size limit of 1000 lines (files over it are listed in `.baseline-long-files` and may not grow).
   (Fact: `.no-mistakes.yaml`, `.baseline/profile.json`.)
 - The gate reads its commands and gates from `main`, so a change to `.no-mistakes.yaml` or the picker takes effect once it merges.
   (Inference: the baseline skill and no-mistakes' trusted configuration; not read in no-mistakes' code here.)
