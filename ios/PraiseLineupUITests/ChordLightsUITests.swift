@@ -15,8 +15,11 @@ final class ChordLightsUITests: UITestCase {
         return app
     }
 
-    private func lit(_ app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ', playing now'")).firstMatch
+    /// The lit chord, or the one named. Wait on the named chord itself: reading a label after waiting for any lit chord resolves the element
+    /// again, and on a loaded Mac that second look can land after the chord's seconds and read the next one.
+    private func lit(_ app: XCUIApplication, chord: String? = nil) -> XCUIElement {
+        let label = chord.map { "chord \($0), playing now" } ?? ", playing now"
+        return app.descendants(matching: .any).matching(NSPredicate(format: chord == nil ? "label CONTAINS %@" : "label BEGINSWITH %@", label)).firstMatch
     }
 
     func testTheChordBeingPlayedLightsAfterTheCountIn() {
@@ -25,16 +28,14 @@ final class ChordLightsUITests: UITestCase {
         let app = launch(state: "playing=1,practice=36,autoScroll=1")
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
         // One bar of count-in at 36 bpm is 5 s; then the first chord, G, is lit for three beats (5 s).
-        // The wait itself matches the chord G label: reading the label after a wait for any lit chord resolves the element again, and on a
-        // loaded Mac that second look came after G's 5 s and read G7 (the nightly's iPad run).
-        let first = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'chord G, playing now'")).firstMatch
+        let first = lit(app, chord: "G")
         XCTAssertTrue(first.waitForExistence(timeout: 12), "chord G was not lit once the count-in ended")
         if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
             try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
             try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("chord-lit.png"))
         }
         // It moves on: after the first chord's three beats (5 s) the one lit is G7.
-        let next = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'chord G7, playing now'")).firstMatch
+        let next = lit(app, chord: "G7")
         XCTAssertTrue(next.waitForExistence(timeout: 10), "the light did not move to the next chord")
         // Stopping the click puts every light out. The bar hides 3 s after the count-in, so the dock's Click brings it back
         // (or, while the bar shows, stops the click itself).
@@ -114,9 +115,7 @@ final class ChordLightsUITests: UITestCase {
     func testATimedSongLightsItsChordsByItself() {
         let app = launch(state: "playing=1,practice=36")
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
-        let first = lit(app)
-        XCTAssertTrue(first.waitForExistence(timeout: 12), "a song with beats on every chord line lit no chord by default")
-        XCTAssertTrue(first.label.hasPrefix("chord G, playing now"), first.label)
+        XCTAssertTrue(lit(app, chord: "G").waitForExistence(timeout: 12), "a song with beats on every chord line lit no chord G by default")
         app.terminate()
     }
 
