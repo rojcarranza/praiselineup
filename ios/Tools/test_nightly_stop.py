@@ -876,7 +876,7 @@ BOOTED = """$(xcrun-devices simctl list devices | sed -n 's/^ *PL-nightly run [0
 # xcodebuild by stage, read from -resultBundlePath, that notes which of the run's clones are booted as it starts, then boots its
 # destination for a test action and leaves it booted when it ends, as the real one does; a build boots nothing. Every stage passes at
 # once and leaves a result bundle, and journey phase D says the member waits, as the real phase does. The iPhone's UI stage ends once
-# the iPad's has started; the iPad's then waits for the iPhone's clone to be shut down, ten seconds at most, and notes what is booted.
+# the iPad's has started (only under PL_NIGHTLY_UI_LANES=together; by default it ends at once); the iPad's then waits for the iPhone's clone to be shut down, ten seconds at most, and notes what is booted.
 BOOTING_XCODEBUILD = """#!/bin/sh
 bundle=""; dd=""; udid=""; action=""; prev=""
 for a; do
