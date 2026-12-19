@@ -13,7 +13,7 @@
 # reach GitHub does not start. A run started by hand never waits. Each start's decision is in last-start in the nightly folder.
 #
 # Builds the app and its UI tests once while it starts a local server, then runs, each on its own clone of a simulator, which the stage
-# shuts down when it ends, so only the clones of the stages running are booted (two at most with the default PL_NIGHTLY_UI_WORKERS):
+# shuts down when it ends, so only the clones of the stages running are booted (two at most with the default PL_NIGHTLY_UI_WORKERS: the journey's, or the UI stages' when PL_NIGHTLY_UI_LANES=together):
 #   1. the live sync tests (SyncLiveTests) on an iPhone clone,
 #   2. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's; the local server has no
 #      APNs key, so once C has posted the announcement this script delivers the push C saved to the member's clone (xcrun simctl push),
@@ -34,11 +34,14 @@
 #   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
 #   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh, built in the kept folder PL_TEST_SCRATCH,
 #      default ~/Library/Caches/PraiseLineup/server-tests), and
-#   7. every UI suite on an iPhone 18 Pro and, at the same time, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
-#      Each stage is one simulator (PL_NIGHTLY_UI_WORKERS, default 1), two in use at once: four did not fit a 24 GB Mac (issue #716).
-#      Both clones are booted and settled (settle_simulator.py), one after the other, before either stage starts its tests.
-# The two UI stages take over an hour each, so they go last and side by side: a slow night cuts them short, never the short stages,
+#   7. every UI suite on an iPhone 18 Pro and then, once that has ended, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
+#      Each stage is one simulator (PL_NIGHTLY_UI_WORKERS, default 1). The iPad's clone is booted and settled (settle_simulator.py) only
+#      when its stage starts. PL_NIGHTLY_UI_LANES=together runs them at the same time instead, two simulators in use at once, with both
+#      clones booted and settled one after the other before either stage starts its tests: four did not fit a 24 GB Mac (issue #716).
+# The two UI stages take about 3 hours each on the December 2026 nights, so they go last: a slow night cuts them short, never the short stages,
 # which before ran behind them and on 19 November 2026 never ran at all (issue #596).
+# They ran side by side until PLS-1154: on a Mac still loaded from the Thread Sanitizer stages, single accessibility snapshots stalled
+# 37 to 40 s and ended two iPad tests in "Timed out while evaluating UI query", though both passed alone.
 # Stages 1, 2 and 7 run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
 # port, a throwaway database), never the shared test server; the UI suites' FirstRunUITests, LineupServerChurchUITests, OwnerAdminUITests
 # and LicensedCatalogUITests take its address. When both UI stages run, the iPad's has a second server of its own (see use_ipad_server).
@@ -52,7 +55,7 @@
 # on that issue; a comment that fails says why (post_summary). A run deletes its DerivedData folders and checkouts when it ends, and the next run what a killed one left; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh starts it once a night with launchd.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
-# seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 21600).
+# seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 32400, 9 hours: the UI stages take about 3 hours each in December 2026 and run one after the other, PLS-1154).
 # A stage stops sooner when less time is left before the total limit, keeping PL_NIGHTLY_END_RESERVE seconds (default 600) for the
 # summary and the cleanup, so a slow night still ends by itself with a row for every stage. The UI stages, which run last, stop only
 # at that deadline. PL_NIGHTLY_UI_SELECTION narrows the UI suites, as in -only-testing, to try the script. The tests' own accounts
@@ -68,15 +71,20 @@ if [ -n "${NO_MISTAKES_GATE:-}" ] && [ -z "${PL_NIGHTLY_HOME:-}" ]; then
 fi
 home_dir=${PL_NIGHTLY_HOME:-$HOME/Library/Application Support/PraiseLineup/nightly}
 limit=${PL_NIGHTLY_STAGE_LIMIT:-9000}
-total=${PL_NIGHTLY_TOTAL_LIMIT:-21600}
+total=${PL_NIGHTLY_TOTAL_LIMIT:-32400}
 busy_wait=${PL_NIGHTLY_BUSY_WAIT:-7200}
 busy_poll=${PL_NIGHTLY_BUSY_POLL:-300}
 quiet_wait=${PL_NIGHTLY_QUIET_WAIT:-900}
 mac=$(scutil --get LocalHostName 2> /dev/null || hostname -s)
 ui_selection=${PL_NIGHTLY_UI_SELECTION:-PraiseLineupUITests}   # a narrower selection is for trying the script itself
-# Simulators a UI stage uses at once: one for each device by default, so an iPhone and an iPad side by side (two in all), which
+# Simulators a UI stage uses at once: one for each device by default, so one in use at a time (two in all with PL_NIGHTLY_UI_LANES=together), which
 # a 24 GB Mac holds (ios/README.md). With more, the suites that share the run's local server run in a second pass of their own.
 ui_workers=${PL_NIGHTLY_UI_WORKERS:-1}
+# How the iPhone and iPad UI stages share the night: one after the other by default (PLS-1154: run side by side on a loaded Mac, a
+# single accessibility snapshot of the iPad's stalled 37 to 40 s and ended two tests in "Timed out while evaluating UI query"),
+# or together, which PL_NIGHTLY_UI_LANES=together brings back.
+ui_lanes=${PL_NIGHTLY_UI_LANES:-one-by-one}
+case $ui_lanes in one-by-one|together) ;; *) echo "PL_NIGHTLY_UI_LANES must be one-by-one or together" >&2; exit 2 ;; esac
 case $ui_workers in ''|*[!0-9]*|0) echo "PL_NIGHTLY_UI_WORKERS must be a whole number of 1 or more" >&2; exit 2 ;; esac
 server_skips=""
 [ "$ui_selection" = PraiseLineupUITests ] && [ "$ui_workers" -gt 1 ] && server_skips="-skip-testing:PraiseLineupUITests/FirstRunUITests -skip-testing:PraiseLineupUITests/LineupServerChurchUITests -skip-testing:PraiseLineupUITests/OwnerAdminUITests -skip-testing:PraiseLineupUITests/LicensedCatalogUITests"
@@ -344,7 +352,7 @@ cleanup() {
   [ -n "$limit_pid" ] && { pkill -P "$limit_pid" 2> /dev/null; kill "$limit_pid" 2> /dev/null; }
   # What a stop cut short still runs ends here, before the summary and before its simulator goes: the stage's watchdog, and phase D's
   # run in the background while C runs. Left alone they would run on after the script and, at the stage limit, write into a log and
-  # signal an old pid (issue #182). The UI stages running side by side end the same way, each with its row.
+  # signal an old pid (issue #182). The UI stages end the same way, each with its row.
   [ -n "$lanes" ] && lane_rows "the run ended while it ran"
   stop_child "$wd"
   stop_child "$dpid"
@@ -367,11 +375,11 @@ stop_child() {
 limit_pid=
 wd=""      # the running stage's watchdog
 dpid=""    # phase D's run, in the background while C runs
-lanes=""   # the UI stages running side by side, "<pid>:<key>" each, in the order their rows go into stages.tsv
+lanes=""   # the UI stages, started together though the iPad's waits for the iPhone's, "<pid>:<key>" each, in the order their rows go into stages.tsv
 commit=unknown
 full_commit=
 trap cleanup EXIT
-# The whole run stops after PL_NIGHTLY_TOTAL_LIMIT seconds (default 6 hours), even when a simulator command hangs. The timer acts
+# The whole run stops after PL_NIGHTLY_TOTAL_LIMIT seconds (default 9 hours), even when a simulator command hangs. The timer acts
 # only when its sleep ran out: cleanup stops that sleep first, and the timer's shell must then end without a row or a kill (issue #180).
 ( sleep "$total" || exit 0; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
 limit_pid=$!
@@ -526,7 +534,7 @@ record_script() { # $1 name, $2 log, $3 the result bundle when the script's xcod
   tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
 }
 
-# --- The two UI stages, which run side by side in the background ---
+# --- The two UI stages, started in the background; by default the iPad's waits for the iPhone's to end ---
 lane_name() { case $1 in iphone) echo "UI suites, iPhone 18 Pro" ;; *) echo "UI suites, iPad Pro 11-inch" ;; esac; }
 # The two stages never share a server. One server has one owner account, licensed catalog, announcement list and set of switches,
 # and each stage runs OwnerAdminUITests and LicensedCatalogUITests on them: on 4 and 5 December 2026 the iPad's OwnerAdminUITests
@@ -546,8 +554,10 @@ use_ipad_server() {
 }
 # Starts the UI suites on clone $2 from derived data $3, against the server at $server_url. The stage's row waits in lane-$1.tsv
 # until both stages have ended, so stages.tsv keeps the iPhone's row before the iPad's whichever ends first.
-ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
-  log "$(lane_name "$1"): started"
+# $4, when set, boots and settles the clone only after the stage with that pid has ended (0: none to wait for).
+ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data, $4 pid to wait for
+  rm -f "$run/lane-$1.started"
+  [ -n "${4:-}" ] || log "$(lane_name "$1"): started"
   (
     # lane_rows stops a lane with a TERM when the run is stopped: its xcodebuild, its watchdog and its slow proxy end with it.
     proxy_pid=""
@@ -566,6 +576,13 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
     # deadline. On 20 November 2026 both were stopped at 9000 seconds, the iPhone's after 184 and the iPad's after 171 of 227
     # tests, and the run ended 3 hours 17 minutes after it started, with more than 2 hours 40 minutes of its 6 hours unused.
     rows="$run/lane-$1.tsv" dd=$3 limit=""
+    # Its clone is booted and settled only now, so the Mac holds one UI clone at a time. A stop ends the wait within 2 seconds.
+    if [ -n "${4:-}" ]; then
+      while [ "$4" != 0 ] && kill -0 "$4" 2> /dev/null; do sleep 2; done
+      settled "$2" "ui-$1"
+      log "$(lane_name "$1"): started"
+    fi
+    : > "$run/lane-$1.started"
     # One worker, the default, runs every suite in one pass on the lane's own simulator. With more (PL_NIGHTLY_UI_WORKERS), two passes:
     # the first runs everything but the four suites that share this run's local server on that many simulators at once
     # (xcodebuild clones the lane's simulator for each further worker); the second runs those four one at a time on the lane's
@@ -585,7 +602,7 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
       record "$(lane_name "$1"), local server suites" "$run/ui-$1-server.xcresult" "$run/ui-$1-server.log" 0
     fi
     [ -z "$proxy_pid" ] || kill "$proxy_pid" 2> /dev/null
-    # The other UI stage may run on for an hour.
+    # Side by side, the other UI stage may run on for hours.
     shut_down "$2"
   ) &
   lanes="$lanes $!:$1"
@@ -605,7 +622,9 @@ lane_rows() {
       lane_done=$(wc -l < "$run/lane-$key.tsv" | tr -d ' ')
     fi
     if [ "$lane_done" -eq 0 ]; then
-      printf '%s\tfailed\t0\t0\t0\t%s; see ui-%s.log\n' "$(lane_name "$key")" "$1" "$key" >> "$rows"
+      why="$1; see ui-$key.log"
+      [ -e "$run/lane-$key.started" ] || why="stopped before it started, while the stage before it ran: $1; it wrote no ui-$key.log"
+      printf '%s\tfailed\t0\t0\t0\t%s\n' "$(lane_name "$key")" "$why" >> "$rows"
     elif [ "$lane_done" -eq 1 ] && [ -n "$server_skips" ]; then
       printf '%s, local server suites\tfailed\t0\t0\t0\t%s; see ui-%s-server.log\n' "$(lane_name "$key")" "$1" "$key" >> "$rows"
     fi
@@ -848,8 +867,8 @@ if wanted tsan; then
   fi
 fi
 
-# --- The UI suites on an iPhone and an iPad, side by side; the Thread Sanitizer runs above need no build, these do ---
-# Two xcodebuild runs at once each take derived data of their own: the iPad's is a copy of the build's, an APFS clone where it can be.
+# --- The UI suites on an iPhone and then an iPad (side by side with PL_NIGHTLY_UI_LANES=together); the Thread Sanitizer runs above need no build, these do ---
+# The two xcodebuild runs each take derived data of their own, so they could run at once: the iPad's is a copy of the build's, an APFS clone where it can be.
 if [ $built -eq 0 ] && { wanted phones || wanted ipad; }; then
   if wanted phones; then
     phone_sim=$(new_sim iphone "$phone_base" 'iPhone 18 Pro')
@@ -858,18 +877,26 @@ if [ $built -eq 0 ] && { wanted phones || wanted ipad; }; then
     ipad_sim=$(new_sim ipad "$ipad_base" "$ipad_type")
     cp -c -R "$dd" "$run/DerivedData-ipad" 2> /dev/null || { rm -rf "$run/DerivedData-ipad"; cp -R "$dd" "$run/DerivedData-ipad"; }
   fi
-  # Both clones are booted and settled, one after the other, before either stage starts its tests. A test runner's first start loads
+  # Side by side (PL_NIGHTLY_UI_LANES=together), both clones are booted and settled, one after the other, before either stage starts its
+  # tests; one by one, the iPad's clone is booted and settled by its own stage once the iPhone's has ended. A test runner's first start loads
   # Accessibility on its main thread, and XCTest aborts the runner when that takes past 70 s. On 6 December 2026 xcodebuild booted
   # the two never-booted clones at once and started the iPad's runner 3 minutes later, while both still did their first-boot work:
   # its main thread loaded Accessibility for over 70 s and the runner crashed before its first test (handleStalledWait), failing
   # every iPad suite. One after the other, neither clone's first boot shares the Mac with the other's.
   wanted phones && settled "$phone_sim" ui-iphone
-  wanted ipad && settled "$ipad_sim" ui-ipad
+  [ "$ui_lanes" = together ] && wanted ipad && settled "$ipad_sim" ui-ipad
   wanted phones && ui_lane iphone "$phone_sim" "$dd"
   if [ -n "$ipad_spid" ]; then
     use_ipad_server
   fi
-  wanted ipad && ui_lane ipad "$ipad_sim" "$run/DerivedData-ipad"
+  if [ "$ui_lanes" = together ]; then
+    wanted ipad && ui_lane ipad "$ipad_sim" "$run/DerivedData-ipad"
+  else
+    # The iPad's stage is started now, with its own server's settings, and waits for the iPhone's to end (the iPhone lane's pid, or 0 when it is not run).
+    first_lane=${lanes# }
+    first_pid=${first_lane%%:*}
+    wanted ipad && ui_lane ipad "$ipad_sim" "$run/DerivedData-ipad" "${first_pid:-0}"
+  fi
   for lane in $lanes; do wait "${lane%%:*}"; done
   lane_rows "it ended without a result"
 fi

@@ -43,7 +43,7 @@ import uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nightly_summary import STATUS_CONTEXT, send_status  # noqa: E402
 
-# A Mac is busy for the run when any of these fails. The run boots two simulators at once, one per UI stage, which on a 24 GB Mac with
+# A Mac is busy for the run when any of these fails. The run boots two simulators at once in the journey, and with PL_NIGHTLY_UI_LANES=together one per UI stage, which on a 24 GB Mac with
 # nothing else running put memory at the warning level for about 2 hours (ios/README.md), and its builds take most cores. The two
 # floors are chosen for that load, not measured: half the CPU left idle over the sample, and 8 GiB the system counts as available
 # (kern.memorystatus_level, a percentage of hw.memsize) with memory pressure at normal.

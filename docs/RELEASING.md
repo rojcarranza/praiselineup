@@ -124,7 +124,7 @@ The scheduled run skips a commit that already has a `result`, so to test a faile
   Releases and uploads can happen on any day, with no weekday limit, and merging never pauses.
   When a passed commit is the one to ship, run `release.py upload`.
   The nightly full run starts once a night at 1:00 AM and tests the newest `main` (PLS-994) on one of the Macs that have the job, the first to be free (PLS-993), so a release ships the newest passed commit, usually last night's; its `result` is on the Mac that ran it, which is why the Mac you cut releases on names the other in `remotes`.
-  When a fix's commit has no passed run yet, start a run on request: `sh ios/Tools/nightly_ui_tests.sh` on a nightly Mac, about three hours, or use the override.
+  When a fix's commit has no passed run yet, start a run on request: `sh ios/Tools/nightly_ui_tests.sh` on a nightly Mac, about 7.5 to 8 hours by the December 2026 stage times (the UI stages run one after the other; the run stops at 9), or use the override.
 
 ## Switch to a shipped build
 
