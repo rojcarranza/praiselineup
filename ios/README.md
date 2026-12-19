@@ -460,7 +460,7 @@ A test runner's first start loads Accessibility on its main thread, and XCTest e
 Until December 2026 xcodebuild booted the two never-booted clones at once and started the runners about 3 minutes later, while both still did their first-boot work.
 Across 53 runs the runners' Accessibility load took a median of 16 s on the iPad and 14 s on the iPhone, and 11 iPad runs took 45 s or more; on the settled speed clones the same step took a median of 3 s and at most 38 s.
 On 6 December 2026 the iPad's took over 70 s and XCTest aborted the runner before its first test (`handleStalledWait`), so no iPad suite gave a result.
-`test_nightly_stop.py` checks that, side by side, both UI clones are booted before either UI stage starts, and that by default the iPad's clone is booted only after the iPhone's stage has ended.
+`test_nightly_stop.py` checks that, side by side, both UI clones are booted before either UI stage starts, and `python3 ios/Tools/test_nightly_ui_lanes.py` that by default the iPad's stage starts and boots its clone only after the iPhone's has ended, and that a stop records both.
 
 The tuner suites (PLS-845, PLS-848) are described in the comments at the top of their test files, starting with `TunerFixtureTests.swift`; the unit ones all run in the unit run with no setup.
 
