@@ -10,9 +10,9 @@ enum Payments {
     static let releaseEnabled = false
 
     #if DEBUG
-    /// Tests set this to run the purchase code; a Debug launch sets it with `-plPayments`.
-    nonisolated(unsafe) static var enabled = CommandLine.arguments.contains("-plPayments")
+        /// Tests set this to run the purchase code; a Debug launch sets it with `-plPayments`.
+        nonisolated(unsafe) static var enabled = CommandLine.arguments.contains("-plPayments")
     #else
-    static var enabled: Bool { releaseEnabled }
+        static var enabled: Bool { releaseEnabled }
     #endif
 }

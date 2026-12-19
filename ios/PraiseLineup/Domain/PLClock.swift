@@ -18,10 +18,10 @@ enum PLClock {
     /// The pinned start, nil when the device's clock is in use.
     private static let pinned: (start: Date, uptime: TimeInterval)? = {
         #if DEBUG
-        guard LaunchState.resetsStore || LaunchRoute.isRouted, LaunchState.testSignIn == nil else { return nil }
-        return (testDay, ProcessInfo.processInfo.systemUptime)
+            guard LaunchState.resetsStore || LaunchRoute.isRouted, LaunchState.testSignIn == nil else { return nil }
+            return (testDay, ProcessInfo.processInfo.systemUptime)
         #else
-        return nil
+            return nil
         #endif
     }()
 

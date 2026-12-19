@@ -7,7 +7,8 @@ import XCTest
 final class TeamFeedUITests: UITestCase {
     private func launch(_ route: String = "team", as identity: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14"] + (identity.map { ["-plIdentity", $0] } ?? [])
+        app.launchArguments =
+            ["-plRoute", route, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14"] + (identity.map { ["-plIdentity", $0] } ?? [])
         app.launch()
         return app
     }
@@ -31,7 +32,8 @@ final class TeamFeedUITests: UITestCase {
         XCTAssertTrue(app.buttons["Announcement"].exists, "the leader can post an announcement")
         post("Please pray for my exam on Thursday.", in: app)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pray'")).firstMatch.exists, "a post has no Pray button")
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Expires' OR label == 'Kept'")).firstMatch.exists, "no post shows an expiry")
+        XCTAssertFalse(
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Expires' OR label == 'Kept'")).firstMatch.exists, "no post shows an expiry")
     }
 
     func testAMembersNewPostIsAlwaysAPost() {

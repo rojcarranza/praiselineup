@@ -28,13 +28,22 @@ struct WelcomeScreen: View {
         case .closed, .welcome: welcome
         case .choose:
             // Signed in with the group list unread (the read failed): retry before asking how the person will play, so Create never makes a second group.
-            if account.isLoadingGroups { ReadingGroupsStep(back: { send(.back) }) }
-            else { ChooseStep(back: { send(.back) }, go: { send(.chose($0)) }, justMe: { send(.justMe) }) }
-        case .instrument: InstrumentStep(back: { send(.back) }, pick: { answer in
-            if let answer { answer.apply(to: settings) }
-            send(.justMe)
-        })
-        case .join(let code): JoinStep(code: code, back: { send(.back) }, onJoined: { if let id = account.snapshot?.church?.id { send(.joined(id)) } }, onSignedIn: { send(.signedIn(hasGroups: $0)) })
+            if account.isLoadingGroups {
+                ReadingGroupsStep(back: { send(.back) })
+            } else {
+                ChooseStep(back: { send(.back) }, go: { send(.chose($0)) }, justMe: { send(.justMe) })
+            }
+        case .instrument:
+            InstrumentStep(
+                back: { send(.back) },
+                pick: { answer in
+                    if let answer { answer.apply(to: settings) }
+                    send(.justMe)
+                })
+        case .join(let code):
+            JoinStep(
+                code: code, back: { send(.back) }, onJoined: { if let id = account.snapshot?.church?.id { send(.joined(id)) } },
+                onSignedIn: { send(.signedIn(hasGroups: $0)) })
         case .create(let kind):
             if kind == .band { StartBandStep(back: { send(.back) }, send: send) } else { CreateChurchStep(back: { send(.back) }, send: send) }
         case .made(let id): MadeStep(id: id, back: { send(.back) }, send: send)
@@ -85,7 +94,9 @@ struct WelcomeScreen: View {
                 .plText(.callout, color: PLColor.palette("green-200")).padding(.top, 14)
             Spacer(minLength: PLSpace.s8)
             VStack(spacing: 10) {
-                Button { send(.chose(.choose)) } label: {
+                Button {
+                    send(.chose(.choose))
+                } label: {
                     // A label that needs a second line centres it, here clear of the capsule's round ends.
                     Text("Get started").font(PLFont.sans(700, 17, relativeTo: .body)).multilineTextAlignment(.center)
                         .foregroundStyle(PLColor.palette(WelcomeGetStartedStyle.text))
@@ -93,15 +104,23 @@ struct WelcomeScreen: View {
                         .background(PLColor.palette(WelcomeGetStartedStyle.fill), in: Capsule()).contentShape(Capsule())
                 }
                 .buttonStyle(PLPressStyle(dims: false))
-                Button { send(.chose(.join)) } label: {
-                    Text("I have an invite code").font(PLFont.sans(600, 16, relativeTo: .callout)).multilineTextAlignment(.center).foregroundStyle(PLColor.palette("sprout-300"))
-                        .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
+                Button {
+                    send(.chose(.join))
+                } label: {
+                    Text("I have an invite code").font(PLFont.sans(600, 16, relativeTo: .callout)).multilineTextAlignment(.center).foregroundStyle(
+                        PLColor.palette("sprout-300")
+                    )
+                    .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(PLPressStyle())
                 // A returning person (a new phone, a reinstall) signs in here and their groups come back; nothing is created.
-                Button { signIn() } label: {
-                    Text("I already have an account").font(PLFont.sans(600, 16, relativeTo: .callout)).multilineTextAlignment(.center).foregroundStyle(PLColor.palette("sprout-300"))
-                        .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
+                Button {
+                    signIn()
+                } label: {
+                    Text("I already have an account").font(PLFont.sans(600, 16, relativeTo: .callout)).multilineTextAlignment(.center).foregroundStyle(
+                        PLColor.palette("sprout-300")
+                    )
+                    .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(PLPressStyle())
                 .disabled(account.busy)
@@ -138,11 +157,19 @@ private struct StepPage<Content: View, Bottom: View>: View {
             Text(account.snapshot?.signedInWith == .google ? "Signed in with Google" : "Signed in with Apple")
                 .plText(.subhead, color: PLColor.textSecondary).accessibilityIdentifier("first-run-signed-in")
             HStack(spacing: 16) {
-                Button { signOutHere() } label: { Text("Sign out").plText(.subhead, color: PLColor.accent).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle()) }
-                    .buttonStyle(PLPressStyle()).accessibilityIdentifier("first-run-sign-out")
-                Button { deleting = true } label: { Text("Delete this account").plText(.subhead, color: PLColor.danger).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle()) }
-                    .buttonStyle(PLPressStyle()).accessibilityIdentifier("first-run-delete")
-                    .accountExitQuestion(.delete(failure: $deleteFailure), isPresented: $deleting)
+                Button {
+                    signOutHere()
+                } label: {
+                    Text("Sign out").plText(.subhead, color: PLColor.accent).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
+                }
+                .buttonStyle(PLPressStyle()).accessibilityIdentifier("first-run-sign-out")
+                Button {
+                    deleting = true
+                } label: {
+                    Text("Delete this account").plText(.subhead, color: PLColor.danger).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
+                }
+                .buttonStyle(PLPressStyle()).accessibilityIdentifier("first-run-delete")
+                .accountExitQuestion(.delete(failure: $deleteFailure), isPresented: $deleting)
             }
         }
     }
@@ -162,8 +189,11 @@ private struct StepPage<Content: View, Bottom: View>: View {
             VStack(alignment: .leading, spacing: 20) {
                 if let back {
                     Button(action: back) {
-                        HStack(spacing: 2) { PLIcon(name: "chevron-left", size: 22, color: PLColor.accent); Text("Back").plText(.body, color: PLColor.accent) }
-                            .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
+                        HStack(spacing: 2) {
+                            PLIcon(name: "chevron-left", size: 22, color: PLColor.accent)
+                            Text("Back").plText(.body, color: PLColor.accent)
+                        }
+                        .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
                     }
                     .buttonStyle(PLPressStyle())
                 }
@@ -191,9 +221,12 @@ private struct AgeCheck: View {
     @Binding var ofAge: Bool
 
     var body: some View {
-        Button { ofAge.toggle() } label: {
+        Button {
+            ofAge.toggle()
+        } label: {
             HStack(spacing: 10) {
-                Image(systemName: ofAge ? "checkmark.square.fill" : "square").font(.system(size: 20)).foregroundStyle(ofAge ? PLColor.accent : PLColor.textTertiary)
+                Image(systemName: ofAge ? "checkmark.square.fill" : "square").font(.system(size: 20)).foregroundStyle(
+                    ofAge ? PLColor.accent : PLColor.textTertiary)
                 Text("I am 16 or older").plText(.subhead)
             }
             .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
@@ -221,9 +254,12 @@ private struct ChooseStep: View {
             Text("How will you play?").plText(.displayL).accessibilityAddTraits(.isHeader)
             Text("You can add a band or a church team later.").plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 12) {
-                ChoiceRow(icon: "user", title: "Just me", detail: "Your own songs, practice and stage mode. No account needed.", id: "choice-just-me", action: justMe)
+                ChoiceRow(
+                    icon: "user", title: "Just me", detail: "Your own songs, practice and stage mode. No account needed.", id: "choice-just-me", action: justMe)
                 ChoiceRow(icon: "users", title: "With my band", detail: "Shared songs, setlists and a feed for notes.", id: "choice-band") { go(.band) }
-                ChoiceRow(icon: "church", title: "With my church team", detail: "Sunday setlists, the rota and the team feed.", id: "choice-church") { go(.create) }
+                ChoiceRow(icon: "church", title: "With my church team", detail: "Sunday setlists, the rota and the team feed.", id: "choice-church") {
+                    go(.create)
+                }
             }
         } bottom: {
             PLButton(title: "Join with a code or link", variant: .secondary, size: .lg, full: true) { go(.join) }
@@ -257,10 +293,13 @@ private struct InstrumentStep: View {
     var body: some View {
         StepPage(back: back) {
             Text("What do you play?").plText(.displayL).accessibilityAddTraits(.isHeader)
-            Text("PraiseLineup sets up your charts to match. You can change this in Settings.").plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
+            Text("PraiseLineup sets up your charts to match. You can change this in Settings.").plText(.callout, color: PLColor.textSecondary).fixedSize(
+                horizontal: false, vertical: true)
             VStack(spacing: 10) {
                 ForEach(InstrumentAnswer.allCases) { answer in
-                    Button { pick(answer) } label: {
+                    Button {
+                        pick(answer)
+                    } label: {
                         Text(String(localized: answer.title)).plText(.headline)
                             .frame(maxWidth: .infinity, alignment: .leading).frame(minHeight: PLLayout.hitMin)
                             .padding(.horizontal, 14).padding(.vertical, 6)
@@ -320,7 +359,9 @@ private struct JoinStep: View {
 
     init(code: String, back: @escaping () -> Void, onJoined: @escaping () -> Void, onSignedIn: @escaping (Bool) -> Void) {
         incoming = code
-        self.back = back; self.onJoined = onJoined; self.onSignedIn = onSignedIn
+        self.back = back
+        self.onJoined = onJoined
+        self.onSignedIn = onSignedIn
         _code = State(initialValue: code)
     }
     @State private var ofAge = false
@@ -382,7 +423,9 @@ private struct JoinStep: View {
             .onChange(of: incoming) { _, link in if !link.isEmpty { code = link } }
             // The lookup runs for the code and the sign-in together, so signing in (or a failed join after it) looks the code up again.
             .task(id: CodeLookup(code: code, signedIn: account.isSignedIn, attempt: attempt)) {
-                preview = nil; checked = false; lookupFailed = false
+                preview = nil
+                checked = false
+                lookupFailed = false
                 let asked = code
                 guard InviteCode.isComplete(asked), account.isSignedIn else { return }
                 let answer = await account.checkInvite(code: asked)
@@ -405,7 +448,11 @@ private struct JoinStep: View {
 
     private static let answer = "join-code-answer"
 
-    private struct CodeLookup: Equatable { var code: String; var signedIn: Bool; var attempt: Int }
+    private struct CodeLookup: Equatable {
+        var code: String
+        var signedIn: Bool
+        var attempt: Int
+    }
 
     /// The server shows what a code opens only to a signed-in person, so before sign-in the code's shape is all that is checked.
     private var canJoin: Bool { (account.isSignedIn ? preview != nil : InviteCode.isComplete(code)) && ofAge && !account.busy }
@@ -436,8 +483,10 @@ private struct CreateChurchStep: View {
             Text("Create a church").plText(.displayL).accessibilityAddTraits(.isHeader)
             PLTextField(label: "Church name", placeholder: "New Life Church", text: $name).accessibilityIdentifier("church-name")
             PLTextField(label: "Country", placeholder: "Netherlands", text: $country).accessibilityIdentifier("church-country")
-            PLTextField(label: "CCLI licence number (optional)", placeholder: "1234567", text: $ccli).keyboardType(.numberPad).accessibilityIdentifier("church-ccli")
-            PLTextField(label: "First team", placeholder: "Sunday band", text: $team, helper: "The group you will invite first.").accessibilityIdentifier("church-team")
+            PLTextField(label: "CCLI licence number (optional)", placeholder: "1234567", text: $ccli).keyboardType(.numberPad).accessibilityIdentifier(
+                "church-ccli")
+            PLTextField(label: "First team", placeholder: "Sunday band", text: $team, helper: "The group you will invite first.").accessibilityIdentifier(
+                "church-team")
             AgeCheck(ofAge: $ofAge)
             FailureLine(text: account.failure)
         } bottom: {
@@ -498,9 +547,11 @@ private struct StartBandStep: View {
 enum FirstRunMade {
     @MainActor static func report(_ ok: Bool, account: AccountModel, send: (FirstRunFlow.Event) -> Void) {
         if ok, let id = account.snapshot?.church?.id {
-            send(.groupMade(id)); send(.groupLoaded)
+            send(.groupMade(id))
+            send(.groupLoaded)
         } else if let made = account.madeGroup {
-            send(.groupMade(made.id)); send(.loadFailed)
+            send(.groupMade(made.id))
+            send(.loadFailed)
         } else if !ok, account.hasChurch, account.failure == nil {
             // Signing in, or reading the groups a failed read left unread, found groups this person already has: they open, nothing was created.
             send(.signedIn(hasGroups: true))
@@ -524,7 +575,12 @@ private struct MadeStep: View {
         } bottom: {
             PLButton(title: "Try again", size: .lg, full: true) {
                 Task {
-                    if await account.loadMadeGroup() { send(.groupMade(id)); send(.groupLoaded) } else { send(.loadFailed) }
+                    if await account.loadMadeGroup() {
+                        send(.groupMade(id))
+                        send(.groupLoaded)
+                    } else {
+                        send(.loadFailed)
+                    }
                 }
             }
             .disabled(account.busy).accessibilityIdentifier("made-try-again")
@@ -569,10 +625,13 @@ struct InviteCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(InviteCode.format(code)).font(PLFont.font(family: .mono, weight: 500, size: 28, relativeTo: .title)).foregroundStyle(PLColor.textPrimary).accessibilityLabel("Invite code \(code.map(String.init).joined(separator: " "))")
+            Text(InviteCode.format(code)).font(PLFont.font(family: .mono, weight: 500, size: 28, relativeTo: .title)).foregroundStyle(PLColor.textPrimary)
+                .accessibilityLabel("Invite code \(code.map(String.init).joined(separator: " "))")
                 .accessibilityIdentifier("invite-code-value")
             Text("Valid for a week.").plText(.subhead, color: PLColor.textSecondary)
-            if let link { ShareLink(item: link) { Text("Share invite link").plText(.body, color: PLColor.accent).frame(minHeight: PLLayout.hitMin, alignment: .leading) } }
+            if let link {
+                ShareLink(item: link) { Text("Share invite link").plText(.body, color: PLColor.accent).frame(minHeight: PLLayout.hitMin, alignment: .leading) }
+            }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
         .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous)).plShadow(.xs)
@@ -582,8 +641,8 @@ struct InviteCard: View {
 /// Sends an event to the first-run flow from a page that has no flow of its own (the signed-in strip's Sign out).
 private struct SendFirstRunKey: EnvironmentKey { static let defaultValue: @MainActor (FirstRunFlow.Event) -> Void = { _ in } }
 
-private extension EnvironmentValues {
-    var sendFirstRun: @MainActor (FirstRunFlow.Event) -> Void {
+extension EnvironmentValues {
+    fileprivate var sendFirstRun: @MainActor (FirstRunFlow.Event) -> Void {
         get { self[SendFirstRunKey.self] }
         set { self[SendFirstRunKey.self] = newValue }
     }

@@ -21,8 +21,11 @@ struct SharePanelView: View {
         case .ready(let ready):
             song(ready)
             if model.alreadyHeld {
-                PLBanner(tone: .info, icon: "circle-alert", title: "Already in your library", message: "PraiseLineup already holds this song, so it is not saved again.")
-                    .padding(.top, PLSpace.s6).accessibilityIdentifier("share-already-held")
+                PLBanner(
+                    tone: .info, icon: "circle-alert", title: "Already in your library",
+                    message: "PraiseLineup already holds this song, so it is not saved again."
+                )
+                .padding(.top, PLSpace.s6).accessibilityIdentifier("share-already-held")
             }
             addTo.padding(.top, PLSpace.s6)
         case .unreadable(let problem):
@@ -33,7 +36,8 @@ struct SharePanelView: View {
     }
 
     private func song(_ ready: ShareImport.Ready) -> some View {
-        let song = ready.song, chart = song.chart
+        let song = ready.song
+        let chart = song.chart
         return VStack(alignment: .leading, spacing: PLSpace.s4) {
             if !model.site.isEmpty { Text(verbatim: model.site.uppercased()).plText(.overline, color: PLColor.textTertiary) }
             Text(verbatim: song.title).plText(.title2).accessibilityIdentifier("share-title")
@@ -57,8 +61,10 @@ struct SharePanelView: View {
                 PLListRow(title: snapshot.libraryName, accessory: model.target == .mine ? .check : .none, verbatim: true) { model.send(.pick(.mine)) }
                     .accessibilityIdentifier("share-add-to-mine")
                 ForEach(snapshot.groups) { group in
-                    PLListRow(look: GroupLook(icon: GroupIcon(rawValue: group.icon) ?? .church, color: GroupColor(rawValue: group.color) ?? .green),
-                              title: group.name, subtitle: group.isBand ? "Band" : "Church", accessory: model.target == .group(group.id) ? .check : .none) {
+                    PLListRow(
+                        look: GroupLook(icon: GroupIcon(rawValue: group.icon) ?? .church, color: GroupColor(rawValue: group.color) ?? .green),
+                        title: group.name, subtitle: group.isBand ? "Band" : "Church", accessory: model.target == .group(group.id) ? .check : .none
+                    ) {
                         model.send(.pick(.group(group.id)))
                     }
                     .accessibilityIdentifier("share-add-to-\(group.id)")
@@ -70,13 +76,17 @@ struct SharePanelView: View {
     @ViewBuilder private func problemView(_ problem: ShareImport.Problem) -> some View {
         switch problem {
         case .noChords:
-            PLBanner(tone: .danger, icon: "circle-alert", title: "No chords found on this page",
-                     message: "Select the chords on the page and share again, or use Paste chords and lyrics in PraiseLineup.")
-                .padding(.top, PLSpace.s6).accessibilityIdentifier("share-no-chords")
+            PLBanner(
+                tone: .danger, icon: "circle-alert", title: "No chords found on this page",
+                message: "Select the chords on the page and share again, or use Paste chords and lyrics in PraiseLineup."
+            )
+            .padding(.top, PLSpace.s6).accessibilityIdentifier("share-no-chords")
         case .needsConnection:
-            PLBanner(tone: .offline, icon: "cloud-off", title: "This page needs a connection",
-                     message: "PraiseLineup could not load the page. Connect to the internet and share it again.")
-                .padding(.top, PLSpace.s6).accessibilityIdentifier("share-needs-connection")
+            PLBanner(
+                tone: .offline, icon: "cloud-off", title: "This page needs a connection",
+                message: "PraiseLineup could not load the page. Connect to the internet and share it again."
+            )
+            .padding(.top, PLSpace.s6).accessibilityIdentifier("share-needs-connection")
         }
     }
 

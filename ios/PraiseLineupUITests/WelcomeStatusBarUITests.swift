@@ -61,8 +61,10 @@ final class WelcomeStatusBarUITests: UITestCase {
             attachment.lifetime = .keepAlways
             add(attachment)
         }
-        XCTAssertGreaterThanOrEqual(reading.ratio, 4.5, "\(page), \(look): the status bar's clock (\(reading.clockHex)) reads at "
-            + "\(String(format: "%.2f", reading.ratio)):1 on the page's \(reading.pageHex)")
+        XCTAssertGreaterThanOrEqual(
+            reading.ratio, 4.5,
+            "\(page), \(look): the status bar's clock (\(reading.clockHex)) reads at "
+                + "\(String(format: "%.2f", reading.ratio)):1 on the page's \(reading.pageHex)")
     }
 }
 
@@ -82,21 +84,34 @@ struct StatusBarClockReading {
         let image = try XCTUnwrap(picture.image.cgImage)
         let (width, height) = (image.width, image.height)
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                                              space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let context = try XCTUnwrap(
+            CGContext(
+                data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        func rgb(_ x: Int, _ y: Int) -> [Int] { let i = (y * width + x) * 4; return [Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2])] }
+        func rgb(_ x: Int, _ y: Int) -> [Int] {
+            let i = (y * width + x) * 4
+            return [Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2])]
+        }
         let scale = CGFloat(width) / app.frame.width
         let (columns, rows) = (width / 3, min(height, Int(top * scale)))
         var counts: [Int: Int] = [:]
-        for y in 0..<rows { for x in 0..<columns { let c = rgb(x, y); counts[c[0] << 16 | c[1] << 8 | c[2], default: 0] += 1 } }
+        for y in 0..<rows {
+            for x in 0..<columns {
+                let c = rgb(x, y)
+                counts[c[0] << 16 | c[1] << 8 | c[2], default: 0] += 1
+            }
+        }
         let packed = try XCTUnwrap(counts.max { $0.value < $1.value }?.key)
         page = [packed >> 16, packed >> 8 & 255, packed & 255]
         var strongest = (ratio: 1.0, color: page)
-        for y in 0..<rows { for x in 0..<columns {
-            let c = rgb(x, y), r = RowTileReading.contrast(c, page)
-            if r > strongest.ratio { strongest = (r, c) }
-        } }
+        for y in 0..<rows {
+            for x in 0..<columns {
+                let c = rgb(x, y)
+                let r = RowTileReading.contrast(c, page)
+                if r > strongest.ratio { strongest = (r, c) }
+            }
+        }
         clock = strongest.color
     }
 

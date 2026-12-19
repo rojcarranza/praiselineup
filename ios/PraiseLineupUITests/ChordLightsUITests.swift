@@ -9,7 +9,8 @@ final class ChordLightsUITests: UITestCase {
 
     private func launch(_ route: String = "song-grace", state: String? = "playing=1") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
+        app.launchArguments =
+            ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
             + (state.map { ["-plState", $0] } ?? [])
         app.launch()
         return app
@@ -72,13 +73,15 @@ final class ChordLightsUITests: UITestCase {
         XCTAssertTrue(verse2.waitForExistence(timeout: 2), "Verse 2's name is not on the chart")
         // On an iPhone the chart pages in two columns, Verse 2 beside Verse 1 on the right; on an upright iPad the chart's first column
         // holds Verse 2 under Verse 1. Either way a light in Verse 1 sits before Verse 2's name.
-        let start = lit(app).frame, name = verse2.frame
+        let start = lit(app).frame
+        let name = verse2.frame
         XCTAssertTrue(start.maxX < name.minX || start.maxY <= name.minY, "the light did not start in Verse 1: it is at \(start), Verse 2's name at \(name)")
         verse2.tap()
         let deadline = Date().addingTimeInterval(15)
         var inVerse2 = false
         while Date() < deadline, !inVerse2 {
-            let light = lit(app), heading = app.chartHeading("Verse 2")
+            let light = lit(app)
+            let heading = app.chartHeading("Verse 2")
             if light.exists, heading.exists {
                 inVerse2 = light.frame.minY > heading.frame.maxY && light.frame.minX >= heading.frame.minX - 8
             }

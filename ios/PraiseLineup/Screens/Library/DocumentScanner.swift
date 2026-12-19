@@ -47,10 +47,10 @@ struct DocumentScanner: UIViewControllerRepresentable {
     /// those pictures, or each page of a PDF, as the pages of one scan. Debug builds only.
     static var standInPages: [URL]? {
         #if DEBUG
-        guard let raw = UserDefaults.standard.string(forKey: "plScan"), !raw.isEmpty else { return nil }
-        return raw.split(separator: "|").map { URL(fileURLWithPath: String($0)) }
+            guard let raw = UserDefaults.standard.string(forKey: "plScan"), !raw.isEmpty else { return nil }
+            return raw.split(separator: "|").map { URL(fileURLWithPath: String($0)) }
         #else
-        return nil
+            return nil
         #endif
     }
 
@@ -60,7 +60,8 @@ struct DocumentScanner: UIViewControllerRepresentable {
             if let document = PDFDocument(url: url) {
                 return (0..<document.pageCount).compactMap { index in
                     guard let page = document.page(at: index) else { return nil }
-                    let box = page.bounds(for: .mediaBox), dots: CGFloat = 300 / 72
+                    let box = page.bounds(for: .mediaBox)
+                    let dots: CGFloat = 300 / 72
                     let size = CGSize(width: box.width * dots, height: box.height * dots)
                     let format = UIGraphicsImageRendererFormat()
                     format.scale = 1

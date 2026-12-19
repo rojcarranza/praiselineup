@@ -60,7 +60,9 @@ extension AccessibilityAuditTests {
                 bring(roles[0], into: list)
                 save.tap()
                 XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
-                for pick in picks { XCTAssertTrue(app.descendants(matching: .any)[pick].firstMatch.waitForExistence(timeout: 5), "the Schedule did not show \(pick)") }
+                for pick in picks {
+                    XCTAssertTrue(app.descendants(matching: .any)[pick].firstMatch.waitForExistence(timeout: 5), "the Schedule did not show \(pick)")
+                }
             }
         }
     }
@@ -107,11 +109,13 @@ extension AccessibilityAuditTests {
                         control.tap()
                     }
                     ["½ step up", "Chart", "½ step down", "A", "Increase"].forEach(use)
-                    let tempo = list.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'lineup-tempo' AND label BEGINSWITH '91'")).firstMatch
+                    let tempo = list.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'lineup-tempo' AND label BEGINSWITH '91'"))
+                        .firstMatch
                     bring(tempo, into: list)
                     // The two sit so close that a picture can read them as one word, its B as an 8; broken across lines they read as "9 BP" and "1 M".
                     let tempoLines = try linesShown(in: tempo, of: app)
-                    XCTAssertTrue(tempoLines.contains { $0.hasPrefix("91") && $0.hasSuffix("PM") }, "the tempo did not show whole; the picture reads \(tempoLines)")
+                    XCTAssertTrue(
+                        tempoLines.contains { $0.hasPrefix("91") && $0.hasSuffix("PM") }, "the tempo did not show whole; the picture reads \(tempoLines)")
                     let songsOwn = list.buttons["Song's own"]
                     bring(songsOwn, into: list)
                     try assertShowsWhole(["Song's", "own"], in: songsOwn, of: app)
@@ -167,7 +171,9 @@ extension AccessibilityAuditTests {
             XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keys did not come up")
 
             let note = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Start soft'")).firstMatch
-            for (typed, last) in [("Start soft, build on verse three", "three"), (", then all in on the last chorus, and hold the final chord until the pastor stands", "stands")] {
+            for (typed, last) in [
+                ("Start soft, build on verse three", "three"), (", then all in on the last chorus, and hold the final chord until the pastor stands", "stands"),
+            ] {
                 app.type(typed, into: note)
                 let lines = try linesShown(in: note, of: app)
                 XCTAssertTrue(lines.joined(separator: " ").contains(last), "at \(size) with the keys up the note did not show \(last): \(lines)")
@@ -178,7 +184,8 @@ extension AccessibilityAuditTests {
             XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
             row.tap()
             XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open again")
-            XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value ENDSWITH 'until the pastor stands'")).count, 1, "at \(size) the note did not save")
+            XCTAssertEqual(
+                app.textFields.matching(NSPredicate(format: "value ENDSWITH 'until the pastor stands'")).count, 1, "at \(size) the note did not save")
         }
     }
 
@@ -213,7 +220,8 @@ extension AccessibilityAuditTests {
                 func missing(from shown: String) -> [String] {
                     let longerRead = Self.words(in: shown)
                     let read = shown.split(whereSeparator: \.isWhitespace).map(String.init)
-                    return longerWords.filter { word in !longerRead.contains { Self.reads($0, as: word) } } + lastWords.filter { word in !read.contains { Self.reads($0, as: word) } }
+                    return longerWords.filter { word in !longerRead.contains { Self.reads($0, as: word) } }
+                        + lastWords.filter { word in !read.contains { Self.reads($0, as: word) } }
                 }
                 let captionInList = list.staticTexts.matching(endOfCaption).firstMatch
                 /// What pictures show of the caption: a picture of it under the button, or of the list as it is dragged along, where its lines can show in turn.
@@ -246,7 +254,9 @@ extension AccessibilityAuditTests {
 
                 let way = turned ? "turned after launch" : "launched on its side"
                 let shownWithKeysUp = try captionShown()
-                XCTAssertEqual(missing(from: shownWithKeysUp), [], "at \(size), \(way), with the keys up the caption did not show these words whole; the pictures read \(shownWithKeysUp)")
+                XCTAssertEqual(
+                    missing(from: shownWithKeysUp), [],
+                    "at \(size), \(way), with the keys up the caption did not show these words whole; the pictures read \(shownWithKeysUp)")
 
                 app.keyboards.buttons["Hide keyboard"].tap()
                 // A simulator that boots with a hardware keyboard attached only minimizes the keys: they stay among the page's elements, below the screen. On a busy
@@ -255,9 +265,13 @@ extension AccessibilityAuditTests {
                 XCTAssertEqual(XCTWaiter.wait(for: [keysDown], timeout: 10), .completed, "the keys did not go down")
                 // The bar the keys leave while the note holds its caret keeps the sheet short. Launched on its side, every iPad then has room under the button. Turned,
                 // an iPad mini's sheet starts lower and the caption can stay in the list at the largest size.
-                if !turned { XCTAssertTrue(captionInList.waitForNonExistence(timeout: 5), "at \(size) with the keys down the caption did not go back under the button") }
+                if !turned {
+                    XCTAssertTrue(captionInList.waitForNonExistence(timeout: 5), "at \(size) with the keys down the caption did not go back under the button")
+                }
                 let shownWithKeysDown = try captionShown()
-                XCTAssertEqual(missing(from: shownWithKeysDown), [], "at \(size), \(way), with the keys down the caption did not show these words whole; the pictures read \(shownWithKeysDown)")
+                XCTAssertEqual(
+                    missing(from: shownWithKeysDown), [],
+                    "at \(size), \(way), with the keys down the caption did not show these words whole; the pictures read \(shownWithKeysDown)")
                 // Save is tapped with the keys still minimized, and no key is pressed first. Hiding the keys once turned on the system's AutomaticMinimizationEnabled, so
                 // later launches raised no keys (#179), and a Shift press brought them back. The debug build now keeps automatic minimizing off (App/KeepKeysOnScreen.swift),
                 // so later launches raise their keys without it; a key press only raised the keys again under the tap, which on a busy Mac typed into the note instead.
@@ -299,15 +313,18 @@ extension AccessibilityAuditTests {
         let label = element.label
         XCTAssertLessThanOrEqual(element.frame.height, list.frame.height, "the list is too short to show \(label) whole")
         for attempt in 0..<12 {
-            let area = list.frame, frame = element.frame
-            let below = frame.isNull ? -.infinity : frame.maxY - area.maxY, above = frame.isNull ? .infinity : area.minY - frame.minY
+            let area = list.frame
+            let frame = element.frame
+            let below = frame.isNull ? -.infinity : frame.maxY - area.maxY
+            let above = frame.isNull ? .infinity : area.minY - frame.minY
             if below <= 0.5, above <= 0.5 { break }
             // A touch travels some way before a list moves, so even a short way takes a longer drag; the list settles back from its end.
             let shift = min(max(max(below, above) + 8, 30), area.height * 0.6)
             // A list can ignore every drag from one height: the song sheet's, on an iPhone 18 Pro on its side at the first accessibility size, did at 85% once it had moved (PREB-64).
             drag(list, by: below > 0 ? shift : -shift, reach: attempt.isMultiple(of: 2) ? 0.85 : 0.75)
         }
-        let area = list.frame, frame = element.frame
+        let area = list.frame
+        let frame = element.frame
         XCTAssertTrue(frame.minY >= area.minY - 0.5 && frame.maxY <= area.maxY + 0.5, "\(label) never stood inside the list: \(frame) in \(area)")
     }
 }

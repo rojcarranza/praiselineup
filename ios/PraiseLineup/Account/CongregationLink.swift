@@ -60,9 +60,18 @@ struct CongregationLink: Equatable {
     mutating func handle(_ event: Event) -> [Effect] {
         switch event {
         case .opened(let id):
-            guard let id else { church = nil; state = .absent; failure = nil; generation += 1; return [] }
+            guard let id else {
+                church = nil
+                state = .absent
+                failure = nil
+                generation += 1
+                return []
+            }
             if id != church {
-                church = id; state = .loading; before = .loading; failure = nil
+                church = id
+                state = .loading
+                before = .loading
+                failure = nil
                 return [read(id)]
             }
             if isChanging { return [] }
@@ -81,7 +90,9 @@ struct CongregationLink: Equatable {
         case .changeTapped(let change):
             guard let church, !isChanging, allows(change) else { return [] }
             generation += 1
-            before = state; state = .changing(change); failure = nil
+            before = state
+            state = .changing(change)
+            failure = nil
             return [.change(change, church: church, generation: generation)]
         case .changeAnswered(let gen, let url):
             guard gen == generation, case .changing(let change) = state else { return [] }
@@ -89,7 +100,8 @@ struct CongregationLink: Equatable {
         case .changeFailed(let gen, let words):
             guard gen == generation, isChanging, let church else { return [] }
             // The server may have made the change even though its answer was lost: show what stood, say why, and read to be sure.
-            state = before; failure = words
+            state = before
+            failure = words
             if case .link(let url) = state { state = .linkUnchecked(url) }
             return [read(church)]
         }

@@ -1,6 +1,6 @@
+import Observation
 import SwiftUI
 import UIKit
-import Observation
 
 // Everything here reads DesignTokens (generated from the delivered CSS); no literal colours, sizes or timings.
 
@@ -111,17 +111,25 @@ enum PLColor {
 
     /// Every typed alias above by its CSS name, so the parity test can check each one.
     static var allAliases: [(name: String, color: Color)] {
-        [("bg-app", bgApp), ("bg-grouped", bgGrouped), ("surface-card", surfaceCard), ("surface-raised", surfaceRaised),
-         ("surface-sunken", surfaceSunken), ("surface-tint", surfaceTint), ("surface-glass", surfaceGlass),
-         ("text-primary", textPrimary), ("text-secondary", textSecondary), ("text-tertiary", textTertiary),
-         ("text-on-accent", textOnAccent), ("text-link", textLink), ("border-subtle", borderSubtle),
-         ("border-strong", borderStrong), ("separator", separator), ("accent", accent), ("accent-fill", accentFill), ("accent-hover", accentHover),
-         ("accent-pressed", accentPressed), ("accent-soft", accentSoft), ("accent-soft-text", accentSoftText),
-         ("focus-ring", focusRing), ("chord", chord), ("lyric", lyric), ("note", note), ("note-bg", noteBg),
-         ("section-label", sectionLabel), ("success", success), ("warning", warning), ("danger", danger),
-         ("info", info), ("ready", ready), ("overlay-scrim", overlayScrim), ("warning-soft", warningSoft),
-         ("warning-soft-text", warningSoftText), ("danger-soft", dangerSoft), ("danger-soft-text", dangerSoftText), ("volt", volt), ("group-church", groupChurch), ("group-church-line", groupChurchLine), ("group-band", groupBand), ("group-band-line", groupBandLine), ("group-mine", groupMine), ("group-mine-line", groupMineLine), ("surface-brand", surfaceBrand), ("text-on-brand", textOnBrand), ("accent-bright", accentBright), ("live", live), ("live-soft", liveSoft), ("live-soft-text", liveSoftText), ("brand-green", brandGreen), ("brand-ink", brandInk), ("brand-cream", brandCream), ("brand-string", brandString)]
-            + GroupColor.allCases.flatMap { color in GroupColor.parts.map { part in ("look-\(color.rawValue)-\(part)", token("look-\(color.rawValue)-\(part)")) } }
+        [
+            ("bg-app", bgApp), ("bg-grouped", bgGrouped), ("surface-card", surfaceCard), ("surface-raised", surfaceRaised),
+            ("surface-sunken", surfaceSunken), ("surface-tint", surfaceTint), ("surface-glass", surfaceGlass),
+            ("text-primary", textPrimary), ("text-secondary", textSecondary), ("text-tertiary", textTertiary),
+            ("text-on-accent", textOnAccent), ("text-link", textLink), ("border-subtle", borderSubtle),
+            ("border-strong", borderStrong), ("separator", separator), ("accent", accent), ("accent-fill", accentFill), ("accent-hover", accentHover),
+            ("accent-pressed", accentPressed), ("accent-soft", accentSoft), ("accent-soft-text", accentSoftText),
+            ("focus-ring", focusRing), ("chord", chord), ("lyric", lyric), ("note", note), ("note-bg", noteBg),
+            ("section-label", sectionLabel), ("success", success), ("warning", warning), ("danger", danger),
+            ("info", info), ("ready", ready), ("overlay-scrim", overlayScrim), ("warning-soft", warningSoft),
+            ("warning-soft-text", warningSoftText), ("danger-soft", dangerSoft), ("danger-soft-text", dangerSoftText), ("volt", volt),
+            ("group-church", groupChurch), ("group-church-line", groupChurchLine), ("group-band", groupBand), ("group-band-line", groupBandLine),
+            ("group-mine", groupMine), ("group-mine-line", groupMineLine), ("surface-brand", surfaceBrand), ("text-on-brand", textOnBrand),
+            ("accent-bright", accentBright), ("live", live), ("live-soft", liveSoft), ("live-soft-text", liveSoftText), ("brand-green", brandGreen),
+            ("brand-ink", brandInk), ("brand-cream", brandCream), ("brand-string", brandString),
+        ]
+            + GroupColor.allCases.flatMap { color in
+                GroupColor.parts.map { part in ("look-\(color.rawValue)-\(part)", token("look-\(color.rawValue)-\(part)")) }
+            }
     }
 }
 
@@ -164,7 +172,11 @@ enum PLLayout {
 }
 
 enum PLShadow: String, CaseIterable {
-    case xs = "shadow-xs", card = "shadow-card", raised = "shadow-raised", sheet = "shadow-sheet", accent = "shadow-accent"
+    case xs = "shadow-xs"
+    case card = "shadow-card"
+    case raised = "shadow-raised"
+    case sheet = "shadow-sheet"
+    case accent = "shadow-accent"
     var layers: [PLShadowLayer] { DesignTokens.shadows[rawValue]! }
     /// The layers in light or dark: the accent glow takes the light theme's colour in light and keeps its own in dark.
     func layers(dark: Bool) -> [PLShadowLayer] { self == .accent && !dark ? PLLightTheme.current.accentShadow : layers }

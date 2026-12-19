@@ -1,7 +1,8 @@
 // the pitch detector (every string within 2 cents)
 
-import XCTest
 import AVFoundation
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain's plan PRE-9, piece 4 done-when): "the tuner names test notes within 2 cents".
@@ -67,9 +68,12 @@ final class PitchDetectorTests: XCTestCase {
 
     func testReadingNamesNotesInTheDesignSpellingAndNearestString() {
         let flat = PitchReading(frequency: 311.127)
-        XCTAssertEqual(flat.noteName, "E♭"); XCTAssertEqual(flat.octave, 4)
+        XCTAssertEqual(flat.noteName, "E♭")
+        XCTAssertEqual(flat.octave, 4)
         let low = PitchReading(frequency: 82.4)
-        XCTAssertEqual(low.noteName, "E"); XCTAssertEqual(low.octave, 2); XCTAssertEqual(low.nearestString, 0)
+        XCTAssertEqual(low.noteName, "E")
+        XCTAssertEqual(low.octave, 2)
+        XCTAssertEqual(low.nearestString, 0)
         XCTAssertEqual(PitchReading(frequency: 250).nearestString, 4, "a sharp B3 is nearest the B string")
         XCTAssertEqual(PitchReading(frequency: 340).nearestString, 5, "a sharp E4 is nearest the high E")
         XCTAssertEqual(PitchReading(frequency: 440).cents, 0, accuracy: 0.001)
@@ -84,9 +88,12 @@ final class PitchDetectorTests: XCTestCase {
             XCTAssertNil(acc.next())
             acc.append(p.baseAddress! + 1_000, count: 4_000)
         }
-        let first = acc.next(), second = acc.next()
-        XCTAssertEqual(first?.first, 0); XCTAssertEqual(first?.last, 2_047)
-        XCTAssertEqual(second?.first, 2_048); XCTAssertEqual(second?.last, 4_095)
+        let first = acc.next()
+        let second = acc.next()
+        XCTAssertEqual(first?.first, 0)
+        XCTAssertEqual(first?.last, 2_047)
+        XCTAssertEqual(second?.first, 2_048)
+        XCTAssertEqual(second?.last, 4_095)
         XCTAssertNil(acc.next(), "904 samples wait for the next buffer")
     }
 
@@ -95,9 +102,12 @@ final class PitchDetectorTests: XCTestCase {
         let acc = WindowAccumulator(size: 2_048, hop: 512)
         let ramp = (0..<3_000).map(Float.init)
         ramp.withUnsafeBufferPointer { acc.append($0.baseAddress!, count: 3_000) }
-        let first = acc.next(), second = acc.next()
-        XCTAssertEqual(first?.first, 0); XCTAssertEqual(first?.last, 2_047)
-        XCTAssertEqual(second?.first, 512); XCTAssertEqual(second?.last, 2_559)
+        let first = acc.next()
+        let second = acc.next()
+        XCTAssertEqual(first?.first, 0)
+        XCTAssertEqual(first?.last, 2_047)
+        XCTAssertEqual(second?.first, 512)
+        XCTAssertEqual(second?.last, 2_559)
         XCTAssertNil(acc.next(), "the third window needs samples up to 3,071")
     }
 }

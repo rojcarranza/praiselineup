@@ -1,6 +1,6 @@
+import Combine
 import Foundation
 import MusicKit
-import Combine
 import UIKit
 
 /// One Apple Music recording found for a song, or the one a song remembers on this device (PLS-64 piece three).
@@ -104,8 +104,11 @@ final class AppleMusicPlayback {
     /// Where an artist's releases are read: MusicKit's catalog, or the stand-in a test or the demo launch gives.
     let releases: AppleMusicReleases
 
-    init(service: AppleMusicService? = nil, library: AppleMusicLibrary? = nil, releases: AppleMusicReleases? = nil, session: RecordingSession = RecordingSession(),
-         loadImage: @escaping (URL) async -> UIImage? = { url in (try? await URLSession.shared.data(from: url)).flatMap { UIImage(data: $0.0) } }) {
+    init(
+        service: AppleMusicService? = nil, library: AppleMusicLibrary? = nil, releases: AppleMusicReleases? = nil,
+        session: RecordingSession = RecordingSession(),
+        loadImage: @escaping (URL) async -> UIImage? = { url in (try? await URLSession.shared.data(from: url)).flatMap { UIImage(data: $0.0) } }
+    ) {
         self.session = session
         self.loadImage = loadImage
         let musicKit = MusicKitService()
@@ -176,30 +179,59 @@ final class AppleMusicPlayback {
             guard session.isCurrent(start), session.plays(.appleMusic) else { return }
             // The old recording must not go on sounding with no strip to stop it.
             service.stop()
-            current = nil; state = nil
-            session.handle(.failed(start: start, service: .appleMusic,
-                                   .message(String(localized: "Apple Music could not play that recording. Check your connection and try again."))))
+            current = nil
+            state = nil
+            session.handle(
+                .failed(
+                    start: start, service: .appleMusic,
+                    .message(String(localized: "Apple Music could not play that recording. Check your connection and try again."))))
         }
     }
 
-    func toggle() { guard let state else { return }; state.isPaused ? service.resume() : service.pause(); refresh() }
-    func pause() { if isPlaying { service.pause(); refresh() } }
-    func seek(to seconds: TimeInterval) { service.seek(to: seconds); refresh() }
+    func toggle() {
+        guard let state else { return }
+        state.isPaused ? service.resume() : service.pause()
+        refresh()
+    }
+    func pause() {
+        if isPlaying {
+            service.pause()
+            refresh()
+        }
+    }
+    func seek(to seconds: TimeInterval) {
+        service.seek(to: seconds)
+        refresh()
+    }
 
-    func stop() { lastStart?.cancel(); service.stop(); current = nil; state = nil; cover = nil; coverURL = nil; openLink = nil; session.handle(.stopped(.appleMusic)) }
+    func stop() {
+        lastStart?.cancel()
+        service.stop()
+        current = nil
+        state = nil
+        cover = nil
+        coverURL = nil
+        openLink = nil
+        session.handle(.stopped(.appleMusic))
+    }
 
     /// Rebuilds what the strip shows from Apple's player.
     func refresh() {
-        guard let current else { state = nil; return }
-        state = SpotifyPlayerState(uri: current.id, title: current.title, artist: current.artist, position: service.position, duration: current.duration,
-                                   isPaused: !service.isPlaying, readAt: Date())
+        guard let current else {
+            state = nil
+            return
+        }
+        state = SpotifyPlayerState(
+            uri: current.id, title: current.title, artist: current.artist, position: service.position, duration: current.duration,
+            isPaused: !service.isPlaying, readAt: Date())
         openLink = service.songURL
         loadCover(from: service.artworkURL)
     }
 
     private func loadCover(from url: URL?) {
         guard url != coverURL else { return }
-        coverURL = url; cover = nil
+        coverURL = url
+        cover = nil
         guard let url else { return }
         Task { [weak self] in
             guard let self, let image = await loadImage(url), coverURL == url else { return }
@@ -213,7 +245,8 @@ final class AppleMusicPlayback {
         session.showDemo(songID: songID, service: .appleMusic)
         // `current` is what `refresh()` rebuilds the state from: without it a seek in the demo would clear the strip.
         current = AppleMusicTrack(id: "demo", title: "Who You Say I Am", artist: "Hillsong Worship", duration: 303)
-        state = SpotifyPlayerState(uri: "demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
+        state = SpotifyPlayerState(
+            uri: "demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
         cover = DemoCover.image
         openLink = URL(string: "https://music.apple.com/")
     }
@@ -228,15 +261,21 @@ final class AppleMusicPlayback {
     func search(title: String) async throws -> [AppleMusicTrack] {
         guard let word = SingAlong.words.first(where: { title.hasSuffix(" " + $0) }) else { return [] }
         let base = String(title.dropLast(word.count + 1))
-        return [AppleMusicTrack(id: "demo-\(base)-low", title: "\(base) (Low Key - E - Performance Backing Track)", artist: "Demo backing tracks", duration: 240),
-                AppleMusicTrack(id: "demo-\(base)-medium", title: "\(base) (Medium Key - G - Performance Backing Track)", artist: "Demo backing tracks", duration: 240),
-                AppleMusicTrack(id: "demo-\(base)-plain", title: "\(base) (Instrumental)", artist: "Demo instrumentals", duration: 240)]
+        return [
+            AppleMusicTrack(id: "demo-\(base)-low", title: "\(base) (Low Key - E - Performance Backing Track)", artist: "Demo backing tracks", duration: 240),
+            AppleMusicTrack(
+                id: "demo-\(base)-medium", title: "\(base) (Medium Key - G - Performance Backing Track)", artist: "Demo backing tracks", duration: 240),
+            AppleMusicTrack(id: "demo-\(base)-plain", title: "\(base) (Instrumental)", artist: "Demo instrumentals", duration: 240),
+        ]
     }
     func play(_ track: AppleMusicTrack) async throws {}
     func pause() {}
     func resume() {}
     /// The demo recording plays on from the second it is moved to, so a test sees where a button took the bar.
-    func seek(to seconds: TimeInterval) { position = seconds; isPlaying = true }
+    func seek(to seconds: TimeInterval) {
+        position = seconds
+        isPlaying = true
+    }
     func stop() {}
     private(set) var position: TimeInterval = 0
     private(set) var isPlaying = false
@@ -261,8 +300,10 @@ final class AppleMusicPlayback {
 @MainActor final class DemoAppleMusicReleases: AppleMusicReleases {
     func releases(ofArtist name: String) async throws -> [ArtistRelease] {
         let now = Date()
-        return [ArtistRelease(id: "demo-new-\(name)", title: "New Mercies", artist: name, date: now.addingTimeInterval(-86_400 * 9), kind: .single, url: nil),
-                ArtistRelease(id: "demo-old-\(name)", title: "Older Songs", artist: name, date: now.addingTimeInterval(-86_400 * 400), kind: .album, url: nil)]
+        return [
+            ArtistRelease(id: "demo-new-\(name)", title: "New Mercies", artist: name, date: now.addingTimeInterval(-86_400 * 9), kind: .single, url: nil),
+            ArtistRelease(id: "demo-old-\(name)", title: "Older Songs", artist: name, date: now.addingTimeInterval(-86_400 * 400), kind: .album, url: nil),
+        ]
     }
 }
 
@@ -367,10 +408,14 @@ extension MusicKitService: AppleMusicReleases {
         let artists = Array(try await search.response().artists)
         guard let index = ArtistReleases.sameArtist(artists.map(\.name), as: name) else { return [] }
         let detailed = try await artists[index].with([.latestRelease, .fullAlbums, .singles])
-        let albums = try await recent(detailed.fullAlbums), singles = try await recent(detailed.singles)
+        let albums = try await recent(detailed.fullAlbums)
+        let singles = try await recent(detailed.singles)
         return ([detailed.latestRelease].compactMap { $0 } + albums + singles).compactMap { album in
-            album.releaseDate.map { ArtistRelease(id: album.id.rawValue, title: album.title, artist: album.artistName, date: $0,
-                                                  kind: album.isSingle == true ? .single : .album, url: album.url) }
+            album.releaseDate.map {
+                ArtistRelease(
+                    id: album.id.rawValue, title: album.title, artist: album.artistName, date: $0,
+                    kind: album.isSingle == true ? .single : .album, url: album.url)
+            }
         }
     }
 
@@ -381,7 +426,8 @@ extension MusicKitService: AppleMusicReleases {
         var albums = Array(batch)
         for _ in 1..<3 {
             guard batch.hasNextBatch, let oldest = batch.compactMap(\.releaseDate).min(), oldest >= from,
-                  let next = try await batch.nextBatch() else { break }
+                let next = try await batch.nextBatch()
+            else { break }
             albums += next
             batch = next
         }

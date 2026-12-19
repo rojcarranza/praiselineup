@@ -1,11 +1,18 @@
 import Foundation
+
 @testable import PraiseLineup
 
 /// An `AppClock` that only moves when a test says so (PLS-49, PLS-71 and PLS-124 all waited on a real clock on a busy Mac). A sleeper
 /// resumes when `advance(by:)` reaches its time, or throws when its task is cancelled, as the real clock's sleep does.
 final class ManualClock: AppClock, @unchecked Sendable {
-    private struct Sleeper { var deadline: Duration; var wake: CheckedContinuation<Void, Error> }
-    private struct Waiter { var count: Int; var wake: CheckedContinuation<Void, Never> }
+    private struct Sleeper {
+        var deadline: Duration
+        var wake: CheckedContinuation<Void, Error>
+    }
+    private struct Waiter {
+        var count: Int
+        var wake: CheckedContinuation<Void, Never>
+    }
 
     private let lock = NSLock()
     private var current: Duration = .zero

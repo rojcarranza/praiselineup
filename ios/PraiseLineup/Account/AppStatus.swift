@@ -35,12 +35,26 @@ struct AppStatusDTO: Decodable, Equatable {
     var groupFlags: [GroupSwitchDTO]
 }
 
-struct NewAnnouncementBody: Encodable { var title: String; var body: String; var startsAt: Date?; var endsAt: Date? }
+struct NewAnnouncementBody: Encodable {
+    var title: String
+    var body: String
+    var startsAt: Date?
+    var endsAt: Date?
+}
 /// A missing value clears it on the server.
-struct AdminConfigDTO: Codable, Hashable { var minAppVersion: String?; var maintenanceMessage: String? }
-struct SwitchBody: Encodable { var enabled: Bool; var minAppVersion: String? }
+struct AdminConfigDTO: Codable, Hashable {
+    var minAppVersion: String?
+    var maintenanceMessage: String?
+}
+struct SwitchBody: Encodable {
+    var enabled: Bool
+    var minAppVersion: String?
+}
 struct GroupSwitchBody: Encodable { var enabled: Bool }
-struct GroupOverrideDTO: Codable, Hashable { var churchID: UUID; var enabled: Bool }
+struct GroupOverrideDTO: Codable, Hashable {
+    var churchID: UUID
+    var enabled: Bool
+}
 struct AdminSwitchDTO: Codable, Hashable, Identifiable {
     var key: String
     var enabled: Bool
@@ -49,7 +63,10 @@ struct AdminSwitchDTO: Codable, Hashable, Identifiable {
     var id: String { key }
 }
 struct GroupBlockBody: Encodable { var blocked: Bool }
-struct GroupBlockDTO: Codable, Hashable { var churchID: UUID; var blocked: Bool }
+struct GroupBlockDTO: Codable, Hashable {
+    var churchID: UUID
+    var blocked: Bool
+}
 /// Counts only: the server returns no group's songs, posts or members to the owner.
 struct AdminStatsDTO: Codable, Hashable {
     var churches: Int
@@ -84,7 +101,10 @@ final class AppStatusModel {
     private static let switchesKey = "plLastKnownSwitches"
 
     /// The switch values kept on the phone, so a feature behind a switch behaves the same offline as at the last read.
-    private struct KeptSwitches: Codable { var flags: [FeatureSwitchDTO]; var groupFlags: [GroupSwitchDTO] }
+    private struct KeptSwitches: Codable {
+        var flags: [FeatureSwitchDTO]
+        var groupFlags: [GroupSwitchDTO]
+    }
 
     init(account: AccountModel, defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init) {
         self.account = account
@@ -137,7 +157,10 @@ final class AppStatusModel {
     /// Reads the status. Offline or on a failure the last answer stays; a server that does not know the route (404) or a sign-out clears it.
     /// An answer that arrives after the session that asked has ended is dropped, so a signed-out phone keeps nothing from it.
     func refresh() async {
-        guard account.isSignedIn, let me = account.snapshot?.user.id else { clear(); return }
+        guard account.isSignedIn, let me = account.snapshot?.user.id else {
+            clear()
+            return
+        }
         let api = account.api
         do {
             let status: AppStatusDTO = try await api.value(.get, "app-status")
@@ -169,7 +192,10 @@ final class AppStatusModel {
     }
 
     private func clearStatus() {
-        announcements = []; maintenanceMessage = nil; flags = []; groupFlags = []
+        announcements = []
+        maintenanceMessage = nil
+        flags = []
+        groupFlags = []
         keepSwitches()
     }
 
@@ -236,31 +262,51 @@ final class OwnerAdminModel {
     func load() async {
         failure = nil
         if let a: [AnnouncementDTO] = await attempt("admin/announcements") { announcements = a }
-        if let c: AdminConfigDTO = await attempt("admin/config") { config = c; configState = configState.after(.answered) } else { configState = configState.after(.failed) }
+        if let c: AdminConfigDTO = await attempt("admin/config") {
+            config = c
+            configState = configState.after(.answered)
+        } else {
+            configState = configState.after(.failed)
+        }
         // A failed read hides the row: an old value beside a fresh saved one would name the wrong minimum.
         if let s: AppStatusDTO = await attempt("app-status") { serverMinimum = s.minimumAppVersion } else { serverMinimum = nil }
         if let f: [AdminSwitchDTO] = await attempt("admin/flags") { switches = f }
-        if let s: AdminStatsDTO = await attempt("admin/stats") { stats = s; statsState = statsState.after(.answered) } else { statsState = statsState.after(.failed) }
+        if let s: AdminStatsDTO = await attempt("admin/stats") {
+            stats = s
+            statsState = statsState.after(.answered)
+        } else {
+            statsState = statsState.after(.failed)
+        }
         await loadCatalog()
     }
 
     /// A server from before the catalog answers 404, which is no failure: the page then shows no catalog section.
     private func loadCatalog() async {
-        do { catalog = try await api.value(.get, "admin/catalog/songs") }
-        catch let error as APIError where error.isNotFound { catalog = nil }
-        catch { failure = (error as? APIError)?.message ?? error.localizedDescription }
+        do { catalog = try await api.value(.get, "admin/catalog/songs") } catch let error as APIError where error.isNotFound { catalog = nil } catch {
+            failure = (error as? APIError)?.message ?? error.localizedDescription
+        }
     }
 
     private func attempt<T: Decodable>(_ path: String) async -> T? {
-        do { return try await api.value(.get, path) } catch { failure = (error as? APIError)?.message ?? error.localizedDescription; return nil }
+        do { return try await api.value(.get, path) } catch {
+            failure = (error as? APIError)?.message ?? error.localizedDescription
+            return nil
+        }
     }
 
     /// Runs one change, then reads again what it changed. True when the server took it.
     private func change(_ work: () async throws -> Void) async -> Bool {
-        busy = true; failure = nil
+        busy = true
+        failure = nil
         defer { busy = false }
-        do { try await work(); await load(); return true }
-        catch { failure = (error as? APIError)?.message ?? error.localizedDescription; return false }
+        do {
+            try await work()
+            await load()
+            return true
+        } catch {
+            failure = (error as? APIError)?.message ?? error.localizedDescription
+            return false
+        }
     }
 
     /// Posts an announcement that shows from now for `days` days, or until it is removed.
@@ -268,7 +314,10 @@ final class OwnerAdminModel {
     func post(title: String, text: String, days: Int?) async -> Bool {
         let start = Date()
         let end = days.map { start.addingTimeInterval(TimeInterval($0) * 86_400) }
-        return await change { let _: AnnouncementDTO = try await self.api.value(.post, "admin/announcements", body: NewAnnouncementBody(title: title, body: text, startsAt: start, endsAt: end)) }
+        return await change {
+            let _: AnnouncementDTO = try await self.api.value(
+                .post, "admin/announcements", body: NewAnnouncementBody(title: title, body: text, startsAt: start, endsAt: end))
+        }
     }
 
     @discardableResult
@@ -285,12 +334,17 @@ final class OwnerAdminModel {
         let message = maintenanceMessage.trimmingCharacters(in: .whitespaces)
         let versionToSend = version.isEmpty ? nil : version
         let messageToSend = message.isEmpty ? nil : message
-        return await change { let _: AdminConfigDTO = try await self.api.value(.put, "admin/config", body: AdminConfigDTO(minAppVersion: versionToSend, maintenanceMessage: messageToSend)) }
+        return await change {
+            let _: AdminConfigDTO = try await self.api.value(
+                .put, "admin/config", body: AdminConfigDTO(minAppVersion: versionToSend, maintenanceMessage: messageToSend))
+        }
     }
 
     @discardableResult
     func setSwitch(_ key: String, enabled: Bool, minAppVersion: String?) async -> Bool {
-        await change { let _: AdminSwitchDTO = try await self.api.value(.put, "admin/flags/\(key)", body: SwitchBody(enabled: enabled, minAppVersion: minAppVersion)) }
+        await change {
+            let _: AdminSwitchDTO = try await self.api.value(.put, "admin/flags/\(key)", body: SwitchBody(enabled: enabled, minAppVersion: minAppVersion))
+        }
     }
 
     @discardableResult
@@ -298,7 +352,9 @@ final class OwnerAdminModel {
 
     @discardableResult
     func setSwitch(_ key: String, in group: UUID, enabled: Bool) async -> Bool {
-        await change { let _: AdminSwitchDTO = try await self.api.value(.put, "admin/flags/\(key)/churches/\(group.uuidString)", body: GroupSwitchBody(enabled: enabled)) }
+        await change {
+            let _: AdminSwitchDTO = try await self.api.value(.put, "admin/flags/\(key)/churches/\(group.uuidString)", body: GroupSwitchBody(enabled: enabled))
+        }
     }
 
     /// Takes a group's own setting away, so the global switch applies to it again.
@@ -309,7 +365,9 @@ final class OwnerAdminModel {
 
     @discardableResult
     func setBlocked(_ group: UUID, blocked: Bool) async -> Bool {
-        await change { let _: GroupBlockDTO = try await self.api.value(.put, "admin/churches/\(group.uuidString)/block", body: GroupBlockBody(blocked: blocked)) }
+        await change {
+            let _: GroupBlockDTO = try await self.api.value(.put, "admin/churches/\(group.uuidString)/block", body: GroupBlockBody(blocked: blocked))
+        }
     }
 
     /// Adds a song to the licensed catalog. Churches are offered it from now while the catalog's switch is on for them.

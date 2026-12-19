@@ -3,9 +3,10 @@
 //
 // the player rendered offline (key and tempo change while playing, the loop never goes quiet)
 
-import XCTest
 import AVFoundation
 import AudioToolbox
+import XCTest
+
 @testable import PraiseLineup
 
 final class MetronomeTests: XCTestCase {
@@ -17,8 +18,9 @@ final class MetronomeTests: XCTestCase {
     // beat(atSampleTime:) names the count-in bar and the accents at the rendered onsets.
     func testClickDriftsLessThanOneMillisecondOverTenMinutesOffline() throws {
         let rig = try OfflineClick(sampleRate: sampleRate)
-        let schedule = ClickSchedule(bpm: 72, beatsPerBar: 3, countInBars: 1, sampleRate: sampleRate,
-                                     startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
+        let schedule = ClickSchedule(
+            bpm: 72, beatsPerBar: 3, countInBars: 1, sampleRate: sampleRate,
+            startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
         try rig.start(schedule)
         try rig.render(seconds: 600)
         XCTAssertEqual(rig.renderedFrames, 28_800_000)
@@ -31,8 +33,9 @@ final class MetronomeTests: XCTestCase {
         for (index, onset) in rig.onsets.enumerated() {
             maxDeviation = max(maxDeviation, abs(onset - schedule.sampleTime(ofBeat: index)))
         }
-        XCTAssertLessThan(maxDeviation, oneMillisecond,
-                          "largest deviation \(maxDeviation) samples over \(rig.onsets.count) clicks in 10 minutes")
+        XCTAssertLessThan(
+            maxDeviation, oneMillisecond,
+            "largest deviation \(maxDeviation) samples over \(rig.onsets.count) clicks in 10 minutes")
         print("Metronome drift: largest deviation \(maxDeviation) samples over \(rig.onsets.count) clicks in 10 minutes")
 
         // Beat callbacks: the count-in bar, then bar 1, read back at the rendered onsets and at the scheduled times.
@@ -57,8 +60,9 @@ final class MetronomeTests: XCTestCase {
     // and never schedules a beat twice, so no two clicks come closer than the new interval allows.
     func testTempoChangeKeepsPhaseAndNeverDoublesAClick() throws {
         let rig = try OfflineClick(sampleRate: sampleRate)
-        var schedule = ClickSchedule(bpm: 60, beatsPerBar: 4, countInBars: 0, sampleRate: sampleRate,
-                                     startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
+        var schedule = ClickSchedule(
+            bpm: 60, beatsPerBar: 4, countInBars: 0, sampleRate: sampleRate,
+            startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
         try rig.start(schedule)
         try rig.render(seconds: 5)
         let changeFrame = rig.renderedFrames
@@ -69,7 +73,8 @@ final class MetronomeTests: XCTestCase {
         try rig.render(seconds: 10)
 
         let onsets = rig.onsets
-        let oldInterval = Int64(60 / 60 * sampleRate), newInterval = Int64(60 / 90 * sampleRate)
+        let oldInterval = Int64(60 / 60 * sampleRate)
+        let newInterval = Int64(60 / 90 * sampleRate)
         let intervals = zip(onsets.dropFirst(), onsets).map { $0 - $1 }
         XCTAssertGreaterThan(intervals.count, 15)
         XCTAssertGreaterThanOrEqual(try XCTUnwrap(intervals.min()), Int64(Double(newInterval) * 0.8), "two clicks too close together")
@@ -277,16 +282,18 @@ final class TakenHits {
 
     func listen(to node: AVAudioPlayerNode) throws {
         let bridge = try XCTUnwrap(node.auAudioUnit as? AUAudioUnitV2Bridge, "the player node's audio unit is not a version 2 unit")
-        let status = AudioUnitAddPropertyListener(bridge.audioUnit, kAudioUnitProperty_ScheduleAudioSlice, Self.listener,
-                                                  Unmanaged.passUnretained(self).toOpaque())
+        let status = AudioUnitAddPropertyListener(
+            bridge.audioUnit, kAudioUnitProperty_ScheduleAudioSlice, Self.listener,
+            Unmanaged.passUnretained(self).toOpaque())
         XCTAssertEqual(status, noErr, "listening for the slices a player node's unit takes")
         units.append(bridge.audioUnit)
     }
 
     func stopListening() {
         for unit in units {
-            AudioUnitRemovePropertyListenerWithUserData(unit, kAudioUnitProperty_ScheduleAudioSlice, Self.listener,
-                                                        Unmanaged.passUnretained(self).toOpaque())
+            AudioUnitRemovePropertyListenerWithUserData(
+                unit, kAudioUnitProperty_ScheduleAudioSlice, Self.listener,
+                Unmanaged.passUnretained(self).toOpaque())
         }
         units = []
     }

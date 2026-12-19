@@ -1,6 +1,7 @@
 import StoreKit
 import StoreKitTest
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRD 6.2 N, piece 6 acceptance): "StoreKit tests: a purchase, a restore and a refund each change Plus as expected" and
@@ -13,7 +14,7 @@ final class PlusTests: XCTestCase {
     private var models: [PlusModel] = []
 
     override func setUp() async throws {
-        Payments.enabled = true   // these tests drive the purchase code, which only a payment-on build runs (PLS-320)
+        Payments.enabled = true  // these tests drive the purchase code, which only a payment-on build runs (PLS-320)
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-plus-\(UUID().uuidString)", isDirectory: true)
         StubServer.reset()
         SyncStub.reset()
@@ -39,14 +40,17 @@ final class PlusTests: XCTestCase {
         store.startJustMe()
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [server]
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         let model = PlusModel(store: store, account: account, storefront: TestStoreStorefront(session: session))
         models.append(model)
         return (model, account, store)
     }
 
     private func song(_ n: Int) -> Song {
-        Song(id: "mine-\(n)", title: "Song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la\n{end_of_verse}")
+        Song(
+            id: "mine-\(n)", title: "Song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90,
+            chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la\n{end_of_verse}")
     }
 
     private func stubSignedInServer(songs: String = "[]") {
@@ -176,8 +180,10 @@ final class PlusTests: XCTestCase {
         store.grantPlus()
         store.add(song(1))
         let mine = store.ownSongsForSync()[0]
-        var older = song(1); older.title = "Old words"
-        var newer = song(1); newer.title = "New words"
+        var older = song(1)
+        older.title = "Old words"
+        var newer = song(1)
+        newer.title = "New words"
         func dto(_ s: Song, at date: Date) -> OwnSongDTO {
             OwnSongDTO(id: s.id, body: String(decoding: try! JSONEncoder().encode(s), as: UTF8.self), updatedAt: date, deleted: false)
         }
@@ -275,7 +281,7 @@ private struct TestStoreStorefront: PlusStorefront {
         // nil straight after it. Syncing with the store, as Restore purchase does, brings that view up to date first.
         try await AppStore.sync()
         guard let verification = await Transaction.latest(for: PlusProduct.id), verification.unsafePayloadValue.id == bought.id,
-              let receipt = await StoreKitStorefront.accept(verification)
+            let receipt = await StoreKitStorefront.accept(verification)
         else { throw StoreProblem(message: "The test store did not return the transaction it just made.") }
         return .bought(receipt)
     }
@@ -308,9 +314,17 @@ private final class OwnSongServer: @unchecked Sendable {
     }
 }
 
-private extension JSONDecoder {
-    static var iso: JSONDecoder { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }
+extension JSONDecoder {
+    fileprivate static var iso: JSONDecoder {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }
 }
-private extension JSONEncoder {
-    static var iso: JSONEncoder { let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; return e }
+extension JSONEncoder {
+    fileprivate static var iso: JSONEncoder {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        return e
+    }
 }

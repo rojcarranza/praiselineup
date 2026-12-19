@@ -20,7 +20,9 @@ final class OwnerAdminUITests: UITestCase {
         let env = ProcessInfo.processInfo.environment
         let address = env["PL_FIRSTRUN_SERVER"] ?? ""
         ownerID = env["PL_OWNER_ID"] ?? ""
-        try XCTSkipIf(address.isEmpty || ownerID.isEmpty, "PL_FIRSTRUN_SERVER and PL_OWNER_ID are not set; run this through ios/Tools/with_local_server.sh with OWNER_APPLE_USER_ID")
+        try XCTSkipIf(
+            address.isEmpty || ownerID.isEmpty,
+            "PL_FIRSTRUN_SERVER and PL_OWNER_ID are not set; run this through ios/Tools/with_local_server.sh with OWNER_APPLE_USER_ID")
         server = try XCTUnwrap(URL(string: address))
     }
 
@@ -36,7 +38,10 @@ final class OwnerAdminUITests: UITestCase {
         var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
         request.httpMethod = method
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        if let body { request.httpBody = try? JSONSerialization.data(withJSONObject: body); request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        if let body {
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         let done = DispatchSemaphore(value: 0)
         var out: (Int, Any?) = (0, nil)
         URLSession.shared.dataTask(with: request) { data, response, _ in
@@ -59,8 +64,10 @@ final class OwnerAdminUITests: UITestCase {
 
     private func launch(_ id: String, name: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name,
-                               "-plServer", server.absoluteString, "-appearance", "Light"]
+        app.launchArguments = [
+            "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name,
+            "-plServer", server.absoluteString, "-appearance", "Light",
+        ]
         app.launch()
         let invite = app.buttons["I have an invite code"]
         XCTAssertTrue(invite.waitForExistence(timeout: 15))
@@ -144,7 +151,9 @@ final class OwnerAdminUITests: UITestCase {
         let maintenance = app.buttons["admin-maintenance"]
         for _ in 0..<6 where !maintenance.isHittable { app.swipeUp() }
         maintenance.tap()
-        type("Back at 10:00", into: app.textViews["admin-maintenance-text"].exists ? app.textViews["admin-maintenance-text"] : app.textFields["admin-maintenance-text"])
+        type(
+            "Back at 10:00",
+            into: app.textViews["admin-maintenance-text"].exists ? app.textViews["admin-maintenance-text"] : app.textFields["admin-maintenance-text"])
         type("0.1", into: app.textFields["admin-version-text"])
         app.buttons["admin-save-config"].tap()
         var config: Any?

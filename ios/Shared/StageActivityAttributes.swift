@@ -23,7 +23,8 @@ struct StageActivityAttributes: ActivityAttributes {
     static func state(songs: [(title: String, key: String)], index: Int) -> ContentState? {
         guard songs.indices.contains(index) else { return nil }
         let next = songs.indices.contains(index + 1) ? songs[index + 1] : nil
-        return ContentState(title: songs[index].title, key: songs[index].key, nextTitle: next?.title, nextKey: next?.key,
-                            number: index + 1, count: songs.count)
+        return ContentState(
+            title: songs[index].title, key: songs[index].key, nextTitle: next?.title, nextKey: next?.key,
+            number: index + 1, count: songs.count)
     }
 }

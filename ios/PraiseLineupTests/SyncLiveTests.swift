@@ -9,8 +9,9 @@
 // a block for the other account alone; skipped when no local server is named or it is unreachable; it never uses the
 // shared test server)
 
-import XCTest
 import PencilKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain's backend plan, piece 6): with two people online, a ready mark reaches the leader and a published lineup reaches the
@@ -54,7 +55,8 @@ final class SyncLiveTests: XCTestCase {
     func testALeadersPublishedLineupReachesAMemberAndTheirReadyMarksAndPostsComeBack() async throws {
         try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
-        let leader = person("leader"), member = person("member")
+        let leader = person("leader")
+        let member = person("member")
 
         await leader.account.signInForTest(id: "sync-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "Sync check \(run)", country: "NL", ccli: "", team: "Band")
@@ -96,8 +98,10 @@ final class SyncLiveTests: XCTestCase {
         let post = member.store.post(.post, body: "Pray for the service")
         await member.engine.syncNow()
         await leader.engine.syncNow()
-        let seen = try XCTUnwrap(leader.store.feed().first { $0.body == "Pray for the service" },
-                                 "member refusal: \(member.store.lastRefusal ?? "none"), member status: \(member.engine.status.outcome), member outbox: \(member.store.outbox), leader feed: \(leader.store.team.posts.count), status \(leader.engine.status.outcome)")
+        let seen = try XCTUnwrap(
+            leader.store.feed().first { $0.body == "Pray for the service" },
+            "member refusal: \(member.store.lastRefusal ?? "none"), member status: \(member.engine.status.outcome), member outbox: \(member.store.outbox), leader feed: \(leader.store.team.posts.count), status \(leader.engine.status.outcome)"
+        )
         XCTAssertEqual(seen.author, "Dan Member")
         XCTAssertNotEqual(seen.id, post.id, "the member's local id became the server's")
         XCTAssertEqual(seen.kind, .post)
@@ -112,7 +116,8 @@ final class SyncLiveTests: XCTestCase {
     func testATempoAndKeySavedForTheTeamFromAChartKeepTheDatePublishedOnTheServer() async throws {
         try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
-        let leader = person("leader"), member = person("member")
+        let leader = person("leader")
+        let member = person("member")
         await leader.account.signInForTest(id: "keep-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "Keep published check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
@@ -166,7 +171,8 @@ final class SyncLiveTests: XCTestCase {
     func testAMembersTempoSavedForTheTeamReachesTheLeaderWithNothingRefused() async throws {
         try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
-        let leader = person("leader"), member = person("member")
+        let leader = person("leader")
+        let member = person("member")
         await leader.account.signInForTest(id: "tempo-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "Member tempo check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
@@ -214,7 +220,10 @@ final class SyncLiveTests: XCTestCase {
     func testAMembersReportReachesTheLeaderWhoKeepsOneAndRemovesTheOtherOnTheServer() async throws {
         try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
-        let leader = person("leader"), leaderAgain = person("leader-2"), dan = person("dan"), maya = person("maya")
+        let leader = person("leader")
+        let leaderAgain = person("leader-2")
+        let dan = person("dan")
+        let maya = person("maya")
         await leader.account.signInForTest(id: "reports-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "Reports check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
@@ -228,7 +237,8 @@ final class SyncLiveTests: XCTestCase {
         }
 
         // Dan posts twice; Maya reports both, and they leave her feed at once.
-        let sale = "Selling my old amp, message me for a price.", swap = "Who can swap Sunday with me? I am away."
+        let sale = "Selling my old amp, message me for a price."
+        let swap = "Who can swap Sunday with me? I am away."
         dan.store.post(.post, body: sale)
         dan.store.post(.post, body: swap)
         await dan.engine.syncNow()
@@ -271,7 +281,9 @@ final class SyncLiveTests: XCTestCase {
     func testPeopleWithoutTheAppAreAssignedLinkedAndRemovedAgainstTheServer() async throws {
         try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
-        let leader = person("leader"), dan = person("dan"), maya = person("maya")
+        let leader = person("leader")
+        let dan = person("dan")
+        let maya = person("maya")
 
         await leader.account.signInForTest(id: "people-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "People check \(run)", country: "NL", ccli: "", team: "Band")
@@ -301,7 +313,9 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertTrue(danJoined, dan.account.failure ?? "")
         await dan.engine.syncNow()
         let danSunday = try XCTUnwrap(dan.store.service(dan.store.thisSunday.id))
-        XCTAssertEqual(danSunday.assignments.compactMapValues(dan.store.name(of:)), ["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"])
+        XCTAssertEqual(
+            danSunday.assignments.compactMapValues(dan.store.name(of:)),
+            ["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"])
         XCTAssertEqual(dan.store.people.map(\.name).sorted(), ["Dan Member", "Lea Leader"])
         XCTAssertEqual(dan.store.peopleWithoutApp.map(\.displayName), ["Maya Keys", "Sam Drums", "Tom Bass"])
 
@@ -348,7 +362,9 @@ final class SyncLiveTests: XCTestCase {
     func testTwoPeopleTheServerNamedMemberStayTwoPeopleOnEveryPhone() async throws {
         try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
-        let leader = person("leader"), leaderAgain = person("leader-2"), dan = person("dan")
+        let leader = person("leader")
+        let leaderAgain = person("leader-2")
+        let dan = person("dan")
 
         await leader.account.signInForTest(id: "member-leader-\(run)", name: nil)
         XCTAssertEqual(leader.store.me.name, "Member", "the server names a sign-in that carried no name Member")
@@ -408,7 +424,9 @@ final class SyncLiveTests: XCTestCase {
     func testRemovingAPersonAfterTodaysServiceStartedKeepsThemOnItOnEveryPhone() async throws {
         try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
-        let leader = person("leader"), leaderAgain = person("leader-2"), dan = person("dan")
+        let leader = person("leader")
+        let leaderAgain = person("leader-2")
+        let dan = person("dan")
 
         await leader.account.signInForTest(id: "started-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "Started check \(run)", country: "NL", ccli: "", team: "Band")
@@ -463,7 +481,9 @@ final class SyncLiveTests: XCTestCase {
     func testADrawingFollowsTheLeaderToAnotherDeviceAndASharedOneReachesTheMemberUntilUnshared() async throws {
         try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
-        let leader = person("leader"), otherDevice = person("leader-2"), member = person("member")
+        let leader = person("leader")
+        let otherDevice = person("leader-2")
+        let member = person("member")
         await leader.account.signInForTest(id: "ink-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "Ink check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
@@ -480,8 +500,9 @@ final class SyncLiveTests: XCTestCase {
             let points = (0..<20).map { j -> PKStrokePoint in
                 let x = CGFloat(j) / 4
                 let y = CGFloat(i % 7) / 3 + CGFloat(sin(Double(j))) / 5
-                return PKStrokePoint(location: CGPoint(x: x, y: y), timeOffset: Double(j) / 50,
-                                     size: CGSize(width: 0.2, height: 0.2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+                return PKStrokePoint(
+                    location: CGPoint(x: x, y: y), timeOffset: Double(j) / 50,
+                    size: CGSize(width: 0.2, height: 0.2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
             }
             let drawing = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: .now))])
             return InkGroup(anchor: InkAnchor(section: 0, line: i % 4, segment: 0), drawing: drawing.dataRepresentation())
@@ -531,7 +552,8 @@ final class SyncLiveTests: XCTestCase {
     func testStarterSongSettingsReachThePersonsIPadInTheirOtherGroupAndComeBack() async throws {
         try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
-        let phone = person("phone"), ipad = person("ipad")
+        let phone = person("phone")
+        let ipad = person("ipad")
         await phone.account.signInForTest(id: "starter-prefs-\(run)", name: "Sam Singer")
         let first = await phone.account.createChurch(name: "Starter settings check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(first, phone.account.failure ?? "")
@@ -547,7 +569,12 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertTrue(SampleChurch.bundled.contains { $0.id == song }, "a starter song the app carries")
         let mark = ChordMark(anchor: InkAnchor(section: 0, line: 0, segment: 0), chord: "D", word: "Holy", kind: .play("G"))
         let added = AddedChord(sectionIndex: 0, lineIndex: 0, offset: 6, chord: "A", word: "holy,")
-        phone.store.update(song) { $0.key = "E"; $0.capo = 1; $0.marks = [mark]; $0.addedChords = [added] }
+        phone.store.update(song) {
+            $0.key = "E"
+            $0.capo = 1
+            $0.marks = [mark]
+            $0.addedChords = [added]
+        }
         await phone.engine.syncLight()
         XCTAssertNil(phone.store.lastRefusal, "the server took the settings")
         XCTAssertFalse(phone.store.state.hasUnsentStarterPrefs(song))

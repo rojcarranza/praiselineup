@@ -4,6 +4,7 @@
 // chords on a chart that a pull changed with no page open)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-492, change Newer chart, "a teammate's newer chart is never replaced without asking", and PLS-529, "chord marks are matched to a
@@ -18,7 +19,8 @@ final class NewerChartTests: SyncTestCase {
 
     func testSaveIsDecidedByTheVersionTheSessionOpenedOnAndTheChartItLastSaved() {
         var session = ChartEditSession(song: mine, marks: [], scope: .all, base: 1)
-        var teams = mine; teams.chordPro = "[D]Holy theirs"
+        var teams = mine
+        teams.chordPro = "[D]Holy theirs"
         XCTAssertEqual(session.save(stored: mine, version: 1), .nothing)
 
         session.restore(Song(id: "x", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, chordPro: "[G]Holy edited"))
@@ -30,7 +32,8 @@ final class NewerChartTests: SyncTestCase {
     }
 
     func testJustForMeNeverAsksAndASongTheServerDoesNotHoldNeverAsks() {
-        var teams = mine; teams.chordPro = "[D]Holy theirs"
+        var teams = mine
+        teams.chordPro = "[D]Holy theirs"
         var own = ChartEditSession(song: mine, marks: [], scope: .me, mayChangeTeam: false, base: 1)
         own.addPersonalChord("G", at: ChartWordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 0), offset: 0, text: "Holy"))
         XCTAssertEqual(own.save(stored: teams, version: 2), .saveMarks)
@@ -42,7 +45,8 @@ final class NewerChartTests: SyncTestCase {
 
     /// Edit chart opened on a song whose first save was not answered yet; the server then held it, and a teammate may have changed it.
     func testASongTheServerFirstHeldWhileTheSessionWasOpenIsDecidedByItsChart() {
-        var teams = mine; teams.chordPro = "[D]Holy theirs"
+        var teams = mine
+        teams.chordPro = "[D]Holy theirs"
         var session = ChartEditSession(song: mine, marks: [], scope: .all)
         session.restore(Song(id: "x", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, chordPro: "[G]Holy edited"))
         XCTAssertEqual(session.save(stored: mine, version: 1), .saveSong, "the server holds the chart the session opened on")
@@ -59,7 +63,9 @@ final class NewerChartTests: SyncTestCase {
         var session = ChartEditSession(song: store.song(song)!, marks: [], scope: .all, base: store.state.sync?.songVersions[song])
         session.restore(Song(id: song, title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, chordPro: "{title: Holy}\n\(mine)"))
         let theirs = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#)
+        }
         await engine.syncNow()
         return (store, engine, session)
     }
@@ -69,7 +75,10 @@ final class NewerChartTests: SyncTestCase {
         var session = first
         XCTAssertTrue(session.isBehind(stored: store.song(song), version: store.state.sync?.songVersions[song]))
         nonisolated(unsafe) var puts = 0
-        SyncStub.routes["PUT churches/\(church)/songs/\(song)"] = { _ in puts += 1; return (200, self.songJSON) }
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)"] = { _ in
+            puts += 1
+            return (200, self.songJSON)
+        }
 
         XCTAssertEqual(store.saveChart(&session), .asked)
         await engine.syncNow()
@@ -94,7 +103,9 @@ final class NewerChartTests: SyncTestCase {
             base = (try! JSONSerialization.jsonObject(with: body) as! [String: Any])["baseVersion"] as? Int
             return (200, saved)
         }
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:57:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(saved)]}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:57:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(saved)]}"#)
+        }
         store.resolve(store.conflicts[0], choosing: .mine)
         await engine.syncNow()
         XCTAssertEqual(base, 2)
@@ -123,23 +134,29 @@ final class NewerChartTests: SyncTestCase {
         store.setInk([InkGroup(anchor: InkAnchor(section: 0, line: 0, segment: 1), drawing: Data([1]))], for: song, key: "D", capo: 0, lyricsOnly: false)
         session.addChord("A", at: ChartWordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 0), offset: 3, text: "my "))
         let theirs = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#)
+        }
         await engine.syncNow()
 
         XCTAssertEqual(store.saveChart(&session), .asked)
-        XCTAssertEqual(store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.groups.map(\.anchor), [InkAnchor(section: 0, line: 0, segment: 2)],
-                       "the drawing on \"Holy\" moved with it when \"my\" took a chord, ready for Use mine")
+        XCTAssertEqual(
+            store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.groups.map(\.anchor), [InkAnchor(section: 0, line: 0, segment: 2)],
+            "the drawing on \"Holy\" moved with it when \"my\" took a chord, ready for Use mine")
     }
 
     func testASaveAfterTheSessionsOwnSaveWasAnsweredIsNotAClash() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
         var session = ChartEditSession(song: store.song(song)!, marks: [], scope: .all, base: 1)
-        var edited = store.song(song)!; edited.chordPro = "{title: Holy}\n[D]Holy one"
+        var edited = store.song(song)!
+        edited.chordPro = "{title: Holy}\n[D]Holy one"
         session.restore(edited)
         let answered = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: "[D]Holy", with: "[D]Holy one")
         SyncStub.routes["PUT churches/\(church)/songs/\(song)"] = { _ in (200, answered) }
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:57:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(answered)]}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:57:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(answered)]}"#)
+        }
         XCTAssertEqual(store.saveChart(&session), .saved(version: 1))
         await engine.syncNow()
         XCTAssertEqual(store.state.sync?.songVersions[song], 2, "the server's answer moved the version")
@@ -152,14 +169,16 @@ final class NewerChartTests: SyncTestCase {
     func testASaveAfterTheFirstSaveRenamedTheSongChangesTheSameSong() async {
         let (store, engine) = await leaderWithNoSongs()
         stubOneSong()
-        let typed = Song(id: "typed-holy", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, credits: ["Public domain"], chordPro: "{title: Holy}\n[D]Holy")
+        let typed = Song(
+            id: "typed-holy", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, credits: ["Public domain"], chordPro: "{title: Holy}\n[D]Holy")
         store.add(typed)
         var session = ChartEditSession(song: typed, marks: [], scope: .all)
         await engine.syncNow()
         let serverID = "BBBBBBBB-0000-4000-8000-000000000001"
         XCTAssertEqual(store.state.customSongs.map(\.id), [serverID])
 
-        var edited = typed; edited.chordPro = "{title: Holy}\n[D]Holy again"
+        var edited = typed
+        edited.chordPro = "{title: Holy}\n[D]Holy again"
         session.restore(edited)
         _ = store.saveChart(&session)
         XCTAssertEqual(store.state.customSongs.map(\.id), [serverID], "no second song under the old id")
@@ -168,7 +187,8 @@ final class NewerChartTests: SyncTestCase {
     }
 
     private func leaderWithNoSongs() async -> (ChurchStore, SyncEngine) {
-        let (store, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        let (store, _, engine) = await signedIn(
+            changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
         return (store, engine)
     }
@@ -189,7 +209,9 @@ final class NewerChartTests: SyncTestCase {
 
         // A teammate puts a word in front of it: the chord moves along the line.
         let moved = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: "[D]Holy", with: "Oh [D]Holy")
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(moved)]}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(moved)]}"#)
+        }
         await engine.syncNow()
         let marks = store.shownMarks(for: store.song(song)!)
         XCTAssertEqual(marks.map(\.anchor), [InkAnchor(section: 0, line: 0, segment: 1)], "the mark went along with its chord")
@@ -197,7 +219,9 @@ final class NewerChartTests: SyncTestCase {
 
         // A teammate takes the chord out: one notice, the mark gone.
         let gone = moved.replacingOccurrences(of: #""version":2"#, with: #""version":3"#).replacingOccurrences(of: "Oh [D]Holy", with: "Oh Holy")
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:57:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(gone)]}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:57:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(gone)]}"#)
+        }
         await engine.syncNow()
         XCTAssertEqual(store.shownMarks(for: store.song(song)!), [])
         XCTAssertNotNil(store.prefs(song).markNotice)

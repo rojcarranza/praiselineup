@@ -14,7 +14,11 @@ struct LivePosition: Codable, Equatable, Sendable {
 }
 
 /// What a leader's phone sends: the position without the server's own stamp.
-private struct LiveBody: Encodable { var songID: String; var index: Int; var page: Int }
+private struct LiveBody: Encodable {
+    var songID: String
+    var index: Int
+    var page: Int
+}
 
 /// The server's one live position for a published date (`PUT` and `GET churches/{id}/sundays/{id}/live`; the end is `DELETE`, sent from the outbox as `OutboxOp.liveEnd`; backend task). A server
 /// that has no such route answers 404 and the date simply has no leader to follow.
@@ -74,8 +78,10 @@ final class LeaderFollow {
 
     /// `cancelEnd` takes back the end this phone queued on the same date, and says whether there was one: a leader who reopens stage mode
     /// before it was sent is the same leader, so followers keep their place.
-    init(role: Role, link: any LiveLink, interval: Duration = .seconds(2), queueEnd: @escaping @MainActor () -> Void = {},
-         cancelEnd: @MainActor () -> Bool = { false }) {
+    init(
+        role: Role, link: any LiveLink, interval: Duration = .seconds(2), queueEnd: @escaping @MainActor () -> Void = {},
+        cancelEnd: @MainActor () -> Bool = { false }
+    ) {
         state = FollowState(role: role)
         self.link = link
         self.interval = interval
@@ -108,7 +114,10 @@ final class LeaderFollow {
                 session.jump(index: index, page: page, sameSong: sameSong)
             case .queueEnd:
                 let wait = sendingAtEnd
-                Task { await wait?.value; queueEnd() }
+                Task {
+                    await wait?.value
+                    queueEnd()
+                }
             }
         }
     }
@@ -169,7 +178,10 @@ final class LeaderFollow {
         guard state.asks else { return }
         let accepted = sendsAccepted
         let read: LivePosition?
-        do { read = try await link.read() } catch { apply(.readFailed, session: session, songIDs: songIDs); return }
+        do { read = try await link.read() } catch {
+            apply(.readFailed, session: session, songIDs: songIDs)
+            return
+        }
         // A leader who leads reads only when no send was on its way or landed meanwhile: such an answer can hold their own older place.
         if state.isLeading, sending != nil || accepted != sendsAccepted { return }
         // The person's place now, after the wait: turns made while the ask was on its way count.

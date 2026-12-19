@@ -26,7 +26,10 @@ final class AccountModel {
     private(set) var madeGroup: ChurchDTO?
     /// The request that made `madeGroup`, by kind and trimmed name: only the same request again reuses it.
     private var madeRequest: MadeRequest?
-    private struct MadeRequest: Equatable { var kind: GroupKind; var name: String }
+    private struct MadeRequest: Equatable {
+        var kind: GroupKind
+        var name: String
+    }
     /// Names the create request for the server, so it can tell a repeat from a second group (an older server ignores it). It lives as long as the
     /// request does: the same kind and name again sends the same one, a different request gets its own.
     private var madeClientID = UUID()
@@ -38,7 +41,10 @@ final class AccountModel {
         madeClientID = UUID()
     }
 
-    init(store: ChurchStore, storage: SessionStorage = KeychainSessionStorage(), baseURL: URL = ServerConfig.baseURL, session: URLSession = .shared, photosDirectory: URL? = ProfilePhotos.defaultDirectory) {
+    init(
+        store: ChurchStore, storage: SessionStorage = KeychainSessionStorage(), baseURL: URL = ServerConfig.baseURL, session: URLSession = .shared,
+        photosDirectory: URL? = ProfilePhotos.defaultDirectory
+    ) {
         self.store = store
         self.storage = storage
         self.base = baseURL
@@ -61,7 +67,10 @@ final class AccountModel {
     // MARK: Calendar link
 
     /// Where the open church's calendar link stands (PLS-309): the address, none yet, or the server could not be reached.
-    enum CalendarLinkAnswer: Equatable { case link(URL), absent, unreachable }
+    enum CalendarLinkAnswer: Equatable {
+        case link(URL)
+        case absent, unreachable
+    }
 
     /// Reads the open church's calendar link; leaders and church admins may.
     func readCalendarLink() async -> CalendarLinkAnswer {
@@ -69,7 +78,8 @@ final class AccountModel {
         do {
             let dto: CalendarLinkDTO = try await client.value(.get, "churches/\(church.id.uuidString)/calendar-link")
             return ServerConfig.calendarLink(path: dto.path, base: base).map { .link($0) } ?? .absent
-        } catch let error as APIError where error.isNotFound { return .absent
+        } catch let error as APIError where error.isNotFound {
+            return .absent
         } catch { return .unreachable }
     }
 
@@ -95,7 +105,9 @@ final class AccountModel {
     /// Sends Apple's identity token, with the nonce and authorization code the server checks and keeps for deleting the account, and keeps the session it returns.
     func signIn(identityToken: String, displayName: String?, nonce: String? = nil, authorizationCode: String? = nil, existingOnly: Bool = false) async {
         await perform {
-            let body = AppleSignInBody(identityToken: identityToken, displayName: displayName, nonce: nonce, authorizationCode: authorizationCode, createAccount: existingOnly ? false : nil)
+            let body = AppleSignInBody(
+                identityToken: identityToken, displayName: displayName, nonce: nonce, authorizationCode: authorizationCode,
+                createAccount: existingOnly ? false : nil)
             let session: SessionDTO = try await self.signInRequest("auth/apple", body, existingOnly: existingOnly)
             try await self.start(session, with: .apple)
         }
@@ -114,7 +126,8 @@ final class AccountModel {
     /// test tapped: the test server knows one kind of account, and this device records the button so Settings can be checked.
     func signInForTest(id: String, name: String?, provider: SignInProvider = .apple, existingOnly: Bool = false) async {
         await perform {
-            let session: SessionDTO = try await self.signInRequest("auth/test", TestSignInBody(appleUserID: id, displayName: name, createAccount: existingOnly ? false : nil), existingOnly: existingOnly)
+            let session: SessionDTO = try await self.signInRequest(
+                "auth/test", TestSignInBody(appleUserID: id, displayName: name, createAccount: existingOnly ? false : nil), existingOnly: existingOnly)
             try await self.start(session, with: provider)
         }
     }
@@ -122,9 +135,9 @@ final class AccountModel {
     /// "I already have an account" asks the server to make nothing: a sign-in it does not know answers 404, and the person is told so
     /// instead of being given an empty account. A server that does not know the request yet signs the person in as before.
     private func signInRequest(_ path: String, _ body: some Encodable & Sendable, existingOnly: Bool) async throws -> SessionDTO {
-        do { return try await client.value(.post, path, body: body) }
-        catch let error as APIError where existingOnly && error.isNotFound {
-            throw APIError(status: 404, message: String(localized: "There is no PraiseLineup account for this sign-in. Try the other sign-in, or choose Get started."))
+        do { return try await client.value(.post, path, body: body) } catch let error as APIError where existingOnly && error.isNotFound {
+            throw APIError(
+                status: 404, message: String(localized: "There is no PraiseLineup account for this sign-in. Try the other sign-in, or choose Get started."))
         }
     }
 
@@ -134,7 +147,11 @@ final class AccountModel {
     /// opens another account answers 409, and the person is told so in words.
     @discardableResult
     func link(apple credential: AppleSignIn.Credential) async -> Bool {
-        await link("apple", AppleSignInBody(identityToken: credential.identityToken, displayName: credential.displayName, nonce: credential.nonce, authorizationCode: credential.authorizationCode), as: .apple)
+        await link(
+            "apple",
+            AppleSignInBody(
+                identityToken: credential.identityToken, displayName: credential.displayName, nonce: credential.nonce,
+                authorizationCode: credential.authorizationCode), as: .apple)
     }
 
     @discardableResult
@@ -152,9 +169,17 @@ final class AccountModel {
         await perform {
             do {
                 let user: UserDTO = try await self.client.value(.post, "me/links/\(path)", body: body)
-                if var s = self.snapshot { s.user = user; self.store.setAccount(s) }
+                if var s = self.snapshot {
+                    s.user = user
+                    self.store.setAccount(s)
+                }
             } catch let error as APIError where error.status == 409 {
-                throw APIError(status: 409, message: String(localized: "That \(provider.name) sign-in already opens another PraiseLineup account, so it cannot be added to this one. Sign out and sign in with it to use that account instead."))
+                throw APIError(
+                    status: 409,
+                    message: String(
+                        localized:
+                            "That \(provider.name) sign-in already opens another PraiseLineup account, so it cannot be added to this one. Sign out and sign in with it to use that account instead."
+                    ))
             }
         }
     }
@@ -205,9 +230,13 @@ final class AccountModel {
             guard current(), open == saved.church?.id || churches.contains(where: { $0.id == open }) else { return }
             store.reconcileGroups(churches)
             // The group that is open now stays open (the person may have switched since launch); a new phone, or a group left elsewhere, opens the first.
-            if let church = churches.first(where: { $0.id == open }) { try await load(church, onlyIfOpen: true) }
-            else if let church = churches.first { try await load(church) }
-            else { store.setAccount(AccountSnapshot(user: snapshot?.user ?? user)) }
+            if let church = churches.first(where: { $0.id == open }) {
+                try await load(church, onlyIfOpen: true)
+            } else if let church = churches.first {
+                try await load(church)
+            } else {
+                store.setAccount(AccountSnapshot(user: snapshot?.user ?? user))
+            }
         } catch let error as APIError where error.isUnauthorized {
             if current() { signOut() }
         } catch {}
@@ -292,9 +321,11 @@ final class AccountModel {
     /// `onlyIfOpen`: a background refresh of the open group, which must not bring a group back that the person has since switched away from.
     private func load(_ church: ChurchDTO, onlyIfOpen: Bool = false) async throws {
         // A blocked group answers nothing but leave: its rows stay as the phone has them and the notice says why.
-        if church.blocked { holdBlocked(church, onlyIfOpen: onlyIfOpen); return }
-        do { try await read(church, onlyIfOpen: onlyIfOpen) }
-        catch let error as APIError where error.isGroupBlocked {
+        if church.blocked {
+            holdBlocked(church, onlyIfOpen: onlyIfOpen)
+            return
+        }
+        do { try await read(church, onlyIfOpen: onlyIfOpen) } catch let error as APIError where error.isGroupBlocked {
             var blocked = church
             blocked.handle(.refused)
             holdBlocked(blocked, onlyIfOpen: onlyIfOpen)
@@ -304,10 +335,15 @@ final class AccountModel {
     /// Opens a blocked group on what this phone already holds of it (its members and team, when it has them).
     private func holdBlocked(_ church: ChurchDTO, onlyIfOpen: Bool) {
         guard let user = snapshot?.user else { return }
-        if snapshot?.church?.id == church.id { store.openGroupRefused(); return }
+        if snapshot?.church?.id == church.id {
+            store.openGroupRefused()
+            return
+        }
         if onlyIfOpen { return }
         let held = store.state.visibleParked[church.id.uuidString]
-        store.setAccount(AccountSnapshot(user: user, church: church, teamID: held?.teamID, teamName: held?.teamName, members: held?.members ?? [], inviteCode: held?.inviteCode))
+        store.setAccount(
+            AccountSnapshot(
+                user: user, church: church, teamID: held?.teamID, teamName: held?.teamName, members: held?.members ?? [], inviteCode: held?.inviteCode))
     }
 
     private func read(_ church: ChurchDTO, onlyIfOpen: Bool) async throws {
@@ -361,21 +397,28 @@ final class AccountModel {
     /// The cheap part of a refresh for the groups that are not open: the server's list, and each one's coming dates for Lineup.
     func refreshGroups() async {
         guard let me = snapshot?.user.id, store.state.parked?.isEmpty == false,
-              let churches: [ChurchDTO] = try? await client.value(.get, "churches") else { return }
+            let churches: [ChurchDTO] = try? await client.value(.get, "churches")
+        else { return }
         store.reconcileGroups(churches)
         for group in store.groups where !group.isOpen && !group.church.blocked {
             // A group this phone has not opened yet has no members or songs here: read them so Groups and Library are right before it is opened.
             if let members: [MemberDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/members") { store.applyMembers(members, to: group.id) }
-            if let changes: ChangesDTO = try? await client.value(.get, "churches/\(group.id.uuidString)/changes") { store.applyParkedSongs(changes.songs, to: group.id) }
+            if let changes: ChangesDTO = try? await client.value(.get, "churches/\(group.id.uuidString)/changes") {
+                store.applyParkedSongs(changes.songs, to: group.id)
+            }
             if group.church.kind == .church, let events: [ChurchEventDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/events") {
                 store.applyParkedEvents(events, to: group.id)
             }
             guard let sundays: [SundayDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
             let marks = store.state.parked?[group.id.uuidString]?.readyMarks ?? ReadyMarks()
-            store.applyDates(sundays.filter { $0.deletedAt == nil }.map { dto in
-                GroupDate(id: dto.id.uuidString, groupID: group.id, date: dto.serviceAt, myPart: dto.roles.first { $0.userID == me }?.roleName, myParts: dto.roles.filter { $0.userID == me }.map(\.roleName),
-                          kind: DateKind(rawValue: dto.kind), songs: dto.songs.count, ready: marks.count(of: dto.songs.map { $0.songID.uuidString }, on: dto.id.uuidString))
-            }, to: group.id)
+            store.applyDates(
+                sundays.filter { $0.deletedAt == nil }.map { dto in
+                    GroupDate(
+                        id: dto.id.uuidString, groupID: group.id, date: dto.serviceAt, myPart: dto.roles.first { $0.userID == me }?.roleName,
+                        myParts: dto.roles.filter { $0.userID == me }.map(\.roleName),
+                        kind: DateKind(rawValue: dto.kind), songs: dto.songs.count,
+                        ready: marks.count(of: dto.songs.map { $0.songID.uuidString }, on: dto.id.uuidString))
+                }, to: group.id)
         }
     }
 
@@ -390,15 +433,17 @@ final class AccountModel {
         do {
             let fresh: ChurchDTO = try await client.value(.get, "churches/\(church.id.uuidString)")
             try await load(fresh, onlyIfOpen: true)
-        } catch let error as APIError where error.isUnauthorized { if storage.token == token { signOut() } }
-        catch let error as APIError where error.isNotFound { await restore() }
-        catch {}
+        } catch let error as APIError where error.isUnauthorized { if storage.token == token { signOut() } } catch let error as APIError where error.isNotFound
+        { await restore() } catch {}
     }
 
     private func confirmAge() async throws {
         guard let user = snapshot?.user, !user.ageConfirmed16 else { return }
         let updated: UserDTO = try await client.value(.patch, "me", body: UpdateMeBody(ageConfirmed16: true))
-        if var s = snapshot { s.user = updated; store.setAccount(s) }
+        if var s = snapshot {
+            s.user = updated
+            store.setAccount(s)
+        }
     }
 
     /// Whether Create may make a group. A group list that was not read yet may hold groups this person already has: it is read first, and
@@ -441,7 +486,10 @@ final class AccountModel {
     /// same request (kind and name as sent) reuses it; a different one makes its own.
     private func make(_ kind: GroupKind, name: String, _ request: (UUID) async throws -> ChurchDTO) async throws {
         let asked = MadeRequest(kind: kind, name: name.trimmingCharacters(in: .whitespacesAndNewlines))
-        if madeRequest != asked { madeGroup = nil; madeClientID = UUID() }
+        if madeRequest != asked {
+            madeGroup = nil
+            madeClientID = UUID()
+        }
         madeRequest = asked
         if madeGroup == nil {
             madeGroup = try await request(madeClientID)
@@ -454,7 +502,7 @@ final class AccountModel {
 
     /// Loads the made group and forgets it. When the load fails but another load (a restore) has already opened this group, the create is done.
     private func loadMade(_ made: ChurchDTO) async throws {
-        do { try await load(made) } catch where snapshot?.church?.id == made.id {}
+        do { try await load(made) } catch  where snapshot?.church?.id == made.id {}
         forgetMade()
     }
 
@@ -529,7 +577,10 @@ final class AccountModel {
         guard let me = snapshot?.user.id else { return false }
         return await perform {
             try await self.client.run(.delete, "me/photo")
-            if var user = self.snapshot?.user { user.photoVersion = nil; self.store.renameMe(user) }
+            if var user = self.snapshot?.user {
+                user.photoVersion = nil
+                self.store.renameMe(user)
+            }
             self.photos.forget(me)
         }
     }
@@ -589,7 +640,9 @@ final class AccountModel {
         failure = nil
         do {
             // Not signed in (a test or screenshot run): there is no membership on a server to keep it, so it stays on this phone.
-            if isSignedIn { try await client.run(.put, "churches/\(id.uuidString)/look", body: GroupLookBody(icon: look.icon.rawValue, color: look.color.rawValue)) }
+            if isSignedIn {
+                try await client.run(.put, "churches/\(id.uuidString)/look", body: GroupLookBody(icon: look.icon.rawValue, color: look.color.rawValue))
+            }
         } catch let error as APIError where error.isNotFound {
             // An older server: the pick stays on this phone.
         } catch let error as APIError {
@@ -631,7 +684,8 @@ final class AccountModel {
     func rename(_ person: PersonDTO, to name: String) async -> Bool {
         guard let church = snapshot?.church else { return false }
         return await perform {
-            let dto: PersonDTO = try await self.client.value(.patch, "churches/\(church.id.uuidString)/people/\(person.id.uuidString)", body: PersonBody(displayName: name))
+            let dto: PersonDTO = try await self.client.value(
+                .patch, "churches/\(church.id.uuidString)/people/\(person.id.uuidString)", body: PersonBody(displayName: name))
             self.store.applyPerson(dto, renamedFrom: person.displayName)
         }
     }
@@ -651,7 +705,8 @@ final class AccountModel {
     func link(_ person: PersonDTO, to member: MemberDTO) async -> Bool {
         guard let church = snapshot?.church else { return false }
         return await perform {
-            let dto: PersonDTO = try await self.client.value(.put, "churches/\(church.id.uuidString)/people/\(person.id.uuidString)/link", body: LinkPersonBody(userID: member.userID))
+            let dto: PersonDTO = try await self.client.value(
+                .put, "churches/\(church.id.uuidString)/people/\(person.id.uuidString)/link", body: LinkPersonBody(userID: member.userID))
             self.store.linked(dto, toMember: member.userID, was: person.displayName)
         }
     }
@@ -693,8 +748,10 @@ final class AccountModel {
         busy = true
         failure = nil
         defer { busy = false }
-        do { try await work(); return true }
-        catch let error as APIError {
+        do {
+            try await work()
+            return true
+        } catch let error as APIError {
             if error.isUnauthorized, snapshot != nil { signOut() }
             failure = error.message
             return false

@@ -19,7 +19,14 @@ extension [MemberDTO] {
     /// The list with this person's own entry under their own name: the account's name is the newest, so a list the server sent before a
     /// rename landed cannot move them back.
     func naming(_ user: UserDTO) -> [MemberDTO] {
-        map { var m = $0; if m.userID == user.id { m.displayName = user.displayName; m.photoVersion = user.photoVersion }; return m }
+        map {
+            var m = $0
+            if m.userID == user.id {
+                m.displayName = user.displayName
+                m.photoVersion = user.photoVersion
+            }
+            return m
+        }
     }
 }
 

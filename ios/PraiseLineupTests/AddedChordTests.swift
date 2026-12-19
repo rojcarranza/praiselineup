@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-171, the captain's ask): "i want to add chords but i cant" - a chord such as F#m added over a word of the song, on the person's own
@@ -9,12 +10,14 @@ import XCTest
 final class AddedChordTests: XCTestCase {
     /// The captain's chorus: "Father, You are King over the flood" has no chord over "God" in the line below it.
     private var still: Song {
-        Song(id: "still", title: "Still", artist: "Reuben Morgan", key: "A", time: "4/4", bpm: 70, chordPro: """
-        {start_of_chorus: Chorus 1B}
-        [A/C#]Father, You are [D]King o[E]ver the [Asus]flood[A]
-        [E/G#]I will be [D2]still and know You are God
-        {end_of_chorus}
-        """)
+        Song(
+            id: "still", title: "Still", artist: "Reuben Morgan", key: "A", time: "4/4", bpm: 70,
+            chordPro: """
+                {start_of_chorus: Chorus 1B}
+                [A/C#]Father, You are [D]King o[E]ver the [Asus]flood[A]
+                [E/G#]I will be [D2]still and know You are God
+                {end_of_chorus}
+                """)
     }
 
     private func anchor(_ s: Int, _ l: Int, _ seg: Int) -> InkAnchor { InkAnchor(section: s, line: l, segment: seg) }
@@ -89,17 +92,23 @@ final class AddedChordTests: XCTestCase {
         XCTAssertEqual(AddedChords.transposed(added, from: "A", to: "B").first?.chord, "G#m")
 
         let store = ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-added-\(UUID().uuidString)"))
-        var prefs = SongPrefs(); prefs.addedChords = added
+        var prefs = SongPrefs()
+        prefs.addedChords = added
         XCTAssertEqual(store.state.prefBody(prefs).addedChords, added)
         let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(added[0])) as? [String: Any]
-        XCTAssertEqual(json?["sectionIndex"] as? Int, 0); XCTAssertEqual(json?["lineIndex"] as? Int, 1)
-        XCTAssertEqual(json?["offset"] as? Int, 20); XCTAssertEqual(json?["chord"] as? String, "F♯m"); XCTAssertEqual(json?["word"] as? String, "God")
+        XCTAssertEqual(json?["sectionIndex"] as? Int, 0)
+        XCTAssertEqual(json?["lineIndex"] as? Int, 1)
+        XCTAssertEqual(json?["offset"] as? Int, 20)
+        XCTAssertEqual(json?["chord"] as? String, "F♯m")
+        XCTAssertEqual(json?["word"] as? String, "God")
 
         // Another device's answer sets them; a server that does not send them leaves the device's alone; an empty list clears them.
         let id = UUID()
         var state = store.state
         func dto(_ added: [AddedChord]?) -> PrefDTO {
-            PrefDTO(songID: id, viewKey: nil, capo: 0, lyricsOnly: false, textSize: nil, fitOn: true, columns: "auto", showNotes: true, practiceTempo: nil, chordMarks: nil, addedChords: added)
+            PrefDTO(
+                songID: id, viewKey: nil, capo: 0, lyricsOnly: false, textSize: nil, fitOn: true, columns: "auto", showNotes: true, practiceTempo: nil,
+                chordMarks: nil, addedChords: added)
         }
         state.applyPref(dto(added))
         XCTAssertEqual(state.prefs[id.uuidString]?.addedChords, added)
@@ -172,12 +181,14 @@ final class AddedChordTests: XCTestCase {
 
     /// An invented song whose second line has no team chord over "lantern", where the person keeps a chord of their own.
     private var harbour: Song {
-        Song(id: "harbour", title: "Harbour", artist: "Test", key: "G", time: "4/4", bpm: 80, chordPro: """
-        {start_of_verse: Verse 1}
-        [G]Tide comes [C]in across the [D]bay
-        [Em]Light the lantern by the door
-        {end_of_verse}
-        """)
+        Song(
+            id: "harbour", title: "Harbour", artist: "Test", key: "G", time: "4/4", bpm: 80,
+            chordPro: """
+                {start_of_verse: Verse 1}
+                [G]Tide comes [C]in across the [D]bay
+                [Em]Light the lantern by the door
+                {end_of_verse}
+                """)
     }
 
     private func lanternTarget(_ song: Song) -> ChartWordTarget {

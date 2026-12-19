@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-4 piece 9, PRD M "Gigs, rehearsals and sets"): a date has a kind, a place and sets with a typed length;
@@ -12,7 +13,8 @@ final class GigTests: XCTestCase {
     func testADateSavedBeforeGigsStillReadsAsAService() throws {
         let old = #"{"id":"s-1","date":0,"assignments":{"Leader":"Anna Visser"},"lineup":"none"}"#
         let service = try JSONDecoder().decode(Service.self, from: Data(old.utf8))
-        XCTAssertEqual(service.kind, .service); XCTAssertEqual(service.place, "")
+        XCTAssertEqual(service.kind, .service)
+        XCTAssertEqual(service.place, "")
         XCTAssertEqual(service.setCount, 1, "a date with no sets has one")
         XCTAssertFalse(service.isGig)
     }
@@ -24,8 +26,10 @@ final class GigTests: XCTestCase {
         XCTAssertEqual(gig.place, "The Pavilion")
         let again = ChurchStore(directory: dir)
         let read = again.service(gig.id)
-        XCTAssertEqual(read?.kind, DateKind.gig); XCTAssertEqual(read?.sets, twoSets)
-        XCTAssertEqual(read?.setName(1), "Set 2"); XCTAssertEqual(read?.setMinutes(0), 45)
+        XCTAssertEqual(read?.kind, DateKind.gig)
+        XCTAssertEqual(read?.sets, twoSets)
+        XCTAssertEqual(read?.setName(1), "Set 2")
+        XCTAssertEqual(read?.setMinutes(0), 45)
     }
 
     func testTwoDatesAtTheSameTimeGetOwnIDs() {
@@ -45,8 +49,11 @@ final class GigTests: XCTestCase {
         lineup.entries = [LineupEntry(songID: ids[0], set: 0), LineupEntry(songID: ids[1], set: 1), LineupEntry(songID: ids[2], set: 1)]
         store.saveLineup(lineup, for: gig.id, publish: false)
         let places = store.stagePlaces(for: gig.id)
-        XCTAssertEqual(places.map(\.set), [1, 2, 2]); XCTAssertEqual(places.map(\.number), [1, 1, 2]); XCTAssertEqual(places.map(\.count), [1, 2, 2])
-        XCTAssertEqual(places[1].setName, "Set 2"); XCTAssertEqual(places[1].setCount, 2)
+        XCTAssertEqual(places.map(\.set), [1, 2, 2])
+        XCTAssertEqual(places.map(\.number), [1, 1, 2])
+        XCTAssertEqual(places.map(\.count), [1, 2, 2])
+        XCTAssertEqual(places[1].setName, "Set 2")
+        XCTAssertEqual(places[1].setCount, 2)
 
         store.updateDate(gig.id, kind: .gig, date: when, place: "", sets: [twoSets[0]])
         XCTAssertTrue(store.stagePlaces(for: gig.id).isEmpty, "one set shows plain 'Song 1 of 3'")
@@ -69,7 +76,8 @@ final class GigTests: XCTestCase {
         }
         XCTAssertFalse(store.services.contains { $0.id == gig.id }, "the passed date is off the shown list")
         let places = store.stagePlaces(for: gig.id)
-        XCTAssertEqual(places.map(\.set), [1, 2, 2]); XCTAssertEqual(places.map(\.number), [1, 1, 2])
+        XCTAssertEqual(places.map(\.set), [1, 2, 2])
+        XCTAssertEqual(places.map(\.number), [1, 1, 2])
     }
 
     func testSundayBodyCarriesTheGigFieldsToTheServer() throws {
@@ -77,7 +85,8 @@ final class GigTests: XCTestCase {
         let when = Date.now.addingTimeInterval(86400 * 6)
         let gig = store.planDate(kind: .gig, date: when, place: "Café Noord", sets: twoSets, assignments: [:])
         let body = store.state.sundayBody(gig)
-        XCTAssertEqual(body.kind, "gig"); XCTAssertEqual(body.place, "Café Noord")
+        XCTAssertEqual(body.kind, "gig")
+        XCTAssertEqual(body.place, "Café Noord")
         XCTAssertEqual((body.sets ?? []).map(\.minutes), [45, 40])
     }
 
@@ -85,7 +94,9 @@ final class GigTests: XCTestCase {
     func testAGroupsDatesTakeOnlyTheKindsItsServerTakes() {
         XCTAssertEqual(DateKind.allowed(in: .church), [.service])
         XCTAssertEqual(DateKind.allowed(in: .band), [.gig, .rehearsal])
-        XCTAssertFalse(DateKind.service.takesSets); XCTAssertTrue(DateKind.gig.takesSets); XCTAssertTrue(DateKind.rehearsal.takesSets)
+        XCTAssertFalse(DateKind.service.takesSets)
+        XCTAssertTrue(DateKind.gig.takesSets)
+        XCTAssertTrue(DateKind.rehearsal.takesSets)
     }
 
     func testAKindTheGroupDoesNotTakeOpensAsTheGroupsUsualOne() {

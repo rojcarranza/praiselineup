@@ -18,7 +18,9 @@ extension SongScreen {
         let hasBadges = prefs.capo > 0 || notTeam || lyricsOnly || other != nil || sharedMine || !theirs.isEmpty
         @ViewBuilder func badges() -> some View {
             if notTeam {
-                Button { store.update(song.id) { $0.key = nil } } label: {
+                Button {
+                    store.update(song.id) { $0.key = nil }
+                } label: {
                     PLBadge(text: String(localized: "\(store.words.notGroupKey) · back to \(song.key)"), tone: .warning, icon: "undo-2")
                 }
                 .buttonStyle(PLPressStyle()).accessibilityLabel("\(store.words.notGroupKey). Back to \(song.key)")
@@ -27,19 +29,34 @@ extension SongScreen {
                 // A drawing kept under a minor song's key saved as a major name ("G") was drawn on the chart in Gm, and is named so.
                 let drawnIn = KeyNames.inMode(other.key, of: song.key)
                 // The same key with another capo is the one other way a drawing can be out of view here.
-                let drawn: (badge: String, spoken: String) = drawnIn != key
+                let drawn: (badge: String, spoken: String) =
+                    drawnIn != key
                     ? (String(localized: "Drawn in \(drawnIn) · back to \(drawnIn)"), String(localized: "Drawn in \(drawnIn). Back to \(drawnIn)."))
                     : other.capo > 0
-                    ? (String(localized: "Drawn at capo \(other.capo) · back to capo \(other.capo)"), String(localized: "Drawn at capo \(other.capo). Back to capo \(other.capo)."))
-                    : (String(localized: "Drawn without capo · back to no capo"), String(localized: "Drawn without capo. Back to no capo."))
-                Button { store.update(song.id) { $0.choose(other.key, on: song); $0.capo = other.capo } } label: {
+                        ? (
+                            String(localized: "Drawn at capo \(other.capo) · back to capo \(other.capo)"),
+                            String(localized: "Drawn at capo \(other.capo). Back to capo \(other.capo).")
+                        )
+                        : (String(localized: "Drawn without capo · back to no capo"), String(localized: "Drawn without capo. Back to no capo."))
+                Button {
+                    store.update(song.id) {
+                        $0.choose(other.key, on: song)
+                        $0.capo = other.capo
+                    }
+                } label: {
                     PLBadge(text: drawn.badge, tone: .accent, icon: "pen-tool")
                 }
                 .buttonStyle(PLPressStyle()).accessibilityLabel(drawn.spoken).accessibilityIdentifier("song-ink-badge")
             }
-            if sharedMine { PLBadge(text: store.words.isBand ? String(localized: "Shared with the band") : String(localized: "Shared with the team"), tone: .accent, icon: "users").accessibilityIdentifier("song-ink-shared-badge") }
+            if sharedMine {
+                PLBadge(
+                    text: store.words.isBand ? String(localized: "Shared with the band") : String(localized: "Shared with the team"), tone: .accent,
+                    icon: "users"
+                ).accessibilityIdentifier("song-ink-shared-badge")
+            }
             ForEach(theirs, id: \.noteID) { layer in
-                PLBadge(text: String(localized: "\(layer.authorFirstName)'s drawing"), tone: .accent, icon: "pen-tool").accessibilityIdentifier("song-ink-teammate-badge")
+                PLBadge(text: String(localized: "\(layer.authorFirstName)'s drawing"), tone: .accent, icon: "pen-tool").accessibilityIdentifier(
+                    "song-ink-teammate-badge")
             }
             if prefs.capo > 0 { PLBadge(text: capoDescription(key: key, capo: prefs.capo), tone: .accent) }
             if lyricsOnly { PLBadge(text: "Lyrics only") }
@@ -87,22 +104,30 @@ extension SongScreen {
                 if order.count >= 2 { SongOrderStrip(order: order) { sheet = .order }.padding(.bottom, 6) }
             }
             if prefs.showDiagrams == true, edit == nil, !lyricsOnly {
-                let shown = sections(song), names = ChordDiagramStrip.names(in: shown, display: display(song, prefs))
+                let shown = sections(song)
+                let names = ChordDiagramStrip.names(in: shown, display: display(song, prefs))
                 if !names.isEmpty { ChordDiagramStrip(names: names, sound: CapoSound(song, prefs, shown)) { sheet = .chord($0) }.padding(.bottom, 6) }
             }
             if let edit {
                 VStack(alignment: .leading, spacing: 8) {
                     if canEditTeam(edit.song) {
-                        PLSegmentedControl(ChartEditSession.Scope.allCases.map(\.rawValue),
-                                           selection: Binding(get: { edit.scope.rawValue }, set: { v in
-                                               let scope = ChartEditSession.Scope(rawValue: v) ?? .me
-                                               withEdit { $0.setSide(scope) }
-                                               if let side = self.edit?.scope { settings.lastEditScope = side }
-                                           }))
-                            .accessibilityIdentifier("edit-scope")
+                        PLSegmentedControl(
+                            ChartEditSession.Scope.allCases.map(\.rawValue),
+                            selection: Binding(
+                                get: { edit.scope.rawValue },
+                                set: { v in
+                                    let scope = ChartEditSession.Scope(rawValue: v) ?? .me
+                                    withEdit { $0.setSide(scope) }
+                                    if let side = self.edit?.scope { settings.lastEditScope = side }
+                                })
+                        )
+                        .accessibilityIdentifier("edit-scope")
                     }
                     Text(editHint(edit)).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("edit-hint")
-                        .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.chartContent)).maxY }) { helpBottom = $0; keepHelpInView() }
+                        .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.chartContent)).maxY }) {
+                            helpBottom = $0
+                            keepHelpInView()
+                        }
                     if edit.scope == .all, typeSize.isAccessibilitySize { teamTools(song, edit) }
                     ChartBehindBanner(edit: edit, store: store)
                 }
@@ -130,25 +155,32 @@ extension SongScreen {
     /// drawn once and then reading "Chorus again", as in stage mode. Editing, the draft of the team's song with the draft marks, a hidden
     /// chord standing as a ghost, and every repeat written out so each chord is in reach.
     func sections(_ song: Song) -> [ChartSectionModel] {
-        if let edit { return AddedChords.apply(edit.added, to: ChordMarks.apply(edit.marks, to: edit.sections, editing: true)).anchoredToChart(collapsing: false) }
+        if let edit {
+            return AddedChords.apply(edit.added, to: ChordMarks.apply(edit.marks, to: edit.sections, editing: true)).anchoredToChart(collapsing: false)
+        }
         // The typed notes go on after repeats are folded, so a note on one verse does not unfold the repeats of it.
-        return store.withLineNotes(AddedChords.apply(store.shownAddedChords(for: song), to: ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false)).anchoredToChart, for: song)
+        return store.withLineNotes(
+            AddedChords.apply(store.shownAddedChords(for: song), to: ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false))
+                .anchoredToChart, for: song)
     }
 
     func chart(_ song: Song, _ prefs: SongPrefs, columns: [[ChartSectionModel]], credits: Bool) -> some View {
         let editing = edit.map { e in
             ChartEditing(selected: e.selected, moving: e.moving?.anchor, onChord: { chordTapped($0) }, onWord: { wordTapped($0) })
         }
-        return PLChordChart(sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
-                            size: layout.size, columns: columns.count, columnsContent: columns, lineRows: layout.lineRows, credits: credits ? song.credits : [],
-                            footer: credits && (showsReady(song) || showsProgress) ? AnyView(footerRows(song, prefs)) : nil,
-                            onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
-                            onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing,
-                            // The chord sounding lights only while the light is on: by default for a song whose chords all have timing, never for one the app only guesses.
-                            lit: edit == nil && lightOn(prefs) ? lit : nil,
-                            onSectionTap: sectionTap(song, prefs), sectionTapLabel: sectionTapLabeler(prefs),
-                            partSections: Set(parts.map(\.section)), onPartTap: edit == nil ? { _ = jumpToPart(of: $0) } : nil)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+        return PLChordChart(
+            sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
+            size: layout.size, columns: columns.count, columnsContent: columns, lineRows: layout.lineRows, credits: credits ? song.credits : [],
+            footer: credits && (showsReady(song) || showsProgress) ? AnyView(footerRows(song, prefs)) : nil,
+            onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
+            onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar,
+            reportsInkFrames: true, editing: editing,
+            // The chord sounding lights only while the light is on: by default for a song whose chords all have timing, never for one the app only guesses.
+            lit: edit == nil && lightOn(prefs) ? lit : nil,
+            onSectionTap: sectionTap(song, prefs), sectionTapLabel: sectionTapLabeler(prefs),
+            partSections: Set(parts.map(\.section)), onPartTap: edit == nil ? { _ = jumpToPart(of: $0) } : nil
+        )
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     /// Whether a tap on a section's name catches the light up to it: the click plays and its light is on.
@@ -197,8 +229,11 @@ extension SongScreen {
             .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .coordinateSpace(.named(Self.chartContent))
-            .inkLayer(songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing, editable: edit == nil,
-                      shown: inkShown(prefs), fingerPassesAbove: 4 + headerHeight, paletteFloats: { paletteFloats = $0 })
+            .inkLayer(
+                songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing,
+                editable: edit == nil,
+                shown: inkShown(prefs), fingerPassesAbove: 4 + headerHeight, paletteFloats: { paletteFloats = $0 }
+            )
             .overlayPreferenceValue(InkFramesKey.self) { frames in
                 ChordFollower(frames: frames, target: lit) { followChord(at: $0) }
             }
@@ -218,7 +253,14 @@ extension SongScreen {
         VStack(spacing: 0) {
             // The header takes the height it needs, so a tall one at the largest text sizes does not cut its title to one line (PREB-49). When too little is left to page the chart, refit scrolls it.
             header(song, prefs).fixedSize(horizontal: false, vertical: true).padding(.horizontal, margin).padding(.top, 4)
-            TabView(selection: Binding(get: { page }, set: { new in if new != page { follow.send(.swiped) }; page = new })) {
+            TabView(
+                selection: Binding(
+                    get: { page },
+                    set: { new in
+                        if new != page { follow.send(.swiped) }
+                        page = new
+                    })
+            ) {
                 ForEach(Array(layout.pages.enumerated()), id: \.offset) { i, columns in
                     VStack(alignment: .leading, spacing: 0) {
                         chart(song, prefs, columns: columns, credits: i == layout.pages.count - 1)
@@ -226,8 +268,11 @@ extension SongScreen {
                     }
                     .padding(.horizontal, margin)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .inkLayer(songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing && i == page, shown: inkShown(prefs),
-                              paletteFloats: { paletteFloats = $0 })
+                    .inkLayer(
+                        songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size,
+                        draws: drawing && i == page, shown: inkShown(prefs),
+                        paletteFloats: { paletteFloats = $0 }
+                    )
                     .tag(i)
                 }
             }

@@ -81,8 +81,11 @@ extension XCUIApplication {
 final class UITestCaseCheck: NSObject, XCTestObservation {
     func testCaseWillStart(_ testCase: XCTestCase) {
         guard !(testCase is UITestCase) else { return }
-        testCase.record(XCTIssue(type: .system, compactDescription: "\(type(of: testCase)) derives from XCTestCase: make it a UITestCase "
-            + "(UITestCase.swift), so a crash of the app on another simulator does not fail it."))
+        testCase.record(
+            XCTIssue(
+                type: .system,
+                compactDescription: "\(type(of: testCase)) derives from XCTestCase: make it a UITestCase "
+                    + "(UITestCase.swift), so a crash of the app on another simulator does not fail it."))
     }
 }
 
@@ -138,7 +141,9 @@ struct CrashReports {
         if !found.isEmpty {
             recorded.severity = .warning
             let elsewhere = found.map { "\($0.file) from \(name(of: $0.simulator))" }.joined(separator: ", ")
-            let account = found.count == 1 ? "its crash report came from another simulator"
+            let account =
+                found.count == 1
+                ? "its crash report came from another simulator"
                 : "the \(found.count) crash reports since the test started came from other simulators"
             recorded.compactDescription += ". Not this test's failure: \(account) (\(elsewhere))"
             return recorded
@@ -215,8 +220,11 @@ struct CrashReports {
             let app = program.contains(folder)
             guard app || (launchd != nil && listed.kp_eproc.e_ppid == launchd) else { continue }
             let started = listed.kp_proc.p_un.__p_starttime
-            return Copy(pid: listed.kp_proc.p_pid, started: Date(timeIntervalSince1970: TimeInterval(started.tv_sec)
-                + TimeInterval(started.tv_usec) / 1_000_000), app: app)
+            return Copy(
+                pid: listed.kp_proc.p_pid,
+                started: Date(
+                    timeIntervalSince1970: TimeInterval(started.tv_sec)
+                        + TimeInterval(started.tv_usec) / 1_000_000), app: app)
         }
         return nil
     }
@@ -269,7 +277,8 @@ struct CrashReports {
     /// The reports of `process` whose crash was caught at `start` or later, oldest first.
     func reports(of process: String, since start: Date) -> [Report] {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        return files
+        return
+            files
             .filter { $0.lastPathComponent.hasPrefix(process + "-") && $0.pathExtension == "ips" }
             // A report is written after its crash, so a file last written before `start` holds an older crash.
             .filter { ((try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast) >= start }
@@ -284,11 +293,13 @@ struct CrashReports {
     /// (`com.apple.CoreSimulator.SimDevice.<id>`).
     static func report(_ url: URL) -> Report? {
         guard let text = try? String(contentsOf: url, encoding: .utf8), let lineEnd = text.firstIndex(of: "\n"),
-              let body = try? JSONSerialization.jsonObject(with: Data(text[text.index(after: lineEnd)...].utf8)) as? [String: Any],
-              let process = body["procName"] as? String, let caught = body["captureTime"] as? String, let time = date(caught) else { return nil }
+            let body = try? JSONSerialization.jsonObject(with: Data(text[text.index(after: lineEnd)...].utf8)) as? [String: Any],
+            let process = body["procName"] as? String, let caught = body["captureTime"] as? String, let time = date(caught)
+        else { return nil }
         let path = body["procPath"] as? String ?? ""
         let coalition = body["coalitionName"] as? String ?? ""
-        let simulator = (path.firstMatch(of: #/\/CoreSimulator\/Devices\/([0-9A-F-]{36})\//#)
+        let simulator =
+            (path.firstMatch(of: #/\/CoreSimulator\/Devices\/([0-9A-F-]{36})\//#)
             ?? coalition.firstMatch(of: #/^com\.apple\.CoreSimulator\.SimDevice\.([0-9A-F-]{36})$/#)).map { String($0.1) }
         return Report(file: url.lastPathComponent, process: process, simulator: simulator, time: time)
     }
@@ -427,8 +438,9 @@ struct CrashReports {
         guard let simulator else { return "the Mac itself" }
         let plist = simulators.appendingPathComponent(simulator).appendingPathComponent("device.plist")
         guard let data = try? Data(contentsOf: plist),
-              let device = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              let name = device["name"] as? String else { return "simulator \(simulator), since deleted" }
+            let device = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+            let name = device["name"] as? String
+        else { return "simulator \(simulator), since deleted" }
         return "\(name) (\(simulator))"
     }
 }

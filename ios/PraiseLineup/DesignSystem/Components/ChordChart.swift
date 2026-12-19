@@ -54,8 +54,10 @@ struct PLChordChart: View {
                         // The credits and Mark ready stand under the last column, the one the sections fill last (ChartFitter leaves it the room).
                         if index == cols.count - 1 {
                             if !credits.isEmpty {
-                                VStack(alignment: .leading, spacing: 2) { ForEach(credits, id: \.self) { Text($0).plText(.caption, color: PLColor.textTertiary) } }
-                                    .padding(.top, PLSpace.s4)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    ForEach(credits, id: \.self) { Text($0).plText(.caption, color: PLColor.textTertiary) }
+                                }
+                                .padding(.top, PLSpace.s4)
                             }
                             footer
                         }
@@ -104,22 +106,28 @@ struct PLChordChart: View {
                 // The heading's words stand about a text size tall, so its tap also spans the column and the gaps over and under it, which
                 // no other target takes: the gap after the section above (none over a column's first section, whose room above belongs to
                 // the page) and the gap over its first line. The chart lays out as before.
-                .noteTap(headingTap(s.origin), section: s.origin, line: LineNote.heading, label: headingLabel(s),
-                         reach: NoteReach(above: first ? 0 : size * ChartSpacing.section, below: size * ChartSpacing.line))
+                .noteTap(
+                    headingTap(s.origin), section: s.origin, line: LineNote.heading, label: headingLabel(s),
+                    reach: NoteReach(above: first ? 0 : size * ChartSpacing.section, below: size * ChartSpacing.line))
             }
             if s.label == nil, let carried = s.continues {
                 // A section the fit split carries its name on, paler, at the top of the next column or page.
                 tagRow(carried, continued: true) {
-                    Text(ChartSectionModel.continuedWord).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).lineLimit(1).fixedSize()
+                    Text(ChartSectionModel.continuedWord).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary)
+                        .lineLimit(1).fixedSize()
                 }
-                .accessibilityElement(children: .combine).accessibilityLabel(String(localized: "\(carried), continued")).accessibilityIdentifier("chart-continued")
+                .accessibilityElement(children: .combine).accessibilityLabel(String(localized: "\(carried), continued")).accessibilityIdentifier(
+                    "chart-continued")
             }
             if let again = s.repeatOf {
                 tagRow(ChartSectionModel.withoutCount(again)) {
                     PLIcon(name: "repeat-2", size: size * 0.8, color: PLColor.textSecondary)
-                    Text(ChartSectionModel.againWord(count: s.repeatCount)).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).lineLimit(1).fixedSize()
+                    Text(ChartSectionModel.againWord(count: s.repeatCount)).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(
+                        PLColor.textSecondary
+                    ).lineLimit(1).fixedSize()
                 }
-                .accessibilityElement(children: .combine).accessibilityLabel(ChartSectionModel.againText(again, count: s.repeatCount)).accessibilityIdentifier("chart-repeat")
+                .accessibilityElement(children: .combine).accessibilityLabel(ChartSectionModel.againText(again, count: s.repeatCount)).accessibilityIdentifier(
+                    "chart-repeat")
             } else {
                 ForEach(Array(s.lines.enumerated()), id: \.offset) { i, line in
                     lineView(line, at: InkAnchor(section: s.origin, line: s.lineOffset + i, segment: 0))
@@ -145,7 +153,10 @@ struct PLChordChart: View {
     private func tagRow<Words: View>(_ label: String, continued: Bool = false, @ViewBuilder words: () -> Words) -> some View {
         let words = words()
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: size * SectionTag.rowGap) { tag(label, continued: continued); words }
+            HStack(spacing: size * SectionTag.rowGap) {
+                tag(label, continued: continued)
+                words
+            }
             VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
                 tag(label, continued: continued)
                 HStack(spacing: size * SectionTag.rowGap) { words }
@@ -171,22 +182,30 @@ struct PLChordChart: View {
     private func barRowView(_ row: BarRow, at anchor: InkAnchor) -> some View {
         // Each struck chord's number in the row, in the order ChordTimeline counts them.
         var struck = 0
-        let numbers: [[Int?]] = row.bars.map { bar in BarRow.cells(of: bar).map { cell in
-            guard cell != nil else { return nil }
-            defer { struck += 1 }
-            return struck
-        } }
+        let numbers: [[Int?]] = row.bars.map { bar in
+            BarRow.cells(of: bar).map { cell in
+                guard cell != nil else { return nil }
+                defer { struck += 1 }
+                return struck
+            }
+        }
         return PLFlowLayout(alignment: .center, spacing: size * BarGrid.gap, lineSpacing: size * BarGrid.gap) {
             ForEach(Array(row.bars.enumerated()), id: \.offset) { barIndex, bar in
                 HStack(spacing: size * BarGrid.cellGap) {
                     ForEach(Array(BarRow.cells(of: bar).enumerated()), id: \.offset) { cellIndex, cell in
-                        if let cell { chordView(cell, lit: numbers[barIndex][cellIndex].map { lit == anchor.segment($0) } ?? false) } else { Text("–").font(PLFont.sans(600, size * 0.92, relativeTo: .body)).foregroundStyle(PLColor.textTertiary) }
+                        if let cell {
+                            chordView(cell, lit: numbers[barIndex][cellIndex].map { lit == anchor.segment($0) } ?? false)
+                        } else {
+                            Text("–").font(PLFont.sans(600, size * 0.92, relativeTo: .body)).foregroundStyle(PLColor.textTertiary)
+                        }
                     }
                 }
                 .padding(.horizontal, size * BarGrid.padH).padding(.vertical, size * BarGrid.padV)
                 .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(PLColor.borderStrong, lineWidth: 1))
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(BarRow.cells(of: bar).map { $0.map { String(localized: "chord \(display.shown(for: $0))") } ?? String(localized: "held") }.joined(separator: ", "))
+                .accessibilityLabel(
+                    BarRow.cells(of: bar).map { $0.map { String(localized: "chord \(display.shown(for: $0))") } ?? String(localized: "held") }.joined(
+                        separator: ", "))
             }
             if let extra = row.extra { Text(extra).font(PLFont.sans(600, size * 0.8, relativeTo: .body)).foregroundStyle(PLColor.textSecondary) }
         }
@@ -259,7 +278,8 @@ struct PLChordChart: View {
                         editChord(ChartChordTarget(anchor: at, chord: chord, mark: piece.mark, offset: piece.offset), editing)
                             .fixedSize(horizontal: false, vertical: true).inkFrame(at, reports: reportsInkFrames)
                     } else {
-                        chordView(chord, mark: piece.mark, lit: lit == at).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true).inkFrame(at, reports: reportsInkFrames)
+                        chordView(chord, mark: piece.mark, lit: lit == at).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true).inkFrame(
+                            at, reports: reportsInkFrames)
                     }
                 }
                 if joins[index] { hyphen }
@@ -292,7 +312,11 @@ struct PLChordChart: View {
         let isChord = chord.flatMap(display.chord(for:)) != nil
         return Group {
             if let name, let onChordTap, isChord {
-                Button { onChordTap(chordName) } label: { chordText(name, mark: mark, lit: lit) }.buttonStyle(.plain)
+                Button {
+                    onChordTap(chordName)
+                } label: {
+                    chordText(name, mark: mark, lit: lit)
+                }.buttonStyle(.plain)
             } else {
                 chordText(name ?? " ", mark: mark, lit: lit && name != nil)
             }
@@ -308,7 +332,9 @@ struct PLChordChart: View {
         let name = display.name(for: target.chord)
         let lit = editing.selected == target.anchor || editing.moving == target.anchor
         let ghost = target.mark == .hide
-        return Button { editing.onChord(target) } label: {
+        return Button {
+            editing.onChord(target)
+        } label: {
             chordText(name, mark: target.mark)
                 .padding(.horizontal, 5).padding(.vertical, 2)
                 .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(PLColor.accentSoft.opacity(lit ? 1 : 0.6)))
@@ -354,7 +380,9 @@ struct PLChordChart: View {
         let label = piece.chord.map { String(localized: "\(spoken), under \(display.shown(for: $0))") } ?? spoken
         // The empty chord row above a word without a chord is part of its target, so a chord is added by tapping where it will stand.
         let reach = hasChords && piece.chord == nil ? size * 0.8 : 0
-        return Button { editing.onWord(word) } label: {
+        return Button {
+            editing.onWord(word)
+        } label: {
             lyricText(piece.text, hasChords: hasChords).fixedSize(horizontal: false, vertical: true)
                 .overlay(alignment: .bottom) {
                     if moving, !piece.text.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -391,7 +419,9 @@ struct PLChordChart: View {
         .accessibilityHidden(true)
     }
 
-    private func readAsText(chord: String?, mark: ChordMarkKind? = nil, text: String, hasChords: Bool, lit: Bool = false, @ViewBuilder content: () -> some View) -> some View {
+    private func readAsText(chord: String?, mark: ChordMarkKind? = nil, text: String, hasChords: Bool, lit: Bool = false, @ViewBuilder content: () -> some View)
+        -> some View
+    {
         content()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText(chord: chord, mark: mark, text: text, hasChords: hasChords, lit: lit))
@@ -417,7 +447,8 @@ struct PLChordChart: View {
             .foregroundStyle(lit ? PLColor.textOnAccent : struck ? PLColor.textTertiary : PLColor.chord)
             .opacity(mark == .hide ? 0.45 : 1)
         // The chord sounding while the click plays: on an accent pill that grows outward, so no word moves.
-        return text
+        return
+            text
             .background { if lit { Capsule().fill(PLColor.accentFill).padding(.horizontal, -size * 0.3).padding(.vertical, -size * 0.1) } }
             .padding(.trailing, name == " " ? 0 : size * 0.35)
     }
@@ -532,12 +563,26 @@ enum SectionTag {
 
 extension SectionKind {
     /// The four colours of the tag: its block, its letters, and, for a part carried on, its soft fill and letters.
-    struct Look { var solid: Color; var glyph: Color; var soft: Color; var text: Color }
+    struct Look {
+        var solid: Color
+        var glyph: Color
+        var soft: Color
+        var text: Color
+    }
 
     /// Blue verse, violet pre-chorus, pink chorus, brown bridge, grey for the rest: the app's group colours.
     var look: Look {
-        let group: GroupColor? = switch self { case .verse: .sky; case .preChorus: .violet; case .chorus: .berry; case .bridge: .earth; case .other: nil }
-        guard let group else { return Look(solid: PLColor.textSecondary, glyph: GroupColor.sky.glyph, soft: PLColor.surfaceSunken, text: PLColor.textSecondary) }
+        let group: GroupColor? =
+            switch self {
+            case .verse: .sky
+            case .preChorus: .violet
+            case .chorus: .berry
+            case .bridge: .earth
+            case .other: nil
+            }
+        guard let group else {
+            return Look(solid: PLColor.textSecondary, glyph: GroupColor.sky.glyph, soft: PLColor.surfaceSunken, text: PLColor.textSecondary)
+        }
         return Look(solid: group.solid, glyph: group.glyph, soft: group.soft, text: group.text)
     }
 }

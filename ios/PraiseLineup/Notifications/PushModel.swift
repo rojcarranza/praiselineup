@@ -11,9 +11,9 @@ struct DeviceBody: Encodable {
     /// A debug build is signed with the development push entitlement, a release build with the production one.
     static var environment: String {
         #if DEBUG
-        "sandbox"
+            "sandbox"
         #else
-        "production"
+            "production"
         #endif
     }
 }
@@ -51,7 +51,11 @@ enum PushDestination: Equatable {
         case .event:
             // The app keeps a server event under `UUID.uuidString`, whatever case the payload spells it in.
             let church = (userInfo["churchID"] as? String).flatMap(UUID.init(uuidString:))
-            if let raw = userInfo["eventID"] as? String, let id = UUID(uuidString: raw) { self = .event(id.uuidString, church: church) } else { self = .section(.sunday) }
+            if let raw = userInfo["eventID"] as? String, let id = UUID(uuidString: raw) {
+                self = .event(id.uuidString, church: church)
+            } else {
+                self = .section(.sunday)
+            }
         case .moved, .reminder, .lineup, .rota, .unavailable:
             // A date's push opens that date's page: a published setlist, a rota change, someone who can't make it, a moved date and the day-before
             // reminder all name it. The app keeps a server date under `UUID.uuidString`, whatever case the payload spells it in; any other id as it is.
@@ -216,7 +220,9 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
     // MARK: Arrival
 
     /// A push while the app is open: shown as a banner unless its kind is muted, and the app fetches either way.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
+        -> UNNotificationPresentationOptions
+    {
         // A push's userInfo is a property list nobody changes after it arrives; the system does not mark it Sendable.
         nonisolated(unsafe) let userInfo = notification.request.content.userInfo
         return await present(userInfo: userInfo)
@@ -229,8 +235,10 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
 
     /// A tap on a push opens the part of the app it is about. The system's completion runs on the main thread: called from a
     /// background thread, as the async form of this method does, UIKit stops the app when the tap brings it to the front.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
-                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
         // The payload and the system's completion are used once, on the main actor; neither is marked Sendable.
         nonisolated(unsafe) let userInfo = response.notification.request.content.userInfo
         nonisolated(unsafe) let done = completionHandler

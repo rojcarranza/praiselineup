@@ -9,7 +9,11 @@ struct ChartSegmentModel: Hashable {
     /// This person's own mark on the chord (PLS-112), set when the chart is drawn for them; never written back to ChordPro.
     var mark: ChordMarkKind?
 
-    init(chord: String?, text: String, mark: ChordMarkKind? = nil) { self.chord = chord; self.text = text; self.mark = mark }
+    init(chord: String?, text: String, mark: ChordMarkKind? = nil) {
+        self.chord = chord
+        self.text = text
+        self.mark = mark
+    }
 }
 
 struct ChartLineModel: Hashable {
@@ -35,7 +39,10 @@ struct ChartLineModel: Hashable {
     /// Back to ChordPro text: "A[G]mazing [G7]grace".
     var chordPro: String { segments.map { ($0.chord.map { "[\($0)]" } ?? "") + $0.text }.joined() }
 
-    init(segments: [ChartSegmentModel], note: String? = nil) { self.segments = segments; self.note = note }
+    init(segments: [ChartSegmentModel], note: String? = nil) {
+        self.segments = segments
+        self.note = note
+    }
     init(_ text: String, note: String? = nil) { self.init(segments: ChordPro.parseLine(text), note: note) }
 
     /// The line cut where it may wrap: "[G]Lord God Al[D]mighty!" is "Lord ", "God ", "Al" and "mighty!", with G over the first and
@@ -47,12 +54,18 @@ struct ChartLineModel: Hashable {
             var chord = showingChords ? segment.chord : nil
             var mark = showingChords ? segment.mark : nil
             for word in Self.words(of: segment.text) {
-                if chord == nil, showingChords, let own = added[offset] { chord = own; mark = .added }
+                if chord == nil, showingChords, let own = added[offset] {
+                    chord = own
+                    mark = .added
+                }
                 if chord != nil || !word.isEmpty {
                     let afterSpace = pieces.last.map { $0.text.last?.isWhitespace == true } ?? true
-                    pieces.append(ChartLinePiece(chord: chord, text: word, startsWord: afterSpace || word.first?.isWhitespace == true, segment: index, offset: offset, mark: mark))
+                    pieces.append(
+                        ChartLinePiece(
+                            chord: chord, text: word, startsWord: afterSpace || word.first?.isWhitespace == true, segment: index, offset: offset, mark: mark))
                 }
-                chord = nil; mark = nil
+                chord = nil
+                mark = nil
                 offset += word.count
             }
         }
@@ -83,7 +96,8 @@ struct ChartLineModel: Hashable {
         for place in sorted {
             let at = min(max(place.offset, 0), chars.count)
             if chord != nil || at > start || (segments.isEmpty && at > 0) { segments.append(ChartSegmentModel(chord: chord, text: String(chars[start..<at]))) }
-            chord = place.chord; start = at
+            chord = place.chord
+            start = at
         }
         if chord != nil || start < chars.count || segments.isEmpty { segments.append(ChartSegmentModel(chord: chord, text: String(chars[start...]))) }
         self.init(segments: segments, note: note)
@@ -134,11 +148,16 @@ struct ChartLineModel: Hashable {
     /// Ink and marks addressed by segment follow their words through a chord added, moved or taken away (PLS-112).
     func segmentMap(from old: ChartLineModel) -> [Int: Int] {
         func starts(_ line: ChartLineModel) -> [Int] {
-            var starts: [Int] = [], offset = 0
-            for segment in line.segments { starts.append(offset); offset += segment.text.count }
+            var starts: [Int] = []
+            var offset = 0
+            for segment in line.segments {
+                starts.append(offset)
+                offset += segment.text.count
+            }
             return starts
         }
-        let mine = starts(self), theirs = starts(old)
+        let mine = starts(self)
+        let theirs = starts(old)
         var map: [Int: Int] = [:]
         for (index, start) in theirs.enumerated() {
             map[index] = mine.lastIndex { $0 <= start } ?? 0
@@ -151,7 +170,10 @@ struct ChartLineModel: Hashable {
         var words: [String] = []
         var word = ""
         for ch in text {
-            if !ch.isWhitespace, word.last?.isWhitespace == true, word.contains(where: { !$0.isWhitespace }) { words.append(word); word = "" }
+            if !ch.isWhitespace, word.last?.isWhitespace == true, word.contains(where: { !$0.isWhitespace }) {
+                words.append(word)
+                word = ""
+            }
             word.append(ch)
         }
         words.append(word)
@@ -272,11 +294,13 @@ extension Array where Element == ChartSectionModel {
         return map { section in
             guard let label = section.label, section.repeatOf == nil, !section.lines.isEmpty else { return section }
             if let first = seen[label] {
-                let repeats = first.count == section.lines.count && zip(first, section.lines).allSatisfy { first, line in
-                    var untimed = line
-                    untimed.beats = first.beats
-                    return untimed == first && (line.beats == nil || line.beats == first.beats)
-                }
+                let repeats =
+                    first.count == section.lines.count
+                    && zip(first, section.lines).allSatisfy { first, line in
+                        var untimed = line
+                        untimed.beats = first.beats
+                        return untimed == first && (line.beats == nil || line.beats == first.beats)
+                    }
                 return repeats ? ChartSectionModel(repeatOf: label) : section
             }
             seen[label] = section.lines
@@ -387,9 +411,12 @@ enum ChordPro {
         for ch in line {
             if ch == "[" && !inChord {
                 if chord != nil || !text.isEmpty { segments.append(ChartSegmentModel(chord: chord, text: text)) }
-                text = ""; buffer = ""; inChord = true
+                text = ""
+                buffer = ""
+                inChord = true
             } else if ch == "]" && inChord {
-                chord = buffer; inChord = false
+                chord = buffer
+                inChord = false
             } else if inChord {
                 buffer.append(ch)
             } else {
@@ -433,10 +460,19 @@ enum ChordPro {
         var explicit = false
 
         func close() {
-            if let s = current, !s.lines.isEmpty || s.repeatOf != nil || s.label != nil { song.sections.append(s); sources.append(currentSources) }
-            current = nil; currentSources = []; explicit = false
+            if let s = current, !s.lines.isEmpty || s.repeatOf != nil || s.label != nil {
+                song.sections.append(s)
+                sources.append(currentSources)
+            }
+            current = nil
+            currentSources = []
+            explicit = false
         }
-        func open(_ label: String?) { close(); current = ChartSectionModel(label: label); explicit = true }
+        func open(_ label: String?) {
+            close()
+            current = ChartSectionModel(label: label)
+            explicit = true
+        }
         func attachNote(_ note: String) {
             if current == nil { current = ChartSectionModel() }
             if current!.lines.isEmpty { current!.note = note } else { current!.lines[current!.lines.count - 1].note = note }
@@ -444,14 +480,24 @@ enum ChordPro {
 
         for (index, raw) in rawLines(text).lines.enumerated() {
             let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty { if !explicit { close() }; continue }
+            if line.isEmpty {
+                if !explicit { close() }
+                continue
+            }
             if line.hasPrefix("#") { continue }
             if let found = directive(line) {
-                let name = found.name, arg = found.arg
-                if let key = metaDirectives[name] { if let arg { song.meta[key] = arg }; continue }
+                let name = found.name
+                let arg = found.arg
+                if let key = metaDirectives[name] {
+                    if let arg { song.meta[key] = arg }
+                    continue
+                }
                 if name == singerKeyDirective {
                     // A later line for the same person replaces the earlier one, so each singer has one key.
-                    if let sung = arg.flatMap(SingerKey.init(directive:)) { song.singerKeys.removeAll { $0.isFor(sung.name) }; song.singerKeys.append(sung) }
+                    if let sung = arg.flatMap(SingerKey.init(directive:)) {
+                        song.singerKeys.removeAll { $0.isFor(sung.name) }
+                        song.singerKeys.append(sung)
+                    }
                     continue
                 }
                 if name == orderDirective {
@@ -467,15 +513,33 @@ enum ChordPro {
                     }
                     continue
                 }
-                if name == SongTags.directive { if let arg { song.tags = SongTags.adding(arg, to: song.tags) }; continue }
-                if name == "comment" || name == "c" || name == "ci" || name == "cb" || name == "comment_italic" || name == "comment_box" {
-                    if let arg { attachNote(arg) }; continue
+                if name == SongTags.directive {
+                    if let arg { song.tags = SongTags.adding(arg, to: song.tags) }
+                    continue
                 }
-                if name == "chorus" { close(); song.sections.append(ChartSectionModel(repeatOf: arg ?? "Chorus")); sources.append([]); continue }
-                if let kind = sectionShortNames[name] { open(arg ?? kind.capitalized); continue }
-                if name.hasPrefix("start_of_") { open(arg ?? String(name.dropFirst(9)).capitalized); continue }
-                if sectionEnds.contains(name) || name.hasPrefix("end_of_") { close(); continue }
-                continue // unknown directives are ignored
+                if name == "comment" || name == "c" || name == "ci" || name == "cb" || name == "comment_italic" || name == "comment_box" {
+                    if let arg { attachNote(arg) }
+                    continue
+                }
+                if name == "chorus" {
+                    close()
+                    song.sections.append(ChartSectionModel(repeatOf: arg ?? "Chorus"))
+                    sources.append([])
+                    continue
+                }
+                if let kind = sectionShortNames[name] {
+                    open(arg ?? kind.capitalized)
+                    continue
+                }
+                if name.hasPrefix("start_of_") {
+                    open(arg ?? String(name.dropFirst(9)).capitalized)
+                    continue
+                }
+                if sectionEnds.contains(name) || name.hasPrefix("end_of_") {
+                    close()
+                    continue
+                }
+                continue  // unknown directives are ignored
             }
             if current == nil { current = ChartSectionModel() }
             current!.lines.append(ChartLineModel(line))
@@ -502,9 +566,17 @@ enum ChordPro {
     /// The lines of `text` and the line break after each, a "\r\n" counted as one break, so a chart written on any system reads the same
     /// and is written back with its own breaks.
     static func rawLines(_ text: String) -> (lines: [String], separators: [String]) {
-        var lines: [String] = [], separators: [String] = [], current = ""
+        var lines: [String] = []
+        var separators: [String] = []
+        var current = ""
         for ch in text {
-            if ch.isNewline { lines.append(current); separators.append(String(ch)); current = "" } else { current.append(ch) }
+            if ch.isNewline {
+                lines.append(current)
+                separators.append(String(ch))
+                current = ""
+            } else {
+                current.append(ch)
+            }
         }
         lines.append(current)
         return (lines, separators)
@@ -512,7 +584,10 @@ enum ChordPro {
 
     private static func joining(_ lines: [String], _ separators: [String]) -> String {
         var out = ""
-        for (i, line) in lines.enumerated() { out += line; if i < separators.count { out += separators[i] } }
+        for (i, line) in lines.enumerated() {
+            out += line
+            if i < separators.count { out += separators[i] }
+        }
         return out
     }
 
@@ -535,8 +610,12 @@ enum ChordPro {
         let new = beats.map { "{\(beatsDirective): \($0.map(String.init).joined(separator: " "))}" }
         switch (existing, new) {
         case (let i?, let new?): raws[i] = new
-        case (let i?, nil): raws.remove(at: i); separators.remove(at: i - 1)
-        case (nil, let new?): raws.insert(new, at: at + 1); separators.insert(separators.indices.contains(at) ? separators[at] : separators.last ?? "\n", at: at)
+        case (let i?, nil):
+            raws.remove(at: i)
+            separators.remove(at: i - 1)
+        case (nil, let new?):
+            raws.insert(new, at: at + 1)
+            separators.insert(separators.indices.contains(at) ? separators[at] : separators.last ?? "\n", at: at)
         case (nil, nil): return text
         }
         return joining(raws, separators)
@@ -558,7 +637,9 @@ enum ChordPro {
         guard let new = line, kept == nil else { return joining(raws, separators) }
         // After the leading directives, so a title stays the first line.
         var at = 0
-        while raws.indices.contains(at), let found = directive(raws[at]), metaDirectives[found.name] != nil || found.name == singerKeyDirective || found.name == SongTags.directive { at += 1 }
+        while raws.indices.contains(at), let found = directive(raws[at]),
+            metaDirectives[found.name] != nil || found.name == singerKeyDirective || found.name == SongTags.directive
+        { at += 1 }
         raws.insert(new, at: at)
         separators.insert(separators.indices.contains(at) ? separators[at] : separators.last ?? "\n", at: min(at, separators.count))
         return joining(raws, separators)
@@ -575,7 +656,11 @@ enum ChordPro {
         if let order = song.order { out.append("{\(orderDirective): \(order.joined(separator: "; "))}") }
         if !out.isEmpty { out.append("") }
         for section in song.sections {
-            if let again = section.repeatOf { out.append("{chorus: \(again)}"); out.append(""); continue }
+            if let again = section.repeatOf {
+                out.append("{chorus: \(again)}")
+                out.append("")
+                continue
+            }
             let lower = section.label?.lowercased() ?? ""
             let kind = lower.hasPrefix("chorus") ? "chorus" : lower.hasPrefix("bridge") ? "bridge" : "verse"
             out.append(section.label.map { "{start_of_\(kind): \($0)}" } ?? "{start_of_\(kind)}")
@@ -639,7 +724,10 @@ struct BarRow: Hashable {
     /// A row with no bar lines is cut every `beatsPerBar` beats, except a row held only with dashes ("B – Ema9 –"), which is one box a bar: a chord
     /// or a dash each fills a bar. The slash ("C / / /") still holds one beat.
     init?(_ line: ChartLineModel, beatsPerBar: Int) {
-        enum Token { case chord(String), hold, dash, bar }
+        enum Token {
+            case chord(String)
+            case hold, dash, bar
+        }
         var tokens: [Token] = []
         var extras: [String] = []
         func hold(_ token: String) -> Token { token.allSatisfy { "-–".contains($0) } ? .dash : .hold }
@@ -648,18 +736,37 @@ struct BarRow: Hashable {
                 if Self.isBarMark(chord) { tokens.append(.bar) } else if Self.isHold(chord) { tokens.append(hold(chord)) } else { tokens.append(.chord(chord)) }
             }
             for word in seg.text.split(whereSeparator: \.isWhitespace).map(String.init) {
-                if Self.isBarMark(word) { tokens.append(.bar) } else if Self.isHold(word) { tokens.append(hold(word)) } else if Self.isCount(word) { extras.append(word) } else { return nil }
+                if Self.isBarMark(word) {
+                    tokens.append(.bar)
+                } else if Self.isHold(word) {
+                    tokens.append(hold(word))
+                } else if Self.isCount(word) {
+                    extras.append(word)
+                } else {
+                    return nil
+                }
             }
         }
         let hasBar = tokens.contains { if case .bar = $0 { true } else { false } }
-        let hasHold = tokens.contains { switch $0 { case .hold, .dash: true; default: false } }
+        let hasHold = tokens.contains {
+            switch $0 {
+            case .hold, .dash: true
+            default: false
+            }
+        }
         let hasSlash = tokens.contains { if case .hold = $0 { true } else { false } }
         let boxABar = !hasBar && !hasSlash
         let bar = max(beatsPerBar, 1)
         let hasChord = tokens.contains { if case .chord = $0 { true } else { false } }
         guard hasBar || hasHold, hasChord || hasBar else { return nil }
-        var bars: [[String?]] = [], current: [String?] = []
-        func close() { if !current.isEmpty { bars.append(current); current = [] } }
+        var bars: [[String?]] = []
+        var current: [String?] = []
+        func close() {
+            if !current.isEmpty {
+                bars.append(current)
+                current = []
+            }
+        }
         for token in tokens {
             switch token {
             case .bar: close()
@@ -670,7 +777,9 @@ struct BarRow: Hashable {
             if boxABar {
                 current += Array(repeating: nil, count: bar - 1)
                 close()
-            } else if !hasBar, current.count == bar { close() }
+            } else if !hasBar, current.count == bar {
+                close()
+            }
         }
         close()
         guard !bars.isEmpty else { return nil }

@@ -12,8 +12,10 @@ final class NewReleasesUITests: UITestCase {
     // Intent: under the setlist one tap lists what the group's artists released in the last 90 days, and leaves the older album out.
     func testTheSheetListsOnlyRecentReleases() {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
-                               "-plState", "appleMusic=demo,announce=0,artistSong=1"]
+        app.launchArguments = [
+            "-plRoute", "sunday", "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
+            "-plState", "appleMusic=demo,announce=0,artistSong=1",
+        ]
         app.launch()
         XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10))
         for _ in 0..<4 { app.swipeUp(velocity: .fast) }
@@ -24,7 +26,9 @@ final class NewReleasesUITests: UITestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no recent release was listed")
         XCTAssertTrue(row.label.contains("New Mercies"))
         XCTAssertTrue(element(app, "new-release-demo-new-Brian Johnson").exists, "the second writer of the song was not asked about")
-        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'new-release-demo-old'")).firstMatch.exists, "an old album was listed")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'new-release-demo-old'")).firstMatch.exists,
+            "an old album was listed")
         if let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].flatMap({ $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }) {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent("new-releases-phone.png"))

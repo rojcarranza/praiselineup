@@ -119,14 +119,16 @@ final class Analytics: @unchecked Sendable {
         guard lock.withLock({ enabled }), signedIn() else { return nil }
         let (user, session) = lock.withLock { (clientUser, session) }
         let entry: [String: Any] = [
-            "appID": appID, "clientUser": user, "sessionID": session, "type": signal.type, "payload": signal.payload
+            "appID": appID, "clientUser": user, "sessionID": session, "type": signal.type, "payload": signal.payload,
         ]
         return try? JSONSerialization.data(withJSONObject: [entry])
     }
 
     private var clientUser: String {
         let id: String
-        if let saved = defaults.string(forKey: Self.installKey) { id = saved } else {
+        if let saved = defaults.string(forKey: Self.installKey) {
+            id = saved
+        } else {
             id = UUID().uuidString
             defaults.set(id, forKey: Self.installKey)
         }

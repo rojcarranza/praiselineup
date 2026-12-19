@@ -47,15 +47,18 @@ final class CrashReportsTests: UITestCase {
     func testACrashOnAnotherSimulatorIsAWarningThatNamesIt() throws {
         let issue = reports(on: Self.gateRun).issue(for: crash, since: try at("2026-11-07 19:33:30 +0100"))
         XCTAssertFalse(issue.isFailure, issue.compactDescription)
-        XCTAssertTrue(issue.compactDescription.hasSuffix("came from another simulator (PraiseLineup-2026-11-07-193345.ips from "
-            + "simulator \(Self.iPad), since deleted)"), issue.compactDescription)
+        XCTAssertTrue(
+            issue.compactDescription.hasSuffix(
+                "came from another simulator (PraiseLineup-2026-11-07-193345.ips from "
+                    + "simulator \(Self.iPad), since deleted)"), issue.compactDescription)
     }
 
     func testACrashOnThisSimulatorStaysAFailure() throws {
         let issue = reports(on: Self.iPad).issue(for: crash, since: try at("2026-11-07 19:33:30 +0100"))
         XCTAssertTrue(issue.isFailure)
-        XCTAssertTrue(issue.compactDescription.hasSuffix("Its crash report PraiseLineup-2026-11-07-193345.ips is from this simulator"),
-                      issue.compactDescription)
+        XCTAssertTrue(
+            issue.compactDescription.hasSuffix("Its crash report PraiseLineup-2026-11-07-193345.ips is from this simulator"),
+            issue.compactDescription)
     }
 
     /// The other simulator's report is from before the test started, so it cannot explain this crash.
@@ -78,8 +81,9 @@ final class CrashReportsTests: UITestCase {
     /// The same process seen from a simulator it does not run on: no report and no copy running there, so the failure stands.
     func testACrashWithNoReportOfAProcessRunningOnlyElsewhereStaysAFailure() throws {
         let runner = try XCTUnwrap(Bundle.main.executableURL?.lastPathComponent)
-        let issue = reports(on: Self.iPad).issue(for: XCTIssue(type: .system, compactDescription: "Critical process \(runner) crashed in (null)"),
-                                                 since: Date())
+        let issue = reports(on: Self.iPad).issue(
+            for: XCTIssue(type: .system, compactDescription: "Critical process \(runner) crashed in (null)"),
+            since: Date())
         XCTAssertTrue(issue.isFailure)
         XCTAssertTrue(issue.compactDescription.hasSuffix("and \(runner) is not running on this simulator"), issue.compactDescription)
     }
@@ -94,8 +98,9 @@ final class CrashReportsTests: UITestCase {
         app.terminate()
         let issue = noReportsHere(log: CrashReports.simulatorLog).issue(for: crash, since: start)
         XCTAssertFalse(issue.isFailure, issue.compactDescription)
-        XCTAssertTrue(issue.compactDescription.contains("this simulator's log shows it ended here since the test started only on request"),
-                      issue.compactDescription)
+        XCTAssertTrue(
+            issue.compactDescription.contains("this simulator's log shows it ended here since the test started only on request"),
+            issue.compactDescription)
     }
 
     /// The app was ended on request, then started again and aborted, here: the failure stands, naming how it ended.
@@ -104,10 +109,12 @@ final class CrashReportsTests: UITestCase {
         let log = try String(contentsOf: Self.fixtures.appendingPathComponent("springboard-app-ends.ndjson"), encoding: .utf8)
         let issue = noReportsHere(log: { _ in log }).issue(for: crash, since: try at("2026-12-05 13:21:40 +0100"))
         XCTAssertTrue(issue.isFailure, issue.compactDescription)
-        XCTAssertTrue(issue.compactDescription.contains("this simulator's log shows how com.rojcarranza.praiselineup ended here (pid 76643 at "),
-                      issue.compactDescription)
-        XCTAssertTrue(issue.compactDescription.contains(": domain:frontboard(10) code:force-quit(0xfbfbfbfb), pid 76844 at "),
-                      issue.compactDescription)
+        XCTAssertTrue(
+            issue.compactDescription.contains("this simulator's log shows how com.rojcarranza.praiselineup ended here (pid 76643 at "),
+            issue.compactDescription)
+        XCTAssertTrue(
+            issue.compactDescription.contains(": domain:frontboard(10) code:force-quit(0xfbfbfbfb), pid 76844 at "),
+            issue.compactDescription)
         XCTAssertTrue(issue.compactDescription.contains(": domain:signal(2) code:SIGABRT(6))"), issue.compactDescription)
     }
 
@@ -115,8 +122,9 @@ final class CrashReportsTests: UITestCase {
     func testATestmanagerdCrashOnThisSimulatorStaysAFailure() throws {
         let issue = reports(on: Self.nightlyPhone).issue(for: serviceCrash, since: try at("2026-11-19 04:54:20 +0100"))
         XCTAssertTrue(issue.isFailure, issue.compactDescription)
-        XCTAssertTrue(issue.compactDescription.hasSuffix("Its crash report testmanagerd-2026-11-19-045428.ips is from this simulator"),
-                      issue.compactDescription)
+        XCTAssertTrue(
+            issue.compactDescription.hasSuffix("Its crash report testmanagerd-2026-11-19-045428.ips is from this simulator"),
+            issue.compactDescription)
     }
 
     /// With no report, the testmanagerd this test's own simulator runs shows no crash here when it has run since before the test
@@ -135,8 +143,9 @@ final class CrashReportsTests: UITestCase {
         let here = reports(on: try XCTUnwrap(ProcessInfo.processInfo.environment["SIMULATOR_UDID"]))
         let issue = here.issue(for: serviceCrash, since: try at("2026-11-19 05:00:00 +0100"))
         XCTAssertTrue(issue.isFailure, issue.compactDescription)
-        XCTAssertTrue(issue.compactDescription.contains("after the test started, as it does when the simulator starts it again after a crash"),
-                      issue.compactDescription)
+        XCTAssertTrue(
+            issue.compactDescription.contains("after the test started, as it does when the simulator starts it again after a crash"),
+            issue.compactDescription)
     }
 
     func testAnyOtherFailureIsRecordedAsItIs() throws {

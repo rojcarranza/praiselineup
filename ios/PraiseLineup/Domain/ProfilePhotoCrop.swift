@@ -19,7 +19,8 @@ enum ProfilePhotoCrop {
             let zoom = min(max(self.zoom, 1), Self.maxZoom)
             let shown = Self.shownSize(imageSize, square: square, zoom: zoom)
             let room = CGSize(width: max(0, (shown.width - square) / 2), height: max(0, (shown.height - square) / 2))
-            return Frame(zoom: zoom, offset: CGSize(width: min(max(offset.width, -room.width), room.width), height: min(max(offset.height, -room.height), room.height)))
+            return Frame(
+                zoom: zoom, offset: CGSize(width: min(max(offset.width, -room.width), room.width), height: min(max(offset.height, -room.height), room.height)))
         }
 
         /// The picture's size as drawn: its short side fills the square at zoom 1.
@@ -42,8 +43,10 @@ enum ProfilePhotoCrop {
             UIColor.white.setFill()
             UIRectFill(CGRect(origin: .zero, size: target))
             let size = CGSize(width: shown.width * k, height: shown.height * k)
-            image.draw(in: CGRect(x: (target.width - size.width) / 2 + frame.offset.width * k, y: (target.height - size.height) / 2 + frame.offset.height * k,
-                                  width: size.width, height: size.height))
+            image.draw(
+                in: CGRect(
+                    x: (target.width - size.width) / 2 + frame.offset.width * k, y: (target.height - size.height) / 2 + frame.offset.height * k,
+                    width: size.width, height: size.height))
         }
     }
 
@@ -70,7 +73,7 @@ enum ProfilePhotoCrop {
         var i = 2
         while i + 3 < bytes.count, bytes[i] == 0xFF {
             let marker = bytes[i + 1]
-            if marker == 0xDA { break }   // the picture data follows, copied as it is
+            if marker == 0xDA { break }  // the picture data follows, copied as it is
             let length = Int(bytes[i + 2]) << 8 | Int(bytes[i + 3])
             guard length >= 2, i + 2 + length <= bytes.count else { return jpeg }
             let isColourProfile = marker == 0xE2 && length >= 14 && Array(bytes[(i + 4)..<(i + 16)]) == Array("ICC_PROFILE\0".utf8)

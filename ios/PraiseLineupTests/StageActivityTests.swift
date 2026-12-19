@@ -2,6 +2,7 @@
 // an earlier run started one and left it showing (`StageActivityTests`)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRD 6.3, "Now and next on the Lock Screen"): the Live Activity shows the current and next song of a running setlist.
@@ -120,8 +121,14 @@ extension StageActivityTests {
     @MainActor
     private func recording(_ asked: Asked) -> LiveActivities {
         LiveActivities(
-            enabled: { asked.calls.append("enabled"); return true },
-            start: { _, _ in asked.calls.append("start"); return "activity-1" },
+            enabled: {
+                asked.calls.append("enabled")
+                return true
+            },
+            start: { _, _ in
+                asked.calls.append("start")
+                return "activity-1"
+            },
             update: { id, _ in await MainActor.run { asked.calls.append("update \(id)") } },
             end: { id in await MainActor.run { asked.calls.append("end \(id)") } },
             endAll: { allBut in await MainActor.run { asked.calls.append("end all but \(allBut ?? "none")") } })

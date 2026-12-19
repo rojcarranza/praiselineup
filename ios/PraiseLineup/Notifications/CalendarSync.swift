@@ -22,7 +22,8 @@ enum CalendarPlan {
         for service in services where service.date >= now {
             let roles = service.roles(of: me)
             if roles.isEmpty { continue }
-            result[service.id] = CalendarEntry(title: "\(team) · \(roles.joined(separator: ", "))", start: service.date, end: service.date.addingTimeInterval(length))
+            result[service.id] = CalendarEntry(
+                title: "\(team) · \(roles.joined(separator: ", "))", start: service.date, end: service.date.addingTimeInterval(length))
         }
         return result
     }
@@ -32,7 +33,8 @@ enum CalendarPlan {
     static func entries(events: [ChurchEvent], church: String, now: Date = PLClock.now) -> [String: CalendarEntry] {
         var result: [String: CalendarEntry] = [:]
         for event in events where event.end >= now {
-            result["event-\(event.id)"] = CalendarEntry(title: "\(event.title) · \(church)", start: event.startsAt, end: event.end, place: event.place.isEmpty ? nil : event.place)
+            result["event-\(event.id)"] = CalendarEntry(
+                title: "\(event.title) · \(church)", start: event.startsAt, end: event.end, place: event.place.isEmpty ? nil : event.place)
         }
         return result
     }
@@ -112,7 +114,10 @@ enum CalendarLink: Equatable {
 @Observable
 @MainActor
 final class CalendarSync {
-    private struct Written: Codable { var eventID: String; var entry: CalendarEntry }
+    private struct Written: Codable {
+        var eventID: String
+        var entry: CalendarEntry
+    }
 
     private let writer: CalendarWriting
     private let defaults: UserDefaults
@@ -207,14 +212,20 @@ final class CalendarSync {
         let access = writer.hasAccess
         switch link {
         case .removalOwed:
-            if access { link = .off; removeEverything() }
+            if access {
+                link = .off
+                removeEverything()
+            }
             return
         case .off, .asking, .refused:
             return
         case .blocked, .on:
             // Access taken away stops all writing and shows the switch Off; access given again picks up where it stopped.
             link = access ? .on : .blocked
-            if !access { problem = Self.accessOff; return }
+            if !access {
+                problem = Self.accessOff
+                return
+            }
             if problem == Self.accessOff { problem = nil }
         }
         // An event written under a local id stays the same Calendar event under the server's id, so the alerts and notes the person added to it stay.
@@ -236,8 +247,7 @@ final class CalendarSync {
         }
         var failed = false
         for (id, entry) in wanted where written[id]?.entry != entry {
-            do { written[id] = Written(eventID: try writer.save(entry, replacing: written[id]?.eventID), entry: entry) }
-            catch { failed = true }
+            do { written[id] = Written(eventID: try writer.save(entry, replacing: written[id]?.eventID), entry: entry) } catch { failed = true }
         }
         problem = failed ? "Could not write to your calendar." : nil
         persist()

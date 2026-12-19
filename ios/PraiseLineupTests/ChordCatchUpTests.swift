@@ -1,22 +1,23 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Tapping a section's name while the click plays moves the chord light there at the next bar (PLS-706 part 4).
 final class ChordCatchUpTests: XCTestCase {
     private let song = """
-    {start_of_verse: Verse 1}
-    [C]Sing [G]out
-    {x_beats: 4 4}
-    {end_of_verse}
-    {start_of_chorus: Chorus}
-    [F]Praise [Am]Him
-    {x_beats: 4 4}
-    {end_of_chorus}
-    {start_of_verse: Verse 2}
-    [D]Sing [Em]on
-    {x_beats: 4 4}
-    {end_of_verse}
-    """
+        {start_of_verse: Verse 1}
+        [C]Sing [G]out
+        {x_beats: 4 4}
+        {end_of_verse}
+        {start_of_chorus: Chorus}
+        [F]Praise [Am]Him
+        {x_beats: 4 4}
+        {end_of_chorus}
+        {start_of_verse: Verse 2}
+        [D]Sing [Em]on
+        {x_beats: 4 4}
+        {end_of_verse}
+        """
 
     private func timeline() throws -> ChordTimeline {
         try XCTUnwrap(ChordTimeline(sections: ChordPro.parse(song).sections.anchoredToChart, beatsPerBar: 4))

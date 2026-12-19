@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRD 6.2 I, piece 1 acceptance): "Adding a 31st song of your own offers Plus instead of saving; a song added to a group
@@ -11,7 +12,9 @@ final class JustMeTests: XCTestCase {
     }
 
     private func song(_ n: Int) -> Song {
-        Song(id: "mine-\(n)", title: "Song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la\n{end_of_verse}")
+        Song(
+            id: "mine-\(n)", title: "Song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90,
+            chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la\n{end_of_verse}")
     }
 
     /// Intent (PLS-320, the captain: "let's remove for payment for the app or purchase option"): PraiseLineup is free for now, so
@@ -47,7 +50,7 @@ final class JustMeTests: XCTestCase {
     }
 
     func testSongsAddedForAChurchNeverCountAndNeverStopSaving() {
-        let store = makeStore()   // no Just me choice: the sample church, where songs go to the church
+        let store = makeStore()  // no Just me choice: the sample church, where songs go to the church
         for n in 1...31 { XCTAssertTrue(store.add(song(n))) }
         XCTAssertEqual(store.ownSongCount, 0)
         XCTAssertTrue(store.canAddOwnSong)

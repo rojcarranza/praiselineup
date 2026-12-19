@@ -6,6 +6,7 @@
 // single for each writer and leaves the old album out, photographing it into `PL_SHOTS_DIR`.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// PRD 6.3 "New releases from artists in the church's library (Apple Music API)": a group sees what its artists released lately. A stand-in plays
@@ -47,7 +48,8 @@ final class ArtistReleasesTests: XCTestCase {
         XCTAssertEqual(ArtistReleases.pieces(of: "Jesus Culture with Kim"), ["Jesus Culture"])
         XCTAssertEqual(ArtistReleases.pieces(of: "Shane & Shane"), [])
         XCTAssertEqual(ArtistReleases.pieces(of: "Chris Tomlin"), [])
-        XCTAssertEqual(ArtistReleases.artists(in: [song("a", "Shane & Shane"), song("b", "Shane & Shane feat. Phil Wickham")]), ["Shane & Shane", "Phil Wickham"])
+        XCTAssertEqual(
+            ArtistReleases.artists(in: [song("a", "Shane & Shane"), song("b", "Shane & Shane feat. Phil Wickham")]), ["Shane & Shane", "Phil Wickham"])
     }
 
     func testLoaderAsksForTheWholeNameBeforeItsPieces() async throws {
@@ -69,7 +71,9 @@ final class ArtistReleasesTests: XCTestCase {
     }
 
     func testArtistsAreRankedByHowManySongsTheyHave() {
-        let songs = [song("a", "Chris Tomlin"), song("b", "Matt Redman, Chris Tomlin"), song("c", "Traditional"), song("d", "Matt Redman"), song("e", "Zed Band")]
+        let songs = [
+            song("a", "Chris Tomlin"), song("b", "Matt Redman, Chris Tomlin"), song("c", "Traditional"), song("d", "Matt Redman"), song("e", "Zed Band"),
+        ]
         XCTAssertEqual(ArtistReleases.artists(in: songs), ["Chris Tomlin", "Matt Redman", "Zed Band"])
     }
 
@@ -79,15 +83,19 @@ final class ArtistReleasesTests: XCTestCase {
     }
 
     func testRecentKeepsOnlyTheLast90DaysNewestFirstWithoutRepeats() {
-        let all = [release("old", "Old", "A", daysAgo: 200), release("mid", "Mid", "A", daysAgo: 60), release("new", "New", "A", daysAgo: 3),
-                   release("new", "New", "A", daysAgo: 3), release("same-single", "New", "A", daysAgo: 3, .single),
-                   release("future", "Later", "A", daysAgo: -60), release("next-week", "Soon", "A", daysAgo: -3)]
+        let all = [
+            release("old", "Old", "A", daysAgo: 200), release("mid", "Mid", "A", daysAgo: 60), release("new", "New", "A", daysAgo: 3),
+            release("new", "New", "A", daysAgo: 3), release("same-single", "New", "A", daysAgo: 3, .single),
+            release("future", "Later", "A", daysAgo: -60), release("next-week", "Soon", "A", daysAgo: -3),
+        ]
         XCTAssertEqual(ArtistReleases.recent(all, now: now).map(\.id), ["new", "mid"])
     }
 
     func testAnAlbumStaysWhenItsSingleComesOutLater() {
-        let all = [release("psalms-album", "Psalms", "Shane & Shane", daysAgo: 60), release("psalms-radio", "Psalms", "Shane & Shane", daysAgo: 10, .single),
-                   release("other", "Other Song", "Shane & Shane", daysAgo: 30, .single)]
+        let all = [
+            release("psalms-album", "Psalms", "Shane & Shane", daysAgo: 60), release("psalms-radio", "Psalms", "Shane & Shane", daysAgo: 10, .single),
+            release("other", "Other Song", "Shane & Shane", daysAgo: 30, .single),
+        ]
         XCTAssertEqual(ArtistReleases.recent(all, now: now).map(\.id), ["other", "psalms-album"])
     }
 
@@ -109,6 +117,9 @@ final class ArtistReleasesTests: XCTestCase {
     func testLoaderFailsWhenEveryArtistFails() async {
         let catalog = FakeCatalog()
         catalog.broken = ["A", "B"]
-        do { _ = try await NewReleasesLoader(source: catalog, now: now).load(artists: ["A", "B"]); XCTFail("expected a failure") } catch {}
+        do {
+            _ = try await NewReleasesLoader(source: catalog, now: now).load(artists: ["A", "B"])
+            XCTFail("expected a failure")
+        } catch {}
     }
 }

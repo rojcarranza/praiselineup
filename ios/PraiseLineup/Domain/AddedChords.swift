@@ -15,7 +15,11 @@ struct AddedChord: Hashable, Codable {
     var word: String
 
     init(sectionIndex: Int, lineIndex: Int, offset: Int, chord: String, word: String) {
-        self.sectionIndex = sectionIndex; self.lineIndex = lineIndex; self.offset = offset; self.chord = chord; self.word = word
+        self.sectionIndex = sectionIndex
+        self.lineIndex = lineIndex
+        self.offset = offset
+        self.chord = chord
+        self.word = word
     }
 }
 
@@ -47,7 +51,11 @@ enum AddedChords {
     static func transposed(_ added: [AddedChord], from: String, to: String) -> [AddedChord] {
         guard KeyNames.normalized(from) != KeyNames.normalized(to) else { return added }
         let t = Transposition(from: KeyNames.note(from), to: KeyNames.note(to))
-        return added.map { a in var m = a; m.chord = ChordPro.transposed(chord: a.chord, by: t); return m }
+        return added.map { a in
+            var m = a
+            m.chord = ChordPro.transposed(chord: a.chord, by: t)
+            return m
+        }
     }
 
     /// Finds each chord's word again after the chart changed: the same word on its line, nearest its old place, with no chord of the team's over
@@ -60,7 +68,8 @@ enum AddedChords {
                 piece.chord == nil && piece.text.trimmingCharacters(in: .whitespaces).prefix(wordLimit) == GodRule.text(a.word).prefix(wordLimit)
             }
             guard let near = free.min(by: { abs($0.offset - a.offset) < abs($1.offset - a.offset) }) else { continue }
-            var m = a; m.offset = near.offset
+            var m = a
+            m.offset = near.offset
             kept.removeAll { $0.sectionIndex == m.sectionIndex && $0.lineIndex == m.lineIndex && $0.offset == m.offset }
             kept.append(m)
         }

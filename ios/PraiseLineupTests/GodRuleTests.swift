@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-783, the captain's ask): "songs I want to have a rules that always make the capital g of the word God. when importing or existing,
@@ -19,45 +20,49 @@ final class GodRuleTests: XCTestCase {
 
     func testEachLineIsJudgedOnItsOwnWithWindowsOrOldMacLineBreaks() {
         let chart = "{title: Our god}\r\n{artist: god bless}\r\n{copyright: god inc}\r{start_of_verse: god verse}\r\n# god\n[G]thank god\r\n"
-        XCTAssertEqual(GodRule.chart(chart), "{title: Our God}\r\n{artist: god bless}\r\n{copyright: god inc}\r{start_of_verse: god verse}\r\n# god\n[G]thank God\r\n")
+        XCTAssertEqual(
+            GodRule.chart(chart), "{title: Our God}\r\n{artist: god bless}\r\n{copyright: god inc}\r{start_of_verse: god verse}\r\n# god\n[G]thank God\r\n")
         XCTAssertEqual(GodRule.chart("{start_of_verse: Verse 1}\r\n[G]thank god"), "{start_of_verse: Verse 1}\r\n[G]thank God")
     }
 
     func testChartChangesLyricsTitleSubtitleAndCommentOnly() {
         let chart = """
-        {title: Our god}
-        {subtitle: song of god}
-        {artist: god bless}
-        {copyright: god inc}
-        {c: sing to god}
-        {ci: sing to god}
-        {cb: god is here}
-        {comment_italic: god is near}
-        {comment_box: god is good}
-        {start_of_verse: god verse}
-        # god note
-        [G]thank god
-        {end_of_verse}
-        """
-        XCTAssertEqual(GodRule.chart(chart), """
-        {title: Our God}
-        {subtitle: song of God}
-        {artist: god bless}
-        {copyright: god inc}
-        {c: sing to God}
-        {ci: sing to God}
-        {cb: God is here}
-        {comment_italic: God is near}
-        {comment_box: God is good}
-        {start_of_verse: god verse}
-        # god note
-        [G]thank God
-        {end_of_verse}
-        """)
+            {title: Our god}
+            {subtitle: song of god}
+            {artist: god bless}
+            {copyright: god inc}
+            {c: sing to god}
+            {ci: sing to god}
+            {cb: god is here}
+            {comment_italic: god is near}
+            {comment_box: god is good}
+            {start_of_verse: god verse}
+            # god note
+            [G]thank god
+            {end_of_verse}
+            """
+        XCTAssertEqual(
+            GodRule.chart(chart),
+            """
+            {title: Our God}
+            {subtitle: song of God}
+            {artist: god bless}
+            {copyright: god inc}
+            {c: sing to God}
+            {ci: sing to God}
+            {cb: God is here}
+            {comment_italic: God is near}
+            {comment_box: God is good}
+            {start_of_verse: god verse}
+            # god note
+            [G]thank God
+            {end_of_verse}
+            """)
     }
 
     func testASongAlwaysHoldsGodCapitalAtInitSetterAndDecode() throws {
-        var song = Song(id: "a", title: "O god", artist: "god writer", key: "G", time: "4/4", bpm: 80, chordPro: "{title: O god}\n[G]my god", stageNote: "pray to god")
+        var song = Song(
+            id: "a", title: "O god", artist: "god writer", key: "G", time: "4/4", bpm: 80, chordPro: "{title: O god}\n[G]my god", stageNote: "pray to god")
         XCTAssertEqual(song.title, "O God")
         XCTAssertEqual(song.artist, "god writer")
         XCTAssertEqual(song.chordPro, "{title: O God}\n[G]my God")

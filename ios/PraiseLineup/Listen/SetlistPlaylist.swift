@@ -53,8 +53,9 @@ struct SetlistPlaylist: Equatable {
         let entries = lineup.ordered(bySets: service.setCount).compactMap { entry in
             title(entry.songID).map { Entry(songID: entry.songID, title: $0, links: entry.links) }
         }
-        return SetlistPlaylist(serviceID: service.id, name: "\(group) · \(service.shortDate)",
-                               description: String(localized: "The setlist of \(group) for \(service.longDate), made in PraiseLineup."), entries: entries)
+        return SetlistPlaylist(
+            serviceID: service.id, name: "\(group) · \(service.shortDate)",
+            description: String(localized: "The setlist of \(group) for \(service.longDate), made in PraiseLineup."), entries: entries)
     }
 
     /// The search result that is the song itself: the first whose title is the song's, leaving out what Apple adds in brackets or after a dash
@@ -121,11 +122,14 @@ struct SetlistPlaylistMaker {
         for track in wanted.isEmpty ? [] : try await library.tracks(ids: wanted) { catalog[track.id] = track }
         for i in rows.indices {
             if let id = linked[i], let track = catalog[id] {
-                rows[i].track = track; rows[i].source = .leaderLink
+                rows[i].track = track
+                rows[i].source = .leaderLink
             } else if let pick = recordings.appleTrack(for: rows[i].songID) {
-                rows[i].track = pick; rows[i].source = .yourPick
+                rows[i].track = pick
+                rows[i].source = .yourPick
             } else if let match = SetlistPlaylist.bestMatch(try await library.search(title: rows[i].title), for: rows[i].title) {
-                rows[i].track = match; rows[i].source = .title
+                rows[i].track = match
+                rows[i].source = .title
             }
         }
         let trackIDs = rows.compactMap(\.track?.id)

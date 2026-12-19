@@ -114,7 +114,8 @@ final class RecordingSession {
     func version(for id: String) -> RecordingMode? { phase(for: id) == .idle ? nil : mode }
 
     func register(_ service: RecordingService, stop: @escaping () -> Void, pause: (() -> Void)? = nil) {
-        stoppers[service] = stop; pausers[service] = pause
+        stoppers[service] = stop
+        pausers[service] = pause
     }
 
     /// Applies an event. Returns the start's number for `.start`, so its caller can tell later whether it was replaced.
@@ -125,7 +126,13 @@ final class RecordingSession {
             // A recording from the other player stops: two recordings never sound together, and the strip shows one.
             if let other = self.service, other != service { stoppers[other]?() }
             generation += 1
-            songID = id; self.service = service; self.mode = mode; phase = .starting; keptSecond = nil; keptSecondMoved = false; movedOn = false
+            songID = id
+            self.service = service
+            self.mode = mode
+            phase = .starting
+            keptSecond = nil
+            keptSecondMoved = false
+            movedOn = false
         case .playing(let service):
             // A late push from a recording that failed or was stopped must not bring it back.
             guard self.service == service, phase != .idle, !isProblem else { break }
@@ -133,9 +140,16 @@ final class RecordingSession {
         case .linkLost(let service, let at):
             guard self.service == service else { break }
             switch phase {
-            case .playing: phase = .linkLost; keptSecond = at; keptSecondMoved = false; movedOn = false
+            case .playing:
+                phase = .linkLost
+                keptSecond = at
+                keptSecondMoved = false
+                movedOn = false
             // The player was asked to start and never answered: the person is told, not left waiting.
-            case .starting: phase = .problem(.message(String(localized: "Could not reach the recording. Try Play again."))); keptSecond = nil; keptSecondMoved = false
+            case .starting:
+                phase = .problem(.message(String(localized: "Could not reach the recording. Try Play again.")))
+                keptSecond = nil
+                keptSecondMoved = false
             case .idle, .linkLost, .problem: break
             }
         case .resume(let service):
@@ -144,9 +158,11 @@ final class RecordingSession {
             phase = .starting
         case .keptSecond(let second):
             guard keptSecond != nil else { break }
-            keptSecond = second; keptSecondMoved = true
+            keptSecond = second
+            keptSecondMoved = true
         case .resumeDone:
-            keptSecond = nil; keptSecondMoved = false
+            keptSecond = nil
+            keptSecondMoved = false
         case .movedOn(let service):
             guard self.service == service, phase == .playing else { break }
             movedOn = true
@@ -156,14 +172,22 @@ final class RecordingSession {
         case .failed(let start, let service, let problem):
             // Only the start that is current can fail: a failure that answers after a newer start changes nothing.
             guard generation == start, self.service == service else { break }
-            phase = .problem(problem); keptSecond = nil; keptSecondMoved = false; movedOn = false
+            phase = .problem(problem)
+            keptSecond = nil
+            keptSecondMoved = false
+            movedOn = false
         case .songRenamed(let old, let new):
             if songID == old { songID = new }
         case .stopped(let service):
             guard self.service == service else { break }
             // A start that is still waiting for its token or its queue is late from now on: it must not sound.
             generation += 1
-            songID = nil; self.service = nil; phase = .idle; keptSecond = nil; keptSecondMoved = false; movedOn = false
+            songID = nil
+            self.service = nil
+            phase = .idle
+            keptSecond = nil
+            keptSecondMoved = false
+            movedOn = false
         case .shown(let shown):
             guard let service, let playing = songID, playing != shown else { break }
             quiet(service)
@@ -208,7 +232,10 @@ final class RecordingSession {
         case appleMusic(AppleMusicTrack)
 
         var service: RecordingService {
-            switch self { case .spotify: .spotify; case .appleMusic: .appleMusic }
+            switch self {
+            case .spotify: .spotify
+            case .appleMusic: .appleMusic
+            }
         }
     }
 
@@ -224,7 +251,9 @@ final class RecordingSession {
     static func choice(for songID: String, spotifyConnected: Bool, appleReady: Bool, remembered: RememberedRecordings = RememberedRecordings()) -> Choice? {
         let last = remembered.mode(for: songID)
         func pick(_ mode: RecordingMode) -> Choice? {
-            Self.pick(for: songID, mode: mode, spotifyConnected: spotifyConnected, appleReady: appleReady, remembered: remembered).map { Choice(source: $0, mode: mode) }
+            Self.pick(for: songID, mode: mode, spotifyConnected: spotifyConnected, appleReady: appleReady, remembered: remembered).map {
+                Choice(source: $0, mode: mode)
+            }
         }
         return pick(last) ?? (last == .singAlong ? pick(.recording) : nil)
     }
@@ -234,7 +263,9 @@ final class RecordingSession {
     }
 
     /// The pick of exactly this mode on the service that plays; no fallback to the other one.
-    static func pick(for songID: String, mode: RecordingMode, spotifyConnected: Bool, appleReady: Bool, remembered: RememberedRecordings = RememberedRecordings()) -> Source? {
+    static func pick(
+        for songID: String, mode: RecordingMode, spotifyConnected: Bool, appleReady: Bool, remembered: RememberedRecordings = RememberedRecordings()
+    ) -> Source? {
         if spotifyConnected { return remembered.playableURI(for: songID, mode: mode).map(Source.spotify) }
         if appleReady { return remembered.appleTrack(for: songID, mode: mode).map(Source.appleMusic) }
         return nil

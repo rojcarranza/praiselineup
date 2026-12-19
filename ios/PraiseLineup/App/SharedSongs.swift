@@ -19,7 +19,8 @@ enum SharedSongsSnapshot {
     static func groups(of store: ChurchStore) -> [AddToSnapshot.Group] {
         store.groupsToAddTo.map { group in
             let look = store.look(of: group.church.id)
-            return AddToSnapshot.Group(id: group.church.id, name: group.church.name, isBand: group.church.kind == .band, icon: look.icon.rawValue, color: look.color.rawValue)
+            return AddToSnapshot.Group(
+                id: group.church.id, name: group.church.name, isBand: group.church.kind == .band, icon: look.icon.rawValue, color: look.color.rawValue)
         }
     }
 
@@ -85,9 +86,10 @@ private struct KeepsShareTargetsCurrent: ViewModifier {
     func body(content: Content) -> some View {
         let groups = SharedSongsSnapshot.groups(of: store)
         let targets = [ShareTarget.mine] + groups.map { ShareTarget.group($0.id) }
-        let key = SharedSongsKey(libraryName: store.libraryName, groups: groups, asksWhere: store.hasSeveralGroups,
-                                 heldIDs: targets.map { store.heldSongs(for: $0).map(\.id) },
-                                 heldCredits: targets.reduce(into: Hasher()) { hasher, target in store.heldSongs(for: target).forEach { hasher.combine($0.credits) } }.finalize())
+        let key = SharedSongsKey(
+            libraryName: store.libraryName, groups: groups, asksWhere: store.hasSeveralGroups,
+            heldIDs: targets.map { store.heldSongs(for: $0).map(\.id) },
+            heldCredits: targets.reduce(into: Hasher()) { hasher, target in store.heldSongs(for: target).forEach { hasher.combine($0.credits) } }.finalize())
         content.task(id: key) { SharedSongsSnapshot.publish(SharedSongsSnapshot.make(from: store)) }
     }
 }

@@ -13,7 +13,9 @@ struct LightThemePicker: View {
                 ForEach(PLLightTheme.all, id: \.id) { tile($0) }
                 // Every word of the names, as the tiles draw them, for ThemeTiles to measure; never shown.
                 VStack(spacing: 0) {
-                    ForEach(Set(PLLightTheme.all.flatMap { plLocalizedString($0.name).split(whereSeparator: \.isWhitespace).map(String.init) }).sorted(), id: \.self) { Self.name($0) }
+                    ForEach(
+                        Set(PLLightTheme.all.flatMap { plLocalizedString($0.name).split(whereSeparator: \.isWhitespace).map(String.init) }).sorted(), id: \.self
+                    ) { Self.name($0) }
                 }
                 .hidden().accessibilityHidden(true)
             }
@@ -27,9 +29,13 @@ struct LightThemePicker: View {
 
     private func tile(_ theme: PLLightThemeToken) -> some View {
         let selected = theme.id == selection
-        let ground = theme.colors["bg-app"]!.color, fill = theme.colors["accent-fill"]!.color
-        let label = theme.colors["text-on-accent"]!.color, ink = theme.colors["accent"]!.color
-        return Button { choose(theme) } label: {
+        let ground = theme.colors["bg-app"]!.color
+        let fill = theme.colors["accent-fill"]!.color
+        let label = theme.colors["text-on-accent"]!.color
+        let ink = theme.colors["accent"]!.color
+        return Button {
+            choose(theme)
+        } label: {
             VStack(spacing: PLSpace.s3) {
                 ZStack(alignment: .leading) {
                     ground
@@ -52,7 +58,9 @@ struct LightThemePicker: View {
                 }
                 .frame(maxWidth: .infinity).frame(height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(selected ? PLColor.accent : PLColor.borderStrong, lineWidth: selected ? 3 : 1))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(
+                        selected ? PLColor.accent : PLColor.borderStrong, lineWidth: selected ? 3 : 1))
                 Self.name(plLocalizedString(theme.name)).multilineTextAlignment(.center)
             }
         }
@@ -90,7 +98,8 @@ private struct ThemeTiles: Layout {
 
     private func arrange(width: CGFloat?, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
         guard let words = subviews.last, subviews.count > 1 else { return (.zero, []) }
-        let tiles = subviews.dropLast(), count = CGFloat(subviews.count - 1)
+        let tiles = subviews.dropLast()
+        let count = CGFloat(subviews.count - 1)
         let longestWord = words.sizeThatFits(.unspecified).width
         let width = width.flatMap { $0.isFinite ? $0 : nil } ?? longestWord * count + spacing * (count - 1)
         let share = (width - spacing * (count - 1)) / count

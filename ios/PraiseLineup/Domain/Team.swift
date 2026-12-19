@@ -14,7 +14,11 @@ enum PostKind: String, Codable, CaseIterable, Identifiable {
     case songRequest
     var id: String { rawValue }
     var title: String {
-        switch self { case .post: String(localized: "Post"); case .announcement: String(localized: "Announcement"); case .songRequest: String(localized: "Song request") }
+        switch self {
+        case .post: String(localized: "Post")
+        case .announcement: String(localized: "Announcement")
+        case .songRequest: String(localized: "Song request")
+        }
     }
 
     /// Anything but an announcement or a song request is a post, a devotion or prayer request saved by an earlier version included.
@@ -46,7 +50,9 @@ enum SongRequestWire {
 /// server turned it down for good: it stays on its author's feed, marked, with Try again and Delete) and `withdrawn` (deleted before it
 /// went: the store drops the post and its waiting send, so teammates never hear of it).
 enum PostDelivery: Codable, Hashable {
-    case queued, sending, sent, refused(String), withdrawn
+    case queued, sending, sent
+    case refused(String)
+    case withdrawn
 
     enum Event: Equatable {
         /// The send of the post starts.
@@ -107,7 +113,9 @@ struct Post: Identifiable, Codable, Hashable {
         if seconds < 60 { return String(localized: "Now") }
         if seconds < 3_600 { return String(localized: "\(Int(seconds / 60))m") }
         if seconds < 24 * 3_600 { return String(localized: "\(Int(seconds / 3_600))h") }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(createdAt, inSameDayAs: yesterday) { return String(localized: "Yesterday") }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(createdAt, inSameDayAs: yesterday) {
+            return String(localized: "Yesterday")
+        }
         if seconds < 7 * 24 * 3_600 { return createdAt.formatted(.dateTime.weekday(.abbreviated)) }
         return createdAt.formatted(.dateTime.day().month(.abbreviated))
     }
@@ -152,13 +160,17 @@ enum SampleTeam {
     static func posts(now: Date, calendar: Calendar = .current) -> [Post] {
         let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(-26 * 3_600)
         return [
-            Post(id: "sample-announcement", kind: .announcement, author: "Anna Visser",
-                 body: String(localized: "Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week."), createdAt: now.addingTimeInterval(-3_600), pinned: true),
-            Post(id: "sample-prayer", kind: .post, author: "Esther de Vries",
-                 body: String(localized: "Please pray for my mum's surgery on Thursday."), createdAt: now.addingTimeInterval(-3 * 3_600)),
-            Post(id: "sample-devotion", kind: .post, author: "Daniel Bakker",
-                 body: String(localized: "A thought for this week as we learn Be Thou My Vision together."),
-                 verse: String(localized: "“Behold, I am making all things new.” Revelation 21:5"), createdAt: yesterday),
+            Post(
+                id: "sample-announcement", kind: .announcement, author: "Anna Visser",
+                body: String(localized: "Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week."), createdAt: now.addingTimeInterval(-3_600),
+                pinned: true),
+            Post(
+                id: "sample-prayer", kind: .post, author: "Esther de Vries",
+                body: String(localized: "Please pray for my mum's surgery on Thursday."), createdAt: now.addingTimeInterval(-3 * 3_600)),
+            Post(
+                id: "sample-devotion", kind: .post, author: "Daniel Bakker",
+                body: String(localized: "A thought for this week as we learn Be Thou My Vision together."),
+                verse: String(localized: "“Behold, I am making all things new.” Revelation 21:5"), createdAt: yesterday),
         ]
     }
 }

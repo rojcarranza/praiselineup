@@ -1,7 +1,8 @@
 // Also described together with `GoogleSignInTests`: see the comment at the top of `GoogleSignInTests.swift`.
 
-import os
 import XCTest
+import os
+
 @testable import PraiseLineup
 
 /// Intent (captain's backend plan, piece 5): real sign-in, create church, join by code or link, members, hand-over and
@@ -38,9 +39,14 @@ final class AccountTests: XCTestCase {
         StubServer.routes = [
             "POST auth/test": (200, #"{"user":\#(user),"token":"tok"}"#),
             "GET churches": (200, #"[{"name":"\#(churchName)","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#),
-            "GET churches/\(churchID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"church_admin","displayName":"Anna Visser","userID":"\#(userID)"},{"teamIDs":["\#(teamID)"],"role":"member","displayName":"Daniel Bakker","userID":"\#(otherID)"}]"#),
+            "GET churches/\(churchID)/members": (
+                200,
+                #"[{"teamIDs":["\#(teamID)"],"role":"church_admin","displayName":"Anna Visser","userID":"\#(userID)"},{"teamIDs":["\#(teamID)"],"role":"member","displayName":"Daniel Bakker","userID":"\#(otherID)"}]"#
+            ),
             "GET churches/\(churchID)/teams": (200, #"[{"name":"Sunday band","archived":false,"memberIDs":["\#(userID)","\#(otherID)"],"id":"\#(teamID)"}]"#),
-            "GET churches/\(churchID)/invites": (200, #"[{"expiresAt":"2099-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
+            "GET churches/\(churchID)/invites": (
+                200, #"[{"expiresAt":"2099-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#
+            ),
             "GET churches/\(churchID)": (200, #"{"name":"\#(churchName)","id":"\#(churchID)","role":"leader","country":"NL"}"#),
             "POST churches/\(churchID)/transfer": (200, ""),
             "DELETE me": (204, ""),
@@ -116,7 +122,9 @@ final class AccountTests: XCTestCase {
     /// The answer is the server's saved answer for the route (`auth-google.json`).
     func testGoogleSignInSendsTheTokenAndNonceAndTheDeviceKeepsThatItWasGoogle() async throws {
         stubLeaderServer()
-        StubServer.routes["POST auth/google"] = (200, #"{"token":"session-token","user":{"ageConfirmed16":false,"displayName":"Anna Google","id":"\#(userID)","showStarterSongs":false}}"#)
+        StubServer.routes["POST auth/google"] = (
+            200, #"{"token":"session-token","user":{"ageConfirmed16":false,"displayName":"Anna Google","id":"\#(userID)","showStarterSongs":false}}"#
+        )
         StubServer.routes["GET me"] = (200, #"{"ageConfirmed16":true,"displayName":"Anna Google","id":"\#(userID)"}"#)
         let (account, store, storage) = model()
         await account.signIn(google: GoogleSignIn.Credential(idToken: "google-jwt", nonce: "raw-nonce"))
@@ -399,7 +407,10 @@ final class AccountTests: XCTestCase {
     /// Praise Church into Praise"). The answer is the one a local server from praiselineup-backend main gave on 4 November 2026.
     func testTheChurchAdminRenamesTheChurchAndEveryPlaceReadsTheNewName() async throws {
         stubLeaderServer()
-        StubServer.routes["PATCH churches/\(churchID)"] = (200, #"{"id":"\#(churchID)","role":"church_admin","kind":"church","parts":["Leader","Acoustic guitar","Keys","Drums","Bass","Vocals"],"country":"NL","name":"Praise"}"#)
+        StubServer.routes["PATCH churches/\(churchID)"] = (
+            200,
+            #"{"id":"\#(churchID)","role":"church_admin","kind":"church","parts":["Leader","Acoustic guitar","Keys","Drums","Bass","Vocals"],"country":"NL","name":"Praise"}"#
+        )
         let (account, store, _) = model()
         await account.signInForTest(id: "anna", name: "Anna Visser")
         let renamed = await account.renameGroup(to: "Praise")
@@ -428,8 +439,12 @@ final class AccountTests: XCTestCase {
     func testRenamingABandRenamesItsTeamWithIt() async {
         stubLeaderServer()
         StubServer.routes["GET churches"] = (200, #"[{"name":"The Wanderers","id":"\#(churchID)","role":"church_admin","country":"","kind":"band"}]"#)
-        StubServer.routes["GET churches/\(churchID)/teams"] = (200, #"[{"name":"The Wanderers","archived":false,"memberIDs":["\#(userID)","\#(otherID)"],"id":"\#(teamID)"}]"#)
-        StubServer.routes["PATCH churches/\(churchID)"] = (200, #"{"id":"\#(churchID)","role":"church_admin","kind":"band","parts":["Vocals","Guitar","Bass","Drums","Keys"],"country":"","name":"Wanderers"}"#)
+        StubServer.routes["GET churches/\(churchID)/teams"] = (
+            200, #"[{"name":"The Wanderers","archived":false,"memberIDs":["\#(userID)","\#(otherID)"],"id":"\#(teamID)"}]"#
+        )
+        StubServer.routes["PATCH churches/\(churchID)"] = (
+            200, #"{"id":"\#(churchID)","role":"church_admin","kind":"band","parts":["Vocals","Guitar","Bass","Drums","Keys"],"country":"","name":"Wanderers"}"#
+        )
         let (account, store, _) = model()
         await account.signInForTest(id: "sam", name: "Anna Visser")
         XCTAssertEqual(store.teamName, "The Wanderers")
@@ -613,7 +628,8 @@ final class AccountTests: XCTestCase {
 
     // Intent: PLS-492 invite-life (app half): a leader shares the live invite that expires last, and a new one when it has under a day left.
     func testTheSharedInviteIsTheLiveOneThatExpiresLastAndIsRenewedUnderADay() {
-        let team = UUID(), now = Date(timeIntervalSince1970: 1_800_000_000)
+        let team = UUID()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
         let early = InviteDTO(code: "EARLY1", teamID: team, role: .member, expiresAt: now.addingTimeInterval(72 * 3600), usedCount: 0)
         let late = InviteDTO(code: "LATE22", teamID: team, role: .member, expiresAt: now.addingTimeInterval(150 * 3600), usedCount: 0)
         XCTAssertEqual(InvitePick.of([early, late], team: team, now: now), .use(late), "the one that expires last, not the first in the list")
@@ -689,7 +705,11 @@ final class StubServer: URLProtocol, @unchecked Sendable {
             stream.open()
             var data = Data()
             var buffer = [UInt8](repeating: 0, count: 4096)
-            while stream.hasBytesAvailable { let n = stream.read(&buffer, maxLength: buffer.count); if n <= 0 { break }; data.append(buffer, count: n) }
+            while stream.hasBytesAvailable {
+                let n = stream.read(&buffer, maxLength: buffer.count)
+                if n <= 0 { break }
+                data.append(buffer, count: n)
+            }
             stream.close()
             return data
         }
@@ -698,7 +718,10 @@ final class StubServer: URLProtocol, @unchecked Sendable {
             state.log.append(key)
             if let body { state.bodies[key] = body }
             if state.failsOffline { return .fail }
-            if state.held.contains(key) { state.waiting[key] = self; return .wait }
+            if state.held.contains(key) {
+                state.waiting[key] = self
+                return .wait
+            }
             return .answer
         }
         switch next {

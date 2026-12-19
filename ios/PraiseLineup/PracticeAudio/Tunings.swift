@@ -23,7 +23,15 @@ enum HeadstockLayout: String, Equatable {
         }
     }
 
-    var rows: Int { switch self { case .threePlusThree: 3; case .sixInLine: 6; case .bass4: 4; case .bass5: 5; case .ukulele: 2 } }
+    var rows: Int {
+        switch self {
+        case .threePlusThree: 3
+        case .sixInLine: 6
+        case .bass4: 4
+        case .bass5: 5
+        case .ukulele: 2
+        }
+    }
 }
 
 /// One row of the instrument picker: acoustic and electric guitar are separate choices with the same strings and tunings.
@@ -103,7 +111,8 @@ struct TunerChoice: Equatable {
 
     /// A launch that starts from an empty store (tests and pictures) starts on My part's instrument again.
     static func forget(in defaults: UserDefaults = .standard) {
-        defaults.removeObject(forKey: kindKey); defaults.removeObject(forKey: tuningKey)
+        defaults.removeObject(forKey: kindKey)
+        defaults.removeObject(forKey: tuningKey)
     }
 
     func store(in defaults: UserDefaults = .standard) {
@@ -131,7 +140,7 @@ struct Tuning: Equatable, Identifiable {
     /// but the range holds no pitch beyond the instrument.
     func searchRange(a4: Double) -> ClosedRange<Double> {
         if isChromatic { return 60...1_300 }
-        return Self.frequency(midi: lowest, a4: a4) / 1.5 ... Self.frequency(midi: highest, a4: a4) * 1.5
+        return Self.frequency(midi: lowest, a4: a4) / 1.5...Self.frequency(midi: highest, a4: a4) * 1.5
     }
 
     /// Strings below about 60 Hz (a bass's low E and B) need a window of 4,096 samples to show two periods to YIN.

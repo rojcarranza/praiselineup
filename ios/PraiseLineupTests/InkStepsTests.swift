@@ -2,8 +2,9 @@
 // drops Redo, the oldest of more than 50 steps fall off, each key, capo, view and song keeps its own steps until the
 // song page closes, a drawing changed from elsewhere voids them, and Clear then Undo brings every mark back)
 
-import XCTest
 import PencilKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-461, the captain: "i can't revert into clean state, let's have a feature to undo what i draw"): Undo, Redo and Clear take back
@@ -37,20 +38,30 @@ final class InkStepsTests: XCTestCase {
     func testUndoStepsBackOneLineAtATimeAndRedoForward() {
         let store = ChurchStore(directory: nil)
         let (a, b, c) = (line(1), line(2), line(3))
-        draw(store, [a]); draw(store, [a, b]); draw(store, [a, b, c])
+        draw(store, [a])
+        draw(store, [a, b])
+        draw(store, [a, b, c])
         XCTAssertEqual(strokes(store), 3)
-        undo(store); XCTAssertEqual(strokes(store), 2)
-        undo(store); undo(store); XCTAssertEqual(strokes(store), 0, "Undo reaches back to the drawing as it stood when the song page opened")
+        undo(store)
+        XCTAssertEqual(strokes(store), 2)
+        undo(store)
+        undo(store)
+        XCTAssertEqual(strokes(store), 0, "Undo reaches back to the drawing as it stood when the song page opened")
         XCTAssertFalse(store.canUndoInk(song, key: key, capo: 0, lyricsOnly: false))
         XCTAssertFalse(undo(store))
-        redo(store); redo(store); redo(store); XCTAssertEqual(strokes(store), 3)
+        redo(store)
+        redo(store)
+        redo(store)
+        XCTAssertEqual(strokes(store), 3)
         XCTAssertFalse(store.canRedoInk(song, key: key, capo: 0, lyricsOnly: false))
     }
 
     func testANewLineAfterUndoDropsWhatWasUndone() {
         let store = ChurchStore(directory: nil)
         let (a, b, c) = (line(1), line(2), line(3))
-        draw(store, [a]); draw(store, [a, b]); undo(store)
+        draw(store, [a])
+        draw(store, [a, b])
+        undo(store)
         XCTAssertTrue(store.canRedoInk(song, key: key, capo: 0, lyricsOnly: false))
         draw(store, [a, c])
         XCTAssertFalse(store.canRedoInk(song, key: key, capo: 0, lyricsOnly: false))
@@ -60,7 +71,10 @@ final class InkStepsTests: XCTestCase {
     func testOnlyTheLastFiftyStepsAreKept() {
         let store = ChurchStore(directory: nil)
         var all: [InkGroup] = []
-        for n in 1...60 { all.append(line(n)); draw(store, all) }
+        for n in 1...60 {
+            all.append(line(n))
+            draw(store, all)
+        }
         var steps = 0
         while undo(store) { steps += 1 }
         XCTAssertEqual(steps, InkSteps.limit)
@@ -69,7 +83,8 @@ final class InkStepsTests: XCTestCase {
 
     func testStepsEndWhenTheViewChangesOrTheSongPageCloses() {
         let store = ChurchStore(directory: nil)
-        draw(store, [line(1)]); draw(store, [line(1), line(2)])
+        draw(store, [line(1)])
+        draw(store, [line(1), line(2)])
         XCTAssertTrue(store.canUndoInk(song, key: key, capo: 0, lyricsOnly: false))
         XCTAssertFalse(store.canUndoInk(song, key: "B", capo: 0, lyricsOnly: false), "another key has no steps")
         XCTAssertFalse(store.canUndoInk(song, key: key, capo: 0, lyricsOnly: true), "another view has no steps")
@@ -85,7 +100,8 @@ final class InkStepsTests: XCTestCase {
     func testStepsSurviveAKeyCapoOrViewRoundTripAndEndOnlyWhenTheSongPageCloses() {
         let store = ChurchStore(directory: nil)
         let (a, b) = (line(1), line(2))
-        draw(store, [a]); draw(store, [a, b])
+        draw(store, [a])
+        draw(store, [a, b])
         store.clearInk(for: song, key: key, capo: 0, lyricsOnly: false)
         // A round trip through another key, another capo and the Lyrics view, each drawn in, as a person tapping the dock would.
         store.drawInk([b], for: song, key: "B", capo: 0, lyricsOnly: false)
@@ -117,8 +133,10 @@ final class InkStepsTests: XCTestCase {
 
     func testClearRemovesEveryPageInOneStepAndUndoBringsItBackWithTheSharedSetting() {
         let store = ChurchStore(directory: nil)
-        let onThisPage = line(1), onAnotherPage = InkGroup(anchor: InkAnchor(section: 4, line: 0, segment: 0), drawing: line(2).drawing)
-        draw(store, [onThisPage]); draw(store, [onThisPage, onAnotherPage])
+        let onThisPage = line(1)
+        let onAnotherPage = InkGroup(anchor: InkAnchor(section: 4, line: 0, segment: 0), drawing: line(2).drawing)
+        draw(store, [onThisPage])
+        draw(store, [onThisPage, onAnotherPage])
         draw(store, [onThisPage, onAnotherPage], key: "B")
         XCTAssertTrue(store.hasInk(song, key: key, capo: 0, lyricsOnly: false))
         store.clearInk(for: song, key: key, capo: 0, lyricsOnly: false)

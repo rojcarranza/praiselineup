@@ -1,7 +1,9 @@
 import SwiftUI
 
 enum TeamSegment: String, CaseIterable, Hashable {
-    case feed = "Feed", schedule = "Schedule", members = "Members"
+    case feed = "Feed"
+    case schedule = "Schedule"
+    case members = "Members"
 }
 
 /// The Team tab (PRD 7.3 screens 20 to 22, design TeamScreen): the feed of announcements and posts, the schedule,
@@ -27,9 +29,10 @@ struct TeamScreen: View {
             .toolbar { toolbar }
             .plSheet(isPresented: $composing, detent: .large, takesTyping: true, followsKeyboard: true) { NewPostSheet { composing = false } }
             .plSheet(isPresented: $requesting, detent: .large, takesTyping: true, followsKeyboard: true) { RequestSongSheet { requesting = false } }
-            .confirmationDialog("Post by \(menuPost.map(store.authorName(of:)) ?? "")", isPresented: menuShown, titleVisibility: .visible, presenting: menuPost) { post in
-                PostMenu(post: post, confirming: $confirming)
-            }
+            .confirmationDialog("Post by \(menuPost.map(store.authorName(of:)) ?? "")", isPresented: menuShown, titleVisibility: .visible, presenting: menuPost)
+        { post in
+            PostMenu(post: post, confirming: $confirming)
+        }
             .alert(item: $confirming) { $0.alert(store: store) }
             // A Getting started step asked for Members.
             .onChange(of: store.pendingMembers, initial: true) { _, asked in
@@ -86,7 +89,7 @@ struct TeamScreen: View {
             ToolbarItem(placement: .topBarTrailing) {
                 PLIconButton(icon: "square.and.pencil", variant: .tinted, size: 36, label: store.words.isBand ? "New note" : "New post") { composing = true }
             }
-            .sharedBackgroundVisibility(.hidden) // the design's plain tinted circle, not a circle inside the bar's glass
+            .sharedBackgroundVisibility(.hidden)  // the design's plain tinted circle, not a circle inside the bar's glass
         }
     }
 
@@ -154,9 +157,12 @@ private struct PostRow: View {
 
     var body: some View {
         VStack(spacing: PLSpace.s3) {
-            PLPostCard(kind: post.kind.cardKind, kindLabel: store.words.title(of: post.kind), author: store.authorName(of: post), authorID: post.by.account, role: store.role(of: post.by), time: post.timeLabel(now: now),
-                       body_: post.body, verse: post.verse, pinned: post.pinned, onMenu: { onMenu(post) })
-                .accessibilityIdentifier("post-\(post.id)")
+            PLPostCard(
+                kind: post.kind.cardKind, kindLabel: store.words.title(of: post.kind), author: store.authorName(of: post), authorID: post.by.account,
+                role: store.role(of: post.by), time: post.timeLabel(now: now),
+                body_: post.body, verse: post.verse, pinned: post.pinned, onMenu: { onMenu(post) }
+            )
+            .accessibilityIdentifier("post-\(post.id)")
             if post.deliveryState.refusal != nil { refused }
         }
     }
@@ -197,29 +203,48 @@ private struct PostMenu: View {
 }
 
 enum PostConfirm: Identifiable {
-    case report(Post), remove(Post), block(Post)
+    case report(Post)
+    case remove(Post)
+    case block(Post)
 
     var id: String {
-        switch self { case .report(let p): "report-\(p.id)"; case .remove(let p): "remove-\(p.id)"; case .block(let p): "block-\(p.id)" }
+        switch self {
+        case .report(let p): "report-\(p.id)"
+        case .remove(let p): "remove-\(p.id)"
+        case .block(let p): "block-\(p.id)"
+        }
     }
 
     @MainActor func alert(store: ChurchStore) -> Alert {
         switch self {
         case .report(let post):
-            let message = store.isLeader ? String(localized: "It leaves the feed and stays in your reported list.") : String(localized: "It leaves the feed and the leader sees it.")
-            return Alert(title: Text("Report this post?"), message: Text(message),
-                         primaryButton: .destructive(Text("Report")) { store.report(post.id) }, secondaryButton: .cancel())
+            let message =
+                store.isLeader
+                ? String(localized: "It leaves the feed and stays in your reported list.") : String(localized: "It leaves the feed and the leader sees it.")
+            return Alert(
+                title: Text("Report this post?"), message: Text(message),
+                primaryButton: .destructive(Text("Report")) { store.report(post.id) }, secondaryButton: .cancel())
         case .remove(let post):
             let mine = store.isMine(post)
-            return Alert(title: Text(mine ? String(localized: "Delete this post?") : String(localized: "Remove this post?")), message: Text("It leaves the feed for everyone."),
-                         primaryButton: .destructive(Text(mine ? String(localized: "Delete") : String(localized: "Remove"))) { store.remove(post.id) }, secondaryButton: .cancel())
+            return Alert(
+                title: Text(mine ? String(localized: "Delete this post?") : String(localized: "Remove this post?")),
+                message: Text("It leaves the feed for everyone."),
+                primaryButton: .destructive(Text(mine ? String(localized: "Delete") : String(localized: "Remove"))) { store.remove(post.id) },
+                secondaryButton: .cancel())
         case .block(let post):
-            return Alert(title: Text("Block \(store.authorName(of: post))?"), message: Text("Their posts leave your feed. You can unblock them from Members."),
-                         primaryButton: .destructive(Text("Block")) { store.setBlocked(true, post.by) }, secondaryButton: .cancel())
+            return Alert(
+                title: Text("Block \(store.authorName(of: post))?"), message: Text("Their posts leave your feed. You can unblock them from Members."),
+                primaryButton: .destructive(Text("Block")) { store.setBlocked(true, post.by) }, secondaryButton: .cancel())
         }
     }
 }
 
 extension PostKind {
-    var cardKind: PLPostKind { switch self { case .announcement: .announcement; case .post: .post; case .songRequest: .songRequest } }
+    var cardKind: PLPostKind {
+        switch self {
+        case .announcement: .announcement
+        case .post: .post
+        case .songRequest: .songRequest
+        }
+    }
 }

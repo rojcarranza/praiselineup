@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-21, the captain's words): "remove all the starter songs ... have a way to feature toggle the starter ... so i have
@@ -19,7 +20,8 @@ final class StarterSongsTests: XCTestCase {
         let store = ChurchStore(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: token), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, storage: MemorySessionStorage(token: token), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         return (account, store)
     }
 
@@ -158,7 +160,9 @@ final class StarterSongsTests: XCTestCase {
         let secondStore = ChurchStore(directory: other)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
-        let second = AccountModel(store: secondStore, storage: MemorySessionStorage(token: "tok"), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let second = AccountModel(
+            store: secondStore, storage: MemorySessionStorage(token: "tok"), baseURL: URL(string: "https://pe.test")!,
+            session: URLSession(configuration: config))
         secondStore.setAccount(AccountSnapshot(user: UserDTO(id: UUID(uuidString: userID)!, displayName: "Anna", ageConfirmed16: true)))
         XCTAssertFalse(secondStore.showStarterSongs)
         await second.restore()
@@ -176,7 +180,7 @@ final class StarterSongsTests: XCTestCase {
         StubServer.routes = ["GET me": (200, user(false)), "GET churches": (200, "[]")]
         let (account, store) = model(token: "tok")
         store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(uuidString: userID)!, displayName: "Anna", ageConfirmed16: true)))
-        await account.setStarterSongs(true)   // no PATCH route: the server is unreachable
+        await account.setStarterSongs(true)  // no PATCH route: the server is unreachable
         XCTAssertTrue(store.showStarterSongs)
         XCTAssertTrue(store.starterSongsUnsent)
         await account.restore()

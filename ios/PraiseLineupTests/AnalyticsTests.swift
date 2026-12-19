@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// PRD 10 and tech spec 14: anonymous signals only, with no title, text, name or id, and none from Just me before sign-in.
@@ -18,8 +19,9 @@ final class AnalyticsTests: XCTestCase {
         let (analytics, _) = make()
         let practice = AnalyticsSignal.practiceStarted(.metronome, AnalyticsPracticeContext(group: .church, nextDate: .tomorrow))
         let sent: [AnalyticsSignal] = [.screenOpened(.library), practice, .stageModeUsed, .setlistPublished]
-        XCTAssertEqual(try sent.map { try entry(analytics, $0)["type"] as? String },
-                       ["PraiseLineup.screenOpened", "PraiseLineup.practiceStarted", "PraiseLineup.stageModeUsed", "PraiseLineup.setlistPublished"])
+        XCTAssertEqual(
+            try sent.map { try entry(analytics, $0)["type"] as? String },
+            ["PraiseLineup.screenOpened", "PraiseLineup.practiceStarted", "PraiseLineup.stageModeUsed", "PraiseLineup.setlistPublished"])
         let words: [[String]] = [
             AnalyticsScreen.allCases.map(\.rawValue),
             AnalyticsPractice.allCases.map(\.rawValue),
@@ -79,8 +81,12 @@ final class AnalyticsTests: XCTestCase {
 
     func testAScreenIsCountedOnceUntilItChanges() async throws {
         let box = SentBox()
-        let analytics = Analytics(appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!, signedIn: { true }) { _ in await box.add() }
-        analytics.screenOpened(.sunday); analytics.screenOpened(.sunday); analytics.screenOpened(.library)
+        let analytics = Analytics(appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!, signedIn: { true }) { _ in
+            await box.add()
+        }
+        analytics.screenOpened(.sunday)
+        analytics.screenOpened(.sunday)
+        analytics.screenOpened(.library)
         let deadline = ContinuousClock.now + .seconds(5)
         while await box.count < 2, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
         try await Task.sleep(for: .milliseconds(100))
@@ -91,7 +97,9 @@ final class AnalyticsTests: XCTestCase {
     func testAScreenOpenedBeforeSignInCountsOnceSignedIn() async throws {
         let box = SentBox()
         let signedIn = SignedInFlag()
-        let analytics = Analytics(appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!, signedIn: { signedIn.value }) { _ in await box.add() }
+        let analytics = Analytics(appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!, signedIn: { signedIn.value }) {
+            _ in await box.add()
+        }
         analytics.screenOpened(.sunday)
         signedIn.value = true
         analytics.screenOpened(.sunday)

@@ -13,7 +13,8 @@ final class ChordDiagramUITests: UITestCase {
     /// `instrument` starts the run on that instrument; nil reads what this device remembers, which `reset`'s empty store forgets.
     private func launch(state: String = "", instrument: String? = "Guitar", reset: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
+        app.launchArguments =
+            ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
             + (reset ? ["-plResetStore"] : []) + (instrument.map { ["-diagramInstrument", $0] } ?? []) + (state.isEmpty ? [] : ["-plState", state])
         app.launch()
         return app

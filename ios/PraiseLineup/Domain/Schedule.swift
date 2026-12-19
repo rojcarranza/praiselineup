@@ -22,11 +22,20 @@ struct Member: Hashable, Identifiable {
 
 /// The parts a service needs filled, in the design's order, with their icons.
 enum ServiceRole: String, CaseIterable, Codable, Identifiable {
-    case leader = "Leader", acousticGuitar = "Acoustic guitar", keys = "Keys", drums = "Drums", bass = "Bass", vocals = "Vocals"
+    case leader = "Leader"
+    case acousticGuitar = "Acoustic guitar"
+    case keys = "Keys"
+    case drums = "Drums"
+    case bass = "Bass"
+    case vocals = "Vocals"
     var id: String { rawValue }
     var icon: String {
         switch self {
-        case .leader: "flag"; case .acousticGuitar, .bass: "guitar"; case .keys: "piano"; case .drums: "drum"; case .vocals: "mic-vocal"
+        case .leader: "flag"
+        case .acousticGuitar, .bass: "guitar"
+        case .keys: "piano"
+        case .drums: "drum"
+        case .vocals: "mic-vocal"
         }
     }
 }
@@ -79,11 +88,17 @@ enum SetlistPhase: String, Codable {
         case (.publishingEdit, .publishRefused): .editWaiting
         case (_, .publishRefused): self
         case (_, .pulled(let publishedAt, let firstPublishedAt, let count)):
-            if publishedAt != nil { .published }
-            else if self == .publishing || self == .publishingEdit { self }
-            else if count == 0 { .none }
-            else if firstPublishedAt != nil { .editWaiting }
-            else { .draft }
+            if publishedAt != nil {
+                .published
+            } else if self == .publishing || self == .publishingEdit {
+                self
+            } else if count == 0 {
+                .none
+            } else if firstPublishedAt != nil {
+                .editWaiting
+            } else {
+                .draft
+            }
         }
     }
 
@@ -113,7 +128,11 @@ enum SetlistPhase: String, Codable {
 enum DateKind: String, Codable, CaseIterable {
     case service, gig, rehearsal
     var title: String {
-        switch self { case .service: String(localized: "Service"); case .gig: String(localized: "Gig"); case .rehearsal: String(localized: "Rehearsal") }
+        switch self {
+        case .service: String(localized: "Service")
+        case .gig: String(localized: "Gig")
+        case .rehearsal: String(localized: "Rehearsal")
+        }
     }
 
     /// The kinds a group's dates take, the usual one first. The server enforces the same rule: a church's dates are services, a band's are
@@ -241,30 +260,49 @@ extension SampleChurch {
     /// The band grown to that many people, or cut down to them, for pictures and tests of a team of another size (`-plState team=14`).
     /// A church on the server takes its team from its members, whatever their number; the two lists' lengths give each newcomer a name of their own.
     static func band(of size: Int) -> [Member] {
-        let first = ["Sam", "Lotte", "Bram", "Noor", "Thijs", "Eva", "Lars", "Fleur"], last = ["Mulder", "Smit", "Kok", "Dekker", "Vos", "Bos", "Meijer", "Peters", "Hendriks"]
+        let first = ["Sam", "Lotte", "Bram", "Noor", "Thijs", "Eva", "Lars", "Fleur"]
+        let last = ["Mulder", "Smit", "Kok", "Dekker", "Vos", "Bos", "Meijer", "Peters", "Hendriks"]
         let newcomers = (0..<max(size - people.count, 0)).map { Member(name: "\(first[$0 % first.count]) \(last[$0 % last.count])", role: "Vocals") }
         return Array((people + newcomers).prefix(max(size, 0)))
     }
 
     /// Who in the band has marked every lineup song ready, apart from this person, whose own marks decide.
-    static let teammatesReady: [String: Bool] = ["Anna Visser": true, "Daniel Bakker": true, "Ruth Jansen": false, "Mark de Boer": true, "Esther de Vries": false]
+    static let teammatesReady: [String: Bool] = [
+        "Anna Visser": true, "Daniel Bakker": true, "Ruth Jansen": false, "Mark de Boer": true, "Esther de Vries": false,
+    ]
 
     /// This Sunday's lineup, in order.
     static let lineup = ["holy", "fount", "vision", "well", "grace"]
     /// The sample announcement has no post, so it has this id for the closed set.
     static let announcementID = "sample-announcement"
     static let announcement = (from: "Anna Visser", text: String(localized: "Run-through at 9:15. Ruth, the click is on in-ears this week."))
-    static let scriptNote = (from: "Anna Visser", text: String(localized: "Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella."))
+    static let scriptNote = (
+        from: "Anna Visser", text: String(localized: "Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella.")
+    )
 
     static let schedule: [Service] = [
-        Service(id: "n1", date: Service.sunday(year: 2026, month: 11, day: 1), lineup: .published, assignments: [
-            "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Daniel Bakker", "Drums": "Ruth Jansen", "Bass": "Mark de Boer", "Vocals": "Esther de Vries"]),
-        Service(id: "n8", date: Service.sunday(year: 2026, month: 11, day: 8), lineup: .draft, assignments: [
-            "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Lotte Smit", "Drums": "Ruth Jansen", "Bass": "Mark de Boer", "Vocals": "Esther de Vries"]),
-        Service(id: "n15", date: Service.sunday(year: 2026, month: 11, day: 15), assignments: [
-            "Leader": "Daniel Bakker", "Acoustic guitar": "Sam Mulder", "Keys": "Daniel Bakker", "Drums": "Ruth Jansen", "Vocals": "Esther de Vries"]),
-        Service(id: "n22", date: Service.sunday(year: 2026, month: 11, day: 22), assignments: [
-            "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Daniel Bakker", "Bass": "Mark de Boer", "Vocals": "Lotte Smit"]),
+        Service(
+            id: "n1", date: Service.sunday(year: 2026, month: 11, day: 1), lineup: .published,
+            assignments: [
+                "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Daniel Bakker", "Drums": "Ruth Jansen", "Bass": "Mark de Boer",
+                "Vocals": "Esther de Vries",
+            ]),
+        Service(
+            id: "n8", date: Service.sunday(year: 2026, month: 11, day: 8), lineup: .draft,
+            assignments: [
+                "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Lotte Smit", "Drums": "Ruth Jansen", "Bass": "Mark de Boer",
+                "Vocals": "Esther de Vries",
+            ]),
+        Service(
+            id: "n15", date: Service.sunday(year: 2026, month: 11, day: 15),
+            assignments: [
+                "Leader": "Daniel Bakker", "Acoustic guitar": "Sam Mulder", "Keys": "Daniel Bakker", "Drums": "Ruth Jansen", "Vocals": "Esther de Vries",
+            ]),
+        Service(
+            id: "n22", date: Service.sunday(year: 2026, month: 11, day: 22),
+            assignments: [
+                "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Daniel Bakker", "Bass": "Mark de Boer", "Vocals": "Lotte Smit",
+            ]),
     ]
 }
 
@@ -272,11 +310,12 @@ extension Service {
     /// A date saved before gigs has none of the newer fields.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(id: try c.decode(String.self, forKey: .id), date: try c.decode(Date.self, forKey: .date),
-                  lineup: try c.decodeIfPresent(SetlistPhase.self, forKey: .lineup) ?? .none,
-                  assignments: try c.decodeIfPresent([String: PersonKey].self, forKey: .assignments) ?? [:],
-                  kind: try c.decodeIfPresent(DateKind.self, forKey: .kind) ?? .service, place: try c.decodeIfPresent(String.self, forKey: .place) ?? "",
-                  sets: try c.decodeIfPresent([GigSet].self, forKey: .sets) ?? [])
+        self.init(
+            id: try c.decode(String.self, forKey: .id), date: try c.decode(Date.self, forKey: .date),
+            lineup: try c.decodeIfPresent(SetlistPhase.self, forKey: .lineup) ?? .none,
+            assignments: try c.decodeIfPresent([String: PersonKey].self, forKey: .assignments) ?? [:],
+            kind: try c.decodeIfPresent(DateKind.self, forKey: .kind) ?? .service, place: try c.decodeIfPresent(String.self, forKey: .place) ?? "",
+            sets: try c.decodeIfPresent([GigSet].self, forKey: .sets) ?? [])
     }
 }
 

@@ -4,9 +4,19 @@ import SwiftUI
 enum PLPostKind {
     case announcement, post, songRequest
     var label: String {
-        switch self { case .announcement: String(localized: "Announcement"); case .post: String(localized: "Post"); case .songRequest: String(localized: "Song request") }
+        switch self {
+        case .announcement: String(localized: "Announcement")
+        case .post: String(localized: "Post")
+        case .songRequest: String(localized: "Song request")
+        }
     }
-    var icon: String { switch self { case .announcement: "megaphone"; case .post: "sticky-note"; case .songRequest: "music-2" } }
+    var icon: String {
+        switch self {
+        case .announcement: "megaphone"
+        case .post: "sticky-note"
+        case .songRequest: "music-2"
+        }
+    }
     var color: Color { self == .announcement ? PLColor.warningSoftText : PLColor.textSecondary }
 }
 
@@ -36,9 +46,12 @@ struct PLPostCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let onMenu {
-                    Button(action: onMenu) { PLIcon(name: "ellipsis", size: 20, color: PLColor.textSecondary).frame(width: PLLayout.hitMin, height: PLLayout.hitMin).contentShape(Rectangle()) }
-                        .buttonStyle(.plain).accessibilityLabel("More")
-                        .padding(.vertical, -PLSpace.s4)
+                    Button(action: onMenu) {
+                        PLIcon(name: "ellipsis", size: 20, color: PLColor.textSecondary).frame(width: PLLayout.hitMin, height: PLLayout.hitMin).contentShape(
+                            Rectangle())
+                    }
+                    .buttonStyle(.plain).accessibilityLabel("More")
+                    .padding(.vertical, -PLSpace.s4)
                 }
             }
             HStack(spacing: 6) {

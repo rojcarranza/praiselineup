@@ -103,8 +103,11 @@ private struct KeyedGroup {
             for i in t.posts.indices where t.posts[i].authorKey == nil {
                 // A post not yet sent is this person's own; a sent one is its author's when the name says who, and the next read of the
                 // feed, which names every author by account, settles the rest.
-                if !ChurchState.isServerID(t.posts[i].id) { t.posts[i].authorKey = me.map(PersonKey.account) }
-                else if let named = byName[t.posts[i].author], named.count == 1 { t.posts[i].authorKey = .account(named[0].userID) }
+                if !ChurchState.isServerID(t.posts[i].id) {
+                    t.posts[i].authorKey = me.map(PersonKey.account)
+                } else if let named = byName[t.posts[i].author], named.count == 1 {
+                    t.posts[i].authorKey = .account(named[0].userID)
+                }
             }
             team = t
         }

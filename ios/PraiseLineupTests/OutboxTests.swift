@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 3, Outbox value): one value holds the changes waiting for the server and names the one on its way, so finishing or
@@ -112,7 +113,8 @@ final class OutboxStoreTests: SyncTestCase {
     func testAStoppedSendKeepsTheChange() async {
         let (store, _, engine) = await signedIn(changes: unusedChanges)
         await engine.syncNow()
-        store.enqueue(.block("Sam")); store.enqueue(.block("Lee"))
+        store.enqueue(.block("Sam"))
+        store.enqueue(.block("Lee"))
         _ = store.beginSending()
         store.sendStopped()
         XCTAssertEqual(store.outbox, [.block("Sam"), .block("Lee")])
@@ -139,7 +141,10 @@ final class OutboxStoreTests: SyncTestCase {
     func testFinishingASongRemovalDropsItsWaitingFollowUps() async {
         let (store, _, engine) = await signedIn(changes: unusedChanges)
         await engine.syncNow()
-        store.enqueue(.prefs(song)); store.enqueue(.ink(song)); store.enqueue(.lineNote(song)); store.enqueue(.block("Sam"))
+        store.enqueue(.prefs(song))
+        store.enqueue(.ink(song))
+        store.enqueue(.lineNote(song))
+        store.enqueue(.block("Sam"))
         store.finishRemovingSong(song)
         XCTAssertEqual(Array(store.outbox), [.block("Sam")])
     }

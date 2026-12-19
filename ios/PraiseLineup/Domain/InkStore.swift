@@ -7,8 +7,9 @@ extension InkLayer {
     /// A layer from a note the server sent.
     init?(note dto: NoteDTO, author: String?) {
         guard let ink = Self.note(in: dto.body) else { return nil }
-        self.init(key: ink.key, capo: ink.capo, lyricsOnly: ink.lyricsOnly, groups: ink.groups, noteID: dto.id.uuidString,
-                  lineupSongID: dto.lineupSongID?.uuidString, shared: dto.shared, author: author)
+        self.init(
+            key: ink.key, capo: ink.capo, lyricsOnly: ink.lyricsOnly, groups: ink.groups, noteID: dto.id.uuidString,
+            lineupSongID: dto.lineupSongID?.uuidString, shared: dto.shared, author: author)
     }
 }
 
@@ -43,7 +44,9 @@ extension ChurchStore {
         for l in layers.indices {
             layers[l].groups = layers[l].groups.map { group in
                 guard group.anchor.section == section, group.anchor.line == line, let to = map[group.anchor.segment] else { return group }
-                var g = group; g.anchor.segment = to; return g
+                var g = group
+                g.anchor.segment = to
+                return g
             }
         }
         mutate { $0.ink?[songID] = layers }
@@ -100,11 +103,15 @@ extension ChurchStore {
 
     /// `fold` is a person's own change to the view: the view's other layers fold into the one it goes to, and their erased notes leave the
     /// server through the outbox. Without it, as for sync's callbacks, only the layer kept under exactly this key changes.
-    private func updateInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool, create: Bool, settled: Bool = false, fold: Bool = false,
-                           _ change: (inout InkLayer) -> Void) {
+    private func updateInk(
+        _ songID: String, key: String, capo: Int, lyricsOnly: Bool, create: Bool, settled: Bool = false, fold: Bool = false,
+        _ change: (inout InkLayer) -> Void
+    ) {
         mutate { state in
             var layers = state.ink?[songID] ?? []
-            let found = fold ? Self.viewLayer(in: layers, key: key, capo: capo, lyricsOnly: lyricsOnly)
+            let found =
+                fold
+                ? Self.viewLayer(in: layers, key: key, capo: capo, lyricsOnly: lyricsOnly)
                 : layers.firstIndex { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) }
             if let i = found {
                 if fold {
@@ -190,7 +197,8 @@ extension ChurchStore {
         let added = addedChords(songID)
         let keptAdded = AddedChords.reconcile(added, with: song.chart.sections)
         let marks = marks(songID)
-        var kept: [ChordMark] = [], dropped: [ChordMarks.Dropped] = []
+        var kept: [ChordMark] = []
+        var dropped: [ChordMarks.Dropped] = []
         if !marks.isEmpty { (kept, dropped) = ChordMarks.reconcile(marks, with: song.chart.sections) }
         guard kept != marks || !dropped.isEmpty || keptAdded != added else { return }
         let notice = ChordMarks.notice(for: dropped, name: name)

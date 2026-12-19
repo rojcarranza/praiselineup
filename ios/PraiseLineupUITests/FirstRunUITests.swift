@@ -18,7 +18,10 @@ final class FirstRunUITests: UITestCase {
         request.httpMethod = "GET"
         let ok = DispatchSemaphore(value: 0)
         var reachable = false
-        URLSession.shared.dataTask(with: request) { _, response, _ in reachable = (response as? HTTPURLResponse)?.statusCode == 200; ok.signal() }.resume()
+        URLSession.shared.dataTask(with: request) { _, response, _ in
+            reachable = (response as? HTTPURLResponse)?.statusCode == 200
+            ok.signal()
+        }.resume()
         ok.wait()
         // A failure here stops the test (continueAfterFailure is false), so the journey never runs against no server.
         XCTAssertTrue(reachable, "the server at \(address) does not answer /health")
@@ -54,18 +57,25 @@ final class FirstRunUITests: UITestCase {
     /// A pull asks the server now; the app's own 30-second round would bring the same answer if the drag did not catch.
     func pull(_ app: XCUIApplication) {
         let page = app.scrollViews.firstMatch
-        page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(forDuration: 0.1, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(
+            forDuration: 0.1, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
     }
 
     // MARK: A second person, through the API
 
-    struct Session { var token: String; var userID: String }
+    struct Session {
+        var token: String
+        var userID: String
+    }
 
     func api(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) -> (Int, [String: Any]?) {
         var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
         request.httpMethod = method
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        if let body { request.httpBody = try? JSONSerialization.data(withJSONObject: body); request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        if let body {
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         let done = DispatchSemaphore(value: 0)
         var out: (Int, [String: Any]?) = (0, nil)
         URLSession.shared.dataTask(with: request) { data, response, _ in
@@ -216,8 +226,9 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "delete-options")
         XCTAssertEqual(deleteErase.label, "Delete and erase this \(thisDevice)")
         app.assertQuestion(pointsAt: delete, "Delete my account")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Erasing this \(thisDevice) also removes")).firstMatch.exists,
-                      "the question says what erasing this \(thisDevice) removes")
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Erasing this \(thisDevice) also removes")).firstMatch.exists,
+            "the question says what erasing this \(thisDevice) removes")
         XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words in Delete name the \(otherDevice)")
         deleteErase.tap()
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 20), "the account is gone and Welcome shows")
@@ -278,7 +289,8 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Note"].exists || app.buttons["Note"].exists, "a band posts a note")
         shoot(app, "band-new-note")
         app.buttons["Post to The Wanderers"].tap()
-        XCTAssertTrue(app.staticTexts["New intro for Rising Sun: four bars of guitar alone, then all in."].waitForExistence(timeout: 10), "the note is in the feed")
+        XCTAssertTrue(
+            app.staticTexts["New intro for Rising Sun: four bars of guitar alone, then all in."].waitForExistence(timeout: 10), "the note is in the feed")
         shoot(app, "band-feed")
         for word in ["CCLI", "SongSelect", "devotion", "prayer", "Pray", "Sunday"] {
             XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", word)).count, 0, "a band reads \(word)")
@@ -377,8 +389,9 @@ final class FirstRunUITests: UITestCase {
         // XCUITest scrolls an element into view before it taps it, so where the age line sits is checked before any tap.
         let join = app.buttons["Join"]
         let above = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in age.frame.maxY <= join.frame.minY }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [above], timeout: 5), .completed,
-                       "the age line comes into view above the bottom button by itself: age \(age.frame), Join \(join.frame)")
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [above], timeout: 5), .completed,
+            "the age line comes into view above the bottom button by itself: age \(age.frame), Join \(join.frame)")
         shoot(app, "join-signed-in-preview")
         age.tap()
         XCTAssertTrue(join.isEnabled, "the age line turns Join on")
@@ -396,14 +409,19 @@ final class FirstRunUITests: UITestCase {
         let member = signInThroughAPI("ui-member-\(UUID().uuidString.prefix(8))", name: "Daniel Bakker")
         _ = api("PATCH", "me", token: member.token, body: ["ageConfirmed16": true])
         XCTAssertEqual(api("POST", "invites/\(church.code)/accept", token: member.token).0, 200, "the member joins the church")
-        defer { _ = api("DELETE", "me", token: member.token); _ = api("DELETE", "me", token: leader.token) }
+        defer {
+            _ = api("DELETE", "me", token: member.token)
+            _ = api("DELETE", "me", token: leader.token)
+        }
 
         let app = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
         app.buttons["I have an invite code"].tap()
         app.signInFromInviteCode()
         XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "the church admin can rename the church")
         XCTAssertTrue(profileRow(app, endsWith: "Praise Church · Leader"))
-        app.swipeUp(); app.swipeUp(); app.swipeUp()
+        app.swipeUp()
+        app.swipeUp()
+        app.swipeUp()
         shoot(app, "settings-church")
 
         // Rename: the sheet starts from the church's name, and Praise is saved on the server for everyone in the church.
@@ -420,7 +438,8 @@ final class FirstRunUITests: UITestCase {
         let closed = NSPredicate(format: "exists == false")
         expectation(for: closed, evaluatedWith: field)
         waitForExpectations(timeout: 20)
-        XCTAssertEqual(api("GET", "churches/\(church.id)", token: member.token).1?["name"] as? String, "Praise", "the server renamed the church for its members")
+        XCTAssertEqual(
+            api("GET", "churches/\(church.id)", token: member.token).1?["name"] as? String, "Praise", "the server renamed the church for its members")
 
         // Remove: Daniel is picked and removed, and the server no longer lets him into the church.
         app.buttons["remove-member"].tap()
@@ -434,7 +453,9 @@ final class FirstRunUITests: UITestCase {
         XCTAssertEqual(api("GET", "churches/\(church.id)", token: member.token).0, 404, "the server took Daniel out of the church")
 
         // Every place the app names the church reads Praise, and Members lists only the people left.
-        app.swipeDown(); app.swipeDown(); app.swipeDown()
+        app.swipeDown()
+        app.swipeDown()
+        app.swipeDown()
         XCTAssertTrue(profileRow(app, endsWith: "Praise · Leader"), "Settings names the church Praise")
         shoot(app, "settings-renamed")
         app.section("Team").tap()
@@ -457,7 +478,8 @@ final class FirstRunUITests: UITestCase {
         let app = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
         app.buttons["I have an invite code"].tap()
         app.openSignInSheetFromInviteCode()
-        let apple = app.buttons["sign-in-apple"], google = app.buttons["sign-in-google"]
+        let apple = app.buttons["sign-in-apple"]
+        let google = app.buttons["sign-in-google"]
         XCTAssertTrue(google.waitForExistence(timeout: 10), "the sign-in sheet offers Google")
         XCTAssertEqual(apple.label, "Sign in with Apple")
         XCTAssertEqual(google.label, "Sign in with Google")
@@ -529,8 +551,9 @@ final class FirstRunUITests: UITestCase {
 
         // A Sunday with a script note and no leader set, published because the server sends a member no Sunday before that.
         let date = Calendar.current.nextDate(after: .now, matching: DateComponents(hour: 10, minute: 0, weekday: 1), matchingPolicy: .nextTime)!
-        let (_, sunday) = api("POST", "churches/\(church.id)/sundays", token: leader.token,
-                              body: ["teamID": church.teamID, "serviceAt": ISO8601DateFormatter().string(from: date), "scriptNote": "Pray first"])
+        let (_, sunday) = api(
+            "POST", "churches/\(church.id)/sundays", token: leader.token,
+            body: ["teamID": church.teamID, "serviceAt": ISO8601DateFormatter().string(from: date), "scriptNote": "Pray first"])
         let sundayID = sunday?["id"] as? String ?? ""
         XCTAssertFalse(sundayID.isEmpty)
         XCTAssertEqual(api("POST", "churches/\(church.id)/sundays/\(sundayID)/publish", token: leader.token).0, 200)
@@ -540,8 +563,11 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "no-leader")
 
         // The leader is set for this Sunday.
-        XCTAssertLessThan(api("PUT", "churches/\(church.id)/sundays/\(sundayID)/roles", token: leader.token,
-                              body: ["roles": [["userID": leader.userID, "roleName": "Leader"]]]).0, 300)
+        XCTAssertLessThan(
+            api(
+                "PUT", "churches/\(church.id)/sundays/\(sundayID)/roles", token: leader.token,
+                body: ["roles": [["userID": leader.userID, "roleName": "Leader"]]]
+            ).0, 300)
         pull(app)
         XCTAssertTrue(scriptNote("Anna's script note").waitForExistence(timeout: 40), "a leader set: the script note names them")
         XCTAssertTrue(app.staticTexts["Anna hasn't published this Sunday's songs yet."].exists, "a leader set: the card names them")
@@ -559,7 +585,9 @@ final class FirstRunUITests: UITestCase {
         _ = api("PATCH", "me", token: member.token, body: ["ageConfirmed16": true])
         XCTAssertEqual(api("POST", "invites/\(church.code)/accept", token: member.token).0, 200, "the member joins the church")
         // The app saves the feed right after the schedule, so the announcement on This Sunday says the empty schedule is saved.
-        XCTAssertEqual(api("POST", "churches/\(church.id)/teams/\(church.teamID)/posts", token: leader.token, body: ["kind": "announcement", "body": "Rehearsal at nine"]).0, 200)
+        XCTAssertEqual(
+            api("POST", "churches/\(church.id)/teams/\(church.teamID)/posts", token: leader.token, body: ["kind": "announcement", "body": "Rehearsal at nine"])
+                .0, 200)
 
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
@@ -599,13 +627,17 @@ final class FirstRunUITests: UITestCase {
         // A Sunday a week, each published because the server sends a member no Sunday before that.
         var date = Calendar.current.nextDate(after: .now, matching: DateComponents(hour: 10, minute: 0, weekday: 1), matchingPolicy: .nextTime)!
         func sunday(_ roles: [(Session, String)]) -> String {
-            let (_, made) = api("POST", "churches/\(church.id)/sundays", token: lea.token,
-                                body: ["teamID": church.teamID, "serviceAt": ISO8601DateFormatter().string(from: date)])
+            let (_, made) = api(
+                "POST", "churches/\(church.id)/sundays", token: lea.token,
+                body: ["teamID": church.teamID, "serviceAt": ISO8601DateFormatter().string(from: date)])
             date = Calendar.current.date(byAdding: .day, value: 7, to: date)!
             let id = made?["id"] as? String ?? ""
             XCTAssertFalse(id.isEmpty)
-            XCTAssertLessThan(api("PUT", "churches/\(church.id)/sundays/\(id)/roles", token: lea.token,
-                                  body: ["roles": roles.map { ["userID": $0.0.userID, "roleName": $0.1] }]).0, 300)
+            XCTAssertLessThan(
+                api(
+                    "PUT", "churches/\(church.id)/sundays/\(id)/roles", token: lea.token,
+                    body: ["roles": roles.map { ["userID": $0.0.userID, "roleName": $0.1] }]
+                ).0, 300)
             XCTAssertEqual(api("POST", "churches/\(church.id)/sundays/\(id)/publish", token: lea.token).0, 200)
             return id
         }
@@ -644,7 +676,9 @@ final class FirstRunUITests: UITestCase {
         check(ledByMia, tells: "Mia", shot: "mia")
         check(noLeader, tells: "the leader", shot: "no-leader")
         check(ledByMe, tells: "the leader", shot: "led-by-me")
-        XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Anna'")).count, 0, "the sample church's leader is nowhere on the Schedule")
+        XCTAssertEqual(
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Anna'")).count, 0,
+            "the sample church's leader is nowhere on the Schedule")
 
         // Intent (PLS-289): Tell sends the notice through the server, and the button then offers to take it back.
         let card = app.descendants(matching: .any)["service-\(ledByLea.uppercased())"].firstMatch
@@ -688,11 +722,15 @@ final class FirstRunUITests: UITestCase {
 
         // A service late today, Lea leading and Daniel on keys, published so the member has it too.
         let tonight = Calendar.current.date(bySettingHour: 23, minute: 30, second: 0, of: .now)!
-        let (_, made) = api("POST", "churches/\(church.id)/sundays", token: lea.token,
-                            body: ["teamID": church.teamID, "serviceAt": ISO8601DateFormatter().string(from: tonight)])
+        let (_, made) = api(
+            "POST", "churches/\(church.id)/sundays", token: lea.token,
+            body: ["teamID": church.teamID, "serviceAt": ISO8601DateFormatter().string(from: tonight)])
         let sundayID = made?["id"] as? String ?? ""
-        XCTAssertLessThan(api("PUT", "churches/\(church.id)/sundays/\(sundayID)/roles", token: lea.token,
-                              body: ["roles": [["userID": lea.userID, "roleName": "Leader"], ["userID": member.userID, "roleName": "Keys"]]]).0, 300)
+        XCTAssertLessThan(
+            api(
+                "PUT", "churches/\(church.id)/sundays/\(sundayID)/roles", token: lea.token,
+                body: ["roles": [["userID": lea.userID, "roleName": "Leader"], ["userID": member.userID, "roleName": "Keys"]]]
+            ).0, 300)
         XCTAssertEqual(api("POST", "churches/\(church.id)/sundays/\(sundayID)/publish", token: lea.token).0, 200)
 
         // The member marks today away from the Schedule.
@@ -754,7 +792,8 @@ final class FirstRunUITests: UITestCase {
         defer { _ = api("DELETE", "me", token: anna.token) }
         let mark: [String: Any] = ["sectionIndex": 0, "lineIndex": 0, "segmentIndex": 0, "chord": "D", "word": "Holy", "action": "swap", "swapTo": "G"]
         let added: [String: Any] = ["sectionIndex": 0, "lineIndex": 0, "offset": 6, "chord": "A", "word": "holy,"]
-        let (saved, _) = api("PUT", "me/starter-prefs/holy", token: anna.token, body: ["viewKey": "E", "capo": 2, "chordMarks": [mark], "addedChords": [added]])
+        let (saved, _) = api(
+            "PUT", "me/starter-prefs/holy", token: anna.token, body: ["viewKey": "E", "capo": 2, "chordMarks": [mark], "addedChords": [added]])
         XCTAssertEqual(saved, 200, "the other phone's settings are on the server")
 
         let app = launch(id, name: "Anna Visser", extra: ["-plRoute", "song-holy"])
@@ -814,19 +853,23 @@ final class FirstRunUITests: UITestCase {
         field.tap()
         field.typeText(" bitch")
         app.buttons["save-profile-name"].tap()
-        XCTAssertTrue(app.staticTexts["This name has a word that is not allowed in a group. Change it and try again."].waitForExistence(timeout: 5), "a filtered word is held back with a message")
+        XCTAssertTrue(
+            app.staticTexts["This name has a word that is not allowed in a group. Change it and try again."].waitForExistence(timeout: 5),
+            "a filtered word is held back with a message")
         XCTAssertEqual(api("GET", "me", token: signInThroughAPI(id, name: "").token).1?["displayName"] as? String, "Roj Carranza", "nothing was sent")
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: " bitch".count))
         field.typeText(" Jr")
         app.buttons["save-profile-name"].tap()
-        let saved = NSPredicate { _, _ in self.api("GET", "me", token: self.signInThroughAPI(id, name: "").token).1?["displayName"] as? String == "Roj Carranza Jr" }
+        let saved = NSPredicate { _, _ in
+            self.api("GET", "me", token: self.signInThroughAPI(id, name: "").token).1?["displayName"] as? String == "Roj Carranza Jr"
+        }
         wait(for: [XCTNSPredicateExpectation(predicate: saved, object: nil)], timeout: 30)
         app.buttons["BackButton"].tap()
         XCTAssertTrue(app.buttons["settings-profile"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["settings-profile"].label.hasPrefix("Roj Carranza Jr"), "Settings reads the new name: \(app.buttons["settings-profile"].label)")
+        XCTAssertTrue(
+            app.buttons["settings-profile"].label.hasPrefix("Roj Carranza Jr"), "Settings reads the new name: \(app.buttons["settings-profile"].label)")
         shoot(app, "settings-profile-renamed")
     }
-
 
     /// "Sunday 15 November", as the Schedule writes a date.
     private static func longDate(_ date: Date) -> String {

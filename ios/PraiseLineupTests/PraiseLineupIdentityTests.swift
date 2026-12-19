@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-232 piece 6, the PraiseLineup rename): people see PraiseLineup, and the app uses the PraiseLineup ids:
@@ -26,9 +27,9 @@ final class PraiseLineupIdentityTests: XCTestCase {
         XCTAssertEqual(ServerConfig.testServer.absoluteString, "https://test.praiselineup.com")
         XCTAssertEqual(ServerConfig.liveServer.absoluteString, "https://praiselineup.com")
         #if DEBUG
-        XCTAssertEqual(ServerConfig.defaultServer, ServerConfig.testServer)
+            XCTAssertEqual(ServerConfig.defaultServer, ServerConfig.testServer)
         #else
-        XCTAssertEqual(ServerConfig.defaultServer, ServerConfig.liveServer)
+            XCTAssertEqual(ServerConfig.defaultServer, ServerConfig.liveServer)
         #endif
         func domains(_ file: String) throws -> [String] {
             let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -55,7 +56,9 @@ final class PraiseLineupIdentityTests: XCTestCase {
         let types = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]])
         let schemes = Set(types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] })
         XCTAssertTrue(schemes.isSuperset(of: ["praiselineup", "praiselineup-spotify"]), "registered: \(schemes)")
-        XCTAssertFalse(schemes.contains("jubal") || schemes.contains("jubal-spotify") || schemes.contains("playskillfully") || schemes.contains("praiseeverywhere-spotify"))
+        XCTAssertFalse(
+            schemes.contains("jubal") || schemes.contains("jubal-spotify") || schemes.contains("playskillfully") || schemes.contains("praiseeverywhere-spotify")
+        )
         XCTAssertEqual(ThisSundaySnapshot.stageURL.scheme, "praiselineup")
         XCTAssertEqual(URL(string: SpotifyRequests.redirectURI)?.scheme, SpotifyRequests.callbackScheme)
         XCTAssertEqual(SpotifyRequests.callbackScheme, "praiselineup-spotify")

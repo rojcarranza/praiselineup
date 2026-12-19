@@ -45,7 +45,8 @@ struct DateFormSheet: View {
 
     /// The coming Friday at half past eight, which a gig usually is, in the current calendar.
     private static func nextEvening(now: Date = PLClock.now) -> Date {
-        Calendar.current.nextDate(after: now, matching: DateComponents(hour: 20, minute: 30, weekday: 6), matchingPolicy: .nextTime) ?? now.addingTimeInterval(7 * 86400)
+        Calendar.current.nextDate(after: now, matching: DateComponents(hour: 20, minute: 30, weekday: 6), matchingPolicy: .nextTime)
+            ?? now.addingTimeInterval(7 * 86400)
     }
 
     /// The form's kind as the group's dates take it: a church's date is always a service.
@@ -54,20 +55,27 @@ struct DateFormSheet: View {
 
     private var title: String {
         if editing == nil { return String(localized: "New date") }
-        return switch shownKind { case .service: String(localized: "Edit service"); case .gig: String(localized: "Edit gig"); case .rehearsal: String(localized: "Edit rehearsal") }
+        return switch shownKind {
+        case .service: String(localized: "Edit service")
+        case .gig: String(localized: "Edit gig")
+        case .rehearsal: String(localized: "Edit rehearsal")
+        }
     }
     private var sets: [GigSet] {
-        !shownKind.takesSets || (shownKind == .rehearsal && minutes.isEmpty) ? [] : minutes.enumerated().map { i, m in
-            GigSet(name: editing?.sets.indices.contains(i) == true ? editing!.sets[i].name : "Set \(i + 1)", minutes: m)
-        }
+        !shownKind.takesSets || (shownKind == .rehearsal && minutes.isEmpty)
+            ? []
+            : minutes.enumerated().map { i, m in
+                GigSet(name: editing?.sets.indices.contains(i) == true ? editing!.sets[i].name : "Set \(i + 1)", minutes: m)
+            }
     }
 
     var body: some View {
         PLSheetContent(title: title, onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 if kinds.count > 1 {
-                    PLSegmentedControl(options: kinds.map { PLOption(value: $0, label: $0.title) },
-                                       selection: Binding(get: { shownKind }, set: { kind = $0 }))
+                    PLSegmentedControl(
+                        options: kinds.map { PLOption(value: $0, label: $0.title) },
+                        selection: Binding(get: { shownKind }, set: { kind = $0 }))
                 }
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
                     DatePicker("Starts", selection: $start, displayedComponents: [.date, .hourAndMinute]).tint(PLColor.accent)
@@ -90,7 +98,8 @@ struct DateFormSheet: View {
     private var setsEditor: some View {
         VStack(alignment: .leading, spacing: PLSpace.s3) {
             PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s3) {
-                Text("Sets").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
+                Text("Sets").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(
+                    maxWidth: .infinity, alignment: .leading)
                 PLStepper(value: Binding(get: { minutes.count }, set: resize), unit: minutes.count == 1 ? "set" : "sets", range: 0...6, size: 36)
                     .accessibilityIdentifier("sets-stepper")
             }
@@ -98,9 +107,13 @@ struct DateFormSheet: View {
                 PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
                     Text("Set \(i + 1)").plText(.body).frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: PLSpace.s3) {
-                        PLIconButton(icon: "minus", size: 32, label: String(localized: "Shorten set \(i + 1) by 5 minutes")) { minutes[i] = max(5, minutes[i] - 5) }
+                        PLIconButton(icon: "minus", size: 32, label: String(localized: "Shorten set \(i + 1) by 5 minutes")) {
+                            minutes[i] = max(5, minutes[i] - 5)
+                        }
                         Text("\(minutes[i]) min").font(PLFont.sans(600, 16, relativeTo: .body)).monospacedDigit().frame(minWidth: 64)
-                        PLIconButton(icon: "plus", size: 32, label: String(localized: "Lengthen set \(i + 1) by 5 minutes")) { minutes[i] = min(600, minutes[i] + 5) }
+                        PLIconButton(icon: "plus", size: 32, label: String(localized: "Lengthen set \(i + 1) by 5 minutes")) {
+                            minutes[i] = min(600, minutes[i] + 5)
+                        }
                     }
                 }
                 .accessibilityElement(children: .contain)
@@ -110,7 +123,11 @@ struct DateFormSheet: View {
     }
 
     private func resize(_ count: Int) {
-        if count < minutes.count { minutes.removeLast(minutes.count - count) } else { minutes += Array(repeating: minutes.last ?? 45, count: count - minutes.count) }
+        if count < minutes.count {
+            minutes.removeLast(minutes.count - count)
+        } else {
+            minutes += Array(repeating: minutes.last ?? 45, count: count - minutes.count)
+        }
     }
 
     private func save() {
@@ -159,8 +176,10 @@ struct DatePageScreen: View {
                     let songs = store.lineupSongs(for: service.id)
                     if isPast {
                         // A passed date plays alone, as practice: no leader to follow and no page turns shared.
-                        PLButton(title: "Practise in stage mode", variant: .tinted, size: .lg, icon: "play", full: true) { startStage(service.id) }.disabled(songs.isEmpty)
-                            .accessibilityIdentifier("date-practise")
+                        PLButton(title: "Practise in stage mode", variant: .tinted, size: .lg, icon: "play", full: true) { startStage(service.id) }.disabled(
+                            songs.isEmpty
+                        )
+                        .accessibilityIdentifier("date-practise")
                     } else {
                         PLButton(title: "Start stage mode", size: .lg, icon: "play", full: true) { startStage(service.id) }.disabled(songs.isEmpty)
                             .accessibilityIdentifier("date-stage")
@@ -207,7 +226,10 @@ struct DatePageScreen: View {
         }
         .plSheet(isPresented: $assigning, detent: .large) {
             if let service {
-                AssignSheet(service: service, onClose: { assigning = false }) { store.assign($0, to: service.id); assigning = false }
+                AssignSheet(service: service, onClose: { assigning = false }) {
+                    store.assign($0, to: service.id)
+                    assigning = false
+                }
             }
         }
         .plSheet(isPresented: $editingParts, detent: .large, takesTyping: true) { PartsListSheet(onClose: { editingParts = false }) }
@@ -223,17 +245,25 @@ struct DatePageScreen: View {
         // A setlist with no named sets says its count and length in the section's own label, as This Sunday's "Setlist · 5 songs" does,
         // and its songs sit under it as the parts card sits under "Who plays what". A set header there would say "Setlist" a second time (issue #950).
         let plain = service.sets.isEmpty && !lineup.entries.isEmpty
-        let heading = plain ? [String(localized: "Setlist"), PLSetHeader.detail(count: sets[0].count, planned: nil, estimate: SundayScreen.minutes(of: sets[0]))].joined(separator: " · ")
+        let heading =
+            plain
+            ? [String(localized: "Setlist"), PLSetHeader.detail(count: sets[0].count, planned: nil, estimate: SundayScreen.minutes(of: sets[0]))].joined(
+                separator: " · ")
             : String(localized: "Setlist")
         return VStack(alignment: .leading, spacing: plain ? PLSpace.s3 : PLSpace.s4) {
             PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
-                Text(verbatim: heading).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityAddTraits(.isHeader)
+                Text(verbatim: heading).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(
+                    maxWidth: .infinity, alignment: .leading
+                )
+                .accessibilityAddTraits(.isHeader)
                 if store.isLeader, !isPast {
-                    Button { editingSetlist = true } label: {
+                    Button {
+                        editingSetlist = true
+                    } label: {
                         HStack(spacing: 4) {
                             PLIcon(name: "pencil", size: 14, color: PLColor.accent)
-                            Text(lineup.entries.isEmpty ? "Build setlist" : "Edit setlist").font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
+                            Text(lineup.entries.isEmpty ? "Build setlist" : "Edit setlist").font(PLFont.sans(600, 14, relativeTo: .subheadline))
+                                .foregroundStyle(PLColor.accent)
                         }
                         .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
                     }
@@ -248,11 +278,15 @@ struct DatePageScreen: View {
                 if !(songs.isEmpty && lineup.entries.isEmpty) {
                     VStack(alignment: .leading, spacing: 6) {
                         if !plain {
-                            PLSetHeader(set: set + 1, name: service.setName(set), count: songs.count, planned: service.setMinutes(set), estimate: SundayScreen.minutes(of: songs))
+                            PLSetHeader(
+                                set: set + 1, name: service.setName(set), count: songs.count, planned: service.setMinutes(set),
+                                estimate: SundayScreen.minutes(of: songs))
                         }
                         PLListGroup(inset: false) {
                             ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in
-                                PLSongRow(index: i + 1, title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time) { open(song.id, on: service) }.progress(store.shownProgress(song.id))
+                                PLSongRow(index: i + 1, title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time) {
+                                    open(song.id, on: service)
+                                }.progress(store.shownProgress(song.id))
                                     // The tint keeps the grey artist line at AA, as This Sunday's open song does. Its shape is named: a plain
                                     // `background(_:)` here drew in the card's rounded shape, leaving the card's white in each corner of the row (iOS 27).
                                     .background(isOpenBeside(song.id, on: service) ? PLColor.surfaceTint : .clear, in: Rectangle())
@@ -283,7 +317,8 @@ struct DatePageScreen: View {
     private func parts(_ service: Service) -> some View {
         VStack(alignment: .leading, spacing: PLSpace.s3) {
             PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
-                Text("Who plays what").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
+                Text("Who plays what").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(
+                    maxWidth: .infinity, alignment: .leading)
                 if store.isLeader, !isPast {
                     HStack(spacing: PLSpace.s3) {
                         PLButton(title: "Assign", variant: .secondary, size: .sm) { assigning = true }.accessibilityIdentifier("assign-parts")
@@ -329,13 +364,21 @@ struct PartsListSheet: View {
     var body: some View {
         PLSheetContent(title: "Roles", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
-                Text(readOnly ? "These are the roles every date can be filled with." : "These roles show on every date. Dates keep a role's player when you remove it from the list.").plText(.subhead, color: PLColor.textSecondary)
+                Text(
+                    readOnly
+                        ? "These are the roles every date can be filled with."
+                        : "These roles show on every date. Dates keep a role's player when you remove it from the list."
+                ).plText(.subhead, color: PLColor.textSecondary)
                 PLListGroup(inset: false) {
                     ForEach(parts, id: \.self) { part in
                         HStack(spacing: PLSpace.s4) {
                             PLIcon(name: ServiceRole.icon(forPart: part), size: 16, color: PLColor.textSecondary)
                             Text(plLocalizedString(part)).plText(.body).frame(maxWidth: .infinity, alignment: .leading)
-                            if !readOnly { PLIconButton(icon: "x", size: 36, label: String(localized: "Remove \(plLocalizedString(part))")) { parts.removeAll { $0 == part } }.disabled(parts.count <= 1) }
+                            if !readOnly {
+                                PLIconButton(icon: "x", size: 36, label: String(localized: "Remove \(plLocalizedString(part))")) {
+                                    parts.removeAll { $0 == part }
+                                }.disabled(parts.count <= 1)
+                            }
                         }
                         .padding(.horizontal, PLSpace.s5).padding(.vertical, PLSpace.s2).frame(minHeight: PLLayout.rowHeight)
                     }
@@ -351,15 +394,23 @@ struct PartsListSheet: View {
             if readOnly {
                 PLButton(title: "Done", variant: .secondary, full: true, action: onClose)
             } else {
-                PLButton(title: "Save roles", full: true) { store.setParts(parts); onClose() }.accessibilityIdentifier("save-parts")
+                PLButton(title: "Save roles", full: true) {
+                    store.setParts(parts)
+                    onClose()
+                }.accessibilityIdentifier("save-parts")
             }
         }
         .onAppear { parts = store.parts }
     }
 
     private var trimmed: String { newPart.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var canAdd: Bool { !trimmed.isEmpty && trimmed.count <= 40 && parts.count < ChurchStore.maxRoles && !parts.contains { $0.lowercased() == trimmed.lowercased() } }
-    private func add() { parts.append(trimmed); newPart = "" }
+    private var canAdd: Bool {
+        !trimmed.isEmpty && trimmed.count <= 40 && parts.count < ChurchStore.maxRoles && !parts.contains { $0.lowercased() == trimmed.lowercased() }
+    }
+    private func add() {
+        parts.append(trimmed)
+        newPart = ""
+    }
 }
 
 /// Starts stage mode for a date, from wherever its page is open: nil is this Sunday's, a service id is that date's.

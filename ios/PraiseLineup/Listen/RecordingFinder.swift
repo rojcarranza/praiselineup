@@ -31,10 +31,12 @@ struct RecordingFinder {
     private let store: Store
     private let now: () -> Date
 
-    init(store: Store = Store(),
-         now: @escaping () -> Date = Date.init,
-         send: @escaping (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) },
-         appleTracks: (([String]) async throws -> [AppleMusicTrack])?) {
+    init(
+        store: Store = Store(),
+        now: @escaping () -> Date = Date.init,
+        send: @escaping (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) },
+        appleTracks: (([String]) async throws -> [AppleMusicTrack])?
+    ) {
         self.store = store
         self.now = now
         self.send = send
@@ -58,7 +60,12 @@ struct RecordingFinder {
 
     private struct Tracks: Decodable {
         struct Artist: Decodable { var name: String? }
-        struct Track: Decodable { var id: String?; var trackTitle: String?; var artists: [Artist]?; var durationMs: Double? }
+        struct Track: Decodable {
+            var id: String?
+            var trackTitle: String?
+            var artists: [Artist]?
+            var durationMs: Double?
+        }
         var content: [Track]
     }
 

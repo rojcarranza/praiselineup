@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-214 piece 3, the captain's "Follow the design"): Welcome says "Make a joyful noise." under the lockup and no longer
@@ -14,8 +15,9 @@ final class FeedVerseTests: XCTestCase {
     func testTheVerseAndTheTaglineAreTranslatedToDutch() throws {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "nl", ofType: "lproj"))
         let dutch = try XCTUnwrap(Bundle(path: path))
-        XCTAssertEqual(dutch.localizedString(forKey: english, value: nil, table: nil),
-                       "\u{201C}Zing hem een nieuw lied; speel kunstig en juich van vreugde.\u{201D} Psalm 33:3")
+        XCTAssertEqual(
+            dutch.localizedString(forKey: english, value: nil, table: nil),
+            "\u{201C}Zing hem een nieuw lied; speel kunstig en juich van vreugde.\u{201D} Psalm 33:3")
         XCTAssertEqual(dutch.localizedString(forKey: "Make a joyful noise.", value: nil, table: nil), "Juich vrolijk.")
     }
 }

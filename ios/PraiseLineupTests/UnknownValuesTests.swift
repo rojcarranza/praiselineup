@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 8, Unknown values): a role or group kind a newer server adds must not break this version's

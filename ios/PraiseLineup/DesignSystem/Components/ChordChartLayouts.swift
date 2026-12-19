@@ -22,8 +22,9 @@ struct PLChartColumnsLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let share = columnWidth(bounds.width, count: subviews.count)
         for (i, subview) in subviews.enumerated() {
-            subview.place(at: CGPoint(x: bounds.minX + CGFloat(i) * (share + spacing), y: bounds.minY), anchor: .topLeading,
-                          proposal: ProposedViewSize(width: share, height: proposal.height))
+            subview.place(
+                at: CGPoint(x: bounds.minX + CGFloat(i) * (share + spacing), y: bounds.minY), anchor: .topLeading,
+                proposal: ProposedViewSize(width: share, height: proposal.height))
         }
     }
 
@@ -53,19 +54,32 @@ struct PLFlowLayout: Layout {
 
     private func arrange(width: CGFloat, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
         var frames: [CGRect] = []
-        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxW: CGFloat = 0
-        var rowStart = 0, rows: [Range<Int>] = []
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowH: CGFloat = 0
+        var maxW: CGFloat = 0
+        var rowStart = 0
+        var rows: [Range<Int>] = []
         func closeRow() {
             for i in rowStart..<frames.count { frames[i].origin.y = y + rowH - frames[i].height }
-            y += rowH; rows.append(rowStart..<frames.count); rowStart = frames.count
+            y += rowH
+            rows.append(rowStart..<frames.count)
+            rowStart = frames.count
         }
         for s in subviews {
             var sz = s.sizeThatFits(.unspecified)
             // A child wider than the line takes the line's width and wraps, so it cannot push the page past the screen (PREB-49). A chart syllable is fixed and keeps its own.
             if sz.width > width { sz = s.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
-            if x > 0 && x + sz.width > width + 0.5 { closeRow(); y += lineSpacing; x = 0; rowH = 0 }
+            if x > 0 && x + sz.width > width + 0.5 {
+                closeRow()
+                y += lineSpacing
+                x = 0
+                rowH = 0
+            }
             frames.append(CGRect(x: x, y: 0, width: sz.width, height: sz.height))
-            x += sz.width + spacing; rowH = max(rowH, sz.height); maxW = max(maxW, x - spacing)
+            x += sz.width + spacing
+            rowH = max(rowH, sz.height)
+            maxW = max(maxW, x - spacing)
         }
         closeRow()
         if centersLines {
@@ -147,11 +161,18 @@ enum ChartLineWrap {
 
     static func place(_ items: [Item], in width: CGFloat) -> [Placement] {
         var placed: [Placement] = []
-        var row = 0, current = Row()
+        var row = 0
+        var current = Row()
         for word in words(items) {
-            if !current.isEmpty, current.right(after: word) > width { row += 1; current = Row() }
+            if !current.isEmpty, current.right(after: word) > width {
+                row += 1
+                current = Row()
+            }
             for item in word {
-                if !current.isEmpty, current.right(after: CollectionOfOne(item)) > width { row += 1; current = Row() }
+                if !current.isEmpty, current.right(after: CollectionOfOne(item)) > width {
+                    row += 1
+                    current = Row()
+                }
                 let taken = current.take(item)
                 placed.append(Placement(row: row, x: taken.start, hyphenFrom: taken.hyphenFrom))
             }
@@ -182,8 +203,9 @@ struct PLChartLineLayout: Layout {
         let arranged = arrange(width: bounds.width, subviews: subviews)
         for (i, frame) in arranged.frames.enumerated() {
             // A word may grow upward by its reach, to its row's top, which a view of a natural size ignores.
-            subviews[i].place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.maxY), anchor: .bottomLeading,
-                              proposal: ProposedViewSize(width: frame.width, height: frame.height + arranged.reach[i]))
+            subviews[i].place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.maxY), anchor: .bottomLeading,
+                proposal: ProposedViewSize(width: frame.width, height: frame.height + arranged.reach[i]))
         }
     }
 
@@ -215,14 +237,16 @@ struct PLChartLineLayout: Layout {
         let placed = ChartLineWrap.place(items, in: width)
         var frames = [CGRect](repeating: .zero, count: sizes.count)
         var reach = [CGFloat](repeating: 0, count: sizes.count)
-        var y: CGFloat = 0, maxWidth: CGFloat = 0
+        var y: CGFloat = 0
+        var maxWidth: CGFloat = 0
         var start = 0
         while start < placed.count {
             let row = start..<(placed[start...].firstIndex { $0.row != placed[start].row } ?? placed.count)
             let chordHeight = row.compactMap { parts[$0].chord.map { sizes[$0].height } }.max() ?? 0
             let lyricHeight = row.map { sizes[parts[$0].lyric].height }.max() ?? 0
             for i in row {
-                let x = placed[i].x, lyric = parts[i].lyric
+                let x = placed[i].x
+                let lyric = parts[i].lyric
                 frames[lyric] = CGRect(origin: CGPoint(x: x, y: y + chordHeight + lyricHeight - sizes[lyric].height), size: sizes[lyric])
                 reach[lyric] = chordHeight + lyricHeight - sizes[lyric].height
                 maxWidth = max(maxWidth, x + sizes[lyric].width)

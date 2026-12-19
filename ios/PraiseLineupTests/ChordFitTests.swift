@@ -1,10 +1,13 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// What a phone works out for a song by itself from a recording's timed lyrics (PLS-706 part 2, PLS-767 parts 2 and 3): the beats and play order
 /// the fit kept, as a chart reads them, and nothing written into the team's chart text.
 final class ChordFitTests: XCTestCase {
-    private var song: Song { Song(id: "faithful", title: "Great Is Thy Faithfulness", artist: "Traditional", key: "D", time: "4/4", bpm: 118, chordPro: ChordTimingTests.chart) }
+    private var song: Song {
+        Song(id: "faithful", title: "Great Is Thy Faithfulness", artist: "Traditional", key: "D", time: "4/4", bpm: 118, chordPro: ChordTimingTests.chart)
+    }
     private var lyrics: TimedLyrics { TimedLyrics(lrc: ChordTimingTests.lrc)! }
 
     private func fit(_ chordPro: String, bpm: Int = 118, lyrics: TimedLyrics? = nil, tempo: Double? = nil) -> ChordTimingMachine.Outcome {
@@ -41,8 +44,9 @@ final class ChordFitTests: XCTestCase {
     /// The captain's far_tempo answer: a chart more than a quarter from the recording is not timed, and both tempos are named.
     func testAChartFarFromTheRecordingsTempoIsNotTimedAndSaysBothTempos() {
         XCTAssertEqual(fit(song.chordPro, bpm: 150, tempo: 117.8), .notTimed(.farTempo(chart: 150, recording: 118)))
-        XCTAssertEqual(ChordTimingMachine.farTempoMessage(chart: 150, recording: 118),
-                       "This chart says 150 BPM, but the recording plays at about 118 BPM, so the chord light stays off. Check the song's tempo.")
+        XCTAssertEqual(
+            ChordTimingMachine.farTempoMessage(chart: 150, recording: 118),
+            "This chart says 150 BPM, but the recording plays at about 118 BPM, so the chord light stays off. Check the song's tempo.")
     }
 
     func testRecordingWordsThatDoNotMatchLeaveTheChartAsItIs() throws {
@@ -84,7 +88,8 @@ final class ChordFitTests: XCTestCase {
     /// PLS-779: a saved order that leaves out the intro row added after it was written plays nothing; the recording's order takes its place and the
     /// chart reads as the one with no order line.
     func testAPlayOrderTheChartNoLongerFitsIsReplacedByTheRecordings() throws {
-        let intro = ChordTimingTests.chart.replacingOccurrences(of: "{start_of_verse: Verse 1}", with: "{start_of_verse: Intro}\n| [D] | [G] |\n{end_of_verse}\n{start_of_verse: Verse 1}")
+        let intro = ChordTimingTests.chart.replacingOccurrences(
+            of: "{start_of_verse: Verse 1}", with: "{start_of_verse: Intro}\n| [D] | [G] |\n{end_of_verse}\n{start_of_verse: Verse 1}")
         let saved = intro.replacingOccurrences(of: "{time: 4/4}\n", with: "{time: 4/4}\n{x_order: Verse 1; Chorus}\n")
         let timing = try timing(fit(saved))
         XCTAssertTrue(timing.setsOrder)

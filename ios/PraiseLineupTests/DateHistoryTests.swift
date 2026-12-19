@@ -3,6 +3,7 @@
 // Earlier, sends one delete and stays gone)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// The one-time read of a group's whole date list (Lineup's Earlier list). Intent: a phone that dropped its past dates before they were
@@ -13,7 +14,8 @@ final class DateHistoryTests: SyncTestCase {
 
     private func pastJSON(id: String, daysAgo: Int = 9, deleted: Bool = false) -> String {
         let at = ISO8601DateFormatter().string(from: Date.now.addingTimeInterval(-86_400 * Double(daysAgo)))
-        let json = sundayJSON().replacingOccurrences(of: #""id":"\#(sunday)""#, with: #""id":"\#(id)""#).replacingOccurrences(of: "2036-11-08T09:00:00Z", with: at)
+        let json = sundayJSON().replacingOccurrences(of: #""id":"\#(sunday)""#, with: #""id":"\#(id)""#).replacingOccurrences(
+            of: "2036-11-08T09:00:00Z", with: at)
         return deleted ? json.replacingOccurrences(of: #""id":"\#(id)","#, with: #""id":"\#(id)","deletedAt":"2026-10-30T11:00:00Z","#) : json
     }
 

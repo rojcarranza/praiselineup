@@ -5,8 +5,12 @@ extension FirstRunUITests {
 
     /// A solid-colour square JPEG with no metadata, the kind the server accepts.
     private func solidJPEG(_ color: UIColor, side: Int = 64) -> Data {
-        let format = UIGraphicsImageRendererFormat(); format.scale = 1
-        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in color.setFill(); UIRectFill(CGRect(x: 0, y: 0, width: side, height: side)) }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            color.setFill()
+            UIRectFill(CGRect(x: 0, y: 0, width: side, height: side))
+        }
         let bytes = [UInt8](image.jpegData(compressionQuality: 0.9)!)
         var out: [UInt8] = [0xFF, 0xD8]
         var i = 2
@@ -27,7 +31,10 @@ extension FirstRunUITests {
         request.httpBody = jpeg
         let done = DispatchSemaphore(value: 0)
         var status = 0
-        URLSession.shared.dataTask(with: request) { _, response, _ in status = (response as? HTTPURLResponse)?.statusCode ?? 0; done.signal() }.resume()
+        URLSession.shared.dataTask(with: request) { _, response, _ in
+            status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            done.signal()
+        }.resume()
         done.wait()
         return status
     }
@@ -36,7 +43,9 @@ extension FirstRunUITests {
     private func pixels(_ app: XCUIApplication, red: Bool) -> Int {
         guard let cg = app.screenshot().image.cgImage else { return 0 }
         var rgba = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
-        let context = CGContext(data: &rgba, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: cg.width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let context = CGContext(
+            data: &rgba, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: cg.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         context.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
         var count = 0
         for i in stride(from: 0, to: rgba.count, by: 4) {
@@ -64,9 +73,13 @@ extension FirstRunUITests {
         XCTAssertEqual(putPhoto(solidJPEG(.red), token: lea.token), 200, "Lea's photo is red")
         XCTAssertEqual(putPhoto(solidJPEG(.blue), token: member.token), 200, "Daniel's own photo is blue")
         let tonight = Calendar.current.date(bySettingHour: 23, minute: 30, second: 0, of: .now)!
-        let (_, made) = api("POST", "churches/\(church.id)/sundays", token: lea.token, body: ["teamID": church.teamID, "serviceAt": ISO8601DateFormatter().string(from: tonight)])
+        let (_, made) = api(
+            "POST", "churches/\(church.id)/sundays", token: lea.token,
+            body: ["teamID": church.teamID, "serviceAt": ISO8601DateFormatter().string(from: tonight)])
         let sundayID = made?["id"] as? String ?? ""
-        _ = api("PUT", "churches/\(church.id)/sundays/\(sundayID)/roles", token: lea.token, body: ["roles": [["userID": lea.userID, "roleName": "Leader"], ["userID": member.userID, "roleName": "Keys"]]])
+        _ = api(
+            "PUT", "churches/\(church.id)/sundays/\(sundayID)/roles", token: lea.token,
+            body: ["roles": [["userID": lea.userID, "roleName": "Leader"], ["userID": member.userID, "roleName": "Keys"]]])
         XCTAssertEqual(api("POST", "churches/\(church.id)/sundays/\(sundayID)/publish", token: lea.token).0, 200)
 
         let app = launch(memberID, name: "Daniel Bakker")
@@ -103,7 +116,10 @@ extension FirstRunUITests {
         request.setValue("Bearer \(member.token)", forHTTPHeaderField: "Authorization")
         let done = DispatchSemaphore(value: 0)
         var status = 0
-        URLSession.shared.dataTask(with: request) { _, response, _ in status = (response as? HTTPURLResponse)?.statusCode ?? 0; done.signal() }.resume()
+        URLSession.shared.dataTask(with: request) { _, response, _ in
+            status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            done.signal()
+        }.resume()
         done.wait()
         XCTAssertEqual(status, 404, "the server has no photo for Daniel now")
         shoot(app, "photo-profile-removed")

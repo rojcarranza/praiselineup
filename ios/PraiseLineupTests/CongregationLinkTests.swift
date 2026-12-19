@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent: PLS-529 change A (Calendar link for the congregation). A good link stays shareable through a failed re-read, an unreachable section
@@ -12,7 +13,9 @@ final class CongregationLinkTests: XCTestCase {
     private func generation(_ effects: [CongregationLink.Effect]) -> Int {
         switch effects.first {
         case .read(_, let g)?, .change(_, _, let g)?: return g
-        case nil: XCTFail("no effect"); return -1
+        case nil:
+            XCTFail("no effect")
+            return -1
         }
     }
 

@@ -7,9 +7,13 @@ final class JustMeUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     /// `-plPayments` turns the purchase code on for the run (PLS-320: it is off in every shipped build); the tests of the free app leave it out.
-    private func launch(state: String? = nil, route: String? = nil, extra: [String] = [], payments: Bool = true, starterSwitch: String? = "1") -> XCUIApplication {
+    private func launch(state: String? = nil, route: String? = nil, extra: [String] = [], payments: Bool = true, starterSwitch: String? = "1")
+        -> XCUIApplication
+    {
         let app = XCUIApplication()
-        app.launchArguments = ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light"] + (starterSwitch.map { ["-showStarterSongs", $0] } ?? []) + extra
+        app.launchArguments =
+            ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light"]
+            + (starterSwitch.map { ["-showStarterSongs", $0] } ?? []) + extra
         if payments { app.launchArguments.append("-plPayments") }
         if let state { app.launchArguments += ["-plState", state] }
         if let route { app.launchArguments += ["-plRoute", route] }
@@ -40,8 +44,11 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["free-songs-count"].exists)
         XCTAssertEqual(app.staticTexts["free-songs-count"].label, "0 of 30 free songs")
         // An iPad's sidebar rows are read below, on Groups: upright, the sidebar comes out over the page, and here Practice still has buttons to tap.
-        if !isPad { XCTAssertTrue(app.tabBars.buttons["Practice"].exists && app.tabBars.buttons["Groups"].exists, "the first and fourth tab read Practice and Groups") }
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A Mighty Fortress Is Our God")).firstMatch.exists, "the starter songs are there")
+        if !isPad {
+            XCTAssertTrue(app.tabBars.buttons["Practice"].exists && app.tabBars.buttons["Groups"].exists, "the first and fourth tab read Practice and Groups")
+        }
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A Mighty Fortress Is Our God")).firstMatch.exists, "the starter songs are there")
         shoot(app, "3-practice-new")
 
         // The setlist: build one, then it starts stage mode.
@@ -63,7 +70,9 @@ final class JustMeUITests: UITestCase {
         let groups = launch(state: "justMe=1", route: "team")
         if isPad {
             XCTAssertTrue(groups.navigationBars["Groups"].waitForExistence(timeout: 10))
-            XCTAssertTrue(groups.section("Practice").waitForExistence(timeout: 5) && groups.section("Groups").exists, "the sidebar's first and fourth rows read Practice and Groups")
+            XCTAssertTrue(
+                groups.section("Practice").waitForExistence(timeout: 5) && groups.section("Groups").exists,
+                "the sidebar's first and fourth rows read Practice and Groups")
         }
         groups.section("Groups").tap()
         XCTAssertTrue(groups.buttons["Start a group"].waitForExistence(timeout: 5))
@@ -124,7 +133,10 @@ final class JustMeUITests: UITestCase {
     /// which the root view keeps while first run is up (PLS-492 shell-place); on an iPad it is a section of the sidebar.
     /// This leaves Settings for Practice the way a person does: the iPhone's back button, which names Practice, or the iPad's sidebar.
     private func leaveSettingsForPractice(_ app: XCUIApplication) {
-        if isPad { app.section("Practice").tap(); return }
+        if isPad {
+            app.section("Practice").tap()
+            return
+        }
         let back = app.navigationBars["Settings"].buttons["BackButton"]
         XCTAssertTrue(back.exists, "Settings has a back button")
         XCTAssertEqual(back.label, "Practice", "on an iPhone Settings sits on Practice")
@@ -180,23 +192,26 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(app.buttons["settings-sign-in"].exists, "Settings offers Sign in to a Just me player")
         XCTAssertTrue(app.staticTexts["Not signed in"].exists)
         shoot(app, "settings-groups-footer")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "Your own songs stay on this \(thisDevice).")).firstMatch.exists,
-                      "the Groups footer says the songs stay on this \(thisDevice)")
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "Your own songs stay on this \(thisDevice).")).firstMatch.exists,
+            "the Groups footer says the songs stay on this \(thisDevice)")
         let startOver = app.buttons["start-over"]
         app.reveal(startOver)
         XCTAssertTrue(startOver.exists, "nobody is signed in: Start over is offered")
         XCTAssertFalse(app.buttons["delete-account"].exists, "and there is no account to delete")
         shoot(app, "start-over-settings")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "Start over erases this \(thisDevice) and shows Welcome.")).firstMatch.exists,
-                      "the Account footer says Start over erases this \(thisDevice)")
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "Start over erases this \(thisDevice) and shows Welcome.")).firstMatch.exists,
+            "the Account footer says Start over erases this \(thisDevice)")
         XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words on Settings name the \(otherDevice)")
         startOver.tap()
         let confirm = app.buttons.matching(identifier: "start-over-confirm").firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Start over asks first")
         shoot(app, "start-over-confirm")
         XCTAssertEqual(confirm.label, "Erase this \(thisDevice) and start over")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "your settings from this \(thisDevice) and shows Welcome.")).firstMatch.exists,
-                      "the question says what leaves this \(thisDevice)")
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "your settings from this \(thisDevice) and shows Welcome.")).firstMatch.exists,
+            "the question says what leaves this \(thisDevice)")
         app.assertQuestion(pointsAt: startOver, "Start over")
         XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words in the question name the \(otherDevice)")
         confirm.tap()
@@ -224,7 +239,7 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5), "Listen opens its sheet")
         field.tap()
         field.typeText("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5)) // the sheet rises with the keyboard; tap Save where it settles
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))  // the sheet rises with the keyboard; tap Save where it settles
         app.buttons["listen-save"].tap()
         XCTAssertTrue(app.buttons["listen-forget"].waitForExistence(timeout: 5), "the pasted link is kept")
         shoot(app, "start-over-listen-link-kept")
@@ -348,7 +363,9 @@ final class JustMeUITests: UITestCase {
         XCTAssertEqual(app.staticTexts["add-song-free-count"].label, "30 of 30 free songs used")
         shoot(app, "8-add-song-30")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Paste chords and lyrics")).firstMatch.tap()
-        XCTAssertTrue(app.otherElements["plus-sheet"].waitForExistence(timeout: 5) || app.staticTexts["PraiseLineup Plus"].waitForExistence(timeout: 5), "Plus is offered")
+        XCTAssertTrue(
+            app.otherElements["plus-sheet"].waitForExistence(timeout: 5) || app.staticTexts["PraiseLineup Plus"].waitForExistence(timeout: 5), "Plus is offered"
+        )
         XCTAssertFalse(app.navigationBars["Paste chords and lyrics"].exists, "the editor did not open")
         shoot(app, "9-plus")
     }
@@ -419,7 +436,8 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("Lyrics \u{1F3B5}")
-        XCTAssertTrue(app.staticTexts["Use letters, numbers, spaces and ' ’ - . , & ( ) only."].waitForExistence(timeout: 3), "an emoji is refused with the rule")
+        XCTAssertTrue(
+            app.staticTexts["Use letters, numbers, spaces and ' ’ - . , & ( ) only."].waitForExistence(timeout: 3), "an emoji is refused with the rule")
         XCTAssertFalse(app.buttons["library-name-save"].isEnabled)
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8))
         field.typeText("Lyrics")
@@ -464,8 +482,9 @@ final class JustMeUITests: UITestCase {
         let songFile = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
         try AccessibilityAuditTests.praiseToTheLord.write(to: songFile, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: songFile) }
-        let app = launch(state: "justMe=1,own=2,events=solo-leader", route: "library", extra: ["-plImport", songFile.path, "-plImportSave"],
-                         payments: false, starterSwitch: "0")
+        let app = launch(
+            state: "justMe=1,own=2,events=solo-leader", route: "library", extra: ["-plImport", songFile.path, "-plImportSave"],
+            payments: false, starterSwitch: "0")
         // The Library opens on the church's library; its back button goes to Library's home, on an iPad as on a phone.
         if app.buttons["library-back"].waitForExistence(timeout: 10) { app.buttons["library-back"].tap() }
         let every = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Search all libraries'")).firstMatch

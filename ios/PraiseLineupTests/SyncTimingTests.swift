@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+
 @testable import PraiseLineup
 
 /// Intent (the captain's research, PLS-125 item 11): timing code takes a clock a test controls, and new tests are written in Swift Testing.
@@ -35,10 +36,14 @@ final class SyncTimingTests {
         SyncStub.routes = [
             "POST auth/test": { _ in (200, #"{"user":\#(user),"token":"tok"}"#) },
             "GET churches": { [church] _ in (200, #"[{"name":"Probe Church","id":"\#(church)","role":"church_admin","country":"NL"}]"#) },
-            "GET churches/\(church)/members": { [team, me] _ in (200, #"[{"teamIDs":["\#(team)"],"role":"church_admin","displayName":"Anna Probe","userID":"\#(me)"}]"#) },
+            "GET churches/\(church)/members": { [team, me] _ in
+                (200, #"[{"teamIDs":["\#(team)"],"role":"church_admin","displayName":"Anna Probe","userID":"\#(me)"}]"#)
+            },
             "GET churches/\(church)/teams": { [team, me] _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(me)"],"id":"\#(team)"}]"#) },
             "GET churches/\(church)/invites": { _ in (200, "[]") },
-            "POST churches/\(church)/invites": { [team] _ in (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(team)"}"#) },
+            "POST churches/\(church)/invites": { [team] _ in
+                (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(team)"}"#)
+            },
             "GET me": { _ in (200, user) },
             "GET starter-songs": { _ in (200, "[]") },
             "GET churches/\(church)/changes": { _ in
@@ -52,11 +57,12 @@ final class SyncTimingTests {
         let store = ChurchStore(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SyncStub.self]
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         await account.signInForTest(id: "anna", name: "Anna Probe")
         try #require(store.isSynced, "the phone is signed in to a church")
         SyncStub.log.removeAll()
-        armed.value = true // signing in also asked for changes; only the engine's rounds count
+        armed.value = true  // signing in also asked for changes; only the engine's rounds count
         return (store, SyncEngine(store: store, account: account, clock: clock), ends)
     }
 

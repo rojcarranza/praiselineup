@@ -15,10 +15,15 @@ final class GigUITests: UITestCase {
     }
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
-    private func launch(route: String, dark: Bool = false, state: String = "band=1,announce=0", part: String = "Chords", extra: [String] = []) -> XCUIApplication {
+    private func launch(route: String, dark: Bool = false, state: String = "band=1,announce=0", part: String = "Chords", extra: [String] = [])
+        -> XCUIApplication
+    {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-smallestTextSize", "14", "-myPart", part,
-                               "-appearance", dark ? "Dark" : "Light", "-plState", state] + extra
+        app.launchArguments =
+            [
+                "-plRoute", route, "-plResetStore", "-smallestTextSize", "14", "-myPart", part,
+                "-appearance", dark ? "Dark" : "Light", "-plState", state,
+            ] + extra
         app.launch()
         return app
     }
@@ -31,7 +36,8 @@ final class GigUITests: UITestCase {
     /// Opens a date's page from the Schedule by its "Open gig" or "Open rehearsal" button. The Schedule unfolds only the first date's card, so a
     /// later date's card is unfolded first.
     private func openDate(_ label: String, in app: XCUIApplication) {
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch.waitForExistence(timeout: 10), "the Schedule shows no date")
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch.waitForExistence(timeout: 10), "the Schedule shows no date")
         let open = app.buttons[label].firstMatch
         let folded = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'service-'")).firstMatch
         if !open.exists, folded.exists { folded.tap() }
@@ -56,15 +62,18 @@ final class GigUITests: UITestCase {
         XCTAssertTrue(element(app, "plan-a-gig").waitForExistence(timeout: 10))
         element(app, "plan-a-gig").tap()
         XCTAssertTrue(element(app, "save-date").waitForExistence(timeout: 10), "New date did not open")
-        Thread.sleep(forTimeInterval: 1); shoot("new-date")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("new-date")
         element(app, "save-date").tap()
-        Thread.sleep(forTimeInterval: 1.5); shoot("setlist-editor")
+        Thread.sleep(forTimeInterval: 1.5)
+        shoot("setlist-editor")
     }
 
     func testTheNextGigShowsItsSetsAndSetlist() {
         let app = launch(route: "sunday")
         XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10))
-        Thread.sleep(forTimeInterval: 1); shoot("next-gig")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("next-gig")
     }
 
     func testStageShowsTheSetAndSongOfTheGig() {
@@ -73,9 +82,14 @@ final class GigUITests: UITestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
         XCTAssertTrue(app.staticTexts["SET 1 · SONG 1 OF 3"].waitForExistence(timeout: 10), "stage did not name the set and song")
-        Thread.sleep(forTimeInterval: 1); shoot("stage-set-1")
-        for _ in 0..<3 { element(app, "stage-next").tap(); Thread.sleep(forTimeInterval: 0.6) }
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'SET 2'")).firstMatch.waitForExistence(timeout: 5), "stage did not reach Set 2")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("stage-set-1")
+        for _ in 0..<3 {
+            element(app, "stage-next").tap()
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'SET 2'")).firstMatch.waitForExistence(timeout: 5), "stage did not reach Set 2")
         shoot("stage-set-2")
     }
 
@@ -83,10 +97,12 @@ final class GigUITests: UITestCase {
         let app = launch(route: "schedule")
         let open = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10))
-        Thread.sleep(forTimeInterval: 1); shoot("schedule-band")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("schedule-band")
         open.tap()
         XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].waitForExistence(timeout: 10) || app.staticTexts["Studio 4"].exists)
-        Thread.sleep(forTimeInterval: 1); shoot("date-page")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("date-page")
     }
 
     /// Intent (found in the review of the later-date song fix): the Team tab's Schedule still opens a band date's page from its card.
@@ -109,7 +125,8 @@ final class GigUITests: UITestCase {
         shoot("date-page-setlist")
         song.tap()
         XCTAssertTrue(app.descendants(matching: .any)["song-dock"].waitForExistence(timeout: 10), "the tapped song did not open")
-        Thread.sleep(forTimeInterval: 1); shoot("date-song-opened")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("date-song-opened")
     }
 
     /// Intent (PLS-661, found in the review of the date-page song fix): a song on a date page other than This Sunday's opens as that date plays it,
@@ -128,15 +145,19 @@ final class GigUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Traditional Irish · 6/8 · 92 BPM"].exists, "the rehearsal's chart is not at the rehearsal's time and tempo")
         XCTAssertTrue(pieces(app, startingWith: "chord E").firstMatch.exists, "the chords were not moved to E")
         XCTAssertEqual(pieces(app, startingWith: "chord D").count, 0, "a chord of the library's key is left on the chart")
-        Thread.sleep(forTimeInterval: 1); shoot("later-date-song")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("later-date-song")
         app.terminate()
 
         // A drummer's chart shows the rehearsal's note to the band, not the one the song carries.
         app = launch(route: "schedule", state: Self.rehearsal, part: "Drums")
         _ = openVision(from: "Open rehearsal", in: app)
-        XCTAssertTrue(app.staticTexts["Try it in E for Lotte. Brushes all the way through."].waitForExistence(timeout: 10), "the drummer does not read the rehearsal's note")
+        XCTAssertTrue(
+            app.staticTexts["Try it in E for Lotte. Brushes all the way through."].waitForExistence(timeout: 10),
+            "the drummer does not read the rehearsal's note")
         XCTAssertFalse(app.staticTexts["Pray after this song. Keys hold a pad into It Is Well."].exists, "the drummer reads the song's own note")
-        Thread.sleep(forTimeInterval: 1); shoot("later-date-song-drums")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("later-date-song-drums")
     }
 
     /// Intent (PLS-661): on iPad a date page's song opens in the chart's column beside the page, as This Sunday's songs do, and asks first when
@@ -158,7 +179,8 @@ final class GigUITests: UITestCase {
         let row = openVision(from: "Open rehearsal", in: app)
         let asks = app.alerts["Discard your changes?"]
         XCTAssertTrue(asks.waitForExistence(timeout: 5), "the date's song took the chart's place without asking about the unsaved change")
-        Thread.sleep(forTimeInterval: 0.5); shoot("later-date-song-asks")
+        Thread.sleep(forTimeInterval: 0.5)
+        shoot("later-date-song-asks")
         asks.buttons["Keep editing"].tap()
         XCTAssertTrue(app.buttons["edit-done"].waitForExistence(timeout: 5), "Keep editing left Edit chart")
         XCTAssertTrue(pieces(app, startingWith: "chord D, hidden for you").firstMatch.exists, "Keep editing lost the change")
@@ -172,7 +194,8 @@ final class GigUITests: UITestCase {
         // The date page stays in its column, and the chart is in the column beside it.
         XCTAssertTrue(row.isHittable, "the chart covered the date page")
         XCTAssertGreaterThan(key.frame.minX, row.frame.maxX, "the chart did not open in the column beside the date page")
-        Thread.sleep(forTimeInterval: 1); shoot("later-date-song-beside")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("later-date-song-beside")
     }
 
     /// Intent (issue #1109): on an iPad, the song open beside a date page is tinted across its whole row to the setlist card's edges. The tint was

@@ -18,7 +18,12 @@ struct Song: Identifiable, Hashable, Codable {
     /// Writers, copyright line, CCLI lines, printed under the chart.
     var credits: [String] = []
     /// Sections, chords, lyrics and notes in ChordPro. Setting it reads the chart's tags again.
-    var chordPro: String { didSet { if GodRule.chart(chordPro) != chordPro { chordPro = GodRule.chart(chordPro) }; tags = ChordPro.tags(in: chordPro) } }
+    var chordPro: String {
+        didSet {
+            if GodRule.chart(chordPro) != chordPro { chordPro = GodRule.chart(chordPro) }
+            tags = ChordPro.tags(in: chordPro)
+        }
+    }
     /// The song's tags, from its chart's `{tag: ...}` lines in the order written. Kept with the song and read from the chart only when the
     /// chart is set, so a list of 5,000 songs asks each chart for its tags once (PLS-743); never saved, as the chart holds them.
     private(set) var tags: [String] = []
@@ -43,33 +48,52 @@ struct Song: Identifiable, Hashable, Codable {
     /// nil on a song saved before this was kept; Library's Recently added puts those after every dated song.
     var addedAt: Date?
 
-    init(id: String, title: String, artist: String, key: String, time: String, bpm: Int, starter: Bool = false, combined: Bool = false,
-         credits: [String] = [], chordPro: String, stageNote: String? = nil, feel: String? = nil, subdivision: String? = nil, countInBars: Int = 1,
-         own: Bool? = nil, changedAt: Date? = nil, groupCopies: [String: String]? = nil, archived: Bool? = nil, licence: SongLicence? = nil, addedAt: Date? = nil) {
-        self.id = id; self.title = GodRule.text(title); self.artist = artist; self.key = KeyNames.normalized(key); self.time = time; self.bpm = bpm
-        self.starter = starter; self.combined = combined; self.credits = credits
-        self.chordPro = GodRule.chart(chordPro); tags = ChordPro.tags(in: self.chordPro)
-        self.stageNote = stageNote.map(GodRule.text); self.feel = feel; self.subdivision = subdivision; self.countInBars = countInBars
-        self.own = own; self.changedAt = changedAt; self.groupCopies = groupCopies; self.archived = archived; self.licence = licence; self.addedAt = addedAt
+    init(
+        id: String, title: String, artist: String, key: String, time: String, bpm: Int, starter: Bool = false, combined: Bool = false,
+        credits: [String] = [], chordPro: String, stageNote: String? = nil, feel: String? = nil, subdivision: String? = nil, countInBars: Int = 1,
+        own: Bool? = nil, changedAt: Date? = nil, groupCopies: [String: String]? = nil, archived: Bool? = nil, licence: SongLicence? = nil, addedAt: Date? = nil
+    ) {
+        self.id = id
+        self.title = GodRule.text(title)
+        self.artist = artist
+        self.key = KeyNames.normalized(key)
+        self.time = time
+        self.bpm = bpm
+        self.starter = starter
+        self.combined = combined
+        self.credits = credits
+        self.chordPro = GodRule.chart(chordPro)
+        tags = ChordPro.tags(in: self.chordPro)
+        self.stageNote = stageNote.map(GodRule.text)
+        self.feel = feel
+        self.subdivision = subdivision
+        self.countInBars = countInBars
+        self.own = own
+        self.changedAt = changedAt
+        self.groupCopies = groupCopies
+        self.archived = archived
+        self.licence = licence
+        self.addedAt = addedAt
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, artist, key, time, bpm, starter, combined, credits, chordPro, stageNote, feel, subdivision, countInBars, own, changedAt,
-             groupCopies, archived, licence, addedAt
+            groupCopies, archived, licence, addedAt
     }
 
     /// Reads the keys a saved song has; a key a file lacks takes the default the song starts with, as the synthesized reader did.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(id: try c.decode(String.self, forKey: .id), title: try c.decode(String.self, forKey: .title), artist: try c.decode(String.self, forKey: .artist),
-                  key: try c.decode(String.self, forKey: .key), time: try c.decode(String.self, forKey: .time), bpm: try c.decode(Int.self, forKey: .bpm),
-                  starter: try c.decodeIfPresent(Bool.self, forKey: .starter) ?? false, combined: try c.decodeIfPresent(Bool.self, forKey: .combined) ?? false,
-                  credits: try c.decodeIfPresent([String].self, forKey: .credits) ?? [], chordPro: try c.decode(String.self, forKey: .chordPro),
-                  stageNote: try c.decodeIfPresent(String.self, forKey: .stageNote), feel: try c.decodeIfPresent(String.self, forKey: .feel),
-                  subdivision: try c.decodeIfPresent(String.self, forKey: .subdivision), countInBars: try c.decodeIfPresent(Int.self, forKey: .countInBars) ?? 1,
-                  own: try c.decodeIfPresent(Bool.self, forKey: .own), changedAt: try c.decodeIfPresent(Date.self, forKey: .changedAt),
-                  groupCopies: try c.decodeIfPresent([String: String].self, forKey: .groupCopies), archived: try c.decodeIfPresent(Bool.self, forKey: .archived),
-                  licence: try c.decodeIfPresent(SongLicence.self, forKey: .licence), addedAt: try c.decodeIfPresent(Date.self, forKey: .addedAt))
+        self.init(
+            id: try c.decode(String.self, forKey: .id), title: try c.decode(String.self, forKey: .title), artist: try c.decode(String.self, forKey: .artist),
+            key: try c.decode(String.self, forKey: .key), time: try c.decode(String.self, forKey: .time), bpm: try c.decode(Int.self, forKey: .bpm),
+            starter: try c.decodeIfPresent(Bool.self, forKey: .starter) ?? false, combined: try c.decodeIfPresent(Bool.self, forKey: .combined) ?? false,
+            credits: try c.decodeIfPresent([String].self, forKey: .credits) ?? [], chordPro: try c.decode(String.self, forKey: .chordPro),
+            stageNote: try c.decodeIfPresent(String.self, forKey: .stageNote), feel: try c.decodeIfPresent(String.self, forKey: .feel),
+            subdivision: try c.decodeIfPresent(String.self, forKey: .subdivision), countInBars: try c.decodeIfPresent(Int.self, forKey: .countInBars) ?? 1,
+            own: try c.decodeIfPresent(Bool.self, forKey: .own), changedAt: try c.decodeIfPresent(Date.self, forKey: .changedAt),
+            groupCopies: try c.decodeIfPresent([String: String].self, forKey: .groupCopies), archived: try c.decodeIfPresent(Bool.self, forKey: .archived),
+            licence: try c.decodeIfPresent(SongLicence.self, forKey: .licence), addedAt: try c.decodeIfPresent(Date.self, forKey: .addedAt))
     }
 
     var beatsPerBar: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }

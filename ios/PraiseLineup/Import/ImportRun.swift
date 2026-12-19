@@ -75,7 +75,10 @@ struct ImportRun: Equatable {
             state = .reading(id: id, progress: shown, target: target)
             return []
         case (.reading(let id, _, let target), .finished(let eventID, let review, let opensNow)) where id == eventID:
-            if opensNow { state = .reviewing(review: review, target: target); return [.showReview(review, target)] }
+            if opensNow {
+                state = .reviewing(review: review, target: target)
+                return [.showReview(review, target)]
+            }
             state = .reviewReady(review: review, target: target)
             return []
         case (.reading(let id, _, _), .cancel):
@@ -109,8 +112,10 @@ final class ImportRunHost {
 
     /// Starts a run unless one is going; says whether it started. `work` reads off the main thread, hearing progress and the stop.
     @discardableResult
-    func start(_ progress: ImportProgress, target: AddTarget, existing: @escaping @MainActor () -> [Song],
-               work: @escaping @Sendable (ImportStop, @escaping @Sendable (Int, Int) -> Void) async -> [ImportCandidate]) -> Bool {
+    func start(
+        _ progress: ImportProgress, target: AddTarget, existing: @escaping @MainActor () -> [Song],
+        work: @escaping @Sendable (ImportStop, @escaping @Sendable (Int, Int) -> Void) async -> [ImportCandidate]
+    ) -> Bool {
         let id = UUID()
         guard run.isIdle else { return false }
         send(.start(id: id, progress: progress, target: target))

@@ -3,10 +3,11 @@
 // lineup from D to D to C, playing on into the song in the same key, sounding both keys halfway across and never
 // going quiet, then fading out; stopping the click leaves the pad its audio session
 
-import Accelerate
 import AVFoundation
+import Accelerate
 import Foundation
 import Testing
+
 @testable import PraiseLineup
 
 /// Intent (the captain's pick, PLS-329): "Pads in the song's key. A soft pad, made on the device, follows each setlist song's key and
@@ -60,12 +61,14 @@ struct PadTests {
     @Test func thePadFollowsTheLineupAndFadesAcrossOnASongChange() async throws {
         let keys = try ["holy", "fount", "well"].map { id in try #require(SampleChurch.songs.first { $0.id == id }?.key) }
         #expect(keys == ["D", "D", "C"], "the sample lineup's keys changed: \(keys)")
-        let d = try #require(PadSound.pitchClass(ofKey: keys[0])), c = try #require(PadSound.pitchClass(ofKey: keys[2]))
+        let d = try #require(PadSound.pitchClass(ofKey: keys[0]))
+        let c = try #require(PadSound.pitchClass(ofKey: keys[2]))
         // The pad swells as it plays, so a gap is measured against the quietest tenth of a second either key's loop has of its own.
-        let ownQuietest = try #require([d, c].map { pitchClass in
-            let loop = PadSound.render(pitchClass: pitchClass, sampleRate: Self.sampleRate)
-            return Self.quietestWindow(zip(loop.left, loop.right).map(+))
-        }.min())
+        let ownQuietest = try #require(
+            [d, c].map { pitchClass in
+                let loop = PadSound.render(pitchClass: pitchClass, sampleRate: Self.sampleRate)
+                return Self.quietestWindow(zip(loop.left, loop.right).map(+))
+            }.min())
         let rig = try OfflinePad(sampleRate: Self.sampleRate)
 
         rig.pad.start(key: keys[0])
@@ -108,7 +111,8 @@ struct PadTests {
     @Test func stoppingTheClickLeavesThePadItsSession() {
         var calls: [String] = []
         let session = PlaybackSession(activate: { _ in calls.append("active") }, deactivate: { calls.append("inactive") })
-        let click = NSObject(), pad = NSObject()
+        let click = NSObject()
+        let pad = NSObject()
         session.claim(by: pad)
         session.claim(by: click)
         session.release(by: click)
@@ -162,7 +166,8 @@ struct PadTests {
         var frame = [Float](repeating: 0, count: n)
         let window = vDSP.window(ofType: Float.self, usingSequence: .hanningDenormalized, count: samples.count, isHalfWindow: false)
         vDSP.multiply(samples, window, result: &frame[0..<samples.count])
-        var re = [Float](repeating: 0, count: n / 2), im = re
+        var re = [Float](repeating: 0, count: n / 2)
+        var im = re
         let setup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2))!
         defer { vDSP_destroy_fftsetup(setup) }
         re.withUnsafeMutableBufferPointer { rp in
@@ -221,7 +226,8 @@ private final class OfflinePad {
             let frames = AVAudioFrameCount(min(left, Int(block.frameCapacity)))
             let status = try engine.renderOffline(frames, to: block)
             guard status == .success else { throw OfflineClick.RenderError.status(status) }
-            let l = block.floatChannelData![0], r = block.floatChannelData![1]
+            let l = block.floatChannelData![0]
+            let r = block.floatChannelData![1]
             for i in 0..<Int(block.frameLength) { samples.append(l[i] + r[i]) }
             pad.advance(by: Double(block.frameLength) / sampleRate)
             left -= Int(block.frameLength)

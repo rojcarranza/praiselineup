@@ -22,8 +22,10 @@ private struct SongConflictAlert: ViewModifier {
                 }
             }
         } message: {
-            Text(gone ? "A leader removed this song while you were editing it. Bring your version back as a new song, or let it go."
-                      : "Someone saved a newer version while you were editing. Both are kept in the song's history.")
+            Text(
+                gone
+                    ? "A leader removed this song while you were editing it. Bring your version back as a new song, or let it go."
+                    : "Someone saved a newer version while you were editing. Both are kept in the song's history.")
         }
     }
 }

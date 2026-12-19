@@ -16,34 +16,34 @@ extension AccessibilityAuditTests {
 
     /// A leader's arrangement of a public-domain hymn, as a song file has it: a long title, and eleven sections, more than a lineup row names.
     static let praiseToTheLord = """
-    {title: Praise to the Lord, the Almighty, the King of Creation}
-    {lyricist: Joachim Neander}
-    {key: F}
-    {tempo: 96}
-    {time: 3/4}
-    {start_of_intro}
-    [F] [C] [F]
-    {start_of_verse: Verse 1}
-    [F]Praise to the Lord, the Al[C]mighty, the King of cre[F]ation
-    {start_of_chorus}
-    [Dm]All ye who hear, now to [C]his temple draw [F]near
-    {start_of_verse: Verse 2}
-    [F]Praise to the Lord, who o'er [C]all things so wondrously [F]reigneth
-    {start_of_chorus}
-    [Dm]Hast thou not seen how thy [C]desires e'er have [F]been
-    {start_of_interlude}
-    [F] [C] [F]
-    {start_of_verse: Verse 3}
-    [F]Praise to the Lord, who doth [C]prosper thy work and de[F]fend thee
-    {start_of_bridge}
-    [Dm]Ponder anew what the [C]Almighty can [F]do
-    {start_of_chorus}
-    [Dm]All that hath life and [C]breath, come now with [F]praises
-    {start_of_tag}
-    [F]Let the amen sound from his [C]people a[F]gain
-    {start_of_outro}
-    [F] [C] [F]
-    """
+        {title: Praise to the Lord, the Almighty, the King of Creation}
+        {lyricist: Joachim Neander}
+        {key: F}
+        {tempo: 96}
+        {time: 3/4}
+        {start_of_intro}
+        [F] [C] [F]
+        {start_of_verse: Verse 1}
+        [F]Praise to the Lord, the Al[C]mighty, the King of cre[F]ation
+        {start_of_chorus}
+        [Dm]All ye who hear, now to [C]his temple draw [F]near
+        {start_of_verse: Verse 2}
+        [F]Praise to the Lord, who o'er [C]all things so wondrously [F]reigneth
+        {start_of_chorus}
+        [Dm]Hast thou not seen how thy [C]desires e'er have [F]been
+        {start_of_interlude}
+        [F] [C] [F]
+        {start_of_verse: Verse 3}
+        [F]Praise to the Lord, who doth [C]prosper thy work and de[F]fend thee
+        {start_of_bridge}
+        [Dm]Ponder anew what the [C]Almighty can [F]do
+        {start_of_chorus}
+        [Dm]All that hath life and [C]breath, come now with [F]praises
+        {start_of_tag}
+        [F]Let the amen sound from his [C]people a[F]gain
+        {start_of_outro}
+        [F] [C] [F]
+        """
 
     /// The words a picture of the screen shows. A song row gives its title to VoiceOver whether or not the title is cut, and the audit's text-clipped check found nothing on a page with one cut.
     func wordsOnScreen() throws -> String {
@@ -55,7 +55,10 @@ extension AccessibilityAuditTests {
 
     /// Words of four letters or more; shorter ones read unreliably in a picture.
     static func words(in text: String) -> Set<String> {
-        Set(text.uppercased().split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter { $0.count >= 4 && $0.allSatisfy(\.isLetter) })
+        Set(
+            text.uppercased().split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter {
+                $0.count >= 4 && $0.allSatisfy(\.isLetter)
+            })
     }
 
     /// Whether a picture's reading is this word. The reading can miss one letter (Heber as Hener, on This Sunday's first row), which
@@ -115,7 +118,9 @@ extension AccessibilityAuditTests {
     /// four letters or more may also read with any letters in front of it: the click bar's Sound icon, sound waves, reads as "•lI" before
     /// "Sound", one word with it. A broken word still comes back in pieces, none ending in the whole word.
     func assertWhole(_ words: [String], in lines: [String], afterIcon: Bool = false, line: UInt = #line) {
-        let shown = lines.flatMap { $0.split(whereSeparator: \.isWhitespace) }.map { $0.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased() }
+        let shown = lines.flatMap { $0.split(whereSeparator: \.isWhitespace) }.map {
+            $0.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased()
+        }
         for word in words {
             let whole = word.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased()
             let read = whole.count >= 4 ? shown.contains { Self.reads($0, as: whole) || (afterIcon && $0.hasSuffix(whole)) } : shown.contains(whole)

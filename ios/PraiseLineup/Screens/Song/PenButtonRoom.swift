@@ -17,7 +17,11 @@ private struct PenButtonRoom: UIViewRepresentable {
     var on: Bool
     func makeUIView(context: Context) -> PenButtonRoomView { PenButtonRoomView() }
     func updateUIView(_ view: PenButtonRoomView, context: Context) { view.on = on }
-    static func dismantleUIView(_ view: PenButtonRoomView, coordinator: ()) { view.on = false; view.stopWatching(); view.restore() }
+    static func dismantleUIView(_ view: PenButtonRoomView, coordinator: ()) {
+        view.on = false
+        view.stopWatching()
+        view.restore()
+    }
 }
 
 /// Fills the song page behind everything, so it hears the page's size change and leaving the window (another tab, or Back).
@@ -73,7 +77,12 @@ final class PenButtonRoomView: UIView {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             pending = false
-            if on, window != nil { narrow() } else { stopWatching(); restore() }
+            if on, window != nil {
+                narrow()
+            } else {
+                stopWatching()
+                restore()
+            }
         }
     }
 
@@ -98,7 +107,7 @@ final class PenButtonRoomView: UIView {
         }
         guard let given, let givenTabs, let button = penButton(in: scene) else { return restore() }
         let screen = scene.screen.coordinateSpace
-        let pen = container.convert(button.convert(button.bounds, to: screen), from: screen) // the button has a window of its own
+        let pen = container.convert(button.convert(button.bounds, to: screen), from: screen)  // the button has a window of its own
         guard pen.intersects(givenTabs) else { return restore() }
         // Only a button at an end of the bar is stepped around: the tools open out to a strip across it, and a button held mid-drag can sit
         // over its middle, and the bar stays as it was for both.
@@ -142,8 +151,10 @@ final class PenButtonRoomView: UIView {
         guard let found = scene.windows.lazy.compactMap({ Self.find(in: $0) }).first else { return nil }
         pen = found
         let moved: (CALayer, Any) -> Void = { [weak self] _, _ in MainActor.assumeIsolated { self?.penMoved() } }
-        penMoves = [found.layer.observe(\.position) { moved($0, $1) }, found.layer.observe(\.bounds) { moved($0, $1) },
-                    found.layer.observe(\.transform) { moved($0, $1) }]
+        penMoves = [
+            found.layer.observe(\.position) { moved($0, $1) }, found.layer.observe(\.bounds) { moved($0, $1) },
+            found.layer.observe(\.transform) { moved($0, $1) },
+        ]
         return found
     }
 

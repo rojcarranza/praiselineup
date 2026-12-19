@@ -7,6 +7,7 @@
 
 import AVFoundation
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-272 option B: the app finds a recording's key by matching the chart in each of the 12 keys, and the editor keeps the answer
@@ -15,12 +16,12 @@ import XCTest
 final class KeyFinderTests: XCTestCase {
     private let sampleRate = 44_100.0
     private let chart = """
-    {title: Test}
-    {key: G}
+        {title: Test}
+        {key: G}
 
-    [G]One [C]two [G]three [D]four
-    [Em]five [C]six [D]seven [G]eight
-    """
+        [G]One [C]two [G]three [D]four
+        [Em]five [C]six [D]seven [G]eight
+        """
 
     /// Each chord as root, third and fifth with four harmonics and a bass an octave down, one second a chord.
     private func play(_ chords: [[Int]], seconds: Double = 1.5) -> [Float] {
@@ -41,7 +42,8 @@ final class KeyFinderTests: XCTestCase {
 
     /// The chart's chords G C G D Em C D G, moved `up` semitones.
     private func progression(up: Int) -> [[Int]] {
-        let major = [0, 4, 7], minor = [0, 3, 7]
+        let major = [0, 4, 7]
+        let minor = [0, 3, 7]
         let steps: [(Int, [Int])] = [(55, major), (48, major), (55, major), (50, major), (52, minor), (48, major), (50, major), (55, major)]
         return steps.map { root, shape in shape.map { 12 + root + $0 + up } }
     }
@@ -70,12 +72,15 @@ final class KeyFinderTests: XCTestCase {
         let quiet = ChromaAnalyzer(sampleRate: sampleRate)
         [Float](repeating: 0, count: 100_000).withUnsafeBufferPointer { quiet.append($0) }
         XCTAssertNil(KeyFinder.estimate(heard: quiet.chroma, chart: KeyFinder.profile(of: ChordPro.parse(chart)), writtenKey: "G"))
-        XCTAssertNil(KeyFinder.estimate(heard: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], chart: KeyFinder.profile(of: ChordPro.parse("{title: x}\nOnly words")), writtenKey: "G"))
+        XCTAssertNil(
+            KeyFinder.estimate(
+                heard: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], chart: KeyFinder.profile(of: ChordPro.parse("{title: x}\nOnly words")), writtenKey: "G"))
     }
 
     func testBlockSizeDoesNotChangeWhatIsHeard() throws {
         let samples = play(progression(up: 2))
-        let whole = ChromaAnalyzer(sampleRate: sampleRate), pieces = ChromaAnalyzer(sampleRate: sampleRate)
+        let whole = ChromaAnalyzer(sampleRate: sampleRate)
+        let pieces = ChromaAnalyzer(sampleRate: sampleRate)
         samples.withUnsafeBufferPointer { whole.append($0) }
         for start in stride(from: 0, to: samples.count, by: 1_000) {
             samples[start..<min(start + 1_000, samples.count)].withUnsafeBufferPointer { pieces.append($0) }
@@ -93,7 +98,8 @@ final class KeyFinderTests: XCTestCase {
         let recording = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)))
         recording.frameLength = AVAudioFrameCount(samples.count)
         for (i, sample) in samples.enumerated() { recording.floatChannelData![0][i] = sample }
-        let engine = AVAudioEngine(), player = AVAudioPlayerNode()
+        let engine = AVAudioEngine()
+        let player = AVAudioPlayerNode()
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: format)
@@ -137,7 +143,10 @@ final class KeyFinderTests: XCTestCase {
     }
 
     func testMinorChartsKeepTheirMode() throws {
-        let found = try XCTUnwrap(KeyFinder.estimate(heard: KeyFinder.profile(of: ChordPro.parse("[Em]a [C]b [G]c [D]d")), chart: KeyFinder.profile(of: ChordPro.parse("[Em]a [C]b [G]c [D]d")), writtenKey: "Em"))
+        let found = try XCTUnwrap(
+            KeyFinder.estimate(
+                heard: KeyFinder.profile(of: ChordPro.parse("[Em]a [C]b [G]c [D]d")), chart: KeyFinder.profile(of: ChordPro.parse("[Em]a [C]b [G]c [D]d")),
+                writtenKey: "Em"))
         XCTAssertEqual(found.best.key, "Em")
         XCTAssertTrue(found.candidates.allSatisfy { $0.key.hasSuffix("m") })
     }

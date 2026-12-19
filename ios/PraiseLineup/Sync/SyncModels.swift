@@ -28,7 +28,8 @@ struct SongBody: Encodable {
         func words(_ s: String?) -> String { (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
         return words(title) == dto.title && words(artist) == dto.artist && words(writers) == dto.writers && words(copyright) == dto.copyright
             && words(publisher) == dto.publisher && ccliSongNumber == dto.ccliSongNumber && chordpro == dto.chordpro && key == dto.key && tempo == dto.tempo
-            && (timeSignature ?? "4/4") == dto.timeSignature && (stageNote ?? "") == dto.stageNote && (feel ?? "") == dto.feel && (countIn ?? true) == dto.countIn
+            && (timeSignature ?? "4/4") == dto.timeSignature && (stageNote ?? "") == dto.stageNote && (feel ?? "") == dto.feel
+            && (countIn ?? true) == dto.countIn
     }
 }
 
@@ -166,7 +167,10 @@ struct SundayBody: Encodable {
     }
 }
 
-struct SetBody: Codable, Hashable { var name: String; var minutes: Int }
+struct SetBody: Codable, Hashable {
+    var name: String
+    var minutes: Int
+}
 
 struct LineupSongBody: Encodable {
     var id: UUID?
@@ -199,10 +203,14 @@ struct LineupSongDTO: Codable, Hashable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = try c.decode(UUID.self, forKey: .id); songID = try c.decode(UUID.self, forKey: .songID); position = try c.decode(Int.self, forKey: .position)
+        id = try c.decode(UUID.self, forKey: .id)
+        songID = try c.decode(UUID.self, forKey: .songID)
+        position = try c.decode(Int.self, forKey: .position)
         setIndex = try c.decodeIfPresent(Int.self, forKey: .setIndex) ?? 0
-        key = try c.decode(String.self, forKey: .key); tempo = try c.decodeIfPresent(Int.self, forKey: .tempo)
-        timeSignature = try c.decode(String.self, forKey: .timeSignature); notes = try c.decode(String.self, forKey: .notes)
+        key = try c.decode(String.self, forKey: .key)
+        tempo = try c.decodeIfPresent(Int.self, forKey: .tempo)
+        timeSignature = try c.decode(String.self, forKey: .timeSignature)
+        notes = try c.decode(String.self, forKey: .notes)
     }
 }
 
@@ -250,15 +258,21 @@ struct SundayDTO: Codable, Hashable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = try c.decode(UUID.self, forKey: .id); teamID = try c.decode(UUID.self, forKey: .teamID); serviceAt = try c.decode(Date.self, forKey: .serviceAt)
-        title = try c.decode(String.self, forKey: .title); notes = try c.decode(String.self, forKey: .notes); scriptNote = try c.decode(String.self, forKey: .scriptNote)
+        id = try c.decode(UUID.self, forKey: .id)
+        teamID = try c.decode(UUID.self, forKey: .teamID)
+        serviceAt = try c.decode(Date.self, forKey: .serviceAt)
+        title = try c.decode(String.self, forKey: .title)
+        notes = try c.decode(String.self, forKey: .notes)
+        scriptNote = try c.decode(String.self, forKey: .scriptNote)
         // A server from before gigs sends none of these: every date it holds is a service.
-        kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? "service"; place = try c.decodeIfPresent(String.self, forKey: .place) ?? ""
+        kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? "service"
+        place = try c.decodeIfPresent(String.self, forKey: .place) ?? ""
         sets = try c.decodeIfPresent([SetBody].self, forKey: .sets) ?? []
         publishedAt = try c.decodeIfPresent(Date.self, forKey: .publishedAt)
         firstPublishedAt = try c.decodeIfPresent(Date.self, forKey: .firstPublishedAt)
         cantMake = try c.decodeIfPresent(Bool.self, forKey: .cantMake)
-        songs = try c.decode([LineupSongDTO].self, forKey: .songs); roles = try c.decode([RoleAssignmentDTO].self, forKey: .roles)
+        songs = try c.decode([LineupSongDTO].self, forKey: .songs)
+        roles = try c.decode([RoleAssignmentDTO].self, forKey: .roles)
         deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 }
@@ -333,7 +347,11 @@ struct ChangesDTO: Decodable {
 }
 
 /// `clientID` is the post's id on this device: sent again after a kill mid-send, the server answers with the post it already has.
-struct PostBody: Encodable { var kind: String; var body: String; var clientID: String? }
+struct PostBody: Encodable {
+    var kind: String
+    var body: String
+    var clientID: String?
+}
 struct ReportPostBody: Encodable { var reason: String? }
 
 struct PostDTO: Codable, Hashable {
@@ -348,7 +366,10 @@ struct PostDTO: Codable, Hashable {
     var createdAt: Date?
 }
 
-struct BlockDTO: Codable, Hashable { var userID: UUID; var displayName: String }
+struct BlockDTO: Codable, Hashable {
+    var userID: UUID
+    var displayName: String
+}
 
 /// One open report on a post of the group (`GET churches/{id}/reports`, leaders only), with the post's words as the server keeps them.
 /// One person reporting one post is one report, so a post two people reported comes twice.
@@ -434,7 +455,10 @@ struct SongConflict: Codable, Hashable, Identifiable {
     /// open: the server's copy is shown and the person has not picked. songGone: a leader deleted the song meanwhile, or archived it while no date uses it.
     enum State: String, Codable { case open, songGone }
     enum Choice { case mine, theirs }
-    enum Event { case songDeleted, chose(Choice) }
+    enum Event {
+        case songDeleted
+        case chose(Choice)
+    }
     /// What a move leaves: the question still up, or an answer the store carries out.
     enum Outcome: Equatable {
         case stillAsking(SongConflict)
@@ -556,9 +580,13 @@ struct SyncState: Codable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case churchID, since, lastSyncedAt, outbox, songVersions, readyMarks, cantMake, unavailable, away, conflicts, starters, catalog, adopted, lastRefusal
-        case renamedSongs, renamedServices, renamedPosts, removedServices, pastDatesRead, eventsRead, firstSaves, people, reports, events, renamedEvents, removedEvents
-        case legacySongClientIDs = "songClientIDs", legacySundayClientIDs = "sundayClientIDs", legacyEventsTried = "eventsTried"
-        case legacyEventsLeaving = "eventsLeaving", legacySundaysLeaving = "sundaysLeaving"
+        case renamedSongs, renamedServices, renamedPosts, removedServices, pastDatesRead, eventsRead, firstSaves, people, reports, events, renamedEvents,
+            removedEvents
+        case legacySongClientIDs = "songClientIDs"
+        case legacySundayClientIDs = "sundayClientIDs"
+        case legacyEventsTried = "eventsTried"
+        case legacyEventsLeaving = "eventsLeaving"
+        case legacySundaysLeaving = "sundaysLeaving"
     }
 }
 

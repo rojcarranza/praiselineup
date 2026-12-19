@@ -35,7 +35,9 @@ struct MembersSegment: View {
             }
             PeopleWithoutAppSection()
             PLListGroup(inset: false) {
-                Button { showingRoles = true } label: {
+                Button {
+                    showingRoles = true
+                } label: {
                     PLListRow(title: "Roles", subtitle: store.parts.map(plLocalizedString).joined(separator: ", "), accessory: .chevron)
                 }
                 .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("members-roles")
@@ -51,7 +53,10 @@ struct MembersSegment: View {
                     .tint(PLColor.danger).foregroundStyle(PLColor.danger).accessibilityIdentifier("leave-group")
             }
             if store.isLeader, !store.reportedPosts.isEmpty {
-                PLListGroup(header: "Reported posts", footer: "The person who reported a post no longer sees it. Keep leaves it in the feed; Remove deletes it for everyone.", inset: false) {
+                PLListGroup(
+                    header: "Reported posts",
+                    footer: "The person who reported a post no longer sees it. Keep leaves it in the feed; Remove deletes it for everyone.", inset: false
+                ) {
                     ForEach(store.reportedPosts) { post in
                         PLListRow(title: post.body, subtitle: "\(store.authorName(of: post)) · \(post.kind.title)") {
                             HStack(spacing: PLSpace.s3) {
@@ -78,7 +83,10 @@ struct CalendarLinkSection: View {
     @Environment(AccountModel.self) private var account
     @State private var link = CongregationLink()
     @State private var confirming: Confirm?
-    private enum Confirm: String, Identifiable { case renew, off; var id: String { rawValue } }
+    private enum Confirm: String, Identifiable {
+        case renew, off
+        var id: String { rawValue }
+    }
 
     private var isAdmin: Bool { store.state.account?.church?.role == .churchAdmin }
     private var churchID: UUID? { store.state.account?.church?.id }
@@ -94,27 +102,46 @@ struct CalendarLinkSection: View {
                     .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("share-calendar-link")
                 }
                 if isAdmin {
-                    Button { confirming = .renew } label: { PLListRow(title: "Make a new link", subtitle: "The old link stops working", accessory: .chevron) }
-                        .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("renew-calendar-link").disabled(link.isChanging)
-                    Button { confirming = .off } label: { PLListRow(title: "Turn off the link", accessory: .chevron) }
-                        .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("turn-off-calendar-link").disabled(link.isChanging)
+                    Button {
+                        confirming = .renew
+                    } label: {
+                        PLListRow(title: "Make a new link", subtitle: "The old link stops working", accessory: .chevron)
+                    }
+                    .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("renew-calendar-link").disabled(link.isChanging)
+                    Button {
+                        confirming = .off
+                    } label: {
+                        PLListRow(title: "Turn off the link", accessory: .chevron)
+                    }
+                    .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("turn-off-calendar-link").disabled(link.isChanging)
                 }
             case .absent where isAdmin:
-                Button { send(.changeTapped(.turnOn)) } label: { PLListRow(title: "Turn on the calendar link", accessory: .chevron) }
-                    .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("turn-on-calendar-link").disabled(link.isChanging)
+                Button {
+                    send(.changeTapped(.turnOn))
+                } label: {
+                    PLListRow(title: "Turn on the calendar link", accessory: .chevron)
+                }
+                .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("turn-on-calendar-link").disabled(link.isChanging)
             case .absent:
                 PLListRow(title: "No link yet", subtitle: "A church admin turns it on")
             case .unreachable:
-                Button { send(.retryTapped) } label: { PLListRow(title: "Could not reach the server", subtitle: "Try again when you are online", accessory: .chevron) }
-                    .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("retry-calendar-link")
+                Button {
+                    send(.retryTapped)
+                } label: {
+                    PLListRow(title: "Could not reach the server", subtitle: "Try again when you are online", accessory: .chevron)
+                }
+                .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("retry-calendar-link")
             case .loading, .changing:
                 PLListRow(title: "Loading the link…")
             }
         }
         .accessibilityIdentifier("calendar-link-section")
         .task(id: churchID) { send(.opened(churchID)) }
-        .confirmationDialog(confirming == .off ? "Turn off the calendar link?" : "Make a new calendar link?", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
-                            titleVisibility: .visible) {
+        .confirmationDialog(
+            confirming == .off ? "Turn off the calendar link?" : "Make a new calendar link?",
+            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
+            titleVisibility: .visible
+        ) {
             if confirming == .off {
                 Button("Turn off", role: .destructive) { send(.changeTapped(.turnOff)) }
             } else {
@@ -122,7 +149,10 @@ struct CalendarLinkSection: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(confirming == .off ? "Calendars that added the link stop updating. You can turn it on again later." : "Calendars that added the old link stop updating. Share the new one.")
+            Text(
+                confirming == .off
+                    ? "Calendars that added the link stop updating. You can turn it on again later."
+                    : "Calendars that added the old link stop updating. Share the new one.")
         }
     }
 
@@ -142,9 +172,17 @@ struct CalendarLinkSection: View {
             case .unreachable: send(.readFailed(generation: generation))
             }
         case .change(.turnOff, _, let generation):
-            if await account.turnOffCalendarLink() { send(.changeAnswered(generation: generation, nil)) } else { send(.changeFailed(generation: generation, words: failureWords)) }
+            if await account.turnOffCalendarLink() {
+                send(.changeAnswered(generation: generation, nil))
+            } else {
+                send(.changeFailed(generation: generation, words: failureWords))
+            }
         case .change(_, _, let generation):
-            if case .link(let url) = await account.makeCalendarLink() { send(.changeAnswered(generation: generation, url)) } else { send(.changeFailed(generation: generation, words: failureWords)) }
+            if case .link(let url) = await account.makeCalendarLink() {
+                send(.changeAnswered(generation: generation, url))
+            } else {
+                send(.changeFailed(generation: generation, words: failureWords))
+            }
         }
     }
 

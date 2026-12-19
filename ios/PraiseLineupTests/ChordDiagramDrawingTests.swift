@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+
 @testable import PraiseLineup
 
 /// Intent (PLS-465, the captain's words): "There are chords in the chart that's incorrect and it's confusing in what fret i should play the chords
@@ -15,7 +16,8 @@ import Testing
         struct File: Decodable { var keys: [String: [String: [ChordShape]]] }
         let resource = instrument == .guitar ? "ChordShapes" : "UkuleleShapes"
         guard let url = Bundle.main.url(forResource: resource, withExtension: "json"), let data = try? Data(contentsOf: url),
-              let file = try? JSONDecoder().decode(File.self, from: data) else { return [] }
+            let file = try? JSONDecoder().decode(File.self, from: data)
+        else { return [] }
         return file.keys.sorted { $0.key < $1.key }.flatMap { root, suffixes in
             suffixes.sorted { $0.key < $1.key }.flatMap { suffix, list in list.map { (root + suffix, $0) } }
         }
@@ -52,7 +54,9 @@ import Testing
         for (name, shape) in all {
             let frets = shape.absoluteFrets
             for bar in PLChordDiagram.bars(frets: frets, fingers: shape.fingers) {
-                for s in bar.from...bar.to where shape.fingers[s] == bar.finger { #expect(frets[s] == bar.fret, "\(name): finger \(bar.finger) bar on \(bar.fret)") }
+                for s in bar.from...bar.to where shape.fingers[s] == bar.finger {
+                    #expect(frets[s] == bar.fret, "\(name): finger \(bar.finger) bar on \(bar.fret)")
+                }
                 #expect(frets[bar.from...bar.to].allSatisfy { $0 >= bar.fret }, "\(name): a bar over an open or lower string")
             }
             #expect((shape.frets.max() ?? 0) <= 4, "\(name): reaches more than four frets from its base fret")

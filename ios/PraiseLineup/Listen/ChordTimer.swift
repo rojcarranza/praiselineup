@@ -75,8 +75,10 @@ struct TimingPick: Equatable {
 
     /// The recording to time the song from: this phone's Apple Music pick, whose length tells one recording of a title from another; with no
     /// pick, the recording `finder` finds from the lineup's links or the tempo service's search. Without an answer the song is not timed.
-    @MainActor static func resolved(for songID: String, title: String = "", artist: String = "", links: [ReferenceLink] = [],
-                                    finder: RecordingFinder) async -> TimingPick? {
+    @MainActor static func resolved(
+        for songID: String, title: String = "", artist: String = "", links: [ReferenceLink] = [],
+        finder: RecordingFinder
+    ) async -> TimingPick? {
         if let pick = current(for: songID) { return pick }
         return await finder.find(songID: songID, title: title, artist: artist, links: links)
     }
@@ -94,8 +96,9 @@ extension TimingPick {
         let links = lineupLinks(of: song.id, in: store)
         if apple.access == .unknown, links.contains(where: { $0.appleMusicSongID != nil }) { await apple.refreshAccess() }
         let catalog: (([String]) async throws -> [AppleMusicTrack])? = apple.access == .ready ? { try await apple.library.tracks(ids: $0) } : nil
-        return await resolved(for: song.id, title: song.title, artist: song.artist, links: links,
-                              finder: RecordingFinder(appleTracks: catalog))
+        return await resolved(
+            for: song.id, title: song.title, artist: song.artist, links: links,
+            finder: RecordingFinder(appleTracks: catalog))
     }
 }
 
@@ -120,10 +123,12 @@ final class ChordTimer {
     @ObservationIgnored private var requests: [ChordTimingMachine.Key: Request] = [:]
 
     /// `lyrics` and `tempo` are the two services, so a test hands them answers.
-    init(store: ChordTimingStore = .standard,
-         lyrics: @escaping (LRCLib.Recording) async throws -> TimedLyrics = { try await LRCLib.lyrics(for: $0) },
-         tempo: @escaping (LRCLib.Recording) async throws -> Double? = { try await RecordingTempo.lookup(for: $0) },
-         now: @escaping () -> Date = Date.init) {
+    init(
+        store: ChordTimingStore = .standard,
+        lyrics: @escaping (LRCLib.Recording) async throws -> TimedLyrics = { try await LRCLib.lyrics(for: $0) },
+        tempo: @escaping (LRCLib.Recording) async throws -> Double? = { try await RecordingTempo.lookup(for: $0) },
+        now: @escaping () -> Date = Date.init
+    ) {
         self.store = store
         self.lyrics = lyrics
         self.tempo = tempo
@@ -194,7 +199,8 @@ final class ChordTimer {
         var recordingTempo: Double?
         do { recordingTempo = try await tempo(request.recording) } catch { tempoFailed = true }
         if let found {
-            outcome = ChordFit.outcome(chordPro: request.chordPro, beatsPerBar: request.beatsPerBar, chartTempo: request.bpm, lyrics: found, recordingTempo: recordingTempo)
+            outcome = ChordFit.outcome(
+                chordPro: request.chordPro, beatsPerBar: request.beatsPerBar, chartTempo: request.bpm, lyrics: found, recordingTempo: recordingTempo)
         } else if case .far(let chart, let recording) = RecordingPace.choose(chart: request.bpm, recording: recordingTempo) {
             // No timed lyrics, yet the far tempo still shows people who may change the chart both tempos.
             outcome = .notTimed(.farTempo(chart: chart, recording: recording))

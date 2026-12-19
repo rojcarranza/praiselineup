@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-277, PRD 6.1 G, App Store rule 1.2): "A post or announcement with a filtered word is held back with a plain message
@@ -13,7 +14,10 @@ final class WordFilterTests: XCTestCase {
     }
 
     func testOrdinaryPostsAreNotHeldBack() {
-        for text in ["Please pray for Thursday.", "Soundcheck at 9, bring a capo", "Scunthorpe and Essex have a class", "Psalm 23 in G", "Assist the bass player", "Hello! World", "a lull in the service", "sleet on Sunday"] {
+        for text in [
+            "Please pray for Thursday.", "Soundcheck at 9, bring a capo", "Scunthorpe and Essex have a class", "Psalm 23 in G", "Assist the bass player",
+            "Hello! World", "a lull in the service", "sleet on Sunday",
+        ] {
             XCTAssertFalse(WordFilter.isFiltered(text), text)
         }
     }

@@ -7,7 +7,9 @@ struct MyPartTiles: View {
     let inChurch: Bool
     @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 76
 
-    private static let icons: [PLPlays: String] = [.guitar: "guitar", .piano: "piano", .ukulele: "ukulele", .bass: "bass", .drums: "drum", .vocals: "mic-vocal", .songLeader: "flag"]
+    private static let icons: [PLPlays: String] = [
+        .guitar: "guitar", .piano: "piano", .ukulele: "ukulele", .bass: "bass", .drums: "drum", .vocals: "mic-vocal", .songLeader: "flag",
+    ]
 
     var body: some View {
         let current = settings.plays
@@ -18,9 +20,11 @@ struct MyPartTiles: View {
             if current == .songLeader {
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
                     Text("What do you hold when you lead?").plText(.subhead, color: PLColor.textSecondary)
-                    PLSegmentedControl(options: PLLeaderHolds.allCases.map { PLOption(value: $0, label: $0.rawValue) },
-                                       selection: Binding(get: { settings.leaderHolds }, set: { settings.choose(.songLeader, holds: $0) }), compact: true)
-                        .accessibilityIdentifier("my-part-holds")
+                    PLSegmentedControl(
+                        options: PLLeaderHolds.allCases.map { PLOption(value: $0, label: $0.rawValue) },
+                        selection: Binding(get: { settings.leaderHolds }, set: { settings.choose(.songLeader, holds: $0) }), compact: true
+                    )
+                    .accessibilityIdentifier("my-part-holds")
                 }
             }
             Text(verbatim: Self.line(for: current, holds: settings.leaderHolds)).plText(.footnote, color: PLColor.textSecondary)
@@ -30,14 +34,19 @@ struct MyPartTiles: View {
     }
 
     private func tile(_ plays: PLPlays, selected: Bool) -> some View {
-        Button { settings.choose(plays) } label: {
+        Button {
+            settings.choose(plays)
+        } label: {
             VStack(spacing: PLSpace.s3) {
                 PLIcon(name: Self.icons[plays] ?? "music-2", size: 26, color: selected ? PLColor.accent : PLColor.textPrimary)
                 PLWholeWords(plLocalizedString(plays.rawValue)).plText(.caption, color: PLColor.textPrimary).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, minHeight: 76).padding(.horizontal, 4).padding(.vertical, PLSpace.s4)
             .background(selected ? PLColor.accentSoft : Color.clear, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous).strokeBorder(selected ? PLColor.accent : PLColor.borderSubtle, lineWidth: selected ? 2 : 1))
+            .overlay(
+                RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous).strokeBorder(
+                    selected ? PLColor.accent : PLColor.borderSubtle, lineWidth: selected ? 2 : 1)
+            )
             .contentShape(RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous))
         }
         .buttonStyle(PLPressStyle())
@@ -49,11 +58,12 @@ struct MyPartTiles: View {
 
     /// The line under the tiles: the part and what its screen shows.
     static func line(for plays: PLPlays, holds: PLLeaderHolds) -> String {
-        let screen: String = switch plays.screen(holds: holds) {
-        case .chords: plLocalizedString("Chords over lyrics, with Key, Capo and Click.")
-        case .drums: plLocalizedString("Tempo first, lyrics only.")
-        case .vocals: plLocalizedString("Lyrics only, bigger text.")
-        }
+        let screen: String =
+            switch plays.screen(holds: holds) {
+            case .chords: plLocalizedString("Chords over lyrics, with Key, Capo and Click.")
+            case .drums: plLocalizedString("Tempo first, lyrics only.")
+            case .vocals: plLocalizedString("Lyrics only, bigger text.")
+            }
         let name = plays == .songLeader ? "\(plLocalizedString(plays.rawValue)) (\(plLocalizedString(holds.rawValue)))" : plLocalizedString(plays.rawValue)
         return "\(name): \(screen)"
     }

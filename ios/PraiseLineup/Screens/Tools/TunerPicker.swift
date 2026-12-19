@@ -46,10 +46,18 @@ struct TunerModeControl: View {
         } else {
             let isAuto = tuner.lockedString == nil
             Menu {
-                Button { tuner.useAuto() } label: { Label("Auto", systemImage: isAuto ? "checkmark" : "") }
-                    .accessibilityIdentifier("tuner-auto-item")
-                Button { tuner.openStrum() } label: { Label("Strum all strings", systemImage: "guitars") }
-                    .accessibilityIdentifier("tuner-strum-open")
+                Button {
+                    tuner.useAuto()
+                } label: {
+                    Label("Auto", systemImage: isAuto ? "checkmark" : "")
+                }
+                .accessibilityIdentifier("tuner-auto-item")
+                Button {
+                    tuner.openStrum()
+                } label: {
+                    Label("Strum all strings", systemImage: "guitars")
+                }
+                .accessibilityIdentifier("tuner-strum-open")
             } label: {
                 pill
             }
@@ -99,7 +107,8 @@ struct StrumResultsView: View {
                 row(i, results?[safe: i])
             }
             if results == nil {
-                Text("Strum all strings once. Let them ring.").plText(.subhead, color: PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .center).padding(.top, 4)
+                Text("Strum all strings once. Let them ring.").plText(.subhead, color: PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.top, 4)
             }
         }
         .accessibilityElement(children: .contain)
@@ -125,7 +134,9 @@ struct StrumResultsView: View {
             let count = Int(abs(cents).rounded())
             return cents < 0 ? String(localized: "\(peg) string, \(count) cents flat") : String(localized: "\(peg) string, \(count) cents sharp")
         }()
-        return Button { tuner.lock(to: index) } label: {
+        return Button {
+            tuner.lock(to: index)
+        } label: {
             let large = typeSize.isAccessibilitySize
             let letter = PLFont.sansText(tuning.noteName(ofString: index), 700, 15, relativeTo: .subheadline, typeSize: typeSize)
                 .foregroundStyle(inTune ? PLColor.textOnAccent : PLColor.textPrimary)
@@ -147,7 +158,11 @@ struct StrumResultsView: View {
                 .foregroundStyle(strum?.cents == nil ? PLColor.textTertiary : (inTune ? PLColor.accent : PLColor.warningSoftText))
             if large {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 12) { letter; wordText.fixedSize(horizontal: false, vertical: true); Spacer(minLength: 0) }
+                    HStack(spacing: 12) {
+                        letter
+                        wordText.fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
                     bar
                 }
                 .contentShape(Rectangle())
@@ -168,8 +183,8 @@ struct StrumResultsView: View {
     }
 }
 
-private extension Array {
-    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
+extension Array {
+    fileprivate subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }
 
 // MARK: The sheet
@@ -216,8 +231,10 @@ struct TunerPickerSheet: View {
         } label: {
             VStack(spacing: 4) {
                 HeadstockThumbnail(layout: layout).frame(height: 70)
-                Text(layout == .threePlusThree ? "Acoustic 3+3" : "Electric 6-in-line").font(PLFont.sans(500, 13, relativeTo: .footnote)).foregroundStyle(on ? PLColor.textPrimary : PLColor.textSecondary)
-                    .multilineTextAlignment(.center)
+                Text(layout == .threePlusThree ? "Acoustic 3+3" : "Electric 6-in-line").font(PLFont.sans(500, 13, relativeTo: .footnote)).foregroundStyle(
+                    on ? PLColor.textPrimary : PLColor.textSecondary
+                )
+                .multilineTextAlignment(.center)
             }
             .padding(.vertical, 8).padding(.horizontal, 4).frame(maxWidth: 150, minHeight: 44)
             .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
@@ -251,8 +268,11 @@ struct TunerPickerSheet: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if current { Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(PLColor.accent) }
-                else if kind.tunings.count > 1 { Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(PLColor.textTertiary) }
+                if current {
+                    Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(PLColor.accent)
+                } else if kind.tunings.count > 1 {
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(PLColor.textTertiary)
+                }
             }
             .padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 56)
             .background(current ? PLColor.accentSoft : Color.clear)
@@ -273,8 +293,12 @@ struct TunerPickerSheet: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 6) {
-                stepButton("minus", label: "Lower A4 by 1 hertz", id: "tuner-reference-minus", enabled: tuner.referenceA > TunerReference.range.lowerBound) { tuner.setReferenceA(tuner.referenceA - 1) }
-                Button { tuner.setReferenceA(TunerReference.standard) } label: {
+                stepButton("minus", label: "Lower A4 by 1 hertz", id: "tuner-reference-minus", enabled: tuner.referenceA > TunerReference.range.lowerBound) {
+                    tuner.setReferenceA(tuner.referenceA - 1)
+                }
+                Button {
+                    tuner.setReferenceA(TunerReference.standard)
+                } label: {
                     Text("\(Int(tuner.referenceA)) Hz").font(PLFont.sans(700, 20, relativeTo: .title3)).monospacedDigit().foregroundStyle(PLColor.textPrimary)
                         .frame(minWidth: 76, minHeight: 44)
                 }
@@ -282,7 +306,9 @@ struct TunerPickerSheet: View {
                 .accessibilityLabel(Text(verbatim: String(localized: "A4 is \(Int(tuner.referenceA)) hertz")))
                 .accessibilityHint("Resets to 440 hertz")
                 .accessibilityIdentifier("tuner-reference-value")
-                stepButton("plus", label: "Raise A4 by 1 hertz", id: "tuner-reference-plus", enabled: tuner.referenceA < TunerReference.range.upperBound) { tuner.setReferenceA(tuner.referenceA + 1) }
+                stepButton("plus", label: "Raise A4 by 1 hertz", id: "tuner-reference-plus", enabled: tuner.referenceA < TunerReference.range.upperBound) {
+                    tuner.setReferenceA(tuner.referenceA + 1)
+                }
             }
         }
         .padding(14).background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous))
@@ -302,10 +328,15 @@ struct TunerPickerSheet: View {
 
     private func tunings(of kind: TunerKind) -> some View {
         VStack(alignment: .leading, spacing: PLSpace.s5) {
-            Button { browsing = nil } label: {
-                Label("Instruments", systemImage: "chevron.left").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.accent).frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
+            Button {
+                browsing = nil
+            } label: {
+                Label("Instruments", systemImage: "chevron.left").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.accent).frame(
+                    minHeight: 44, alignment: .leading
+                ).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityLabel("Instruments").accessibilityAddTraits(.isButton).accessibilityIdentifier("tuner-picker-back")
+            .buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityLabel("Instruments").accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("tuner-picker-back")
             VStack(spacing: 0) {
                 ForEach(kind.tunings) { tuning in
                     let current = kind == tuner.kind && tuning == tuner.tuning
@@ -327,7 +358,9 @@ struct TunerPickerSheet: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: "\(tuning.displayName), \(tuning.notes.indices.map { StringChips.spoken(tuning, $0) }.joined(separator: ", "))"))
+                    .accessibilityLabel(
+                        Text(verbatim: "\(tuning.displayName), \(tuning.notes.indices.map { StringChips.spoken(tuning, $0) }.joined(separator: ", "))")
+                    )
                     .accessibilityValue(current ? "Selected" : "")
                     .accessibilityIdentifier("tuner-tuning-\(tuning.id)")
                     if tuning != kind.tunings.last { Divider() }
@@ -351,7 +384,9 @@ struct TunerPickerSheet: View {
                 FlowLayout(spacing: 8) {
                     ForEach(0..<tuner.tuning.stringCount, id: \.self) { i in
                         let playing = tuner.playingString == i
-                        Button { tuner.playNote(ofString: i) } label: {
+                        Button {
+                            tuner.playNote(ofString: i)
+                        } label: {
                             HStack(spacing: 4) {
                                 PLFont.sansText(tuner.tuning.noteName(ofString: i), 700, 16, relativeTo: .subheadline, typeSize: typeSize)
                                 if playing { Image(systemName: "speaker.wave.2.fill").font(.system(size: 12)) }
@@ -366,8 +401,11 @@ struct TunerPickerSheet: View {
                         .accessibilityIdentifier("tuner-hear-\(i)")
                     }
                 }
-                Text(tuner.playingString.map { String(localized: "Playing \(StringChips.spoken(tuner.tuning, $0)). Listening is paused until it stops.") } ?? String(localized: "Tap a string to hear it. Listening pauses while it plays."))
-                    .plText(.footnote, color: PLColor.textSecondary)
+                Text(
+                    tuner.playingString.map { String(localized: "Playing \(StringChips.spoken(tuner.tuning, $0)). Listening is paused until it stops.") }
+                        ?? String(localized: "Tap a string to hear it. Listening pauses while it plays.")
+                )
+                .plText(.footnote, color: PLColor.textSecondary)
             }
             .padding(14).background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous))
         } else {
@@ -408,16 +446,28 @@ struct FlowLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let laid = arrange(width: bounds.width, subviews: subviews)
-        for (subview, origin) in zip(subviews, laid.origins) { subview.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: .unspecified) }
+        for (subview, origin) in zip(subviews, laid.origins) {
+            subview.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: .unspecified)
+        }
     }
 
     private func arrange(width: CGFloat, subviews: Subviews) -> (size: CGSize, origins: [CGPoint]) {
-        var origins: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, widest: CGFloat = 0
+        var origins: [CGPoint] = []
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var widest: CGFloat = 0
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
-            if x > 0, x + size.width > width { x = 0; y += rowHeight + spacing; rowHeight = 0 }
+            if x > 0, x + size.width > width {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
             origins.append(CGPoint(x: x, y: y))
-            x += size.width + spacing; rowHeight = max(rowHeight, size.height); widest = max(widest, x - spacing)
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            widest = max(widest, x - spacing)
         }
         return (CGSize(width: widest, height: y + rowHeight), origins)
     }
@@ -435,24 +485,43 @@ struct HeadstockThumbnail: View {
             func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * scale, y: y * scale) }
             var body = Path()
             if layout == .threePlusThree {
-                body.move(to: p(36, 6)); body.addQuadCurve(to: p(84, 6), control: p(60, 0)); body.addLine(to: p(92, 66)); body.addLine(to: p(80, 94)); body.addLine(to: p(40, 94)); body.addLine(to: p(28, 66))
+                body.move(to: p(36, 6))
+                body.addQuadCurve(to: p(84, 6), control: p(60, 0))
+                body.addLine(to: p(92, 66))
+                body.addLine(to: p(80, 94))
+                body.addLine(to: p(40, 94))
+                body.addLine(to: p(28, 66))
             } else {
-                body.move(to: p(48, 6)); body.addQuadCurve(to: p(74, 8), control: p(62, 0)); body.addLine(to: p(70, 94)); body.addLine(to: p(52, 94)); body.addLine(to: p(46, 40))
+                body.move(to: p(48, 6))
+                body.addQuadCurve(to: p(74, 8), control: p(62, 0))
+                body.addLine(to: p(70, 94))
+                body.addLine(to: p(52, 94))
+                body.addLine(to: p(46, 40))
             }
             body.closeSubpath()
-            ctx.fill(body, with: .color(PLColor.surfaceSunken)); ctx.stroke(body, with: .color(line), lineWidth: 1.5)
+            ctx.fill(body, with: .color(PLColor.surfaceSunken))
+            ctx.stroke(body, with: .color(line), lineWidth: 1.5)
             let rows = layout == .threePlusThree ? 3 : 6
             for r in 0..<rows {
                 let y: CGFloat = layout == .threePlusThree ? 22 + CGFloat(r) * 26 : 14 + CGFloat(r) * 14
                 if layout == .threePlusThree {
                     for left in [true, false] {
                         let x: CGFloat = left ? 30 : 90
-                        ctx.fill(Path(roundedRect: CGRect(x: ox + (left ? 6 : 90) * scale, y: (y - 3) * scale, width: 24 * scale, height: 6 * scale), cornerRadius: 3), with: .color(line))
-                        ctx.fill(Path(ellipseIn: CGRect(x: ox + (x - 4) * scale, y: (y - 4) * scale, width: 8 * scale, height: 8 * scale)), with: .color(PLColor.surfaceCard))
+                        ctx.fill(
+                            Path(
+                                roundedRect: CGRect(x: ox + (left ? 6 : 90) * scale, y: (y - 3) * scale, width: 24 * scale, height: 6 * scale), cornerRadius: 3),
+                            with: .color(line))
+                        ctx.fill(
+                            Path(ellipseIn: CGRect(x: ox + (x - 4) * scale, y: (y - 4) * scale, width: 8 * scale, height: 8 * scale)),
+                            with: .color(PLColor.surfaceCard))
                     }
                 } else {
-                    ctx.fill(Path(roundedRect: CGRect(x: ox + 24 * scale, y: (y - 2.5) * scale, width: 26 * scale, height: 5 * scale), cornerRadius: 2.5), with: .color(line))
-                    ctx.fill(Path(ellipseIn: CGRect(x: ox + 50 * scale, y: (y - 3.5) * scale, width: 7 * scale, height: 7 * scale)), with: .color(PLColor.surfaceCard))
+                    ctx.fill(
+                        Path(roundedRect: CGRect(x: ox + 24 * scale, y: (y - 2.5) * scale, width: 26 * scale, height: 5 * scale), cornerRadius: 2.5),
+                        with: .color(line))
+                    ctx.fill(
+                        Path(ellipseIn: CGRect(x: ox + 50 * scale, y: (y - 3.5) * scale, width: 7 * scale, height: 7 * scale)),
+                        with: .color(PLColor.surfaceCard))
                 }
             }
         }

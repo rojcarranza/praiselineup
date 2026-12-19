@@ -95,7 +95,8 @@ struct StageFocusFilter: SetFocusFilterIntent {
     var hidesBadges: Bool
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "Stage Focus", subtitle: opensStage ? (hidesBadges ? "Stage mode, no badges" : "Stage mode") : (hidesBadges ? "No badges" : "No changes"))
+        DisplayRepresentation(
+            title: "Stage Focus", subtitle: opensStage ? (hidesBadges ? "Stage mode, no badges" : "Stage mode") : (hidesBadges ? "No badges" : "No changes"))
     }
 
     @MainActor func perform() async throws -> some IntentResult {

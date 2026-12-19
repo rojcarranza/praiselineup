@@ -3,6 +3,7 @@
 // reading its dates again where a name was shared, and an erased store never moved (`SameNameTests`)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-587): two members of one group who share a name, such as two people the server named "Member" because their sign-in
@@ -19,10 +20,16 @@ final class SameNameTests: SyncTestCase {
         SyncStub.routes["POST auth/test"] = { _ in (200, #"{"user":\#(user),"token":"tok"}"#) }
         SyncStub.routes["GET me"] = { _ in (200, user) }
         SyncStub.routes["GET churches/\(church)/members"] = { _ in
-            (200, #"[{"teamIDs":["\#(self.team)"],"role":"church_admin","displayName":"Member","userID":"\#(self.me)"},{"teamIDs":["\#(self.team)"],"role":"member","displayName":"Member","userID":"\#(self.other)"}]"#)
+            (
+                200,
+                #"[{"teamIDs":["\#(self.team)"],"role":"church_admin","displayName":"Member","userID":"\#(self.me)"},{"teamIDs":["\#(self.team)"],"role":"member","displayName":"Member","userID":"\#(self.other)"}]"#
+            )
         }
         SyncStub.routes["GET churches/\(church)/teams/\(team)/posts"] = { _ in
-            (200, "[\(self.post("DDDDDDDD-0000-4000-8000-000000000001", by: self.me, "Thank you all")),\(self.post("DDDDDDDD-0000-4000-8000-000000000002", by: self.other, "See you Sunday"))]")
+            (
+                200,
+                "[\(self.post("DDDDDDDD-0000-4000-8000-000000000001", by: self.me, "Thank you all")),\(self.post("DDDDDDDD-0000-4000-8000-000000000002", by: self.other, "See you Sunday"))]"
+            )
         }
         let (store, account, engine) = await device(at: dir)
         await engine.syncNow()
@@ -34,7 +41,8 @@ final class SameNameTests: SyncTestCase {
     }
 
     private func changes() -> String {
-        let sunday = #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[{"userID":"\#(other)","roleName":"Keys"},{"userID":"\#(me)","roleName":"Drums"}],"teamID":"\#(team)","id":"\#(self.sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"","publishedAt":"2026-10-30T10:56:00Z","songs":[]}"#
+        let sunday =
+            #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[{"userID":"\#(other)","roleName":"Keys"},{"userID":"\#(me)","roleName":"Drums"}],"teamID":"\#(team)","id":"\#(self.sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"","publishedAt":"2026-10-30T10:56:00Z","songs":[]}"#
         return #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sunday)],"readyMarks":[],"songs":[]}"#
     }
 
@@ -51,8 +59,9 @@ final class SameNameTests: SyncTestCase {
         store.assign(parts, to: sunday)
         await engine.syncNow()
 
-        XCTAssertEqual(Set(sent.map { $0["roleName"]! + ":" + ($0["userID"] ?? "-") }), ["Keys:\(other)", "Drums:\(me)", "Vocals:\(me)"],
-                       "Daniel keeps keys under his own account, and I sing as well as drum")
+        XCTAssertEqual(
+            Set(sent.map { $0["roleName"]! + ":" + ($0["userID"] ?? "-") }), ["Keys:\(other)", "Drums:\(me)", "Vocals:\(me)"],
+            "Daniel keeps keys under his own account, and I sing as well as drum")
     }
 
     func testIAmOnMyOwnPartsAndListedOnceAsYou() async throws {
@@ -66,8 +75,14 @@ final class SameNameTests: SyncTestCase {
     func testBlockingOneOfTwoMembersNamedMemberHidesOnlyTheirPostsAndBlocksOnlyTheirAccount() async throws {
         let (store, _, engine) = await twoMembers()
         var blocked: [String] = []
-        SyncStub.routes["PUT blocks/\(other)"] = { _ in blocked.append(self.other); return (204, "") }
-        SyncStub.routes["PUT blocks/\(me)"] = { _ in blocked.append(self.me); return (204, "") }
+        SyncStub.routes["PUT blocks/\(other)"] = { _ in
+            blocked.append(self.other)
+            return (204, "")
+        }
+        SyncStub.routes["PUT blocks/\(me)"] = { _ in
+            blocked.append(self.me)
+            return (204, "")
+        }
         // The server's list of this person's blocks, which the next read of the feed takes as it is.
         SyncStub.routes["GET blocks"] = { _ in (200, "[" + blocked.map { #"{"userID":"\#($0)","displayName":"Member"}"# }.joined(separator: ",") + "]") }
         let daniel = try XCTUnwrap(store.people.last)
@@ -102,17 +117,21 @@ final class SameNameTests: SyncTestCase {
     func testAStoreAnEarlierBuildSavedByNamesHoldsEachMemberByTheirAccount() async throws {
         let (store, _, engine) = await signedIn(changes: changesWithPeople())
         await engine.syncNow()
-        saveAsAnEarlierBuild(store, parts: ["Keys": "Maya Keys", "Drums": "Daniel Bakker", "Leader": "Anna Probe"], blocked: ["Daniel Bakker"], posts: [
-            Post(id: "DDDDDDDD-0000-4000-8000-000000000003", kind: .post, author: "Daniel Bakker", body: "See you Sunday", createdAt: .now),
-            Post(id: "post-unsent", kind: .post, author: "Anna Probe", body: "Thank you all", createdAt: .now),
-        ])
+        saveAsAnEarlierBuild(
+            store, parts: ["Keys": "Maya Keys", "Drums": "Daniel Bakker", "Leader": "Anna Probe"], blocked: ["Daniel Bakker"],
+            posts: [
+                Post(id: "DDDDDDDD-0000-4000-8000-000000000003", kind: .post, author: "Daniel Bakker", body: "See you Sunday", createdAt: .now),
+                Post(id: "post-unsent", kind: .post, author: "Anna Probe", body: "Thank you all", createdAt: .now),
+            ])
         let saved = try String(contentsOf: dir.appendingPathComponent("church.json"), encoding: .utf8)
-        XCTAssertTrue(saved.contains(#""Drums":"Daniel Bakker""#) && saved.contains(#"{"block":{"_0":"Daniel Bakker"}}"#), "saved in the shape earlier builds saved")
+        XCTAssertTrue(
+            saved.contains(#""Drums":"Daniel Bakker""#) && saved.contains(#"{"block":{"_0":"Daniel Bakker"}}"#), "saved in the shape earlier builds saved")
 
         let updated = ChurchStore(directory: dir)
 
-        XCTAssertEqual(updated.service(sunday)?.assignments, ["Keys": "Maya Keys", "Drums": key(other), "Leader": key(me)],
-                       "each member by account; Maya, who has no app, keeps her name")
+        XCTAssertEqual(
+            updated.service(sunday)?.assignments, ["Keys": "Maya Keys", "Drums": key(other), "Leader": key(me)],
+            "each member by account; Maya, who has no app, keeps her name")
         XCTAssertEqual(updated.team.blocked, [key(other)])
         XCTAssertEqual(updated.outbox, [.block(key(other))], "the waiting block goes to Daniel's account")
         XCTAssertEqual(updated.team.posts.map(\.authorKey), [key(other), key(me)], "Daniel's post is his; the post not yet sent is mine")
@@ -136,8 +155,9 @@ final class SameNameTests: SyncTestCase {
 
         let reopened = ChurchStore(directory: dir)
 
-        XCTAssertEqual(reopened.service(sunday)?.assignments, ["Drums": .name("Daniel Bakker")],
-                       "the person without the app who shares Daniel's name keeps the part")
+        XCTAssertEqual(
+            reopened.service(sunday)?.assignments, ["Drums": .name("Daniel Bakker")],
+            "the person without the app who shares Daniel's name keeps the part")
     }
 
     /// A post not yet sent in a group parked when the server ended the session stays its writer's own, though no one is signed in.

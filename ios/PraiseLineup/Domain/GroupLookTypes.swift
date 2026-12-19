@@ -1,6 +1,5 @@
 import SwiftUI
 
-
 /// The eight colours a person can give a group (PLS-89). None is red, which the app keeps for deleting, or the bright orange it keeps for live moments.
 enum GroupColor: String, CaseIterable, Codable, Hashable {
     case green, teal, sky, indigo, violet, berry, gold, earth

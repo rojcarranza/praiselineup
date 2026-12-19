@@ -1,7 +1,8 @@
 // fonts
 
-import XCTest
 import UIKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain, PRE-9 piece 1): bundle the full Figtree family and Newsreader with their OFL texts, as the design readme asks.

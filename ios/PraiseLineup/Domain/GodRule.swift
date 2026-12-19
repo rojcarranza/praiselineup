@@ -31,7 +31,8 @@ enum GodRule {
         guard let first = chars[line].firstIndex(where: { $0 != " " && $0 != "\t" }), chars[first] != "#" else { return }
         if chars[first] == "{" {
             guard let colon = chars[line].firstIndex(of: ":"),
-                  textDirectives.contains(String(chars[first..<colon].filter { $0 != "{" && $0 != " " && $0 != "\t" }).lowercased()) else { return }
+                textDirectives.contains(String(chars[first..<colon].filter { $0 != "{" && $0 != " " && $0 != "\t" }).lowercased())
+            else { return }
             capitalize(&chars, visible: Array((colon + 1)..<line.upperBound))
         } else {
             capitalize(&chars, visible: lyricPositions(chars, line))
@@ -45,8 +46,12 @@ enum GodRule {
         var out: [Int] = []
         var i = line.lowerBound
         while i < line.upperBound {
-            if chars[i] == "[", let close = chars[(i + 1)..<line.upperBound].firstIndex(of: "]") { i = close + 1; continue }
-            out.append(i); i += 1
+            if chars[i] == "[", let close = chars[(i + 1)..<line.upperBound].firstIndex(of: "]") {
+                i = close + 1
+                continue
+            }
+            out.append(i)
+            i += 1
         }
         return out
     }
@@ -56,11 +61,14 @@ enum GodRule {
         var i = 0
         while i + 2 < visible.count {
             if chars[visible[i]] == "g", chars[visible[i + 1]] == "o", chars[visible[i + 2]] == "d",
-               i == 0 || !chars[visible[i - 1]].isLetter,
-               i + 3 >= visible.count || !chars[visible[i + 3]].isLetter {
+                i == 0 || !chars[visible[i - 1]].isLetter,
+                i + 3 >= visible.count || !chars[visible[i + 3]].isLetter
+            {
                 chars[visible[i]] = "G"
                 i += 3
-            } else { i += 1 }
+            } else {
+                i += 1
+            }
         }
     }
 }

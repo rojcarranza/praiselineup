@@ -4,6 +4,7 @@
 // Music, and Stop taking the bar away), and that the Listen sheet offers Allow Apple Music beside Open in Spotify.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-64 piece three: Apple Music plays the practised song behind Listen for anyone with a subscription, with Apple's own sign-in and offer.
@@ -24,10 +25,21 @@ final class AppleMusicPlaybackTests: XCTestCase {
         var artworkURL: URL?
         var songURL: URL?
         var isPlaying: Bool { playing }
-        func requestAuthorization() async -> Bool { asked += 1; isAuthorized = true; return true }
-        func canPlayCatalog() async throws -> Bool { if failSubscriptionRead { throw CocoaError(.fileReadUnknown) }; return subscribed }
+        func requestAuthorization() async -> Bool {
+            asked += 1
+            isAuthorized = true
+            return true
+        }
+        func canPlayCatalog() async throws -> Bool {
+            if failSubscriptionRead { throw CocoaError(.fileReadUnknown) }
+            return subscribed
+        }
         func search(title: String) async throws -> [AppleMusicTrack] { catalog }
-        func play(_ track: AppleMusicTrack) async throws { if failPlay { throw CocoaError(.fileNoSuchFile) }; playedIDs.append(track.id); playing = true }
+        func play(_ track: AppleMusicTrack) async throws {
+            if failPlay { throw CocoaError(.fileNoSuchFile) }
+            playedIDs.append(track.id)
+            playing = true
+        }
         func pause() { playing = false }
         func resume() { playing = true }
         func seek(to seconds: TimeInterval) { position = seconds }
@@ -111,7 +123,12 @@ final class AppleMusicPlaybackTests: XCTestCase {
         service.songURL = URL(string: "https://music.apple.com/us/song/who-you-say-i-am/1")
         let image = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { _ in }
         var asked: [URL] = []
-        let apple = AppleMusicPlayback(service: service, loadImage: { asked.append($0); return image })
+        let apple = AppleMusicPlayback(
+            service: service,
+            loadImage: {
+                asked.append($0)
+                return image
+            })
         await apple.play(track, songID: "song-1")
         let deadline = ContinuousClock.now + .seconds(2)
         while apple.cover == nil, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }

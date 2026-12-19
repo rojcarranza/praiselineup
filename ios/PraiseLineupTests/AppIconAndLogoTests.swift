@@ -2,9 +2,10 @@
 // Store upload accepts, the default theme sets the main icon and the others are alternate icons listed in the build
 // (`AppIconAndLogoTests`)
 
-import XCTest
-import UIKit
 import ImageIO
+import UIKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain, PLS-214 piece 1): the app shows the PraiseLineup lockup, and the app icon has light, dark and tinted versions that App Store upload accepts.

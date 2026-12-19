@@ -71,7 +71,8 @@ enum ArtistReleases {
     static func recent(_ releases: [ArtistRelease], now: Date, calendar: Calendar = .current) -> [ArtistRelease] {
         guard let from = calendar.date(byAdding: .day, value: -recentDays, to: now) else { return [] }
         var seen = Set<String>()
-        return releases
+        return
+            releases
             .filter { $0.date >= from && $0.date <= now }
             .sorted { $0.kind != $1.kind ? $0.kind == .album : $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
             .filter { seen.insert($0.id).inserted && seen.insert("\(SetlistPlaylist.plainTitle($0.title))|\($0.artist.lowercased())").inserted }
@@ -104,7 +105,10 @@ struct NewReleasesLoader {
         var failed = 0
         var lastError: Error?
         for artist in artists {
-            do { found += try await releases(of: artist) } catch is CancellationError { throw CancellationError() } catch { failed += 1; lastError = error }
+            do { found += try await releases(of: artist) } catch is CancellationError { throw CancellationError() } catch {
+                failed += 1
+                lastError = error
+            }
         }
         if let lastError, failed == artists.count { throw lastError }
         return NewReleases(releases: ArtistReleases.recent(found, now: now), artistsChecked: artists.count, failed: failed)

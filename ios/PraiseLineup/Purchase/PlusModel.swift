@@ -45,10 +45,16 @@ final class PlusModel {
     /// Launch and return to the app: the price, Plus the App Store holds, and purchases or refunds that finished while away.
     func start() async {
         // Free for now: no App Store check; every signed-in account syncs its own songs.
-        guard Payments.enabled else { await syncSongs(); return }
+        guard Payments.enabled else {
+            await syncSongs()
+            return
+        }
         if let shown = try? await storefront.price() { price = shown }
-        if let receipt = await storefront.current() { await apply(receipt) }
-        else if store.hasPlus, let latest = await storefront.latest(), latest.revoked { await apply(latest) }
+        if let receipt = await storefront.current() {
+            await apply(receipt)
+        } else if store.hasPlus, let latest = await storefront.latest(), latest.revoked {
+            await apply(latest)
+        }
         if listener == nil {
             listener = Task { [weak self, storefront] in
                 for await receipt in storefront.updates() { await self?.apply(receipt) }
@@ -58,14 +64,20 @@ final class PlusModel {
     }
 
     /// Stops listening for purchases and refunds. StoreKit hands each update to one listener, so a model that is done must let go.
-    func stop() { listener?.cancel(); listener = nil }
+    func stop() {
+        listener?.cancel()
+        listener = nil
+    }
 
     /// Buy Plus. A Just me player signs in with Apple first, so the songs have an account to sync to.
     func buy(signIn: () async -> Bool) async {
         guard !busy else { return }
         status = .buying
         do {
-            if reportsToServer, !account.isSignedIn, !(await signIn()) { status = .idle; return }
+            if reportsToServer, !account.isSignedIn, !(await signIn()) {
+                status = .idle
+                return
+            }
             switch try await storefront.purchase() {
             case .bought(let receipt): await apply(receipt)
             case .cancelled: status = .idle
@@ -81,7 +93,10 @@ final class PlusModel {
         guard !busy else { return }
         status = .restoring
         do {
-            guard let receipt = try await storefront.restore() else { status = .nothingToRestore; return }
+            guard let receipt = try await storefront.restore() else {
+                status = .nothingToRestore
+                return
+            }
             if reportsToServer, !account.isSignedIn { _ = await signIn() }
             await apply(receipt)
         } catch {
@@ -163,9 +178,9 @@ struct OwnSongDTO: Codable, Equatable {
     /// goes alone, for the server to take or refuse. No songs is one empty request, which still brings the server's songs.
     static func requests(_ songs: [OwnSongDTO], maxBytes: Int, maxSongs: Int) -> [[OwnSongDTO]] {
         var parts: [[OwnSongDTO]] = [[]]
-        var bytes = 2 // the list's brackets
+        var bytes = 2  // the list's brackets
         for song in songs {
-            let size = ((try? APIClient.encode(song))?.count ?? song.body.utf8.count) + 1 // and its comma
+            let size = ((try? APIClient.encode(song))?.count ?? song.body.utf8.count) + 1  // and its comma
             if !parts[parts.count - 1].isEmpty, bytes + size > maxBytes || parts[parts.count - 1].count == maxSongs {
                 parts.append([])
                 bytes = 2

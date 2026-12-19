@@ -30,7 +30,10 @@ final class SidebarSelectionUITests: UITestCase {
         for name in names {
             sidebar.staticTexts[name].tap()
             let row = sidebar.cells.containing(.staticText, identifier: name).firstMatch
-            guard row.waitForExistence(timeout: 5) else { problems.append("\(name) has no row"); continue }
+            guard row.waitForExistence(timeout: 5) else {
+                problems.append("\(name) has no row")
+                continue
+            }
             let deadline = Date().addingTimeInterval(5)
             while !row.isSelected && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
             shoot("sidebar-\(name)")

@@ -10,8 +10,10 @@ extension XCUIApplication {
     /// point invalid"). So the frame is read first, hittability is asked only of an element seen below the bar, and an element with no
     /// frame is looked for above: the chart editor this reveals heads the song editor.
     /// `scroller` is what a swipe scrolls: the screen by default; on an iPad, a column of its own, where the screen's middle is another column.
-    func revealBelowTheBar(_ element: XCUIElement, bar: XCUIElement, scroller: XCUIElement? = nil, swipes: Int = 6,
-                           file: StaticString = #filePath, line: UInt = #line) {
+    func revealBelowTheBar(
+        _ element: XCUIElement, bar: XCUIElement, scroller: XCUIElement? = nil, swipes: Int = 6,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
         XCTAssertTrue(bar.exists, "the page has no navigation bar to clear", file: file, line: line)
         let page = scroller ?? self
         let clear = { () -> Bool in

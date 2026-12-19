@@ -2,6 +2,7 @@
 
 import Foundation
 import Testing
+
 @testable import PraiseLineup
 
 /// Who holds the audio session (PLS-400, candidate 11): letting it go stops every engine still sounding, so it goes only when the
@@ -24,7 +25,8 @@ struct PlaybackSessionTests {
     /// Source: the captain's fault 1 - stopping or restarting the click silenced another sound that still showed it playing.
     @Test func stoppingTheClickLeavesARecordingItsSession() {
         let (session, log) = make()
-        let click = NSObject(), recording = NSObject()
+        let click = NSObject()
+        let recording = NSObject()
         session.claim(by: recording, mixesWithOthers: false)
         session.claim(by: click)
         session.release(by: click)
@@ -40,7 +42,8 @@ struct PlaybackSessionTests {
     /// Source: fault 2 - listening for a key ended by letting the session go under the recording.
     @Test func endingAListenUnderAPlayingHolderBringsPlaybackBack() {
         let (session, log) = make()
-        let recording = NSObject(), listener = NSObject()
+        let recording = NSObject()
+        let listener = NSObject()
         session.claim(by: recording, mixesWithOthers: false)
         session.startListening(by: listener)
         #expect(session.state == .listening)
@@ -60,7 +63,8 @@ struct PlaybackSessionTests {
 
     @Test func aClaimWhileListeningLeavesTheMicrophoneOpenUntilItEnds() {
         let (session, log) = make()
-        let click = NSObject(), listener = NSObject()
+        let click = NSObject()
+        let listener = NSObject()
         session.startListening(by: listener)
         session.claim(by: click)
         #expect(log.calls == ["record"])
@@ -73,7 +77,8 @@ struct PlaybackSessionTests {
     /// Other apps' audio mixes in under the click alone; a recording on top of it stops that until the recording is done.
     @Test func otherAudioMixesInOnlyWhileEveryHolderAllowsIt() {
         let (session, log) = make()
-        let click = NSObject(), recording = NSObject()
+        let click = NSObject()
+        let recording = NSObject()
         session.claim(by: click)
         session.claim(by: recording, mixesWithOthers: false)
         session.release(by: recording)

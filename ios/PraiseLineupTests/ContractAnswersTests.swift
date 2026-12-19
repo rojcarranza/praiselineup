@@ -3,6 +3,7 @@
 // answer is still in it.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-125 item 7): the server's tests save one real answer per route the app calls (`Contract/*.json`, recorded by the
@@ -32,8 +33,10 @@ final class ContractAnswersTests: XCTestCase {
         let bytes = try data(name)
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        do { return try decoder.decode(T.self, from: bytes) }
-        catch { XCTFail("\(name).json cannot be read as \(T.self): \(error)", file: file, line: line); throw error }
+        do { return try decoder.decode(T.self, from: bytes) } catch {
+            XCTFail("\(name).json cannot be read as \(T.self): \(error)", file: file, line: line)
+            throw error
+        }
     }
 
     /// Every key path the app writes back out for this value must be in the file: nothing the app keeps came from a default.
@@ -49,7 +52,11 @@ final class ContractAnswersTests: XCTestCase {
 
     private static func paths(_ value: Any, at path: String = "") -> Set<String> {
         switch value {
-        case let d as [String: Any]: return d.reduce(into: Set<String>()) { $0.insert("\(path).\($1.key)"); $0.formUnion(paths($1.value, at: "\(path).\($1.key)")) }
+        case let d as [String: Any]:
+            return d.reduce(into: Set<String>()) {
+                $0.insert("\(path).\($1.key)")
+                $0.formUnion(paths($1.value, at: "\(path).\($1.key)"))
+            }
         case let a as [Any]: return a.reduce(into: Set<String>()) { $0.formUnion(paths($1, at: "\(path)[]")) }
         default: return []
         }
@@ -126,8 +133,9 @@ final class ContractAnswersTests: XCTestCase {
     func testEveryAnswerIsRead() throws {
         let named = Set(Self.readers.keys).union(Self.notRead)
         XCTAssertFalse(Self.files.isEmpty, "No saved answers in the test bundle. Run ios/Tools/sync_contract.sh.")
-        XCTAssertEqual(Set(Self.files.keys), named,
-                       "Contract/ and ContractAnswersTests list different answers: \(Set(Self.files.keys).symmetricDifference(named).sorted())")
+        XCTAssertEqual(
+            Set(Self.files.keys), named,
+            "Contract/ and ContractAnswersTests list different answers: \(Set(Self.files.keys).symmetricDifference(named).sorted())")
     }
 
     func testEverySavedAnswerDecodesWithTheAppsTypes() throws {

@@ -21,9 +21,10 @@ enum RecordingPace {
         let whole = RecordingTempo.fitBPM(recording)
         guard chart > 0 else { return .use(whole) }
         // Half and double are rounded from the recording's own tempo, not from the rounded whole one.
-        let nearest = [0.5, 1, 2].map { RecordingTempo.fitBPM(recording * $0) }.filter { $0 > 0 }.min {
-            abs(log(Double(chart) / Double($0))) < abs(log(Double(chart) / Double($1)))
-        } ?? whole
+        let nearest =
+            [0.5, 1, 2].map { RecordingTempo.fitBPM(recording * $0) }.filter { $0 > 0 }.min {
+                abs(log(Double(chart) / Double($0))) < abs(log(Double(chart) / Double($1)))
+            } ?? whole
         return abs(Double(chart - nearest)) <= farFraction * Double(nearest) ? .use(nearest) : .far(chart: chart, recording: whole)
     }
 }

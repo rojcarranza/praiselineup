@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 22, "Ready marks are kept for each date's song ... old marks show on new setlists"): a ready mark belongs to
@@ -17,7 +18,8 @@ final class ReadyMarksTests: SyncTestCase {
             .replacingOccurrences(of: lineupSong, with: lineupSong2)
             .replacingOccurrences(of: "2036-11-08", with: "2036-11-15")
         let mark = #"{"lineupSongID":"\#(lineupSong)","userID":"\#(me)","ready":true,"updatedAt":"2026-10-30T10:55:56Z"}"#
-        return #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sundayJSON()),\#(second)],"readyMarks":[\#(mark)],"songs":[\#(songJSON)]}"#
+        return
+            #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sundayJSON()),\#(second)],"readyMarks":[\#(mark)],"songs":[\#(songJSON)]}"#
     }
 
     func testAMarkOnOneDateIsNotAMarkOnTheSameSongForAnotherDate() async {
@@ -63,7 +65,8 @@ final class ReadyMarksTests: SyncTestCase {
     func testMarksMoveWithARenamedDateAndSongAndEndWithARemovedDateOrSong() {
         var marks = ReadyMarks().after(.marked(date: "a", song: "s")).after(.marked(date: "b", song: "s"))
         marks = marks.after(.dateRenamed(from: "a", to: "a2")).after(.songRenamed(from: "s", to: "s2"))
-        XCTAssertTrue(marks.isReady("s2", on: "a2")); XCTAssertTrue(marks.isReady("s2", on: "b"))
+        XCTAssertTrue(marks.isReady("s2", on: "a2"))
+        XCTAssertTrue(marks.isReady("s2", on: "b"))
         marks = marks.after(.dateRemoved("b"))
         XCTAssertFalse(marks.hasAny(on: "b"))
         XCTAssertTrue(marks.after(.songForgotten("s2")).isEmpty)
@@ -85,14 +88,17 @@ final class ReadyMarksParkedMigrationTests: XCTestCase {
         store.mutate {
             var parked = ParkedGroup(church: church)
             parked.services = [later, soon]
-            parked.lineups = ["d-soon": Lineup(entries: [LineupEntry(songID: "a")]), "d-later": Lineup(entries: [LineupEntry(songID: "a"), LineupEntry(songID: "b")])]
+            parked.lineups = [
+                "d-soon": Lineup(entries: [LineupEntry(songID: "a")]), "d-later": Lineup(entries: [LineupEntry(songID: "a"), LineupEntry(songID: "b")]),
+            ]
             parked.ready = ["a", "gone"]
             $0.parked = [group: parked]
             $0.migrateLegacyReady()
         }
         let marks = try XCTUnwrap(store.state.parked?[group]?.readyMarks)
         XCTAssertTrue(marks.isReady("a", on: "d-soon"))
-        XCTAssertFalse(marks.isReady("a", on: "d-later")); XCTAssertFalse(marks.isReady("gone", on: "d-soon"))
+        XCTAssertFalse(marks.isReady("a", on: "d-later"))
+        XCTAssertFalse(marks.isReady("gone", on: "d-soon"))
         XCTAssertNil(store.state.parked?[group]?.ready)
     }
 }

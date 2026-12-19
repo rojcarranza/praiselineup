@@ -37,9 +37,12 @@ struct AwayDatesSheet: View {
         let ranges = store.myAway.filter { !$0.hasEnded() }
         PLSheetContent(title: "Away dates", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
-                Text(store.isSynced ? "Your leaders see these days when they fill the rota, in every group you're in. No one else sees them."
-                     : "This is a sample church, so no leader sees them.")
-                    .plText(.subhead, color: PLColor.textSecondary)
+                Text(
+                    store.isSynced
+                        ? "Your leaders see these days when they fill the rota, in every group you're in. No one else sees them."
+                        : "This is a sample church, so no leader sees them."
+                )
+                .plText(.subhead, color: PLColor.textSecondary)
                 if ranges.isEmpty {
                     Text("No away dates yet.").plText(.body, color: PLColor.textTertiary).accessibilityIdentifier("away-none")
                 } else {

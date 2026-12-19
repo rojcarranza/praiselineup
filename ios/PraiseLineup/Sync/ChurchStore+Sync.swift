@@ -9,7 +9,10 @@ extension ChurchStore {
     var outbox: Outbox { state.sync?.outbox ?? Outbox() }
     var conflicts: [SongConflict] { state.sync?.conflicts ?? [] }
     /// When the last sync round ended. Reading it follows `syncStamp`, which moves each round, so a page that shows it stays current.
-    var lastSyncedAt: Date? { _ = syncStamp.rounds; return state.sync?.lastSyncedAt }
+    var lastSyncedAt: Date? {
+        _ = syncStamp.rounds
+        return state.sync?.lastSyncedAt
+    }
     var lastRefusal: String? { state.sync?.lastRefusal }
     var since: Date? { state.sync?.since }
     var myUserID: UUID? { state.account?.user.id }
@@ -97,11 +100,18 @@ extension ChurchStore {
         case .event(let id)?:
             // An event deleted while its first save was on the way has nothing left to delete. One the server never took stays on its
             // leader's Schedule, marked, with Edit and Delete; one it has goes back to the server's copy with the pull.
-            mutate { $0.sync?.firstSave(.refused, for: id); if !ChurchEvent.isServerID(id) { $0.moveEvent(id, .refused(message)) } }
+            mutate {
+                $0.sync?.firstSave(.refused, for: id)
+                if !ChurchEvent.isServerID(id) { $0.moveEvent(id, .refused(message)) }
+            }
         default:
             break
         }
-        mutate { $0.sync?.move(.refuse); $0.sync?.lastRefusal = message; $0.sync?.since = nil }
+        mutate {
+            $0.sync?.move(.refuse)
+            $0.sync?.lastRefusal = message
+            $0.sync?.since = nil
+        }
     }
 
     /// A removal the server refused: the song shows in the library again, unless a setlist plays it (then it stays archived).
@@ -118,7 +128,10 @@ extension ChurchStore {
 
     func recordSync(at date: Date, since: Date?) {
         // Written quietly: nothing but the sync line in Settings shows these, and a write the screens observe redrew every tab (PLS-567).
-        mutateQuietly { $0.sync?.lastSyncedAt = date; if let since { $0.sync?.since = since } }
+        mutateQuietly {
+            $0.sync?.lastSyncedAt = date
+            if let since { $0.sync?.since = since }
+        }
         syncStamp.rounds += 1
     }
 
@@ -153,9 +166,10 @@ extension ChurchStore {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let nameLower = name.lowercased()
         let excludingLower = excluding?.lowercased()
-        return !name.isEmpty && name.count <= 80 && !assignablePeople.contains {
-            $0.name.lowercased() == nameLower && $0.name.lowercased() != excludingLower
-        }
+        return !name.isEmpty && name.count <= 80
+            && !assignablePeople.contains {
+                $0.name.lowercased() == nameLower && $0.name.lowercased() != excludingLower
+            }
     }
 
     func applyPerson(_ dto: PersonDTO, renamedFrom old: String? = nil) {
@@ -188,7 +202,8 @@ extension ChurchStore {
 
     /// Who this person tells when they can't make a service: its leader by first name, or "the leader" when none is set or they lead it themselves.
     func leaderToTell(about service: Service) -> String {
-        myRoles(in: service).contains(ServiceRole.leader.rawValue) ? String(localized: "the leader") : leaderFirstName(of: service) ?? String(localized: "the leader")
+        myRoles(in: service).contains(ServiceRole.leader.rawValue)
+            ? String(localized: "the leader") : leaderFirstName(of: service) ?? String(localized: "the leader")
     }
 
     /// The newest announcement on the feed, for This Sunday's banner; the sample one before there is a church.
@@ -199,7 +214,15 @@ extension ChurchStore {
 
     /// Closed means this post id: the same words posted again are a new announcement and show.
     var showsAnnouncement: Bool { announcement.map { !team.closedAnnouncements.contains($0.id) } ?? false }
-    func dismissAnnouncement() { if let id = announcement?.id { mutate { var t = $0.team ?? TeamState(); t.closedAnnouncements.insert(id); $0.team = t } } }
+    func dismissAnnouncement() {
+        if let id = announcement?.id {
+            mutate {
+                var t = $0.team ?? TeamState()
+                t.closedAnnouncements.insert(id)
+                $0.team = t
+            }
+        }
+    }
 
     // MARK: Merging what the server said
 
@@ -237,7 +260,11 @@ extension ChurchStore {
 
     /// A catalog song never stands in the starter library: a non-empty list here replaces the Songbook the app carries.
     func applyStarters(_ dtos: [SongDTO]) {
-        let songs = dtos.filter { $0.deletedAt == nil && ($0.licensor ?? "").isEmpty }.map { dto -> Song in var s = state.song(from: dto); s.starter = true; return s }
+        let songs = dtos.filter { $0.deletedAt == nil && ($0.licensor ?? "").isEmpty }.map { dto -> Song in
+            var s = state.song(from: dto)
+            s.starter = true
+            return s
+        }
         mutate { $0.sync?.starters = songs }
     }
 

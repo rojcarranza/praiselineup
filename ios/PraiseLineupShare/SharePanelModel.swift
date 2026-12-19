@@ -41,7 +41,10 @@ final class SharePanelModel {
         case .failure(let problem): send(.failed(problem))
         case .success(let page):
             if let host = URL(string: page.url)?.host { site = host.replacingOccurrences(of: "www.", with: "") }
-            guard let candidate = page.candidate(), candidate.isComplete, let song = candidate.song else { send(.failed(.noChords)); return }
+            guard let candidate = page.candidate(), candidate.isComplete, let song = candidate.song else {
+                send(.failed(.noChords))
+                return
+            }
             send(.read(song, heldIn: snapshot?.libraries(holding: song) ?? []))
         }
     }

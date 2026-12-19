@@ -81,7 +81,12 @@ extension ChurchStore {
     }
 
     func hideGroupGuide() { mutateGroupGuide { $0.hidden = true } }
-    func showGroupGuide() { mutateGroupGuide { $0.hidden = nil; $0.enrolled = true } }
+    func showGroupGuide() {
+        mutateGroupGuide {
+            $0.hidden = nil
+            $0.enrolled = true
+        }
+    }
 
     /// A person started or joined a group: its card is on for them.
     func enrollGuide(group id: UUID) {
@@ -102,7 +107,11 @@ extension ChurchStore {
         let before = g
         change(&g)
         guard g != before else { return }
-        mutate { var all = $0.groupGuide ?? [:]; all[$0.guideKey] = g; $0.groupGuide = all }
+        mutate {
+            var all = $0.groupGuide ?? [:]
+            all[$0.guideKey] = g
+            $0.groupGuide = all
+        }
     }
 
     func noteScheduleOpened() { noteGroupGuide { $0.openedSchedule = true } }

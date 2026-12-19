@@ -6,8 +6,12 @@ enum PLBannerTone {
     case announcement, info, offline, scheduled, unscheduled, danger
     var icon: String {
         switch self {
-        case .announcement: "megaphone"; case .info: "info"; case .offline: "cloud-off"
-        case .scheduled: "calendar-check"; case .unscheduled: "calendar-x"; case .danger: "circle-alert"
+        case .announcement: "megaphone"
+        case .info: "info"
+        case .offline: "cloud-off"
+        case .scheduled: "calendar-check"
+        case .unscheduled: "calendar-x"
+        case .danger: "circle-alert"
         }
     }
     var colors: (bg: Color, fg: Color) {
@@ -47,8 +51,10 @@ struct PLBanner<Action: View>: View {
         .background(t.bg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(alignment: .topTrailing) {
             if let onClose {
-                Button(action: onClose) { PLIcon(name: "x", size: 18, color: t.fg).frame(width: PLLayout.hitMin, height: PLLayout.hitMin).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).accessibilityLabel("Dismiss")
+                Button(action: onClose) {
+                    PLIcon(name: "x", size: 18, color: t.fg).frame(width: PLLayout.hitMin, height: PLLayout.hitMin).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityLabel("Dismiss")
             }
         }
         .accessibilityElement(children: .contain)
@@ -83,9 +89,11 @@ struct PLProgressRing: View {
             // The count keeps one line inside the circle: a long one, such as 122/198 while a folder of 198 files is read, shrinks
             // rather than breaking onto a second line or reaching the stroke. Four fifths of the inside's width keeps its line clear of
             // the stroke at every text size, where the circle and the count grow at different rates (issue #154).
-            Text("\(value)/\(total)").font(PLFont.sans(700, (self.size * 0.27).rounded(), relativeTo: .subheadline)).monospacedDigit().foregroundStyle(PLColor.textPrimary)
-                .lineLimit(1).minimumScaleFactor(0.4)
-                .frame(maxWidth: (size - stroke) * 0.8)
+            Text("\(value)/\(total)").font(PLFont.sans(700, (self.size * 0.27).rounded(), relativeTo: .subheadline)).monospacedDigit().foregroundStyle(
+                PLColor.textPrimary
+            )
+            .lineLimit(1).minimumScaleFactor(0.4)
+            .frame(maxWidth: (size - stroke) * 0.8)
         }
         .frame(width: size, height: size).padding(stroke / 2)
         .accessibilityElement(children: .ignore)

@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-11, PRD K "Bands as a kind of group"): "Start your band: band name, your part, I am 16 or older. No country and no
@@ -21,7 +22,8 @@ final class BandTests: XCTestCase {
         let store = ChurchStore(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         return (account, store)
     }
 
@@ -32,9 +34,13 @@ final class BandTests: XCTestCase {
             "POST auth/test": (200, #"{"user":\#(user),"token":"tok"}"#),
             "GET churches": (200, "[]"),
             "POST churches": (200, band),
-            "GET churches/\(bandID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"church_admin","displayName":"Sam Mulder","userID":"\#(userID)","part":"Drums"}]"#),
+            "GET churches/\(bandID)/members": (
+                200, #"[{"teamIDs":["\#(teamID)"],"role":"church_admin","displayName":"Sam Mulder","userID":"\#(userID)","part":"Drums"}]"#
+            ),
             "GET churches/\(bandID)/teams": (200, #"[{"name":"The Wanderers","archived":false,"memberIDs":["\#(userID)"],"id":"\#(teamID)"}]"#),
-            "GET churches/\(bandID)/invites": (200, #"[{"expiresAt":"2099-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
+            "GET churches/\(bandID)/invites": (
+                200, #"[{"expiresAt":"2099-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#
+            ),
         ]
     }
 
@@ -62,9 +68,11 @@ final class BandTests: XCTestCase {
     func testAGroupSavedOrServedBeforeBandsIsAChurch() throws {
         let church = try JSONDecoder().decode(ChurchDTO.self, from: Data(#"{"name":"New Life Church","id":"\#(bandID)","role":"leader","country":"NL"}"#.utf8))
         XCTAssertEqual(church.kind, .church)
-        let preview = try JSONDecoder().decode(InvitePreviewDTO.self, from: Data(#"{"churchName":"New Life Church","teamName":"Sunday band","role":"member"}"#.utf8))
+        let preview = try JSONDecoder().decode(
+            InvitePreviewDTO.self, from: Data(#"{"churchName":"New Life Church","teamName":"Sunday band","role":"member"}"#.utf8))
         XCTAssertEqual(preview.kind, .church)
-        let band = try JSONDecoder().decode(InvitePreviewDTO.self, from: Data(#"{"churchName":"The Wanderers","teamName":"The Wanderers","role":"member","kind":"band"}"#.utf8))
+        let band = try JSONDecoder().decode(
+            InvitePreviewDTO.self, from: Data(#"{"churchName":"The Wanderers","teamName":"The Wanderers","role":"member","kind":"band"}"#.utf8))
         XCTAssertEqual(band.kind, .band)
         let store = ChurchStore(directory: dir)
         XCTAssertEqual(store.kind, .church)
@@ -72,9 +80,12 @@ final class BandTests: XCTestCase {
     }
 
     func testABandNeverReadsChurchWords() {
-        let band = GroupWords(kind: .band), church = GroupWords(kind: .church)
-        let bandWords = [band.homeTab, band.homeTitle, band.groupTab, band.thisDate, band.group, band.notGroupKey, band.title(of: .post), band.title(of: .announcement),
-                         band.postPrompt, band.emptyFeed, band.libraryChip, band.noun, band.nounTitle]
+        let band = GroupWords(kind: .band)
+        let church = GroupWords(kind: .church)
+        let bandWords = [
+            band.homeTab, band.homeTitle, band.groupTab, band.thisDate, band.group, band.notGroupKey, band.title(of: .post), band.title(of: .announcement),
+            band.postPrompt, band.emptyFeed, band.libraryChip, band.noun, band.nounTitle,
+        ]
         for word in ["Sunday", "church", "Church", "team", "Team", "devotion", "prayer", "CCLI", "SongSelect", "Pray"] {
             XCTAssertFalse(bandWords.contains { $0.contains(word) }, "a band reads \(word)")
         }

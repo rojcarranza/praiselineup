@@ -26,7 +26,11 @@ enum PictureSheet {
         /// True for text read in a second look at ink the first look left, matched to a chord or changed by a repair; the check page marks it.
         var reread = false
         /// What the line covers on the page: its words' boxes, which hug slanted writing closer than the line's own box.
-        var covered: [CGRect] { words.isEmpty ? [CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)] : words.map { $0.rect.insetBy(dx: -$0.rect.height * 0.3, dy: -$0.rect.height * 0.1) } }
+        var covered: [CGRect] {
+            words.isEmpty
+                ? [CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)]
+                : words.map { $0.rect.insetBy(dx: -$0.rect.height * 0.3, dy: -$0.rect.height * 0.1) }
+        }
     }
 
     struct Letter {
@@ -94,8 +98,10 @@ enum PictureSheet {
 
     private static func read(source: CGImageSource) -> Reading? {
         // The thumbnail is upright whatever the camera's orientation and no bigger than the size the reader works at.
-        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
-                                        kCGImageSourceThumbnailMaxPixelSize: readSize]
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: readSize,
+        ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
         return chart(pages: [(readLines(image), CGSize(width: image.width, height: image.height))], previews: preview(image).map { [$0] } ?? [])
     }
@@ -105,9 +111,13 @@ enum PictureSheet {
         let box = page.bounds(for: .mediaBox)
         guard box.width > 0, box.height > 0 else { return nil }
         let scale: CGFloat = min(4, CGFloat(readSize) / max(box.width, box.height))
-        let width = Int(box.width * scale), height = Int(box.height * scale)
-        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let width = Int(box.width * scale)
+        let height = Int(box.height * scale)
+        guard
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)
@@ -122,9 +132,13 @@ enum PictureSheet {
     /// The picture scaled down so its longest side is at most `longest` pixels, on white; a smaller one is drawn at its own size.
     private static func fitted(_ image: CGImage, longest: CGFloat) -> CGImage? {
         let scale = min(1, longest / CGFloat(max(image.width, image.height)))
-        let width = max(1, Int(CGFloat(image.width) * scale)), height = max(1, Int(CGFloat(image.height) * scale))
-        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let width = max(1, Int(CGFloat(image.width) * scale))
+        let height = max(1, Int(CGFloat(image.height) * scale))
+        guard
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.interpolationQuality = .high
@@ -207,8 +221,7 @@ enum PictureSheet {
             guard line.reread, line.words.count <= 1, line.text.count <= 6, SongSelectPDF.isChord(line.text) else { return true }
             let height = line.maxY - line.minY
             return !lines.enumerated().contains { otherIndex, other in
-                otherIndex != index && (other.reread == false || other.text.contains(" ")) &&
-                other.text.split(separator: " ").contains(Substring(line.text))
+                otherIndex != index && (other.reread == false || other.text.contains(" ")) && other.text.split(separator: " ").contains(Substring(line.text))
                     && other.minX - line.maxX < height * 2 && line.minX - other.maxX < height * 2
                     && min(other.maxY, line.maxY) - max(other.minY, line.minY) > height * 0.5
             }
@@ -218,14 +231,21 @@ enum PictureSheet {
     /// The page cut into six overlapping tiles, two across and three down, left to right and top to bottom. Each is read on its own,
     /// blown up to the reader's full size, so small and handwritten marks it passed over on the whole page are found.
     private static func tileRects(of image: CGImage) -> [CGRect] {
-        let width = CGFloat(image.width), height = CGFloat(image.height)
-        let columns = 2, rows = 3, overlap: CGFloat = 0.12
+        let width = CGFloat(image.width)
+        let height = CGFloat(image.height)
+        let columns = 2
+        let rows = 3
+        let overlap: CGFloat = 0.12
         var tiles: [CGRect] = []
-        for row in 0..<rows { for column in 0..<columns {
-            let x0 = max(0, width * (CGFloat(column) / CGFloat(columns) - overlap / 2)), x1 = min(width, width * (CGFloat(column + 1) / CGFloat(columns) + overlap / 2))
-            let y0 = max(0, height * (CGFloat(row) / CGFloat(rows) - overlap / 2)), y1 = min(height, height * (CGFloat(row + 1) / CGFloat(rows) + overlap / 2))
-            tiles.append(CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0).integral)
-        } }
+        for row in 0..<rows {
+            for column in 0..<columns {
+                let x0 = max(0, width * (CGFloat(column) / CGFloat(columns) - overlap / 2))
+                let x1 = min(width, width * (CGFloat(column + 1) / CGFloat(columns) + overlap / 2))
+                let y0 = max(0, height * (CGFloat(row) / CGFloat(rows) - overlap / 2))
+                let y1 = min(height, height * (CGFloat(row + 1) / CGFloat(rows) + overlap / 2))
+                tiles.append(CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0).integral)
+            }
+        }
         return tiles
     }
 
@@ -238,7 +258,10 @@ enum PictureSheet {
             for var line in read {
                 line.letters = line.letters.map { Letter(char: $0.char, minX: $0.minX + tile.minX, maxX: $0.maxX + tile.minX) }
                 line.words = line.words.map { ($0.text, $0.rect.offsetBy(dx: tile.minX, dy: tile.minY)) }
-                line.minX += tile.minX; line.maxX += tile.minX; line.minY += tile.minY; line.maxY += tile.minY
+                line.minX += tile.minX
+                line.maxX += tile.minX
+                line.minY += tile.minY
+                line.maxY += tile.minY
                 // Kept only when no word of it sits on something already read.
                 let mine = line.words.map(\.rect)
                 let overlapping = mine.filter { word in covered.contains { $0.intersection(word).area > 0.3 * word.area } }.count
@@ -275,14 +298,15 @@ enum PictureSheet {
     private static func recognise(_ image: CGImage) async -> [Line] {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false // chord names and lyrics' own spellings are not words to correct
+        request.usesLanguageCorrection = false  // chord names and lyrics' own spellings are not words to correct
         request.automaticallyDetectsLanguage = false
         request.recognitionLanguages = [Locale.Language(identifier: "en-US")]
         request.minimumTextHeightFraction = 0
         await turns.take()
         let observations = (try? await request.perform(on: image)) ?? []
         await turns.give()
-        let width = CGFloat(image.width), height = CGFloat(image.height)
+        let width = CGFloat(image.width)
+        let height = CGFloat(image.height)
         return observations.compactMap { observation -> Line? in
             guard let candidate = observation.topCandidates(1).first else { return nil }
             let text = candidate.string
@@ -290,21 +314,29 @@ enum PictureSheet {
             var words: [(text: String, rect: CGRect)] = []
             var index = text.startIndex
             while index < text.endIndex {
-                if text[index] == " " { letters.append(Letter(char: " ", minX: -1, maxX: -1)); index = text.index(after: index); continue }
+                if text[index] == " " {
+                    letters.append(Letter(char: " ", minX: -1, maxX: -1))
+                    index = text.index(after: index)
+                    continue
+                }
                 var end = index
                 while end < text.endIndex, text[end] != " " { end = text.index(after: end) }
                 let word = text[index..<end]
                 // A letter's own box comes back as its word's or line's box; the word's is reliable, so its letters share it equally.
                 if let box = candidate.boundingBox(for: index..<end)?.boundingBox.cgRect {
                     words.append((String(word), CGRect(x: box.minX * width, y: (1 - box.maxY) * height, width: box.width * width, height: box.height * height)))
-                    let minX = box.minX * width, step = box.width * width / CGFloat(word.count)
-                    for (k, char) in word.enumerated() { letters.append(Letter(char: char, minX: minX + step * CGFloat(k), maxX: minX + step * CGFloat(k + 1))) }
+                    let minX = box.minX * width
+                    let step = box.width * width / CGFloat(word.count)
+                    for (k, char) in word.enumerated() {
+                        letters.append(Letter(char: char, minX: minX + step * CGFloat(k), maxX: minX + step * CGFloat(k + 1)))
+                    }
                 }
                 index = end
             }
-            let box = observation.boundingBox.cgRect // normalised, origin bottom left
-            return Line(text: text, letters: letters, minX: box.minX * width, maxX: box.maxX * width,
-                        minY: (1 - box.maxY) * height, maxY: (1 - box.minY) * height, confidence: candidate.confidence, words: words)
+            let box = observation.boundingBox.cgRect  // normalised, origin bottom left
+            return Line(
+                text: text, letters: letters, minX: box.minX * width, maxX: box.maxX * width,
+                minY: (1 - box.maxY) * height, maxY: (1 - box.minY) * height, confidence: candidate.confidence, words: words)
         }
     }
 
@@ -312,7 +344,10 @@ enum PictureSheet {
     private static func blocking<T: Sendable>(_ job: @escaping @Sendable () async -> T) -> T {
         let box = Box<T>()
         let done = DispatchSemaphore(value: 0)
-        Task.detached(priority: .userInitiated) { box.value = await job(); done.signal() }
+        Task.detached(priority: .userInitiated) {
+            box.value = await job()
+            done.signal()
+        }
         done.wait()
         return box.value!
     }
@@ -327,7 +362,10 @@ enum PictureSheet {
         init(_ count: Int) { free = count }
 
         func take() async {
-            if free > 0 { free -= 1; return }
+            if free > 0 {
+                free -= 1
+                return
+            }
             await withCheckedContinuation { waiting.append($0) }
         }
 
@@ -338,9 +376,13 @@ enum PictureSheet {
 
     private static func crop(_ image: CGImage, _ rect: CGRect, pad: Int) -> CGImage? {
         guard let piece = image.cropping(to: rect) else { return nil }
-        let width = Int(rect.width) + 2 * pad, height = Int(rect.height) + 2 * pad
-        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let width = Int(rect.width) + 2 * pad
+        let height = Int(rect.height) + 2 * pad
+        guard
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.draw(piece, in: CGRect(x: pad, y: pad, width: Int(rect.width), height: Int(rect.height)))
@@ -371,15 +413,19 @@ enum PictureSheet {
             var columns = [rows]
             if let boundary {
                 let body = rows.dropFirst(heading)
-                columns = [Array(rows.prefix(heading)), body.map { $0.filter { $0.minX < boundary } }.filter { !$0.isEmpty }, body.map { $0.filter { $0.minX >= boundary } }.filter { !$0.isEmpty }]
+                columns = [
+                    Array(rows.prefix(heading)), body.map { $0.filter { $0.minX < boundary } }.filter { !$0.isEmpty },
+                    body.map { $0.filter { $0.minX >= boundary } }.filter { !$0.isEmpty },
+                ]
             }
-            if pageIndex > 0 { columns[0] = boundary == nil ? Array(rows.dropFirst(heading)) : [] } // a later page's heading repeats the title
-            var started = pageIndex > 0 // the rows above the first section name or chord row are the sheet's heading
+            if pageIndex > 0 { columns[0] = boundary == nil ? Array(rows.dropFirst(heading)) : [] }  // a later page's heading repeats the title
+            var started = pageIndex > 0  // the rows above the first section name or chord row are the sheet's heading
             for column in columns {
-                var inFooter = false // from the copyright line to the foot of a column, nothing is the song's
+                var inFooter = false  // from the copyright line to the foot of a column, nothing is the song's
                 for row in column {
                     let (text, kind, trimmed) = classified(row)
-                    let size = row.first?.size ?? typical, y = row.first?.minY ?? 0
+                    let size = row.first?.size ?? typical
+                    let y = row.first?.minY ?? 0
                     switch kind {
                     case .label(let name):
                         started = true
@@ -449,7 +495,9 @@ enum PictureSheet {
         // A section name read with a digit for a letter inside the word ("So1o 2", "Ch0rus") is still that section name.
         let named = text.replacingOccurrences(of: #"(?<=[A-Za-z])[1|](?=[A-Za-z])"#, with: "l", options: .regularExpression)
             .replacingOccurrences(of: #"(?<=[A-Za-z])0(?=[A-Za-z])"#, with: "o", options: .regularExpression)
-        if ChordsAboveWords.isLabel(named) || named.range(of: #"^(Solo|Outro|Intro|Bridge|Verse|Chorus|Tag|Ending|Interlude)\s*\d*$"#, options: [.regularExpression, .caseInsensitive]) != nil {
+        if ChordsAboveWords.isLabel(named)
+            || named.range(of: #"^(Solo|Outro|Intro|Bridge|Verse|Chorus|Tag|Ending|Interlude)\s*\d*$"#, options: [.regularExpression, .caseInsensitive]) != nil
+        {
             kind = .label(SongSelectPDF.sectionTitle(named))
         }
         // Handwriting leaves a stray mark or two on a row of chords: a row that is mostly chords is a chord row, and
@@ -458,7 +506,10 @@ enum PictureSheet {
         if case .lyrics = kind {
             let tokens = SongSelectPDF.tokens(of: row)
             let chords = tokens.filter { SongSelectPDF.isChord($0.text) }
-            if chords.count >= 2, chords.count * 10 >= tokens.count * 6 { kind = .chords(chords); trimmed = true }
+            if chords.count >= 2, chords.count * 10 >= tokens.count * 6 {
+                kind = .chords(chords)
+                trimmed = true
+            }
         }
         return (text, kind, trimmed)
     }
@@ -476,10 +527,13 @@ enum PictureSheet {
             let middles = line.words.map(\.rect.midY)
             guard let top = middles.min(), let bottom = middles.max(), bottom - top > usual * 0.5 else { return [line] }
             return line.words.map { word in
-                var piece = Line(text: word.text, letters: [], minX: word.rect.minX, maxX: word.rect.maxX, minY: word.rect.minY, maxY: word.rect.maxY,
-                                 confidence: line.confidence, reread: line.reread)
+                var piece = Line(
+                    text: word.text, letters: [], minX: word.rect.minX, maxX: word.rect.maxX, minY: word.rect.minY, maxY: word.rect.maxY,
+                    confidence: line.confidence, reread: line.reread)
                 let step = word.rect.width / CGFloat(word.text.count)
-                piece.letters = word.text.enumerated().map { Letter(char: $1, minX: word.rect.minX + step * CGFloat($0), maxX: word.rect.minX + step * CGFloat($0 + 1)) }
+                piece.letters = word.text.enumerated().map {
+                    Letter(char: $1, minX: word.rect.minX + step * CGFloat($0), maxX: word.rect.minX + step * CGFloat($0 + 1))
+                }
                 piece.words = [word]
                 return piece
             }
@@ -554,7 +608,10 @@ enum PictureSheet {
         var boxes: [(CGFloat, CGFloat)] = []
         var start = line.letters.startIndex
         while start < line.letters.endIndex {
-            if line.letters[start].char == " " { start += 1; continue }
+            if line.letters[start].char == " " {
+                start += 1
+                continue
+            }
             var end = start
             while end < line.letters.endIndex, line.letters[end].char != " " { end += 1 }
             boxes.append((line.letters[start].minX, line.letters[end - 1].maxX))
@@ -602,17 +659,21 @@ enum PictureSheet {
         }
         let size = (line.maxY - line.minY) * scale
         var label = line.text.trimmingCharacters(in: .whitespaces)
-        if label.hasPrefix("["), label.hasSuffix("]") || label.hasSuffix("J") { label = String(label.dropFirst().dropLast()) } // "[Chorus]"; a bracket can read as J
+        if label.hasPrefix("["), label.hasSuffix("]") || label.hasSuffix("J") { label = String(label.dropFirst().dropLast()) }  // "[Chorus]"; a bracket can read as J
         let minY = pageHeight - line.maxY * scale
         let unsure = line.confidence < 0.5 || line.reread
         var out: [SongSelectPDF.Run] = []
         var current: [SongSelectPDF.Glyph] = []
         func flush() {
             let ink = current.filter { !$0.isWhitespace }
-            guard let first = ink.first, let last = ink.last else { current = []; return }
+            guard let first = ink.first, let last = ink.last else {
+                current = []
+                return
+            }
             var text = current.map(\.text).joined().trimmingCharacters(in: .whitespaces)
             if label != line.text.trimmingCharacters(in: .whitespaces), out.isEmpty { text = label }
-            var run = SongSelectPDF.Run(text: text, glyphs: Array(current.drop(while: \.isWhitespace)), minX: first.minX, maxX: last.maxX, minY: minY, fontName: "", size: size)
+            var run = SongSelectPDF.Run(
+                text: text, glyphs: Array(current.drop(while: \.isWhitespace)), minX: first.minX, maxX: last.maxX, minY: minY, fontName: "", size: size)
             run.isUnsure = unsure
             out.append(run)
             current = []
@@ -634,8 +695,11 @@ enum PictureSheet {
         let middle = { (run: SongSelectPDF.Run) in run.minY + run.size / 2 }
         var rows: [[SongSelectPDF.Run]] = []
         for run in runs.sorted(by: { middle($0) > middle($1) }) {
-            if let last = rows.last, let first = last.first, abs(middle(first) - middle(run)) < min(first.size, run.size) * 0.5 { rows[rows.count - 1].append(run) }
-            else { rows.append([run]) }
+            if let last = rows.last, let first = last.first, abs(middle(first) - middle(run)) < min(first.size, run.size) * 0.5 {
+                rows[rows.count - 1].append(run)
+            } else {
+                rows.append([run])
+            }
         }
         return rows.map { $0.sorted { $0.minX < $1.minX } }
     }
@@ -659,7 +723,7 @@ enum PictureSheet {
 
 // MARK: Ink
 
-private extension CGRect { var area: CGFloat { isNull ? 0 : width * height } }
+extension CGRect { fileprivate var area: CGFloat { isNull ? 0 : width * height } }
 
 /// The dark marks of a page, for finding what the first look left unread.
 struct Ink {
@@ -667,19 +731,31 @@ struct Ink {
     var dark: [Bool]
 
     init(_ image: CGImage) {
-        let width = image.width, height = image.height
-        self.width = width; self.height = height
+        let width = image.width
+        let height = image.height
+        self.width = width
+        self.height = height
         var pixels = [UInt8](repeating: 255, count: width * height)
         pixels.withUnsafeMutableBytes { buffer in
-            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
-                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return }
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)
+            else { return }
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         }
         // The paper is the lighter quarter of the page; ink is anything well below it.
         var histogram = [Int](repeating: 0, count: 256)
         for p in pixels { histogram[Int(p)] += 1 }
-        var seen = 0, paper = 255
-        for level in 0..<256 { seen += histogram[level]; if seen * 4 >= pixels.count * 3 { paper = level; break } }
+        var seen = 0
+        var paper = 255
+        for level in 0..<256 {
+            seen += histogram[level]
+            if seen * 4 >= pixels.count * 3 {
+                paper = level
+                break
+            }
+        }
         dark = pixels.map { Int($0) < paper - 70 }
     }
 
@@ -687,7 +763,10 @@ struct Ink {
     func unreadClusters(covered: [CGRect]) -> [CGRect] {
         var mask = dark
         for r in covered {
-            let x0 = max(0, Int(r.minX) - 4), x1 = min(width - 1, Int(r.maxX) + 4), y0 = max(0, Int(r.minY) - 4), y1 = min(height - 1, Int(r.maxY) + 4)
+            let x0 = max(0, Int(r.minX) - 4)
+            let x1 = min(width - 1, Int(r.maxX) + 4)
+            let y0 = max(0, Int(r.minY) - 4)
+            let y1 = min(height - 1, Int(r.maxY) + 4)
             if x0 > x1 || y0 > y1 { continue }
             for y in y0...y1 { for x in x0...x1 { mask[y * width + x] = false } }
         }
@@ -696,17 +775,31 @@ struct Ink {
         for start in 0..<(width * height) where mask[start] && !seen[start] {
             var stack = [start]
             seen[start] = true
-            var minX = width, maxX = 0, minY = height, maxY = 0, count = 0
+            var minX = width
+            var maxX = 0
+            var minY = height
+            var maxY = 0
+            var count = 0
             while let p = stack.popLast() {
-                let x = p % width, y = p / width
+                let x = p % width
+                let y = p / width
                 count += 1
-                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
-                for dy in -1...1 { for dx in -1...1 where dx != 0 || dy != 0 {
-                    let nx = x + dx, ny = y + dy
-                    guard nx >= 0, ny >= 0, nx < width, ny < height else { continue }
-                    let q = ny * width + nx
-                    if mask[q] && !seen[q] { seen[q] = true; stack.append(q) }
-                } }
+                minX = min(minX, x)
+                maxX = max(maxX, x)
+                minY = min(minY, y)
+                maxY = max(maxY, y)
+                for dy in -1...1 {
+                    for dx in -1...1 where dx != 0 || dy != 0 {
+                        let nx = x + dx
+                        let ny = y + dy
+                        guard nx >= 0, ny >= 0, nx < width, ny < height else { continue }
+                        let q = ny * width + nx
+                        if mask[q] && !seen[q] {
+                            seen[q] = true
+                            stack.append(q)
+                        }
+                    }
+                }
             }
             if count >= 12 { boxes.append(CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)) }
         }
@@ -716,7 +809,11 @@ struct Ink {
             if let i = clusters.firstIndex(where: { c in
                 let overlap = min(c.maxY, b.maxY) - max(c.minY, b.minY)
                 return overlap > 0.3 * min(c.height, b.height) && b.minX - c.maxX < 0.6 * max(c.height, b.height) && b.minX >= c.minX
-            }) { clusters[i] = clusters[i].union(b) } else { clusters.append(b) }
+            }) {
+                clusters[i] = clusters[i].union(b)
+            } else {
+                clusters.append(b)
+            }
         }
         return clusters.filter { $0.height >= 12 && $0.height < 200 && $0.width < 600 }
     }
@@ -747,22 +844,40 @@ struct Ink {
     /// Coverage of a box on a 16 by 20 grid, to compare marks by shape.
     private func shape(_ r: CGRect) -> [Float] {
         var grid = [Float](repeating: 0, count: 16 * 20)
-        for gy in 0..<20 { for gx in 0..<16 {
-            let x0 = Int(r.minX + r.width * CGFloat(gx) / 16), x1 = max(x0 + 1, Int(r.minX + r.width * CGFloat(gx + 1) / 16))
-            let y0 = Int(r.minY + r.height * CGFloat(gy) / 20), y1 = max(y0 + 1, Int(r.minY + r.height * CGFloat(gy + 1) / 20))
-            var on = 0, all = 0
-            for y in max(0, y0)..<min(y1, height) { for x in max(0, x0)..<min(x1, width) { all += 1; if dark[y * width + x] { on += 1 } } }
-            grid[gy * 16 + gx] = all == 0 ? 0 : Float(on) / Float(all)
-        } }
+        for gy in 0..<20 {
+            for gx in 0..<16 {
+                let x0 = Int(r.minX + r.width * CGFloat(gx) / 16)
+                let x1 = max(x0 + 1, Int(r.minX + r.width * CGFloat(gx + 1) / 16))
+                let y0 = Int(r.minY + r.height * CGFloat(gy) / 20)
+                let y1 = max(y0 + 1, Int(r.minY + r.height * CGFloat(gy + 1) / 20))
+                var on = 0
+                var all = 0
+                for y in max(0, y0)..<min(y1, height) {
+                    for x in max(0, x0)..<min(x1, width) {
+                        all += 1
+                        if dark[y * width + x] { on += 1 }
+                    }
+                }
+                grid[gy * 16 + gx] = all == 0 ? 0 : Float(on) / Float(all)
+            }
+        }
         return grid
     }
 
     /// A box shrunk to the ink inside it.
     private func tight(_ r: CGRect) -> CGRect {
-        var minX = Int.max, maxX = -1, minY = Int.max, maxY = -1
-        for y in max(0, Int(r.minY))..<min(height, Int(r.maxY)) { for x in max(0, Int(r.minX))..<min(width, Int(r.maxX)) where dark[y * width + x] {
-            minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
-        } }
+        var minX = Int.max
+        var maxX = -1
+        var minY = Int.max
+        var maxY = -1
+        for y in max(0, Int(r.minY))..<min(height, Int(r.maxY)) {
+            for x in max(0, Int(r.minX))..<min(width, Int(r.maxX)) where dark[y * width + x] {
+                minX = min(minX, x)
+                maxX = max(maxX, x)
+                minY = min(minY, y)
+                maxY = max(maxY, y)
+            }
+        }
         return maxX < 0 ? r : CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
     }
 
@@ -789,8 +904,10 @@ struct Ink {
             let order = best.sorted { $0.value < $1.value }
             let clear = order.count >= 2 ? order[0].value * 2 < order[1].value : order[0].value < 15
             guard clear, let letter = order.first?.key else { continue }
-            found.append(PictureSheet.Line(text: letter, letters: [.init(char: Character(letter), minX: r.minX, maxX: r.maxX)],
-                                           minX: r.minX, maxX: r.maxX, minY: r.minY, maxY: r.maxY, confidence: 0.5, reread: true))
+            found.append(
+                PictureSheet.Line(
+                    text: letter, letters: [.init(char: Character(letter), minX: r.minX, maxX: r.maxX)],
+                    minX: r.minX, maxX: r.maxX, minY: r.minY, maxY: r.maxY, confidence: 0.5, reread: true))
         }
         return found
     }

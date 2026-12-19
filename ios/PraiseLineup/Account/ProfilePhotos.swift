@@ -55,7 +55,8 @@ final class ProfilePhotos {
         if let hit = held[userID] { return hit.image }
         for url in files(of: userID) {
             guard let version = Int(url.deletingPathExtension().lastPathComponent.dropFirst(userID.uuidString.count + 1)),
-                  let data = try? Data(contentsOf: url), let image = UIImage(data: data) else { continue }
+                let data = try? Data(contentsOf: url), let image = UIImage(data: data)
+            else { continue }
             held[userID] = (version, image)
             return image
         }
@@ -104,7 +105,10 @@ final class ProfilePhotos {
         for member in store.account?.members ?? [] where member.userID != me {
             guard generation == self.generation else { return }
             // No version: they removed their picture, or this person blocked them. Their kept picture goes too.
-            guard let version = member.photoVersion else { forget(member.userID); continue }
+            guard let version = member.photoVersion else {
+                forget(member.userID)
+                continue
+            }
             await fetch(church.id, member.userID, version, since: generation)
         }
         if generation == self.generation { forgetLeftMembers() }
@@ -116,7 +120,9 @@ final class ProfilePhotos {
 
     private func fetch(_ churchID: UUID, _ userID: UUID, _ version: Int, since generation: Int) async {
         guard image(of: userID, version: version) == nil else { return }
-        guard let data = try? await client.bytes(.get, "churches/\(churchID.uuidString)/members/\(userID.uuidString)/photo", fresh: true), UIImage(data: data) != nil else { return }
+        guard let data = try? await client.bytes(.get, "churches/\(churchID.uuidString)/members/\(userID.uuidString)/photo", fresh: true),
+            UIImage(data: data) != nil
+        else { return }
         save(data, userID, version, since: generation)
     }
 

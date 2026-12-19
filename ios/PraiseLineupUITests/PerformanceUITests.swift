@@ -104,8 +104,10 @@ final class PerformanceUITests: UITestCase {
     /// rounds, so every open is a first one, the way a person opens Library after starting the app. Release build, with the tab switches.
     private func libraryJourney(songs: Int) {
         let app = app(route: "sunday", state: "groups=2,large=\(songs)")
-        let metrics = [XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "TabSwitch", name: "ToLibrary"),
-                       XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Library", name: "Search")]
+        let metrics = [
+            XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "TabSwitch", name: "ToLibrary"),
+            XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Library", name: "Search"),
+        ]
         measure(metrics: metrics, options: options) {
             app.launch()
             let bar = app.tabBars.firstMatch

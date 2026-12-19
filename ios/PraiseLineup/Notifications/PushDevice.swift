@@ -118,7 +118,10 @@ struct PushDevice: Equatable {
         if var pending = removal {
             if signedIn {
                 // A new sign-in registers this token for the new person, which replaces the old row: a queued unregister is moot.
-                if pending.inFlight { phase = .removing; return [] }
+                if pending.inFlight {
+                    phase = .removing
+                    return []
+                }
                 removal = nil
                 if phase == .removing { phase = .unsent }
             } else if pending.inFlight {
@@ -131,8 +134,14 @@ struct PushDevice: Equatable {
                 return [.delete(token: pending.token, session: pending.session)]
             }
         }
-        guard let token else { phase = .noToken; return [] }
-        guard signedIn else { phase = .unsent; return [] }
+        guard let token else {
+            phase = .noToken
+            return []
+        }
+        guard signedIn else {
+            phase = .unsent
+            return []
+        }
         if phase == .sent || phase == .failed { return [] }
         phase = .sending
         return [.put(token: token, muted: muted)]

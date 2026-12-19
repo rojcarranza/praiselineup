@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-492 plan, change 14 Import run; build-plan.md): an import can be cancelled, a second run is refused while one is going, a late
@@ -7,13 +8,19 @@ import XCTest
 private final class Counter: @unchecked Sendable {
     private let lock = NSLock()
     private var number = 0
-    var value: Int { get { lock.withLock { number } } set { lock.withLock { number = newValue } } }
+    var value: Int {
+        get { lock.withLock { number } }
+        set { lock.withLock { number = newValue } }
+    }
 }
 
 private final class Held: @unchecked Sendable {
     private let lock = NSLock()
     private var held: [Song] = []
-    var songs: [Song] { get { lock.withLock { held } } set { lock.withLock { held = newValue } } }
+    var songs: [Song] {
+        get { lock.withLock { held } }
+        set { lock.withLock { held = newValue } }
+    }
 }
 
 @MainActor
@@ -112,18 +119,19 @@ final class ImportRunTests: XCTestCase {
         let started = expectation(description: "first file read")
         let ended = expectation(description: "work returned")
         let counted = Counter()
-        XCTAssertTrue(host.start(ImportProgress(total: 100), target: .mine, existing: { [] }) { stop, progress in
-            var done: [ImportCandidate] = []
-            for n in 1...100 where !stop.isStopped {
-                progress(n, 100)
-                counted.value = n
-                if n == 1 { started.fulfill() }
-                try? await Task.sleep(for: .milliseconds(20))
-                done.append(ImportCandidate(url: URL(fileURLWithPath: "/x\(n)"), kind: .chordPro))
-            }
-            ended.fulfill()
-            return done
-        })
+        XCTAssertTrue(
+            host.start(ImportProgress(total: 100), target: .mine, existing: { [] }) { stop, progress in
+                var done: [ImportCandidate] = []
+                for n in 1...100 where !stop.isStopped {
+                    progress(n, 100)
+                    counted.value = n
+                    if n == 1 { started.fulfill() }
+                    try? await Task.sleep(for: .milliseconds(20))
+                    done.append(ImportCandidate(url: URL(fileURLWithPath: "/x\(n)"), kind: .chordPro))
+                }
+                ended.fulfill()
+                return done
+            })
         XCTAssertFalse(host.start(ImportProgress(total: 1), target: .mine, existing: { [] }) { _, _ in [] }, "a second run is refused while one reads")
         await fulfillment(of: [started], timeout: 5)
         host.send(.cancel)
@@ -138,11 +146,14 @@ final class ImportRunTests: XCTestCase {
         let host = ImportRunHost()
         let shown = expectation(description: "review shown")
         var got: ImportReview?
-        host.show = { review, _ in got = review; shown.fulfill() }
+        host.show = { review, _ in
+            got = review
+            shown.fulfill()
+        }
         let song = Song(id: "arrived", title: "Arrived", artist: "Trad", key: "G", time: "4/4", bpm: 70, chordPro: "[G]Hello")
         let held = Held()
         host.start(ImportProgress(total: 1), target: .mine, existing: { held.songs }) { _, _ in
-            held.songs = [song]   // sync brings the song in while the file is read
+            held.songs = [song]  // sync brings the song in while the file is read
             var c = ImportCandidate(url: URL(fileURLWithPath: "/arrived.cho"), kind: .chordPro)
             c.song = song
             return [c]

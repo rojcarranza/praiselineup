@@ -35,7 +35,12 @@ enum LRCLib {
     /// The timed lyrics of the best match among a search answer's songs: one whose title is this recording's, preferring the same performer
     /// and, when the length is known, the closest length. nil when none has timed lyrics.
     static func lyrics(from data: Data, for recording: Recording) -> TimedLyrics? {
-        struct Song: Decodable { var trackName: String?; var artistName: String?; var duration: Double?; var syncedLyrics: String? }
+        struct Song: Decodable {
+            var trackName: String?
+            var artistName: String?
+            var duration: Double?
+            var syncedLyrics: String?
+        }
         guard let songs = try? JSONDecoder().decode([Song].self, from: data) else { return nil }
         func plain(_ text: String?) -> String { Recording.plain(text) }
         let title = plain(recording.title)
@@ -45,7 +50,8 @@ enum LRCLib {
         for song in songs {
             let name = plain(song.trackName)
             guard !name.isEmpty, name == title || name.hasPrefix(title) || title.hasPrefix(name),
-                  let text = song.syncedLyrics, let lyrics = TimedLyrics(lrc: text) else { continue }
+                let text = song.syncedLyrics, let lyrics = TimedLyrics(lrc: text)
+            else { continue }
             var score = name == title ? 2.0 : 0
             if !firstArtist.isEmpty, plain(song.artistName).contains(firstArtist) { score += 4 }
             if let wanted = recording.duration, let length = song.duration { score += max(0, 3 - abs(wanted - length) / 5) }
@@ -55,7 +61,9 @@ enum LRCLib {
     }
 
     /// Looks the recording up. `send` is the network, so a test hands it an answer.
-    static func lyrics(for recording: Recording, send: (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) }) async throws -> TimedLyrics {
+    static func lyrics(for recording: Recording, send: (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) })
+        async throws -> TimedLyrics
+    {
         let data: Data
         do {
             let (body, response) = try await send(request(for: recording))

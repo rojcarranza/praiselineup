@@ -1,6 +1,7 @@
 // `PushKindTests` check each kind's mute and where a tap goes.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-529 change F, notice kinds): every kind of push the server sends has a mute and a place a tap goes, and the app and the
@@ -8,7 +9,10 @@ import XCTest
 /// `PushPayloads/<name>.payload`, copied by `ios/Tools/sync_contract.sh`); this reads those same files with the app's own types, so a kind
 /// the server adds, or a payload it changes, fails here by name instead of opening Team on a phone.
 final class PushKindTests: XCTestCase {
-    private struct Saved { var mute: String?; var userInfo: [AnyHashable: Any] }
+    private struct Saved {
+        var mute: String?
+        var userInfo: [AnyHashable: Any]
+    }
 
     /// The saved payloads by name (`unavailable`). Xcode copies them flat into the test bundle.
     nonisolated(unsafe) private static let saved: [String: Saved] = {
@@ -17,7 +21,8 @@ final class PushKindTests: XCTestCase {
         while let url = walker?.nextObject() as? URL {
             guard url.pathExtension == "payload" else { continue }
             guard let data = try? Data(contentsOf: url), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let payload = json["payload"] as? [AnyHashable: Any] else { continue }
+                let payload = json["payload"] as? [AnyHashable: Any]
+            else { continue }
             found[url.deletingPathExtension().lastPathComponent] = Saved(mute: json["mute"] as? String, userInfo: payload)
         }
         return found
@@ -36,8 +41,10 @@ final class PushKindTests: XCTestCase {
 
     func testTheServersSavedPayloadsCoverEveryKindTheAppKnows() {
         let kinds = Set(Self.saved.values.compactMap { PushKind(userInfo: $0.userInfo) })
-        XCTAssertEqual(kinds, Set(PushKind.allCases), "the server's saved payloads (PushPayloads/, ios/Tools/sync_contract.sh) and PushKind list the same kinds")
-        XCTAssertEqual(Set(Self.saved.keys), Set(destinations().keys), "a saved payload the app does not place, or one it expects and the server no longer saves")
+        XCTAssertEqual(
+            kinds, Set(PushKind.allCases), "the server's saved payloads (PushPayloads/, ios/Tools/sync_contract.sh) and PushKind list the same kinds")
+        XCTAssertEqual(
+            Set(Self.saved.keys), Set(destinations().keys), "a saved payload the app does not place, or one it expects and the server no longer saves")
     }
 
     func testEachSavedPayloadIsMutedAsTheServerMutesItAndOpensItsPlace() {

@@ -100,7 +100,9 @@ struct FirstRunFlow: Equatable {
             switch page {
             case .choose, .create, .made: page = entry == .fromApp ? .closed : (page == .choose ? .welcome : .choose)
             case .instrument: page = .choose
-            case .join: waitingCode = nil; page = entry == .fromApp ? .closed : .welcome
+            case .join:
+                waitingCode = nil
+                page = entry == .fromApp ? .closed : .welcome
             case .closed, .welcome, .invite: break
             }
         case .chose(let step):
@@ -114,15 +116,16 @@ struct FirstRunFlow: Equatable {
         case .inviteLink(let code):
             waitingCode = code
             switch page {
-            case .closed: entry = .fromApp; page = .join(code: code)
+            case .closed:
+                entry = .fromApp
+                page = .join(code: code)
             case .welcome, .choose, .join: page = .join(code: code)
             case .instrument, .create, .made, .invite: break
             }
         case .signedIn(let hasGroups):
             switch page {
             case .welcome, .choose, .join, .create:
-                if hasGroups { page = .closed }
-                else if case .create = page {} else { page = .choose }
+                if hasGroups { page = .closed } else if case .create = page {} else { page = .choose }
             default: break
             }
         case .signedOut(let signedIn):
@@ -144,7 +147,12 @@ struct FirstRunFlow: Equatable {
             }
         case .done:
             if case .invite = page {
-                if let code = waitingCode { entry = .fromApp; page = .join(code: code) } else { page = .closed }
+                if let code = waitingCode {
+                    entry = .fromApp
+                    page = .join(code: code)
+                } else {
+                    page = .closed
+                }
             }
         }
         return []

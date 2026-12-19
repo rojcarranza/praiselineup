@@ -8,6 +8,7 @@
 
 import SwiftUI
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 31, shell-place): turning a large iPhone or resizing an iPad window keeps the page, Settings and its pages come
@@ -82,9 +83,10 @@ final class ShellCarryTests: XCTestCase {
     }
 
     func testSignOutLeavesTheAppOnSundayWithNoPageOpen() {
-        let filled = ShellCarry.Place(section: .settings, settingsPath: [.notifications], sundayPath: [.song("s1"), .schedule],
-                                      libraryPath: [.song("s1"), .combine],
-                                      phoneStack: ShellCarry.Stack(sunday: [.date("d1")], settings: [.root, .gallery]))
+        let filled = ShellCarry.Place(
+            section: .settings, settingsPath: [.notifications], sundayPath: [.song("s1"), .schedule],
+            libraryPath: [.song("s1"), .combine],
+            phoneStack: ShellCarry.Stack(sunday: [.date("d1")], settings: [.root, .gallery]))
         let place = ShellCarry.signedOut(filled)
         XCTAssertEqual(place.section, .sunday)
         XCTAssertEqual(place.settingsPath, [])

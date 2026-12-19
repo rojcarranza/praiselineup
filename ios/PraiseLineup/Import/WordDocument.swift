@@ -21,7 +21,9 @@ enum WordDocument {
             switch name {
             case "w:t": inText = true
             case "w:tab": line += "\t"
-            case "w:br", "w:cr": lines.append(line); line = ""
+            case "w:br", "w:cr":
+                lines.append(line)
+                line = ""
             default: break
             }
         }
@@ -30,7 +32,10 @@ enum WordDocument {
 
         func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
             if name == "w:t" { inText = false }
-            if name == "w:p" { lines.append(line); line = "" }
+            if name == "w:p" {
+                lines.append(line)
+                line = ""
+            }
         }
     }
 
@@ -39,14 +44,19 @@ enum WordDocument {
         let bytes = [UInt8](zip)
         func u16(_ at: Int) -> Int { at + 2 <= bytes.count ? Int(bytes[at]) | Int(bytes[at + 1]) << 8 : 0 }
         func u32(_ at: Int) -> Int { u16(at) | u16(at + 2) << 16 }
-        guard bytes.count > 22, let end = (0...(bytes.count - 22)).reversed().first(where: { u32($0) == 0x06054b50 }) else { return nil }
+        guard bytes.count > 22, let end = (0...(bytes.count - 22)).reversed().first(where: { u32($0) == 0x0605_4b50 }) else { return nil }
         var at = u32(end + 16)
-        for _ in 0..<u16(end + 10) where u32(at) == 0x02014b50 {
-            let method = u16(at + 10), packed = u32(at + 20), size = u32(at + 24)
-            let nameLength = u16(at + 28), extra = u16(at + 30), comment = u16(at + 32), local = u32(at + 42)
+        for _ in 0..<u16(end + 10) where u32(at) == 0x0201_4b50 {
+            let method = u16(at + 10)
+            let packed = u32(at + 20)
+            let size = u32(at + 24)
+            let nameLength = u16(at + 28)
+            let extra = u16(at + 30)
+            let comment = u16(at + 32)
+            let local = u32(at + 42)
             let entryName = String(decoding: bytes[(at + 46)..<min(at + 46 + nameLength, bytes.count)], as: UTF8.self)
             at += 46 + nameLength + extra + comment
-            guard entryName == name, u32(local) == 0x04034b50 else { continue }
+            guard entryName == name, u32(local) == 0x0403_4b50 else { continue }
             let start = local + 30 + u16(local + 26) + u16(local + 28)
             guard start + packed <= bytes.count else { return nil }
             let packedBytes = Array(bytes[start..<(start + packed)])

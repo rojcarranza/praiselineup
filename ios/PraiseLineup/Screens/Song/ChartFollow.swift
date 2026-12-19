@@ -1,5 +1,5 @@
-import Foundation
 import CoreGraphics
+import Foundation
 
 /// Whether the song chart moves by itself while the click plays (PLS-400): one value takes every event that decides it and answers what the chart does.
 /// A streamed recording is never the click (PLS-786).
@@ -112,7 +112,7 @@ struct ChartFollow: Equatable {
             clearClock()
             counting = false
             pause = nil
-        case let .song(timeline, isDrums):
+        case .song(let timeline, let isDrums):
             hasTimeline = timeline
             drums = isDrums
         case .pill(let on):
@@ -132,9 +132,9 @@ struct ChartFollow: Equatable {
         case .resume:
             pause = nil
             lastTick = nil
-        case let .tick(date, countIn, pace):
+        case .tick(let date, let countIn, let pace):
             return tick(date, countIn: countIn, pace: pace)
-        case let .chord(anchor, onShownPage):
+        case .chord(let anchor, let onShownPage):
             if pause == .swipe, onShownPage { pause = nil }
             if anchor != nil { counting = false }
             if let anchor, mode == .byChord { return .show(anchor) }
@@ -145,7 +145,10 @@ struct ChartFollow: Equatable {
         return .none
     }
 
-    private mutating func clearClock() { lastTick = nil; pageElapsed = 0 }
+    private mutating func clearClock() {
+        lastTick = nil
+        pageElapsed = 0
+    }
 
     private mutating func tick(_ date: Date, countIn: Bool, pace: Pace) -> Move {
         defer { lastTick = date }

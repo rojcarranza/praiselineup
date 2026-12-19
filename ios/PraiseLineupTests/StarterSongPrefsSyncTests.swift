@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (the captain's words): "A person's key, capo, chord marks and added chords on a starter song reach their other phones and iPads,
@@ -26,9 +27,11 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         nonisolated(unsafe) var row: [String: Any]?
         SyncStub.routes["PUT me/starter-prefs/\(song)"] = { body in
             let sent = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
-            var kept: [String: Any] = ["songID": song, "capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true,
-                                       "showDiagrams": false, "chordMarks": row?["chordMarks"] ?? [Any](), "addedChords": row?["addedChords"] ?? [Any](),
-                                       "updatedAt": shape["updatedAt"] ?? ""]
+            var kept: [String: Any] = [
+                "songID": song, "capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true,
+                "showDiagrams": false, "chordMarks": row?["chordMarks"] ?? [Any](), "addedChords": row?["addedChords"] ?? [Any](),
+                "updatedAt": shape["updatedAt"] ?? "",
+            ]
             kept.merge(sent) { $1 }
             XCTAssertTrue(Set(kept.keys).isSubset(of: shape.keys), "the stand-in answers only what the server's own answer holds: \(kept.keys.sorted())")
             row = kept
@@ -53,7 +56,12 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         await engine.syncNow()
 
         SyncStub.offline = true
-        phone.update(song) { $0.key = saved.viewKey; $0.capo = saved.capo; $0.marks = saved.chordMarks; $0.addedChords = saved.addedChords }
+        phone.update(song) {
+            $0.key = saved.viewKey
+            $0.capo = saved.capo
+            $0.marks = saved.chordMarks
+            $0.addedChords = saved.addedChords
+        }
         await engine.syncNow()
         XCTAssertTrue(phone.state.hasUnsentStarterPrefs(song), "offline keeps the change to send")
         XCTAssertTrue(ChurchStore(directory: dir).state.hasUnsentStarterPrefs(song), "and a relaunch keeps it")
@@ -82,7 +90,10 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         await engine.syncNow()
 
         let put = try XCTUnwrap(SyncStub.routes["PUT me/starter-prefs/\(song)"])
-        SyncStub.routes["PUT me/starter-prefs/\(song)"] = { body in phone.update(song) { $0.capo = 3 }; return put(body) }
+        SyncStub.routes["PUT me/starter-prefs/\(song)"] = { body in
+            phone.update(song) { $0.capo = 3 }
+            return put(body)
+        }
         phone.update(song) { $0.capo = 2 }
         await engine.syncLight()
         XCTAssertEqual(server()?["capo"] as? Int, 2, "the server took the capo sent")
@@ -91,7 +102,10 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         SyncStub.routes["PUT me/starter-prefs/\(song)"] = put
 
         let pull = try XCTUnwrap(SyncStub.routes["GET churches/\(church)/changes"])
-        SyncStub.routes["GET churches/\(church)/changes"] = { body in phone.update(song) { $0.capo = 5 }; return pull(body) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { body in
+            phone.update(song) { $0.capo = 5 }
+            return pull(body)
+        }
         await engine.syncLight()
         XCTAssertEqual(server()?["capo"] as? Int, 3)
         XCTAssertEqual(phone.prefs(song).capo, 5, "the pull, which brings the server's capo 3, does not undo the change made during it")
@@ -127,7 +141,8 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
     /// not yet sent still goes to the person's other devices.
     func testAStarterSongAGroupTakesAsItsOwnKeepsItsSettingsAndTheirChangeStillGoes() async throws {
         let song = try savedSettings().songID
-        let (phone, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        let (phone, _, engine) = await signedIn(
+            changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
         _ = stubNewSunday()
         let server = try stubStarterPrefsServer(for: song)

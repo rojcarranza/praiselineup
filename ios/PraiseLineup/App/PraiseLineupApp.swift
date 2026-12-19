@@ -35,7 +35,8 @@ struct PraiseLineupApp: App {
     private static func makeChordTimer() -> ChordTimer {
         let store = LaunchState.timingStoreFile.map { ChordTimingStore(file: $0) } ?? (LaunchState.resetsStore ? ChordTimingStore(file: nil) : .standard)
         switch LaunchState.timingServices {
-        case "offline": return ChordTimer(store: store, lyrics: { _ in throw URLError(.notConnectedToInternet) }, tempo: { _ in throw URLError(.notConnectedToInternet) })
+        case "offline":
+            return ChordTimer(store: store, lyrics: { _ in throw URLError(.notConnectedToInternet) }, tempo: { _ in throw URLError(.notConnectedToInternet) })
         case "tempoFails": return ChordTimer(store: store, tempo: { _ in throw URLError(.notConnectedToInternet) })
         default: return ChordTimer(store: store)
         }
@@ -59,7 +60,9 @@ struct PraiseLineupApp: App {
                 if LaunchState.importsIntoLineup {
                     store.saveLineup(Lineup(entries: review.newSongs.map { LineupEntry(songID: $0.id) }), for: store.thisSunday.id, publish: false)
                 }
-            } else { LaunchRoute.importReview = review }
+            } else {
+                LaunchRoute.importReview = review
+            }
         }
         LaunchState.current.applyChurch(to: store, settings: settings)
         if let songID = LaunchRoute.current.songID { LaunchState.current.apply(to: store, settings: settings, songID: songID) }
@@ -71,7 +74,12 @@ struct PraiseLineupApp: App {
             default: store.setIdentity(.leader)
             }
         }
-        if LaunchState.resetsStore { DeviceKeys.forgetAll(in: .standard); TunerChoice.forget(); TunerReference.forget(); PracticeModel.shared.forget() }
+        if LaunchState.resetsStore {
+            DeviceKeys.forgetAll(in: .standard)
+            TunerChoice.forget()
+            TunerReference.forget()
+            PracticeModel.shared.forget()
+        }
         LaunchState.current.seedPractice(.shared)
         PlayAlongLeftovers.removeOnce()
         let recordings = RecordingSession()
@@ -98,7 +106,8 @@ struct PraiseLineupApp: App {
         _playback = State(initialValue: playback)
         let appleMusic: AppleMusicPlayback
         if LaunchState.current["appleMusic"] == "demo" {
-            appleMusic = AppleMusicPlayback(service: DemoAppleMusic(), library: DemoAppleMusicLibrary(), releases: DemoAppleMusicReleases(), session: recordings)
+            appleMusic = AppleMusicPlayback(
+                service: DemoAppleMusic(), library: DemoAppleMusicLibrary(), releases: DemoAppleMusicReleases(), session: recordings)
             if let id = LaunchRoute.current.songID { appleMusic.showDemo(songID: id) }
         } else {
             appleMusic = AppleMusicPlayback(session: recordings)
@@ -116,7 +125,8 @@ struct PraiseLineupApp: App {
         sync.catalogSwitch = { [weak appStatus] group in appStatus?.isEnabled(SongLicence.switchKey, in: group) ?? false }
         _sync = State(initialValue: sync)
         let fake = LaunchState.fakeStore
-        let plus = PlusModel(store: store, account: account, storefront: fake.map { FakeStorefront(mode: $0) } ?? StoreKitStorefront(), reportsToServer: fake == nil)
+        let plus = PlusModel(
+            store: store, account: account, storefront: fake.map { FakeStorefront(mode: $0) } ?? StoreKitStorefront(), reportsToServer: fake == nil)
         _plus = State(initialValue: plus)
         let push = PushModel()
         push.onPush = { [weak sync] in await sync?.syncNow() }

@@ -25,8 +25,10 @@ struct ThisSundayProvider: TimelineProvider {
     static let sample = ThisSundaySnapshot(
         groupName: "Sunday band", isPractice: false,
         date: Calendar.current.date(byAdding: .day, value: 3, to: .now), place: "",
-        songs: [.init(title: "Amazing Grace", key: "G"), .init(title: "How Great Thou Art", key: "C"),
-                .init(title: "It Is Well", key: "D"), .init(title: "Come Thou Fount", key: "A")])
+        songs: [
+            .init(title: "Amazing Grace", key: "G"), .init(title: "How Great Thou Art", key: "C"),
+            .init(title: "It Is Well", key: "D"), .init(title: "Come Thou Fount", key: "A"),
+        ])
 }
 
 struct ThisSundayView: View {

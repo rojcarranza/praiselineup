@@ -6,7 +6,9 @@ import SwiftUI
 /// Sign out never touches a group's songs on the server. Delete removes the person there; a group where they are the only member goes with them.
 /// Delete writes a failure into the page's binding, so the page that stays on screen shows it (`accountDeleteFailure`).
 enum AccountExit {
-    case signOut, delete(failure: Binding<String?>), startOver
+    case signOut
+    case delete(failure: Binding<String?>)
+    case startOver
 }
 
 /// One of the three questions, attached to the row or button that asks it: iOS 27 opens a confirmation dialog as a popover from the view
@@ -23,19 +25,36 @@ struct AccountExitQuestion: ViewModifier {
     private var songs: String { String(localized: "\(store.ownSongCount) songs of your own") }
     private var signOutMessage: String {
         var parts: [String] = []
-        if waiting == 1 { parts.append(String(localized: "1 change is not sent yet and is lost if you sign out now.")) }
-        else if waiting > 1 { parts.append(String(localized: "\(waiting) changes are not sent yet and are lost if you sign out now.")) }
-        parts.append(String(localized: "Keeping your songs leaves your own songs, setlist and settings here; every group's songs, dates and feed leave. Nothing is deleted from the server."))
+        if waiting == 1 {
+            parts.append(String(localized: "1 change is not sent yet and is lost if you sign out now."))
+        } else if waiting > 1 {
+            parts.append(String(localized: "\(waiting) changes are not sent yet and are lost if you sign out now."))
+        }
+        parts.append(
+            String(
+                localized:
+                    "Keeping your songs leaves your own songs, setlist and settings here; every group's songs, dates and feed leave. Nothing is deleted from the server."
+            ))
         if Payments.enabled { parts.append(String(localized: "Plus stays on this \(plDeviceName).")) }
         return parts.joined(separator: " ")
     }
     private var deleteMessage: String {
-        var parts = [account.snapshot?.signedInWith == .google
-            ? String(localized: "This removes you, your posts and your notes from the server. Your Google account lists PraiseLineup until you remove it there.")
-            : String(localized: "This removes you, your posts and your notes from the server and ends your Sign in with Apple link to this app.")]
-        parts.append(store.words.isBand
-            ? String(localized: "Band songs and setlists stay with the band. Any group where you are the only member is deleted with its songs. Erasing this \(plDeviceName) also removes \(songs).")
-            : String(localized: "Church songs and setlists stay with the church. Any group where you are the only member is deleted with its songs. Erasing this \(plDeviceName) also removes \(songs)."))
+        var parts = [
+            account.snapshot?.signedInWith == .google
+                ? String(
+                    localized: "This removes you, your posts and your notes from the server. Your Google account lists PraiseLineup until you remove it there.")
+                : String(localized: "This removes you, your posts and your notes from the server and ends your Sign in with Apple link to this app.")
+        ]
+        parts.append(
+            store.words.isBand
+                ? String(
+                    localized:
+                        "Band songs and setlists stay with the band. Any group where you are the only member is deleted with its songs. Erasing this \(plDeviceName) also removes \(songs)."
+                )
+                : String(
+                    localized:
+                        "Church songs and setlists stay with the church. Any group where you are the only member is deleted with its songs. Erasing this \(plDeviceName) also removes \(songs)."
+                ))
         if Payments.enabled { parts.append(String(localized: "Plus stays with your Apple Account and can be restored.")) }
         return parts.joined(separator: " ")
     }
@@ -92,7 +111,9 @@ extension View {
     func accountDeleteFailure(_ failure: Binding<String?>) -> some View {
         alert("Could not delete your account", isPresented: Binding(get: { failure.wrappedValue != nil }, set: { if !$0 { failure.wrappedValue = nil } })) {
             Button("OK") {}
-        } message: { Text(failure.wrappedValue ?? "") }
+        } message: {
+            Text(failure.wrappedValue ?? "")
+        }
     }
 }
 

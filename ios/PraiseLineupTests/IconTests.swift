@@ -1,7 +1,8 @@
 // every icon name the app's sources write and every name in the icon map drawing a glyph (`IconTests`)
 
-import XCTest
 import SwiftUI
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (issue #165, the bug this fixes): the Settings Sync row asked PLIcon for "refresh-cw", a name its map did not hold, so the row's
@@ -35,9 +36,11 @@ final class IconTests: XCTestCase {
         let (width, height) = (image.width, image.height)
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         try pixels.withUnsafeMutableBytes { bytes in
-            let context = try XCTUnwrap(CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                                                  bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
-                                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            let context = try XCTUnwrap(
+                CGContext(
+                    data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                    bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         }
         return stride(from: 3, to: pixels.count, by: 4).contains { pixels[$0] > 0 }

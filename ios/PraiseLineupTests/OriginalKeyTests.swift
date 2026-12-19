@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-272: a song's original key is the recording's key; `key` stays the chart's written key.

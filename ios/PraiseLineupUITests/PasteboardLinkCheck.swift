@@ -33,6 +33,10 @@ final class PasteboardLinkCheck: NSObject, XCTestObservation {
 
     func testCaseWillStart(_ testCase: XCTestCase) {
         guard let simulator, daemonHasRun else { return }
-        testCase.record(XCTIssue(type: .system, compactDescription: "This simulator can receive the Mac's clipboard, so a picture can show its text. Run ios/Tools/close_pasteboard_link.sh \(simulator)."))
+        testCase.record(
+            XCTIssue(
+                type: .system,
+                compactDescription:
+                    "This simulator can receive the Mac's clipboard, so a picture can show its text. Run ios/Tools/close_pasteboard_link.sh \(simulator)."))
     }
 }

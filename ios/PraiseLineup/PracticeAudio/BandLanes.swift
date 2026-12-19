@@ -20,8 +20,14 @@ final class BandLanes {
     private var padCache: [PadKey: AVAudioPCMBuffer] = [:]
     private let renderQueue = DispatchQueue(label: "band.render", qos: .userInitiated)
 
-    private struct BassKey: Hashable { var midi: Int; var milliseconds: Int }
-    private struct PadKey: Hashable { var midis: [Int]; var milliseconds: Int }
+    private struct BassKey: Hashable {
+        var midi: Int
+        var milliseconds: Int
+    }
+    private struct PadKey: Hashable {
+        var midis: [Int]
+        var milliseconds: Int
+    }
 
     init(engine: AVAudioEngine, sampleRate: Double, monoFormat: AVAudioFormat) throws {
         self.sampleRate = sampleRate
@@ -29,14 +35,23 @@ final class BandLanes {
         stereoFormat = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)!
         bassNodes = (0..<2).map { _ in AVAudioPlayerNode() }
         padNodes = (0..<4).map { _ in AVAudioPlayerNode() }
-        for node in bassNodes { engine.attach(node); try engine.connectNode(node, to: engine.mainMixerNode, format: monoFormat) }
-        for node in padNodes { engine.attach(node); try engine.connectNode(node, to: engine.mainMixerNode, format: stereoFormat) }
+        for node in bassNodes {
+            engine.attach(node)
+            try engine.connectNode(node, to: engine.mainMixerNode, format: monoFormat)
+        }
+        for node in padNodes {
+            engine.attach(node)
+            try engine.connectNode(node, to: engine.mainMixerNode, format: stereoFormat)
+        }
     }
 
     func reset() {
-        bassTurn = 0; padTurn = 0
-        lock.lock(); defer { lock.unlock() }
-        bassCache = [:]; padCache = [:]
+        bassTurn = 0
+        padTurn = 0
+        lock.lock()
+        defer { lock.unlock() }
+        bassCache = [:]
+        padCache = [:]
     }
 
     /// Hands the step's bass note and pad chord to their nodes at sample time `when`; `tickSeconds` is how long a step lasts now. Returns how many buffers it handed over.
@@ -65,26 +80,34 @@ final class BandLanes {
 
     private func bassBuffer(_ note: BandNote, tickSeconds: Double) -> AVAudioPCMBuffer {
         let key = bassKey(note, tickSeconds)
-        lock.lock(); let cached = bassCache[key]; lock.unlock()
+        lock.lock()
+        let cached = bassCache[key]
+        lock.unlock()
         if let cached { return cached }
         let samples = BandSound.bass(midi: key.midi, seconds: Double(key.milliseconds) / 1000, sampleRate: sampleRate)
         let buffer = AVAudioPCMBuffer(pcmFormat: monoFormat, frameCapacity: AVAudioFrameCount(samples.count))!
         buffer.frameLength = AVAudioFrameCount(samples.count)
         samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
-        lock.lock(); bassCache[key] = buffer; lock.unlock()
+        lock.lock()
+        bassCache[key] = buffer
+        lock.unlock()
         return buffer
     }
 
     private func padBuffer(_ pad: BandPad, tickSeconds: Double) -> AVAudioPCMBuffer {
         let key = padKey(pad, tickSeconds)
-        lock.lock(); let cached = padCache[key]; lock.unlock()
+        lock.lock()
+        let cached = padCache[key]
+        lock.unlock()
         if let cached { return cached }
         let (left, right) = BandSound.pad(midis: key.midis, seconds: Double(key.milliseconds) / 1000, sampleRate: sampleRate)
         let buffer = AVAudioPCMBuffer(pcmFormat: stereoFormat, frameCapacity: AVAudioFrameCount(left.count))!
         buffer.frameLength = AVAudioFrameCount(left.count)
         left.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: left.count) }
         right.withUnsafeBufferPointer { buffer.floatChannelData![1].update(from: $0.baseAddress!, count: right.count) }
-        lock.lock(); padCache[key] = buffer; lock.unlock()
+        lock.lock()
+        padCache[key] = buffer
+        lock.unlock()
         return buffer
     }
 

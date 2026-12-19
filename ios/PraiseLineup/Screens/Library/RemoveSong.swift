@@ -6,8 +6,10 @@ extension View {
         let item = song.wrappedValue
         let used = item.map { store.isUsed($0.id) } ?? false
         let own = item?.own == true
-        return confirmationDialog(used ? "Archive “\(item?.title ?? "")”?" : "Delete “\(item?.title ?? "")”?",
-                                  isPresented: Binding(get: { song.wrappedValue != nil }, set: { if !$0 { song.wrappedValue = nil } }), titleVisibility: .visible) {
+        return confirmationDialog(
+            used ? "Archive “\(item?.title ?? "")”?" : "Delete “\(item?.title ?? "")”?",
+            isPresented: Binding(get: { song.wrappedValue != nil }, set: { if !$0 { song.wrappedValue = nil } }), titleVisibility: .visible
+        ) {
             Button(used ? "Archive song" : "Delete song", role: .destructive) {
                 if let item { store.removeSong(item.id) }
                 song.wrappedValue = nil

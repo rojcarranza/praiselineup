@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-767 part 4: with no Listen pick on this phone, the recording comes from the lineup's Spotify or Apple Music link, else from the tempo service's
@@ -8,19 +9,21 @@ import XCTest
 final class RecordingFinderTests: XCTestCase {
     private let spotifyLink = ReferenceLink.parse("https://open.spotify.com/track/1mMmA3puXjtI9EzrScvE86?si=abc")!
     private let appleLink = ReferenceLink.parse("https://music.apple.com/us/song/praise-you-anywhere/1700000001")!
-    private let track = Data("""
-    {"content":[{"id":"1fa93810-7552-4cb8-ba7d-cc085d3aa2d9","trackTitle":"PRAISE YOU ANYWHERE","artists":[{"name":"Brandon Lake"}],"durationMs":215746}]}
-    """.utf8)
-    private let search = Data("""
-    {"content":[
-     {"id":"live-1","trackTitle":"Praise You Anywhere - Live","artists":[{"name":"Brandon Lake"}],"durationMs":301000},
-     {"id":"acoustic-1","trackTitle":"Praise You Anywhere (Acoustic)","artists":[{"name":"Brandon Lake"}],"durationMs":190000},
-     {"id":"inst-1","trackTitle":"Praise You Anywhere (Instrumental)","artists":[{"name":"Brandon Lake"}],"durationMs":215000},
-     {"id":"choir-1","trackTitle":"Praise You Anywhere","artists":[{"name":"A Choir"}],"durationMs":215000},
-     {"id":"extra-1","trackTitle":"Praise You Anywhere Tonight","artists":[{"name":"Brandon Lake"}],"durationMs":200000},
-     {"id":"1fa93810-7552-4cb8-ba7d-cc085d3aa2d9","trackTitle":"PRAISE YOU ANYWHERE","artists":[{"name":"Brandon Lake"}],"durationMs":215746}
-    ]}
-    """.utf8)
+    private let track = Data(
+        """
+        {"content":[{"id":"1fa93810-7552-4cb8-ba7d-cc085d3aa2d9","trackTitle":"PRAISE YOU ANYWHERE","artists":[{"name":"Brandon Lake"}],"durationMs":215746}]}
+        """.utf8)
+    private let search = Data(
+        """
+        {"content":[
+         {"id":"live-1","trackTitle":"Praise You Anywhere - Live","artists":[{"name":"Brandon Lake"}],"durationMs":301000},
+         {"id":"acoustic-1","trackTitle":"Praise You Anywhere (Acoustic)","artists":[{"name":"Brandon Lake"}],"durationMs":190000},
+         {"id":"inst-1","trackTitle":"Praise You Anywhere (Instrumental)","artists":[{"name":"Brandon Lake"}],"durationMs":215000},
+         {"id":"choir-1","trackTitle":"Praise You Anywhere","artists":[{"name":"A Choir"}],"durationMs":215000},
+         {"id":"extra-1","trackTitle":"Praise You Anywhere Tonight","artists":[{"name":"Brandon Lake"}],"durationMs":200000},
+         {"id":"1fa93810-7552-4cb8-ba7d-cc085d3aa2d9","trackTitle":"PRAISE YOU ANYWHERE","artists":[{"name":"Brandon Lake"}],"durationMs":215746}
+        ]}
+        """.utf8)
 
     private func defaults() -> UserDefaults {
         let suite = "RecordingFinderTests.\(UUID().uuidString)"
@@ -33,22 +36,28 @@ final class RecordingFinderTests: XCTestCase {
     }
 
     /// A finder whose network answers by path and whose Apple Music catalog answers `apple`; `sent` lists what was asked.
-    private final class Net { var paths: [String] = []; var online = true }
+    private final class Net {
+        var paths: [String] = []
+        var online = true
+    }
     private func finder(_ net: Net, defaults: UserDefaults, now: Date = Date(), apple: [AppleMusicTrack] = []) -> RecordingFinder {
-        RecordingFinder(store: .init(defaults: defaults), now: { now },
-                        send: { [track, search, response] request in
-                            net.paths.append(request.url!.path)
-                            guard net.online else { throw URLError(.notConnectedToInternet) }
-                            return (request.url!.path == "/v1/track" ? track : search, response(200))
-                        },
-                        appleTracks: { _ in apple })
+        RecordingFinder(
+            store: .init(defaults: defaults), now: { now },
+            send: { [track, search, response] request in
+                net.paths.append(request.url!.path)
+                guard net.online else { throw URLError(.notConnectedToInternet) }
+                return (request.url!.path == "/v1/track" ? track : search, response(200))
+            },
+            appleTracks: { _ in apple })
     }
 
     func testOnlyASpotifyTrackLinkNamesATrack() {
         XCTAssertEqual(RecordingFinder.spotifyTrackID(spotifyLink), "1mMmA3puXjtI9EzrScvE86")
         XCTAssertNil(RecordingFinder.spotifyTrackID(ReferenceLink.parse("https://open.spotify.com/album/1mMmA3puXjtI9EzrScvE86")!))
         XCTAssertNil(RecordingFinder.spotifyTrackID(appleLink))
-        XCTAssertEqual(RecordingFinder.trackRequest(spotifyID: "1mMmA3puXjtI9EzrScvE86").url?.absoluteString, "https://api.reccobeats.com/v1/track?ids=1mMmA3puXjtI9EzrScvE86")
+        XCTAssertEqual(
+            RecordingFinder.trackRequest(spotifyID: "1mMmA3puXjtI9EzrScvE86").url?.absoluteString,
+            "https://api.reccobeats.com/v1/track?ids=1mMmA3puXjtI9EzrScvE86")
     }
 
     func testTheSearchSkipsLiveAcousticAndInstrumentalVersionsAndOtherArtists() throws {
@@ -61,20 +70,22 @@ final class RecordingFinderTests: XCTestCase {
     }
 
     func testOnlyOtherVersionsMeansNoRecording() throws {
-        let variants = Data("""
-        {"content":[
-         {"id":"live-1","trackTitle":"Praise You Anywhere - Live","artists":[{"name":"Brandon Lake"}],"durationMs":301000},
-         {"id":"acoustic-1","trackTitle":"Praise You Anywhere (Acoustic)","artists":[{"name":"Brandon Lake"}],"durationMs":190000},
-         {"id":"inst-1","trackTitle":"Praise You Anywhere (Instrumental)","artists":[{"name":"Brandon Lake"}],"durationMs":215000}
-        ]}
-        """.utf8)
+        let variants = Data(
+            """
+            {"content":[
+             {"id":"live-1","trackTitle":"Praise You Anywhere - Live","artists":[{"name":"Brandon Lake"}],"durationMs":301000},
+             {"id":"acoustic-1","trackTitle":"Praise You Anywhere (Acoustic)","artists":[{"name":"Brandon Lake"}],"durationMs":190000},
+             {"id":"inst-1","trackTitle":"Praise You Anywhere (Instrumental)","artists":[{"name":"Brandon Lake"}],"durationMs":215000}
+            ]}
+            """.utf8)
         XCTAssertNil(try RecordingFinder.search(from: variants, title: "Praise You Anywhere", artist: "Brandon Lake"))
     }
 
     func testATrackTitledOnlyTheStartOfTheSongIsAnotherSong() throws {
-        let answer = Data("""
-        {"content":[{"id":"holy-1","trackTitle":"Holy","artists":[{"name":"Chris Tomlin"}],"durationMs":240000}]}
-        """.utf8)
+        let answer = Data(
+            """
+            {"content":[{"id":"holy-1","trackTitle":"Holy","artists":[{"name":"Chris Tomlin"}],"durationMs":240000}]}
+            """.utf8)
         XCTAssertNil(try RecordingFinder.search(from: answer, title: "Holy Forever", artist: "Chris Tomlin"))
     }
 
@@ -85,7 +96,8 @@ final class RecordingFinderTests: XCTestCase {
     }
 
     func testTheLinkIsUsedBeforeTheSearchAndKeptForOffline() async throws {
-        let net = Net(), store = defaults()
+        let net = Net()
+        let store = defaults()
         let first = await finder(net, defaults: store).find(songID: "s", title: "Praise You Anywhere", artist: "Brandon Lake", links: [spotifyLink])
         XCTAssertEqual(first?.id, "link:" + spotifyLink.id)
         XCTAssertEqual(first?.recording, LRCLib.Recording(title: "PRAISE YOU ANYWHERE", artist: "Brandon Lake", duration: 215.746))
@@ -99,23 +111,28 @@ final class RecordingFinderTests: XCTestCase {
     func testAnAppleMusicLinkIsReadFromTheCatalog() async {
         let net = Net()
         let catalog = [AppleMusicTrack(id: "1700000001", title: "Praise You Anywhere", artist: "Brandon Lake", duration: 215.7)]
-        let found = await finder(net, defaults: defaults(), apple: catalog).find(songID: "s", title: "Praise You Anywhere", artist: "Brandon Lake", links: [appleLink])
+        let found = await finder(net, defaults: defaults(), apple: catalog).find(
+            songID: "s", title: "Praise You Anywhere", artist: "Brandon Lake", links: [appleLink])
         XCTAssertEqual(found?.id, "link:" + appleLink.id)
         XCTAssertEqual(found?.recording.duration, 215.7)
         XCTAssertTrue(net.paths.isEmpty)
     }
 
     func testWithoutAppleMusicAllowedItsLinkIsPassedOverAndTriedOnceAllowed() async {
-        let net = Net(), store = defaults()
-        let unallowed = RecordingFinder(store: .init(defaults: store), send: { request in
-            net.paths.append(request.url!.path)
-            return (self.search, self.response())
-        }, appleTracks: nil)
+        let net = Net()
+        let store = defaults()
+        let unallowed = RecordingFinder(
+            store: .init(defaults: store),
+            send: { request in
+                net.paths.append(request.url!.path)
+                return (self.search, self.response())
+            }, appleTracks: nil)
         let before = await unallowed.find(songID: "s", title: "Praise You Anywhere", artist: "Brandon Lake", links: [appleLink])
         XCTAssertEqual(before?.id, "search:1fa93810-7552-4cb8-ba7d-cc085d3aa2d9")
         XCTAssertNil(RecordingFinder.Store(defaults: store).entry("link:" + appleLink.id), "no miss is kept for the link")
         let catalog = [AppleMusicTrack(id: "1700000001", title: "Praise You Anywhere", artist: "Brandon Lake", duration: 215.7)]
-        let after = await finder(net, defaults: store, apple: catalog).find(songID: "s", title: "Praise You Anywhere", artist: "Brandon Lake", links: [appleLink])
+        let after = await finder(net, defaults: store, apple: catalog).find(
+            songID: "s", title: "Praise You Anywhere", artist: "Brandon Lake", links: [appleLink])
         XCTAssertEqual(after?.id, "link:" + appleLink.id)
     }
 
@@ -135,20 +152,27 @@ final class RecordingFinderTests: XCTestCase {
     }
 
     func testAFailedLinkFallsToTheSearchAndKeepsNothingForTheLink() async {
-        let net = Net(), store = defaults()
+        let net = Net()
+        let store = defaults()
         // The Apple Music catalog cannot be read: the link is not kept as a miss, and the search answers.
-        let broken = RecordingFinder(store: .init(defaults: store), send: { request in
-            net.paths.append(request.url!.path)
-            return (self.search, self.response())
-        }, appleTracks: { _ in throw URLError(.notConnectedToInternet) })
+        let broken = RecordingFinder(
+            store: .init(defaults: store),
+            send: { request in
+                net.paths.append(request.url!.path)
+                return (self.search, self.response())
+            }, appleTracks: { _ in throw URLError(.notConnectedToInternet) })
         let found = await broken.find(songID: "s", title: "Praise You Anywhere", artist: "Brandon Lake", links: [appleLink])
         XCTAssertEqual(found?.id, "search:1fa93810-7552-4cb8-ba7d-cc085d3aa2d9")
         XCTAssertNil(RecordingFinder.Store(defaults: store).entry("link:" + appleLink.id))
     }
 
     func testAMissIsKeptForADayThenAskedAgain() async {
-        let net = Net(), store = defaults(), start = Date()
-        func ask(_ at: Date) async -> TimingPick? { await finder(net, defaults: store, now: at).find(songID: "s", title: "Praise You Anywhere", artist: "Nobody Known", links: []) }
+        let net = Net()
+        let store = defaults()
+        let start = Date()
+        func ask(_ at: Date) async -> TimingPick? {
+            await finder(net, defaults: store, now: at).find(songID: "s", title: "Praise You Anywhere", artist: "Nobody Known", links: [])
+        }
         let first = await ask(start)
         XCTAssertNil(first)
         let sameDay = await ask(start.addingTimeInterval(3600))
@@ -159,7 +183,8 @@ final class RecordingFinderTests: XCTestCase {
     }
 
     func testAnUnreadableAnswerKeepsNothing() async {
-        let net = Net(); net.online = false
+        let net = Net()
+        net.online = false
         let store = defaults()
         let none = await finder(net, defaults: store).find(songID: "s", title: "Praise You Anywhere", artist: "Brandon Lake", links: [spotifyLink])
         XCTAssertNil(none)

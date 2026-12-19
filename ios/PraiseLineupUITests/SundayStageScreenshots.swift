@@ -38,9 +38,12 @@ final class SundayStageScreenshots: UITestCase {
         Shot(name: "schedule-assign", route: "schedule", tap: "Edit Sunday 15 November", open: "service-n15"),
         // Away dates (PLS-327): Ruth marked the 15th away, so the leader sees it on the date, in the rota editor and on her chip; Daniel's own
         // sheet holds his range. The sheet's pickers start on today, so it is not steady.
-        Shot(name: "schedule-away-leader", route: "schedule", state: "away=Ruth Jansen:2026-11-14:2026-11-16", tap: "Fold Sunday 1 November", open: "service-n15"),
-        Shot(name: "schedule-away-assign", route: "schedule", state: "away=Ruth Jansen:2026-11-14:2026-11-16", tap: "Edit Sunday 15 November",
-             open: "service-n15", thenTap: "assign-Drums"),
+        Shot(
+            name: "schedule-away-leader", route: "schedule", state: "away=Ruth Jansen:2026-11-14:2026-11-16", tap: "Fold Sunday 1 November", open: "service-n15"
+        ),
+        Shot(
+            name: "schedule-away-assign", route: "schedule", state: "away=Ruth Jansen:2026-11-14:2026-11-16", tap: "Edit Sunday 15 November",
+            open: "service-n15", thenTap: "assign-Drums"),
         Shot(name: "schedule-away-member", route: "schedule", state: "me=member,away=Daniel Bakker:2036-12-20:2036-12-27", tap: "away-dates", steady: false),
         Shot(name: "stage", route: "stage", state: "offline=1"),
         Shot(name: "stage-page-2", route: "stage", state: "offline=1", tap: "stage-next"),
@@ -60,12 +63,15 @@ final class SundayStageScreenshots: UITestCase {
             for variant in run.variants(dark: shot.dark, steady: shot.steady) {
                 XCUIDevice.shared.orientation = shot.landscape ? .landscapeLeft : .portrait
                 let app = XCUIApplication()
-                var args = ["-plRoute", shot.route, "-plResetStore", "-smallestTextSize", "14", "-myPart", shot.part]
+                var args =
+                    ["-plRoute", shot.route, "-plResetStore", "-smallestTextSize", "14", "-myPart", shot.part]
                     + run.arguments(dark: shot.dark, variant: variant) + shot.extra
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
                 app.launchArguments = args
                 app.launch()
-                let landmark = shot.route == "stage" ? app.buttons["Hold to exit"] : shot.route == "schedule" ? app.staticTexts["Schedule"] : app.buttons["Start stage mode"]
+                let landmark =
+                    shot.route == "stage"
+                    ? app.buttons["Hold to exit"] : shot.route == "schedule" ? app.staticTexts["Schedule"] : app.buttons["Start stage mode"]
                 _ = landmark.waitForExistence(timeout: 10)
                 if let open = shot.open { app.buttons[open].tap() }
                 if let tap = shot.tap { app.descendants(matching: .any)[tap].firstMatch.tap() }
@@ -87,8 +93,10 @@ final class SundayStageScreenshots: UITestCase {
     func testDriveStageModeForTheDemo() throws {
         guard ProcessInfo.processInfo.environment["PL_DEMO"] == "1" else { throw XCTSkip("PL_DEMO is not set; this only drives the demo recording") }
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
-                               "-plState", "announce=0,readySongs=holy+fount"]
+        app.launchArguments = [
+            "-plRoute", "sunday", "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
+            "-plState", "announce=0,readySongs=holy+fount",
+        ]
         app.launch()
         let start = app.buttons["Start stage mode"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
@@ -97,7 +105,10 @@ final class SundayStageScreenshots: UITestCase {
         let hold = app.buttons["Hold to exit"]
         XCTAssertTrue(hold.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1.5)
-        for _ in 0..<3 { app.buttons["stage-next"].tap(); Thread.sleep(forTimeInterval: 1.2) }
+        for _ in 0..<3 {
+            app.buttons["stage-next"].tap()
+            Thread.sleep(forTimeInterval: 1.2)
+        }
         app.buttons["stage-previous"].tap()
         Thread.sleep(forTimeInterval: 1.2)
         hold.tap()

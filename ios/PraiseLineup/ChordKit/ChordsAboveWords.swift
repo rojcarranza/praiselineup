@@ -18,12 +18,13 @@ enum ChordsAboveWords {
     private static let chordPattern = try! NSRegularExpression(
         pattern: #"^[A-G][#b♯♭]?(maj|min|dim|aug|sus|add|m|M|\+|°|ø|-|\d|\(|\)|#|b)*(/[A-G][#b♯♭]?)?$"#)
     private static let labelPattern = try! NSRegularExpression(
-        pattern: #"^\[?\s*(verse|chorus|pre[- ]?chorus|bridge|intro|outro|tag|interlude|instrumental|refrain|ending|turnaround|vamp|coda)\s*\d*\s*\]?\s*:?\s*$"#,
+        pattern:
+            #"^\[?\s*(verse|chorus|pre[- ]?chorus|bridge|intro|outro|tag|interlude|instrumental|refrain|ending|turnaround|vamp|coda)\s*\d*\s*\]?\s*:?\s*$"#,
         options: .caseInsensitive)
 
     static func isChord(_ token: String) -> Bool {
         var t = Substring(token)
-        if t.hasPrefix("("), t.hasSuffix(")"), t.count > 2 { t = t.dropFirst().dropLast() } // SongSelect's optional chord, "(D/F#)"
+        if t.hasPrefix("("), t.hasSuffix(")"), t.count > 2 { t = t.dropFirst().dropLast() }  // SongSelect's optional chord, "(D/F#)"
         let s = String(t)
         return chordPattern.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil
     }
@@ -45,7 +46,10 @@ enum ChordsAboveWords {
         var start = 0
         for (i, ch) in line.enumerated() {
             if ch == " " {
-                if !word.isEmpty { out.append((word, start)); word = "" }
+                if !word.isEmpty {
+                    out.append((word, start))
+                    word = ""
+                }
             } else {
                 if word.isEmpty { start = i }
                 word.append(ch)
@@ -72,8 +76,13 @@ enum ChordsAboveWords {
         let lines = text.replacingOccurrences(of: "\t", with: "    ").components(separatedBy: .newlines).map { $0.replacingOccurrences(of: "\r", with: "") }
         var out: [String] = []
         var unreadable: [String] = []
-        var open: String? // the kind of the section being written, so it can be closed
-        func close() { if let kind = open { out.append("{end_of_\(kind)}"); open = nil } }
+        var open: String?  // the kind of the section being written, so it can be closed
+        func close() {
+            if let kind = open {
+                out.append("{end_of_\(kind)}")
+                open = nil
+            }
+        }
 
         var i = 0
         while i < lines.count {
@@ -99,7 +108,10 @@ enum ChordsAboveWords {
                 var lyric: String?
                 if i < lines.count {
                     var ignore: [String] = []
-                    if case .lyrics = classify(lines[i], unreadable: &ignore), !lines[i].contains(where: { $0 == "[" }) { lyric = lines[i]; i += 1 }
+                    if case .lyrics = classify(lines[i], unreadable: &ignore), !lines[i].contains(where: { $0 == "[" }) {
+                        lyric = lines[i]
+                        i += 1
+                    }
                 }
                 out.append(place(chords, over: lyric))
             case .lyrics:

@@ -4,8 +4,9 @@
 // device for a hymn the server has not heard of until a lineup saves it, taken over after a lost answer, and a queued
 // drawing winning over the server's older copy)
 
-import XCTest
 import PencilKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain's backend plan, piece 6): the app reads and writes through an offline store with an outbox, and fetches on launch,
@@ -56,7 +57,9 @@ final class SyncTests: SyncTestCase {
     func testAssigningAPersonWithoutTheAppSendsThemAsAPersonAndRemovingThemFreesComingDates() async {
         let (store, account, engine) = await signedIn(changes: changesWithPeople())
         await engine.syncNow()
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T11:00:00Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[],"people":[]}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T11:00:00Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[],"people":[]}"#)
+        }
         var sent: [[String: String]] = []
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/roles"] = { body in
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
@@ -65,8 +68,9 @@ final class SyncTests: SyncTestCase {
         }
         store.assign(["Keys": "Sam Drums", "Drums": key(other)], to: sunday)
         await engine.syncNow()
-        XCTAssertEqual(Set(sent.map { $0["roleName"]! + ":" + ($0["personID"] ?? "-") + ":" + ($0["userID"] ?? "-") }),
-                       ["Keys:\(sam):-", "Drums:-:\(other)"], "a person goes by personID, a member by userID")
+        XCTAssertEqual(
+            Set(sent.map { $0["roleName"]! + ":" + ($0["personID"] ?? "-") + ":" + ($0["userID"] ?? "-") }),
+            ["Keys:\(sam):-", "Drums:-:\(other)"], "a person goes by personID, a member by userID")
 
         SyncStub.routes["DELETE churches/\(church)/people/\(sam)"] = { _ in (204, "") }
         let removed = await account.remove(store.peopleWithoutApp.first { $0.displayName == "Sam Drums" }!)
@@ -91,8 +95,9 @@ final class SyncTests: SyncTestCase {
         store.applyPerson(PersonDTO(id: UUID(uuidString: maya)!, displayName: "Maya Keys", userID: UUID(uuidString: other)!))
         await engine.syncNow()
 
-        XCTAssertEqual(Set(sent.map { $0["roleName"]! + ":" + ($0["personID"] ?? "-") + ":" + ($0["userID"] ?? "-") }),
-                       ["Keys:-:\(other)", "Drums:-:\(other)", "Vocals:-:\(me)"], "Maya's keys go to the member she is now")
+        XCTAssertEqual(
+            Set(sent.map { $0["roleName"]! + ":" + ($0["personID"] ?? "-") + ":" + ($0["userID"] ?? "-") }),
+            ["Keys:-:\(other)", "Drums:-:\(other)", "Vocals:-:\(me)"], "Maya's keys go to the member she is now")
     }
 
     // Intent (PLS-165, issue #156): the server frees a removed person's dates only until they start (`serviceAt >= now`), and a date
@@ -102,7 +107,8 @@ final class SyncTests: SyncTestCase {
         let (store, _, engine) = await signedIn(changes: changesWithPeople())
         await engine.syncNow()
         let start = try XCTUnwrap(store.service(sunday)?.date)
-        var beforeStart = store.state, afterStart = store.state
+        var beforeStart = store.state
+        var afterStart = store.state
         beforeStart.clearAssignments(of: "Maya Keys", now: start.addingTimeInterval(-60))
         afterStart.clearAssignments(of: "Maya Keys", now: start.addingTimeInterval(60))
         XCTAssertNil(beforeStart.services?.first { $0.id == sunday }?.assignments["Keys"], "a minute before it starts, the date is still coming")
@@ -126,13 +132,17 @@ final class SyncTests: SyncTestCase {
         let cheap = await requests { await engine.syncLight() }
         XCTAssertEqual(cheap, ["GET churches/\(church)/changes"])
         let full = await requests { await engine.syncNow() }
-        XCTAssertEqual(Set(full), ["GET churches/\(church)/members", "GET churches/\(church)/changes", "GET starter-songs",
-                                   "GET churches/\(church)/teams/\(team)/posts", "GET blocks",
-                                   "GET churches/\(church)/sundays/\(sunday)/unavailable", "GET churches/\(church)/reports",
-                                   "GET me/away", "GET churches/\(church)/away",
-                                   "GET churches/\(church)/catalog-songs",
-                                   "GET churches/\(church)/sundays", "GET churches/\(church)/events"], // the one-time reads of past dates and events, asked again while this stub answers 404
-                       "a leader's full refresh also reads who cannot make the published date, the open reports (PLS-352) and who marked days away")
+        XCTAssertEqual(
+            Set(full),
+            [
+                "GET churches/\(church)/members", "GET churches/\(church)/changes", "GET starter-songs",
+                "GET churches/\(church)/teams/\(team)/posts", "GET blocks",
+                "GET churches/\(church)/sundays/\(sunday)/unavailable", "GET churches/\(church)/reports",
+                "GET me/away", "GET churches/\(church)/away",
+                "GET churches/\(church)/catalog-songs",
+                "GET churches/\(church)/sundays", "GET churches/\(church)/events",
+            ],  // the one-time reads of past dates and events, asked again while this stub answers 404
+            "a leader's full refresh also reads who cannot make the published date, the open reports (PLS-352) and who marked days away")
     }
 
     func testReturningToTheAppRefreshesInFullThenRunsLightRoundsUntilFiveMinutesHavePassed() async {
@@ -194,8 +204,9 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(engine.status.outcome, .idle)
         XCTAssertEqual(store.outbox, [])
         let calls = SyncStub.log.map(\.key)
-        XCTAssertLessThan(calls.firstIndex(of: "PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready")!,
-                          calls.firstIndex(of: "GET churches/\(church)/changes")!, "the queue goes before the fetch")
+        XCTAssertLessThan(
+            calls.firstIndex(of: "PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready")!,
+            calls.firstIndex(of: "GET churches/\(church)/changes")!, "the queue goes before the fetch")
     }
 
     /// Intent (PLS-82, the captain: "no way to remove them"): a leader removes a date; it leaves the schedule at once, a pull that still
@@ -218,7 +229,11 @@ final class SyncTests: SyncTestCase {
         SyncStub.routes["DELETE churches/\(church)/sundays/\(sunday)"] = { _ in (204, "") }
         // Once the delete is sent the server lists the date as deleted, as its changes feed does.
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in
-            (200, self.changesJSON().replacingOccurrences(of: #""id":"\#(self.sunday)","#, with: #""id":"\#(self.sunday)","deletedAt":"2026-10-30T11:00:00Z","#)) }
+            (
+                200,
+                self.changesJSON().replacingOccurrences(of: #""id":"\#(self.sunday)","#, with: #""id":"\#(self.sunday)","deletedAt":"2026-10-30T11:00:00Z","#)
+            )
+        }
         SyncStub.log.removeAll()
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [])
@@ -264,10 +279,11 @@ final class SyncTests: SyncTestCase {
 
         SyncStub.offline = false
         var sent: [[String: Any]] = []
-        let stored = #"{"id":"DDDDDDDD-0000-4000-8000-000000000001","teamID":"\#(team)","kind":"post","authorID":"\#(me)","authorName":"Anna Probe","body":"Please pray for my exam on Thursday.","keep":false,"pinned":false,"createdAt":"2026-10-30T17:24:54Z","praying":0,"prayingByMe":false}"#
+        let stored =
+            #"{"id":"DDDDDDDD-0000-4000-8000-000000000001","teamID":"\#(team)","kind":"post","authorID":"\#(me)","authorName":"Anna Probe","body":"Please pray for my exam on Thursday.","keep":false,"pinned":false,"createdAt":"2026-10-30T17:24:54Z","praying":0,"prayingByMe":false}"#
         SyncStub.routes["POST churches/\(church)/teams/\(team)/posts"] = { body in
             sent.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
-            SyncStub.routes["GET churches/\(self.church)/teams/\(self.team)/posts"] = { _ in (200, "[\(stored)]") } // the feed now lists it
+            SyncStub.routes["GET churches/\(self.church)/teams/\(self.team)/posts"] = { _ in (200, "[\(stored)]") }  // the feed now lists it
             return (200, stored)
         }
         await engine.syncNow()
@@ -292,7 +308,8 @@ final class SyncTests: SyncTestCase {
     }
 
     func testANewSundayWithAStarterHymnIsCreatedInOrderAndLocalIDsBecomeServerIDs() async {
-        let (store, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        let (store, _, engine) = await signedIn(
+            changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
         SyncStub.offline = true
         let service = store.thisSunday
@@ -319,16 +336,25 @@ final class SyncTests: SyncTestCase {
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
             XCTAssertEqual(json["teamID"] as? String, self.team)
             XCTAssertEqual(json["scriptNote"] as? String, "Pray first")
-            return (200, #"{"roles":[],"songs":[],"scriptNote":"Pray first","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(self.team)"}"#)
+            return (
+                200,
+                #"{"roles":[],"songs":[],"scriptNote":"Pray first","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(self.team)"}"#
+            )
         }
         SyncStub.routes["PUT churches/\(church)/sundays/\(newSunday)/songs"] = { body in
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
             let songs = json["songs"] as! [[String: Any]]
             XCTAssertEqual(songs.map { $0["songID"] as? String }, ["BBBBBBBB-0000-4000-8000-000000000001", "BBBBBBBB-0000-4000-8000-000000000002"])
-            return (200, #"{"roles":[],"scriptNote":"Pray first","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(self.team)","publishedAt":null,"songs":[{"notes":"","tempo":92,"songID":"BBBBBBBB-0000-4000-8000-000000000001","id":"CCCCCCCC-0000-4000-8000-000000000001","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"},{"notes":"","tempo":72,"songID":"BBBBBBBB-0000-4000-8000-000000000002","id":"CCCCCCCC-0000-4000-8000-000000000002","links":[],"key":"G","arrangement":[],"position":1,"timeSignature":"3\/4"}]}"#)
+            return (
+                200,
+                #"{"roles":[],"scriptNote":"Pray first","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(self.team)","publishedAt":null,"songs":[{"notes":"","tempo":92,"songID":"BBBBBBBB-0000-4000-8000-000000000001","id":"CCCCCCCC-0000-4000-8000-000000000001","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"},{"notes":"","tempo":72,"songID":"BBBBBBBB-0000-4000-8000-000000000002","id":"CCCCCCCC-0000-4000-8000-000000000002","links":[],"key":"G","arrangement":[],"position":1,"timeSignature":"3\/4"}]}"#
+            )
         }
         SyncStub.routes["POST churches/\(church)/sundays/\(newSunday)/publish"] = { _ in
-            (200, #"{"roles":[],"scriptNote":"Pray first","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(self.team)","publishedAt":"2026-10-30T11:00:00Z","songs":[{"notes":"","tempo":92,"songID":"BBBBBBBB-0000-4000-8000-000000000001","id":"CCCCCCCC-0000-4000-8000-000000000001","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"},{"notes":"","tempo":72,"songID":"BBBBBBBB-0000-4000-8000-000000000002","id":"CCCCCCCC-0000-4000-8000-000000000002","links":[],"key":"G","arrangement":[],"position":1,"timeSignature":"3\/4"}]}"#)
+            (
+                200,
+                #"{"roles":[],"scriptNote":"Pray first","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(self.team)","publishedAt":"2026-10-30T11:00:00Z","songs":[{"notes":"","tempo":92,"songID":"BBBBBBBB-0000-4000-8000-000000000001","id":"CCCCCCCC-0000-4000-8000-000000000001","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"},{"notes":"","tempo":72,"songID":"BBBBBBBB-0000-4000-8000-000000000002","id":"CCCCCCCC-0000-4000-8000-000000000002","links":[],"key":"G","arrangement":[],"position":1,"timeSignature":"3\/4"}]}"#
+            )
         }
         SyncStub.routes["PUT churches/\(church)/sundays/\(newSunday)/roles"] = { body in
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
@@ -342,12 +368,17 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [])
         XCTAssertEqual(created, 2)
         let order = SyncStub.log.map(\.key).filter { !$0.hasPrefix("GET") }
-        XCTAssertEqual(order, ["POST churches/\(church)/sundays", "POST churches/\(church)/songs", "POST churches/\(church)/songs",
-                               "PUT churches/\(church)/sundays/\(newSunday)/songs", "POST churches/\(church)/sundays/\(newSunday)/publish",
-                               "PUT churches/\(church)/sundays/\(newSunday)/roles"])
+        XCTAssertEqual(
+            order,
+            [
+                "POST churches/\(church)/sundays", "POST churches/\(church)/songs", "POST churches/\(church)/songs",
+                "PUT churches/\(church)/sundays/\(newSunday)/songs", "POST churches/\(church)/sundays/\(newSunday)/publish",
+                "PUT churches/\(church)/sundays/\(newSunday)/roles",
+            ])
         XCTAssertEqual(store.thisSunday.id, newSunday)
         XCTAssertEqual(store.thisSunday.lineup, .published)
-        XCTAssertEqual(store.lineup(for: newSunday).entries.map(\.lineupSongID), ["CCCCCCCC-0000-4000-8000-000000000001", "CCCCCCCC-0000-4000-8000-000000000002"])
+        XCTAssertEqual(
+            store.lineup(for: newSunday).entries.map(\.lineupSongID), ["CCCCCCCC-0000-4000-8000-000000000001", "CCCCCCCC-0000-4000-8000-000000000002"])
         XCTAssertEqual(store.songs.filter { $0.title == "Holy, Holy, Holy" }.count, 1, "the bundled hymn is replaced by the church's copy, not shown twice")
         XCTAssertFalse(store.songs.contains { $0.id == "holy" })
     }
@@ -355,7 +386,8 @@ final class SyncTests: SyncTestCase {
     /// Intent (task PREB-27): "its row stays visible and editable once the sync has run". A sheet opened on a starter hymn before its
     /// first save holds the bundled id, which leads nowhere afterwards; the store says what the hymn is called now.
     func testAHymnsBundledIDLeadsToItsChurchSongAfterTheFirstSave() async {
-        let (store, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        let (store, _, engine) = await signedIn(
+            changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
         let (sunday, _) = stubNewSunday()
         store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: store.thisSunday.id)
@@ -372,13 +404,16 @@ final class SyncTests: SyncTestCase {
     /// Intent (task PREB-27): "its row stays visible". An edit made while the lineup's save is on its way was left out of that
     /// request and took the queued marker for already sent, so the pull after it put the server's older lineup over the edit.
     func testAHymnAddedWhileTheLineupIsBeingSavedStaysAndReachesTheServer() async {
-        let (store, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        let (store, _, engine) = await signedIn(
+            changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
-        let (sunday, saves) = stubNewSunday(duringSave: [1: {
-            var lineup = store.lineup(for: store.thisSunday.id)
-            lineup.entries.append(LineupEntry(songID: "holy"))
-            store.saveLineup(lineup, for: store.thisSunday.id)
-        }])
+        let (sunday, saves) = stubNewSunday(duringSave: [
+            1: {
+                var lineup = store.lineup(for: store.thisSunday.id)
+                lineup.entries.append(LineupEntry(songID: "holy"))
+                store.saveLineup(lineup, for: store.thisSunday.id)
+            }
+        ])
         store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: store.thisSunday.id)
 
         await engine.syncNow()
@@ -442,7 +477,9 @@ final class SyncTests: SyncTestCase {
     /// names them; a member never asks the server for the list.
     func testALeaderReadsWhoCannotMakeADateAndAMemberDoesNot() async {
         let (leader, _, leaderEngine) = await signedIn(role: "leader")
-        SyncStub.routes["GET churches/\(church)/sundays/\(sunday)/unavailable"] = { _ in (200, #"[{"createdAt":"2026-10-30T11:00:00Z","userID":"\#(self.other)"}]"#) }
+        SyncStub.routes["GET churches/\(church)/sundays/\(sunday)/unavailable"] = { _ in
+            (200, #"[{"createdAt":"2026-10-30T11:00:00Z","userID":"\#(self.other)"}]"#)
+        }
         await leaderEngine.syncNow()
         XCTAssertEqual(leader.unavailable(leader.services.first { $0.id == sunday }!), [key(other)])
 
@@ -462,9 +499,10 @@ final class SyncTests: SyncTestCase {
     // MARK: A song of a person's own (PLS-487)
 
     /// A leader's own song, as one who played Just me before starting the church keeps it: it was last saved a while ago.
-    private let annasGroove = Song(id: "own-groove", title: "Anna's groove", artist: "Anna Probe", key: "E", time: "4/4", bpm: 96,
-                                   chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}", own: true,
-                                   changedAt: Date(timeIntervalSince1970: 1_793_000_000))
+    private let annasGroove = Song(
+        id: "own-groove", title: "Anna's groove", artist: "Anna Probe", key: "E", time: "4/4", bpm: 96,
+        chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}", own: true,
+        changedAt: Date(timeIntervalSince1970: 1_793_000_000))
 
     /// Intent (PLS-487): a leader's Save for team on a song of their own changes only that song's tempo and never adds the song to the
     /// group's library. Before, the save was queued for the church and the next sync sent the song there as a new church song. The new
@@ -497,7 +535,10 @@ final class SyncTests: SyncTestCase {
     func testAnOwnSongsSaveLeftInTheOutboxByAnEarlierVersionIsDroppedUnsent() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        store.mutate { $0.customSongs.append(annasGroove); $0.sync?.move(.enqueue(.song(annasGroove.id))) }
+        store.mutate {
+            $0.customSongs.append(annasGroove)
+            $0.sync?.move(.enqueue(.song(annasGroove.id)))
+        }
         let keys = await requests { await engine.syncNow() }
         XCTAssertFalse(keys.contains("POST churches/\(church)/songs"), "\(keys)")
         XCTAssertEqual(store.outbox, [])

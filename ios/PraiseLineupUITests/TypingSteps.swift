@@ -15,7 +15,8 @@ extension XCUIApplication {
         let keys = otherElements.matching(identifier: "inputView").firstMatch
         let screen = frame
         let shown = NSPredicate { _, _ in keys.exists && keys.frame.minY < screen.maxY && field.exists && field.frame.maxY <= keys.frame.minY + 0.5 }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 10), .completed,
-                       "after typing, the keys did not stand on the screen with the field's end above them", file: file, line: line)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 10), .completed,
+            "after typing, the keys did not stand on the screen with the field's end above them", file: file, line: line)
     }
 }

@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// A date's identity across sync (PLS-400): a page opened before a date's first save was answered keeps the local id the server then
@@ -107,8 +108,16 @@ final class DateIdentityTests: SyncTestCase {
         var events: [String: CalendarEntry] = [:]
         var saves = 0, removes = 0
         func requestAccess() async -> Bool { true }
-        func save(_ entry: CalendarEntry, replacing id: String?) throws -> String { saves += 1; let key = id ?? "ek-\(events.count)"; events[key] = entry; return key }
-        func remove(_ id: String) { removes += 1; events[id] = nil }
+        func save(_ entry: CalendarEntry, replacing id: String?) throws -> String {
+            saves += 1
+            let key = id ?? "ek-\(events.count)"
+            events[key] = entry
+            return key
+        }
+        func remove(_ id: String) {
+            removes += 1
+            events[id] = nil
+        }
     }
 
     /// Intent (PLS-535 Dates fixes): a Calendar event written under a date's local id is the same event under the server's id, so the alerts and
@@ -137,10 +146,16 @@ final class DateIdentityTests: SyncTestCase {
         let calendar = CalendarSync(writer: writer, defaults: UserDefaults(suiteName: "pl-dates-fixes-\(UUID().uuidString)")!)
         await calendar.turnOn()
         let start = now.addingTimeInterval(86_400)
-        calendar.refresh(groups: [CalendarGroup(services: [], team: "Band", events: [ChurchEvent(id: "local-1", title: "Lunch", startsAt: start)], church: "Church")], me: "Anna", now: now)
+        calendar.refresh(
+            groups: [CalendarGroup(services: [], team: "Band", events: [ChurchEvent(id: "local-1", title: "Lunch", startsAt: start)], church: "Church")],
+            me: "Anna", now: now)
         let kept = Set(writer.events.keys)
         let keys = CalendarGroup.keys(services: nil, events: ["local-1": other])
-        calendar.refresh(groups: [CalendarGroup(services: [], team: "Band", events: [ChurchEvent(id: other, title: "Lunch", startsAt: start)], church: "Church", renamedKeys: keys)], me: "Anna", now: now)
+        calendar.refresh(
+            groups: [
+                CalendarGroup(
+                    services: [], team: "Band", events: [ChurchEvent(id: other, title: "Lunch", startsAt: start)], church: "Church", renamedKeys: keys)
+            ], me: "Anna", now: now)
         XCTAssertEqual(Set(writer.events.keys), kept)
         XCTAssertEqual(writer.removes, 0)
         XCTAssertEqual(writer.saves, 1)
@@ -160,7 +175,10 @@ final class DateIdentityTests: SyncTestCase {
         let sets = [GigSet(name: "One", minutes: 20), GigSet(name: "Two", minutes: 20)]
         let local = store.planDate(kind: .gig, date: Date.now.addingTimeInterval(86_400 * 3), place: "Hall", sets: sets, assignments: [:]).id
         let song = "g-1"
-        XCTAssertTrue(store.add(Song(id: song, title: "Grace", artist: "Us", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La [C]la\n{end_of_verse}")))
+        XCTAssertTrue(
+            store.add(
+                Song(id: song, title: "Grace", artist: "Us", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La [C]la\n{end_of_verse}")
+            ))
         store.saveLineup(Lineup(entries: [LineupEntry(songID: song), LineupEntry(songID: song, set: 1)]), for: local)
         XCTAssertEqual(store.stageSets(on: local).count, 2)
         store.renameService(local, to: sunday)
@@ -190,7 +208,10 @@ final class DateIdentityTests: SyncTestCase {
         let event = store.addChurchEvent(title: "Lunch", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "", note: "")!
         if case .here = store.eventLookup(event.id) {} else { XCTFail("a local event is here") }
         XCTAssertEqual(store.eventLookup("local-nothing"), .gone, "a local event this phone does not hold is gone")
-        store.applyEventSaved(ChurchEventDTO(id: UUID(uuidString: other)!, title: "Lunch", startsAt: event.startsAt, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: nil), replacing: event.id)
+        store.applyEventSaved(
+            ChurchEventDTO(
+                id: UUID(uuidString: other)!, title: "Lunch", startsAt: event.startsAt, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: nil),
+            replacing: event.id)
         if case .here(let found) = store.eventLookup(event.id) { XCTAssertEqual(found.id, other) } else { XCTFail("the old id follows the event") }
         store.deleteChurchEvent(other)
         XCTAssertEqual(store.eventLookup(other), .gone)

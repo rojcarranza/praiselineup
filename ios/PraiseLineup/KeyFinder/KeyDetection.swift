@@ -51,11 +51,17 @@ final class KeyDetection {
     /// Asks for the microphone now, then listens. The sheet calls it on the person's tap, never at launch.
     func listen() async {
         guard state != .listening, state != .asking, state != .reading else { return }
-        guard hasChords else { state = .failed(String(localized: "This chart has no chords to match yet.")); return }
+        guard hasChords else {
+            state = .failed(String(localized: "This chart has no chords to match yet."))
+            return
+        }
         state = .asking
         let granted = await AVAudioApplication.requestRecordPermission()
         guard state == .asking else { return }
-        guard granted else { state = .denied; return }
+        guard granted else {
+            state = .denied
+            return
+        }
         state = .listening
         PlaybackSession.shared.startListening(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) })
         let input = engine.inputNode
@@ -83,7 +89,10 @@ final class KeyDetection {
                 try? await Task.sleep(for: .milliseconds(250))
                 guard let self, self.state == .listening else { return }
                 self.heard = analyzer.seconds
-                if self.heard >= Self.maximumSeconds { self.finish(); return }
+                if self.heard >= Self.maximumSeconds {
+                    self.finish()
+                    return
+                }
             }
         }
     }
@@ -119,7 +128,8 @@ final class KeyDetection {
     }
 
     private func stopListening() {
-        ticker?.cancel(); ticker = nil
+        ticker?.cancel()
+        ticker = nil
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         PlaybackSession.shared.stopListening(by: self)
@@ -129,7 +139,10 @@ final class KeyDetection {
 
     func read(_ url: URL) {
         guard state != .listening, state != .asking, state != .reading else { return }
-        guard hasChords else { state = .failed(String(localized: "This chart has no chords to match yet.")); return }
+        guard hasChords else {
+            state = .failed(String(localized: "This chart has no chords to match yet."))
+            return
+        }
         state = .reading
         reader = Task { [weak self] in
             let scoped = url.startAccessingSecurityScopedResource()
@@ -148,7 +161,8 @@ final class KeyDetection {
         let analyzer = ChromaAnalyzer(sampleRate: format.sampleRate)
         while file.framePosition < file.length {
             guard (try? file.read(into: buffer)) != nil, buffer.frameLength > 0, let channels = buffer.floatChannelData else { break }
-            let count = Int(buffer.frameLength), channelCount = Int(format.channelCount)
+            let count = Int(buffer.frameLength)
+            let channelCount = Int(format.channelCount)
             var mono = [Float](repeating: 0, count: count)
             for c in 0..<channelCount { for i in 0..<count { mono[i] += channels[c][i] / Float(channelCount) } }
             mono.withUnsafeBufferPointer { analyzer.append($0) }
@@ -159,9 +173,13 @@ final class KeyDetection {
     // MARK: The answer
 
     private func show(_ analyzer: ChromaAnalyzer) {
-        guard analyzer.seconds >= 3 else { state = .failed(String(localized: "There was too little sound to tell.")); return }
+        guard analyzer.seconds >= 3 else {
+            state = .failed(String(localized: "There was too little sound to tell."))
+            return
+        }
         guard let estimate = KeyFinder.estimate(heard: analyzer.chroma, chart: chart, writtenKey: writtenKey) else {
-            state = .failed(String(localized: "There was too little sound to tell.")); return
+            state = .failed(String(localized: "There was too little sound to tell."))
+            return
         }
         state = .result(estimate)
     }
@@ -169,8 +187,11 @@ final class KeyDetection {
     /// Back to the start, to listen again or pick another file.
     func reset() {
         if state == .listening { stopListening() }
-        reader?.cancel(); reader = nil
-        analyzer = nil; heard = 0; state = .idle
+        reader?.cancel()
+        reader = nil
+        analyzer = nil
+        heard = 0
+        state = .idle
     }
 
     func cancel() { reset() }

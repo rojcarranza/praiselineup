@@ -22,18 +22,21 @@ enum AudioSessionState: Equatable {
 /// `systemResumed(shouldResume:)`), so every sound follows `AudioRun`'s one rule after a call.
 @MainActor
 final class PlaybackSession {
-    static let shared = PlaybackSession(activate: { mixesWithOthers in
-        let session = AVAudioSession.sharedInstance()
-        // Errors are ignored: the simulator has no real session and the sound still renders.
-        try? session.setCategory(.playback, mode: .default, options: mixesWithOthers ? [.mixWithOthers] : [])
-        try? session.setActive(true)
-    }, deactivate: {
-        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
-    }, listen: {
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.record, mode: .measurement, options: [])
-        try? session.setActive(true)
-    }, observesInterruptions: true)
+    static let shared = PlaybackSession(
+        activate: { mixesWithOthers in
+            let session = AVAudioSession.sharedInstance()
+            // Errors are ignored: the simulator has no real session and the sound still renders.
+            try? session.setCategory(.playback, mode: .default, options: mixesWithOthers ? [.mixWithOthers] : [])
+            try? session.setActive(true)
+        },
+        deactivate: {
+            try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+        },
+        listen: {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.record, mode: .measurement, options: [])
+            try? session.setActive(true)
+        }, observesInterruptions: true)
 
     /// Each playing holder, and whether it lets other apps' audio play along (the click does; the tuner's reference tone does not).
     private var holders: [ObjectIdentifier: Bool] = [:]
@@ -52,7 +55,8 @@ final class PlaybackSession {
         self.deactivate = deactivate
         self.listen = listen
         if observesInterruptions {
-            interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) {
+                [weak self] note in
                 let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init(rawValue:))
                 let options = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt).map(AVAudioSession.InterruptionOptions.init(rawValue:)) ?? []
                 MainActor.assumeIsolated {
