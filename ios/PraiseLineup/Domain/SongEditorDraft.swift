@@ -4,7 +4,7 @@ import Foundation
 /// Directives pasted or typed into the chart fill the fields (a pasted directive is lifted out of the text; a typed one fills
 /// an empty field, and a typed key, tempo or time line is read once); on save the fields are written as directives above the chart, which is saved exactly as typed.
 struct SongEditorDraft: Equatable {
-    var text = ""
+    var text = "" { didSet { chart = ChordPro.parse(text) } }
     var title = ""
     var writers = ""
     var copyright = ""
@@ -15,9 +15,17 @@ struct SongEditorDraft: Equatable {
     /// The key each singer leads the song in, in the order they were added.
     var singerKeys: [SingerKey] = []
     var bpm = 80
-    var time = "4/4"
+    var time = "4/4" { didSet { beatsLines = Self.beatsLines(of: chart, beatsPerBar: beatsPerBar) } }
     /// Tags such as Communion or Fast (PLS-330), saved as `{tag: ...}` lines above the chart.
     var tags: [String] = []
+
+    /// The chart as `text` reads, parsed once each time the text changes rather than each time the editor reads it: a key typed into any field
+    /// redraws the editor, which reads the chart for Save, the live preview and the beats per chord, and on a long song each read took a whole
+    /// parse (issue #1209). Only `text`'s observer and the initialisers write it.
+    private(set) var chart = ChordPro.parse("") { didSet { beatsLines = Self.beatsLines(of: chart, beatsPerBar: beatsPerBar) } }
+    /// The chart's lines that have chords, but not bar rows, whose beats the bars already say: worked out with the chart and again when the
+    /// time signature changes, as each guesses its beats from the words.
+    private(set) var beatsLines: [BeatsLine] = []
 
     /// What the song had when it was opened, so an unchanged credit keeps the song's own credit lines.
     private var loaded: (writers: String, copyright: String, ccli: String, key: String, writtenKey: String?)?
@@ -48,6 +56,9 @@ struct SongEditorDraft: Equatable {
         time = song.time
         tags = song.tags
         loaded = (writers, copyright, ccli, key, meta["key"])
+        // An initialiser's own writes skip the observers, so the chart and its lines of chords are read here.
+        chart = ChordPro.parse(text)
+        beatsLines = Self.beatsLines(of: chart, beatsPerBar: beatsPerBar)
     }
 
     static func == (a: SongEditorDraft, b: SongEditorDraft) -> Bool {
@@ -57,7 +68,6 @@ struct SongEditorDraft: Equatable {
 
     // MARK: The chart
 
-    var chart: ChordProSong { ChordPro.parse(text) }
     var hasChart: Bool { chart.sections.contains { !$0.lines.isEmpty } }
     /// A title is always required. Writers and a copyright line are required for a new song (PRD 6.1 B) and for a song that has them,
     /// so an edit never removes a credit (PRD 8, rule 2); a song that came without one, such as a chord sheet read with no copyright
@@ -104,8 +114,7 @@ struct SongEditorDraft: Equatable {
     /// How many beats make a bar in this time signature, the beats a chord plays until the editor says otherwise.
     var beatsPerBar: Int { max(Int(time.split(separator: "/").first ?? "4") ?? 4, 1) }
 
-    /// The chart's lines that have chords, but not bar rows, whose beats the bars already say.
-    var beatsLines: [BeatsLine] {
+    private static func beatsLines(of chart: ChordProSong, beatsPerBar: Int) -> [BeatsLine] {
         var out: [BeatsLine] = []
         for (s, section) in chart.sections.enumerated() where section.repeatOf == nil {
             for (l, line) in section.lines.enumerated() {

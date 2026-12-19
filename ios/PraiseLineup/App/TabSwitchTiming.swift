@@ -93,6 +93,29 @@ extension Binding where Value == String {
                 wrappedValue = new
             })
     }
+
+    /// This binding, starting `EditorTiming`'s clock as the text is set, as `timedSearch` does: before SwiftUI rebuilds the song editor for it.
+    @MainActor func timedKey(_ name: StaticString) -> Binding<String> {
+        Binding(
+            get: { wrappedValue },
+            set: { new in
+                if new != wrappedValue { EditorTiming.typed(as: name) }
+                wrappedValue = new
+            })
+    }
+}
+
+/// Times a key typed into the song editor, a letter or a delete: from the change of the text until the second frame drawn after it, when the
+/// editor has been rebuilt for it and drawn, as `LibraryTiming` times a search. The nightly speed journeys read these intervals
+/// (`PerformanceUITests.testSongEditorChartTyping`, `testSongEditorTitleTyping`): `EditorChartKey` for the chart, `EditorFieldKey` for the title
+/// and the other credits.
+@MainActor enum EditorTiming {
+    private static let signposter = OSSignposter(subsystem: TabSwitchTiming.subsystem, category: "Editor")
+
+    static func typed(as name: StaticString) {
+        let interval = signposter.beginInterval(name, id: signposter.makeSignpostID())
+        FrameEnd.after { FrameEnd.after { signposter.endInterval(name, interval) } }
+    }
 }
 
 /// Times a letter typed into Library's search: from the change of the text until the second frame drawn after it, when the list has been
