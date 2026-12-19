@@ -38,6 +38,7 @@
 		AA0000000000000000000722 /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000522 /* Navigation.swift */; };
 		AA0000000000000000000723 /* GroupMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000523 /* GroupMark.swift */; };
 		AA0000000000000000000724 /* ChordChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000524 /* ChordChart.swift */; };
+		AA0000000000000000009B02 /* ChordChartLayouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000009B01 /* ChordChartLayouts.swift */; };
 		AA0000000000000000000725 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000525 /* Feedback.swift */; };
 		AA0000000000000000000726 /* Ink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000526 /* Ink.swift */; };
 		AA0000000000000000000727 /* Avatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000527 /* Avatar.swift */; };
@@ -149,6 +150,7 @@
 		AA0000000000000000000522 /* Navigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Navigation.swift; path = PraiseLineup/DesignSystem/Components/Navigation.swift; sourceTree = "<group>"; };
 		AA0000000000000000000523 /* GroupMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GroupMark.swift; path = PraiseLineup/DesignSystem/Components/GroupMark.swift; sourceTree = "<group>"; };
 		AA0000000000000000000524 /* ChordChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordChart.swift; path = PraiseLineup/DesignSystem/Components/ChordChart.swift; sourceTree = "<group>"; };
+		AA0000000000000000009B01 /* ChordChartLayouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordChartLayouts.swift; path = PraiseLineup/DesignSystem/Components/ChordChartLayouts.swift; sourceTree = "<group>"; };
 		AA0000000000000000000525 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Feedback.swift; path = PraiseLineup/DesignSystem/Components/Feedback.swift; sourceTree = "<group>"; };
 		AA0000000000000000000526 /* Ink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Ink.swift; path = PraiseLineup/Domain/Ink.swift; sourceTree = "<group>"; };
 		AA0000000000000000000527 /* Avatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Avatar.swift; path = PraiseLineup/DesignSystem/Components/Avatar.swift; sourceTree = "<group>"; };
@@ -295,6 +297,7 @@
 				AA0000000000000000000522 /* Navigation.swift */,
 				AA0000000000000000000523 /* GroupMark.swift */,
 				AA0000000000000000000524 /* ChordChart.swift */,
+				AA0000000000000000009B01 /* ChordChartLayouts.swift */,
 				AA0000000000000000000525 /* Feedback.swift */,
 				AA0000000000000000000526 /* Ink.swift */,
 				AA0000000000000000000527 /* Avatar.swift */,
@@ -626,6 +629,7 @@
 				AA0000000000000000000722 /* Navigation.swift in Sources */,
 				AA0000000000000000000723 /* GroupMark.swift in Sources */,
 				AA0000000000000000000724 /* ChordChart.swift in Sources */,
+				AA0000000000000000009B02 /* ChordChartLayouts.swift in Sources */,
 				AA0000000000000000000725 /* Feedback.swift in Sources */,
 				AA0000000000000000000726 /* Ink.swift in Sources */,
 				AA0000000000000000000727 /* Avatar.swift in Sources */,
