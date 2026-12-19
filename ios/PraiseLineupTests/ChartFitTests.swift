@@ -308,7 +308,7 @@ final class ChartFitTests: XCTestCase {
         checkTheFitTellsHowTheChartDrawsEachLine(scale: 2)
     }
 
-    /// Below 3x SwiftUI draws a flat or sharp in the system font at the chord's unrounded scaled size, so the fit has to measure it there to stay within a pixel of the chart.
+    /// Below 3x (#1191's follow-up) SwiftUI draws a flat or sharp in the system font at the chord's unrounded scaled size, so the fit has to measure it there to stay within a pixel of the chart.
     /// The drawn songs hold no flat or sharp chord.
     @MainActor func testTheFitTellsHowTheChartDrawsALineWithFlatAndSharpChordsOnA2xScreen() {
         let lines = [
