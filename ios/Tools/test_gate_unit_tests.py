@@ -84,8 +84,8 @@ class GateUnitTests(unittest.TestCase):
         with open(os.path.join(self.fake, "devices")) as f:
             return [line.split(" ", 1)[1].strip() for line in f]
 
-    def under_baseline(self, word, **extra):
-        folder = os.path.join(self.scratch, "gate-" + word)
+    def under_baseline(self, word, folder_name=None, **extra):
+        folder = os.path.join(self.scratch, folder_name or "gate-" + word)
         os.makedirs(folder)
         return self.run_script(["sh", self.program("baseline", BASELINE, folder), word], **extra)
 
@@ -99,6 +99,21 @@ class GateUnitTests(unittest.TestCase):
         self.assertIn("-only-testing:PraiseLineupTests/BSomeTests", tests[1])
         self.assertEqual(len([line for line in self.log() if line.startswith("xcrun simctl clone")]), 1)
         self.assertEqual(len(self.devices()), 2, "the copy stays for the gate's later runs")
+
+    def test_a_gate_whose_program_path_has_a_space_is_still_found(self):
+        """The real run found no gate when the program sat under a folder named Application Support."""
+        done = self.under_baseline("tests", folder_name="Application Support")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.calls("build-for-testing")), 1)
+
+    def test_a_parent_that_only_names_baseline_and_tests_apart_is_no_gate(self):
+        """An agent's command line lists skills such as baseline and gate-agent; only `baseline tests` together is a gate."""
+        folder = os.path.join(self.scratch, "agent")
+        os.makedirs(folder)
+        agent = self.program("agent", BASELINE, folder)
+        done = self.run_script(["sh", agent, "--skills", "personal:baseline,project:gate-agent", "tests"])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.calls("build-for-testing")), 0)
 
     def test_each_shared_run_erases_the_copy_before_it_tests(self):
         """The alone runs prove a test leans on no other test's setup only if the app starts with fresh data."""

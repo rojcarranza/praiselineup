@@ -33,15 +33,14 @@ caffeinate -i -s -t 7200 -w $$ < /dev/null > /dev/null 2>&1 &
 cd "$(dirname "$0")/../.." || exit 1
 sh ios/Tools/make_gate_simulator.sh || exit 1
 
-# Whether process $1 is `baseline tests`. Only the program's own words count: another program's arguments may name
-# baseline and tests, such as an agent's skill list. A function, so its `set --` leaves this script's arguments alone.
+# Whether process $1 is `baseline tests`, as the picker's program or an interpreter running it. The words are matched on the whole command
+# line, not split: a program path with a space in it, such as one under a folder named Application Support, would split wrong. Another
+# program's arguments may name baseline and tests apart, such as an agent's skill list; only the two words together count.
 is_gate() {
-  set -f
-  # shellcheck disable=SC2046 # the words are split on purpose
-  set -- $(ps -o command= -p "$1" 2> /dev/null)
-  set +f
-  [ "${1##*/}" = baseline ] || { [ $# -gt 1 ] && [ "${2##*/}" = baseline ] && shift; }
-  [ "${1##*/}" = baseline ] && [ "${2:-}" = tests ]
+  case $(ps -o command= -p "$1" 2> /dev/null) in
+    "baseline tests"* | *"/baseline tests"* | *" baseline tests"*) return 0 ;;
+  esac
+  return 1
 }
 
 # The gate above this run: the nearest ancestor that is one (`baseline gate` runs its own tests beside the picker's, which are no gate's). Without one this run is its own gate.
