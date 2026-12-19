@@ -505,47 +505,66 @@ private final class MeasureCache: @unchecked Sendable {
     static let shared = MeasureCache()
     private struct FontKey: Hashable { var name: String, size: CGFloat, style: UIFont.TextStyle, category: UIContentSizeCategory }
     private struct WidthKey: Hashable { var text: String, font: FontKey, asName: Bool }
-    private let lock = NSLock()
-    private var fonts: [FontKey: UIFont] = [:]
-    private var widths: [WidthKey: CGFloat] = [:]
     struct LineKey: Hashable {
         var line: ChartLineModel, size: CGFloat, width: CGFloat, lyricsOnly: Bool, showNotes: Bool, display: ChordDisplay, beatsPerBar: Int
         var category: UIContentSizeCategory, scale: CGFloat
     }
-    private var lineHeights: [LineKey: CGFloat] = [:]
     /// A library of long charts measured in one session stays far below this; it only stops growth without end.
-    private let limit = 200_000
+    private static let limit = 200_000
+    private let fonts = ShardedCache<FontKey, UIFont>(limit: limit)
+    private let widths = ShardedCache<WidthKey, CGFloat>(limit: limit)
+    private let lineHeights = ShardedCache<LineKey, CGFloat>(limit: limit)
 
     func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, make: () -> UIFont) -> UIFont {
-        let key = FontKey(name: name, size: size, style: style, category: category)
-        if let font = lock.withLock({ fonts[key] }) { return font }
-        let font = make()
-        lock.withLock { fonts[key] = font }
-        return font
+        fonts.value(for: FontKey(name: name, size: size, style: style, category: category), make: make)
     }
 
     func width(
         _ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, asName: Bool, make: () -> CGFloat
     ) -> CGFloat {
-        let key = WidthKey(text: text, font: FontKey(name: name, size: size, style: style, category: category), asName: asName)
-        // `make` measures with a cached font, so it runs outside the lock.
-        if let width = lock.withLock({ widths[key] }) { return width }
-        let width = make()
-        lock.withLock {
-            if widths.count >= limit { widths.removeAll(keepingCapacity: true) }
-            widths[key] = width
-        }
-        return width
+        widths.value(for: WidthKey(text: text, font: FontKey(name: name, size: size, style: style, category: category), asName: asName), make: make)
     }
 
     func lineHeight(_ key: LineKey, make: () -> CGFloat) -> CGFloat {
-        // `make` runs outside the lock: it measures through `width` and `font`, which take this lock, and NSLock is not reentrant.
-        if let height = lock.withLock({ lineHeights[key] }) { return height }
-        let height = make()
-        lock.withLock {
-            if lineHeights.count >= limit { lineHeights.removeAll(keepingCapacity: true) }
-            lineHeights[key] = height
+        lineHeights.value(for: key, make: make)
+    }
+}
+
+/// A dictionary behind several locks, so a fit running on many cores rarely waits on another. A key is hashed once, before any lock is taken,
+/// because hashing a whole chart line (its text and chords) is the costly part; the hash picks the shard and is what the shard hashes again.
+private final class ShardedCache<Key: Hashable, Value>: @unchecked Sendable {
+    private struct Hashed: Hashable {
+        let key: Key
+        let hash: Int
+        init(_ key: Key) {
+            self.key = key
+            hash = key.hashValue
         }
-        return height
+        func hash(into hasher: inout Hasher) { hasher.combine(hash) }
+        static func == (a: Hashed, b: Hashed) -> Bool { a.hash == b.hash && a.key == b.key }
+    }
+    private final class Shard: @unchecked Sendable {
+        let lock = NSLock()
+        var values: [Hashed: Value] = [:]
+    }
+    private let shards: [Shard]
+    private let limitPerShard: Int
+
+    init(limit: Int) {
+        shards = (0..<16).map { _ in Shard() }
+        limitPerShard = max(limit / shards.count, 1)
+    }
+
+    func value(for key: Key, make: () -> Value) -> Value {
+        let hashed = Hashed(key)
+        let shard = shards[Int(UInt(bitPattern: hashed.hash) % UInt(shards.count))]
+        if let value = shard.lock.withLock({ shard.values[hashed] }) { return value }
+        // Measuring outside the lock keeps a slow measurement from holding up the other keys of its shard.
+        let value = make()
+        shard.lock.withLock {
+            if shard.values.count >= limitPerShard { shard.values.removeAll(keepingCapacity: true) }
+            shard.values[hashed] = value
+        }
+        return value
     }
 }
