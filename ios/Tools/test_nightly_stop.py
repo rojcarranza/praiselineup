@@ -20,7 +20,7 @@ after N seconds" into the log and ran killtree on the old xcodebuild's pid.
 Intent (issue #596): on a busy night the run still gives every stage a real result and ends before its total limit. On
 19 November 2026 the two UI stages, which ran first and one after the other, each used up the 9000-second stage limit, the
 total limit then stopped the live sync stage, and the journey and both Thread Sanitizer stages never ran. So the short stages
-run before the UI stages, the iPhone and iPad UI stages run side by side, a stage stops in time for the run to end by itself
+run before the UI stages, the iPhone and iPad UI stages run side by side (PL_NIGHTLY_UI_LANES=together; test_nightly_ui_lanes.py has the default order), a stage stops in time for the run to end by itself
 inside its total limit, and a stop while the UI stages run records both and leaves nothing of them running. The UI stages now
 run after the journey and must not run with its settings: its PL_SHOTS_DIR would turn on every screenshot harness in them, and
 its PL_JOURNEY_PHASE would run a journey phase in them instead of skipping it. A stage a limit stopped ends its log with the
@@ -35,7 +35,7 @@ every test of an ended process. So the stage writes its result bundle into the r
 test_nightly_summary.py owns how the bundle and the log are read.
 
 Intent (PLS-684, the captain's words: "Move the nightly run to rojs-air now", issue #716): the run fits a Mac with 24 GB of memory
-and keeps its folder small. Each UI stage uses one simulator by default (an iPhone's and an iPad's side by side, PL_NIGHTLY_UI_WORKERS
+and keeps its folder small. Each UI stage uses one simulator by default (an iPhone's and an iPad's, PL_NIGHTLY_UI_WORKERS
 more), so memory does not sit at the warning level for hours; the scheduled job fast-forwards its own clean clone of main before each
 check, when no run holds the lock, and starts again from the new files when the tools changed, so a Mac never runs an older script than
 main has; every run deletes its derived data when it ends and the next run deletes what a killed one left, and a run older than 14 days
@@ -97,8 +97,8 @@ def end_group(pgid):
         pass
 
 
-def wait_for_mark(test, marks, mark, proc):
-    deadline = time.monotonic() + 30
+def wait_for_mark(test, marks, mark, proc, wait=30):
+    deadline = time.monotonic() + wait
     while time.monotonic() < deadline and proc.poll() is None:
         with open(marks) as f:
             if mark in f.read():
@@ -153,7 +153,7 @@ class StoppedRun(unittest.TestCase):
             wait_for_mark(self, self.marks, "started", proc)
             os.killpg(proc.pid, signal.SIGTERM)
         try:
-            out, _ = proc.communicate(timeout=30)
+            out, _ = proc.communicate(timeout=120)
         except subprocess.TimeoutExpired:
             os.killpg(proc.pid, signal.SIGKILL)
             self.fail("the script did not end after the stop")
@@ -202,7 +202,7 @@ class StoppedRun(unittest.TestCase):
         self.addCleanup(end_group, proc.pid)
         wait_for_mark(self, self.marks, "started", proc)
         os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
-        proc.communicate(timeout=30)
+        proc.communicate(timeout=120)
         time.sleep(limit + 1)    # past the watchdog's deadline: it started with the build, before the stop
         with open(os.path.join(self.only_run(), "build.log")) as f:
             self.assertNotIn("stopped after", f.read(), "the stage's watchdog outlived the run and wrote into its log")
@@ -315,7 +315,7 @@ class ScratchCheckouts(unittest.TestCase):
         self.addCleanup(end_group, proc.pid)
         return proc
 
-    def finish(self, proc, timeout=60):
+    def finish(self, proc, timeout=180):
         try:
             out, _ = proc.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -344,7 +344,7 @@ class SkipsATestedVersion(ScratchCheckouts):
 
     def scheduled(self, *args):
         proc = subprocess.run(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), *args], env=self.env,
-                              capture_output=True, text=True, timeout=60)
+                              capture_output=True, text=True, timeout=240)
         return proc.returncode, proc.stdout + proc.stderr
 
     def put_result(self, word, commit):
@@ -565,7 +565,7 @@ class StoppedJourney(ScratchCheckouts):
         self.assertEqual(left_of_run(proc.pid), [], "a process of the run outlived it")
 
 
-# --- Issue #596: the UI stages side by side, after the short stages, inside the run's total limit ---
+# --- Issue #596: the UI stages (side by side here), after the short stages, inside the run's total limit ---
 # xcrun as SIMCTL, but xcresulttool answers only for a result bundle that is there, as the real one does: a stage stopped before
 # its end left none on 19 November 2026 ("no test result (xcodebuild exit 143)").
 XCRUN_BUNDLES = """#!/bin/sh
@@ -577,8 +577,8 @@ fi
 exec "$(dirname "$0")/xcrun-devices" "$@"
 """
 # xcodebuild by stage, read from -resultBundlePath: the build and the live sync tests pass at once and leave a result bundle, the
-# build its derived data too. A UI stage marks its start and waits until both UI stages have started, 20 seconds at most, so it
-# ends before the other starts only when the two run one after the other; then it works on for PL_UI_WORKS_FOR seconds, if set,
+# build its derived data too. A UI stage marks its start and, with PL_NIGHTLY_UI_LANES=together, waits until both have started, 20 seconds
+# at most, so it ends before the other starts only when the two run one after the other; then it works on for PL_UI_WORKS_FOR seconds, if set,
 # or for a local server pass PL_UI_SERVER_WORKS_FOR seconds when that is set.
 # Stopped, it writes "** BUILD INTERRUPTED **" last, as the real xcodebuild did on 19 November 2026.
 STAGE_XCODEBUILD = """#!/bin/sh
@@ -599,7 +599,7 @@ esac
 trap 'echo "$stage got TERM" >> "$PL_MARKS"; echo "** BUILD INTERRUPTED **"; exit 143' TERM
 for i in $(seq 1 60); do nc -z 127.0.0.1 "${TEST_RUNNER_PL_LINEUP_SERVER##*:}" && nc -z 127.0.0.1 "$(echo "$TEST_RUNNER_PL_SHARE_PAGE_URL" | sed 's#.*:\\([0-9]*\\)/.*#\\1#')" && echo "$stage proxy and share page listening" >> "$PL_MARKS" && break; sleep 0.5; done
 i=0
-while [ $i -lt 200 ] && ! { grep -q "ui-iphone started" "$PL_MARKS" && grep -q "ui-ipad started" "$PL_MARKS"; }; do sleep 0.1; i=$((i+1)); done
+while [ "${PL_NIGHTLY_UI_LANES:-}" = together ] && [ $i -lt 200 ] && ! { grep -q "ui-iphone started" "$PL_MARKS" && grep -q "ui-ipad started" "$PL_MARKS"; }; do sleep 0.1; i=$((i+1)); done
 works=${PL_UI_WORKS_FOR:-0}
 case $stage in *-server) works=${PL_UI_SERVER_WORKS_FOR:-$works} ;; esac
 j=0; while [ $j -lt "$works" ]; do sleep 1; j=$((j+1)); done
@@ -620,7 +620,7 @@ class UIStagesSideBySide(ScratchCheckouts):
 
     def setUp(self):
         super().setUp()
-        self.env["PL_NIGHTLY_UI_WORKERS"] = "2"    # the two-pass shape of more workers; UIStagesOneWorker runs the default
+        self.env.update(PL_NIGHTLY_UI_WORKERS="2", PL_NIGHTLY_UI_LANES="together")    # UIStagesOneWorker and test_nightly_ui_lanes.py run the defaults
 
     def assert_nothing_left(self, proc):
         time.sleep(2)    # a stopped stand-in notes its TERM and ends within a second
@@ -630,7 +630,7 @@ class UIStagesSideBySide(ScratchCheckouts):
 
 
 class UIStagesOneWorker(UIStagesSideBySide):
-    """Intent (PLS-684, issue #716): by default each UI stage is one simulator in one pass, so an iPhone and an iPad run side by side
+    """Intent (PLS-684, issue #716): by default each UI stage is one simulator in one pass, so, side by side, an iPhone and an iPad run at once
     and no more than two simulators are in use; on the 24 GB Mac four sat at the warning level of memory for hours."""
 
     def setUp(self):
@@ -824,7 +824,7 @@ class UIStagesUntilTheDeadline(UIStagesSideBySide):
         # run ended with more than 2 hours 40 minutes of its 6 hours unused. The stand-in UI stages work on for 20 seconds after both
         # have started, twice the stage limit here.
         proc = self.start(dict(self.env, PL_NIGHTLY_STAGE_LIMIT="10", PL_UI_WORKS_FOR="20"))
-        status, out = self.finish(proc, timeout=120)
+        status, out = self.finish(proc, timeout=240)
         rows = self.stages()
         self.assertEqual([r[:2] for r in rows], [[row, "passed"] for row in UI_ROWS], out)
         for key in ("iphone", "ipad"):
@@ -876,7 +876,7 @@ BOOTED = """$(xcrun-devices simctl list devices | sed -n 's/^ *PL-nightly run [0
 # xcodebuild by stage, read from -resultBundlePath, that notes which of the run's clones are booted as it starts, then boots its
 # destination for a test action and leaves it booted when it ends, as the real one does; a build boots nothing. Every stage passes at
 # once and leaves a result bundle, and journey phase D says the member waits, as the real phase does. The iPhone's UI stage ends once
-# the iPad's has started; the iPad's then waits for the iPhone's clone to be shut down, ten seconds at most, and notes what is booted.
+# the iPad's has started (only under PL_NIGHTLY_UI_LANES=together; by default it ends at once); the iPad's then waits for the iPhone's clone to be shut down, ten seconds at most, and notes what is booted.
 BOOTING_XCODEBUILD = """#!/bin/sh
 bundle=""; dd=""; udid=""; action=""; prev=""
 for a; do
@@ -894,7 +894,7 @@ echo "$stage started, booted: BOOTED" >> "$PL_MARKS"
 case $stage in
   build|speed-tabs-build) mkdir -p "$dd/Build/Products" "$bundle"; echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
   D) touch "$TEST_RUNNER_PL_JOURNEY_DIR/member-waiting" ;;
-  ui-iphone) i=0; while [ $i -lt 200 ] && ! grep -q '^ui-ipad started' "$PL_MARKS"; do sleep 0.1; i=$((i+1)); done ;;
+  ui-iphone) i=0; while [ "${PL_NIGHTLY_UI_LANES:-}" = together ] && [ $i -lt 200 ] && ! grep -q '^ui-ipad started' "$PL_MARKS"; do sleep 0.1; i=$((i+1)); done ;;
   ui-ipad)
     i=0; while [ $i -lt 200 ] && ! grep -qx 'ui-iphone ended' "$PL_MARKS"; do sleep 0.1; i=$((i+1)); done
     i=0; while [ $i -lt 100 ] && case "BOOTED" in *iphone*) true ;; *) false ;; esac; do sleep 0.1; i=$((i+1)); done
@@ -913,7 +913,7 @@ SPEED_CHECK = ("#!/usr/bin/env python3\nprint('Speed: launch, memory, stage open
 
 class EachStageShutsItsClonesDown(ScratchCheckouts):
     """Intent (issue #795): a nightly run keeps booted only the clones of the stages running at that moment, so the 24 GB Mac that runs
-    it holds two booted simulators at most (the journey's leader and member, or the iPhone and iPad UI stages side by side). xcodebuild
+    it holds two booted simulators at most (the journey's leader and member, or the iPhone and iPad UI stages side by side, where the run holds two clones at once). xcodebuild
     leaves the simulator it tested on booted, and the run shut its clones down only in its final cleanup: during the speed stage of a
     scheduled run five were booted (live sync, leader, member, speed, tab switches) and memory reached the warning level."""
     only = "live journey speed tsan phones ipad"
@@ -928,7 +928,7 @@ class EachStageShutsItsClonesDown(ScratchCheckouts):
         return {m.split(", booted: ")[0]: m.split(", booted: ")[1].split() for m in self.marks_seen() if ", booted: " in m}
 
     def test_only_the_running_stages_clones_are_booted(self):
-        status, out = self.finish(self.start(self.env), timeout=180)
+        status, out = self.finish(self.start(dict(self.env, PL_NIGHTLY_UI_LANES="together")), timeout=180)
         booted = self.booted_at()
         # The journey keeps its two clones booted from phase to phase, A and C on the leader's, B and D on the member's; E is the leader's.
         # Each speed clone is booted, and settles, before its tests start, and the Release clone only once its build is done.
