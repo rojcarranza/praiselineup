@@ -105,7 +105,8 @@ final class ChartFitTests: XCTestCase {
             fitter(song, showNotes: true).sectionHeight(verse1, size: 14, width: 200), "the note chip takes room on its line")
         var grew = false
         for height in stride(from: 200, through: 800, by: 1) {
-            let area = CGSize(width: 200, height: CGFloat(height))  // narrow: a section note on its tag's row costs no height now that the tag is as tall as the note, but a line note wraps
+            // narrow: a section note on its tag's row costs no height now that the tag is as tall as the note, but a line note wraps
+            let area = CGSize(width: 200, height: CGFloat(height))
             let withNotes = fitter(song, showNotes: true).layout(in: area, smallest: 14, columns: 1, fit: true)
             let without = fitter(song, showNotes: false).layout(in: area, smallest: 14, columns: 1, fit: true)
             XCTAssertLessThanOrEqual(without.pages.count, withNotes.pages.count, "height \(height)")
@@ -671,7 +672,8 @@ final class ChartFitTests: XCTestCase {
     }
 
     func testLibrarySearchMatchesTitleArtistAndKey() {
-        let songs = SampleChurch.songs.filter { ["holy", "fount", "vision", "well", "grace"].contains($0.id) }  // the five hymns; the folk songs have their own keys
+        // the five hymns; the folk songs have their own keys
+        let songs = SampleChurch.songs.filter { ["holy", "fount", "vision", "well", "grace"].contains($0.id) }
         XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "grace") }.map(\.id), ["grace"])
         XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "heber") }.map(\.id), ["holy"])
         XCTAssertEqual(

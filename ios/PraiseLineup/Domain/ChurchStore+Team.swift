@@ -197,7 +197,7 @@ extension ChurchStore {
         let id = state.currentPostID(id)
         let resolved = takeReports(on: id)
         updateTeam { $0.reported.remove(id) }
-        resolved.forEach { enqueue(.resolveReport($0)) }
+        for reportID in resolved { enqueue(.resolveReport(reportID)) }
     }
 
     /// The leader removes a post, or an author removes their own. The post is deleted on the server, and a leader's open reports on it are
@@ -218,7 +218,7 @@ extension ChurchStore {
             $0.reported.remove(id)
         }
         enqueue(.removePost(id))
-        resolved.forEach { enqueue(.resolveReport($0)) }
+        for reportID in resolved { enqueue(.resolveReport(reportID)) }
     }
 
     private func takeReports(on postID: String) -> [String] {

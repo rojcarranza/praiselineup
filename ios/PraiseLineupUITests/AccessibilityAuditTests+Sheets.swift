@@ -49,7 +49,7 @@ extension AccessibilityAuditTests {
                     role.tap()
                     let chips = list.buttons.matching(NSPredicate(format: "NOT identifier BEGINSWITH 'assign-'")).allElementsBoundByIndex
                     XCTAssertGreaterThan(chips.count, 1, "\(name) did not offer its people")
-                    if index == roles.count - 1 { chips.forEach { bring($0, into: list) } }
+                    if index == roles.count - 1 { for chip in chips { bring(chip, into: list) } }
                     // The chips end with Unassigned, so the last person is the one before it.
                     let person = chips[chips.count - 2]
                     let label = person.label

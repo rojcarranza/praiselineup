@@ -659,7 +659,8 @@ enum PictureSheet {
         }
         let size = (line.maxY - line.minY) * scale
         var label = line.text.trimmingCharacters(in: .whitespaces)
-        if label.hasPrefix("["), label.hasSuffix("]") || label.hasSuffix("J") { label = String(label.dropFirst().dropLast()) }  // "[Chorus]"; a bracket can read as J
+        // "[Chorus]"; a bracket can read as J
+        if label.hasPrefix("["), label.hasSuffix("]") || label.hasSuffix("J") { label = String(label.dropFirst().dropLast()) }
         let minY = pageHeight - line.maxY * scale
         let unsure = line.confidence < 0.5 || line.reread
         var out: [SongSelectPDF.Run] = []

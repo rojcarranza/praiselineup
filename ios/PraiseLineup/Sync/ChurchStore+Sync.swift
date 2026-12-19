@@ -27,7 +27,10 @@ extension ChurchStore {
             state.sync = SyncState(churchID: churchID)
         }
         // Songs typed on this device before there was a church go to it, when this person may add songs.
-        if isLeader { state.customSongs.filter { $0.own != true }.map(\.id).forEach { enqueue(.song($0)) } }
+        if isLeader {
+            let typedHere = state.customSongs.filter { $0.own != true }.map(\.id)
+            for id in typedHere { enqueue(.song(id)) }
+        }
     }
 
     /// Leaving a church: its songs, Sundays and feed leave this device with it; settings and local-only songs stay.

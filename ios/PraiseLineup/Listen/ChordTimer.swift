@@ -25,8 +25,6 @@ struct ChordTimingStore {
 
     let file: URL?
 
-    init(file: URL?) { self.file = file }
-
     static var standard: ChordTimingStore {
         ChordTimingStore(file: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("ChordTimings.json"))
     }

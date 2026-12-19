@@ -28,7 +28,7 @@ final class PlusTests: XCTestCase {
     }
     override func tearDown() async throws {
         Payments.enabled = false
-        models.forEach { $0.stop() }
+        for model in models { model.stop() }
         models = []
         session.clearTransactions()
         try? FileManager.default.removeItem(at: dir)

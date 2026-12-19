@@ -59,7 +59,12 @@ enum ChordsAboveWords {
         return out
     }
 
-    private enum Kind { case blank, label, chords([(text: String, column: Int)]), lyrics }
+    private enum Kind {
+        case blank
+        case label
+        case chords([(text: String, column: Int)])
+        case lyrics
+    }
 
     private static func classify(_ line: String, unreadable: inout [String]) -> Kind {
         let trimmed = line.trimmingCharacters(in: .whitespaces)

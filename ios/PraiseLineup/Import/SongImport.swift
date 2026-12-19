@@ -44,7 +44,7 @@ extension SongImport {
         let files = groups.flatMap(\.files)
         // Every picked file and folder stays open for reading until the last file is read.
         let scoped = groups.map(\.root).filter { $0.startAccessingSecurityScopedResource() }
-        defer { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }
+        defer { for url in scoped { url.stopAccessingSecurityScopedResource() } }
         let reading = FolderReading(count: files.count, progress: progress)
         // Each reader takes the next file no one has taken, so a slow picture holds up one reader, not the files after it.
         DispatchQueue.concurrentPerform(iterations: max(1, min(readers, files.count))) { _ in

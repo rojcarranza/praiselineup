@@ -38,7 +38,7 @@ final class ManualClock: AppClock, @unchecked Sendable {
                     let ready = waiters.filter { $0.count <= sleepers.count }
                     waiters.removeAll { $0.count <= sleepers.count }
                     lock.unlock()
-                    ready.forEach { $0.wake.resume() }
+                    for sleeper in ready { sleeper.wake.resume() }
                 }
             }
         } onCancel: {
@@ -54,7 +54,7 @@ final class ManualClock: AppClock, @unchecked Sendable {
             let ids = sleepers.filter { $0.value.deadline <= current }.sorted { $0.value.deadline < $1.value.deadline }.map(\.key)
             return ids.compactMap { sleepers.removeValue(forKey: $0) }
         }
-        due.forEach { $0.wake.resume() }
+        for sleeper in due { sleeper.wake.resume() }
     }
 
     /// Returns once at least `count` tasks are asleep on this clock, without waiting on real time.

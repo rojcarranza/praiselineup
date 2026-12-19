@@ -108,9 +108,9 @@ struct ChartLineModel: Hashable {
     func settingChord(at offset: Int, segment: Int? = nil, to chord: String?) -> ChartLineModel {
         var places: [(offset: Int, chord: String, segment: Int)] = []
         var currentOffset = 0
-        for (index, segment_) in segments.enumerated() {
-            if let chord_ = segment_.chord { places.append((currentOffset, chord_, index)) }
-            currentOffset += segment_.text.count
+        for (index, piece) in segments.enumerated() {
+            if let placed = piece.chord { places.append((currentOffset, placed, index)) }
+            currentOffset += piece.text.count
         }
         if let hit = places.firstIndex(where: { $0.offset == offset && (segment == nil || $0.segment == segment) }) {
             if let chord { places[hit].chord = chord } else { places.remove(at: hit) }
@@ -125,9 +125,9 @@ struct ChartLineModel: Hashable {
     func movingChord(from: Int, segment: Int? = nil, to: Int) -> ChartLineModel {
         var places: [(offset: Int, chord: String, segment: Int)] = []
         var currentOffset = 0
-        for (index, segment_) in segments.enumerated() {
-            if let chord_ = segment_.chord { places.append((currentOffset, chord_, index)) }
-            currentOffset += segment_.text.count
+        for (index, piece) in segments.enumerated() {
+            if let placed = piece.chord { places.append((currentOffset, placed, index)) }
+            currentOffset += piece.text.count
         }
         guard let hit = places.firstIndex(where: { $0.offset == from && (segment == nil || $0.segment == segment) }) else { return self }
         let chord = places[hit].chord

@@ -34,6 +34,8 @@ enum SpotifySearch {
                 var uri: String?
                 var name: String?
                 var artists: [Artist]?
+                // The key Spotify sends.
+                // swift-format-ignore: AlwaysUseLowerCamelCase
                 var duration_ms: Double?
             }
             struct Tracks: Decodable { var items: [Item?] }

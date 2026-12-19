@@ -76,7 +76,8 @@ struct SongScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(LeaveGate.self) private var gate
     @State var sheet: SongSheet?
-    @State var listenOpening: (mode: RecordingMode, changing: Bool) = (.recording, false)  // Which pick Listen opens on (the strip's switch asks for the sing-along choice when the song has none yet), and whether it opens on the results with the saved pick kept aside (the strip's Change recording).
+    // Which pick Listen opens on (the strip's switch asks for the sing-along choice when the song has none yet), and whether it opens on the results with the saved pick kept aside (the strip's Change recording).
+    @State var listenOpening: (mode: RecordingMode, changing: Bool) = (.recording, false)
     /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
     @State var drawing = false
     /// Apple's tool picker floats over the page (an iPad's palette, an iPhone's pen button), as the drawing canvas last heard when it showed;
@@ -332,7 +333,7 @@ struct SongScreen: View {
 
     private func measuredLoopControls(_ song: Song, _ prefs: SongPrefs) -> some View {
         loopControls(song, prefs).scrollsPast(chartArea.height / 2, endMargin: 8).controlsWidth(wide: wide)
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { loopControlsHeight = $0 }
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { loopControlsHeight = $0 })
     }
 
     @ViewBuilder private func content(_ song: Song) -> some View {
@@ -693,7 +694,7 @@ private struct ScrollsPastLimit: ViewModifier {
     private static let shadowReach: CGFloat = 40
 
     func body(content: Content) -> some View {
-        let measured = content.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
+        let measured = content.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height = $0 })
         if limit > 0, height + endMargin > limit + 1 {
             ScrollView { measured }
                 // The scroll view's own clip cut the drum strip's shadow off at its sides and bottom, drawing a pale box around the strip.

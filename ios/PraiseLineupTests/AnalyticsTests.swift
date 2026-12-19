@@ -6,7 +6,7 @@ import XCTest
 final class AnalyticsTests: XCTestCase {
     private func make(appID: String = "APP-1", enabled: Bool = true, signedIn: Bool = true) -> (Analytics, UserDefaults) {
         let defaults = UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!
-        return (Analytics(appID: appID, enabled: enabled, defaults: defaults, signedIn: { signedIn }) { _ in }, defaults)
+        return (Analytics(appID: appID, enabled: enabled, defaults: defaults, signedIn: { signedIn }, send: { _ in }), defaults)
     }
 
     private func entry(_ analytics: Analytics, _ signal: AnalyticsSignal) throws -> [String: Any] {
@@ -81,9 +81,11 @@ final class AnalyticsTests: XCTestCase {
 
     func testAScreenIsCountedOnceUntilItChanges() async throws {
         let box = SentBox()
-        let analytics = Analytics(appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!, signedIn: { true }) { _ in
-            await box.add()
-        }
+        let analytics = Analytics(
+            appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!, signedIn: { true },
+            send: { _ in
+                await box.add()
+            })
         analytics.screenOpened(.sunday)
         analytics.screenOpened(.sunday)
         analytics.screenOpened(.library)
@@ -97,9 +99,11 @@ final class AnalyticsTests: XCTestCase {
     func testAScreenOpenedBeforeSignInCountsOnceSignedIn() async throws {
         let box = SentBox()
         let signedIn = SignedInFlag()
-        let analytics = Analytics(appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!, signedIn: { signedIn.value }) {
-            _ in await box.add()
-        }
+        let analytics = Analytics(
+            appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!, signedIn: { signedIn.value },
+            send: { _ in
+                await box.add()
+            })
         analytics.screenOpened(.sunday)
         signedIn.value = true
         analytics.screenOpened(.sunday)

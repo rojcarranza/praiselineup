@@ -89,7 +89,8 @@ private struct KeepsShareTargetsCurrent: ViewModifier {
         let key = SharedSongsKey(
             libraryName: store.libraryName, groups: groups, asksWhere: store.hasSeveralGroups,
             heldIDs: targets.map { store.heldSongs(for: $0).map(\.id) },
-            heldCredits: targets.reduce(into: Hasher()) { hasher, target in store.heldSongs(for: target).forEach { hasher.combine($0.credits) } }.finalize())
+            heldCredits: targets.reduce(into: Hasher()) { hasher, target in for song in store.heldSongs(for: target) { hasher.combine(song.credits) } }
+                .finalize())
         content.task(id: key) { SharedSongsSnapshot.publish(SharedSongsSnapshot.make(from: store)) }
     }
 }

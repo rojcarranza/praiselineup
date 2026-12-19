@@ -19,7 +19,7 @@ final class LicensedCatalogUITests: UITestCase {
     private var cleanup: [() -> Void] = []
 
     override func tearDown() {
-        MainActor.assumeIsolated { cleanup.reversed().forEach { $0() } }
+        MainActor.assumeIsolated { for step in cleanup.reversed() { step() } }
         super.tearDown()
     }
 

@@ -493,7 +493,7 @@ struct StageView: View {
     @ViewBuilder private func drumsChart(_ song: Song) -> some View {
         if drumsPageScrolls {
             chart(song).containerRelativeFrame(.vertical) { length, _ in length - rail }
-                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.pageSpace)) }) { chartFrame = $0 }
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.pageSpace)) }, action: { chartFrame = $0 })
         } else {
             chart(song)
         }
@@ -507,7 +507,7 @@ struct StageView: View {
             .id("\(song.id)-\(session.page)")
             .overlay { GeometryReader { geo in tapZones(width: geo.size.width) } }
             .padding(.top, Self.chartTopPadding)
-            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.pageSpace)) }) { chartFrame = $0 }
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.pageSpace)) }, action: { chartFrame = $0 })
     }
 
     /// The left 30% goes back, the right 70% forward (design StageScreen); a swipe does the same.
@@ -702,7 +702,7 @@ struct StageKeyCatcher: UIViewRepresentable {
                 super.pressesBegan(presses, with: event)
                 return
             }
-            moving.forEach { onKey?($0) }
+            for key in moving { onKey?(key) }
         }
     }
 }

@@ -70,7 +70,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(NotificationKind.of(userInfo: payload(#"{"kind":"rota"}"#)), .rota)
         XCTAssertNil(NotificationKind.of(userInfo: payload(#"{"kind":"something-new"}"#)))
         let all = NotificationSettings(defaults: suite)
-        NotificationKind.allCases.forEach { all.setMuted($0, true) }
+        for kind in NotificationKind.allCases { all.setMuted(kind, true) }
         XCTAssertTrue(all.allows(userInfo: payload(#"{"kind":"something-new"}"#)))
     }
 
@@ -81,7 +81,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(NotificationKind.of(userInfo: payload(moved)), .rota)
         settings.setMuted(.rota, true)
         XCTAssertFalse(settings.allows(userInfo: payload(moved)), "a muted rota change is not shown")
-        NotificationKind.allCases.forEach { settings.setMuted($0, true) }
+        for kind in NotificationKind.allCases { settings.setMuted(kind, true) }
         XCTAssertTrue(settings.allows(userInfo: payload(report)))
     }
 
@@ -129,7 +129,7 @@ final class NotificationTests: XCTestCase {
     func testADayBeforeReminderHasItsOwnSwitchAndOpensItsDate() {
         let settings = NotificationSettings(defaults: suite)
         XCTAssertEqual(NotificationKind.of(userInfo: payload(reminder([holy]))), .reminder)
-        NotificationKind.allCases.filter { $0 != .reminder }.forEach { settings.setMuted($0, true) }
+        for kind in NotificationKind.allCases where kind != .reminder { settings.setMuted(kind, true) }
         XCTAssertTrue(settings.allows(userInfo: payload(reminder([holy]))), "only its own switch silences it")
         settings.setMuted(.reminder, true)
         XCTAssertFalse(settings.allows(userInfo: payload(reminder([holy]))))

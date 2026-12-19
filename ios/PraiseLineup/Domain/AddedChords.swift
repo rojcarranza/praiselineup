@@ -13,14 +13,6 @@ struct AddedChord: Hashable, Codable {
     var chord: String
     /// The word under the chord, without the spaces around it.
     var word: String
-
-    init(sectionIndex: Int, lineIndex: Int, offset: Int, chord: String, word: String) {
-        self.sectionIndex = sectionIndex
-        self.lineIndex = lineIndex
-        self.offset = offset
-        self.chord = chord
-        self.word = word
-    }
 }
 
 enum AddedChords {

@@ -145,7 +145,7 @@ extension SongScreen {
             Color.clear.frame(height: 6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0 }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { headerHeight = $0 })
     }
 
     /// The Show notes switch hides drawings with the typed notes; Draw brings them up to draw on.

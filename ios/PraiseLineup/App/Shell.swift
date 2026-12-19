@@ -638,10 +638,14 @@ struct ToolbarAvatar: View {
     var body: some View {
         // The renderer draws outside this view's environment, so the picture goes in by hand; reading it here redraws this when it arrives.
         let _ = store.account.flatMap { photos?.image(of: $0.user.id) }
-        let renderer = ImageRenderer(content: PLAvatar(name: name, userID: store.account?.user.id, size: 32).environment(photos))
-        let _ = renderer.scale = displayScale
-        if let image = renderer.uiImage {
+        if let image = rendered() {
             Image(uiImage: image).renderingMode(.original).accessibilityHidden(true)
         }
+    }
+
+    private func rendered() -> UIImage? {
+        let renderer = ImageRenderer(content: PLAvatar(name: name, userID: store.account?.user.id, size: 32).environment(photos))
+        renderer.scale = displayScale
+        return renderer.uiImage
     }
 }

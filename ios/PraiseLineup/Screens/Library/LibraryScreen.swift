@@ -192,40 +192,46 @@ struct LibraryScreen: View {
     /// Reads the picked files where they are, off the main thread, then the review opens. Nothing is saved until Save.
     private func importFiles(_ urls: [URL]) {
         let pictures = urls.contains { [.picture, .songSelectPDF].contains(SongImport.kind(of: $0)) || $0.hasDirectoryPath }
-        imports.start(ImportProgress(pictures: pictures), target: store.addTarget, existing: { store.songs }) { stop, progress in
-            SongImport.read(urls, progress: progress, isStopped: { stop.isStopped })
-        }
+        imports.start(
+            ImportProgress(pictures: pictures), target: store.addTarget, existing: { store.songs },
+            work: { stop, progress in
+                SongImport.read(urls, progress: progress, isStopped: { stop.isStopped })
+            })
     }
 
     /// Photos from Photos, each read as its own song. They are read where the picker holds them, in memory, and never saved.
     private func importPhotos(_ items: [PhotosPickerItem]) {
-        imports.start(ImportProgress(total: items.count, pictures: true), target: store.addTarget, existing: { store.songs }) { stop, progress in
-            var candidates: [ImportCandidate] = []
-            for (number, item) in items.enumerated() {
-                if stop.isStopped { break }
-                let name = String(localized: "Photo \(number + 1)")
-                if let data = try? await item.loadTransferable(type: Data.self) {
-                    candidates.append(SongImport.candidate(photo: data, name: name))
-                } else {
-                    candidates.append(
-                        ImportCandidate(
-                            url: URL(fileURLWithPath: "/photos").appendingPathComponent(name), kind: .picture,
-                            problems: [String(localized: "The photo could not be loaded")]))
+        imports.start(
+            ImportProgress(total: items.count, pictures: true), target: store.addTarget, existing: { store.songs },
+            work: { stop, progress in
+                var candidates: [ImportCandidate] = []
+                for (number, item) in items.enumerated() {
+                    if stop.isStopped { break }
+                    let name = String(localized: "Photo \(number + 1)")
+                    if let data = try? await item.loadTransferable(type: Data.self) {
+                        candidates.append(SongImport.candidate(photo: data, name: name))
+                    } else {
+                        candidates.append(
+                            ImportCandidate(
+                                url: URL(fileURLWithPath: "/photos").appendingPathComponent(name), kind: .picture,
+                                problems: [String(localized: "The photo could not be loaded")]))
+                    }
+                    progress(number + 1, items.count)
                 }
-                progress(number + 1, items.count)
-            }
-            return candidates
-        }
+                return candidates
+            })
     }
 
     /// Pages scanned together with the camera, read as one song. They are held in memory only and never saved.
     private func importScan(_ pages: [CGImage]) {
-        imports.start(ImportProgress(total: pages.count, pictures: true, scan: true), target: store.addTarget, existing: { store.songs }) { stop, progress in
-            [
-                SongImport.candidate(
-                    scan: pages, name: String(localized: "Scanned sheet"), progress: { progress($0, pages.count) }, isStopped: { stop.isStopped })
-            ]
-        }
+        imports.start(
+            ImportProgress(total: pages.count, pictures: true, scan: true), target: store.addTarget, existing: { store.songs },
+            work: { stop, progress in
+                [
+                    SongImport.candidate(
+                        scan: pages, name: String(localized: "Scanned sheet"), progress: { progress($0, pages.count) }, isStopped: { stop.isStopped })
+                ]
+            })
     }
 }
 

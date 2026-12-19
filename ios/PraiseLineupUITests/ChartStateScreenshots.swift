@@ -69,7 +69,8 @@ final class ChartStateScreenshots: UITestCase {
         Shot(name: "library", route: "library"),
         Shot(name: "library-dark", route: "library", dark: true),
         Shot(name: "add-song", route: "library", tap: "Add song"),
-        Shot(name: "import-picker", route: "library", tap: "Add song", tap2: "Import song files", delay: 8, steady: false),  // the Files picker takes a while to draw
+        // the Files picker takes a while to draw
+        Shot(name: "import-picker", route: "library", tap: "Add song", tap2: "Import song files", delay: 8, steady: false),
         Shot(name: "combine", route: "combine"),
         Shot(name: "import-review", route: "import", delay: 2.5, imports: true, steady: false),
         Shot(name: "import-review-dark", route: "import", dark: true, delay: 2.5, imports: true, steady: false),

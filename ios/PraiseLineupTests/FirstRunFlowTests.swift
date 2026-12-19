@@ -231,7 +231,7 @@ final class FirstRunFlowTests: XCTestCase {
         for pages in [[FirstRunFlow.Event](), [.chose(.create)], [.chose(.join)], [.chose(.create), .groupMade(group), .loadFailed]] {
             var flow = newInstall()
             flow.handle(.signedIn(hasGroups: false))
-            pages.forEach { flow.handle($0) }
+            for page in pages { flow.handle(page) }
             XCTAssertNotEqual(flow.page, .welcome)
             flow.handle(.signedOut(signedIn: false))
             XCTAssertEqual(flow.page, .welcome, "no signed-out person is left on \(pages)")

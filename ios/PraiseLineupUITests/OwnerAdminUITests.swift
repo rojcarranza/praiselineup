@@ -27,7 +27,7 @@ final class OwnerAdminUITests: UITestCase {
     }
 
     override func tearDown() {
-        cleanup.reversed().forEach { $0() }
+        for step in cleanup.reversed() { step() }
         super.tearDown()
     }
 

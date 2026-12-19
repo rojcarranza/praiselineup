@@ -30,6 +30,8 @@ struct PLPostCard: View {
     var role: String?
     var time: String?
     var title: String?
+    // The label is what callers write, and `body` is taken by View.
+    // swift-format-ignore: AlwaysUseLowerCamelCase
     var body_: String?
     var verse: String?
     var pinned = false
@@ -61,7 +63,7 @@ struct PLPostCard: View {
             .accessibilityElement(children: .combine)
             if let title { plLocalized(title).plText(.displayS).accessibilityAddTraits(.isHeader) }
             if let verse { Text(verse).font(PLFont.display(18, italic: true, relativeTo: .body)).foregroundStyle(PLColor.textPrimary) }
-            if let body_ { Text(body_).plText(.body) }
+            if let text = body_ { Text(text).plText(.body) }
         }
         .padding(PLSpace.s6)
         .background(PLColor.surfaceCard, in: shape)

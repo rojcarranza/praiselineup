@@ -446,7 +446,7 @@ extension AccessibilityAuditTests {
         let songs = [Self.praiseToTheLord, Self.jesusThyBlood, Self.hallelujah]
         let files = songs.map { _ in FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho") }
         for (file, song) in zip(files, songs) { try song.write(to: file, atomically: true, encoding: .utf8) }
-        defer { files.forEach { try? FileManager.default.removeItem(at: $0) } }
+        defer { for file in files { try? FileManager.default.removeItem(at: file) } }
 
         // The leader adds the songs at the default size, and each opens in stage mode after the five of the sample lineup, in the order of the files.
         let opened = launch(route: "lineup-editor", extra: ["-plImport", files.map(\.path).joined(separator: "|"), "-plImportSave"])

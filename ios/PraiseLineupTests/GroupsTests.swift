@@ -408,7 +408,7 @@ final class GroupsTests: XCTestCase {
             store.add(Song(id: "my-wayfaring", title: "Wayfaring Stranger", artist: "Trad", key: "Em", time: "4/4", bpm: 72, chordPro: "[Em]I'm a poor")))
         let longAgo = Date(timeIntervalSince1970: 1_600_000_000)
         store.mutate { state in
-            state.customSongs.indices.filter { state.customSongs[$0].id == "my-wayfaring" }.forEach { state.customSongs[$0].addedAt = longAgo }
+            for index in state.customSongs.indices where state.customSongs[index].id == "my-wayfaring" { state.customSongs[index].addedAt = longAgo }
         }
         let copied = Date()
         let copy = try XCTUnwrap(store.copyToGroup("my-wayfaring", group: UUID(uuidString: bandID)!))

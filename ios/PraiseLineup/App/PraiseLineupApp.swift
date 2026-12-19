@@ -55,7 +55,7 @@ struct PraiseLineupApp: App {
         if !imports.isEmpty {
             let review = SongImport.review(SongImport.read(imports), existing: store.songs)
             if LaunchState.importSaves {
-                review.newSongs.forEach { store.add($0) }
+                for song in review.newSongs { store.add(song) }
                 // The imported songs are this Sunday's lineup, for the UI test of timing the next lineup ahead.
                 if LaunchState.importsIntoLineup {
                     store.saveLineup(Lineup(entries: review.newSongs.map { LineupEntry(songID: $0.id) }), for: store.thisSunday.id, publish: false)

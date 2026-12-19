@@ -42,7 +42,7 @@ final class SyncLiveTests: XCTestCase {
     }
 
     private var dirs: [URL] = []
-    override func tearDown() async throws { dirs.forEach { try? FileManager.default.removeItem(at: $0) } }
+    override func tearDown() async throws { for dir in dirs { try? FileManager.default.removeItem(at: dir) } }
 
     private func person(_ tag: String) -> Person {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-live-\(UUID().uuidString)", isDirectory: true)
@@ -87,7 +87,7 @@ final class SyncLiveTests: XCTestCase {
 
         // The member marks both songs ready; the leader sees that after their next sync.
         let ids = member.store.lineup.map(\.id)
-        ids.forEach { member.store.setReady(true, for: $0) }
+        for id in ids { member.store.setReady(true, for: id) }
         await member.engine.syncNow()
         XCTAssertEqual(member.store.outbox, [])
         await leader.engine.syncNow()

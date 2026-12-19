@@ -81,14 +81,17 @@ struct AddYourNameSheet: View {
     @Environment(AccountModel.self) private var account
 
     var body: some View {
-        PLSheetContent(title: "Add your name", onClose: { account.answerName(false) }) {
-            VStack(alignment: .leading, spacing: PLSpace.s5) {
-                Text("Your group sees this name on dates, in the feed and on the member list.").plText(.callout, color: PLColor.textSecondary)
-                ProfileNameForm(saved: { account.answerName(true) })
-            }
-        } footer: {
-            EmptyView()
-        }
+        PLSheetContent(
+            title: "Add your name", onClose: { account.answerName(false) },
+            content: {
+                VStack(alignment: .leading, spacing: PLSpace.s5) {
+                    Text("Your group sees this name on dates, in the feed and on the member list.").plText(.callout, color: PLColor.textSecondary)
+                    ProfileNameForm(saved: { account.answerName(true) })
+                }
+            },
+            footer: {
+                EmptyView()
+            })
     }
 }
 

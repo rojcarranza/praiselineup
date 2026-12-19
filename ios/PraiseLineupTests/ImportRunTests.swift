@@ -152,12 +152,14 @@ final class ImportRunTests: XCTestCase {
         }
         let song = Song(id: "arrived", title: "Arrived", artist: "Trad", key: "G", time: "4/4", bpm: 70, chordPro: "[G]Hello")
         let held = Held()
-        host.start(ImportProgress(total: 1), target: .mine, existing: { held.songs }) { _, _ in
-            held.songs = [song]  // sync brings the song in while the file is read
-            var c = ImportCandidate(url: URL(fileURLWithPath: "/arrived.cho"), kind: .chordPro)
-            c.song = song
-            return [c]
-        }
+        host.start(
+            ImportProgress(total: 1), target: .mine, existing: { held.songs },
+            work: { _, _ in
+                held.songs = [song]  // sync brings the song in while the file is read
+                var c = ImportCandidate(url: URL(fileURLWithPath: "/arrived.cho"), kind: .chordPro)
+                c.song = song
+                return [c]
+            })
         await fulfillment(of: [shown], timeout: 5)
         XCTAssertEqual(got?.songs.first?.alreadyInLibrary, true)
     }
