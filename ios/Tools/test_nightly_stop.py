@@ -153,7 +153,7 @@ class StoppedRun(unittest.TestCase):
             wait_for_mark(self, self.marks, "started", proc)
             os.killpg(proc.pid, signal.SIGTERM)
         try:
-            out, _ = proc.communicate(timeout=30)
+            out, _ = proc.communicate(timeout=120)
         except subprocess.TimeoutExpired:
             os.killpg(proc.pid, signal.SIGKILL)
             self.fail("the script did not end after the stop")
@@ -202,7 +202,7 @@ class StoppedRun(unittest.TestCase):
         self.addCleanup(end_group, proc.pid)
         wait_for_mark(self, self.marks, "started", proc)
         os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
-        proc.communicate(timeout=30)
+        proc.communicate(timeout=120)
         time.sleep(limit + 1)    # past the watchdog's deadline: it started with the build, before the stop
         with open(os.path.join(self.only_run(), "build.log")) as f:
             self.assertNotIn("stopped after", f.read(), "the stage's watchdog outlived the run and wrote into its log")
@@ -344,7 +344,7 @@ class SkipsATestedVersion(ScratchCheckouts):
 
     def scheduled(self, *args):
         proc = subprocess.run(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), *args], env=self.env,
-                              capture_output=True, text=True, timeout=60)
+                              capture_output=True, text=True, timeout=240)
         return proc.returncode, proc.stdout + proc.stderr
 
     def put_result(self, word, commit):

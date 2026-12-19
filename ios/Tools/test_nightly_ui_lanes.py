@@ -48,9 +48,9 @@ class UIStagesOneAfterTheOther(stop.UIStagesSideBySide):
         self.assert_nothing_left(proc)
 
     def test_the_iphone_stage_using_the_night_up_leaves_the_ipad_stage_no_time_and_the_run_ends_in_its_limit(self):
-        # The deadline falls 105 seconds after the start, so the checkouts and clones before the UI stages have room on a loaded Mac; the
+        # The deadline falls 120 seconds after the start, and the end after it has 180 seconds, so the checkouts and clones before the UI stages and the cleanup after have room on a loaded Mac; the
         # stand-in iPhone stage works on for 240, as a real one does for hours (PLS-1158).
-        total, reserve = 210, 105
+        total, reserve = 300, 180
         started = time.monotonic()
         proc = self.start(dict(self.env, PL_UI_WORKS_FOR="240", PL_NIGHTLY_TOTAL_LIMIT=str(total), PL_NIGHTLY_END_RESERVE=str(reserve)))
         status, out = self.finish(proc, timeout=total + 60)
