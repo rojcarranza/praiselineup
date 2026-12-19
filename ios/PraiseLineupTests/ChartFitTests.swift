@@ -308,28 +308,42 @@ final class ChartFitTests: XCTestCase {
         checkTheFitTellsHowTheChartDrawsEachLine(scale: 2)
     }
 
+    /// Review finding on #1191's follow-up: below 3x SwiftUI draws a flat or sharp in the system font at the chord's unrounded scaled size,
+    /// so the fit has to measure it there to stay within a pixel of the chart. The drawn songs hold no flat or sharp chord.
+    @MainActor func testTheFitTellsHowTheChartDrawsALineWithFlatAndSharpChordsOnA2xScreen() {
+        for text in ["[Eb]Amazing [Bb7]grace how [Bbm]sweet the [F#]sound", "[Bb]Lord we [Ab]lift your [C#m7]name on [Eb]high",
+            // Each flat adds the same drift, so a row of them shows a font size off by a fraction of a point.
+            "[Bb][Eb][Ab][Db][Gb][Bbm][Ebm][Abm][Bb7][Eb7][Ab7][Db7][F#][C#][G#][F#m]"] {
+            checkTheFitTellsHowTheChartDrawsThisLine(ChartLineModel(text), in: "flats", scale: 2)
+        }
+    }
+
     @MainActor private func checkTheFitTellsHowTheChartDrawsEachLine(scale: CGFloat) {
         for song in Self.drawnSongs {
             for line in song.chart.sections.flatMap(\.lines) where BarRow(line, beatsPerBar: song.beatsPerBar) == nil {
-                for lyricsOnly in [false, true] {
-                    for typeSize in Self.typeSizes {
-                        let section = ChartSectionModel(lines: [line])
-                        let fitter = fitter([section], lyricsOnly: lyricsOnly, typeSize.uiKit, scale: scale)
-                        for size in [14, 22] as [CGFloat] {
-                            // The one-row drawing's own width: ViewThatFits takes it where the column is at least this wide.
-                            let oneRow = PLChordChart(sections: [section], lyricsOnly: lyricsOnly, size: size, lineRows: [line: true]).fixedSize()
-                                .environment(\.dynamicTypeSize, typeSize.swiftUI)
-                            let drawn = drawnSize(oneRow, scale: scale, in: CGSize(width: 10_000, height: 10_000)).width
-                            let context =
-                                "\(song.id) \"\(line.lyrics)\" at \(size) pt \(typeSize.uiKit.rawValue), \(drawn) wide, lyrics only \(lyricsOnly), \(scale)x"
-                            XCTAssertNotEqual(fitter.drawsOnOneRow(line, size: size, width: drawn), false, "fits one row, but the fit wraps it: " + context)
-                            XCTAssertNotEqual(fitter.drawsOnOneRow(line, size: size, width: drawn.nextDown), true, "is wider than the column, but the fit keeps it on one row: " + context)
-                            if scale < 3 {
-                                let pixels = 2 / scale
-                                XCTAssertEqual(fitter.drawsOnOneRow(line, size: size, width: drawn + pixels), true, "two pixels to spare: " + context)
-                                XCTAssertEqual(fitter.drawsOnOneRow(line, size: size, width: drawn - pixels), false, "two pixels short: " + context)
-                            }
-                        }
+                checkTheFitTellsHowTheChartDrawsThisLine(line, in: song.id, scale: scale)
+            }
+        }
+    }
+
+    @MainActor private func checkTheFitTellsHowTheChartDrawsThisLine(_ line: ChartLineModel, in songID: String, scale: CGFloat) {
+        for lyricsOnly in [false, true] {
+            for typeSize in Self.typeSizes {
+                let section = ChartSectionModel(lines: [line])
+                let fitter = fitter([section], lyricsOnly: lyricsOnly, typeSize.uiKit, scale: scale)
+                for size in [14, 22] as [CGFloat] {
+                    // The one-row drawing's own width: ViewThatFits takes it where the column is at least this wide.
+                    let oneRow = PLChordChart(sections: [section], lyricsOnly: lyricsOnly, size: size, lineRows: [line: true]).fixedSize()
+                        .environment(\.dynamicTypeSize, typeSize.swiftUI)
+                    let drawn = drawnSize(oneRow, scale: scale, in: CGSize(width: 10_000, height: 10_000)).width
+                    let context =
+                        "\(songID) \"\(line.lyrics)\" at \(size) pt \(typeSize.uiKit.rawValue), \(drawn) wide, lyrics only \(lyricsOnly), \(scale)x"
+                    XCTAssertNotEqual(fitter.drawsOnOneRow(line, size: size, width: drawn), false, "fits one row, but the fit wraps it: " + context)
+                    XCTAssertNotEqual(fitter.drawsOnOneRow(line, size: size, width: drawn.nextDown), true, "is wider than the column, but the fit keeps it on one row: " + context)
+                    if scale < 3 {
+                        let pixels = 2 / scale
+                        XCTAssertEqual(fitter.drawsOnOneRow(line, size: size, width: drawn + pixels), true, "two pixels to spare: " + context)
+                        XCTAssertEqual(fitter.drawsOnOneRow(line, size: size, width: drawn - pixels), false, "two pixels short: " + context)
                     }
                 }
             }
@@ -401,6 +415,7 @@ final class ChartFitTests: XCTestCase {
         XCTAssertTrue(wrapped, "no word was wider than the column, so this run proved nothing")
     }
 
+    /// PLS-4 piece 2 (stage fits the screen): "a later chorus is shown once", so a repeated chorus costs one line, not a section.
     func testALaterIdenticalChorusBecomesAnAgainLine() {
         let song = SampleChurch.songs.first { $0.id == "well" }!
         let chorus = ChartSectionModel(label: "Chorus", lines: [ChartLineModel("[G]It is [D]well")])
