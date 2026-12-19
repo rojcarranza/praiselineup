@@ -67,6 +67,19 @@ final class LibraryHomeTests: XCTestCase {
         XCTAssertEqual(found.count, 3)
         XCTAssertEqual(found.first.map(\.song.title), ["Psalm 9", "Psalm 23"])
         XCTAssertEqual(model.firstMatches(in: "All", query: "zzz", limit: 2).count, 0)
+        XCTAssertEqual(model.firstMatches(in: "All", query: "  psalm 9 ", limit: 2).first.map(\.song.title), ["Psalm 9"], "a trimmed query")
+    }
+
+    /// Intent (PLS-1152 review): a title stored with an accent as a separate mark, as a Mac file name or Hangul is, is found by the same
+    /// word typed as one character, and the other way round, in the count under a search and in the library it opens.
+    func testFirstMatchesFindATitleWhateverWayItsAccentIsStored() {
+        let decomposed = "Cafe\u{301}", composed = "Caf\u{E9}", hangul = "\u{1112}\u{1161}\u{11AB}"
+        let model = LibraryModel(songs: [song("1", decomposed), song("2", composed), song("3", "한글")], chips: ["All"]) { _, _ in true }
+        for query in [composed, decomposed, "café", "CAFÉ"] {
+            XCTAssertEqual(model.firstMatches(in: "All", query: query, limit: 4).count, 2, query)
+            XCTAssertEqual(model.rows(in: "All", query: query, picked: []).count, 2, query)
+        }
+        XCTAssertEqual(model.firstMatches(in: "All", query: hangul, limit: 4).count, 1)
     }
 
     func testRecentlyAddedListsNewestFirstAndSongsWithoutADateComeAfter() {

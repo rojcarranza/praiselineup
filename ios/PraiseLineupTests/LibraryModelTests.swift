@@ -48,6 +48,11 @@ final class LibraryModelTests: XCTestCase {
                 XCTAssertEqual(
                     model.rows(in: chip, query: query, picked: []).map(\.id), tab.filter { LibraryScreen.matches($0.song, query: query) }.map(\.id),
                     "\(chip) \(query)")
+                // The count and first rows a search across libraries shows come from the same songs as the library it opens (PLS-1152).
+                let rows = model.rows(in: chip, query: query, picked: [], alphabetical: true)
+                let found = model.firstMatches(in: chip, query: query, limit: 4)
+                XCTAssertEqual(found.count, rows.count, "\(chip) \(query)")
+                XCTAssertEqual(found.first.map(\.id), rows.prefix(4).map(\.id), "\(chip) \(query)")
             }
         }
     }
