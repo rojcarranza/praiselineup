@@ -54,9 +54,9 @@ flowchart TD
   (Fact: `AGENTS.md`, "Pushing".)
   The gate's own steps and files described below remain in the repository but no push depends on them.
 - The gate runs no AI review: its `gates` block has two entries after the `test` step, which a skip list never skips.
-  `guard-tests` runs the guard tests (`scripts/test-gate-guard.py`, `scripts/test-gate-simulator-guard.py`, `scripts/test-gate-evidence.py`), `ios/Tools/test_task_simulator.py`, `ios/Tools/test_hot_reload.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, `test_release_changelog.py`, `test_release_login.py`, `test_gate_claim.py` and `test_mac_smoke.py`.
-  The same 12 guard commands are also the `extra_tests` list in `.baseline/profile.json`, which `baseline gate` runs beside the picker once it reads that key; the `guard-tests` entry stays until the gate stops reading `.no-mistakes.yaml`.
-  `unit-tests` runs `baseline tests`, which picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh` on a gate simulator, every class when the change touches shared set-up.
+  `guard-tests` runs the guard tests (`scripts/test-gate-guard.py`, `scripts/test-gate-simulator-guard.py`, `scripts/test-gate-evidence.py`), `ios/Tools/test_task_simulator.py`, `ios/Tools/test_hot_reload.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, `test_release_changelog.py`, `test_release_login.py`, `test_gate_claim.py`, `test_gate_unit_tests.py` and `test_mac_smoke.py`.
+  The same 13 guard commands are also the `extra_tests` list in `.baseline/profile.json`, which `baseline gate` runs beside the picker once it reads that key; the `guard-tests` entry stays until the gate stops reading `.no-mistakes.yaml`.
+  `unit-tests` runs `baseline tests`, which picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh` on a gate simulator copy shared by the gate's runs, every class when the change touches shared set-up.
   (Fact: `.no-mistakes.yaml`, `.baseline/profile.json`.)
 - The `lint` command is `baseline lint .`: swift-format against the findings listed in `.baseline-lint-known` (only new ones fail), shellcheck, the secret scan (`ios/Tools/secret_scan.py` and the baseline's own scan), the presentation check (`ios/Tools/check_presentations.py`, which fails a sheet or full-screen cover opened without `plSheet` or `plFullScreenCover`) and a file-size limit of 1000 lines (files over it are listed in `.baseline-long-files` and may not grow).
   (Fact: `.no-mistakes.yaml`, `.baseline/profile.json`.)

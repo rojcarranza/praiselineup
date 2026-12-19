@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes the simulator the gate's unit test runs are copied from, `PL-gate iPhone 18 Pro`, when it is not there yet: make_gate_simulator.sh
 #
-# gate_unit_tests.sh copies this simulator for each gate run and tests on the copy, so nothing runs on this one. A new simulator needs
+# gate_unit_tests.sh copies this simulator for each gate and tests on the copy, so nothing runs on this one. A new simulator needs
 # nothing readied first: PlusTests buy in StoreKit's test store with the test session's buyProduct, which asks no one to sign in.
 set -u
 

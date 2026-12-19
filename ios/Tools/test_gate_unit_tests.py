@@ -27,13 +27,15 @@ case "$1 $2" in
     echo "== Devices =="
     while read -r udid name; do echo "    $name ($udid) (Shutdown) "; done < "$FAKE/devices" ;;
   "simctl clone") udid=$(printf 'C%07d-0000-0000-0000-000000000000' "$(wc -l < "$FAKE/devices")"); echo "$udid $4" >> "$FAKE/devices"; echo "$udid" ;;
+  "simctl erase") : ;;
   "simctl delete") grep -v "^$3 " "$FAKE/devices" > "$FAKE/devices.new"; mv "$FAKE/devices.new" "$FAKE/devices" ;;
 esac
 exit 0
 """
 XCODEBUILD = '#!/bin/sh\necho "xcodebuild $*" >> "$FAKE/log"\nexit ${FAKE_XCODEBUILD_STATUS:-0}\n'
 CAFFEINATE = "#!/bin/sh\nexit 0\n"
-BASELINE = '#!/bin/sh\nfor only in "$@"; do :; done\nsh ios/Tools/gate_unit_tests.sh -only-testing:PraiseLineupTests/ASomeTests\nsh ios/Tools/gate_unit_tests.sh -only-testing:PraiseLineupTests/BSomeTests\n'
+# Two runs one after the other, as the picker plans for a change that edits two test files.
+BASELINE = '#!/bin/sh\nsh ios/Tools/gate_unit_tests.sh -only-testing:PraiseLineupTests/ASomeTests\nsh ios/Tools/gate_unit_tests.sh -only-testing:PraiseLineupTests/BSomeTests\n'
 
 
 class GateUnitTests(unittest.TestCase):
@@ -63,10 +65,6 @@ class GateUnitTests(unittest.TestCase):
         os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
         return path
 
-    def no_gate_above(self):
-        """Hides the process tree: these tests run under `baseline gate` themselves, whose process would be found as the gate."""
-        self.program("ps", "#!/bin/sh\nexit 1\n")
-
     def env(self, **extra):
         env = {k: v for k, v in os.environ.items() if k != "PL_GATE_OWNER"}
         env.update(PATH=self.bin + ":" + env["PATH"], FAKE=self.fake, TMPDIR=self.tmp, **extra)
@@ -80,17 +78,19 @@ class GateUnitTests(unittest.TestCase):
             return f.read().splitlines()
 
     def calls(self, word):
-        return [line for line in self.log() if line.split(" ", 1)[0] == "xcodebuild" and (" " + word + " ") in (" " + line + " ") or line.endswith(" " + word)]
+        return [line for line in self.log() if line.startswith("xcodebuild") and line.split()[-1] == word]
 
     def devices(self):
         with open(os.path.join(self.fake, "devices")) as f:
             return [line.split(" ", 1)[1].strip() for line in f]
 
-    def test_runs_of_one_gate_build_once_and_share_a_copy(self):
-        folder = os.path.join(self.scratch, "gate")
+    def under_baseline(self, word, **extra):
+        folder = os.path.join(self.scratch, "gate-" + word)
         os.makedirs(folder)
-        baseline = self.program("baseline", BASELINE, folder)
-        done = self.run_script(["sh", baseline, "tests"])
+        return self.run_script(["sh", self.program("baseline", BASELINE, folder), word], **extra)
+
+    def test_runs_of_one_gate_build_once_and_share_a_copy(self):
+        done = self.under_baseline("tests")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(len(self.calls("build-for-testing")), 1)
         tests = self.calls("test-without-building")
@@ -100,8 +100,21 @@ class GateUnitTests(unittest.TestCase):
         self.assertEqual(len([line for line in self.log() if line.startswith("xcrun simctl clone")]), 1)
         self.assertEqual(len(self.devices()), 2, "the copy stays for the gate's later runs")
 
+    def test_each_shared_run_erases_the_copy_before_it_tests(self):
+        """The alone runs prove a test leans on no other test's setup only if the app starts with fresh data."""
+        self.assertEqual(self.under_baseline("tests").returncode, 0)
+        steps = [("erase" if line.startswith("xcrun") else line.split()[-1]) for line in self.log() if line.startswith(("xcrun simctl erase", "xcodebuild"))]
+        self.assertEqual(steps, ["erase", "build-for-testing", "test-without-building", "erase", "test-without-building"])
+
+    def test_baseline_gate_is_not_a_gate_of_runs_but_its_picker_is(self):
+        """baseline gate runs its own tests beside the picker's: a run started straight by it is a run by hand."""
+        done = self.under_baseline("gate")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.calls("build-for-testing")), 0)
+        self.assertEqual(len(self.calls("test")), 2)
+        self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
+
     def test_a_run_by_hand_is_its_own_gate_and_deletes_its_copy(self):
-        self.no_gate_above()
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"])
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(len(self.calls("build-for-testing")), 0)
@@ -111,11 +124,8 @@ class GateUnitTests(unittest.TestCase):
         self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
 
     def test_the_next_run_deletes_the_copy_of_a_gate_that_has_gone(self):
-        self.no_gate_above()
         with open(os.path.join(self.fake, "devices"), "a") as f:
             f.write("0000000A-0000-0000-0000-000000000000 PL-gate run 999999 iPhone 18 Pro\n")
-        with open(os.path.join(self.tmp, "PL-gate-build-marker"), "w"):
-            pass
         os.makedirs(os.path.join(self.tmp, "PL-gate-build"))
         with open(os.path.join(self.tmp, "PL-gate-build", "999999"), "w"):
             pass
@@ -124,10 +134,11 @@ class GateUnitTests(unittest.TestCase):
         self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "PL-gate-build", "999999")))
 
-    def test_a_failed_build_fails_the_run_and_leaves_no_built_marker(self):
-        done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"], PL_GATE_OWNER=str(os.getpid()), FAKE_XCODEBUILD_STATUS="65")
+    def test_a_failed_build_leaves_no_built_marker(self):
+        done = self.under_baseline("tests", FAKE_XCODEBUILD_STATUS="65")
         self.assertEqual(done.returncode, 1)
         self.assertEqual(os.listdir(os.path.join(self.tmp, "PL-gate-build")), [])
+        self.assertEqual(len(self.calls("build-for-testing")), 2, "the next run builds again")
 
 
 if __name__ == "__main__":
