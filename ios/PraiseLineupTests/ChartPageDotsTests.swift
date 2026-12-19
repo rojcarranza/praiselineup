@@ -31,9 +31,9 @@ final class ChartPageDotsTests: XCTestCase {
     /// Intent (the owner's goal, filed from turning the Song order line on for everyone): on an iPad Pro 11 at Accessibility XXL with the Song
     /// order line shown, every line of page 1 stands clear of the page dots. The numbers are that iPad's song page beside the library, under
     /// Amazing Grace's title and order line, read from the simulator: a column 397 pt wide, the page dots from 693.5 pt below the chart's top,
-    /// the fitted area 725.61 pt tall and the progress row 125.25 pt. "Was blind, but now I see." ends so near the column's end that the fit
-    /// cannot tell how the chart draws it; the chart wrapped it onto two rows where the fit counted one, and page 1 ran 27 pt under the page
-    /// dots. Each page is drawn as the song page draws it, at the iPad's display scale of 2: SwiftUI places text on whole pixels, and there that
+    /// the fitted area 725.61 pt tall and the progress row 125.25 pt. "Was blind, but now I see." ends so near the column's end that a fit
+    /// counting it as one row was wrong: the chart wraps it onto two rows, and page 1 ran 27 pt under the page dots. The fit now measures the
+    /// line as SwiftUI draws it below 3x, so it counts the two rows. Each page is drawn as the song page draws it, at the iPad's display scale of 2: SwiftUI places text on whole pixels, and there that
     /// line is 397.7 pt wide on one row (396.7 at the test simulator's own scale of 3, where it fits).
     @MainActor func testEveryPageOfAnIPadChartAtAccessibilityXXLEndsAboveThePageDots() {
         let song = SampleChurch.songs.first { $0.id == "grace" }!
@@ -57,10 +57,10 @@ final class ChartPageDotsTests: XCTestCase {
         }
     }
 
-    /// Intent (the owner's choice on this fix's review: keep the taller count on iPads and the iPhone SE, and let 3x iPhones fit as before):
+    /// Intent (the owner's choice: below 3x, as on iPads and the iPhone SE, the fit counts the rows SwiftUI draws at that scale; 3x iPhones fit as before):
     /// in that iPad column at Accessibility XXL, a 3x screen draws "Was blind, but now I see." on one row and the fit counts one row, as it did
     /// before the fix; a 2x screen wraps it, and the fit counts the wrapped rows. The line is drawn at each scale as the song page draws it.
-    @MainActor func testOnlyAScreenBelowThreeTimesCountsALineThatNearlyFillsItsRowAsWrapped() {
+    @MainActor func testBelowThreeTimesTheFitCountsTheRowsSwiftUIDrawsForALineThatNearlyFillsItsRow() {
         let song = SampleChurch.songs.first { $0.id == "grace" }!
         let line = song.chart.sections.flatMap(\.lines).first { $0.lyrics == "Was blind, but now I see." }!
         let section = ChartSectionModel(lines: [line])

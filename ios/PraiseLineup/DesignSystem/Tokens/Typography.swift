@@ -95,9 +95,10 @@ extension PLFont {
         return sansText(text, token.weight, token.size, relativeTo: style.relativeTo, typeSize: typeSize)
     }
 
-    /// What `sansText` draws, as UIKit measures it: `face` is the Figtree face at the size to measure.
-    static func sansAttributed(_ text: String, face: UIFont) -> NSAttributedString {
-        let system = UIFont.systemFont(ofSize: face.pointSize, weight: systemWeight(face: face.fontName).uiKit)
+    /// What `sansText` draws, as UIKit measures it: `face` is the Figtree face at the size to measure, and `systemSize` the size of the
+    /// characters it lacks, the face's own unless given. SwiftUI draws Figtree at a whole point and the system font at `sansText`'s scaled size.
+    static func sansAttributed(_ text: String, face: UIFont, systemSize: CGFloat? = nil) -> NSAttributedString {
+        let system = UIFont.systemFont(ofSize: systemSize ?? face.pointSize, weight: systemWeight(face: face.fontName).uiKit)
         let attributed = NSMutableAttributedString()
         for run in glyphRuns(text, face: face.fontName) {
             attributed.append(NSAttributedString(string: run.text, attributes: [.font: run.lacked ? system : face]))

@@ -665,8 +665,8 @@ enum ChartLineWrap {
         var hyphen: CGFloat = 0
         /// A chord over nothing inside a word (spir[C][G]it): the gap of the hyphen after it starts at the syllable before it.
         var blank = false
-        /// How much narrower than the chart draws it the gap before this piece may measure. ChartFitter rounds every width up to a whole
-        /// point, so its gap can read up to a point narrower than the chart's; within that it gives the hyphen's room too, so it never
+        /// How much narrower than the chart draws it the gap before this piece may measure. At 3x ChartFitter rounds every width up to a whole
+        /// point, so its gap can read up to a point narrower than the chart's (below 3x it measures SwiftUI's pixel widths and passes 0); within that it gives the hyphen's room too, so it never
         /// measures a line narrower than the chart draws it. The chart's own layout measures exactly and passes 0.
         var hyphenSlack: CGFloat = 0
     }
