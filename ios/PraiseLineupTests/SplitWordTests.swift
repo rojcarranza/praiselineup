@@ -68,7 +68,7 @@ final class SplitWordTests: XCTestCase {
         }
     }
 
-    /// The fit has to count the rows the chart draws (ChartFitTests), so it must never leave out a hyphen's room the chart gives. It rounds
+    /// The fit has to count the rows the chart draws (ChartFitTests), so it must never leave out a hyphen's room the chart gives. At 3x it rounds
     /// each width up to a whole point, so at 12 pt it measures F's reach past "lu" as a point, under a third of a hyphen, where the chart's
     /// exact measure may reach a third; the fit gives the room, and the line it measures is never narrower than the chart draws it.
     func testTheFitGivesTheRoomWhereItsRoundingMayHideIt() {
