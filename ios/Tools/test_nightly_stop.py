@@ -599,6 +599,7 @@ esac
 trap 'echo "$stage got TERM" >> "$PL_MARKS"; echo "** BUILD INTERRUPTED **"; exit 143' TERM
 for i in $(seq 1 60); do nc -z 127.0.0.1 "${TEST_RUNNER_PL_LINEUP_SERVER##*:}" && nc -z 127.0.0.1 "$(echo "$TEST_RUNNER_PL_SHARE_PAGE_URL" | sed 's#.*:\\([0-9]*\\)/.*#\\1#')" && echo "$stage proxy and share page listening" >> "$PL_MARKS" && break; sleep 0.5; done
 i=0
+[ "${PL_NIGHTLY_UI_LANES:-}" = together ] || i=200
 while [ $i -lt 200 ] && ! { grep -q "ui-iphone started" "$PL_MARKS" && grep -q "ui-ipad started" "$PL_MARKS"; }; do sleep 0.1; i=$((i+1)); done
 works=${PL_UI_WORKS_FOR:-0}
 case $stage in *-server) works=${PL_UI_SERVER_WORKS_FOR:-$works} ;; esac
@@ -621,6 +622,7 @@ class UIStagesSideBySide(ScratchCheckouts):
     def setUp(self):
         super().setUp()
         self.env["PL_NIGHTLY_UI_WORKERS"] = "2"    # the two-pass shape of more workers; UIStagesOneWorker runs the default
+        self.env["PL_NIGHTLY_UI_LANES"] = "together"    # the stages' logic is the same either way; UIStagesOneAfterTheOther runs the default
 
     def assert_nothing_left(self, proc):
         time.sleep(2)    # a stopped stand-in notes its TERM and ends within a second
@@ -753,6 +755,34 @@ class ShortStagesFirst(UIStagesSideBySide):
         both_started = max(marks.index("ui-iphone started"), marks.index("ui-ipad started"))
         self.assertLess(both_started, min(marks.index("ui-iphone ended"), marks.index("ui-ipad ended")),
                         f"one UI stage ended before the other started: {marks}")
+
+
+class UIStagesOneAfterTheOther(UIStagesSideBySide):
+    """Intent (PLS-1154): by default the iPhone's UI stage ends before the iPad's starts, so the Mac is never loaded by both at once;
+    side by side, single accessibility snapshots of the iPad's stalled for 37 to 40 s and two iPad tests timed out."""
+
+    def setUp(self):
+        super().setUp()
+        del self.env["PL_NIGHTLY_UI_LANES"]
+        del self.env["PL_NIGHTLY_UI_WORKERS"]
+
+    def test_the_ipad_stage_starts_after_the_iphone_stage_ended_and_both_pass(self):
+        status, out = self.finish(self.start(self.env))
+        self.assertEqual([r[:2] for r in self.stages()], [[UI_ROWS[0], "passed"], [UI_ROWS[2], "passed"]], out)
+        marks = self.marks_seen()
+        self.assertLess(marks.index("ui-iphone ended"), marks.index("ui-ipad started"), marks)
+        self.assertEqual(status, 0, out)
+
+    def test_a_stop_while_the_iphone_stage_runs_records_both_stages(self):
+        proc = self.start(dict(self.env, PL_UI_WORKS_FOR="60"))
+        wait_for_mark(self, self.marks, "ui-iphone started", proc)
+        os.kill(proc.pid, signal.SIGTERM)
+        status, out = self.finish(proc, timeout=180)
+        self.assertNotEqual(status, 0)
+        rows = self.stages()
+        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "failed"], [UI_ROWS[2], "failed"]], out)
+        self.assertNotIn("ui-ipad started", self.marks_seen())
+        self.assert_nothing_left(proc)
 
 
 class StoppedUIStages(UIStagesSideBySide):
@@ -928,7 +958,7 @@ class EachStageShutsItsClonesDown(ScratchCheckouts):
         return {m.split(", booted: ")[0]: m.split(", booted: ")[1].split() for m in self.marks_seen() if ", booted: " in m}
 
     def test_only_the_running_stages_clones_are_booted(self):
-        status, out = self.finish(self.start(self.env), timeout=180)
+        status, out = self.finish(self.start(dict(self.env, PL_NIGHTLY_UI_LANES="together")), timeout=180)
         booted = self.booted_at()
         # The journey keeps its two clones booted from phase to phase, A and C on the leader's, B and D on the member's; E is the leader's.
         # Each speed clone is booted, and settles, before its tests start, and the Release clone only once its build is done.
@@ -940,6 +970,13 @@ class EachStageShutsItsClonesDown(ScratchCheckouts):
             self.assertEqual(booted[start], ["ipad", "iphone"], f"at {start} an earlier stage's clone was booted, or a UI clone was not")
         self.assertEqual(booted["ui-ipad after the iPhone's stage ended"], ["ipad"],
                          "the iPhone's UI stage left its clone booted while the iPad's ran on")
+        self.assertEqual(status, 0, out)
+
+    def test_by_default_the_ipad_clone_is_booted_only_after_the_iphone_stage_ended(self):
+        status, out = self.finish(self.start(self.env), timeout=180)
+        booted = self.booted_at()
+        self.assertEqual(booted["ui-iphone started"], ["iphone"], out)
+        self.assertEqual(booted["ui-ipad started"], ["ipad"], "the iPhone's clone was still booted when the iPad's stage started")
         self.assertEqual(status, 0, out)
 
 
