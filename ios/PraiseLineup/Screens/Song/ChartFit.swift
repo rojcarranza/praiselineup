@@ -550,9 +550,9 @@ private final class ShardedCache<Key: Hashable, Value>: @unchecked Sendable {
     private let shards: [Shard]
     private let limitPerShard: Int
 
-    init(limit: Int, shardCount: Int = 16) {
-        shards = (0..<shardCount).map { _ in Shard() }
-        limitPerShard = max(limit / shardCount, 1)
+    init(limit: Int) {
+        shards = (0..<16).map { _ in Shard() }
+        limitPerShard = max(limit / shards.count, 1)
     }
 
     func value(for key: Key, make: () -> Value) -> Value {
