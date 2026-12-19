@@ -42,7 +42,7 @@ final class GoogleSignInTests: XCTestCase {
     private var granted: Data {
         let body =
             #"{"access_token":"ya29.a0AeDClZ-example","expires_in":3599,"#  // baseline:allow-secret
-            + #"scope":"openid https://www.googleapis.com/auth/userinfo.profile","token_type":"Bearer","id_token":"\#(idToken)"}"#
+            + #""scope":"openid https://www.googleapis.com/auth/userinfo.profile","token_type":"Bearer","id_token":"\#(idToken)"}"#
         return Data(body.utf8)
     }
 
