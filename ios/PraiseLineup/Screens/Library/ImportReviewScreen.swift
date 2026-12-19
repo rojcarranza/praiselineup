@@ -34,14 +34,17 @@ struct ImportReviewScreen: View {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 Text(summary).plText(.body, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
                 if !review.songs.isEmpty {
-                    PLListGroup(header: String(localized: "Songs (\(review.songs.count))"), inset: false) {
-                        ForEach(review.songs) { item in
-                            PLListRow(title: item.song.title, subtitle: subtitle(item)) {
-                                if item.alreadyInLibrary { PLBadge(text: "In library", tone: .neutral, compact: true) }
-                                else if item.savedByEditor { PLBadge(text: "Saved", tone: .neutral, compact: true) }
+                    PLLazyListGroup(header: String(localized: "Songs (\(review.songs.count))"), inset: false, items: review.songs) { item in
+                        PLListRow(title: item.song.title, subtitle: subtitle(item)) {
+                            if item.alreadyInLibrary {
+                                PLBadge(text: "In library", tone: .neutral, compact: true)
+                            } else if item.savedByEditor {
+                                PLBadge(text: "Saved", tone: .neutral, compact: true)
                             }
-                            .accessibilityElement(children: .combine)
                         }
+                        .accessibilityElement(children: .combine)
+                    } empty: {
+                        EmptyView()
                     }
                 }
                 if !review.unreadable.isEmpty {

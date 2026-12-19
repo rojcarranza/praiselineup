@@ -24,7 +24,9 @@ import speed_baseline
 OTHERS = {"Peak memory in stage mode": (69126.688, "kB"), "Stage opening": (1.859, "s"), "Tab switch to Library": (0.085, "s"),
           "Tab switch to Tools": (0.058, "s"), "Tab switch to Lineup": (0.057, "s"),
           "Library first open at 2,000 songs": (0.26, "s"), "Library search per letter at 2,000 songs": (0.07, "s"),
-          "Library first open at 5,000 songs": (0.29, "s"), "Library search per letter at 5,000 songs": (0.07, "s")}
+          "Library first open at 5,000 songs": (0.29, "s"), "Library search per letter at 5,000 songs": (0.07, "s"),
+          "Add from library first open with the Songbook": (0.16, "s"), "Add from library search per letter with the Songbook": (0.05, "s"),
+          "Build a setlist first open with the Songbook": (0.2, "s")}
 
 
 def run(launch):
@@ -77,7 +79,9 @@ class CheckOnABusyMac(unittest.TestCase):
     def check(self, busy):
         units = {n: u for n, (_, u, _) in BASELINE_OF_THE_NIGHT.items()}
         found = {n: {"median": m, "unit": units[n], "runs": 5} for n, m in MEDIANS_OF_THE_NIGHT.items()}
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(speed_baseline, "measurements", lambda paths: found):
+        # That night's run tracked ten measurements; the sheets' three came later (PLS-1116).
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(speed_baseline, "measurements", lambda paths: found), \
+                mock.patch.object(speed_baseline, "TRACKED", speed_baseline.TRACKED[:10]):
             baseline = os.path.join(d, "speed_baseline.json")
             with open(baseline, "w") as f:
                 json.dump({n: {"median": m, "unit": u, "allowedSlowdownPercent": pct} for n, (m, u, pct) in BASELINE_OF_THE_NIGHT.items()}, f)
@@ -91,6 +95,33 @@ class CheckOnABusyMac(unittest.TestCase):
 
     def test_a_row_measured_on_a_quiet_mac_is_the_nights_row(self):
         self.assertEqual(self.check("")[5], ROW_OF_THE_NIGHT)
+
+
+class SheetsWithTheSongbook(unittest.TestCase):
+    """Intent (PLS-1116): Add from library took 4.9 s to open and 3.7 s a letter with the Songbook on, and the nightly run held no sheet to a
+    speed. Each sheet is held to 0.5 s to open and 0.15 s a letter, however slow its saved baseline reads."""
+    NAMES = ["Add from library first open with the Songbook", "Add from library search per letter with the Songbook",
+             "Build a setlist first open with the Songbook"]
+
+    def row(self, medians):
+        baseline = {n: {"median": 0.01, "unit": "s", "allowedSlowdownPercent": 100000} for _, _, n, _, _ in speed_baseline.TRACKED}
+        found = {n: {"median": 0.01, "unit": "s", "runs": 5} for n in baseline}
+        found.update({n: {"median": m, "unit": "s", "runs": 5} for n, m in medians.items()})
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(speed_baseline, "measurements", lambda paths: found):
+            path = os.path.join(d, "speed_baseline.json")
+            with open(path, "w") as f:
+                json.dump(baseline, f)
+            return speed_baseline.check("speed.xcresult", path, "0")
+
+    def test_the_eager_list_of_the_captains_bug_fails_all_three(self):
+        row = self.row({self.NAMES[0]: 4.9, self.NAMES[1]: 3.7, self.NAMES[2]: 4.0})
+        self.assertEqual(row[1], "failed")
+        for name in self.NAMES:
+            self.assertIn(f"slower: {name}", row[5])
+
+    def test_the_lazy_list_of_the_lab_passes(self):
+        row = self.row({self.NAMES[0]: 0.16, self.NAMES[1]: 0.09, self.NAMES[2]: 0.2})
+        self.assertEqual(row[1:5], ["passed", len(speed_baseline.TRACKED), 0, 0])
 
 
 if __name__ == "__main__":

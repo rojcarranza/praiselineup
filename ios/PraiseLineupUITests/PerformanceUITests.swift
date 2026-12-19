@@ -8,9 +8,10 @@ import XCTest
 final class PerformanceUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    private func app(route: String, state: String = "") -> XCUIApplication {
+    private func app(route: String, state: String = "", songbook: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", route, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
+        if songbook { app.launchArguments += ["-showStarterSongs", "1"] }
         if !state.isEmpty { app.launchArguments += ["-plState", state] }
         return app
     }
@@ -124,4 +125,49 @@ final class PerformanceUITests: UITestCase {
 
     func testLibraryAt2000Songs() { libraryJourney(songs: 2000) }
     func testLibraryAt5000Songs() { libraryJourney(songs: 5000) }
+
+    /// Intent (PLS-1116): with the Songbook on (1,182 songs) Add from library opens within half a second and draws each typed letter within
+    /// 0.15 s. It took 4.9 s to open and 3.7 s for "h" while the sheet built a row for every song. The app marks the opening (`SheetTiming`,
+    /// to the sheet's drawn list) and each letter (`timedSearch("AddSearch")`); a new launch for each of five rounds, Release build.
+    func testAddFromLibrary() {
+        let app = app(route: "lineup-editor", songbook: true)
+        let metrics = [
+            XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Sheet", name: "AddFromLibraryOpen"),
+            XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Library", name: "AddSearch"),
+        ]
+        measure(metrics: metrics, options: options) {
+            app.launch()
+            let add = app.buttons["Add from library"]
+            XCTAssertTrue(add.waitForExistence(timeout: 60), "the lineup editor did not open")
+            for _ in 0..<6 where !add.isHittable { app.swipeDown() }
+            add.tap()
+            let search = app.textFields["Title, artist or key"]
+            XCTAssertTrue(search.waitForExistence(timeout: 30), "Add from library did not open")
+            // Leaves the opening's own work time to finish before the first letter.
+            Thread.sleep(forTimeInterval: 1.5)  // baseline:allow-test-sleep (a measurement must not overlap the previous step's own work)
+            search.tap()
+            search.typeText("h")
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 30), "the search did not answer")
+            Thread.sleep(forTimeInterval: 1.5)  // baseline:allow-test-sleep (a measurement must not overlap the previous step's own work)
+            app.terminate()
+        }
+    }
+
+    /// Intent (PLS-1116): the same for Just me's Build a setlist, which lists every song to pick from: with the Songbook on it opens within
+    /// half a second. Release build, five launches.
+    func testBuildASetlist() {
+        let app = app(route: "sunday", state: "justMe=1", songbook: true)
+        let metrics = [XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Sheet", name: "SetlistOpen")]
+        measure(metrics: metrics, options: options) {
+            app.launch()
+            let build = app.buttons["build-setlist"]
+            XCTAssertTrue(build.waitForExistence(timeout: 60), "Practice did not show")
+            for _ in 0..<6 where !build.isHittable { app.swipeUp() }
+            build.tap()
+            XCTAssertTrue(app.buttons["save-setlist"].waitForExistence(timeout: 30), "Build a setlist did not open")
+            Thread.sleep(forTimeInterval: 1.5)  // baseline:allow-test-sleep (a measurement must not overlap the previous step's own work)
+            app.terminate()
+        }
+    }
 }

@@ -82,9 +82,10 @@ extension Binding where Value == AppSection {
 
 extension Binding where Value == String {
     /// This binding, starting `LibraryTiming`'s clock as the text is set: before SwiftUI builds the list for it, which an `onChange` is not.
-    @MainActor func timedSearch() -> Binding<String> {
+    /// `name` is the signpost's own, so each searched list is its own measurement (`AddSearch` for Add from library).
+    @MainActor func timedSearch(_ name: StaticString = "Search") -> Binding<String> {
         Binding(get: { wrappedValue }, set: { new in
-            if new != wrappedValue { LibraryTiming.searched(new) }
+            if new != wrappedValue { LibraryTiming.searched(new, as: name) }
             wrappedValue = new
         })
     }
@@ -96,9 +97,30 @@ extension Binding where Value == String {
 @MainActor enum LibraryTiming {
     private static let signposter = OSSignposter(subsystem: TabSwitchTiming.subsystem, category: "Library")
 
-    static func searched(_ query: String) {
+    static func searched(_ query: String, as name: StaticString = "Search") {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        let interval = signposter.beginInterval("Search", id: signposter.makeSignpostID())
-        FrameEnd.after { FrameEnd.after { signposter.endInterval("Search", interval) } }
+        let interval = signposter.beginInterval(name, id: signposter.makeSignpostID())
+        FrameEnd.after { FrameEnd.after { signposter.endInterval(name, interval) } }
+    }
+}
+
+/// Times a sheet's opening with a long list: from the change that presents it until the second frame after its content appears, when the
+/// list has been built and drawn (PLS-1116: Add from library took 4.9 s with the Songbook's 1,182 songs). The nightly sheet journeys read
+/// these intervals (`PerformanceUITests.testAddFromLibrary`, `testBuildASetlist`), one signpost name per sheet.
+@MainActor enum SheetTiming {
+    private static let signposter = OSSignposter(subsystem: TabSwitchTiming.subsystem, category: "Sheet")
+    private static var open: [String: OSSignpostIntervalState] = [:]
+
+    static func begin(_ name: StaticString) {
+        let key = "\(name)"
+        if let stale = open[key] { signposter.endInterval(name, stale) }
+        open[key] = signposter.beginInterval(name, id: signposter.makeSignpostID())
+    }
+
+    /// The sheet's content appeared.
+    static func drawn(_ name: StaticString) {
+        let key = "\(name)"
+        guard let state = open.removeValue(forKey: key) else { return }
+        FrameEnd.after { FrameEnd.after { signposter.endInterval(name, state) } }
     }
 }

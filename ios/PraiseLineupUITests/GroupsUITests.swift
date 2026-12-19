@@ -160,18 +160,18 @@ final class GroupsUITests: UITestCase {
         app.buttons["Add from library"].tap()
         let fount = app.buttons["add-11111111-1111-1111-1111-111111111111"]
         let wayfaring = app.buttons["add-own-wayfaring"]
-        XCTAssertTrue(fount.waitForExistence(timeout: 5))
-        XCTAssertTrue(fount.label.contains("Last used"), fount.label)
-        XCTAssertTrue(wayfaring.label.contains("Last used"), wayfaring.label)
-        // Narrowed to the two marked songs so a picture shows them: "Wayfaring" is grey, "Great Is Thy Faithfulness" amber.
+        // The Songbook is on, so the sheet lists 1,182 songs and draws only the rows near the top: each marked song is found by searching for it.
         let search = app.textFields["Title, artist or key"]
         search.tap()
         search.typeText("Wayfaring")
-        XCTAssertTrue(wayfaring.waitForExistence(timeout: 3))
+        XCTAssertTrue(wayfaring.waitForExistence(timeout: 5))
+        XCTAssertTrue(wayfaring.label.contains("Last used"), wayfaring.label)
+        // Narrowed to the two marked songs so a picture shows them: "Wayfaring" is grey, "Great Is Thy Faithfulness" amber.
         shoot("last-used-add-grey")
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 9))
         search.typeText("Great Is Thy")
-        XCTAssertTrue(fount.waitForExistence(timeout: 3))
+        XCTAssertTrue(fount.waitForExistence(timeout: 5))
+        XCTAssertTrue(fount.label.contains("Last used"), fount.label)
         shoot("last-used-add")
         fount.tap()
         let row = app.buttons["lineup-11111111-1111-1111-1111-111111111111"]

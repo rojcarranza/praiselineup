@@ -429,12 +429,12 @@ extension AccessibilityAuditTests {
         for (file, song) in zip(files, songs) { try song.write(to: file, atomically: true, encoding: .utf8) }
         defer { files.forEach { try? FileManager.default.removeItem(at: $0) } }
 
-        // The leader adds the songs at the default size, and each opens in stage mode after the five of the sample lineup, in the order the library offers them.
+        // The leader adds the songs at the default size, and each opens in stage mode after the five of the sample lineup, in the order of the files.
         let opened = launch(route: "lineup-editor", extra: ["-plImport", files.map(\.path).joined(separator: "|"), "-plImportSave"])
-        for count in 6...8 {
+        for (count, words) in zip(6...8, ["King of Creation", "Thy Blood and Righteousness", "Hallelujah-Hallelujah"]) {
             XCTAssertTrue(opened.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
             opened.buttons["Add from library"].tap()
-            let offered = opened.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-cho-'")).firstMatch
+            let offered = importedSongRow(in: opened, searching: words)
             XCTAssertTrue(offered.waitForExistence(timeout: 5), "the library did not offer the song from the file")
             offered.tap()
             XCTAssertTrue(opened.staticTexts["Songs · \(count)"].waitForExistence(timeout: 5), "the song did not join the lineup")
