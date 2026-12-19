@@ -164,7 +164,14 @@ final class PerformanceUITests: UITestCase {
     private func openLongSongInEditor() -> XCUIApplication {
         let app = app(route: "song-editor-C0C0C0C0-0000-4000-8000-000000000198", state: "groups=2,large=200")
         app.launch()
-        XCTAssertTrue(app.textViews["chart-editor"].waitForExistence(timeout: 60), "the song editor did not open")
+        let chart = app.textViews["chart-editor"]
+        XCTAssertTrue(chart.waitForExistence(timeout: 60), "the song editor did not open")
+        // The seed picks its charts by position among the starter songs, so a starter song added, removed or moved would open another
+        // chart here and the journeys would time a short one without failing.
+        let eyebrow = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Editing · Soldiers of Christ, Arise")).firstMatch
+        XCTAssertTrue(eyebrow.exists, "the editor opened another song than Soldiers of Christ, Arise")
+        let lines = ((chart.value as? String) ?? "").split(separator: "\n", omittingEmptySubsequences: false).count
+        XCTAssertGreaterThanOrEqual(lines, 150, "the chart is not the long one the journeys time")
         return app
     }
 
