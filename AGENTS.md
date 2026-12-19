@@ -54,7 +54,8 @@ xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
 UI tests use the same command with `-only-testing:PraiseLineupUITests`, or one suite, on an iPhone 18 Pro; read the `ios-tests` skill before running them.
 A change that edits a UI test file, or changes a screen that has a UI suite, runs those suites on the iPad Pro 11 too before it merges: `sh ios/Tools/task_simulator.sh run --device "iPad Pro 11-inch (M5)" -- xcodebuild ... -only-testing:PraiseLineupUITests/<Suite> test`.
 A change to a page's layout, navigation, the stage view, Edit chart, a sign-in or onboarding flow, or accessibility needs its UI suite and pictures from it as evidence; the skill names the suites.
-The nightly run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on an Apple silicon Mac. A change to the check itself, or a task chasing a failed Mac row of the nightly, runs it by hand: it signs with the Mac's development certificate, so ask the owner first (`ios/README.md`, "The Mac smoke check").
+The nightly run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on an Apple silicon Mac.
+A change to the check itself, or a task chasing a failed Mac row of the nightly, runs it by hand: it signs with the Mac's development certificate, so ask the owner first (`ios/README.md`, "The Mac smoke check").
 
 - Run through the scheme, never a bare `-xctestrun`: the scheme's pre-actions set the simulator up, and without them the UI results are wrong.
 - Never pick `PL-gate iPhone 18 Pro` or a `PL-gate run` copy: the gate runs each unit test run on its own copy of the first (`ios/Tools/make_gate_simulator.sh`) and deletes the copies.
