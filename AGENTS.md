@@ -58,7 +58,7 @@ The nightly run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on a
 A change to the check itself, or a task chasing a failed Mac row of the nightly, runs it by hand: it signs with the Mac's development certificate, so ask the owner first (`ios/README.md`, "The Mac smoke check").
 
 - Run through the scheme, never a bare `-xctestrun`: the scheme's pre-actions set the simulator up, and without them the UI results are wrong.
-- Never pick `PL-gate iPhone 18 Pro` or a `PL-gate run` copy: the gate runs each unit test run on its own copy of the first (`ios/Tools/make_gate_simulator.sh`) and deletes the copies.
+- Never pick `PL-gate iPhone 18 Pro` or a `PL-gate run` copy: the gate runs the unit test runs of one gate on one copy of the first (`ios/Tools/make_gate_simulator.sh`) and deletes the copy once its gate has gone.
 
 ## Simulators per task
 
