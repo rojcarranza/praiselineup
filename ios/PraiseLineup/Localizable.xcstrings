@@ -17265,12 +17265,12 @@
         }
       }
     },
-    "No songs on this date on this phone. Free plays any tempo.": {
+    "No songs on this date on this %@. Free plays any tempo.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geen nummers voor deze datum op deze telefoon. Met Vrij speel je elk tempo."
+            "value": "Geen nummers voor deze datum op deze %@. Met Vrij speel je elk tempo."
           }
         }
       }

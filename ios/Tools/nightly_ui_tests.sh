@@ -1,5 +1,5 @@
 #!/bin/sh
-# The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed|archive]... [--save-speed-baseline] [--no-post] [--again] [--scheduled]
+# The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--save-speed-baseline] [--no-post] [--again] [--scheduled]
 #
 # A full run of origin/main stops at once, writing nothing, when that commit already has a result file (passed or failed) in runs/*/result:
 # the version was tested. --again runs it anyway (a hand-run option; --here, --ref and --only trials never skip).
@@ -28,6 +28,9 @@
 #      the checkout (through the nightly's own Infisical login, infisical-identity in PL_NIGHTLY_HOME, when it is there; docs/SECRETS.md), makes an unsigned Release archive of it (CODE_SIGNING_ALLOWED=NO, no certificate) and checks it: the ids are not empty, the
 #      live server address, the privacy manifest, the three extensions, and Payments.releaseEnabled is false.
 #      It stops the night a commit would reach TestFlight without them, not on upload day (0.2.1 and 0.2.2 shipped without the ids).
+#      After it, on a Mac that holds the file mac-smoke-signing in PL_NIGHTLY_HOME, the Mac smoke check (ios/Tools/mac_smoke.py):
+#      the app as a Mac runs it, every page and panel, failing on a crash no simulator shows. It signs with that Mac's development
+#      certificate, so the file is its owner's yes to that; a Mac without it has no such row. --only mac runs it without the file.
 #   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
 #   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh, built in the kept folder PL_TEST_SCRATCH,
 #      default ~/Library/Caches/PraiseLineup/server-tests), and
@@ -111,7 +114,7 @@ while [ $# -gt 0 ]; do
     --no-post) post=0; shift ;;
     --again) again=1; shift ;;
     --scheduled) at_start=1; shift ;;
-    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed|archive]... [--save-speed-baseline] [--no-post] [--again] [--scheduled]" >&2; exit 2 ;;
+    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--save-speed-baseline] [--no-post] [--again] [--scheduled]" >&2; exit 2 ;;
   esac
 done
 wanted() { [ -z "$only" ] || case " $only " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
@@ -177,7 +180,7 @@ fi
 # below); a run that was killed without an exit leaves its derived data, so every earlier run's goes now, and a run older than
 # PL_NIGHTLY_KEEP_DAYS days (14) keeps only its result, which release.py upload reads, and its summary.
 for old in "$home_dir"/runs/*/; do
-  [ -d "$old" ] && rm -rf "$old"DerivedData "$old"DerivedDataRelease "$old"DerivedDataArchive "$old"DerivedData-ipad
+  [ -d "$old" ] && rm -rf "$old"DerivedData "$old"DerivedDataRelease "$old"DerivedDataArchive "$old"DerivedData-ipad "$old"mac-smoke/derived
 done
 cutoff=$(date -v-"${PL_NIGHTLY_KEEP_DAYS:-14}"d +%Y%m%d 2> /dev/null)
 if [ -n "$cutoff" ]; then
@@ -804,6 +807,23 @@ if wanted archive; then
   python3 -I "$here/nightly_summary.py" archive "Release archive, unsigned" "$run/archive.log" "$status_of_last" >> "$rows"
   tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
   rm -rf "$run/DerivedDataArchive" "$run/Release.xcarchive"
+fi
+
+# --- The Mac smoke check: the iPad app on this Mac, every page and panel ---
+# Only ui_lane's own subshell changes rows.
+# shellcheck disable=SC2031
+if wanted mac; then
+  if [ -z "$only" ] && [ ! -f "$home_dir/mac-smoke-signing" ]; then
+    log "Mac smoke check left out: no mac-smoke-signing file in $home_dir"
+  else
+    log "Mac smoke check"
+    bounded "$run/mac-smoke.log" python3 -I "$src/ios/Tools/mac_smoke.py" --out "$run/mac-smoke"
+    python3 -I "$here/nightly_summary.py" archive "Mac smoke check" "$run/mac-smoke.log" "$status_of_last" >> "$rows"
+    tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
+    rm -rf "$run/mac-smoke/derived"
+    # A passed run's pictures are some 500 MB that nothing reads; a failed run's show what was on screen.
+    [ "$status_of_last" -ne 0 ] || rm -f "$run/mac-smoke"/*.png
+  fi
 fi
 
 # --- The Thread Sanitizer runs: the app's unit tests, then the server's tests ---

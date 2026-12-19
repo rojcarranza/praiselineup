@@ -33,11 +33,13 @@ gates:
   # launcher runs only the pinned stoke release (AGENTS.md, "Hot reload").
   # ios/Tools/test_gate_claim.py, under a second, checks that a task copy takes
   # the shared gate only while none of its runs is unfinished.
+  # ios/Tools/test_mac_smoke.py, under a second, checks what fails the Mac
+  # smoke check (ios/Tools/mac_smoke.py), which the nightly run and a person run.
   - name: guard-tests
     after: test
     command: >-
       python3 scripts/test-gate-guard.py && python3 scripts/test-gate-simulator-guard.py && python3 scripts/test-gate-evidence.py &&
-      python3 ios/Tools/test_task_simulator.py && python3 ios/Tools/test_old_names.py && python3 ios/Tools/test_dutch_words.py && python3 ios/Tools/test_release.py && python3 ios/Tools/test_release_changelog.py && python3 ios/Tools/test_release_login.py && python3 ios/Tools/test_hot_reload.py && python3 ios/Tools/test_gate_claim.py
+      python3 ios/Tools/test_task_simulator.py && python3 ios/Tools/test_old_names.py && python3 ios/Tools/test_dutch_words.py && python3 ios/Tools/test_release.py && python3 ios/Tools/test_release_changelog.py && python3 ios/Tools/test_release_login.py && python3 ios/Tools/test_hot_reload.py && python3 ios/Tools/test_gate_claim.py && python3 ios/Tools/test_mac_smoke.py
   # unit-tests runs only the unit test files the change reaches, picked by
   # baseline tests from the picker block in .baseline/profile.json on main:
   # edited test files three times and alone once, everything when the change

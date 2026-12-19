@@ -64,7 +64,7 @@ struct MetronomeTool: View {
                 let beat = metronome.beatPosition(at: context.date)?.beatInBar ?? -1
                 if isLineup, song == nil {
                     Text(store.isJustMe ? "No songs in your setlist yet. Free plays any tempo."
-                         : isPast ? "No songs on this date on this phone. Free plays any tempo." : "No songs on the next date yet. Free plays any tempo.")
+                         : isPast ? "No songs on this date on this \(plDeviceWord). Free plays any tempo." : "No songs on the next date yet. Free plays any tempo.")
                         .plText(.body, color: PLColor.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else if isLineup, let song {

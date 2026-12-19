@@ -475,7 +475,7 @@ struct SongScreen: View {
         }
         // A sheet that takes typing is full height, so it stands still when the keyboard comes up under its field.
         .plSheet(item: shownSheet, detent: openSheet == .key || openSheet == .sound ? .medium : openSheet == .listen || openSheet == .versions || openSheet == .display || openSheet == .order || openSheet?.takesTyping == true || chordSheetNeedsRoom ? .large : chordSheetIsTall ? .tall : .auto,
-                 takesTyping: openSheet?.takesTyping == true) { item in sheetView(item, song: song, prefs: prefs) }
+                 takesTyping: openSheet?.takesTyping == true, smokeItems: [.key, .capo, .display, .listen, .sound, .chord("G"), .order, .ladder, .versions]) { item in sheetView(item, song: song, prefs: prefs) }
         // An alert, not a dialog: a dialog opens as a popover over the chart and leaves out Keep editing.
         .alert("Save your changes?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } })) {
             Button("Save") { save(song); finishLeaving() }

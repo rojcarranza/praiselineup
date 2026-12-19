@@ -171,6 +171,9 @@ struct PraiseLineupApp: App {
             .preferredColorScheme(settings.appearance.colorScheme)
             .tint(PLColor.accent)
             .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { diagnostics?.flush() } }
+            #if DEBUG
+                .task { MacSmoke.start() }
+            #endif
             #if PL_HOT_RELOAD
                 .modifier(HotReloadRedraw())
             #endif
