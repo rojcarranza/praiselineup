@@ -150,9 +150,13 @@ struct SongScreen: View {
 
     static let barShowsFor: Duration = .seconds(3)
 
-    init(songID: String, focus: Binding<Bool>? = nil, setlist: Setlist? = nil) {
+    /// Told the song the chart shows each time it changes, so the iPad's Sunday columns follow a drummer's Prev and Next.
+    var onShown: ((String) -> Void)?
+
+    init(songID: String, focus: Binding<Bool>? = nil, setlist: Setlist? = nil, onShown: ((String) -> Void)? = nil) {
         self.focus = focus
         self.setlist = setlist
+        self.onShown = onShown
         _currentID = State(initialValue: songID)
     }
 
@@ -517,6 +521,7 @@ struct SongScreen: View {
         .onChange(of: clicking, initial: true) { _, on in follow.send(.click(on)) }
         // Another song, the click stopping or leaving the page ends a loop (PLS-751).
         .onChange(of: currentID) { endPracticeLoop(song) }
+        .onChange(of: currentID, initial: true) { _, id in onShown?(id) }
         .onChange(of: clicking) { _, on in
             if !on { practiceLoop.handle(.stop) }
         }
