@@ -19,7 +19,9 @@ final class LibraryModel {
         for (position, i) in LibraryHome.alphabeticalOrder(all).enumerated() { rank[i] = position }
         return rank
     }()
+    /// UTF-8 of each song's folded text, which `firstMatches` searches by bytes: `String.contains` took 10 µs a song, 54 ms a letter at 5,000 songs.
     private lazy var texts: [String] = all.map { Self.searchText(of: $0.song) }
+    private lazy var textBytes: [[UInt8]] = texts.map { Array($0.utf8) }
     private lazy var tagKeys: [Set<String>] = all.map { Set($0.song.tags.map(SongTags.key)) }
 
     /// `chips` and `rows(for:)` come from the store, which knows which tab holds which song; this holds them.
@@ -64,6 +66,27 @@ final class LibraryModel {
         return indices.filter { i in
             (q.isEmpty || texts[i].contains(needle) || all[i].song.key == byKey) && (picked.isEmpty || picked.isSubset(of: tagKeys[i]))
         }.map { all[$0] }
+    }
+
+    /// How many of the tab's songs match the search, and the first `limit` of them A to Z: what a search across libraries shows under each
+    /// library. It builds no row for the rest, as `rows(in:query:picked:alphabetical:)` does for thousands of songs on every letter typed.
+    func firstMatches(in chip: String, query: String, limit: Int) -> (count: Int, first: [LibrarySong]) {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        let needle = Self.fold(q)
+        let byKey = q.count <= 2 ? KeyNames.normalized(q) : nil
+        var count = 0
+        var first: [LibrarySong] = []
+        let bytes = Array(needle.utf8)
+        for i in alphabeticalIndices(in: chip) where q.isEmpty || Self.contains(textBytes[i], bytes) || all[i].song.key == byKey {
+            count += 1
+            if first.count < limit { first.append(all[i]) }
+        }
+        return (count, first)
+    }
+
+    private static func contains(_ text: [UInt8], _ needle: [UInt8]) -> Bool {
+        guard text.count >= needle.count else { return false }
+        return text.withUnsafeBufferPointer { t in needle.withUnsafeBufferPointer { n in memmem(t.baseAddress, t.count, n.baseAddress, n.count) != nil } }
     }
 
     private func alphabeticalIndices(in chip: String) -> [Int] {

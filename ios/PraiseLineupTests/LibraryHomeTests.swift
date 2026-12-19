@@ -60,6 +60,15 @@ final class LibraryHomeTests: XCTestCase {
         XCTAssertNil(model.song(id: "gone"))
     }
 
+    /// Intent (PLS-1152): a search across libraries counts a library's matches and keeps only the first few A to Z, the same songs `rows` finds.
+    func testFirstMatchesCountEveryMatchAndKeepTheFirstFewAToZ() {
+        let model = LibraryModel(songs: [song("1", "Psalm 100"), song("2", "Amazing Grace"), song("3", "Psalm 9"), song("4", "Psalm 23")], chips: ["All"]) { _, _ in true }
+        let found = model.firstMatches(in: "All", query: "psalm", limit: 2)
+        XCTAssertEqual(found.count, 3)
+        XCTAssertEqual(found.first.map(\.song.title), ["Psalm 9", "Psalm 23"])
+        XCTAssertEqual(model.firstMatches(in: "All", query: "zzz", limit: 2).count, 0)
+    }
+
     func testRecentlyAddedListsNewestFirstAndSongsWithoutADateComeAfter() {
         let day = { (n: Int) in Date(timeIntervalSince1970: 1_700_000_000 + Double(n) * 86_400) }
         let songs = [
