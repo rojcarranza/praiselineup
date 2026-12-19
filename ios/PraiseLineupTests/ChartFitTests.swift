@@ -308,12 +308,16 @@ final class ChartFitTests: XCTestCase {
         checkTheFitTellsHowTheChartDrawsEachLine(scale: 2)
     }
 
-    /// Review finding on #1191's follow-up: below 3x SwiftUI draws a flat or sharp in the system font at the chord's unrounded scaled size,
-    /// so the fit has to measure it there to stay within a pixel of the chart. The drawn songs hold no flat or sharp chord.
+    /// Below 3x SwiftUI draws a flat or sharp in the system font at the chord's unrounded scaled size, so the fit has to measure it there to stay within a pixel of the chart.
+    /// The drawn songs hold no flat or sharp chord.
     @MainActor func testTheFitTellsHowTheChartDrawsALineWithFlatAndSharpChordsOnA2xScreen() {
-        for text in ["[Eb]Amazing [Bb7]grace how [Bbm]sweet the [F#]sound", "[Bb]Lord we [Ab]lift your [C#m7]name on [Eb]high",
+        let lines = [
+            "[Eb]Amazing [Bb7]grace how [Bbm]sweet the [F#]sound",
+            "[Bb]Lord we [Ab]lift your [C#m7]name on [Eb]high",
             // Each flat adds the same drift, so a row of them shows a font size off by a fraction of a point.
-            "[Bb][Eb][Ab][Db][Gb][Bbm][Ebm][Abm][Bb7][Eb7][Ab7][Db7][F#][C#][G#][F#m]"] {
+            "[Bb][Eb][Ab][Db][Gb][Bbm][Ebm][Abm][Bb7][Eb7][Ab7][Db7][F#][C#][G#][F#m]",
+        ]
+        for text in lines {
             checkTheFitTellsHowTheChartDrawsThisLine(ChartLineModel(text), in: "flats", scale: 2)
         }
     }
