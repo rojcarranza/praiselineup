@@ -95,7 +95,7 @@ struct LineupEditorScreen: View {
                 change { $0.entries.append(LineupEntry(songID: id, set: set == 0 ? nil : set)) }
             }
         }
-        .plSheet(item: $editing, detent: .large, takesTyping: true) { opened in
+        .plSheet(item: $editing, detent: .large, takesTyping: true, smokeItems: Array(lineup.entries.prefix(1))) { opened in
             let id = store.currentSongID(opened.songID)
             if let song = store.song(id) {
                 LineupSongSheet(entry: lineup.entries.first { $0.songID == id } ?? opened, song: song, lead: service.lead.flatMap(store.name(of:)), onClose: { editing = nil }) { saved in

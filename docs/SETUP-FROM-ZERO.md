@@ -113,6 +113,8 @@ Plus (the in-app purchase) is **not** set up. Payment work is on hold, see [SERV
 2. Click the blue **PraiseLineup** project, then the **PraiseLineup** target, then **Signing & Capabilities**.
 3. Keep **Automatically manage signing** on, with team `GS774V78F4` (or your own team).
 4. Check that the capabilities listed in step 2 appear. Xcode adds the App Group and the associated domains from the entitlements files.
+5. For the Mac smoke check (`python3 ios/Tools/mac_smoke.py`, `ios/README.md`), use an Apple silicon Mac registered as a device of the team, with an Apple Development certificate in its login keychain and a wildcard development profile (Xcode makes both when it signs a test app for that Mac).
+   To let the nightly run do it there, create the empty file `mac-smoke-signing` in `~/Library/Application Support/PraiseLineup/nightly`.
 
 ## 10. Run the app on a simulator
 

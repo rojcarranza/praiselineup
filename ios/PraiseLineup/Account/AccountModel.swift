@@ -551,6 +551,9 @@ final class AccountModel {
         }
     }
 
+    /// Shows the question with no join or start waiting for its answer, for the Mac smoke check.
+    func showNameQuestion() { askingName = true }
+
     /// The sheet that asks closed: saved the name (true) or left it (false).
     func answerName(_ saved: Bool) {
         askingName = false

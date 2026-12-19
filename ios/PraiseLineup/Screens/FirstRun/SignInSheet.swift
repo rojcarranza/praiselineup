@@ -28,6 +28,9 @@ final class SignInRequest {
         }
     }
 
+    /// Shows the sheet with nothing waiting for its answer, for the Mac smoke check.
+    fileprivate func present() { isPresented = true }
+
     /// The sheet went away, signed in or closed: the page that asked carries on.
     fileprivate func finish(_ signedIn: Bool) {
         isPresented = false
@@ -117,7 +120,7 @@ private struct SignInSheetPresenter: ViewModifier {
 
     func body(content: Content) -> some View {
         content.plSheet(isPresented: Binding(get: { request.isPresented }, set: { if !$0 { request.finish(false) } }),
-                        detent: textSize.isAccessibilitySize ? .large : .auto) {
+                        detent: textSize.isAccessibilitySize ? .large : .auto, smokeOpen: request.present) {
             SignInSheet(request: request)
         }
     }

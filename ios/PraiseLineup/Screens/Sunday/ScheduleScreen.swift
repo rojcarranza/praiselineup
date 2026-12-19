@@ -111,7 +111,7 @@ struct ScheduleList: View {
         }
         .navigationDestination(item: $planned) { LineupEditorScreen(serviceID: $0.id) }
         .plSheet(isPresented: $markingAway, detent: .large) { AwayDatesSheet(onClose: { markingAway = false }) }
-        .plSheet(item: $editing, detent: .large) { service in
+        .plSheet(item: $editing, detent: .large, smokeItems: Array(store.services.prefix(1))) { service in
             AssignSheet(service: service, onClose: { editing = nil }, onRemove: { store.removeService(service.id); editing = nil }) { assignments in
                 store.assign(assignments, to: service.id)
                 editing = nil

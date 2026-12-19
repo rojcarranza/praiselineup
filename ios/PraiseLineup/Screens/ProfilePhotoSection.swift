@@ -41,7 +41,7 @@ struct ProfilePhotoSection: View {
                 } else { unreadable = true }
             }
         }
-        .plSheet(item: $framing, detent: .large) { picked in
+        .plSheet(item: $framing, detent: .large, smokeItems: [PickedPhoto(image: UIImage(systemName: "person")!)]) { picked in
             FramePhotoSheet(image: picked.image) { framing = nil }
         }
     }

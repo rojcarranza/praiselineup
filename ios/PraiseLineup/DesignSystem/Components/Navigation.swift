@@ -227,59 +227,168 @@ extension EnvironmentValues {
 
 private struct CarriedSheet<Sheet: View>: ViewModifier {
     let isPresented: Binding<Bool>
+    let site: PLPanelSite
     let sheet: () -> Sheet
     @Environment(\.plPresentationCarry) private var carry
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: isPresented) { carry.apply(to: sheet()) }
+        content.sheet(isPresented: isPresented) { carry.apply(to: sheet().plSmokeOpened(site)) }
+            .plSmokePanel(site, isPresented)
     }
 }
 
 private struct CarriedItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
     let item: Binding<Item?>
+    let site: PLPanelSite
+    let smokeItems: () -> [Item]
     let sheet: (Item) -> Sheet
     @Environment(\.plPresentationCarry) private var carry
 
     func body(content: Content) -> some View {
-        content.sheet(item: item) { carry.apply(to: sheet($0)) }
+        content.sheet(item: item) { carry.apply(to: sheet($0).plSmokeOpened(site)) }
+            .plSmokePanel(site, item, smokeItems)
     }
 }
 
 private struct CarriedCover<Cover: View>: ViewModifier {
     let isPresented: Binding<Bool>
+    let site: PLPanelSite
     let cover: () -> Cover
     @Environment(\.plPresentationCarry) private var carry
 
     func body(content: Content) -> some View {
-        content.fullScreenCover(isPresented: isPresented) { carry.apply(to: cover()) }
+        content.fullScreenCover(isPresented: isPresented) { carry.apply(to: cover().plSmokeOpened(site)) }
+            .plSmokePanel(site, isPresented)
     }
 }
 
 private struct CarriedItemCover<Item: Identifiable, Cover: View>: ViewModifier {
     let item: Binding<Item?>
+    let site: PLPanelSite
+    let smokeItems: () -> [Item]
     let cover: (Item) -> Cover
     @Environment(\.plPresentationCarry) private var carry
 
     func body(content: Content) -> some View {
-        content.fullScreenCover(item: item) { carry.apply(to: cover($0)) }
+        content.fullScreenCover(item: item) { carry.apply(to: cover($0).plSmokeOpened(site)) }
+            .plSmokePanel(site, item, smokeItems)
+    }
+}
+
+/// Where a panel is presented from, which the Mac smoke check reports (`MacSmoke`).
+struct PLPanelSite {
+    let file: String
+    let line: Int
+    /// No button opens it on this device, so the check must not either: the system would stop the app.
+    var skipped = false
+}
+
+extension View {
+    /// The panel's content says it was drawn: a panel counts as opened only here, however it came up.
+    func plSmokeOpened(_ site: PLPanelSite) -> some View {
+        #if DEBUG && !PL_SHARE_EXTENSION
+            onAppear { if MacSmoke.isOn { MacSmoke.log("opened \(MacSmoke.name(site))") } }
+        #else
+            self
+        #endif
+    }
+
+    func plSmokePanel(_ site: PLPanelSite, _ isPresented: Binding<Bool>) -> some View {
+        #if DEBUG && !PL_SHARE_EXTENSION
+            onAppear {
+                guard MacSmoke.isOn else { return }
+                let open = { isPresented.wrappedValue = true }
+                MacSmoke.offer(site, [.init(open: open, close: { isPresented.wrappedValue = false })])
+            }
+                .onDisappear { if MacSmoke.isOn { MacSmoke.withdraw(site) } }
+        #else
+            self
+        #endif
+    }
+
+    func plSmokePanel<Item: Identifiable>(_ site: PLPanelSite, _ item: Binding<Item?>, _ items: @escaping () -> [Item]) -> some View {
+        #if DEBUG && !PL_SHARE_EXTENSION
+            onAppear {
+                guard MacSmoke.isOn else { return }
+                let close = { item.wrappedValue = nil }
+                MacSmoke.offer(site, items().map { one in .init(open: { item.wrappedValue = one }, close: close) })
+            }
+                .onDisappear { if MacSmoke.isOn { MacSmoke.withdraw(site) } }
+        #else
+            self
+        #endif
+    }
+}
+
+extension Binding where Value == Bool {
+    /// This binding, with `open` doing what setting it to true does in the Mac smoke check.
+    @MainActor func plSmokeOpens(_ open: (() -> Void)?) -> Binding<Bool> {
+        #if DEBUG && !PL_SHARE_EXTENSION
+            if MacSmoke.isOn, let open {
+                return Binding(get: { wrappedValue }, set: { if $0 { open() } else { wrappedValue = false } })
+            }
+        #endif
+        return self
     }
 }
 
 extension View {
-    func plSheet<Sheet: View>(isPresented: Binding<Bool>, detent: PLSheetDetent = .medium, takesTyping: Bool = false, followsKeyboard: Bool = false, @ViewBuilder content: @escaping () -> Sheet) -> some View {
-        modifier(CarriedSheet(isPresented: isPresented) { content().plSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard) })
+    /// `smokeOpen` is for a panel whose binding cannot be set to true, `smokeItems` for the items the Mac smoke check opens a panel with,
+    /// `smokeSkips` for one this device cannot show.
+    func plSheet<Sheet: View>(
+        isPresented: Binding<Bool>,
+        detent: PLSheetDetent = .medium,
+        takesTyping: Bool = false,
+        followsKeyboard: Bool = false,
+        smokeOpen: (() -> Void)? = nil,
+        file: String = #fileID,
+        line: Int = #line,
+        @ViewBuilder content: @escaping () -> Sheet
+    ) -> some View {
+        let site = PLPanelSite(file: file, line: line)
+        return modifier(
+            CarriedSheet(isPresented: isPresented.plSmokeOpens(smokeOpen), site: site) {
+                content().plSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard)
+            })
     }
 
-    func plSheet<Item: Identifiable, Sheet: View>(item: Binding<Item?>, detent: PLSheetDetent = .medium, takesTyping: Bool = false, followsKeyboard: Bool = false, @ViewBuilder content: @escaping (Item) -> Sheet) -> some View {
-        modifier(CarriedItemSheet(item: item) { content($0).plSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard) })
+    func plSheet<Item: Identifiable, Sheet: View>(
+        item: Binding<Item?>,
+        detent: PLSheetDetent = .medium,
+        takesTyping: Bool = false,
+        followsKeyboard: Bool = false,
+        smokeItems: @autoclosure @escaping () -> [Item] = [],
+        file: String = #fileID,
+        line: Int = #line,
+        @ViewBuilder content: @escaping (Item) -> Sheet
+    ) -> some View {
+        let site = PLPanelSite(file: file, line: line)
+        return modifier(
+            CarriedItemSheet(item: item, site: site, smokeItems: smokeItems) {
+                content($0).plSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard)
+            })
     }
 
-    func plFullScreenCover<Cover: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Cover) -> some View {
-        modifier(CarriedCover(isPresented: isPresented, cover: content))
+    func plFullScreenCover<Cover: View>(
+        isPresented: Binding<Bool>,
+        smokeSkips: Bool = false,
+        file: String = #fileID,
+        line: Int = #line,
+        @ViewBuilder content: @escaping () -> Cover
+    ) -> some View {
+        let site = PLPanelSite(file: file, line: line, skipped: smokeSkips)
+        return modifier(CarriedCover(isPresented: isPresented, site: site, cover: content))
     }
 
-    func plFullScreenCover<Item: Identifiable, Cover: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> Cover) -> some View {
-        modifier(CarriedItemCover(item: item, cover: content))
+    func plFullScreenCover<Item: Identifiable, Cover: View>(
+        item: Binding<Item?>,
+        smokeItems: @autoclosure @escaping () -> [Item] = [],
+        file: String = #fileID,
+        line: Int = #line,
+        @ViewBuilder content: @escaping (Item) -> Cover
+    ) -> some View {
+        let site = PLPanelSite(file: file, line: line)
+        return modifier(CarriedItemCover(item: item, site: site, smokeItems: smokeItems, cover: content))
     }
 
     /// A column's background, down to the bottom of the screen. As with a sheet, only a screen that takes typing leaves room for the keyboard;
