@@ -4,7 +4,6 @@ import XCTest
 /// What the tests in more than one of the AccessibilityAuditTests files share: a song file to import, the words a picture of
 /// the screen or of an element shows, and a slow drag that moves the page.
 extension AccessibilityAuditTests {
-    /// A leader's arrangement of a public-domain hymn, as a song file has it: a long title, and eleven sections, more than a lineup row names.
     /// The row Add from library offers for a song imported from a file, found by searching for part of its title. With the Songbook on the sheet lists
     /// 1,182 songs before a song added on the device and draws only the rows near its top, so the row is not there until the search narrows the list (PLS-1116).
     func importedSongRow(in app: XCUIApplication, searching words: String) -> XCUIElement {
@@ -15,6 +14,7 @@ extension AccessibilityAuditTests {
         return app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-cho-'")).firstMatch
     }
 
+    /// A leader's arrangement of a public-domain hymn, as a song file has it: a long title, and eleven sections, more than a lineup row names.
     static let praiseToTheLord = """
     {title: Praise to the Lord, the Almighty, the King of Creation}
     {lyricist: Joachim Neander}
