@@ -1,3 +1,6 @@
+// the Live Activity's now and next song and place in the setlist, and a launch asking Live Activities nothing unless
+// an earlier run started one and left it showing (`StageActivityTests`)
+
 import XCTest
 @testable import PraiseLineup
 

@@ -1,3 +1,7 @@
+// singers' keys (`SingerKeysTests`: the `{x_singer_key}` lines read, written and left alone by a transpose, kept
+// through the song editor, pasted ChordPro and the server's song body, a minor song's keys, the date's leader and the
+// short names)
+
 import XCTest
 @testable import PraiseLineup
 

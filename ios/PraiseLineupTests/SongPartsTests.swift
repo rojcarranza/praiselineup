@@ -1,3 +1,5 @@
+// Also described together with `ListenFixesTests`: see the comment at the top of `ListenFixesTests.swift`.
+
 import XCTest
 @testable import PraiseLineup
 

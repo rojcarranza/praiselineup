@@ -1,3 +1,10 @@
+// the tuner's and the key finder's microphone taps (each put on an engine that renders a recording offline in place
+// of the microphone, run on that engine's own audio thread, the A string's reading reaching the Tuner and the whole
+// recording reaching the key finder; `TunerTests`, `KeyFinderTests`)
+//
+// key detection by FFT (chord progressions rendered as stacked harmonics, one second a chord, transposed to all 12
+// keys and scored against the detection algorithm; `KeyFinderTests`)
+
 import AVFoundation
 import XCTest
 @testable import PraiseLineup

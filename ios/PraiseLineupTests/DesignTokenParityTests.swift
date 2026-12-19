@@ -1,3 +1,5 @@
+// token parity against the CSS (including each light theme in `themes.css`)
+
 import XCTest
 import UIKit
 import SwiftUI

@@ -1,3 +1,5 @@
+// the lineup (built, reordered, published; a lineup tempo or key leaves the song's own alone)
+
 import XCTest
 @testable import PraiseLineup
 

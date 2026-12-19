@@ -1,3 +1,8 @@
+// the pad (`PadTests`: each starter song's key gives a pad strongest on its root with no third and nothing near full
+// scale, the loop joins without a click, and rendered offline through its own engine the pad follows the sample
+// lineup from D to D to C, playing on into the song in the same key, sounding both keys halfway across and never
+// going quiet, then fading out; stopping the click leaves the pad its audio session
+
 import Accelerate
 import AVFoundation
 import Foundation

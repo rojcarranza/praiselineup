@@ -1,3 +1,5 @@
+// the Settings rows that open a page (Notifications, Design system and its groups, upright and on its side)
+
 import XCTest
 
 /// Intent (task PREB-46's goal): "On an iPad, tapping Notifications in Settings opens the Notifications page, upright and on its side,

@@ -9,15 +9,22 @@
 
 ## What we are asking for
 
-The worship team app becomes **PraiseLineup**: one app for a solo player, a band or a church team. It points to the Bible without shutting out players who are not in a church.
+The worship team app becomes **PraiseLineup**: one app for a solo player, a band or a church team.
+It points to the Bible without shutting out players who are not in a church.
 
-Please draw the new design on top of your existing system. The structure is settled and drawn as a wireframe; the look, the mark and the detail are yours.
+Please draw the new design on top of your existing system.
+The structure is settled and drawn as a wireframe; the look, the mark and the detail are yours.
 
 ## What to deliver
 
-1. **Name and mark.** A logo, an app icon and a wordmark for PraiseLineup.
-2. **A short home-screen name.** iOS cuts long names under the icon, so "PraiseLineup" may show as abbreviated. Confirm the name that sits under the icon (PRD risk 8).
-3. **Voice for three audiences.** A solo player, a band and a church team read the same app. Faith words appear only inside a church group (PRD 7.1). Your brand line, "green, new life feel for worshipping the Lord", keeps its green; widen what it means.
+1. **Name and mark.**
+   A logo, an app icon and a wordmark for PraiseLineup.
+2. **A short home-screen name.** iOS cuts long names under the icon, so "PraiseLineup" may show as abbreviated.
+   Confirm the name that sits under the icon (PRD risk 8).
+3. **Voice for three audiences.**
+   A solo player, a band and a church team read the same app.
+   Faith words appear only inside a church group (PRD 7.1).
+   Your brand line, "green, new life feel for worshipping the Lord", keeps its green; widen what it means.
 4. **The UI kit, redrawn for direction B.** Every screen marked New or Changed in the screen table below, on iPhone and iPad, in light and dark.
 5. **New components.**
    - The four choice cards on How will you play?
@@ -27,19 +34,23 @@ Please draw the new design on top of your existing system. The structure is sett
    - The free-songs counter ("8 of 30 free songs").
    - The Add to chooser in Add song.
    - The Plus sheet and the Leave sheet.
-6. **iPad.** A sidebar listing Lineup (or the first tab's name), Library, Tools and each group by name, with Settings behind the avatar. iPad works in landscape on a music stand.
+6. **iPad.**
+   A sidebar listing Lineup (or the first tab's name), Library, Tools and each group by name, with Settings behind the avatar. iPad works in landscape on a music stand.
 
 ## What stays
 
 - Your palette, type (Newsreader, Figtree, JetBrains Mono), spacing, radii, shadows and components.
-- The song chart, its five-button dock, stage mode and Tools. They change only in words ("setlist", "Stage Focus") and in stage mode running across sets.
-- Every church feature: This Sunday, CCLI details, SongSelect import, devotions and prayer requests. A person in one church only still sees today's four tabs: Sunday, Library, Tools and Team.
+- The song chart, its five-button dock, stage mode and Tools.
+  They change only in words ("setlist", "Stage Focus") and in stage mode running across sets.
+- Every church feature: This Sunday, CCLI details, SongSelect import, devotions and prayer requests.
+  A person in one church only still sees today's four tabs: Sunday, Library, Tools and Team.
 
 ## The product on one page
 
 A person starts in one of three ways, and can add more groups later:
 
-- **Just me:** your own songs, charts, a click, a tuner and stage mode. No account needed.
+- **Just me:** your own songs, charts, a click, a tuner and stage mode.
+  No account needed.
 - **A band:** shared songs and setlists, gigs and rehearsals with a place and one or more sets, and a feed for announcements and notes.
 - **A church team:** everything the app does for worship teams today.
 
@@ -63,13 +74,15 @@ Prices (PRD section 9): the download is free; churches and joining stay free; **
 
 ## The wireframe
 
-Open [redesign/wireframe.html](redesign/wireframe.html) in any browser from a clone of the repository. It needs no network: it uses the app's own font files.
+Open [redesign/wireframe.html](redesign/wireframe.html) in any browser from a clone of the repository.
+It needs no network: it uses the app's own font files.
 
 - **Who is using it** switches between Just me, a band, a church, and a person in a band and a church.
 - **Start from Welcome** walks the first run.
 - The buttons beside the phone jump to each screen; the note above them says what changed on that screen.
 
-The wireframe uses your tokens so it reads like the app, but it is a guide to structure and content, not a visual design. Improve the layout, hierarchy and detail freely; keep the screens, their contents and the words.
+The wireframe uses your tokens so it reads like the app, but it is a guide to structure and content, not a visual design.
+Improve the layout, hierarchy and detail freely; keep the screens, their contents and the words.
 
 ![First run: Welcome, How will you play?, Start your band, Create a church, Join a group and Invite](redesign/first-run.png)
 
@@ -81,7 +94,8 @@ The wireframe uses your tokens so it reads like the app, but it is a guide to st
 
 ## Screens
 
-Numbers match PRD section 7.3, which has every screen's contents and states. Numbers are stable because the app's code refers to them; 13 and 14 were removed earlier and stay unused.
+Numbers match PRD section 7.3, which has every screen's contents and states.
+Numbers are stable because the app's code refers to them; 13 and 14 were removed earlier and stay unused.
 
 | # | Screen | Status | In the wireframe | States to draw |
 |---|---|---|---|---|
@@ -118,7 +132,8 @@ Numbers match PRD section 7.3, which has every screen's contents and states. Num
 
 ## Flows to show
 
-PRD section 7.4 lists all 17. The new ones matter most:
+PRD section 7.4 lists all 17.
+The new ones matter most:
 
 - 10, Just me starts, with no sign-in.
 - 11, a band starts and invites.
@@ -131,7 +146,8 @@ PRD section 7.4 lists all 17. The new ones matter most:
 
 ## Sample content
 
-Use only public-domain songs and invented people (PRD 7.5). In short:
+Use only public-domain songs and invented people (PRD 7.5).
+In short:
 
 - Riverside Church's Sunday band, led by Anna Visser.
 - The Wanderers, a band led by Sam Mulder.
@@ -142,12 +158,14 @@ Use only public-domain songs and invented people (PRD 7.5). In short:
 
 - Controls at least 28 by 28 points; text that grows to 200%; VoiceOver labels on every control (PRD 7.1).
 - Stage mode dark by default; an "offline" badge, never a blocking error.
-- SF Symbols in the app. Lucide stand-ins in the kit are fine, as before.
+- SF Symbols in the app.
+  Lucide stand-ins in the kit are fine, as before.
 - Say what the app is: the name can sound like a lessons app (PRD risk 12).
 
 ## What to send back
 
-1. A new zip of the whole design system. We replace [`design-system/delivered/`](../design-system/delivered/) with it as one piece, as with the first delivery.
+1. A new zip of the whole design system.
+   We replace [`design-system/delivered/`](../design-system/delivered/) with it as one piece, as with the first delivery.
 2. In it, an updated `github.md` and `ui_kits/ios/README.md` that map your screens to the numbers above (1 to 34).
 3. The logo and wordmark as SVG, and the app icon as a 1024 by 1024 master.
 4. Any new font with a licence that lets the app bundle it, such as the SIL Open Font License, with the licence text.

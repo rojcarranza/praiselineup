@@ -1,3 +1,7 @@
+// Also described together with `ListenFixesTests`: see the comment at the top of `ListenFixesTests.swift`.
+//
+// Also described together with `SingAlongTests`: see the comment at the top of `SingAlongTests.swift`.
+
 import XCTest
 
 /// PLS-64 piece two, the captain's ask: play the song they practise from their own Spotify with the chart still on screen. A launch with

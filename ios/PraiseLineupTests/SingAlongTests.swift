@@ -1,3 +1,13 @@
+// `SingAlongTests` covers the two picks per service, the version chosen last and what stage mode plays, reading a key
+// from real titles, the merged list (the song's title only, the chart's key first, at most 10) and one failed search
+// left out, with the count of failed searches told; `RecordingPickerTests` covers the one recording picker both
+// services share (`RecordingPicker.handle` and `RecordingPickerModel`): Looking until a search answers, a late answer
+// changing nothing, failed searches not read as nothing found, a Spotify sign-out during a search named, Keep
+// stopping the search and leaving no error, the strip's Change recording opening on the results, a change of version
+// loading that version's pick, pick and forget, and Apple Music searching once it can; `AppleMusicStripUITests` picks
+// a sing-along version once and switches between the two versions in the strip, and `ListenStripUITests` checks that
+// Sing along opens Listen on the Sing-along choice when the song has no pick.
+
 import XCTest
 @testable import PraiseLineup
 

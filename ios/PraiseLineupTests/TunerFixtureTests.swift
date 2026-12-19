@@ -1,3 +1,20 @@
+// The tuner's listening is checked by four unit suites (PLS-845), and its instruments by two more (PLS-848).
+// `TunerFixtureTests` plays 27 recorded acoustic guitar notes (NSynth, CC BY 4.0, in
+// `PraiseLineupTests/Fixtures/Tuner` with their README) through the tap's window code at the recorded level, -30 dBFS
+// and -42 dBFS with room noise at -66 dBFS, and judges what the tuner shows window by window (no wrong string, blank
+// time under 5%, an A 36 cents flat reads Tighten, a note plucked again for 20 s keeps reading), plus synthesised
+// plucks for every string of every tuning, a weak low-string fundamental, a high E coming in over a ringing A, a low
+// E whose envelope beats, also plucked again while it rings, the reference pitch and a 44.1 kHz tap.
+// `NoteFollowerTests` covers the follower's moves (settling, harmonics, a turned peg, takeover, silence) and
+// `RoomFloorTests` the learned loudness floor; `TuningsTests` covers the catalog, A4 and the search range.
+// `TunerInstrumentTests` reads every string of every tuning in Auto from recorded notes (`Fixtures/Tuner/Tunings`,
+// the bass and ukulele being stand-ins: see its README) against each recording's measured pitch, and covers the
+// chosen instrument and A4 kept on the device, Chromatic, Hear the note pausing the listening and a call during it;
+// `StrumCheckTests` reads strums mixed from the recordings and the check's moves.
+//
+// All run in the unit run with no setup. `TunerPickerUITests` opens the instrument sheet, a tunings page (Bass 5
+// included), the reference pitch, Hear the note and the strum check, and relaunches to see the choice and A4 kept.
+
 import AVFoundation
 import XCTest
 @testable import PraiseLineup

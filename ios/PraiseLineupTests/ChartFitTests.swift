@@ -1,3 +1,6 @@
+// chart fit and wrapping (every hymn breaks only between words, the fit's row count against the drawn chart, a set
+// size stopping where every word fits its column, a word wider than its column wrapping inside it)
+
 import XCTest
 import SwiftUI
 import UIKit

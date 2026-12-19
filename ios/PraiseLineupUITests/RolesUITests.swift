@@ -1,3 +1,6 @@
+// roles (the leader adds a role from the Sunday sheet, it shows on every date and can be filled, the Roles page under
+// Members lists it editable for the leader and read-only for a member)
+
 import XCTest
 
 /// Intent (PLS-85 piece 1, the captain's ask): "a way to add roles that's not yet in the default, for example for the church, who's sharing

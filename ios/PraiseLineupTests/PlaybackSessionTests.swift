@@ -1,3 +1,5 @@
+// it also leaves another sound its session, and a key listen ending under a playing holder brings playback back
+
 import Foundation
 import Testing
 @testable import PraiseLineup

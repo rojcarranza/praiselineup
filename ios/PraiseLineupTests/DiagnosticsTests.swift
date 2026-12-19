@@ -1,3 +1,7 @@
+// `DiagnosticsTests` covers what is kept and dropped from MetricKit-shaped JSON, filing two real crash reports with
+// deep call stacks (`PraiseLineupTests/Fixtures/Diagnostics`) from a dispatch queue as MetricKit does, the queue's
+// cap, which server answers finish a report, and an upload with no Authorization header.
+
 import XCTest
 @testable import PraiseLineup
 

@@ -1,3 +1,8 @@
+// `AppleMusicPlaybackTests` covers access (a failed subscription read is not read as no subscription, and does not
+// take away a working recording), search, play and the per-service pick against a stand-in for MusicKit;
+// `AppleMusicStripUITests` launches with `-plState appleMusic=demo` and checks the strip (cover art, Open in Apple
+// Music, and Stop taking the bar away), and that the Listen sheet offers Allow Apple Music beside Open in Spotify.
+
 import XCTest
 @testable import PraiseLineup
 

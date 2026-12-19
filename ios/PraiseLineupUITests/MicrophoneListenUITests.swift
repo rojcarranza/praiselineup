@@ -1,3 +1,9 @@
+// the Tuner and the key finder listening with the microphone allowed and the app still running
+// (`MicrophoneListenUITests`, on request only)
+//
+// It answers Allow and listens through the Mac's microphone, so it runs only with `TEST_RUNNER_PL_LIVE_MICROPHONE=1`
+// and skips otherwise; it resets the app's microphone answer before and after each test.
+
 import XCTest
 
 /// Intent (issue #412's goal): with the microphone allowed, the Tuner and the key finder listen and the app keeps running. The audio

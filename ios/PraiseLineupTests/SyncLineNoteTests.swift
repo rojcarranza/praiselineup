@@ -1,3 +1,5 @@
+// Also described together with `LineNoteTests`: see the comment at the top of `LineNoteTests.swift`.
+
 import XCTest
 @testable import PraiseLineup
 

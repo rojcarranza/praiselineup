@@ -1,3 +1,12 @@
+// the chord reader and fingerings (`ChordReaderTests`: all 152 spellings of the 51 chord kinds in
+// `ChordSpellingTable` read as their notes on 12 roots, a slash that is no note stays in the quality, `ma7` is not
+// minor; `ChordFingeringTests`: every bundled guitar and ukulele fingering sounds its chord's notes and has finger
+// numbers four fingers can play, every spelling on every root shows fingerings that fit it or a simpler chord with a
+// line saying so, guitar slash chords put the bass lowest, a slash chord with no such fingering says under each
+// fingering whether that shape plays its bass, a 13sus4 keyboard keeps its fourth, and every name has a keyboard)
+//
+// chord spelling in all 12 keys
+
 import Foundation
 import Testing
 @testable import PraiseLineup

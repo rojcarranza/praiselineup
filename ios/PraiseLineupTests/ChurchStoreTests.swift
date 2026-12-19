@@ -1,3 +1,5 @@
+// the store (including the schedule)
+
 import XCTest
 @testable import PraiseLineup
 

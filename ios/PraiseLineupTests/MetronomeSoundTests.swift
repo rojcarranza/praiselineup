@@ -1,3 +1,6 @@
+// the sounds (the new click at least 5 dB louder than the old, nothing past full scale, every drum hit on its
+// scheduled sample over 10 minutes)
+
 import XCTest
 import AVFoundation
 @testable import PraiseLineup

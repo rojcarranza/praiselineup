@@ -1,3 +1,7 @@
+// first run (live against the test server with its test sign-in: create a church, join by code, members, hand-over
+// and Delete my account, how This Sunday and the Schedule name the leader, and a session the server ends on This
+// Sunday going back to Welcome; skipped when the server is unreachable)
+
 import XCTest
 
 /// The erasing sign-out and account deletion, against the local server as the rest of `FirstRunUITests`.

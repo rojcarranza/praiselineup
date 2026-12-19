@@ -1,3 +1,6 @@
+// `ChurchEventsUITests` adds, edits and deletes an event as a leader, reads as a member and finds the Calendar link
+// as a church admin (`PL_SHOTS_DIR` photographs them).
+
 import XCTest
 
 /// Intent (PLS-491 piece 2): a church group has church events. A leader adds, edits and deletes one on the Schedule, a member only

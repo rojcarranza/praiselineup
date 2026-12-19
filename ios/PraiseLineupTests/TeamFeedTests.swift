@@ -1,3 +1,5 @@
+// the feed rules
+
 import XCTest
 @testable import PraiseLineup
 

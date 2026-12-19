@@ -1,3 +1,7 @@
+// the Key menu's 24 keys with the song's mode first, the Original key menu in the song's mode, a minor key and
+// recording key saved and read back as minor, the recording and singers' keys following the song to the other mode,
+// and a recording key saved earlier as a major name read as minor
+
 import XCTest
 @testable import PraiseLineup
 

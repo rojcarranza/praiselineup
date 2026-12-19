@@ -1,3 +1,9 @@
+// the app's own announcements, maintenance messages and feature switches (`AppStatusTests`: the banner, the account
+// that is the owner by checking the server's `/admin/config` route, the switches' enable calls, and the last switch
+// values kept on the phone through an offline relaunch until a sign-out; empty and whitespace-only config values are
+// trimmed and sent as nil to clear them; a save after a failed config read sends nothing, the owner's page reads the
+// minimum the server applies again after a save, and a failed counts read says so)
+
 import XCTest
 @testable import PraiseLineup
 

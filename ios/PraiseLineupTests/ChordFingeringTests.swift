@@ -1,3 +1,5 @@
+// Also described together with `ChordReaderTests`: see the comment at the top of `ChordReaderTests.swift`.
+
 import Foundation
 import Testing
 @testable import PraiseLineup

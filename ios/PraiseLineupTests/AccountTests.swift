@@ -1,3 +1,5 @@
+// Also described together with `GoogleSignInTests`: see the comment at the top of `GoogleSignInTests.swift`.
+
 import os
 import XCTest
 @testable import PraiseLineup

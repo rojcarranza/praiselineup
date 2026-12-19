@@ -1,3 +1,6 @@
+// `ChurchEventTests` covers arrival and tombstones, outbox sends and retries, validation, Lineup across churches and
+// the calendar plan;
+
 import XCTest
 @testable import PraiseLineup
 

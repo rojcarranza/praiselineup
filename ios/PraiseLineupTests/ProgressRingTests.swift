@@ -1,3 +1,6 @@
+// settings, the progress ring's count on one line inside the ring at every text size, read from pictures of the ring
+// as the import overlay draws it (`ProgressRingTests`)
+
 import SwiftUI
 import Testing
 import Vision

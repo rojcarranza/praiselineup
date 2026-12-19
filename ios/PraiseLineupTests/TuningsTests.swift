@@ -1,3 +1,5 @@
+// Also described together with `TunerFixtureTests`: see the comment at the top of `TunerFixtureTests.swift`.
+
 import XCTest
 @testable import PraiseLineup
 

@@ -44,14 +44,19 @@ flowchart TD
 
 **Facts**
 
-- `.githooks/pre-push` refuses a push to any remote other than `origin`, except the old `no-mistakes` remote, and takes two kinds of push to `origin`: a branch other than `main` and `release/*` whose tree has a `baseline gate` record (a `tmp/` branch and a commit already on `origin`'s default branch need none), and a new `refs/tags/v*` tag. Infinitary's own review and checks replace the no-mistakes gate (the captain's direction).
+- `.githooks/pre-push` refuses a push to any remote other than `origin`, except the old `no-mistakes` remote, and takes two kinds of push to `origin`: a branch other than `main` and `release/*` whose tree has a `baseline gate` record (a `tmp/` branch and a commit already on `origin`'s default branch need none), and a new `refs/tags/v*` tag.
+  Infinitary's own review and checks replace the no-mistakes gate (the captain's direction).
   (Fact: `.githooks/pre-push`.)
-- Every task copy on a Mac shares one git config, so one gate. no-mistakes finds a copy by its folder, so a copy it never registered answers `repo not initialized`; `python3 ios/Tools/gate_claim.py` points the gate's database row at the current copy (the move `no-mistakes init` makes only when the registered folder is gone) and refuses while a run of the gate is unfinished. `no-mistakes init` in a task copy makes a second gate and rewrites the shared remote.
+- Every task copy on a Mac shares one git config, so one gate. no-mistakes finds a copy by its folder, so a copy it never registered answers `repo not initialized`; `python3 ios/Tools/gate_claim.py` points the gate's database row at the current copy (the move `no-mistakes init` makes only when the registered folder is gone) and refuses while a run of the gate is unfinished.
+  `no-mistakes init` in a task copy makes a second gate and rewrites the shared remote.
   (Fact: `ios/Tools/gate_claim.py`, checked on a scratch `NM_HOME` with no-mistakes 1.111.0.)
 - A crew push is the quick check, `baseline gate`, then `git push origin <branch>`: the gate runs the lint and the tests the change reaches and writes a record named for the tree in the clone's shared git folder (`baseline/gate-records/`), which the hook reads.
   (Fact: `AGENTS.md`, "Pushing".)
   The gate's own steps and files described below remain in the repository but no push depends on them.
-- The gate runs no AI review: its `gates` block has two entries after the `test` step, which a skip list never skips. `guard-tests` runs the guard tests (`scripts/test-gate-guard.py`, `scripts/test-gate-simulator-guard.py`, `scripts/test-gate-evidence.py`), `ios/Tools/test_task_simulator.py`, `ios/Tools/test_hot_reload.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, `test_release_changelog.py`, `test_release_login.py`, `test_gate_claim.py` and `test_mac_smoke.py`. The same 12 guard commands are also the `extra_tests` list in `.baseline/profile.json`, which `baseline gate` runs beside the picker once it reads that key; the `guard-tests` entry stays until the gate stops reading `.no-mistakes.yaml`. `unit-tests` runs `baseline tests`, which picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh` on a gate simulator, every class when the change touches shared set-up.
+- The gate runs no AI review: its `gates` block has two entries after the `test` step, which a skip list never skips.
+  `guard-tests` runs the guard tests (`scripts/test-gate-guard.py`, `scripts/test-gate-simulator-guard.py`, `scripts/test-gate-evidence.py`), `ios/Tools/test_task_simulator.py`, `ios/Tools/test_hot_reload.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, `test_release_changelog.py`, `test_release_login.py`, `test_gate_claim.py` and `test_mac_smoke.py`.
+  The same 12 guard commands are also the `extra_tests` list in `.baseline/profile.json`, which `baseline gate` runs beside the picker once it reads that key; the `guard-tests` entry stays until the gate stops reading `.no-mistakes.yaml`.
+  `unit-tests` runs `baseline tests`, which picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh` on a gate simulator, every class when the change touches shared set-up.
   (Fact: `.no-mistakes.yaml`, `.baseline/profile.json`.)
 - The `lint` command is `baseline lint .`: swift-format against the findings listed in `.baseline-lint-known` (only new ones fail), shellcheck, the secret scan (`ios/Tools/secret_scan.py` and the baseline's own scan), the presentation check (`ios/Tools/check_presentations.py`, which fails a sheet or full-screen cover opened without `plSheet` or `plFullScreenCover`) and a file-size limit of 1000 lines (files over it are listed in `.baseline-long-files` and may not grow).
   (Fact: `.no-mistakes.yaml`, `.baseline/profile.json`.)
@@ -139,8 +144,15 @@ flowchart TD
 
 **Facts**
 
-- `ios/Tools/nightly_install.sh` installs a launchd agent that runs `nightly_ui_tests.sh` once a night at 1:00 AM, the Mac's local time (`StartCalendarInterval`), as an Interactive process; before PLS-994 it ran every 900 seconds and so tested each new main commit. A night with no new commit runs nothing. `install` and `uninstall` refuse while the job is running, because unloading it stops the run it started (on 6 December 2026 an `install` mid-run stopped the server's Thread Sanitizer stage, and launchd's default 5 s exit timeout killed the run before it put its commit status); the job's `ExitTimeOut` of 120 s lets a run launchd stops for another reason post its result and clean up. (Fact: `nightly_install.sh`, `test_nightly_install.py`.) A run on request is the same script started by hand on the nightly Mac (`sh ios/Tools/nightly_ui_tests.sh`); it tests the newest main and skips a commit that already has a result unless given `--again`. `release.py upload` still defaults to the newest passed commit. (Fact: the script, `nightly_ui_tests.sh`.)
-- The script stops when the newest `origin/main` already has a result, or when a run holds the lock. A full run tests the newest `origin/main` once, and merges made during a run wait for the next one (the script's header).
+- `ios/Tools/nightly_install.sh` installs a launchd agent that runs `nightly_ui_tests.sh` once a night at 1:00 AM, the Mac's local time (`StartCalendarInterval`), as an Interactive process; before PLS-994 it ran every 900 seconds and so tested each new main commit.
+  A night with no new commit runs nothing.
+  `install` and `uninstall` refuse while the job is running, because unloading it stops the run it started (on 6 December 2026 an `install` mid-run stopped the server's Thread Sanitizer stage, and launchd's default 5 s exit timeout killed the run before it put its commit status); the job's `ExitTimeOut` of 120 s lets a run launchd stops for another reason post its result and clean up.
+  (Fact: `nightly_install.sh`, `test_nightly_install.py`.)
+  A run on request is the same script started by hand on the nightly Mac (`sh ios/Tools/nightly_ui_tests.sh`); it tests the newest main and skips a commit that already has a result unless given `--again`.
+  `release.py upload` still defaults to the newest passed commit.
+  (Fact: the script, `nightly_ui_tests.sh`.)
+- The script stops when the newest `origin/main` already has a result, or when a run holds the lock.
+  A full run tests the newest `origin/main` once, and merges made during a run wait for the next one (the script's header).
 - More than one Mac may have the job (PLS-993); `install` writes it with `--scheduled`.
   Before a full run of `origin/main` that posts its result, the script claims the commit on GitHub with a pending commit status `nightly/full-run`, "Running on <Mac>, claim <id>", and stands down when a run on another Mac has claimed or finished the commit there; two claims in the same seconds agree on the oldest.
   At a `--scheduled` start a busy Mac (a simulator booted, a build tool running, under half the CPU idle, or memory short) claims nothing and looks again every 5 minutes, so a free Mac takes the night; after 2 hours with no claim it claims the commit busy or not.
@@ -153,7 +165,8 @@ flowchart TD
   It posts the summary to GitHub issue #690 (`PL_NIGHTLY_ISSUE`, default 690) and shows a macOS notification.
   (Fact: `nightly_ui_tests.sh`, `docs/RELEASING.md`.)
 - The job posts with `gh-axi`, never plain `gh`; gh-axi runs `gh` underneath, so both must be on the job's PATH.
-  Its PATH is the one `nightly_install.sh install` writes: the usual folders, then the folders where the shell that ran `install` found `infinitary-axi`, `infisical`, `gh-axi` and `gh`. `install` warns when that shell finds no `infisical`, because the release archive stage's id writers run it (PLS-868).
+  Its PATH is the one `nightly_install.sh install` writes: the usual folders, then the folders where the shell that ran `install` found `infinitary-axi`, `infisical`, `gh-axi` and `gh`.
+  `install` warns when that shell finds no `infisical`, because the release archive stage's id writers run it (PLS-868).
   That stage signs in to Infisical with the nightly's own login, a read-only machine identity kept in `infisical-identity` in the nightly folder, traded for a token each run; without the file it uses the Mac's own `infisical login` (`docs/SECRETS.md`).
   (Fact: `check_archive.py`.)
   A comment that fails writes its reason (gh-axi's `error:` and `code:` lines, which it prints on stdout) to the run log and to `not-posted` in the run folder, shows a notification, and `nightly_install.sh status` prints it.
@@ -169,7 +182,8 @@ flowchart TD
 - A failed full run also puts a note in Infinitary's inbox with `infinitary-axi note` (source `praiselineup-nightly`, request id `nightly-failed-<commit>`, so a repeated run notes once): the commit and the failing ids.
   The inbox takes a source and a request id only as one word of letters, digits and `. _ : @ / + -`, at most 128 characters; until issue #1090 the source was `praiselineup nightly`, which it refused, so no failed night reached it.
   The inbox's rule in Infinitary listens to every note, with no filter, so the source only labels the note the first mate reads.
-  The app hears of no new comment on a GitHub issue, but it wakes the first mate on an inbox note, and the first mate's standing direction starts one fix task for each failing test no open task owns. `nightly_install.sh install` puts the folder that holds `infinitary-axi` on the job's PATH, so run it where the command works.
+  The app hears of no new comment on a GitHub issue, but it wakes the first mate on an inbox note, and the first mate's standing direction starts one fix task for each failing test no open task owns.
+  `nightly_install.sh install` puts the folder that holds `infinitary-axi` on the job's PATH, so run it where the command works.
   A Mac without the command, or with the inbox switched off, logs that no note was sent and, when the command fails, says why in `not-posted` and a notification.
   (Fact: `nightly_ui_tests.sh`, `nightly_install.sh`, `test_nightly_post.py`, which checks the note against the inbox's rule.
   Inference: that the note reaches the first mate on rojs-air was not checked there.)
@@ -216,7 +230,8 @@ flowchart TD
   (Fact: `docs/RELEASING.md`.)
 - The override is typed at a second prompt, before `Type yes` (a login run names it in `--confirm` instead), and the tag's message records it.
   (Fact: `docs/RELEASING.md`.)
-- `release.py upload` builds only a commit on `origin/main` or `origin/release/X.Y`, and refuses an `X.Y.Z` build of a `main` commit that is not on it while `origin/release/X.Y` exists. `release.py status` names a fix branch that a newer version has replaced.
+- `release.py upload` builds only a commit on `origin/main` or `origin/release/X.Y`, and refuses an `X.Y.Z` build of a `main` commit that is not on it while `origin/release/X.Y` exists.
+  `release.py status` names a fix branch that a newer version has replaced.
   (Fact: `docs/RELEASING.md`.)
 - The internal group gets builds by automatic distribution.
   An external group needs a build added and an App Review, and the first build of a version gets a full review.
