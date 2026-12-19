@@ -38,7 +38,7 @@
     ],
     "run": "sh ios/Tools/gate_unit_tests.sh {only}",
     "run_all": "sh ios/Tools/gate_unit_tests.sh",
-    "budget_seconds": 14400
+    "budget_seconds": 18000
   },
   "nightly_suite": "sh ios/Tools/nightly_ui_tests.sh",
   "unit_tests": "sh ios/Tools/gate_unit_tests.sh",
