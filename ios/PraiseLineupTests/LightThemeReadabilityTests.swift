@@ -1,3 +1,5 @@
+// and every light theme's text pairs at 4.5:1 (`LightThemeReadabilityTests`)
+
 import XCTest
 @testable import PraiseLineup
 

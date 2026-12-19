@@ -1,3 +1,7 @@
+// `LastUsedTests` (the last-used mark: a song's latest earlier use wins, only the 2 dates just before are amber and
+// they count dates, not weeks, a rehearsal, a removed date, the planned date and a later date are ignored while a
+// coming date before the planned one counts, and a group that is not synced reads the sample schedule it plans from)
+
 import XCTest
 @testable import PraiseLineup
 

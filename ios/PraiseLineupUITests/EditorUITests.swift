@@ -1,3 +1,8 @@
+// the song editor (typing PRD 7.5's song, saving, editing it again, finding it by search; a new song set to E minor
+// from the Key menu and its recording key to F♯ minor from the Original key menu, both kept on the chart's Key sheet;
+// a picture sheet with no writers or copyright line renamed and saved, and saved from its check page's Edit, over the
+// Not SongSelect folder read in place)
+
 import XCTest
 
 /// Intent (captain's plan PRE-9, piece 6 done-when): "pasting the Amazing Grace text from PRD 7.5 and filling the credits saves a

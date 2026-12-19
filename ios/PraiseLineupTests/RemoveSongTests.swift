@@ -1,3 +1,7 @@
+// `RemoveSongTests` (a leader deletes a group song nobody uses, anyone deletes their own song and frees a slot under
+// 30, a song a setlist uses is archived instead of deleted, an own song deleted here does not come back from another
+// device with Plus, the server refusing a delete with a 409 because a lineup uses the song archives it instead)
+
 import XCTest
 @testable import PraiseLineup
 

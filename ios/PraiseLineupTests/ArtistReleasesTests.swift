@@ -1,3 +1,10 @@
+// `ArtistReleasesTests` covers reading the artists from the songs' artist lines (band names kept whole, "Traditional"
+// left out, most songs first, at most 12), asking by the whole name before a joint credit's pieces of two or more
+// words, the last 90 days newest first with an album kept over its later single, the catalog artist of the same name
+// only, and one artist failing not hiding the rest, against a stand-in catalog; `NewReleasesUITests` launches with
+// `-plState appleMusic=demo,artistSong=1` and checks that the sheet under This Sunday's setlist lists the recent
+// single for each writer and leaves the old album out, photographing it into `PL_SHOTS_DIR`.
+
 import XCTest
 @testable import PraiseLineup
 

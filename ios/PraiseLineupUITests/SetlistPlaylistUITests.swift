@@ -1,3 +1,5 @@
+// Also described together with `SetlistPlaylistTests`: see the comment at the top of `SetlistPlaylistTests.swift`.
+
 import XCTest
 
 /// PLS-333: "One tap makes an Apple Music playlist of a date's songs in the person's own account." A launch with `-plState appleMusic=demo`

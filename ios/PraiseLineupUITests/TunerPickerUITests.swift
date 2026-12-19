@@ -1,3 +1,5 @@
+// Also described together with `TunerFixtureTests`: see the comment at the top of `TunerFixtureTests.swift`.
+
 import XCTest
 
 /// Intent (PLS-844 piece 3, the captain's "selecting what to tune is, is it electric, acoustic, ukulele"): the card's top row opens a sheet of instruments and

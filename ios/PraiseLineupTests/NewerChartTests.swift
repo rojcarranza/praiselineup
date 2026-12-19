@@ -1,3 +1,8 @@
+// a newer team chart while Edit chart is open (`NewerChartTests`: Save for everyone on a chart a teammate changed
+// meanwhile asks whose to keep and sends nothing, Use mine goes on the teammate's version, the session's own save
+// answered is no clash, a first save answered during the edit adds no second song, and a person's marks find their
+// chords on a chart that a pull changed with no page open)
+
 import XCTest
 @testable import PraiseLineup
 

@@ -1,3 +1,26 @@
+// `ListenFixesTests` covers Premium read from the Spotify app (not the Web API), the pick's end pausing Spotify and a
+// mid-song track change offering Use or Back; `SpotifyAccountTests` covers the PKCE challenge, the sign-in and
+// refresh requests, the search and the remembered pick against stand-ins for Spotify's servers; `SongPartsTests`
+// (PLS-786 piece 2) matches the real LRCLIB answer for "Great Is Thy Faithfulness" to the chart and checks the parts
+// and their order, and `ListenStripUITests` also runs the part buttons and a tap on a section name on Apple Music
+// (`-plState appleMusic=demo,parts=demo`) and checks that none show on a Spotify recording
+// (`spotify=demo,parts=demo`, PLS-1065); `SpotifyAttributionUITests` (PLS-1065) checks that stage mode shows a
+// playing Spotify recording's cover, track, artist and Open in Spotify (`-plRoute stage`, `stageSong=5,spotify=demo`)
+// and that Listen's Spotify results and saved pick each link to their track (`DemoSpotifyWeb` answers the search with
+// three fixed recordings), photographing each into `PL_SHOTS_DIR`; `TimingPickTests` checks that a Spotify pick never
+// times a song; `ListenStripUITests` launches with `-plState spotify=demo` (a connected account with a recording
+// playing, nothing sent to Spotify) and checks that every chord ends above the strip, at the default text size and at
+// the largest, where the chart scrolls and is first dragged to its end, and on an iPhone turned sideways at
+// accessibility text sizes with either service's strip, that there a drummer's full tempo panel opens over the chart
+// with its first row in reach and its other buttons a scroll away and a tap on the chart beside the tab bar reaches
+// the chart's line, not a dock control scrolled out of sight (these two skip on an iPad, where on its side the dock
+// never scrolls out of sight and the drummer's full panel fits the page), and that the strip pauses, shows the cover
+// art, Stop and Open in Spotify, with `spotify=moved` offers Use for this song and Back to the pick, and with
+// `spotify=lost` keeps the bar after the link dropped, offers Play and stays no taller than the playing bar at
+// accessibility text sizes, and with `playing=1` that the click pauses the recording and the bar offers Play
+// (PLS-786), and that a drummer's full tempo panel, opened over the strip at the default text size, draws Show
+// chords, Sound and Display on its own card (issue #1004).
+
 import XCTest
 @testable import PraiseLineup
 

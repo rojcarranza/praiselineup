@@ -4,7 +4,7 @@ The iOS app is in `ios/` (SwiftUI, iPhone and iPad, iOS 27).
 The app's name is PraiseLineup (bundle id `com.rojcarranza.praiselineup`).
 The Xcode project, module and targets are `PraiseLineup`, `PraiseLineupTests`, `PraiseLineupUITests`, `PraiseLineupWidget`, `PraiseLineupNotifications` and `PraiseLineupShare`; the design-system prefix is `PL`, the helpers are `pl` (such as `plText`), settings are `PL_` and simulators are `PL-`.
 The old names (Jubal, JB, the lower-case `pe` helpers, Praise Everywhere, Play Skillfully) must not come back: `ios/Tools/test_old_names.py` checks.
-Details of every test suite are in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
+What each test suite checks is in the comment at the top of its file in `ios/PraiseLineupTests` and `ios/PraiseLineupUITests`, and how to run them is in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
 
 Before you judge or build a change, read `VISION.md`: it says what PraiseLineup accepts and resists.
 A review that returns findings, a verdict or a risk assessment is a judgement too: read `VISION.md` before you write one, not only the diff and the tests.
@@ -22,7 +22,8 @@ The rule is in `docs/TECH-SPEC.md` section 13.
 ## Branches and releases
 
 `main` is the only long-lived branch.
-Each change is a task branch its sender pushes after Infinitary's review and checks, and its sender opens the pull request against `main`; the branch is deleted when the pull request merges. `release/X.Y` is made only with `ios/Tools/release.py fix-branch X.Y`, by the fleet and only after the captain's yes on a card naming the branch, for a fix to a released build that cannot wait; the fix merges to `main` first.
+Each change is a task branch its sender pushes after Infinitary's review and checks, and its sender opens the pull request against `main`; the branch is deleted when the pull request merges.
+`release/X.Y` is made only with `ios/Tools/release.py fix-branch X.Y`, by the fleet and only after the captain's yes on a card naming the branch, for a fix to a released build that cannot wait; the fix merges to `main` first.
 Releases follow `docs/RELEASING.md` and `docs/RELEASE.md`.
 
 ## Keep the technical documentation current
@@ -53,7 +54,8 @@ xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
 UI tests use the same command with `-only-testing:PraiseLineupUITests`, or one suite, on an iPhone 18 Pro; read the `ios-tests` skill before running them.
 A change that edits a UI test file, or changes a screen that has a UI suite, runs those suites on the iPad Pro 11 too before it merges: `sh ios/Tools/task_simulator.sh run --device "iPad Pro 11-inch (M5)" -- xcodebuild ... -only-testing:PraiseLineupUITests/<Suite> test`.
 A change to a page's layout, navigation, the stage view, Edit chart, a sign-in or onboarding flow, or accessibility needs its UI suite and pictures from it as evidence; the skill names the suites.
-The nightly run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on an Apple silicon Mac. A change to the check itself, or a task chasing a failed Mac row of the nightly, runs it by hand: it signs with the Mac's development certificate, so ask the owner first (`ios/README.md`, "The Mac smoke check").
+The nightly run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on an Apple silicon Mac.
+A change to the check itself, or a task chasing a failed Mac row of the nightly, runs it by hand: it signs with the Mac's development certificate, so ask the owner first (`ios/README.md`, "The Mac smoke check").
 
 - Run through the scheme, never a bare `-xctestrun`: the scheme's pre-actions set the simulator up, and without them the UI results are wrong.
 - Never pick `PL-gate iPhone 18 Pro` or a `PL-gate run` copy: the gate runs each unit test run on its own copy of the first (`ios/Tools/make_gate_simulator.sh`) and deletes the copies.
@@ -61,7 +63,8 @@ The nightly run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on a
 ## Simulators per task
 
 Each task runs on its own simulator, named `PL-<task id> <device>`, so parallel runs never share one.
-It is booted only while a build or test runs on it, since every booted simulator holds gigabytes of the Mac's memory. `ios/Tools/task_simulator.sh` does the work:
+It is booted only while a build or test runs on it, since every booted simulator holds gigabytes of the Mac's memory.
+`ios/Tools/task_simulator.sh` does the work:
 
 1. Run each build or test through `sh ios/Tools/task_simulator.sh run -- <command>`, writing `{udid}` where the command takes the simulator's id, as in `-destination 'platform=iOS Simulator,id={udid}'`.
    It creates the simulator the first time, boots it, runs the command, shuts the simulator down when the command ends or is stopped, and exits with the command's status.

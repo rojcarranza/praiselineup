@@ -1,3 +1,6 @@
+// iPad sidebar section selection where tapping each section selects only that row with visual and VoiceOver feedback
+// (`SidebarSelectionUITests`)
+
 import XCTest
 
 /// Intent (task PLS-343's ask): "highlight what I press on in the navigation panel to see what is currently selected." On an iPad, tapping

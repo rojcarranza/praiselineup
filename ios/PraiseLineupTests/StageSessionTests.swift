@@ -1,3 +1,5 @@
+// the stage session (pages, songs, pedal keys)
+
 import UIKit
 import XCTest
 @testable import PraiseLineup

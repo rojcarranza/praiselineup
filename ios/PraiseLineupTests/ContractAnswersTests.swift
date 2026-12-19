@@ -1,3 +1,7 @@
+// the backend's tests save one real answer per route the app calls, and this suite decodes those same files
+// (`PraiseLineupTests/Contract/*.json`) with the app's own types, and checks that every field the app keeps from an
+// answer is still in it.
+
 import XCTest
 @testable import PraiseLineup
 

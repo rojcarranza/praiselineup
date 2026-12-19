@@ -1,3 +1,5 @@
+// the metronome's sound choice and volume in Tools and in the song screen's Sound sheet (`MetronomeSoundUITests`)
+
 import XCTest
 
 /// PLS-67 (captain): "update or add a new tone for the metronome so that I have options like I'm playing with the drums ...

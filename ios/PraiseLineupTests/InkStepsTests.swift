@@ -1,3 +1,7 @@
+// Undo, Redo and Clear for a drawing (`InkStepsTests`: Undo and Redo step one line at a time, a new line after Undo
+// drops Redo, the oldest of more than 50 steps fall off, each key, capo, view and song keeps its own steps until the
+// song page closes, a drawing changed from elsewhere voids them, and Clear then Undo brings every mark back)
+
 import XCTest
 import PencilKit
 @testable import PraiseLineup

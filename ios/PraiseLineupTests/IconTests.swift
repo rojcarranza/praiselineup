@@ -1,3 +1,5 @@
+// every icon name the app's sources write and every name in the icon map drawing a glyph (`IconTests`)
+
 import XCTest
 import SwiftUI
 @testable import PraiseLineup

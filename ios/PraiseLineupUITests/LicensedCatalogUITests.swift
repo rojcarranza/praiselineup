@@ -1,3 +1,9 @@
+// the licensed catalog (the owner adds a song to it in Owner admin from a pasted chart, a church whose
+// `licensed-catalog` switch is on lists it under Catalog in Library with who licensed it and until when under the
+// chart, and ending its licence takes it out of Library; after the switch goes off for a church, a new phone still
+// plays a date's catalog song and its Library offers no catalog; run like `OwnerAdminUITests`, against a server that
+// has the catalog routes; `LicensedCatalogUITests`)
+
 import XCTest
 
 /// Intent (PLS-310, the owner's choice "Build it now off, shape guessed before terms"): only the owner fills the licensed catalog, from

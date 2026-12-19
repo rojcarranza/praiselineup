@@ -1,3 +1,8 @@
+// the import against the church's SongSelect folder read in place (the folder read several files at once giving each
+// file as it reads alone, counted in order; `PL_WORSHIP_CHORDS` overrides its path; skipped where it is absent;
+// `RealSheets.swift` reads each real sheet and folder once per test run and shares the reading, so the suite stays
+// fast)
+
 import PDFKit
 import UIKit
 import XCTest

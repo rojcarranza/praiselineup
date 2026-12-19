@@ -1,3 +1,14 @@
+// `SyncLiveTests` (a leader and a member through the real engine against a local server named by `PL_SYNC_SERVER`, a
+// tempo and key a leader saves for the team from a chart keeping the date published on the server with its publish
+// time and reaching the member, a tempo a member saves for the team from a chart reaching the leader with nothing
+// refused, people without the app added, assigned, linked by a leader, linked on joining by an exact name and
+// removed, a removal after a service started earlier today leaving the name on it on the leader's phone, on the
+// server and on a member's phone, a drawing over 16 KB following the leader to another device and reaching a member
+// when shared until unshared, and a member's report reaching the leader's review list, where Keep and Remove reach
+// the server, and two people who sign in without a name each seeing their own part, only their own post as theirs and
+// a block for the other account alone; skipped when no local server is named or it is unreachable; it never uses the
+// shared test server)
+
 import XCTest
 import PencilKit
 @testable import PraiseLineup

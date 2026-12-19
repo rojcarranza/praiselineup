@@ -1,3 +1,9 @@
+// `SyncTests` (outbox order, offline and relaunch, conflict, refusal, ids, a session the server ends, against the
+// live server's answer shapes; a drawing sent as a song note and back on the same person's other device, shared by a
+// leader and seen by a teammate until unshared, made again on the lineup song when its note named none, kept on the
+// device for a hymn the server has not heard of until a lineup saves it, taken over after a lost answer, and a queued
+// drawing winning over the server's older copy)
+
 import XCTest
 import PencilKit
 @testable import PraiseLineup

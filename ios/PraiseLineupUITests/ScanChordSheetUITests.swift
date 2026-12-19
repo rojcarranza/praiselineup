@@ -1,3 +1,6 @@
+// the player page, Scan a chord sheet (`ScanChordSheetUITests`: the typed sheet's two pages through `-plScan` open on
+// the check page as one song with both pages and save as one song; skipped where the Not SongSelect folder is absent)
+
 import XCTest
 
 /// Intent (PLS-35, the captain's approved plan): "Add song gains Choose from Photos and Scan a chord sheet", "Pages scanned together are

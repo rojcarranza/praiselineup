@@ -1,3 +1,11 @@
+// Save for team in Tools, Metronome, Lineup saving this Sunday's tempo for a leader and a member, which a chart
+// opened from This Sunday then plays, while the song's own tempo stays, an earlier date picked in Choose a lineup
+// playing its own songs with no Save for team, the open group's next date pickable with no songs to go back from an
+// earlier date, no Change without a group, and a Just me player's Lineup side playing their own setlist at each
+// song's tempo, never the sample church's songs or date, and still on after a trip to Practice, through an iPad's
+// sidebar as an iPhone's tabs, and its Save for team saving the song's own tempo on this phone, which their chart
+// from the Library then plays, never the sample church's date (`MetronomeToolUITests`)
+
 import XCTest
 
 /// Intent (issue #483): Save for team in Tools, Metronome, This Sunday changed the song's own tempo, so where this Sunday had a tempo of

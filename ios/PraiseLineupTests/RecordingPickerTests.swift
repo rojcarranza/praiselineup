@@ -1,3 +1,5 @@
+// Also described together with `SingAlongTests`: see the comment at the top of `SingAlongTests.swift`.
+
 import XCTest
 @testable import PraiseLineup
 

@@ -1,3 +1,50 @@
+// `PraiseLineupUITests` – accessibility audit of every page and of the song editor scrolled down to its original key
+// and Look it up link (its hit-area check exempts the chart's section names and note chips by name: their tap reaches
+// past their words, and 44-point headings would push the sections apart and shrink the chart), of a leader's coming
+// and passed date pages on the iPhone in light, dark and at accessibility XL (the coming page skips the Dynamic Type
+// check for its Edit pill in the navigation bar, which holds its items to a size of its own; the iPad skips the test,
+// as its Lineup pages skip the contrast check)
+//
+// Also described together with `GoogleSignInTests`: see the comment at the top of `GoogleSignInTests.swift`.
+//
+// the segmented control's and the song dock's labels on one line at the iPad's largest text size, the song rows, Key
+// sheet and feed with every word whole at the largest text size, read from pictures of them, the tempo panel's words
+// whole at that size at the team's tempo and a practice tempo, stage mode's Hold to exit whole at that size in each
+// part and still leaving, Welcome's headline, description and three buttons with every word whole at that size, each
+// scrolled into view, the Settings light theme tiles' names with every word whole at every text size and in Dutch at
+// the largest, read from pictures of them, and the tiles that share a row starting at the same height, the lineup
+// editor's date and badge with every word whole at the iPhone's largest text size, the Notifications page's row that
+// turns notifications on with every word whole at the same size, read from a picture of it, This Sunday's date, ready
+// ring and song rows inside the iPad's column with every word whole at the largest text size, a team of any size
+// inside This Sunday's column with the count's words whole at the default text size, This Sunday's Reference link
+// with its word whole and enough of its address to recognise at the largest text size, the same page inside its
+// margins at the largest text size with a song of more sections than a row names and its long title whole, the
+// Schedule inside its width with its dates, buttons and names whole at the largest text size on an iPad and an
+// iPhone, removing a service from the Edit sheet and a long-press menu with a confirmation, the leader's assign sheet
+// with Save and notify team and its caption whole and a person picked in every role at the iPhone's largest text
+// sizes, the lineup editor's song sheet with Save for this Sunday and its caption whole and the note in view with the
+// keys up at the same sizes, and every control reached at the largest, the words typed in its note in view on an
+// iPhone on its side with the keys up from the default text size to the second accessibility size, its caption
+// readable on an iPad on its side with the keys up, launched that way and turned, at the three largest accessibility
+// text sizes, the song page's title whole above a badge that wraps at the same size, the song page inside its margins
+// at the same text size with the chart at its largest size and the Display sheet saying the size the chart draws
+// there, Edit chart on an iPhone at every accessibility text size with its bottom row's Undo, Redo, Revert, unsaved
+// status, Cancel move and Save whole and its help text clear of that row when it opens, and at the default and XXXL
+// sizes inside the screen with Cancel move whole while a chord moves and the unsaved status whole after a change, a
+// multi-line field's height and keyboard through a system text size change, the lineup editor's Script note above the
+// keyboard on an iPad on its side, when tapped and as it grows, New post's field in full at one place on an iPad on
+// its side (also on the iPad mini)
+//
+// the glyph on each row tile, in any colour, at 4.5:1 or better in light and dark mode on Settings, Add song, the
+// Leave sheet, a chord's menu and the import review, read from pictures of them, the iPad sidebar's section names on
+// one line at the larger accessibility text sizes, the iPad sidebar's section names and Settings' Stage mode row
+// title with every word whole in Dutch at the largest text size, read from pictures of them, the iPad sidebar's group
+// names and its name card whole at accessibility XL with two groups, upright and on its side, a drag on a group's row
+// bringing the card into view, read from pictures of them
+//
+// This Sunday's ready ring, Mark ready on a song opened from This Sunday and never on one opened from the Library,
+// and the leader's assign sheet
+
 import XCTest
 
 /// Intent (captain, PRE-9 piece 1): "Text grows with the system text size, and an accessibility audit passes on each page."

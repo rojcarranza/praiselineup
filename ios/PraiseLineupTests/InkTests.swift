@@ -1,3 +1,8 @@
+// ink drawn on the chart (`InkTests`: a stroke attaches to the nearest chord-and-syllable piece, keeps its place
+// beside that piece when the chart is fitted again at another size, moves to the start of its section when its piece
+// is gone, belongs to the key, capo and view it was drawn in, survives a relaunch with nothing queued while there is
+// no group, and a section split over two columns keeps its line numbers)
+
 import XCTest
 import PencilKit
 @testable import PraiseLineup

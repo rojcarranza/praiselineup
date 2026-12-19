@@ -1,3 +1,6 @@
+// two members named Member each seeing only their own parts and posts as theirs on the schedule, Members and the feed
+// menu, and blocking one leaving the other shown (`SameNameUITests`)
+
 import XCTest
 
 /// Intent (PLS-587): "Rosters, blocking and the feed tell apart two members of one group who share a display name, such as two people the

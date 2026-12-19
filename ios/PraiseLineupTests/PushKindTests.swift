@@ -1,3 +1,5 @@
+// `PushKindTests` check each kind's mute and where a tap goes.
+
 import XCTest
 @testable import PraiseLineup
 

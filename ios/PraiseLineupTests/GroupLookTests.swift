@@ -1,3 +1,5 @@
+// group looks (automatic colours assigned in order, persistence across refreshes, accessibility)
+
 import XCTest
 import UIKit
 @testable import PraiseLineup

@@ -1,3 +1,7 @@
+// the song editor (PRD 7.5's Amazing Grace pasted and saved, every imported SongSelect song through the editor and
+// back with every chord where it was, over the same folder; a credit a song has cannot be cleared, and one it came
+// without is not asked for)
+
 import XCTest
 @testable import PraiseLineup
 

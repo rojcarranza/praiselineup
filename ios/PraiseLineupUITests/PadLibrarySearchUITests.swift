@@ -1,3 +1,7 @@
+// a song found by any of the iPad Library's searches opening with its dock in reach and no keys over it, the search's
+// keys put away, and the song open beside the search of every library tinted across its whole row, its library's tile
+// included, inside the card's edges, read from a picture of it (`PadLibrarySearchUITests`)
+
 import XCTest
 
 /// Intent (issue #1074): on an iPad, a song opened from a Library search leaves the song's dock (Key, Capo, Click, Lyrics, Display) usable

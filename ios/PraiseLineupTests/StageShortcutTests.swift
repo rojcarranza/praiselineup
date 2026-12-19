@@ -1,3 +1,8 @@
+// The Shortcut and widget (`StageShortcutTests`: the `OpenStageIntent` opens stage mode from Shortcuts, Siri,
+// Spotlight and the Action button with no setup, the widget shows this Sunday's songs and keys from the app's
+// snapshot written to the app group, survives a relaunch with the shared file, shows a just me player's setlist and
+// no date, and a service past its time no longer counts as this Sunday).
+
 import XCTest
 @testable import PraiseLineup
 

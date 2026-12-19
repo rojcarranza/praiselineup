@@ -1,3 +1,5 @@
+// the pitch detector (every string within 2 cents)
+
 import XCTest
 import AVFoundation
 @testable import PraiseLineup

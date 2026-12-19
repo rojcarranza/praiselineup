@@ -1,3 +1,8 @@
+// Also described together with `AppleMusicPlaybackTests`: see the comment at the top of
+// `AppleMusicPlaybackTests.swift`.
+//
+// Also described together with `SingAlongTests`: see the comment at the top of `SingAlongTests.swift`.
+
 import XCTest
 
 /// PLS-64 piece three: Apple Music plays the practised song with the chart still on screen. A launch with `-plState appleMusic=demo`

@@ -1,3 +1,11 @@
+// stage mode (offline opening time, taps never leave, hold exits, arrow keys, the Pad button off until tapped, naming
+// the key the header shows on every lineup song and off after a second tap or leaving stage mode, the locked drummer
+// panel, a drummer reaching every button on an iPhone at the largest text size, upright and on its side, and the
+// whole page on its side at the ordinary text sizes, a singer reaching the whole chart there by finger, tap and
+// pedal, the chart above the footer with the song's details whole at every accessibility text size, a drummer's title
+// whole there however long, upright and on its side, and the page filling the screen's width in each part from the
+// smallest text size to the largest)
+
 import XCTest
 
 /// Intent (captain's plan PRE-9, piece 3 done-when): "with networking off, every lineup song opens in stage mode in under

@@ -1,3 +1,7 @@
+// typed notes (`LineNoteUITests`: a note on a section's heading shows on the chart and Show notes hides it, a tap
+// beside a section's heading or in the gap above it opens that heading's note, tapping a line adds a note that can be
+// edited and deleted, and a leader opening a song from the lineup can share a note)
+
 import XCTest
 
 /// Intent (PRD 6.1 C "Notes in songs", Q17): tapping a line or a section's heading on a song's chart adds a typed note that shows on the chart

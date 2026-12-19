@@ -1,3 +1,7 @@
+// a tapped chord on the ukulele and piano as well as the guitar, the instrument kept for the next chord and across a
+// relaunch, the diagram strip following it, and the piano showing the chord a capo shape sounds as
+// (`ChordDiagramUITests`)
+
 import XCTest
 
 /// Intent (PLS-332, the captain's pick from the market research): "Tapping a chord shows the keyboard or ukulele shape as well as guitar,

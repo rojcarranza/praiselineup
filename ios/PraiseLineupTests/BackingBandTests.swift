@@ -1,3 +1,9 @@
+// the backing band (`BackingBandTests`: each chord keeps its chord and a repeat plays its chorus again, the band
+// plays the chord the chart lights on every beat, the bass sounds each root or slash note in the person's key and
+// never the capo's, rendered offline through the real player at the chord's first beat, a tempo change keeps it on
+// the beat, a bass string is in tune from E1 to A2, nothing but sticks in the count-in, nothing past full scale in
+// any style at 250 bpm, the song ends and the last chord rings out)
+
 import AVFoundation
 import XCTest
 @testable import PraiseLineup

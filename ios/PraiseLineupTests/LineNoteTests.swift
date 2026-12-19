@@ -1,3 +1,12 @@
+// typed notes on a line or a section's heading (`LineNoteTests`: a note shows on its line or heading after a
+// `{comment}` already there, a teammate's shared note carries their first name, a note whose line is gone moves to
+// its section's heading and one whose section is gone leaves, a note never unfolds the repeats, at most 300
+// characters, kept across a relaunch; `SyncLineNoteTests`: a note goes up at its place and comes back on this
+// person's other device, a leader shares it on a lineup song and a teammate sees it with the leader's name until it
+// is unshared, a note deleted while its first send is under way or after that send lost its answer is deleted on the
+// server too, a moved note found and deleted on its heading, a heading with its own note and a moved one keeping one
+// note on Save, and a note on a song only this device knows sending nothing)
+
 import XCTest
 @testable import PraiseLineup
 

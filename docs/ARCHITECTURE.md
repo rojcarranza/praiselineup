@@ -1,8 +1,12 @@
 # Architecture
 
-How the PraiseLineup iPhone and iPad app is built, what runs on the device, and how it talks to the server. Checked against the code on 14 November 2026. Product scope is in [VISION.md](../VISION.md) and [PRD.md](PRD.md); the full technical spec is [TECH-SPEC.md](TECH-SPEC.md), which this page summarises and cites by section.
+How the PraiseLineup iPhone and iPad app is built, what runs on the device, and how it talks to the server.
+Checked against the code on 14 November 2026.
+Product scope is in [VISION.md](../VISION.md) and [PRD.md](PRD.md); the full technical spec is [TECH-SPEC.md](TECH-SPEC.md), which this page summarises and cites by section.
 
-The server is a separate repository: [praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend) (private). Its own documentation covers its routes, database, deploys and secrets. This page only says how the app reaches it.
+The server is a separate repository: [praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend) (private).
+Its own documentation covers its routes, database, deploys and secrets.
+This page only says how the app reaches it.
 
 ## The picture
 
@@ -51,7 +55,7 @@ The Worship Lineup web app and its database are not connected to this app in any
 | Notification service extension `PraiseLineupNotifications` | `ios/PraiseLineupNotifications/` | Rewrites a day-before reminder's text with song titles from `reminder-songs.json`. Bundle `com.rojcarranza.praiselineup.notifications`. |
 | Share extension `PraiseLineupShare` | `ios/PraiseLineupShare/` | The share sheet entry "PraiseLineup" for a web page, a link or text (PLS-649). Safari runs `SharePage.js` in the open page and hands the result over; Chrome hands only the link, so the panel loads it in a hidden `WKWebView` (`SharedPageWebView`) and runs the same script. `SharedPage` picks the block with the most chord lines, the title, artist and stated key, and the app's own reader (`SongImport.textCandidate`) makes the song. The panel's state is one value, `ShareImport`, moved only by `handle(_:)`. Save writes the song to `shared-songs/` in the app group; the app adds it on launch and each return to the front (`ChurchStore.pickUpSharedSongs`). The app writes `add-to.json` (the library's name, the groups led with their looks, the ids and CCLI numbers already held) for the panel to read; the last Add to pick is kept in the group's user defaults. It compiles the files it needs by target membership (ChordKit, `Song` with its `SongLicence`, `SongImportText`, the hand-over types and the design system), not the whole app. Bundle `com.rojcarranza.praiselineup.share`, same App Group. |
 | Unit tests | `ios/PraiseLineupTests/` | Bundle `com.rojcarranza.praiselineup.tests`. Run by `ios/Tools/gate_unit_tests.sh` and by hand. |
-| UI tests | `ios/PraiseLineupUITests/` | Bundle `com.rojcarranza.praiselineup.uitests`. Run per suite, see [ios/README.md](../ios/README.md). |
+| UI tests | `ios/PraiseLineupUITests/` | Bundle `com.rojcarranza.praiselineup.uitests`. Run per suite, see [ios/README.md](../ios/README.md); each suite's description is the comment at the top of its file. |
 | Shared code | `ios/Shared/` | Compiled into the app, the widget and the notification extension: the This Sunday snapshot, the reminder song list and the Live Activity's state. |
 | Design system | `design-system/` and `ios/PraiseLineup/DesignSystem/` | Tokens are generated into Swift by `ios/Tools/generate_tokens.py`; fonts are bundled with their OFL licence texts. |
 
@@ -75,11 +79,17 @@ Folders inside the app target, as built:
 | `Diagnostics/` | MetricKit crash, hang, launch and disk-write reports, queued as files and sent anonymously. |
 | `Purchase/` | Plus, a StoreKit 2 product. Off in every shipped build (`Payments.releaseEnabled` is `false`). See [TECH-SPEC.md](TECH-SPEC.md) section 22. |
 
-Note on the layout: [TECH-SPEC.md](TECH-SPEC.md) section 4 describes a `Packages/` layout that was planned. The code as built is the folders above. ChordKit and the other modules are folders in the app target, not Swift packages. The only Swift package is Spotify's SDK.
+Note on the layout: [TECH-SPEC.md](TECH-SPEC.md) section 4 describes a `Packages/` layout that was planned.
+The code as built is the folders above.
+ChordKit and the other modules are folders in the app target, not Swift packages.
+The only Swift package is Spotify's SDK.
 
 ## State machines
 
-The app's state machines (one thing with a few named states, such as first run, a setlist's phase or the click's owner) are listed with their states and moves in the map file `ios/PraiseLineup/.architecture.json`, beside the top `.architecture.json`. A change that adds or moves a machine updates that list. The picture sheet's row walk (`Import/PictureSheet.swift`) is left out on purpose: it is a layout reader with no states a person would talk about. The four rules every machine follows, and the plan that fixes the machines not yet built, are in [state-machines/build-plan.md](state-machines/build-plan.md) (details in [build-plan-details.md](state-machines/build-plan-details.md)).
+The app's state machines (one thing with a few named states, such as first run, a setlist's phase or the click's owner) are listed with their states and moves in the map file `ios/PraiseLineup/.architecture.json`, beside the top `.architecture.json`.
+A change that adds or moves a machine updates that list.
+The picture sheet's row walk (`Import/PictureSheet.swift`) is left out on purpose: it is a layout reader with no states a person would talk about.
+The four rules every machine follows, and the plan that fixes the machines not yet built, are in [state-machines/build-plan.md](state-machines/build-plan.md) (details in [build-plan-details.md](state-machines/build-plan-details.md)).
 
 ## Data on the phone
 
@@ -101,22 +111,36 @@ The app's state machines (one thing with a few named states, such as first run, 
 | Release (TestFlight, App Store) | Live server `https://praiselineup.com` | `ios/PraiseLineup.Release.entitlements` (`applinks:` the prod host) | Prod host |
 | Any build with `-plServer <url>` | That address | Unchanged | Unchanged |
 
-The choice is made in `ios/PraiseLineup/Account/APIClient.swift` (`ServerConfig`). Both hosts are Google Cloud Run services in `europe-west4` (Netherlands).
+The choice is made in `ios/PraiseLineup/Account/APIClient.swift` (`ServerConfig`).
+Both hosts are Google Cloud Run services in `europe-west4` (Netherlands).
 
-Issue [#314](https://github.com/rojcarranza/praiselineup/issues/314) moved the app to these custom names, with the invite-link hosts following. The older `run.app` addresses keep serving app versions from before the switch. Release must not ship before 13 December 2026, as #314 records.
+Issue [#314](https://github.com/rojcarranza/praiselineup/issues/314) moved the app to these custom names, with the invite-link hosts following.
+The older `run.app` addresses keep serving app versions from before the switch.
+Release must not ship before 13 December 2026, as #314 records.
 
 ## Sign-in
 
-- **Sign in with Apple:** AuthenticationServices. The app sends Apple's identity token, a random nonce (Apple receives its SHA-256 hex) and the authorization code to `POST /auth/apple`. The server returns its own session token, which the app keeps in the Keychain.
-- **Google:** no Google SDK. The app opens Google's sign-in page in SwiftUI's web sign-in sheet (`https://accounts.google.com/o/oauth2/v2/auth`), scope `openid profile`, with PKCE (S256). Google returns to the iOS client's reversed id URL scheme, the app trades the code at `https://oauth2.googleapis.com/token`, then sends Google's ID token and the nonce to `POST /auth/google`. The server keeps no Google token and no email address.
+- **Sign in with Apple:** AuthenticationServices.
+  The app sends Apple's identity token, a random nonce (Apple receives its SHA-256 hex) and the authorization code to `POST /auth/apple`.
+  The server returns its own session token, which the app keeps in the Keychain.
+- **Google:** no Google SDK.
+  The app opens Google's sign-in page in SwiftUI's web sign-in sheet (`https://accounts.google.com/o/oauth2/v2/auth`), scope `openid profile`, with PKCE (S256).
+  Google returns to the iOS client's reversed id URL scheme, the app trades the code at `https://oauth2.googleapis.com/token`, then sends Google's ID token and the nonce to `POST /auth/google`.
+  The server keeps no Google token and no email address.
 - **Test sign-in** (`/auth/test`) exists only for automated tests in debug builds.
-- The two sign-ins are separate accounts until linked in Settings. Details: [TECH-SPEC.md](TECH-SPEC.md) section 7.
+- The two sign-ins are separate accounts until linked in Settings.
+  Details: [TECH-SPEC.md](TECH-SPEC.md) section 7.
 
 ## Sync
 
-- A **light round** sends the queued changes, and the person's away dates and settings on the bundled starter songs when they changed here (`PUT me/away`, `PUT me/starter-prefs/{id}`), then makes one `GET churches/{id}/changes?since=` call. It runs every 30 seconds while the app is open, and 1.5 seconds after a change is queued.
-- A **full refresh** adds the members, the groups, other groups' dates, starter songs, for a church its licensed catalog (`GET churches/{id}/catalog-songs`, [TECH-SPEC.md](TECH-SPEC.md) section 6; Library lists it only while the `licensed-catalog` switch is on), the team feed, blocks, away dates, once per group its whole date list (for the past dates of Lineup's Earlier list), once per church its whole event list (for events added before the phone knew events) and, for a leader, the reports and the unavailable list. It runs on launch, on return, on pull-to-refresh, on Sync now, on a push, on a group switch, and as the loop's round once 5 minutes have passed.
-- **Profile photos** (PLS-569): the member list and the account carry `photoVersion`. After each member list `ProfilePhotos` downloads, without holding up sign-in or the sync round, a teammate's picture (`GET churches/{id}/members/{userID}/photo`) once per version into `Application Support/PraiseLineup/ProfilePhotos`, and `PLAvatar` draws it in place of initials (by account wherever the screen knows the member, so two members who share a name each show their own; by name only where it knows no account, and then only when one member of the open group has that name). A person's own photo is picked with the system photo picker, framed in a circle, cropped to a 512 x 512 JPEG of at most 150 KB with no metadata (`ProfilePhotoCrop`) and sent with `PUT /me/photo`; `DELETE /me/photo` removes it. Sign-out and account deletion erase the folder.
+- A **light round** sends the queued changes, and the person's away dates and settings on the bundled starter songs when they changed here (`PUT me/away`, `PUT me/starter-prefs/{id}`), then makes one `GET churches/{id}/changes?since=` call.
+  It runs every 30 seconds while the app is open, and 1.5 seconds after a change is queued.
+- A **full refresh** adds the members, the groups, other groups' dates, starter songs, for a church its licensed catalog (`GET churches/{id}/catalog-songs`, [TECH-SPEC.md](TECH-SPEC.md) section 6; Library lists it only while the `licensed-catalog` switch is on), the team feed, blocks, away dates, once per group its whole date list (for the past dates of Lineup's Earlier list), once per church its whole event list (for events added before the phone knew events) and, for a leader, the reports and the unavailable list.
+  It runs on launch, on return, on pull-to-refresh, on Sync now, on a push, on a group switch, and as the loop's round once 5 minutes have passed.
+- **Profile photos** (PLS-569): the member list and the account carry `photoVersion`.
+  After each member list `ProfilePhotos` downloads, without holding up sign-in or the sync round, a teammate's picture (`GET churches/{id}/members/{userID}/photo`) once per version into `Application Support/PraiseLineup/ProfilePhotos`, and `PLAvatar` draws it in place of initials (by account wherever the screen knows the member, so two members who share a name each show their own; by name only where it knows no account, and then only when one member of the open group has that name).
+  A person's own photo is picked with the system photo picker, framed in a circle, cropped to a 512 x 512 JPEG of at most 150 KB with no metadata (`ProfilePhotoCrop`) and sent with `PUT /me/photo`; `DELETE /me/photo` removes it.
+  Sign-out and account deletion erase the folder.
 - Stage mode reads only the local store, so it never waits on the network.
 - The server answers `426` when the app is older than its minimum version; the app then says "Update the app" and keeps the outbox.
 
@@ -125,14 +149,20 @@ Full rules: [TECH-SPEC.md](TECH-SPEC.md) section 6.
 ## Push
 
 1. The app asks for notification permission when the person taps Turn on in Settings.
-2. It sends its APNs token to `PUT /devices/{token}` with `environment` (`sandbox` in a debug build, `production` otherwise) and the list of muted kinds. It removes the token with `DELETE` on sign-out.
-3. The backend sends a push for each kind the person has not muted. The push asks the app to fetch changes; a tap opens the right screen.
-4. Day-before reminders arrive with a title and a count. The notification service extension adds the song titles from `reminder-songs.json`, so no song title goes through Apple.
+2. It sends its APNs token to `PUT /devices/{token}` with `environment` (`sandbox` in a debug build, `production` otherwise) and the list of muted kinds.
+   It removes the token with `DELETE` on sign-out.
+3. The backend sends a push for each kind the person has not muted.
+   The push asks the app to fetch changes; a tap opens the right screen.
+4. Day-before reminders arrive with a title and a count.
+   The notification service extension adds the song titles from `reminder-songs.json`, so no song title goes through Apple.
 
 ## Diagnostics and analytics
 
-- **Diagnostics:** MetricKit payloads are reduced to crash, hang, launch and disk-write data with the region removed, on a thread with a 16 MB stack so a deep call stack cannot overflow it, cut at 510 JSON levels so the server can read them, saved as files, and posted to `POST {server}/diagnostics` with no `Authorization` header. Only while a person is signed in, and in the background.
-- **Analytics:** four signals (screen opened, practice started with its tool, group kind and days-to-next-date bucket, stage mode used, setlist published) posted to `https://nom.telemetrydeck.com/v2/`. No titles, text, names or ids. Sent only while signed in, and only when the app id is set in the build.
+- **Diagnostics:** MetricKit payloads are reduced to crash, hang, launch and disk-write data with the region removed, on a thread with a 16 MB stack so a deep call stack cannot overflow it, cut at 510 JSON levels so the server can read them, saved as files, and posted to `POST {server}/diagnostics` with no `Authorization` header.
+  Only while a person is signed in, and in the background.
+- **Analytics:** four signals (screen opened, practice started with its tool, group kind and days-to-next-date bucket, stage mode used, setlist published) posted to `https://nom.telemetrydeck.com/v2/`.
+  No titles, text, names or ids.
+  Sent only while signed in, and only when the app id is set in the build.
 - **App privacy:** [app-store/privacy-label.md](app-store/privacy-label.md) and `ios/PraiseLineup/PrivacyInfo.xcprivacy` must agree.
 
 ## Apple frameworks and third-party code
@@ -152,10 +182,14 @@ The app does not link ChordSheetJS or any other GPL code ([TECH-SPEC.md](TECH-SP
 
 ## Build and release shape
 
-- Targets build from `ios/PraiseLineup.xcodeproj`, scheme `PraiseLineup`. Team `GS774V78F4`, automatic signing, iOS and iPadOS 27.0 minimum, marketing version as checked in (the version `main` builds toward; `ios/Tools/release.py bump` changes it) and a build number floor (the number checked in: `6.1` since 0.2.3, counted as 6; `upload` never commits a number) that `ios/Tools/release.py upload` replaces by stamping each upload's next whole number into a clean clone, so an upload's real number is its `vX.Y.Z-bN` tag; upload options in `ios/ExportOptions.plist` keep Xcode from changing it; never set by hand).
-- Entitlements on the App ID and the app: Sign in with Apple, Push Notifications (`aps-environment`), App Groups, Associated Domains, and MusicKit (ticked on the App ID in Apple's portal, not in an entitlements file). Details and set-up: [SERVICES.md](SERVICES.md).
-- Release steps: [RELEASE.md](RELEASE.md) and [RELEASING.md](RELEASING.md). Testing layers: [TECH-SPEC.md](TECH-SPEC.md) section 16.
-- Every change reaches `main` through a pull request after Infinitary's own review and checks, with no no-mistakes gate ([AGENTS.md](../AGENTS.md)). GitHub runs no checks; its one workflow, `.github/workflows/close-batched-issues.yml`, closes the issues of changes Infinitary merges through a batch pull request, calling `gh-axi` at the version the workflow pins, never plain `gh`.
+- Targets build from `ios/PraiseLineup.xcodeproj`, scheme `PraiseLineup`.
+  Team `GS774V78F4`, automatic signing, iOS and iPadOS 27.0 minimum, marketing version as checked in (the version `main` builds toward; `ios/Tools/release.py bump` changes it) and a build number floor (the number checked in: `6.1` since 0.2.3, counted as 6; `upload` never commits a number) that `ios/Tools/release.py upload` replaces by stamping each upload's next whole number into a clean clone, so an upload's real number is its `vX.Y.Z-bN` tag; upload options in `ios/ExportOptions.plist` keep Xcode from changing it; never set by hand).
+- Entitlements on the App ID and the app: Sign in with Apple, Push Notifications (`aps-environment`), App Groups, Associated Domains, and MusicKit (ticked on the App ID in Apple's portal, not in an entitlements file).
+  Details and set-up: [SERVICES.md](SERVICES.md).
+- Release steps: [RELEASE.md](RELEASE.md) and [RELEASING.md](RELEASING.md).
+  Testing layers: [TECH-SPEC.md](TECH-SPEC.md) section 16.
+- Every change reaches `main` through a pull request after Infinitary's own review and checks, with no no-mistakes gate ([AGENTS.md](../AGENTS.md)).
+  GitHub runs no checks; its one workflow, `.github/workflows/close-batched-issues.yml`, closes the issues of changes Infinitary merges through a batch pull request, calling `gh-axi` at the version the workflow pins, never plain `gh`.
 
 ## A new player's first songs (PLS-923)
 
@@ -201,4 +235,7 @@ Nothing new is kept: the practice tempo is the one the song page already keeps, 
 
 ## Library, libraries first (PLS-765)
 
-For everyone since 0.6.0 (the `library-home` switch and the flat Library are gone), `LibraryScreen` shows `LibraryHomeView` (one search across every library, the libraries, the Recently opened shelf) or `LibraryListView` (one library: its own search, A to Z or Recently added, tags). `ChurchStore.libraryEntries` lists the libraries from `LibraryModel`'s tabs (each group, Mine, Catalog, Songbook). Where Library was left is `LibraryNav`, shared by the phone and the iPad, where the sidebar lists only sections and groups; `RecentlyOpened` keeps the shelf's chart ids on the device in user defaults, and forgets them when the phone is erased. Nothing new is stored on the server or synced except the song's `createdAt`, read when the server sends it.
+For everyone since 0.6.0 (the `library-home` switch and the flat Library are gone), `LibraryScreen` shows `LibraryHomeView` (one search across every library, the libraries, the Recently opened shelf) or `LibraryListView` (one library: its own search, A to Z or Recently added, tags).
+`ChurchStore.libraryEntries` lists the libraries from `LibraryModel`'s tabs (each group, Mine, Catalog, Songbook).
+Where Library was left is `LibraryNav`, shared by the phone and the iPad, where the sidebar lists only sections and groups; `RecentlyOpened` keeps the shelf's chart ids on the device in user defaults, and forgets them when the phone is erased.
+Nothing new is stored on the server or synced except the song's `createdAt`, read when the server sends it.

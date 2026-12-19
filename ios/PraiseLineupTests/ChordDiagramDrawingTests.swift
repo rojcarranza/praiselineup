@@ -1,3 +1,8 @@
+// how a chord diagram is drawn (`ChordDiagramDrawingTests`: a finger across strings is one bar, none where an open,
+// muted or lower string lies between, for every bundled guitar and ukulele fingering each bar is one finger on one
+// fret over only higher frets and no fingering reaches more than four frets above its base fret, and VoiceOver reads
+// the starting fret and each string's fret and finger)
+
 import Foundation
 import Testing
 @testable import PraiseLineup
