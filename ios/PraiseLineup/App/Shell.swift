@@ -126,32 +126,67 @@ struct PadShell: View {
         Binding(get: { columns.wrappedValue == .detailOnly }, set: { columns.wrappedValue = $0 ? .detailOnly : .all })
     }
 
-    /// The chart open in the detail column and the setlist it plays as.
+    /// The song the open chart shows now, with the song it was opened as: a drummer's Prev and Next move the chart off the song it opened on.
+    @State private var chartShows: (opened: String, shown: String)?
+    /// Counts the taps that build the chart again for a song the path already holds.
+    @State private var chartReopened = 0
+
+    /// The first song in the path and the setlist it plays as, whatever the setlist now holds.
+    private var openedSong: (songID: String, setlist: SongScreen.Setlist)? {
+        sundayPath.lazy.compactMap { route -> (songID: String, setlist: SongScreen.Setlist)? in
+            if case .song(let id, let setlist) = route { (id, setlist) } else { nil }
+        }.first
+    }
+    /// The song the chart shows by the id it goes by now; the path may hold an id since renamed on the server.
+    private func shownID(_ open: (songID: String, setlist: SongScreen.Setlist)) -> String {
+        store.currentSongID(chartShows.flatMap { $0.opened == open.songID ? $0.shown : nil } ?? open.songID)
+    }
+    /// The chart open in the detail column and the setlist it plays as, by the song it was opened as. A song the leader took out of its
+    /// setlist is no longer shown: the column goes back to "Choose a song", but while Edit chart holds unsaved changes on it the song stays,
+    /// so the removal never drops that work unasked.
     private var sundaySong: (songID: String, setlist: SongScreen.Setlist)? {
-        sundayPath.lazy.compactMap { if case .song(let id, let setlist) = $0 { (id, setlist) } else { nil } }.first
+        guard let open = openedSong else { return nil }
+        let dateID: String
+        switch open.setlist {
+        case .thisSunday: dateID = store.thisSunday.id
+        case .date(let id): dateID = store.state.currentServiceID(id)
+        }
+        let onSetlist = store.lineup(for: dateID).entries.contains { $0.songID == shownID(open) }
+        return onSetlist || gate.held.contains(.chartEdit) ? open : nil
+    }
+    /// The chart open in the detail column by the song it shows now, for the rows that light it.
+    private var shownSundaySong: (songID: String, setlist: SongScreen.Setlist)? {
+        sundaySong.map { (shownID($0), $0.setlist) }
     }
     /// The open chart when it plays as This Sunday's setlist, so This Sunday lights its row; one opened from another date lights that date's.
     private var thisSundaySong: String? {
-        guard let shown = sundaySong else { return nil }
+        guard let shown = shownSundaySong else { return nil }
         switch shown.setlist {
-        case .thisSunday: return store.currentSongID(shown.songID)
-        case .date(let id): return store.state.currentServiceID(id) == store.thisSunday.id ? store.currentSongID(shown.songID) : nil
+        case .thisSunday: return shown.songID
+        case .date(let id): return store.state.currentServiceID(id) == store.thisSunday.id ? shown.songID : nil
         }
     }
     private static func isSong(_ route: SundayRoute) -> Bool { if case .song = route { true } else { false } }
 
     /// One song, at the front: the detail shows the first song in the path, and the page it was opened from stays in its column. Asks
-    /// first when the chart there holds unsaved work.
-    private static func openSong(_ route: SundayRoute, in path: Binding<[SundayRoute]>, gate: LeaveGate) {
+    /// first when the chart there holds unsaved work. A tap on the song the chart shows does nothing; a tap on another opens it, even when
+    /// the path still holds it from before a drummer's Next, which `reopened` counts so the chart is built again. What the chart showed is
+    /// forgotten, since a chart that has left the setlist never reports again to replace it.
+    private static func openSong(_ route: SundayRoute, shown: (songID: String, setlist: SongScreen.Setlist)?, store: ChurchStore,
+                                 in path: Binding<[SundayRoute]>, reopened: Binding<Int>, chartShows: Binding<(opened: String, shown: String)?>,
+                                 gate: LeaveGate) {
+        if case .song(let id, let setlist) = route, let shown, shown.songID == store.currentSongID(id), shown.setlist == setlist { return }
         let next = [route] + path.wrappedValue.filter { !isSong($0) }
-        guard path.wrappedValue != next else { return }
-        gate.request { path.wrappedValue = next }
+        gate.request {
+            chartShows.wrappedValue = nil
+            if path.wrappedValue == next { reopened.wrappedValue += 1 } else { path.wrappedValue = next }
+        }
     }
 
     /// A date page in the content column opens its songs in the detail column, as This Sunday does.
     private var dateSongOpener: DateSongOpener {
-        DateSongOpener(shown: sundaySong) { [path = $sundayPath, gate] songID, dateID in
-            Self.openSong(.song(songID, from: .date(dateID)), in: path, gate: gate)
+        DateSongOpener(shown: shownSundaySong) { [path = $sundayPath, reopened = $chartReopened, chartShows = $chartShows, shown = shownSundaySong, store, gate] songID, dateID in
+            Self.openSong(.song(songID, from: .date(dateID)), shown: shown, store: store, in: path, reopened: reopened, chartShows: chartShows, gate: gate)
         }
     }
     /// The schedule and the lineup editor push over This Sunday in its column; the song stays in the detail column.
@@ -229,7 +264,7 @@ struct PadShell: View {
                 NavigationStack(path: columnPath) {
                     SundayScreen(selection: thisSundaySong, onOpen: { route in
                         switch route {
-                        case .song: Self.openSong(route, in: $sundayPath, gate: gate)
+                        case .song: Self.openSong(route, shown: shownSundaySong, store: store, in: $sundayPath, reopened: $chartReopened, chartShows: $chartShows, gate: gate)
                         case .schedule, .lineupEditor, .date, .event: sundayPath.append(route)
                         }
                     }, onStage: onStage)
@@ -258,7 +293,7 @@ struct PadShell: View {
                 NavigationStack {
                     Group {
                         if let shown = sundaySong {
-                            SongScreen(songID: shown.songID, focus: focus($sundayColumns), setlist: shown.setlist).id(SundayRoute.song(shown.songID, from: shown.setlist))
+                            SongScreen(songID: shown.songID, focus: focus($sundayColumns), setlist: shown.setlist, onShown: { chartShows = (shown.songID, $0) }).id(SundayRoute.song(shown.songID, from: shown.setlist)).id(chartReopened)
                         } else {
                             ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the setlist to see its chart.") }
                                 .plScreenBackground(PLColor.surfaceCard)
