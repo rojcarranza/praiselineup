@@ -515,7 +515,6 @@ private final class MeasureCache: @unchecked Sendable {
     private let widths = ShardedCache<WidthKey, CGFloat>(limit: limit)
     private let lineHeights = ShardedCache<LineKey, CGFloat>(limit: limit)
 
-    // `make` measures through the other caches, so each runs outside its cache's lock (NSLock is not reentrant).
     func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, make: () -> UIFont) -> UIFont {
         fonts.value(for: FontKey(name: name, size: size, style: style, category: category), make: make)
     }
@@ -531,9 +530,8 @@ private final class MeasureCache: @unchecked Sendable {
     }
 }
 
-/// A dictionary behind several locks. A fit running on every core (the every-screen test) spent 516 of 645 sampled stack tops waiting for
-/// one lock, since hashing a key (a whole chart line, its text and chords) ran inside it. The key is hashed once, before any lock is taken,
-/// and the hash picks the shard, so two threads wait for each other only when their keys share a shard, and the lookup under the lock hashes an Int.
+/// A dictionary behind several locks, so a fit running on many cores rarely waits on another. A key is hashed once, before any lock is taken,
+/// because hashing a whole chart line (its text and chords) is the costly part; the hash picks the shard and is what the shard hashes again.
 private final class ShardedCache<Key: Hashable, Value>: @unchecked Sendable {
     private struct Hashed: Hashable {
         let key: Key
@@ -549,16 +547,19 @@ private final class ShardedCache<Key: Hashable, Value>: @unchecked Sendable {
         let lock = NSLock()
         var values: [Hashed: Value] = [:]
     }
-    private static var shardCount: Int { 16 }
-    private let shards = (0..<16).map { _ in Shard() }
+    private let shards: [Shard]
     private let limitPerShard: Int
 
-    init(limit: Int) { limitPerShard = max(limit / Self.shardCount, 1) }
+    init(limit: Int, shardCount: Int = 16) {
+        shards = (0..<shardCount).map { _ in Shard() }
+        limitPerShard = max(limit / shardCount, 1)
+    }
 
     func value(for key: Key, make: () -> Value) -> Value {
         let hashed = Hashed(key)
-        let shard = shards[Int(UInt(bitPattern: hashed.hash) % UInt(Self.shardCount))]
+        let shard = shards[Int(UInt(bitPattern: hashed.hash) % UInt(shards.count))]
         if let value = shard.lock.withLock({ shard.values[hashed] }) { return value }
+        // Measuring outside the lock keeps a slow measurement from holding up the other keys of its shard.
         let value = make()
         shard.lock.withLock {
             if shard.values.count >= limitPerShard { shard.values.removeAll(keepingCapacity: true) }
