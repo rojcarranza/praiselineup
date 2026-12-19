@@ -63,6 +63,10 @@ class GateUnitTests(unittest.TestCase):
         os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
         return path
 
+    def no_gate_above(self):
+        """Hides the process tree: these tests run under `baseline gate` themselves, whose process would be found as the gate."""
+        self.program("ps", "#!/bin/sh\nexit 1\n")
+
     def env(self, **extra):
         env = {k: v for k, v in os.environ.items() if k != "PL_GATE_OWNER"}
         env.update(PATH=self.bin + ":" + env["PATH"], FAKE=self.fake, TMPDIR=self.tmp, **extra)
@@ -97,6 +101,7 @@ class GateUnitTests(unittest.TestCase):
         self.assertEqual(len(self.devices()), 2, "the copy stays for the gate's later runs")
 
     def test_a_run_by_hand_is_its_own_gate_and_deletes_its_copy(self):
+        self.no_gate_above()
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"])
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(len(self.calls("build-for-testing")), 0)
@@ -106,6 +111,7 @@ class GateUnitTests(unittest.TestCase):
         self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
 
     def test_the_next_run_deletes_the_copy_of_a_gate_that_has_gone(self):
+        self.no_gate_above()
         with open(os.path.join(self.fake, "devices"), "a") as f:
             f.write("0000000A-0000-0000-0000-000000000000 PL-gate run 999999 iPhone 18 Pro\n")
         with open(os.path.join(self.tmp, "PL-gate-build-marker"), "w"):
