@@ -28,6 +28,10 @@ TAB_CEILING = 0.25
 # 400-song church was before the fix (0.3 s the first open, 25 ms a letter; the search is timed to its drawn frame, which reads 70 ms a letter at 5,000 songs now), with room for the Mac's own load.
 LIBRARY_OPEN_CEILING = 0.5
 LIBRARY_SEARCH_CEILING = 0.15
+# Add from library and Just me's Build a setlist with the Songbook on (1,182 songs, PLS-1116): they took 4.9 s to open and 3.7 s a letter while
+# every row was built; lazy rows read 0.16 s and 0.03 to 0.09 s in the lab. The ceilings are the same however slow the baseline was saved.
+SHEET_OPEN_CEILING = 0.5
+SHEET_SEARCH_CEILING = 0.15
 TRACKED = [
     ("PerformanceUITests/testLaunchTime()", "ApplicationFirstFramePresentationResponsive.duration", "Launch time", 25, None),
     ("PerformanceUITests/testStageModeMemory()", ".physical_peak", "Peak memory in stage mode", 15, None),
@@ -39,6 +43,9 @@ TRACKED = [
     ("PerformanceUITests/testLibraryAt2000Songs()", "OSSignpost-Search.duration", "Library search per letter at 2,000 songs", 100, LIBRARY_SEARCH_CEILING),
     ("PerformanceUITests/testLibraryAt5000Songs()", "OSSignpost-ToLibrary.duration", "Library first open at 5,000 songs", 100, LIBRARY_OPEN_CEILING),
     ("PerformanceUITests/testLibraryAt5000Songs()", "OSSignpost-Search.duration", "Library search per letter at 5,000 songs", 100, LIBRARY_SEARCH_CEILING),
+    ("PerformanceUITests/testAddFromLibrary()", "OSSignpost-AddFromLibraryOpen.duration", "Add from library first open with the Songbook", 100, SHEET_OPEN_CEILING),
+    ("PerformanceUITests/testAddFromLibrary()", "OSSignpost-AddSearch.duration", "Add from library search per letter with the Songbook", 100, SHEET_SEARCH_CEILING),
+    ("PerformanceUITests/testBuildASetlist()", "OSSignpost-SetlistOpen.duration", "Build a setlist first open with the Songbook", 100, SHEET_OPEN_CEILING),
 ]
 
 
@@ -79,7 +86,7 @@ def save(results, baseline):
 
 
 def check(result, baseline, status, busy=""):
-    name = "Speed: launch, memory, stage opening, tab switches, Library at 2,000 and 5,000 songs"
+    name = "Speed: launch, memory, stage opening, tab switches, Library at 2,000 and 5,000 songs, Add from library and Build a setlist with the Songbook"
     found = measurements(result)
     try:
         with open(baseline) as f:
