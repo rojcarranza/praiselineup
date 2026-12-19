@@ -20,7 +20,7 @@ after N seconds" into the log and ran killtree on the old xcodebuild's pid.
 Intent (issue #596): on a busy night the run still gives every stage a real result and ends before its total limit. On
 19 November 2026 the two UI stages, which ran first and one after the other, each used up the 9000-second stage limit, the
 total limit then stopped the live sync stage, and the journey and both Thread Sanitizer stages never ran. So the short stages
-run before the UI stages, the iPhone and iPad UI stages run side by side, a stage stops in time for the run to end by itself
+run before the UI stages, the iPhone and iPad UI stages run side by side (PL_NIGHTLY_UI_LANES=together; test_nightly_ui_lanes.py has the default order), a stage stops in time for the run to end by itself
 inside its total limit, and a stop while the UI stages run records both and leaves nothing of them running. The UI stages now
 run after the journey and must not run with its settings: its PL_SHOTS_DIR would turn on every screenshot harness in them, and
 its PL_JOURNEY_PHASE would run a journey phase in them instead of skipping it. A stage a limit stopped ends its log with the
@@ -35,7 +35,7 @@ every test of an ended process. So the stage writes its result bundle into the r
 test_nightly_summary.py owns how the bundle and the log are read.
 
 Intent (PLS-684, the captain's words: "Move the nightly run to rojs-air now", issue #716): the run fits a Mac with 24 GB of memory
-and keeps its folder small. Each UI stage uses one simulator by default (an iPhone's and an iPad's side by side, PL_NIGHTLY_UI_WORKERS
+and keeps its folder small. Each UI stage uses one simulator by default (an iPhone's and an iPad's, PL_NIGHTLY_UI_WORKERS
 more), so memory does not sit at the warning level for hours; the scheduled job fast-forwards its own clean clone of main before each
 check, when no run holds the lock, and starts again from the new files when the tools changed, so a Mac never runs an older script than
 main has; every run deletes its derived data when it ends and the next run deletes what a killed one left, and a run older than 14 days
@@ -565,7 +565,7 @@ class StoppedJourney(ScratchCheckouts):
         self.assertEqual(left_of_run(proc.pid), [], "a process of the run outlived it")
 
 
-# --- Issue #596: the UI stages side by side, after the short stages, inside the run's total limit ---
+# --- Issue #596: the UI stages (side by side here), after the short stages, inside the run's total limit ---
 # xcrun as SIMCTL, but xcresulttool answers only for a result bundle that is there, as the real one does: a stage stopped before
 # its end left none on 19 November 2026 ("no test result (xcodebuild exit 143)").
 XCRUN_BUNDLES = """#!/bin/sh
@@ -577,8 +577,8 @@ fi
 exec "$(dirname "$0")/xcrun-devices" "$@"
 """
 # xcodebuild by stage, read from -resultBundlePath: the build and the live sync tests pass at once and leave a result bundle, the
-# build its derived data too. A UI stage marks its start and waits until both UI stages have started, 20 seconds at most, so it
-# ends before the other starts only when the two run one after the other; then it works on for PL_UI_WORKS_FOR seconds, if set,
+# build its derived data too. A UI stage marks its start and, with PL_NIGHTLY_UI_LANES=together, waits until both have started, 20 seconds
+# at most, so it ends before the other starts only when the two run one after the other; then it works on for PL_UI_WORKS_FOR seconds, if set,
 # or for a local server pass PL_UI_SERVER_WORKS_FOR seconds when that is set.
 # Stopped, it writes "** BUILD INTERRUPTED **" last, as the real xcodebuild did on 19 November 2026.
 STAGE_XCODEBUILD = """#!/bin/sh
@@ -630,7 +630,7 @@ class UIStagesSideBySide(ScratchCheckouts):
 
 
 class UIStagesOneWorker(UIStagesSideBySide):
-    """Intent (PLS-684, issue #716): by default each UI stage is one simulator in one pass, so an iPhone and an iPad run side by side
+    """Intent (PLS-684, issue #716): by default each UI stage is one simulator in one pass, so, side by side, an iPhone and an iPad run at once
     and no more than two simulators are in use; on the 24 GB Mac four sat at the warning level of memory for hours."""
 
     def setUp(self):
@@ -894,7 +894,7 @@ echo "$stage started, booted: BOOTED" >> "$PL_MARKS"
 case $stage in
   build|speed-tabs-build) mkdir -p "$dd/Build/Products" "$bundle"; echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
   D) touch "$TEST_RUNNER_PL_JOURNEY_DIR/member-waiting" ;;
-  ui-iphone) i=0; while [ $i -lt 200 ] && ! grep -q '^ui-ipad started' "$PL_MARKS"; do sleep 0.1; i=$((i+1)); done ;;
+  ui-iphone) i=0; while [ "${PL_NIGHTLY_UI_LANES:-}" = together ] && [ $i -lt 200 ] && ! grep -q '^ui-ipad started' "$PL_MARKS"; do sleep 0.1; i=$((i+1)); done ;;
   ui-ipad)
     i=0; while [ $i -lt 200 ] && ! grep -qx 'ui-iphone ended' "$PL_MARKS"; do sleep 0.1; i=$((i+1)); done
     i=0; while [ $i -lt 100 ] && case "BOOTED" in *iphone*) true ;; *) false ;; esac; do sleep 0.1; i=$((i+1)); done
@@ -913,7 +913,7 @@ SPEED_CHECK = ("#!/usr/bin/env python3\nprint('Speed: launch, memory, stage open
 
 class EachStageShutsItsClonesDown(ScratchCheckouts):
     """Intent (issue #795): a nightly run keeps booted only the clones of the stages running at that moment, so the 24 GB Mac that runs
-    it holds two booted simulators at most (the journey's leader and member, or the iPhone and iPad UI stages side by side). xcodebuild
+    it holds two booted simulators at most (the journey's leader and member, or the iPhone and iPad UI stages side by side, where the run holds two clones at once). xcodebuild
     leaves the simulator it tested on booted, and the run shut its clones down only in its final cleanup: during the speed stage of a
     scheduled run five were booted (live sync, leader, member, speed, tab switches) and memory reached the warning level."""
     only = "live journey speed tsan phones ipad"

@@ -10,6 +10,7 @@ The run uses the scratch checkouts and stand-ins of test_nightly_stop.py. Run wi
 """
 import os
 import signal
+import time
 import unittest
 
 import test_nightly_stop as stop
@@ -39,6 +40,36 @@ class UIStagesOneAfterTheOther(stop.UIStagesSideBySide):
         self.assertNotEqual(status, 0)
         rows = self.stages()
         self.assertEqual([r[:2] for r in rows], [[stop.UI_ROWS[0], "failed"], [stop.UI_ROWS[2], "failed"]], out)
+        self.assertNotIn("ui-ipad started", self.marks_seen())
+        self.assertEqual(rows[1][5], "stopped before it started, while the stage before it ran: stopped by SIGTERM while it ran; it wrote no ui-ipad.log")
+        self.assertFalse(os.path.exists(os.path.join(self.run_folder(), "ui-ipad.log")))
+        with open(os.path.join(self.run_folder(), "run.log")) as f:
+            self.assertNotIn("UI suites, iPad Pro 11-inch: started", f.read(), "the iPad's stage was logged as started while it waited")
+        self.assert_nothing_left(proc)
+
+    def test_the_iphone_stage_using_the_night_up_leaves_the_ipad_stage_no_time_and_the_run_ends_in_its_limit(self):
+        # The deadline falls 45 seconds after the start; the stand-in iPhone stage works on for 60, as a real one does for hours (PLS-1158).
+        total, reserve = 150, 105
+        started = time.monotonic()
+        proc = self.start(dict(self.env, PL_UI_WORKS_FOR="60", PL_NIGHTLY_TOTAL_LIMIT=str(total), PL_NIGHTLY_END_RESERVE=str(reserve)))
+        status, out = self.finish(proc, timeout=total + 30)
+        self.assertLess(time.monotonic() - started, total, "the run did not end before its total limit")
+        rows = self.stages()
+        self.assertEqual([r[:2] for r in rows], [[stop.UI_ROWS[0], "failed"], [stop.UI_ROWS[2], "failed"]], out)
+        self.assertIn("the stage hit its time limit and was stopped", rows[0][5])
+        self.assertIn("no time was left before the run's total limit", rows[1][5])
+        self.assertNotEqual(status, 0)
+        self.assert_nothing_left(proc)
+
+    def test_a_stop_in_the_iphone_local_server_pass_records_that_pass_and_the_ipad_stage(self):
+        proc = self.start(dict(self.env, PL_NIGHTLY_UI_WORKERS="2", PL_UI_SERVER_WORKS_FOR="60"))
+        stop.wait_for_mark(self, self.marks, "ui-iphone-server started", proc)
+        os.kill(proc.pid, signal.SIGTERM)
+        status, out = self.finish(proc, timeout=180)
+        self.assertNotEqual(status, 0)
+        rows = self.stages()
+        self.assertEqual([r[:2] for r in rows], [[stop.UI_ROWS[0], "passed"], [stop.UI_ROWS[1], "failed"], [stop.UI_ROWS[2], "failed"]], out)
+        self.assertEqual(rows[1][5], "stopped by SIGTERM while it ran; see ui-iphone-server.log")
         self.assertNotIn("ui-ipad started", self.marks_seen())
         self.assert_nothing_left(proc)
 

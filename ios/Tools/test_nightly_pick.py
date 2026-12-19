@@ -45,7 +45,7 @@ SLUG = "example/praiselineup"
 GITHUB_URL = f"https://github.com/{SLUG}.git"
 RESULTS = f"https://github.com/{SLUG}/issues/690"
 COMMIT = "b86754d138ce92199e168a3b6d1ae9674c4ccada"
-CLAIM_LIFE = 21600 + 1800    # what nightly_ui_tests.sh passes: its default total limit and half an hour for its cleanup
+CLAIM_LIFE = 32400 + 1800    # what nightly_ui_tests.sh passes: its default total limit and half an hour for its cleanup
 
 # top -l 2 -n 0 -s 3 on the 64 GB Mac; the second sample is the one that covers time.
 TOP_QUIET = """Processes: 1129 total, 14 running, 1115 sleeping, 5689 threads

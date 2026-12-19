@@ -2,7 +2,7 @@
 """Tests for the server in nightly_ui_tests.sh: which local server each UI stage reaches, how a server that does not stop ends,
 and where the server's Thread Sanitizer stage builds.
 
-Intent (issue #1054): the iPhone and iPad UI stages, which run side by side, never share a local server. One server has one
+Intent (issue #1054): the iPhone and iPad UI stages, one after the other or side by side, never share a local server. One server has one
 owner account, licensed catalog, announcement list and set of switches, and each stage runs OwnerAdminUITests and
 LicensedCatalogUITests on them. On 4 and 5 December 2026 the iPad's OwnerAdminUITests deleted the owner's account while the
 iPhone's LicensedCatalogUITests was signed in to it, and both catalog tests failed. So when both stages run, the iPad's has a
