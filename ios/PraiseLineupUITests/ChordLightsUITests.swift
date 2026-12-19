@@ -25,9 +25,10 @@ final class ChordLightsUITests: UITestCase {
         let app = launch(state: "playing=1,practice=36,autoScroll=1")
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
         // One bar of count-in at 36 bpm is 5 s; then the first chord, G, is lit for three beats (5 s).
-        let first = lit(app)
-        XCTAssertTrue(first.waitForExistence(timeout: 12), "no chord lit once the count-in ended")
-        XCTAssertTrue(first.label.hasPrefix("chord G, playing now"), first.label)
+        // The wait itself matches the chord G label: reading the label after a wait for any lit chord resolves the element again, and on a
+        // loaded Mac that second look came after G's 5 s and read G7 (the nightly's iPad run).
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'chord G, playing now'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 12), "chord G was not lit once the count-in ended")
         if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
             try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
             try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("chord-lit.png"))
