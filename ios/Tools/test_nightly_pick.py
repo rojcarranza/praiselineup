@@ -358,7 +358,7 @@ class Claims(unittest.TestCase):
         self.assertTrue(self.github.listed()[-1][1].startswith("Running on mac-a, claim "))
 
     def test_a_claim_older_than_a_run_can_last_no_longer_holds_the_commit(self):
-        self.github.add("pending", "Running on mac-b, claim 5e6f7a8b", age=7 * 3600)    # past the 6.5 hours a run and its cleanup take
+        self.github.add("pending", "Running on mac-b, claim 5e6f7a8b", age=10 * 3600)    # past the 9.5 hours a run and its cleanup take
         status, said = self.turn("mac-a")
         self.assertEqual(status, 0, said)
         self.assertTrue(self.github.listed()[-1][1].startswith("Running on mac-a, claim "))

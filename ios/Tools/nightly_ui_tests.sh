@@ -621,10 +621,10 @@ lane_rows() {
       cat "$run/lane-$key.tsv" >> "$rows"
       lane_done=$(wc -l < "$run/lane-$key.tsv" | tr -d ' ')
     fi
-    if [ "$lane_done" -eq 0 ] && [ ! -e "$run/lane-$key.started" ]; then
-      printf '%s\tfailed\t0\t0\t0\tstopped before it started, while the stage before it ran: %s; it wrote no ui-%s.log\n' "$(lane_name "$key")" "$1" "$key" >> "$rows"
-    elif [ "$lane_done" -eq 0 ]; then
-      printf '%s\tfailed\t0\t0\t0\t%s; see ui-%s.log\n' "$(lane_name "$key")" "$1" "$key" >> "$rows"
+    if [ "$lane_done" -eq 0 ]; then
+      why="$1; see ui-$key.log"
+      [ -e "$run/lane-$key.started" ] || why="stopped before it started, while the stage before it ran: $1; it wrote no ui-$key.log"
+      printf '%s\tfailed\t0\t0\t0\t%s\n' "$(lane_name "$key")" "$why" >> "$rows"
     elif [ "$lane_done" -eq 1 ] && [ -n "$server_skips" ]; then
       printf '%s, local server suites\tfailed\t0\t0\t0\t%s; see ui-%s-server.log\n' "$(lane_name "$key")" "$1" "$key" >> "$rows"
     fi
