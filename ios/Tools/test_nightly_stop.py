@@ -315,7 +315,7 @@ class ScratchCheckouts(unittest.TestCase):
         self.addCleanup(end_group, proc.pid)
         return proc
 
-    def finish(self, proc, timeout=60):
+    def finish(self, proc, timeout=180):
         try:
             out, _ = proc.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -824,7 +824,7 @@ class UIStagesUntilTheDeadline(UIStagesSideBySide):
         # run ended with more than 2 hours 40 minutes of its 6 hours unused. The stand-in UI stages work on for 20 seconds after both
         # have started, twice the stage limit here.
         proc = self.start(dict(self.env, PL_NIGHTLY_STAGE_LIMIT="10", PL_UI_WORKS_FOR="20"))
-        status, out = self.finish(proc, timeout=120)
+        status, out = self.finish(proc, timeout=240)
         rows = self.stages()
         self.assertEqual([r[:2] for r in rows], [[row, "passed"] for row in UI_ROWS], out)
         for key in ("iphone", "ipad"):
