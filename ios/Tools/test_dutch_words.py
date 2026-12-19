@@ -17,6 +17,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import unittest
 
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True,
@@ -200,6 +201,12 @@ def user_facing(path):
             shown = bool(LABELLED.search(before) or CALLED.search(before) or re.search(r"\.(?:%s)\(\s*$" % "|".join(c for c in CALLS if c[0].islower()), before))
         if not shown and re.search(r"(?:[?:]|\{)\s*$", before):  # a branch inside a label or view: title: a ? "x" : "y", Text(a.map { "x" } ?? "y")
             line_start = text.rfind("\n", 0, offset) + 1
+            # A formatted ternary puts each branch on its own line, and a formatted call puts its first argument under the opening line.
+            while line_start > 0 and (
+                text[line_start:offset].lstrip().startswith(("?", ":"))
+                or text[text.rfind("\n", 0, line_start - 1) + 1 : line_start].rstrip().endswith("(")
+            ):
+                line_start = text.rfind("\n", 0, line_start - 1) + 1
             line = text[line_start:offset]
             names = re.findall(r"(\w+):", line[line.rfind('"') + 1:])
             shown = bool(LABELLED_ANYWHERE.search(line) or CALLED_ANYWHERE.search(line)) and not (names and names[-1] in NOT_WORDS)
@@ -232,6 +239,28 @@ class DutchWords(unittest.TestCase):
         known = catalog()
         for key in NOTIFICATION_TEXTS:
             self.assertTrue(has_dutch(known.get(key, {})), f"notification text without Dutch: {key}")
+
+    def test_the_check_sees_a_formatted_ternary_and_call(self):
+        source = (
+            "struct V {\n"
+            "    var body: some View {\n"
+            "        Text(\n"
+            "            on\n"
+            '                ? "Switched on for everyone."\n'
+            '                : "Switched off for everyone.")\n'
+            "        confirmationDialog(\n"
+            '            on ? "Turn it off?" : "Turn it on?",\n'
+            "            isPresented: $shown)\n"
+            "    }\n"
+            "}\n"
+        )
+        with tempfile.NamedTemporaryFile("w", suffix=".swift", delete=False) as fh:
+            fh.write(source)
+        try:
+            texts = {text for _, text in user_facing(fh.name)}
+        finally:
+            os.unlink(fh.name)
+        self.assertEqual(texts, {"Switched on for everyone.", "Switched off for everyone.", "Turn it off?", "Turn it on?"})
 
     def test_the_check_sees_a_missing_text(self):
         self.assertTrue(is_words("Sign in"))

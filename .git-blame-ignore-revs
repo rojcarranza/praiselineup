@@ -1,2 +1,2 @@
-# Commits that only reformatted code, so `git blame` skips them: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Commits that reformatted code (and fixed what the formatter flagged), so `git blame` skips them: git config blame.ignoreRevsFile .git-blame-ignore-revs
 # One full commit id per line, oldest first, each after a comment saying what it did.

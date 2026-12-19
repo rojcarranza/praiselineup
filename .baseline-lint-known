@@ -21,6 +21,7 @@ step:shellcheck	ios/Tools/task_simulator.sh	1
 step:shellcheck	ios/Tools/write_google_config.sh	1
 step:shellcheck	ios/Tools/write_spotify_config.sh	1
 step:shellcheck	ios/Tools/write_telemetrydeck_config.sh	1
+step:swift-format
 test-asserts
 test-asserts	ios/PraiseLineupTests/AppStatusTests.swift	2
 test-asserts	ios/PraiseLineupTests/ContractAnswersTests.swift	1
