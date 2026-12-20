@@ -87,13 +87,13 @@ What to build:
   The refusal line clears only when a new change is queued.
 - Shape holds: Clearing since restores the server copy of things the server holds, for one full read.
   It cannot remove a refused create or unhide a song archived while its delete waited; those need the refuse event to undo the local change.
-- Break risk (finder): ios/PraiseLineupTests/SyncSaveTests.swift:303 pins that a refused change is dropped and the rest goes; it should still pass.
+- Break risk (finder): ios/PraiseLineupTests/Sync/SyncSaveTests.swift:303 pins that a refused change is dropped and the rest goes; it should still pass.
   A full pull after a refusal costs more in a large group.
   A refused publish keeps its own setlist event (ios/PraiseLineup/Sync/ChurchStore+Sync.swift:70-73).
 - Break risk (second reader): SyncSaveTests.swift:303 asserts the refusal line after a round; it still holds.
   SyncTests.swift:87 pins that the next pull sends since; a cleared since changes that once.
   A full re-read in a large group is one large answer.
-- Tests: ios/PraiseLineupTests/SyncSaveTests.swift:303 covers drop and continue.
+- Tests: ios/PraiseLineupTests/Sync/SyncSaveTests.swift:303 covers drop and continue.
   Nothing checks that the server's copy returns or that the line stays.
   Both are unit tests against the stub server.
 - For people: After the server refuses a change, the phone shows what the team sees, and Settings keeps saying a change was not taken.
@@ -141,13 +141,13 @@ What to build:
   The Starter songs switch's unsent mark survives sign-out and is sent to the next account that signs in here (ChurchStore+Team.swift:50-67; AccountModel.swift:143).
 - Shape holds: Counting unsent away dates fixes both away faults: the dialog then warns and offers Sync now, which sends them.
   A separate AwaySync machine adds little beyond that count; awayMissing could join it later.
-- Break risk (finder): ios/PraiseLineupTests/GroupsTests.swift:328 asserts the count for outbox changes; it still holds.
+- Break risk (finder): ios/PraiseLineupTests/Account/GroupsTests.swift:328 asserts the count for outbox changes; it still holds.
   The dialog counts changes, so an away list counts as one.
   PLS-399 fixes a sign-out fault that loses queued changes; check it is not this one.
 - Break risk (second reader): GroupsTests.swift:328 asserts the count with outbox changes only; adding away dates keeps it.
   The dialog counts changes, so an away list counts as one.
   Settings words change only while away dates wait.
-- Tests: ios/PraiseLineupTests/GroupsTests.swift:328 covers the outbox count.
+- Tests: ios/PraiseLineupTests/Account/GroupsTests.swift:328 covers the outbox count.
   Nothing covers away dates or conflicts at sign-out; unit tests can set each and check the count and dropGroups.
 - For people: Sign-out warns before it drops unsent away dates or an open conflict, and Settings stops saying Up to date while they wait.
 - For developers: One count of waiting work in place of an outbox count beside separate unsent flags; a unit test sets each and reads the count.
@@ -183,13 +183,13 @@ What to build:
   Library lists parked songs with no archived filter (ChurchStore+Groups.swift:356).
 - Shape holds: One keeps rule removes the disagreement if it takes the lineups to check as an argument.
   The fix must also hide kept archived songs from Library's parked rows, or they appear there.
-- Break risk (finder): ios/PraiseLineupTests/GroupsTests.swift:328 pins the parked merge and should still pass.
+- Break risk (finder): ios/PraiseLineupTests/Account/GroupsTests.swift:328 pins the parked merge and should still pass.
   No saved data change.
   Library lists parked songs; I did not check that it hides archived ones.
 - Break risk (second reader): GroupsTests.swift:328 builds songs with archived false and still passes.
   No saved data change.
   Library's parked rows need the archived filter added with the fix.
-- Tests: ios/PraiseLineupTests/GroupsTests.swift:328 covers the parked merge.
+- Tests: ios/PraiseLineupTests/Account/GroupsTests.swift:328 covers the parked merge.
   Nothing covers an archived song a parked setlist uses; a unit test can.
 - For people: A date in another group keeps every song in its setlist after a sync, including songs a leader removed from the library.
 - For developers: One rule for which server songs stay, used by both merges; a unit test parks a group whose setlist uses an archived song.
@@ -235,8 +235,8 @@ What to build:
 - Shape holds: A removing mark apart from archived lets a refusal undo it.
   It must cover both queued kinds, and a refusal should fetch the server's copy, since queued edits were dropped.
   Saved stores hold archived songs with no mark.
-- Break risk (finder): ios/PraiseLineupTests/RemoveSongTests.swift:15-63 pins delete, archive and the 409 path. refuseFirst serves every queued change, so the fix must match removeSong only.
-- Break risk (second reader): ios/PraiseLineupTests/RemoveSongTests.swift pins delete, the 409 archive and local ids. refuseFirst serves every outbox kind, so the fix must match removal only.
+- Break risk (finder): ios/PraiseLineupTests/Screens/RemoveSongTests.swift:15-63 pins delete, archive and the 409 path. refuseFirst serves every queued change, so the fix must match removeSong only.
+- Break risk (second reader): ios/PraiseLineupTests/Screens/RemoveSongTests.swift pins delete, the 409 archive and local ids. refuseFirst serves every outbox kind, so the fix must match removal only.
   A new Song field changes church.json and what is sent unless kept local.
 - Tests: Add RemoveSongTests cases for a 403 on DELETE and a 409 on both DELETE and PUT.
   Run RemoveSongTests and the sync tests.
@@ -312,7 +312,7 @@ What to build:
 - Break risk (second reader): SyncTests.swift:176-219 and DateIdentityTests pin date removal; SyncSaveTests.swift:155 pins an edit queued during a first save; RemoveSongTests pins removal queues.
   No test covers a removal during a send.
   PLS-399 and PLS-418 rework the same rows, so build this first.
-- Tests: ios/PraiseLineupTests/SyncTests.swift:176, 202 and 212 cover a date removed while queued; ios/PraiseLineupTests/SyncSaveTests.swift:303 covers a refusal.
+- Tests: ios/PraiseLineupTests/Sync/SyncTests.swift:176, 202 and 212 cover a date removed while queued; ios/PraiseLineupTests/Sync/SyncSaveTests.swift:303 covers a refusal.
   Nothing covers a song deleted during a send.
   The shape allows unit tests of each event without SyncEngine.
 - For people: A song deleted right after an edit, or right after it was added, stays deleted, and no other waiting change is lost.
@@ -374,14 +374,14 @@ What to build:
 - Shape holds: Sending Use mine on theirsVersion makes a newer server copy answer 409, which asks again.
   The deleted case needs its own answer, which the owner's question decides.
   Cost: a second alert after a newer pull.
-- Break risk (finder): ios/PraiseLineupTests/SyncSaveTests.swift:264 pins Use mine sending on the new version; it passes when no newer pull arrives.
+- Break risk (finder): ios/PraiseLineupTests/Sync/SyncSaveTests.swift:264 pins Use mine sending on the new version; it passes when no newer pull arrives.
   Saved conflicts keep their fields.
   The server's 409 answer is unchanged.
 - Break risk (second reader): SyncSaveTests.swift:264 pins Use mine on the conflict's version; it still passes when no newer pull lands.
   Saved conflicts keep their fields.
   No UI test drives the alert.
   The 409 contract is unchanged.
-- Tests: ios/PraiseLineupTests/SyncSaveTests.swift:264 covers record, ask and Use mine.
+- Tests: ios/PraiseLineupTests/Sync/SyncSaveTests.swift:264 covers record, ask and Use mine.
   Nothing covers a pull or a delete while the alert is up; the shape allows both as unit tests.
 - For people: Use mine never silently replaces a teammate's newer edit, and a song deleted meanwhile does not make the person's choice vanish.
 - For developers: Resolution moves into one function with a unit test for each pull that can arrive while the alert is up.
@@ -442,7 +442,7 @@ What to build:
   No UI test reads the sync row or the banner.
   Screenshot runs seed groups and skip sync, so approved pictures stay.
   PLS-418 rewrites round(full:).
-- Tests: ios/PraiseLineupTests/SyncUpdateRequiredTests.swift and ios/PraiseLineupTests/SyncTests.swift:156 pin outcomes after a round.
+- Tests: ios/PraiseLineupTests/Sync/SyncUpdateRequiredTests.swift and ios/PraiseLineupTests/Sync/SyncTests.swift:156 pin outcomes after a round.
   Nothing checks status during a round; the shape allows that unit test.
 - For people: The Update the app banner and the Offline or Could not sync line in Settings stay steady instead of blinking every 30 seconds.
 - For developers: One place says how a round's start and end change the status; a unit test can assert updateRequired holds while a later round runs.
@@ -466,7 +466,7 @@ What to build:
   - [confirmed, a person meets it] Each sync round sets status to syncing, so the Update the app banner and Settings row hide for the round, then return when the server refuses again.
     Where: ios/PraiseLineup/Sync/SyncEngine.swift:92, :105; ios/PraiseLineup/Screens/Sunday/SundayScreen.swift:44; ios/PraiseLineup/Screens/SettingsScreen.swift:61
   - [confirmed] AppStatusModel stores the minimum version from the launch check, and no screen or model reads it; only a unit test does.
-    Where: ios/PraiseLineup/Account/AppStatus.swift:76, :126, :146; ios/PraiseLineupTests/AppStatusTests.swift:72
+    Where: ios/PraiseLineup/Account/AppStatus.swift:76, :126, :146; ios/PraiseLineupTests/Account/AppStatusTests.swift:72
 - Faults as the finder wrote them (kind, reach):
   - [inconsistent, likely] Each sync round sets the status to syncing, so the Update the app banner and Settings row vanish for the round, then return when the server refuses again.
     Where: ios/PraiseLineup/Sync/SyncEngine.swift:92, :105; ios/PraiseLineup/Screens/Sunday/SundayScreen.swift:44; ios/PraiseLineup/Screens/SettingsScreen.swift:61
@@ -475,14 +475,14 @@ What to build:
 - Shape after: type SyncEngine keeps appTooOld(minimum) apart from whether a round is running, so a round never hides it. | states current; appTooOld(minimum) | events refusedAsTooOld(minimum); appUpdated | home ios/PraiseLineup/Sync/SyncEngine.swift | removes AppStatusModel.minimumAppVersion and the updateRequired case mixed into the running status.
 - First fix: Delete AppStatusModel.minimumAppVersion, which nothing reads, and keep updateRequired while a round runs.
 - Second reader's summary: Both faults hold.
-  Each round sets syncing at ios/PraiseLineup/Sync/SyncEngine.swift:92 before the 426 comes back at :105, and only ios/PraiseLineupTests/AppStatusTests.swift:72 reads minimumAppVersion.
+  Each round sets syncing at ios/PraiseLineup/Sync/SyncEngine.swift:92 before the 426 comes back at :105, and only ios/PraiseLineupTests/Account/AppStatusTests.swift:72 reads minimumAppVersion.
   The banner fix is sync code.
 - Missed in it: Account requests that get 426 show its words as a plain failure (ios/PraiseLineup/Account/APIClient.swift:139), and refresh drops it silently at ios/PraiseLineup/Account/AccountModel.swift:258, so only a sync round raises the banner.
 - Shape holds: Keeping appTooOld apart from the running status removes the blink.
   The shape leaves the launch check out; AppStatusModel could set the same flag, so the banner shows before the first sync round fails.
-- Break risk (finder): ios/PraiseLineupTests/AppStatusTests.swift:72 asserts minimumAppVersion and must move to what a person sees.
+- Break risk (finder): ios/PraiseLineupTests/Account/AppStatusTests.swift:72 asserts minimumAppVersion and must move to what a person sees.
   The banner fix changes sync status, which the sync area owns.
-- Break risk (second reader): ios/PraiseLineupTests/AppStatusTests.swift:72 asserts minimumAppVersion and changes if it goes. ios/PraiseLineupTests/SyncUpdateRequiredTests.swift pins the 426 path.
+- Break risk (second reader): ios/PraiseLineupTests/Account/AppStatusTests.swift:72 asserts minimumAppVersion and changes if it goes. ios/PraiseLineupTests/Sync/SyncUpdateRequiredTests.swift pins the 426 path.
   Sunday and Settings read Status, which the sync area owns.
 - Tests: Run AppStatusTests and SyncUpdateRequiredTests; add a test that a sync round keeps updateRequired while it runs.
 - For people: The Update the app banner stays put until the person updates.
@@ -574,13 +574,13 @@ What to build:
   With Add to set to a third group, add() opens that group and saves the parked song into it (ChurchStore.swift:185), moving a song between groups.
 - Shape holds: A round keyed by group removes faults 1, 2, 3 and 5. Fault 4 lives in add(), which no round touches: it needs a parked-aware save that writes the parked group's songs and outbox. serverRevisions and every churchPath send must also take the group id.
 - Break risk (finder): About 21 write sites gain a group id.
-  Parked rows saved in church.json must still decode. ios/PraiseLineupTests/GroupsTests.swift:328 pins PLS-414.
+  Parked rows saved in church.json must still decode. ios/PraiseLineupTests/Account/GroupsTests.swift:328 pins PLS-414.
   A parked-aware save sits beside add(); the free-song limit check at ios/PraiseLineup/Domain/ChurchStore.swift:188 stays as it is.
 - Break risk (second reader): GroupsTests.swift:328 and :358 pin parked rows and the count; SyncLiveTests drive real rounds.
   Parked SyncState in church.json must still decode.
   The free-song check at ChurchStore.swift:188 stays as it is.
   PLS-487 and PLS-488 edit ChurchStore.swift now.
-- Tests: ios/PraiseLineupTests/GroupsTests.swift:328 covers a parked unsent edit and the count.
+- Tests: ios/PraiseLineupTests/Account/GroupsTests.swift:328 covers a parked unsent edit and the count.
   Nothing covers a switch mid-send, recordSync after a switch or a parked song's tempo.
   The shape allows unit tests for each.
 - For people: Changes made in a group that is not open reach its team, and switching groups during a sync loses no change and misses no server change.
@@ -671,13 +671,13 @@ What to build:
 - Second reader's summary: The flow owns its page, but the made page ignores a matching join, Sign out here sends no event, and Back offers Sign in to a signed-in person.
   The closed flow with nil identity cannot happen today.
   The first fix is sound if it also clears madeGroup.
-- Missed in it: Back from Choose or Join goes to Welcome while signed in, and its Sign in button answers at once (ios/PraiseLineup/Domain/FirstRunFlow.swift:92-94, pinned by ios/PraiseLineupTests/FirstRunFlowTests.swift:172-173).
+- Missed in it: Back from Choose or Join goes to Welcome while signed in, and its Sign in button answers at once (ios/PraiseLineup/Domain/FirstRunFlow.swift:92-94, pinned by ios/PraiseLineupTests/Domain/FirstRunFlowTests.swift:172-173).
   The plain Sign in on Join drops a typed code when no group is found (ios/PraiseLineup/Screens/FirstRun/WelcomeScreen.swift:329; ios/PraiseLineup/Domain/FirstRunFlow.swift:114-116). restore never clears madeGroup.
 - Shape holds: Moving the made group into the page removes the duplicate, but AccountModel.madeGroup guards against a second group across Back, which a page cannot hold once left.
   The first fix needs joined(id), and should clear madeGroup when that id loads, or a later Create with the same name reloads it.
-- Break risk (finder): ios/PraiseLineupTests/FirstRunFlowTests.swift:71-73 pins that joined leaves a made page alone, so a join elsewhere keeps the retry; the fix must keep that when the ids differ.
-  The made-group tests in ios/PraiseLineupTests/AccountTests.swift:159-241 read account.madeGroup.
-- Break risk (second reader): ios/PraiseLineupTests/FirstRunFlowTests.swift:71-73 pins joined leaving a made page; keep that for a different id. ios/PraiseLineupTests/FirstRunFlowTests.swift:168-174 pins Back to Welcome while signed in. ios/PraiseLineupTests/AccountTests.swift:151-240 read account.madeGroup.
+- Break risk (finder): ios/PraiseLineupTests/Domain/FirstRunFlowTests.swift:71-73 pins that joined leaves a made page alone, so a join elsewhere keeps the retry; the fix must keep that when the ids differ.
+  The made-group tests in ios/PraiseLineupTests/Account/AccountTests.swift:159-241 read account.madeGroup.
+- Break risk (second reader): ios/PraiseLineupTests/Domain/FirstRunFlowTests.swift:71-73 pins joined leaving a made page; keep that for a different id. ios/PraiseLineupTests/Domain/FirstRunFlowTests.swift:168-174 pins Back to Welcome while signed in. ios/PraiseLineupTests/Account/AccountTests.swift:151-240 read account.madeGroup.
   RootView must read the opened id from store.account to send joined(id).
 - Tests: Add FirstRunFlowTests for joined with a matching and a different made group, Sign out here, and signedOut keeping Create.
   Run AccountTests, and FirstRunUITests with a local server.
@@ -715,15 +715,15 @@ What to build:
 - First fix: After GET me, stop if the token changed.
   Write the new user onto the current session, not the saved copy, and load the saved group only while it is still open (onlyIfOpen).
 - Second reader's summary: Both faults hold, and the window is the whole restore, since ios/PraiseLineup/Account/AccountModel.swift:135 loads without onlyIfOpen.
-  The finder cites the wrong test: ios/PraiseLineupTests/AccountTests.swift:75 is a sign-in test.
-  A plain onlyIfOpen fix breaks ios/PraiseLineupTests/GroupsTests.swift:365-373, where restore must open the first group when the open one is gone.
+  The finder cites the wrong test: ios/PraiseLineupTests/Account/AccountTests.swift:75 is a sign-in test.
+  A plain onlyIfOpen fix breaks ios/PraiseLineupTests/Account/GroupsTests.swift:365-373, where restore must open the first group when the open one is gone.
 - Missed in it: reconcileGroups at ios/PraiseLineup/Account/AccountModel.swift:133, and refreshGroups at ios/PraiseLineup/Account/AccountModel.swift:231, apply a late answer after sign-out and park the old account's groups as empty rows.
   Sign out and erase during restore keeps a SyncState that :130 started through syncChurch (ios/PraiseLineup/Domain/ChurchStore+Team.swift:42).
 - Shape holds: Session.loadingGroups(user) dropping late answers removes both faults and the late parking.
   Its cost: every await in restore, start, refresh and refreshGroups must pass through it, and the open-the-first-group fallback that GroupsTests needs must become a named move.
-- Break risk (finder): ios/PraiseLineupTests/AccountTests.swift:75 and :434 pin restore loading the saved group and signing out an ended session.
+- Break risk (finder): ios/PraiseLineupTests/Account/AccountTests.swift:75 and :434 pin restore loading the saved group and signing out an ended session.
   On a cold launch the saved group is the open one, so onlyIfOpen still loads it.
-- Break risk (second reader): ios/PraiseLineupTests/GroupsTests.swift:365-373 needs restore to open the first group when the open one is gone, so a plain onlyIfOpen fails it. ios/PraiseLineupTests/AccountTests.swift:434-442 pins the 401 sign-out.
+- Break risk (second reader): ios/PraiseLineupTests/Account/GroupsTests.swift:365-373 needs restore to open the first group when the open one is gone, so a plain onlyIfOpen fails it. ios/PraiseLineupTests/Account/AccountTests.swift:434-442 pins the 401 sign-out.
   No test holds an answer mid-flight, so the stub server may need a hold.
 - Tests: Add AccountTests that hold GET me, open another group or sign out, then release it; assert the open group and the signed-out state.
   Run AccountTests and GroupsTests.
@@ -867,7 +867,7 @@ What to build:
     Where: ios/PraiseLineup/Account/Models.swift:4-26, 57-67; ios/PraiseLineup/Account/AccountModel.swift:119, 135-138, 229-234, 256-258
   - [confirmed, a person meets it] A bare Abort sends Not Found or Unauthorized as reason, so words() never shows the app's own sentences.
     ContractAnswersTests accepts Not Found as the reason a person reads.
-    Where: backend:Sources/App/Auth/Auth.swift:128; backend:Tests/AppTests/Contract/error-not-found.json:3; ios/PraiseLineup/Account/APIClient.swift:134-136; ios/PraiseLineupTests/ContractAnswersTests.swift:123-129
+    Where: backend:Sources/App/Auth/Auth.swift:128; backend:Tests/AppTests/Contract/error-not-found.json:3; ios/PraiseLineup/Account/APIClient.swift:134-136; ios/PraiseLineupTests/Sync/ContractAnswersTests.swift:123-129
   - [confirmed, a person meets it] 403 means a role refusal or a blocked group; 404 means missing, not a member or an older server. setLook treats every 404 as an older server and keeps the pick on the phone.
     Where: backend:Sources/App/Auth/Auth.swift:143-163; ios/PraiseLineup/Account/AccountModel.swift:363-364
   - [confirmed, a person meets it] An answer the app cannot decode gets status nil, so isOffline is true and a sync round shows offline for a contract mismatch.
@@ -974,7 +974,7 @@ What to build:
 - Faults as the second reader left them:
   - [confirmed, a person meets it] A Just me player who joined a band and picks Sign out, keep songs lands on Welcome; leaving that band instead keeps Just me.
     A test pins the Welcome landing.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:11, :52, :66; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:300-304; ios/PraiseLineupTests/AccountTests.swift:305
+    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:11, :52, :66; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:300-304; ios/PraiseLineupTests/Account/AccountTests.swift:305
   - [confirmed, a person meets it] Delete account sets the token to nil itself and skips forgetToken, so onSignOut never runs.
     The server cascades the device row away, but PushModel.registered stays set, so a new sign-in in the same run never registers push.
     Where: ios/PraiseLineup/Account/AccountModel.swift:446; ios/PraiseLineup/Notifications/PushModel.swift:141; praiselineup-backend Sources/App/Migrations/Migrations.swift:244
@@ -994,9 +994,9 @@ What to build:
   See the push entry under missed.
 - Shape holds: SessionEnd would hold the landing rule and the push stop in one place, which removes both faults.
   It needs the owner's answer first, and the push stop must finish before the session ends, an order an enum alone does not give.
-- Break risk (finder): ios/PraiseLineupTests/AccountTests.swift:305 pins Welcome after Sign out, keep songs, and the dropGroups comment states it as intended.
+- Break risk (finder): ios/PraiseLineupTests/Account/AccountTests.swift:305 pins Welcome after Sign out, keep songs, and the dropGroups comment states it as intended.
   Changing it is a product choice, so the question comes first.
-- Break risk (second reader): ios/PraiseLineupTests/AccountTests.swift:296-309 pins Welcome after Sign out, keep songs, and the comment at ios/PraiseLineup/Domain/ChurchStore+Team.swift:48-49 states it. ios/PraiseLineupTests/NotificationTests.swift:182-197 covers only signOut(), so a delete-account push test is new.
+- Break risk (second reader): ios/PraiseLineupTests/Account/AccountTests.swift:296-309 pins Welcome after Sign out, keep songs, and the comment at ios/PraiseLineup/Domain/ChurchStore+Team.swift:48-49 states it. ios/PraiseLineupTests/Notifications/NotificationTests.swift:182-197 covers only signOut(), so a delete-account push test is new.
   Routing delete through forgetToken also clears madeGroup.
 - Tests: Run FirstRunFlowTests, AccountTests and GroupsTests.
   Add an AccountTests case that delete account calls onSignOut, and one for the chosen landing.
@@ -1044,7 +1044,7 @@ What to build:
 - Break risk (second reader): ParkedGroup gains an optional field, so old saves read.
   GroupsTests.swift:358 relaunches two groups and should pass.
   PLS-399's spec already lists sharedLineNotes in GroupRows.
-- Tests: ios/PraiseLineupTests/SyncLineNoteTests.swift covers sending and pulling notes; ios/PraiseLineupTests/GroupsTests.swift:358 covers two groups across a relaunch.
+- Tests: ios/PraiseLineupTests/Sync/SyncLineNoteTests.swift covers sending and pulling notes; ios/PraiseLineupTests/Account/GroupsTests.swift:358 covers two groups across a relaunch.
   Nothing parks shared notes.
 - For people: Teammates' shared typed notes stay on the chart after switching groups and back.
 - For developers: One list of a group's rows in place of park, unpark, syncChurch, leaveSync and dropGroups each naming fields; a unit test parks, unparks and compares every row.
@@ -1274,7 +1274,7 @@ What to build:
   - Sign out sends DELETE me/session while the unregister Task sends DELETE devices; if the session delete lands first, the device delete gets 401 and the row stays.
     Needs a run: ios/PraiseLineup/Account/AccountModel.swift:182, :190; ios/PraiseLineup/Notifications/PushModel.swift:152.
   - Delete account skips forgetToken, so registered stays set and a new sign-in in the same run never registers push: ios/PraiseLineup/Account/AccountModel.swift:446; ios/PraiseLineup/Notifications/PushModel.swift:141.
-  - Only signOut() has a push test; signOut(_:), deleteAccount and a 401 sign-out have none: ios/PraiseLineupTests/NotificationTests.swift:182-197.
+  - Only signOut() has a push test; signOut(_:), deleteAccount and a 401 sign-out have none: ios/PraiseLineupTests/Notifications/NotificationTests.swift:182-197.
 
 #### Push token life (`device-token`)
 
@@ -1574,7 +1574,7 @@ What to build:
   Neither needs a full machine.
 - Break risk (finder): StarterSongsTests :143 and :173 pin the send and the kept change; StarterSongsUITests :11 the screen.
   Older app versions send the same request, and the server contract does not change.
-- Break risk (second reader): StarterSongsTests at ios/PraiseLineupTests/StarterSongsTests.swift:143 and :173 pin the sent and adopt moves and would change.
+- Break risk (second reader): StarterSongsTests at ios/PraiseLineupTests/Domain/StarterSongsTests.swift:143 and :173 pin the sent and adopt moves and would change.
   Older app versions send the same request, so the server contract stays.
 - Tests: StarterSongsTests :143 and :173 pin a switch sent to the server and an unsent change kept.
   A unit test could answer an older send after a newer flip.
@@ -1844,7 +1844,7 @@ What to build:
   Cost left out: the free-song check at ChurchStore.swift:188 reads the same branch, so the change must leave that payment check exactly as it is.
 - Break risk (finder): add() holds the free-song limit check at ios/PraiseLineup/Domain/ChurchStore.swift:188, and the Add song sheet's canAdd reads addTarget; both are payment code on hold and must not change.
   Passing the target as add's argument waits for that hold.
-- Break risk (second reader): copyToGroup and every add() caller change. ios/PraiseLineupTests/GroupsTests.swift sets addTarget and needs updates.
+- Break risk (second reader): copyToGroup and every add() caller change. ios/PraiseLineupTests/Account/GroupsTests.swift sets addTarget and needs updates.
   The free-song check sits on the same lines and is on hold.
   No saved data or server contract changes.
 - Tests: No test sets a target and saves later.
@@ -2179,11 +2179,11 @@ What to build:
 - Missed in it: This phone numbers versions by its own count and the server by its own, and the merge drops numbered device versions, so one save can change number when the list loads (Lineup.swift:75-79; SongScreen+Edit.swift:43-44).
 - Shape holds: A four-case load value removes the double meaning of nil.
   The parked case needs the group id in the path, which PLS-418's group-keyed sends bring.
-- Break risk (finder): ios/PraiseLineupTests/ServerVersionsTests.swift:26 and :34 pin nil for an unreachable server and a song not on it; they change with the answer. ios/PraiseLineupUITests/ChartEditUITests.swift:231-235 checks a saved version is listed.
+- Break risk (finder): ios/PraiseLineupTests/Sync/ServerVersionsTests.swift:26 and :34 pin nil for an unreachable server and a song not on it; they change with the answer. ios/PraiseLineupUITests/ChartEditUITests.swift:231-235 checks a saved version is listed.
   No server change.
 - Break risk (second reader): ServerVersionsTests.swift:26 and :34 assert nil for an unreachable server and a song not on it; they change with the answer type.
   ChartEditUITests.swift:231-235 checks a listed version and should pass.
-- Tests: ios/PraiseLineupTests/ServerVersionsTests.swift covers the server list and both nil answers.
+- Tests: ios/PraiseLineupTests/Sync/ServerVersionsTests.swift covers the server list and both nil answers.
   A unit test can check each load state; the sheet's words need ChartEditUITests.
 - For people: Offline, the sheet says the server could not be reached instead of saying no versions exist.
 - For developers: One enum in place of an optional and a flag; a unit test of serverRevisions tells unreachable from not on the server.
@@ -2543,7 +2543,7 @@ What to build:
   - [confirmed, a person meets it] A Just me player who empties the setlist or removes their own songs gets the finished card back.
     Where: ios/PraiseLineup/Domain/GettingStarted.swift:25-26, 39
   - [confirmed] The comment says the card shows until the person hides it or finishes; no value records finishing and no test checks that it stays gone.
-    Where: ios/PraiseLineup/Domain/GroupGettingStarted.swift:63; ios/PraiseLineupTests/GettingStartedTests.swift:55
+    Where: ios/PraiseLineup/Domain/GroupGettingStarted.swift:63; ios/PraiseLineupTests/Domain/GettingStartedTests.swift:55
 - Faults as the finder wrote them (kind, reach):
   - [illegal-state, shown] A leader who finished the group card edits the published setlist.
     The phase returns to draft, the Publish step reads undone, and the finished card comes back with four of five ticked.
@@ -2552,7 +2552,7 @@ What to build:
     A Just me player who empties the setlist or deletes their songs gets the card back too.
     Where: ios/PraiseLineup/Domain/GroupGettingStarted.swift:54; ios/PraiseLineup/Domain/GettingStarted.swift:25-26, 39
   - [inconsistent, na] The comment says the card shows until the person hides it or finishes, but no value records finishing, and no test checks that a finished card stays gone.
-    Where: ios/PraiseLineup/Domain/GroupGettingStarted.swift:63; ios/PraiseLineupTests/GettingStartedTests.swift:55
+    Where: ios/PraiseLineup/Domain/GroupGettingStarted.swift:63; ios/PraiseLineupTests/Domain/GettingStartedTests.swift:55
 - Shape after: type GuideProgress with a stored finished state; GuideProgress.after(_:) takes each event and moves to finished once every step is done. | states notEnrolled; showing; hidden; finished | events enrolled; stepDone; hide; show; allDone | home ios/PraiseLineup/Domain/GettingStarted.swift | removes The live recount that brings a finished card back; showsGuide, showsGroupGuide and groupGuideOffered read one stored state.
 - First fix: Store finished the first time every step reads done, and have showsGuide, showsGroupGuide, guideIsHidden and groupGuideOffered return false once it is set.
 - Second reader's summary: The card has no stored finished state and returns when a live fact turns false.
@@ -3107,7 +3107,7 @@ What to build:
     Where: ios/PraiseLineup/Screens/Stage/LeaderFollow.swift:96, 98-99; ios/PraiseLineup/Screens/Stage/StageView.swift:288-289, 305-311
   - [does-not-hold, a person meets it] A follower whose reads fail keeps Following the leader.
     This is not a defect: a test pins it as the design, so a short network drop does not flicker the pill.
-    Where: ios/PraiseLineup/Screens/Stage/LeaderFollow.swift:127; ios/PraiseLineupTests/LeaderFollowTests.swift:154-156
+    Where: ios/PraiseLineup/Screens/Stage/LeaderFollow.swift:127; ios/PraiseLineupTests/Screens/LeaderFollowTests.swift:154-156
   - [confirmed, a person meets it] Leading is the group role read at run start.
     Two leaders both send and the last turn wins, as documented.
     Either leader's exit clears the place for both until the other turns again, which is not documented.
@@ -3118,7 +3118,7 @@ What to build:
   - [confirmed, a person meets it] Missed: the step-out check runs before the read, even with no leader live.
     A teammate who looks ahead before the leader starts is stepped out and sees Rejoin, never followed.
     A test pins it.
-    Where: ios/PraiseLineup/Screens/Stage/LeaderFollow.swift:125; ios/PraiseLineupTests/LeaderFollowTests.swift:161-165
+    Where: ios/PraiseLineup/Screens/Stage/LeaderFollow.swift:125; ios/PraiseLineupTests/Screens/LeaderFollowTests.swift:161-165
   - [confirmed, a person meets it] Missed: a leader's edit returns a published setlist to draft on their phone, and a run then gets no LeaderFollow, so that leader leads nobody.
     The server takes a position for an edited setlist.
     Where: ios/PraiseLineup/App/RootView.swift:164; ios/PraiseLineup/Domain/Schedule.swift:55; backend commit d053427 message
@@ -3205,13 +3205,13 @@ What to build:
 - Missed in it: A leader's live flag stays true after sends start failing.
   The test double's end() cannot fail (LeaderFollowTests.swift:33), so no test covers a lost end.
 - Shape holds: A LeaderFollow lives for one run (RootView.swift:161-167), so a retry, or cancelling an old end, needs an owner that outlives the run: a queued change that a new run on the date removes, or a server that ends stale runs.
-- Break risk (finder): ios/PraiseLineupTests/LeaderFollowTests.swift pins sends, offline retry, polling and, at :147-169, that a follower stays live offline, which was chosen.
+- Break risk (finder): ios/PraiseLineupTests/Screens/LeaderFollowTests.swift pins sends, offline retry, polling and, at :147-169, that a follower stays live offline, which was chosen.
   The server's live route was not read.
   The stage part of this audit reads the same file.
 - Break risk (second reader): LeaderFollowTests.swift:135 pins an end after a pending send; :147 pins a follower staying live offline.
   A queued end is a new saved outbox case.
   The stage part of this audit reads the same file.
-- Tests: ios/PraiseLineupTests/LeaderFollowTests.swift covers send, retry, poll, step out, rejoin and an end after a pending send (:135).
+- Tests: ios/PraiseLineupTests/Screens/LeaderFollowTests.swift covers send, retry, poll, step out, rejoin and an end after a pending send (:135).
   Nothing covers a failed end or an end racing a new run; the shape allows both.
 - For people: A teammate opening stage mode is not moved to a song the leader left earlier, and a quick restart keeps teammates following.
 - For developers: The leader's link becomes one value with named moves in place of three optionals and a detached task; a unit test can order an end and a send.
@@ -5212,7 +5212,7 @@ What to build:
     Where: ios/PraiseLineup/Account/Models.swift:4-26, 57-67; ios/PraiseLineup/Account/AccountModel.swift:119, 135-138, 229-234, 256-258
   - [confirmed, a person meets it] A bare Abort sends Not Found or Unauthorized as reason, so words() never shows the app's own sentences.
     ContractAnswersTests accepts Not Found as the reason a person reads.
-    Where: backend:Sources/App/Auth/Auth.swift:128; backend:Tests/AppTests/Contract/error-not-found.json:3; ios/PraiseLineup/Account/APIClient.swift:134-136; ios/PraiseLineupTests/ContractAnswersTests.swift:123-129
+    Where: backend:Sources/App/Auth/Auth.swift:128; backend:Tests/AppTests/Contract/error-not-found.json:3; ios/PraiseLineup/Account/APIClient.swift:134-136; ios/PraiseLineupTests/Sync/ContractAnswersTests.swift:123-129
   - [confirmed, a person meets it] 403 means a role refusal or a blocked group; 404 means missing, not a member or an older server. setLook treats every 404 as an older server and keeps the pick on the phone.
     Where: backend:Sources/App/Auth/Auth.swift:143-163; ios/PraiseLineup/Account/AccountModel.swift:363-364
   - [confirmed, a person meets it] An answer the app cannot decode gets status nil, so isOffline is true and a sync round shows offline for a contract mismatch.
@@ -5401,7 +5401,7 @@ What to build:
 - Break risk (second reader): Saved drawings and notes carry noteID, replacesNoteID and deleted; a new shape must read them.
   SyncDrawingTests and SyncLineNoteTests pin send order.
   PLS-301 is payment work on hold.
-- Tests: ios/PraiseLineupTests/SyncDrawingTests.swift (with :286, :306, :327) and ios/PraiseLineupTests/SyncLineNoteTests.swift cover both loops against a stub server.
+- Tests: ios/PraiseLineupTests/Sync/SyncDrawingTests.swift (with :286, :306, :327) and ios/PraiseLineupTests/Sync/SyncLineNoteTests.swift cover both loops against a stub server.
   The shape allows one table test for both kinds.
 - For people: none
 - For developers: One table of moves in place of two loops and two waiting rules in three files; a unit test drives each move without SyncEngine.

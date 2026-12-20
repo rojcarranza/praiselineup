@@ -26,7 +26,7 @@ import XCTest
 /// The recordings are 27 NSynth notes (CC BY 4.0, see `Fixtures/Tuner/README.md`).
 @MainActor
 final class TunerFixtureTests: XCTestCase {
-    static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/Tuner")
+    static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Fixtures/Tuner")
     static let rate = 48_000.0
     static let roomNoise: Float = 0.0005
     /// A window is "ringing" when it is 10 dB over the room, the level at which a person still hears the string.

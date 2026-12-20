@@ -2,7 +2,7 @@
 """Generate DesignSystem/Tokens/DesignTokens.generated.swift from the delivered CSS tokens.
 
 Run from the repository root:  python3 ios/Tools/generate_tokens.py
-PraiseLineupTests/DesignTokenParityTests.swift re-reads the CSS and fails when the
+PraiseLineupTests/DesignSystem/DesignTokenParityTests.swift re-reads the CSS and fails when the
 generated file is stale or edited by hand.
 """
 import re, subprocess, sys, pathlib

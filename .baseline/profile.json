@@ -13,6 +13,7 @@
     "python3 ios/Tools/test_task_simulator.py",
     "python3 ios/Tools/test_old_names.py",
     "python3 ios/Tools/test_dutch_words.py",
+    "python3 ios/Tools/test_check_test_actors.py",
     "python3 ios/Tools/test_release.py",
     "python3 ios/Tools/test_release_changelog.py",
     "python3 ios/Tools/test_release_login.py",
@@ -29,7 +30,8 @@
     "biome": "npx --yes @biomejs/biome@2.6.8 lint --max-diagnostics=500 ios/PraiseLineupShare/SharePage.js docs/prototype/screens.js docs/prototype/flows.js",
     "shellcheck": "git ls-files -z -- '*.sh' | xargs -0 shellcheck --format=gcc",
     "secret-scan": "python3 ios/Tools/secret_scan.py",
-    "presentations": "python3 ios/Tools/check_presentations.py"
+    "presentations": "python3 ios/Tools/check_presentations.py",
+    "test-actors": "python3 ios/Tools/check_test_actors.py"
   },
   "quick_check": "baseline lint .",
   "test_picker": "baseline tests",

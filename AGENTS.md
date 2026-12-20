@@ -5,6 +5,10 @@ The app's name is PraiseLineup (bundle id `com.rojcarranza.praiselineup`).
 The Xcode project, module and targets are `PraiseLineup`, `PraiseLineupTests`, `PraiseLineupUITests`, `PraiseLineupWidget`, `PraiseLineupNotifications` and `PraiseLineupShare`; the design-system prefix is `PL`, the helpers are `pl` (such as `plText`), settings are `PL_` and simulators are `PL-`.
 The old names (Jubal, JB, the lower-case `pe` helpers, Praise Everywhere, Play Skillfully) must not come back: `ios/Tools/test_old_names.py` checks.
 What each test suite checks is in the comment at the top of its file in `ios/PraiseLineupTests` and `ios/PraiseLineupUITests`, and how to run them is in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
+Unit test files sit in folders that mirror the top folders of `ios/PraiseLineup` (`PraiseLineupTests/Sync` tests `PraiseLineup/Sync`); `Contract`, `Fixtures` and `PushPayloads` stay where the tests read them.
+A new unit test is written in Swift Testing, with `@Test(arguments:)` where cases repeat, when its code needs no main actor.
+Main-actor code is tested in XCTest or in a `.serialized` Swift Testing suite, because Swift Testing starts tests together and each time limit runs while a test waits for the main actor.
+`ios/Tools/check_test_actors.py` (a lint step) fails a new unit test file that uses XCTest with no main-actor test; today's files are on `.baseline-lint-known`.
 
 Before you judge or build a change, read `VISION.md`: it says what PraiseLineup accepts and resists.
 A review that returns findings, a verdict or a risk assessment is a judgement too: read `VISION.md` before you write one, not only the diff and the tests.
