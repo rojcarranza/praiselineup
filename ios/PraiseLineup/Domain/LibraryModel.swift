@@ -13,14 +13,55 @@ final class LibraryModel {
     private let rowsByChip: [String: [Int]]
     private let indexByID: [String: Int]
     private var tagsByChip: [String: [String]] = [:]
+    /// What the A-to-Z lists and a search read, each built on first use or ahead of it by `warm()`: every song's place A to Z, each tab's songs in
+    /// that order, and the UTF-8 of every song's folded text (searched by bytes: `String.contains` took 10 µs a song, 54 ms a letter at 5,000
+    /// songs). Building them costs about 10 µs a song in all, which the first letter after a store write paid at 5,000 songs (PLS-1192).
+    private var rank: [Int]?
     private var alphabeticalByChip: [String: [Int]] = [:]
-    private lazy var alphabeticalRank: [Int] = {
+    private var searchBytes: [[UInt8]]?
+    private var warming = false
+
+    private var alphabeticalRank: [Int] {
+        if let rank { return rank }
+        let built = Self.rank(of: all)
+        rank = built
+        return built
+    }
+
+    private var textBytes: [[UInt8]] {
+        if let searchBytes { return searchBytes }
+        let built = Self.bytes(of: all)
+        searchBytes = built
+        return built
+    }
+
+    private nonisolated static func rank(of all: [LibrarySong]) -> [Int] {
         var rank = [Int](repeating: 0, count: all.count)
         for (position, i) in LibraryHome.alphabeticalOrder(all).enumerated() { rank[i] = position }
         return rank
-    }()
-    /// UTF-8 of each song's folded text, searched by bytes: `String.contains` took 10 µs a song, 54 ms a letter at 5,000 songs.
-    private lazy var textBytes: [[UInt8]] = all.map { Array(Self.searchText(of: $0.song).utf8) }
+    }
+
+    private nonisolated static func bytes(of all: [LibrarySong]) -> [[UInt8]] { all.map { Array(searchText(of: $0.song).utf8) } }
+
+    /// Whether `warm()` has filled what the A-to-Z lists and a search read.
+    var isWarm: Bool { rank != nil && searchBytes != nil && alphabeticalByChip.count == rowsByChip.count }
+
+    /// Builds all of it off the main thread, so the first letter typed finds it ready (PLS-1192: at 5,000 songs it was built inside that
+    /// letter's 0.166 s). Anything a draw or a letter asked for first is built there as before, so the answers never depend on this having run.
+    func warm() async {
+        guard !isWarm, !warming else { return }
+        warming = true
+        defer { warming = false }
+        let songs = all
+        let rows = rowsByChip
+        let (builtRank, builtBytes, orders) = await Task.detached(priority: .utility) {
+            let rank = Self.rank(of: songs)
+            return (rank, Self.bytes(of: songs), rows.mapValues { $0.sorted { rank[$0] < rank[$1] } })
+        }.value
+        if rank == nil { rank = builtRank }
+        if searchBytes == nil { searchBytes = builtBytes }
+        alphabeticalByChip.merge(orders) { current, _ in current }
+    }
     private lazy var tagKeys: [Set<String>] = all.map { Set($0.song.tags.map(SongTags.key)) }
 
     /// `chips` and `rows(for:)` come from the store, which knows which tab holds which song; this holds them.
@@ -102,10 +143,10 @@ final class LibraryModel {
 
     /// Case folded and composed, so "é" typed as one character finds a title that stores it as "e" and an accent (a Mac file name, Hangul),
     /// which a byte search would otherwise miss.
-    private static func fold(_ text: String) -> String {
+    private nonisolated static func fold(_ text: String) -> String {
         text.folding(options: .caseInsensitive, locale: .current).precomposedStringWithCanonicalMapping
     }
 
     /// Title and artist on two lines, so a search of one line never matches across the two.
-    private static func searchText(of song: Song) -> String { fold(song.title + "\n" + song.artist) }
+    private nonisolated static func searchText(of song: Song) -> String { fold(song.title + "\n" + song.artist) }
 }

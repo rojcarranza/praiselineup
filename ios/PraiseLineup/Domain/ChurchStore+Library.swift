@@ -16,7 +16,7 @@ extension ChurchStore {
     /// otherwise All, Mine, the church or band tab, Catalog and Starter (PRD L, PLS-310, PLS-493, PLS-524).
     /// The Starter tab (shown as Songbook) is always there and lists every Songbook song, so a person can browse it; while the Songbook switch
     /// is off, All and the other tabs hold only the Songbook songs picked into the lists (PLS-923).
-    private func makeLibraryModel() -> LibraryModel {
+    func makeLibraryModel() -> LibraryModel {
         let several = hasSeveralGroups
         var songs = several ? librarySongs : openLibrarySongs
         let browseOnly: Set<String>
