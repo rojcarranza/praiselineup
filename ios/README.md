@@ -154,7 +154,7 @@ The lint step also runs `ios/Tools/check_presentations.py`, which fails a sheet 
   Where that leaves it under 255 points (an iPad mini on its side) Post moves up beside the title and the gaps close, so the field still shows in full above the keyboard.
 - `PraiseLineupTests` and `PraiseLineupUITests` – the unit and UI suites.
   What each suite checks is the comment at the top of its test file in `ios/PraiseLineupTests` and `ios/PraiseLineupUITests`.
-  The unit test files sit in folders that mirror the top folders of `ios/PraiseLineup` (`Account`, `Sync`, `Screens/Song` and so on); `Contract`, `Fixtures` and `PushPayloads` stay at the top of `PraiseLineupTests`, where the tests and `sync_contract.sh` read them.
+  The unit test files sit in folders that mirror the top folders of `ios/PraiseLineup` (`Account`, `Sync`, `Screens` and so on); the helpers the tests share sit in `Support`; `Contract`, `Fixtures` and `PushPayloads` stay at the top of `PraiseLineupTests`, where the tests and `sync_contract.sh` read them.
   A new unit test is written in Swift Testing, with `@Test(arguments:)` where cases repeat, when the code needs no main actor.
   Main-actor code is tested in XCTest or in a `.serialized` Swift Testing suite: Swift Testing starts tests together, and each test's time limit runs while it waits for the main actor.
   `ios/Tools/check_test_actors.py` (tested by `test_check_test_actors.py`) is a lint step that fails a unit test file that uses XCTest and has no main-actor test; the files written before the rule are on `.baseline-lint-known`.
