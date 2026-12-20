@@ -62,7 +62,9 @@ final class LibraryHomeTests: XCTestCase {
 
     /// Intent (PLS-1152): a search across libraries counts a library's matches and keeps only the first few A to Z, the same songs `rows` finds.
     func testFirstMatchesCountEveryMatchAndKeepTheFirstFewAToZ() {
-        let model = LibraryModel(songs: [song("1", "Psalm 100"), song("2", "Amazing Grace"), song("3", "Psalm 9"), song("4", "Psalm 23")], chips: ["All"]) { _, _ in true }
+        let model = LibraryModel(songs: [song("1", "Psalm 100"), song("2", "Amazing Grace"), song("3", "Psalm 9"), song("4", "Psalm 23")], chips: ["All"]) {
+            _, _ in true
+        }
         let found = model.firstMatches(in: "All", query: "psalm", limit: 2)
         XCTAssertEqual(found.count, 3)
         XCTAssertEqual(found.first.map(\.song.title), ["Psalm 9", "Psalm 23"])
@@ -73,7 +75,9 @@ final class LibraryHomeTests: XCTestCase {
     /// Intent (PLS-1152 review): a title stored with an accent as a separate mark, as a Mac file name or Hangul is, is found by the same
     /// word typed as one character, and the other way round, in the count under a search and in the library it opens.
     func testFirstMatchesFindATitleWhateverWayItsAccentIsStored() {
-        let decomposed = "Cafe\u{301}", composed = "Caf\u{E9}", hangul = "\u{1112}\u{1161}\u{11AB}"
+        let decomposed = "Cafe\u{301}"
+        let composed = "Caf\u{E9}"
+        let hangul = "\u{1112}\u{1161}\u{11AB}"
         let model = LibraryModel(songs: [song("1", decomposed), song("2", composed), song("3", "한글")], chips: ["All"]) { _, _ in true }
         for query in [composed, decomposed, "café", "CAFÉ"] {
             XCTAssertEqual(model.firstMatches(in: "All", query: query, limit: 4).count, 2, query)
