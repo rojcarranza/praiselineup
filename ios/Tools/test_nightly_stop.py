@@ -5,7 +5,7 @@ Intent (PLS-175, the captain's words: "Find why the last nightly run stopped at 
 `timeout 3 nightly_ui_tests.sh --here --only tsan` stopped the build with a TERM, left stages.tsv empty, and the
 run wrote "All stages passed." under "Nightly failed" into the real nightly folder and moved `latest`. So:
 a run with no finished stage reads as failed, a stop records the stage it cut short and stops that build,
-a trial never moves `latest`, and under the gate the script refuses to start without its own PL_NIGHTLY_HOME.
+and a trial never moves `latest`.
 
 Intent (issue #180): a nightly run whose stages all passed exits 0, records no extra failed rows, and its cleanup always
 deletes its simulator clones, checkouts and lock. On the Mac, cleanup stopped the total-limit timer's sleep before the
