@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-844 piece 2, the captain's "the measurement disappears faster and the numbers can't read properly"): the last reading stays through
@@ -16,7 +17,10 @@ final class TunerDisplayTests: XCTestCase {
         for i in 0..<69 {
             let t = Double(i) / 23
             display.measure(cents: 30 - 40 * t / 3 + (i % 2 == 0 ? 0.4 : -0.4), at: t)
-            if display.cents != last { changes.append(t); last = display.cents }
+            if display.cents != last {
+                changes.append(t)
+                last = display.cents
+            }
         }
         XCTAssertGreaterThan(changes.count, 6, "the number follows the string")
         for start in changes { XCTAssertLessThanOrEqual(changes.filter { $0 >= start && $0 < start + 1 }.count, 6) }

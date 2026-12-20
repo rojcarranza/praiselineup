@@ -1,6 +1,7 @@
-import XCTest
 import PDFKit
 import UIKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-52: uploaded charts read as bar grids, not as a run of "/" and "|" chords (the captain's "3 intros and full of ///").

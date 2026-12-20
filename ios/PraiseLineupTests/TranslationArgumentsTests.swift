@@ -3,6 +3,7 @@
 
 import Foundation
 import Testing
+
 @testable import PraiseLineup
 
 /// Intent (issue #306, found while photographing the App Store screens): in Dutch, the lineup editor's footer for a person in no group
@@ -28,7 +29,8 @@ struct TranslationArgumentsTests {
                     for (key, texts) in translated {
                         let handed = (original[key] ?? [key]).map { Self.arguments(in: $0) }.max() ?? 0
                         for text in texts where Self.arguments(in: text) > handed {
-                            Issue.record("""
+                            Issue.record(
+                                """
                                 \(name) \(language).lproj/\(table): "\(text)" names \(Self.arguments(in: text)) arguments, \
                                 and its English source "\(key)" hands over \(handed)
                                 """)
@@ -45,8 +47,10 @@ struct TranslationArgumentsTests {
 
     /// The app and the extensions it carries, the widget among them.
     private static var shippedBundles: [Bundle] {
-        let plugIns = (try? FileManager.default.contentsOfDirectory(at: Bundle.main.builtInPlugInsURL ?? Bundle.main.bundleURL,
-                                                                     includingPropertiesForKeys: nil)) ?? []
+        let plugIns =
+            (try? FileManager.default.contentsOfDirectory(
+                at: Bundle.main.builtInPlugInsURL ?? Bundle.main.bundleURL,
+                includingPropertiesForKeys: nil)) ?? []
         return [Bundle.main] + plugIns.filter { $0.pathExtension == "appex" }.compactMap(Bundle.init(url:))
     }
 
@@ -90,7 +94,8 @@ struct TranslationArgumentsTests {
 
     /// The highest argument a format names: each specifier names the next argument, or the position it gives.
     private static func arguments(in format: String) -> Int {
-        var next = 0, highest = 0
+        var next = 0
+        var highest = 0
         for match in specifier.matches(in: format, range: NSRange(format.startIndex..., in: format)) {
             guard format[Range(match.range(at: 2), in: format)!] != "%" else { continue }
             if let position = Range(match.range(at: 1), in: format).flatMap({ Int(format[$0]) }) {

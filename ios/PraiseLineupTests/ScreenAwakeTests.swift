@@ -3,6 +3,7 @@
 import SwiftUI
 import UIKit
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRE-91, the captain): the app must not auto-lock while it is in use, because "while I'm playing the song or guitar,

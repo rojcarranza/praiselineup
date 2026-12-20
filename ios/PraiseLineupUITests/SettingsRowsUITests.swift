@@ -16,7 +16,9 @@ final class SettingsRowsUITests: UITestCase {
 
     private func launch(_ route: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plDesignSystem", "1", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
+        app.launchArguments = [
+            "-plRoute", route, "-plDesignSystem", "1", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
+        ]
         app.launch()
         return app
     }
@@ -30,7 +32,10 @@ final class SettingsRowsUITests: UITestCase {
     private func open(_ title: String, from parent: String, in app: XCUIApplication, _ way: String, inside: () -> Void = {}) {
         // A row reads its title, then whatever else it shows: "Notifications, Off", "Feed, PostCard".
         let row = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, "\(title), ")).firstMatch
-        guard row.waitForExistence(timeout: 10) else { problems.append("\(way): \(parent) has no \(title) row"); return }
+        guard row.waitForExistence(timeout: 10) else {
+            problems.append("\(way): \(parent) has no \(title) row")
+            return
+        }
         row.tap()
         guard app.navigationBars[title].waitForExistence(timeout: 10) else {
             shoot("\(way)-\(title)-did-not-open")

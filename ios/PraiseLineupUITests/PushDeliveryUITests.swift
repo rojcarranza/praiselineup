@@ -20,7 +20,10 @@ final class PushDeliveryUITests: UITestCase {
 
     // MARK: The leader, through the API
 
-    private struct Session { var token: String; var userID: String }
+    private struct Session {
+        var token: String
+        var userID: String
+    }
 
     @discardableResult
     private func api(_ method: String, _ path: String, token: String? = nil, body: Any? = nil) -> (Int, Any?) {
@@ -65,11 +68,14 @@ final class PushDeliveryUITests: UITestCase {
     }
 
     func testAMemberWithTheAppClosedReceivesEachKindAndNotAMutedOne() throws {
-        let leaderID = "push-lead-\(UUID().uuidString.prefix(8))", memberID = "push-member-\(UUID().uuidString.prefix(8))"
+        let leaderID = "push-lead-\(UUID().uuidString.prefix(8))"
+        let memberID = "push-member-\(UUID().uuidString.prefix(8))"
         let leader = signIn(leaderID, name: "Anna Visser")
         addTeardownBlock { [self] in api("DELETE", "me", token: leader.token) }
         api("PATCH", "me", token: leader.token, body: ["ageConfirmed16": true])
-        let church = api("POST", "churches", token: leader.token, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1 as? [String: Any]
+        let church =
+            api("POST", "churches", token: leader.token, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1
+            as? [String: Any]
         let churchID = church?["id"] as? String ?? ""
         let teams = api("GET", "churches/\(churchID)/teams", token: leader.token).1 as? [[String: Any]]
         let teamID = teams?.first?["id"] as? String ?? ""
@@ -79,8 +85,10 @@ final class PushDeliveryUITests: UITestCase {
 
         // The member joins on this phone and allows notifications.
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "notifications", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-mutedNotificationKinds", "()",
-                               "-plTestSignIn", memberID, "-plTestName", "Daniel Bakker", "-plServer", server.absoluteString]
+        app.launchArguments = [
+            "-plRoute", "notifications", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-mutedNotificationKinds", "()",
+            "-plTestSignIn", memberID, "-plTestName", "Daniel Bakker", "-plServer", server.absoluteString,
+        ]
         app.launch()
         addTeardownBlock { [self] in
             let member = signIn(memberID, name: "Daniel Bakker")
@@ -96,15 +104,15 @@ final class PushDeliveryUITests: UITestCase {
         let access = app.descendants(matching: .any)["notifications-access"]
         XCTAssertTrue(access.waitForExistence(timeout: 30), "joining opens the notification settings this launch names")
         let on = app.staticTexts["Notifications are on"]
-        if !on.waitForExistence(timeout: 3) { // a simulator that already allowed them is not asked twice
+        if !on.waitForExistence(timeout: 3) {  // a simulator that already allowed them is not asked twice
             access.tap()
             // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
             let allow = springboard.buttons["Allow"].firstMatch
-            XCTAssertTrue(allow.waitForExistence(timeout: 90), "the system did not ask for permission") // a just-made simulator takes its time
+            XCTAssertTrue(allow.waitForExistence(timeout: 90), "the system did not ask for permission")  // a just-made simulator takes its time
             allow.tap()
         }
         XCTAssertTrue(on.waitForExistence(timeout: 15))
-        Thread.sleep(forTimeInterval: 10) // the token goes to the server in the background
+        Thread.sleep(forTimeInterval: 10)  // the token goes to the server in the background
         shoot("push-allowed")
         let member = signIn(memberID, name: "Daniel Bakker")
 
@@ -117,8 +125,11 @@ final class PushDeliveryUITests: UITestCase {
         api("POST", posts, token: leader.token, body: ["kind": "post", "body": "Please pray for my mum"])
         expectBanner("New post in Sunday band", picture: "push-post")
 
-        let sunday = api("POST", "churches/\(churchID)/sundays", token: leader.token,
-                         body: ["teamID": teamID, "serviceAt": ISO8601DateFormatter().string(from: Date().addingTimeInterval(3 * 86400)), "title": "Harvest Sunday"]).1 as? [String: Any]
+        let sunday =
+            api(
+                "POST", "churches/\(churchID)/sundays", token: leader.token,
+                body: ["teamID": teamID, "serviceAt": ISO8601DateFormatter().string(from: Date().addingTimeInterval(3 * 86400)), "title": "Harvest Sunday"]
+            ).1 as? [String: Any]
         let sundayPath = "churches/\(churchID)/sundays/\(sunday?["id"] as? String ?? "")"
         api("PUT", "\(sundayPath)/roles", token: leader.token, body: ["roles": [["userID": member.userID, "roleName": "Keys"]]])
         api("POST", "\(sundayPath)/publish", token: leader.token)
@@ -131,7 +142,7 @@ final class PushDeliveryUITests: UITestCase {
         let announcements = app.switches["Announcements"]
         XCTAssertTrue(announcements.waitForExistence(timeout: 15))
         announcements.tap()
-        Thread.sleep(forTimeInterval: 5) // the muted kinds go to the server in the background
+        Thread.sleep(forTimeInterval: 5)  // the muted kinds go to the server in the background
         XCUIDevice.shared.press(.home)
         api("POST", posts, token: leader.token, body: ["kind": "announcement", "body": "Muted on this phone"])
         api("POST", posts, token: leader.token, body: ["kind": "post", "body": "Not muted"])

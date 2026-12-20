@@ -1,6 +1,6 @@
-import os
 import QuartzCore
 import SwiftUI
+import os
 
 /// Times a tap on the tab bar: from the moment the selection changes until the frame that draws the new tab's content, which is when the new
 /// tab is on screen. The speed test (`PerformanceUITests.testTabSwitches`) reads these intervals with `XCTOSSignpostMetric`; the clock inside the app
@@ -73,10 +73,12 @@ import SwiftUI
 extension Binding where Value == AppSection {
     /// This binding, starting the clock when a tab is picked that is not the one showing.
     @MainActor func timed() -> Binding<AppSection> {
-        Binding(get: { wrappedValue }, set: { new in
-            if new != wrappedValue { TabSwitchTiming.begin(to: new) }
-            wrappedValue = new
-        })
+        Binding(
+            get: { wrappedValue },
+            set: { new in
+                if new != wrappedValue { TabSwitchTiming.begin(to: new) }
+                wrappedValue = new
+            })
     }
 }
 
@@ -84,10 +86,12 @@ extension Binding where Value == String {
     /// This binding, starting `LibraryTiming`'s clock as the text is set: before SwiftUI builds the list for it, which an `onChange` is not.
     /// `name` is the signpost's own, so each searched list is its own measurement (`AddSearch` for Add from library).
     @MainActor func timedSearch(_ name: StaticString = "Search") -> Binding<String> {
-        Binding(get: { wrappedValue }, set: { new in
-            if new != wrappedValue { LibraryTiming.searched(new, as: name) }
-            wrappedValue = new
-        })
+        Binding(
+            get: { wrappedValue },
+            set: { new in
+                if new != wrappedValue { LibraryTiming.searched(new, as: name) }
+                wrappedValue = new
+            })
     }
 }
 

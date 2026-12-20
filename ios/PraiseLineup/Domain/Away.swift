@@ -22,7 +22,8 @@ struct AwayRange: Codable, Hashable, Identifiable, Comparable {
 
     /// The days from `first` to `last` where this phone is, in order whichever way round they come.
     init(from first: Date, to last: Date, calendar: Calendar = AwayRange.dayCalendar) {
-        let a = Self.day(first, calendar), b = Self.day(last, calendar)
+        let a = Self.day(first, calendar)
+        let b = Self.day(last, calendar)
         self.init(startsOn: min(a, b), endsOn: max(a, b))
     }
 

@@ -5,7 +5,10 @@ import Foundation
 /// place the phase changes. The draft itself stays a plain value the screen binds its fields to; the session compares it with the opening draft.
 struct SongEditorSession: Equatable {
     /// What the editor was opened for: a new song, or the song with this id (the id it had at open; `ChurchStore.currentSongID` follows a rename).
-    enum Mode: Equatable { case new, edit(String) }
+    enum Mode: Equatable {
+        case new
+        case edit(String)
+    }
 
     enum Phase: Equatable {
         /// Nothing typed since open (or since the last save).
@@ -73,7 +76,10 @@ struct SongEditorSession: Equatable {
             return []
         case .restore(let version):
             guard phase == .pristine || phase == .edited else { return [] }
-            if phase == .edited { phase = .askingToRestore(version); return [] }
+            if phase == .edited {
+                phase = .askingToRestore(version)
+                return []
+            }
             return [.replaceDraft(version)]
         case .restoreConfirmed:
             guard case .askingToRestore(let version) = phase else { return [] }
@@ -83,7 +89,10 @@ struct SongEditorSession: Equatable {
             guard phase == .pristine || phase == .edited else { return [] }
             switch mode {
             case .new: return [.write(asNew: true)]
-            case .edit: if songThere { return [.write(asNew: false)] }; phase = .askingToSaveAsNew; return []
+            case .edit:
+                if songThere { return [.write(asNew: false)] }
+                phase = .askingToSaveAsNew
+                return []
             }
         case .saveAsNewConfirmed:
             guard phase == .askingToSaveAsNew else { return [] }

@@ -12,7 +12,8 @@ struct ImportRunOverlay: View {
                     PLProgressRing(value: reading.done, total: reading.total, size: 56)
                     Text(reading.label).plText(.body)
                     if reading.pictures {
-                        Text("Pictures are read on this \(plDeviceWord). The first time takes longer.").plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center)
+                        Text("Pictures are read on this \(plDeviceWord). The first time takes longer.").plText(.footnote, color: PLColor.textSecondary)
+                            .multilineTextAlignment(.center)
                     }
                     PLButton(title: "Cancel", variant: .secondary, size: .sm) { imports.send(.cancel) }
                         .accessibilityIdentifier("import-cancel")

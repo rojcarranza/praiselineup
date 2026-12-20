@@ -73,17 +73,19 @@ struct ChordMenuSheet: View {
                         PLListRow(icon: "swap", title: "Change chord", action: onChange)
                         PLListRow(icon: "trash", tile: .danger, title: "Remove chord", destructive: true, action: onRemoveAdded)
                     } else {
-                    switch scope {
-                    case .me:
-                        if target.mark != .hide { PLListRow(icon: "eye-off", title: "Hide for me", action: onHide) }
-                        if target.mark != .strike { PLListRow(icon: "strikethrough", title: "Strike through for me", action: onStrike) }
-                        PLListRow(icon: "swap", title: "Play another chord", action: onPlayAnother)
-                        if target.mark != nil { PLListRow(icon: "undo-2", tile: .secondary, title: "Back to the team's chord", detail: teamShown, action: onBack) }
-                    case .all:
-                        PLListRow(icon: "swap", title: "Change chord", action: onChange)
-                        PLListRow(icon: "move", title: "Move to another word", action: onMove)
-                        PLListRow(icon: "trash", tile: .danger, title: "Remove chord", destructive: true, action: onRemove)
-                    }
+                        switch scope {
+                        case .me:
+                            if target.mark != .hide { PLListRow(icon: "eye-off", title: "Hide for me", action: onHide) }
+                            if target.mark != .strike { PLListRow(icon: "strikethrough", title: "Strike through for me", action: onStrike) }
+                            PLListRow(icon: "swap", title: "Play another chord", action: onPlayAnother)
+                            if target.mark != nil {
+                                PLListRow(icon: "undo-2", tile: .secondary, title: "Back to the team's chord", detail: teamShown, action: onBack)
+                            }
+                        case .all:
+                            PLListRow(icon: "swap", title: "Change chord", action: onChange)
+                            PLListRow(icon: "move", title: "Move to another word", action: onMove)
+                            PLListRow(icon: "trash", tile: .danger, title: "Remove chord", destructive: true, action: onRemove)
+                        }
                     }
                 }
             }
@@ -137,7 +139,9 @@ struct ChordPickerSheet: View {
                 if !suggestions.isEmpty {
                     PLFlowLayout(alignment: .center, spacing: 8, lineSpacing: 8) {
                         ForEach(suggestions, id: \.self) { chord in
-                            Button { onPick(chord) } label: {
+                            Button {
+                                onPick(chord)
+                            } label: {
                                 PLFont.sansText(chord, 700, 17, relativeTo: .body, typeSize: typeSize).foregroundStyle(PLColor.chord)
                                     .padding(.horizontal, 14).frame(minHeight: PLLayout.hitMin)
                                     .background(PLColor.accentSoft, in: Capsule())
@@ -148,11 +152,14 @@ struct ChordPickerSheet: View {
                     }
                 }
                 HStack(spacing: PLSpace.s3) {
-                    PLTextField(placeholder: "Any chord, like Dsus4", text: $typed, error: typed.isEmpty || typedIsChord ? nil : String(localized: "Not a chord the chart can show"))
-                        .focused($typing)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .submitLabel(.done)
-                        .onSubmit { if let typedChord { onPick(typedChord) } }
+                    PLTextField(
+                        placeholder: "Any chord, like Dsus4", text: $typed,
+                        error: typed.isEmpty || typedIsChord ? nil : String(localized: "Not a chord the chart can show")
+                    )
+                    .focused($typing)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .onSubmit { if let typedChord { onPick(typedChord) } }
                     PLButton(title: "Use", size: .md) { if let typedChord { onPick(typedChord) } }
                         .disabled(!typedIsChord)
                         .fixedSize()
@@ -169,8 +176,14 @@ struct ChordPickerSheet: View {
     private func addHint(for word: ChartWordTarget) -> String {
         let over = word.word
         switch scope {
-        case .all: return word.chord == nil ? String(localized: "Over “\(over)”. Everyone sees it once you save.") : String(localized: "Over “\(over)”, in place of its chord. Everyone sees it once you save.")
-        case .me: return word.chord == nil || word.mark == .added ? String(localized: "Over “\(over)”. Only your chart changes.") : String(localized: "Over “\(over)”, in place of the team's chord. Only your chart changes.")
+        case .all:
+            return word.chord == nil
+                ? String(localized: "Over “\(over)”. Everyone sees it once you save.")
+                : String(localized: "Over “\(over)”, in place of its chord. Everyone sees it once you save.")
+        case .me:
+            return word.chord == nil || word.mark == .added
+                ? String(localized: "Over “\(over)”. Only your chart changes.")
+                : String(localized: "Over “\(over)”, in place of the team's chord. Only your chart changes.")
         }
     }
 
@@ -193,11 +206,16 @@ struct WordEditSheet: View {
     @FocusState private var typing: Bool
 
     init(word: ChartWordTarget, onSave: @escaping (String) -> Void, onClose: @escaping () -> Void) {
-        self.word = word; self.onSave = onSave; self.onClose = onClose
+        self.word = word
+        self.onSave = onSave
+        self.onClose = onClose
         _text = State(initialValue: word.word)
     }
 
-    private var canSave: Bool { let cleaned = ChartEditSession.typedWord(text); return !cleaned.isEmpty && cleaned != word.word }
+    private var canSave: Bool {
+        let cleaned = ChartEditSession.typedWord(text)
+        return !cleaned.isEmpty && cleaned != word.word
+    }
 
     var body: some View {
         PLSheetContent(title: "Edit the word", onClose: onClose) {
@@ -236,7 +254,10 @@ struct VersionsSheet: View {
             case .unreachable(let kept):
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
                     note("The server could not be reached, so the saved versions could not be loaded.")
-                    PLButton(title: "Try again", variant: .tinted, size: .sm) { load = load.after(.retry); attempt += 1 }.padding(.horizontal, 4)
+                    PLButton(title: "Try again", variant: .tinted, size: .sm) {
+                        load = load.after(.retry)
+                        attempt += 1
+                    }.padding(.horizontal, 4)
                     if !kept.isEmpty { list(kept) }
                 }
             case .shown(let versions):
@@ -258,13 +279,18 @@ struct VersionsSheet: View {
 
     private func list(_ versions: [SongRevision]) -> some View {
         VStack(alignment: .leading, spacing: PLSpace.s4) {
-            Text("Restore puts a version in the editor. Nothing changes for the team until you save.").plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
+            Text("Restore puts a version in the editor. Nothing changes for the team until you save.").plText(.subhead, color: PLColor.textSecondary).padding(
+                .horizontal, 4)
             PLListGroup(inset: false) {
                 ForEach(versions) { version in
-                    PLListRow(title: version.number.map { String(localized: "Version \($0)") } ?? String(localized: "Kept from a sync conflict"),
-                              subtitle: version.date?.formatted(date: .abbreviated, time: .shortened)) {
+                    PLListRow(
+                        title: version.number.map { String(localized: "Version \($0)") } ?? String(localized: "Kept from a sync conflict"),
+                        subtitle: version.date?.formatted(date: .abbreviated, time: .shortened)
+                    ) {
                         PLButton(title: "Restore", variant: .tinted, size: .sm) { onRestore(version) }
-                            .accessibilityLabel(version.number.map { String(localized: "Restore version \($0)") } ?? String(localized: "Restore the version kept from a sync conflict"))
+                            .accessibilityLabel(
+                                version.number.map { String(localized: "Restore version \($0)") }
+                                    ?? String(localized: "Restore the version kept from a sync conflict"))
                     }
                 }
             }

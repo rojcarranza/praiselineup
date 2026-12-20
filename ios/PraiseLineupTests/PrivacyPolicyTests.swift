@@ -2,6 +2,7 @@
 // (`PrivacyPolicyTests`)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-631, "The privacy policy page in the app says the same as docs/PRIVACY-POLICY.md"): the policy the app shows, which

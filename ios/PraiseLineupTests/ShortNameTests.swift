@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-267, captain: "use New Life Church, but we display only New Life in the library"): a church's short name drops a final
@@ -38,8 +39,13 @@ final class ShortNameTests: XCTestCase {
     }
 
     func testGroupsThatWouldShowTheSameWordsShowFullNames() {
-        func church(_ name: String, _ kind: GroupKind = .church) -> ChurchDTO { ChurchDTO(id: UUID(), name: name, country: "NL", ccliLicenceNumber: nil, role: .member, kind: kind) }
-        let a = church("New Life Church"), b = church("New Life"), c = church("The Wanderers", .band), d = church("Grace Church")
+        func church(_ name: String, _ kind: GroupKind = .church) -> ChurchDTO {
+            ChurchDTO(id: UUID(), name: name, country: "NL", ccliLicenceNumber: nil, role: .member, kind: kind)
+        }
+        let a = church("New Life Church")
+        let b = church("New Life")
+        let c = church("The Wanderers", .band)
+        let d = church("Grace Church")
         let all = [a, b, c, d]
         XCTAssertEqual(ShortName.tag(of: a, among: all), "New Life Church")
         XCTAssertEqual(ShortName.tag(of: b, among: all), "New Life")

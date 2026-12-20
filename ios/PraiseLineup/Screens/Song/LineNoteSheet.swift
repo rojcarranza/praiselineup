@@ -19,10 +19,18 @@ struct LineNoteSheet: View {
     @State private var share: Bool
     @FocusState private var typing: Bool
 
-    init(place: String, existing: String, shared: [LineNote], wasShared: Bool, shareTitle: String?,
-         onSave: @escaping (String, Bool) -> Void, onDelete: @escaping () -> Void, onClose: @escaping () -> Void) {
-        self.place = place; self.existing = existing; self.shared = shared; self.wasShared = wasShared; self.shareTitle = shareTitle
-        self.onSave = onSave; self.onDelete = onDelete; self.onClose = onClose
+    init(
+        place: String, existing: String, shared: [LineNote], wasShared: Bool, shareTitle: String?,
+        onSave: @escaping (String, Bool) -> Void, onDelete: @escaping () -> Void, onClose: @escaping () -> Void
+    ) {
+        self.place = place
+        self.existing = existing
+        self.shared = shared
+        self.wasShared = wasShared
+        self.shareTitle = shareTitle
+        self.onSave = onSave
+        self.onDelete = onDelete
+        self.onClose = onClose
         _text = State(initialValue: existing)
         _share = State(initialValue: wasShared)
     }
@@ -39,10 +47,12 @@ struct LineNoteSheet: View {
                         Text(LineNotes.shownText(note)).plText(.callout, color: PLColor.accentSoftText).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                PLTextField(placeholder: "Softly here", text: $text, helper: "Only you see it.",
-                            error: tooLong ? String(localized: "Make it \(LineNote.limit) characters or fewer") : nil, multiline: true, rows: 2)
-                    .focused($typing)
-                    .accessibilityIdentifier("line-note-field")
+                PLTextField(
+                    placeholder: "Softly here", text: $text, helper: "Only you see it.",
+                    error: tooLong ? String(localized: "Make it \(LineNote.limit) characters or fewer") : nil, multiline: true, rows: 2
+                )
+                .focused($typing)
+                .accessibilityIdentifier("line-note-field")
                 if let shareTitle {
                     PLListGroup(inset: false) {
                         PLListRow(title: shareTitle, subtitle: "Everyone playing this date sees it, with your name") {

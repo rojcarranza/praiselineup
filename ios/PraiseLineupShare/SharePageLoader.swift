@@ -10,7 +10,8 @@ enum SharePageLoader {
         // Safari: the property list its preprocessing script returned.
         for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.propertyList.identifier) {
             if let values = try? await provider.loadItem(forTypeIdentifier: UTType.propertyList.identifier) as? [String: Any],
-               let results = values[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: Any] {
+                let results = values[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: Any]
+            {
                 return .success(SharedPage(javaScript: results))
             }
         }
@@ -33,7 +34,9 @@ enum SharePageLoader {
 
     @MainActor
     private static func load(_ url: URL) async -> Result<SharedPage, ShareImport.Problem> {
-        guard let script = Bundle.main.url(forResource: "SharePage", withExtension: "js").flatMap({ try? String(contentsOf: $0, encoding: .utf8) }) else { return .failure(.noChords) }
+        guard let script = Bundle.main.url(forResource: "SharePage", withExtension: "js").flatMap({ try? String(contentsOf: $0, encoding: .utf8) }) else {
+            return .failure(.noChords)
+        }
         do {
             return .success(try await SharedPageWebView.read(.link(url), script: script))
         } catch SharedPageWebView.Failure.needsConnection {

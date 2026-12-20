@@ -1,5 +1,6 @@
-import XCTest
 import PencilKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// Sync tests for saves the phone gave up on: a song or a new Sunday sent once, lost to a timeout, and sent again.
@@ -9,7 +10,8 @@ final class SyncSaveTests: SyncTestCase {
 
     private let firstChurchSong = "BBBBBBBB-0000-4000-8000-000000000001"
     private let songPost = "POST churches/E880D9ED-9385-4F35-9923-A58B20F4C554/songs"
-    private let typed = Song(id: "typed-holy", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, credits: ["Public domain"], chordPro: "{title: Holy}\n[D]Holy")
+    private let typed = Song(
+        id: "typed-holy", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, credits: ["Public domain"], chordPro: "{title: Holy}\n[D]Holy")
 
     /// The server as the backend's `createSong` answers: one stored song for each `clientID`, and a save with no key is always a new song.
     /// Answers what each save sent.
@@ -32,7 +34,8 @@ final class SyncSaveTests: SyncTestCase {
 
     /// A leader whose church has no songs yet: the save this test sends is the first the server hears of.
     private func leaderWithNoSongs() async -> (ChurchStore, SyncEngine) {
-        let (store, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        let (store, _, engine) = await signedIn(
+            changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
         return (store, engine)
     }
@@ -139,7 +142,8 @@ final class SyncSaveTests: SyncTestCase {
         edited.bpm = 96
         store.saveEdited(edited)
 
-        let theirs = storedSong(from: try! JSONEncoder().encode(store.state.songBody(typed, baseVersion: nil)), id: id, version: 2).replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")
+        let theirs = storedSong(from: try! JSONEncoder().encode(store.state.songBody(typed, baseVersion: nil)), id: id, version: 2).replacingOccurrences(
+            of: "[D]Holy", with: "[D]Holy theirs")
         SyncStub.routes["PUT churches/\(church)/songs/\(id)"] = { body in
             XCTAssertEqual((try! JSONSerialization.jsonObject(with: body) as! [String: Any])["baseVersion"] as? Int, 1)
             return (409, #"{"message":"The song changed on the server","server":\#(theirs)}"#)
@@ -207,7 +211,10 @@ final class SyncSaveTests: SyncTestCase {
         }
         SyncStub.routes["PUT churches/\(church)/sundays/\(first)/songs"] = { _ in (200, stored.values.first!) }
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in
-            (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(stored.values.joined(separator: ","))],"readyMarks":[],"songs":[]}"#)
+            (
+                200,
+                #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(stored.values.joined(separator: ","))],"readyMarks":[],"songs":[]}"#
+            )
         }
         return { sent }
     }
@@ -293,7 +300,9 @@ final class SyncSaveTests: SyncTestCase {
         XCTAssertEqual(engine.status.outcome, .idle)
         XCTAssertEqual(store.outbox, [])
         XCTAssertEqual(sent().count, 2)
-        let patches = SyncStub.log.filter { $0.key == "PATCH churches/\(church)/sundays/\(firstSunday)" }.map { try! JSONSerialization.jsonObject(with: $0.body) as! [String: Any] }
+        let patches = SyncStub.log.filter { $0.key == "PATCH churches/\(church)/sundays/\(firstSunday)" }.map {
+            try! JSONSerialization.jsonObject(with: $0.body) as! [String: Any]
+        }
         XCTAssertEqual(patches.map { $0["scriptNote"] as? String }, ["Pray first"], "one change, carrying the note")
         XCTAssertNil(patches.first?["clientID"], "the key belongs to the first save")
         XCTAssertEqual(store.state.services?.map(\.id), [firstSunday])
@@ -314,7 +323,9 @@ final class SyncSaveTests: SyncTestCase {
             XCTAssertEqual(json["baseVersion"] as? Int, 1)
             return (409, #"{"message":"The song changed on the server","server":\#(theirs)}"#)
         }
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#)
+        }
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [], "a conflict is answered, not retried")
         let conflict = try! XCTUnwrap(store.conflicts.first)
@@ -330,7 +341,9 @@ final class SyncSaveTests: SyncTestCase {
             XCTAssertTrue((json["chordpro"] as! String).contains("Holy mine"))
             return (200, saved)
         }
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:57:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(saved)]}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:57:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(saved)]}"#)
+        }
         store.resolve(conflict, choosing: .mine)
         await engine.syncNow()
         XCTAssertEqual(store.conflicts, [])
@@ -365,12 +378,16 @@ final class SyncSaveTests: SyncTestCase {
         XCTAssertEqual(store.feed().count, 0, "the sample posts are gone once there is a church")
         SyncStub.offline = true
         let post = store.post(.post, body: "Pray for us")
-        store.mutate { $0.sync?.move(.enqueue(.praying(post.id))); $0.sync?.move(.enqueue(.keep(post.id))) }
+        store.mutate {
+            $0.sync?.move(.enqueue(.praying(post.id)))
+            $0.sync?.move(.enqueue(.keep(post.id)))
+        }
         XCTAssertEqual(store.outbox, [.post(post.id), .praying(post.id), .keep(post.id)])
         XCTAssertEqual(store.feed().map(\.body), ["Pray for us"])
         SyncStub.offline = false
         let server = "DDDDDDDD-0000-4000-8000-000000000001"
-        let dto = #"{"pinned":false,"praying":0,"authorID":"\#(me)","authorName":"Anna Probe","teamID":"\#(team)","kind":"post","id":"\#(server)","prayingByMe":false,"body":"Pray for us","keep":false,"createdAt":"2026-10-30T10:55:56Z"}"#
+        let dto =
+            #"{"pinned":false,"praying":0,"authorID":"\#(me)","authorName":"Anna Probe","teamID":"\#(team)","kind":"post","id":"\#(server)","prayingByMe":false,"body":"Pray for us","keep":false,"createdAt":"2026-10-30T10:55:56Z"}"#
         var sent: [[String: Any]] = []
         SyncStub.routes["POST churches/\(church)/teams/\(team)/posts"] = { body in
             sent.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
@@ -390,7 +407,8 @@ final class SyncSaveTests: SyncTestCase {
     /// Intent (PREB-25): "When the server ends a person's session while This Sunday is on screen and their church has no Sunday saved,
     /// the app goes back to Welcome without crashing." This Sunday reads the first service while the app changes over to Welcome.
     func testASessionEndedWithNoSundaySavedShowsFirstRunAndStillHasASundayToRead() async {
-        let (store, account, engine) = await signedIn(role: "member", changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        let (store, account, engine) = await signedIn(
+            role: "member", changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
         XCTAssertEqual(store.state.services, [], "the church has no Sunday, and that is what is saved")
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in (401, #"{"error":true,"reason":"Unauthorized"}"#) }
@@ -417,13 +435,15 @@ final class SyncSaveTests: SyncTestCase {
         // both lowercase to "maya keys", and the duplicate check would reject it.
         // After the fix: canAddPerson checks $0.lowercased() != excludingLower to exclude the old name.
         // So renaming "maya keys" to "Maya Keys" (case-only) is allowed.
-        XCTAssertTrue(store.canAddPerson("Maya Keys", excluding: "maya keys"), "case-only rename to capitalized should be allowed when excluding the old lowercase version")
-        XCTAssertTrue(store.canAddPerson("MAYA KEYS", excluding: "maya keys"), "case-only rename to uppercase should be allowed when excluding the old lowercase version")
+        XCTAssertTrue(
+            store.canAddPerson("Maya Keys", excluding: "maya keys"),
+            "case-only rename to capitalized should be allowed when excluding the old lowercase version")
+        XCTAssertTrue(
+            store.canAddPerson("MAYA KEYS", excluding: "maya keys"), "case-only rename to uppercase should be allowed when excluding the old lowercase version")
         // Without the excluding parameter, the name is blocked because it matches an existing person.
         XCTAssertFalse(store.canAddPerson("Maya Keys"), "name matching existing person should be blocked when not excluding")
         XCTAssertFalse(store.canAddPerson("Sam Drums"), "name of existing person should be blocked")
     }
-
 
     // MARK: A refusal (PLS-492 Sync fixes)
 

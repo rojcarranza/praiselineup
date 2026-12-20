@@ -15,7 +15,9 @@ final class RotatedPadUITests: UITestCase {
     /// `-plDesignSystem 1` lists Settings' Design system row, a page only test runs reach, which the name card test opens.
     private func chartOfASongTypedAfterRotating() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "library", "-plDesignSystem", "1", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "editor=sample"]
+        app.launchArguments = [
+            "-plRoute", "library", "-plDesignSystem", "1", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "editor=sample",
+        ]
         app.launch()
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
@@ -139,7 +141,9 @@ final class RotatedPadUITests: UITestCase {
     /// note's keyboard up and down once, reported a keyboard that was not there, and stage mode's footer ended 372 pt above the bottom of the screen.
     func testStageModeFillsTheScreenOnAnIPadTurnedAfterLaunchWithTheKeyboardUpAndDownOnce() {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "announce=0"]
+        app.launchArguments = [
+            "-plRoute", "sunday", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "announce=0",
+        ]
         app.launch()
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 15), "This Sunday did not open")
@@ -168,7 +172,8 @@ final class RotatedPadUITests: UITestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 15), "the lineup editor did not show the Script note")
         note.tap()
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
-        let label = app.staticTexts["Script note"], below = app.staticTexts["Shown on This Sunday and in stage mode."]
+        let label = app.staticTexts["Script note"]
+        let below = app.staticTexts["Shown on This Sunday and in stage mode."]
         func comes(_ condition: @escaping () -> Bool) -> Bool {
             XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)], timeout: 10) == .completed
         }
@@ -193,7 +198,9 @@ final class RotatedPadUITests: UITestCase {
     /// up, by whether the app has turned since launch; the second floor cuts the sheet off behind Post. Run alone on one simulator: a reading is a place.
     /// Task PRE-58's goal holds it to the same on the smallest iPad, "using a short-sheet layout such as Post in the title row". PLS-7 took the Keep row
     /// away ("No Pray button and no expiry anywhere"), so the field the words go in is now the last thing above Post, and it is the one held in full.
-    private func newPostWithTheKeyboardUp(turnedAfterLaunch: Bool) -> (title: CGFloat, fieldTop: CGFloat, fieldBottom: CGFloat, postTop: CGFloat, postBottom: CGFloat, keyboardTop: CGFloat) {
+    private func newPostWithTheKeyboardUp(turnedAfterLaunch: Bool) -> (
+        title: CGFloat, fieldTop: CGFloat, fieldBottom: CGFloat, postTop: CGFloat, postBottom: CGFloat, keyboardTop: CGFloat
+    ) {
         XCUIDevice.shared.orientation = turnedAfterLaunch ? .portrait : .landscapeLeft
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", "team", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
@@ -202,18 +209,25 @@ final class RotatedPadUITests: UITestCase {
         XCTAssertTrue(app.buttons["New post"].waitForExistence(timeout: 10), "the Team tab did not open")
         app.buttons["New post"].tap()
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
-        let title = app.staticTexts["New post"], field = app.descendants(matching: .any)["post-text"].firstMatch, post = app.buttons["Post to Sunday band"]
+        let title = app.staticTexts["New post"]
+        let field = app.descendants(matching: .any)["post-text"].firstMatch
+        let post = app.buttons["Post to Sunday band"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "New post did not show its field")
         XCTAssertTrue(app.buttons["Announcement"].exists, "the leader's New post does not offer Announcement")
         func place() -> [CGFloat] { [title.frame.minY, field.frame.minY, field.frame.maxY, post.frame.minY, post.frame.maxY, keyboard.frame.minY] }
         /// Settled: the keyboard's keys are on screen and the sheet has stopped moving for a moment.
-        var last = place(), steady = 0
-        let settled = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            let now = place()
-            steady = now == last ? steady + 1 : 0
-            last = now
-            return keyboard.exists && keyboard.frame.minY < app.frame.maxY && steady >= 5
-        }, object: nil)], timeout: 20)
+        var last = place()
+        var steady = 0
+        let settled = XCTWaiter.wait(
+            for: [
+                XCTNSPredicateExpectation(
+                    predicate: NSPredicate { _, _ in
+                        let now = place()
+                        steady = now == last ? steady + 1 : 0
+                        last = now
+                        return keyboard.exists && keyboard.frame.minY < app.frame.maxY && steady >= 5
+                    }, object: nil)
+            ], timeout: 20)
         shoot("new-post-\(turnedAfterLaunch ? "turned" : "side")")
         XCTAssertEqual(settled, .completed, "no settled New post with the keyboard up")
         app.terminate()
@@ -225,9 +239,13 @@ final class RotatedPadUITests: UITestCase {
         let turned = newPostWithTheKeyboardUp(turnedAfterLaunch: true)
         XCTAssertEqual(turned.title, side.title, accuracy: 1, "New post opened at y \(turned.title) after a turn and y \(side.title) on a launch on its side")
         for (way, place) in [("on its side", side), ("turned", turned)] {
-            XCTAssertLessThanOrEqual(place.fieldBottom, place.keyboardTop - 8, "launched \(way), the field ends at y \(place.fieldBottom) behind the keyboard at y \(place.keyboardTop)")
+            XCTAssertLessThanOrEqual(
+                place.fieldBottom, place.keyboardTop - 8,
+                "launched \(way), the field ends at y \(place.fieldBottom) behind the keyboard at y \(place.keyboardTop)")
             // The body's visible area ends 8 points above Post. Where a sheet has no room for Post under the field (the iPad mini), Post sits above it, in the title row.
-            XCTAssertTrue(place.fieldBottom <= place.postTop - 8 || place.postBottom <= place.fieldTop, "launched \(way), the field at y \(place.fieldTop) to \(place.fieldBottom) is behind Post at y \(place.postTop) to \(place.postBottom)")
+            XCTAssertTrue(
+                place.fieldBottom <= place.postTop - 8 || place.postBottom <= place.fieldTop,
+                "launched \(way), the field at y \(place.fieldTop) to \(place.fieldBottom) is behind Post at y \(place.postTop) to \(place.postBottom)")
         }
     }
 
@@ -260,9 +278,13 @@ final class RotatedPadUITests: UITestCase {
         let image = picture.image.cgImage!
         let scale = CGFloat(image.height) / app.frame.width
         var pixel = [UInt8](repeating: 0, count: 4)
-        let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-        context.draw(image, in: CGRect(x: -(app.frame.height - y) * scale, y: x * scale + 1 - CGFloat(image.height), width: CGFloat(image.width), height: CGFloat(image.height)))
+        let context = CGContext(
+            data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(
+            image,
+            in: CGRect(x: -(app.frame.height - y) * scale, y: x * scale + 1 - CGFloat(image.height), width: CGFloat(image.width), height: CGFloat(image.height))
+        )
         return pixel.prefix(3).map { Int($0) / 8 }
     }
 }

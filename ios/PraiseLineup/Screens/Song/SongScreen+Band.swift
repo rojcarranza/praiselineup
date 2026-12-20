@@ -5,18 +5,25 @@ extension SongScreen {
     /// The band for this song as this person plays it, or nil when it is off or the song has no chords in time. It plays in the person's key, whatever the capo.
     func bandArranger(_ song: Song, _ prefs: SongPrefs, drummer: Bool) -> BandArranger? {
         guard let band = prefs.band, band.on, let timeline else { return nil }
-        return BandArranger(played: timeline.played, display: ChordDisplay(writtenKey: song.key, key: song.chartKey(prefs)), meter: Meter(time: song.time),
-                            style: bandStyle(song, prefs), bpm: prefs.practiceBpm ?? song.bpm, parts: band.parts(drummer: drummer))
+        return BandArranger(
+            played: timeline.played, display: ChordDisplay(writtenKey: song.key, key: song.chartKey(prefs)), meter: Meter(time: song.time),
+            style: bandStyle(song, prefs), bpm: prefs.practiceBpm ?? song.bpm, parts: band.parts(drummer: drummer))
     }
 
     /// The style the band plays: the person's choice when it fits the meter and tempo, else the first that does.
     func bandStyle(_ song: Song, _ prefs: SongPrefs) -> BandStyle {
-        let meter = Meter(time: song.time), bpm = prefs.practiceBpm ?? song.bpm
+        let meter = Meter(time: song.time)
+        let bpm = prefs.practiceBpm ?? song.bpm
         return prefs.band?.style?.fitted(to: meter, bpm: bpm) ?? BandStyle.choices(for: meter, bpm: bpm)[0]
     }
 
     /// What the band plays from besides its own choices: the key the person hears, the chart's chords and the style the tempo gives.
-    struct BandSource: Equatable { var writtenKey: String; var key: String; var timeline: ChordTimeline?; var style: BandStyle }
+    struct BandSource: Equatable {
+        var writtenKey: String
+        var key: String
+        var timeline: ChordTimeline?
+        var style: BandStyle
+    }
 
     func bandSource(_ song: Song, _ prefs: SongPrefs) -> BandSource {
         BandSource(writtenKey: song.key, key: song.chartKey(prefs), timeline: timeline, style: bandStyle(song, prefs))
@@ -31,13 +38,18 @@ extension SongScreen {
     /// The click's Sound sheet with the Band choice under it. A change carries the click that plays on from the top of a bar.
     func soundSheet(_ song: Song, _ prefs: SongPrefs, drummer: Bool, onClose: @escaping () -> Void) -> some View {
         let change = { (edit: (inout BandPrefs) -> Void) in
-            store.update(song.id) { var band = $0.band ?? BandPrefs(); edit(&band); $0.band = band }
+            store.update(song.id) {
+                var band = $0.band ?? BandPrefs()
+                edit(&band)
+                $0.band = band
+            }
             let now = store.prefs(song.id)
             metronome.setBand(bandArranger(song, now, drummer: drummer))
         }
         return MetronomeSoundSheet(onClose: onClose) {
-            BandControls(prefs: prefs.band ?? BandPrefs(), hasChords: timeline != nil, meter: Meter(time: song.time), bpm: prefs.practiceBpm ?? song.bpm,
-                         drummer: drummer, onChange: change)
+            BandControls(
+                prefs: prefs.band ?? BandPrefs(), hasChords: timeline != nil, meter: Meter(time: song.time), bpm: prefs.practiceBpm ?? song.bpm,
+                drummer: drummer, onChange: change)
         }
     }
 }
@@ -69,14 +81,20 @@ struct BandControls: View {
         let styles = BandStyle.choices(for: meter, bpm: bpm)
         let style = prefs.style.map { $0.fitted(to: meter, bpm: bpm) } ?? styles[0]
         if styles.count > 1 {
-            PLSegmentedControl(options: styles.map { PLOption(value: $0, label: $0.title) }, selection: Binding(get: { style }, set: { new in onChange { $0.style = new } }), compact: true)
-                .accessibilityIdentifier("band-style")
+            PLSegmentedControl(
+                options: styles.map { PLOption(value: $0, label: $0.title) }, selection: Binding(get: { style }, set: { new in onChange { $0.style = new } }),
+                compact: true
+            )
+            .accessibilityIdentifier("band-style")
         } else {
             Text(style.title).plText(.caption, color: PLColor.textSecondary)
         }
         let parts = prefs.parts(drummer: drummer)
-        Toggle("Drums", isOn: Binding(get: { parts.contains(.drums) }, set: { on in onChange { $0.drums = on } })).tint(PLColor.accent).accessibilityIdentifier("band-drums")
-        Toggle("Bass", isOn: Binding(get: { parts.contains(.bass) }, set: { on in onChange { $0.bass = on } })).tint(PLColor.accent).accessibilityIdentifier("band-bass")
-        Toggle("Pad", isOn: Binding(get: { parts.contains(.pad) }, set: { on in onChange { $0.pad = on } })).tint(PLColor.accent).accessibilityIdentifier("band-pad")
+        Toggle("Drums", isOn: Binding(get: { parts.contains(.drums) }, set: { on in onChange { $0.drums = on } })).tint(PLColor.accent).accessibilityIdentifier(
+            "band-drums")
+        Toggle("Bass", isOn: Binding(get: { parts.contains(.bass) }, set: { on in onChange { $0.bass = on } })).tint(PLColor.accent).accessibilityIdentifier(
+            "band-bass")
+        Toggle("Pad", isOn: Binding(get: { parts.contains(.pad) }, set: { on in onChange { $0.pad = on } })).tint(PLColor.accent).accessibilityIdentifier(
+            "band-pad")
     }
 }

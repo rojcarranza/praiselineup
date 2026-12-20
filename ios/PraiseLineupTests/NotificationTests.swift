@@ -1,5 +1,6 @@
 import EventKit
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain's backend plan, piece 7): notification settings with each kind muted on its own, push that reaches the server,
@@ -28,14 +29,20 @@ final class NotificationTests: XCTestCase {
 
     // MARK: Muting
 
-    private let announcement = #"{"aps":{"alert":{"body":"New announcement in Sunday band"},"sound":"default","thread-id":"3B0481C8"},"kind":"post","teamID":"3B0481C8","postID":"A1"}"#
-    private let post = #"{"aps":{"alert":{"body":"New post in Sunday band"},"sound":"default","thread-id":"3B0481C8"},"kind":"post","postKind":"post","teamID":"3B0481C8","postID":"A2"}"#
+    private let announcement =
+        #"{"aps":{"alert":{"body":"New announcement in Sunday band"},"sound":"default","thread-id":"3B0481C8"},"kind":"post","teamID":"3B0481C8","postID":"A1"}"#
+    private let post =
+        #"{"aps":{"alert":{"body":"New post in Sunday band"},"sound":"default","thread-id":"3B0481C8"},"kind":"post","postKind":"post","teamID":"3B0481C8","postID":"A2"}"#
     /// The server's `PushPayload.postReported` and `PushPayload.dateMoved` (backend PR #112), as its JSON encoder writes them: ids in capitals,
     /// absent fields left out.
     private let team = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
     private let sundayID = "14F4D73A-BD66-42E5-A0E4-0F10380D4F0E"
-    private var report: String { #"{"aps":{"alert":{"body":"A post was reported in Sunday band"},"sound":"default","thread-id":"\#(team)"},"kind":"report","teamID":"\#(team)","postID":"6D1F5E0A-3C2B-4A8E-9F7D-2B1C0E9A8D7F"}"# }
-    private var moved: String { #"{"aps":{"alert":{"body":"Schedule changed for Sunday band"},"sound":"default","thread-id":"\#(team)"},"kind":"moved","teamID":"\#(team)","sundayID":"\#(sundayID)"}"# }
+    private var report: String {
+        #"{"aps":{"alert":{"body":"A post was reported in Sunday band"},"sound":"default","thread-id":"\#(team)"},"kind":"report","teamID":"\#(team)","postID":"6D1F5E0A-3C2B-4A8E-9F7D-2B1C0E9A8D7F"}"#
+    }
+    private var moved: String {
+        #"{"aps":{"alert":{"body":"Schedule changed for Sunday band"},"sound":"default","thread-id":"\#(team)"},"kind":"moved","teamID":"\#(team)","sundayID":"\#(sundayID)"}"#
+    }
 
     func testEachKindIsMutedOnItsOwnAndTheChoiceSurvivesARelaunch() {
         let settings = NotificationSettings(defaults: suite)
@@ -63,7 +70,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(NotificationKind.of(userInfo: payload(#"{"kind":"rota"}"#)), .rota)
         XCTAssertNil(NotificationKind.of(userInfo: payload(#"{"kind":"something-new"}"#)))
         let all = NotificationSettings(defaults: suite)
-        NotificationKind.allCases.forEach { all.setMuted($0, true) }
+        for kind in NotificationKind.allCases { all.setMuted(kind, true) }
         XCTAssertTrue(all.allows(userInfo: payload(#"{"kind":"something-new"}"#)))
     }
 
@@ -74,7 +81,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(NotificationKind.of(userInfo: payload(moved)), .rota)
         settings.setMuted(.rota, true)
         XCTAssertFalse(settings.allows(userInfo: payload(moved)), "a muted rota change is not shown")
-        NotificationKind.allCases.forEach { settings.setMuted($0, true) }
+        for kind in NotificationKind.allCases { settings.setMuted(kind, true) }
         XCTAssertTrue(settings.allows(userInfo: payload(report)))
     }
 
@@ -113,7 +120,8 @@ final class NotificationTests: XCTestCase {
     private func reminder(_ songIDs: [String]) -> String {
         let count = songIDs.count == 1 ? "1 song" : "\(songIDs.count) songs"
         let ids = songIDs.map { #""\#($0)""# }.joined(separator: ",")
-        return #"{"aps":{"alert":{"title":"Tomorrow's service in Sunday band","body":"\#(count) not marked Ready yet"},"sound":"default","thread-id":"\#(team)","mutable-content":1},"kind":"reminder","teamID":"\#(team)","sundayID":"\#(sundayID)","songIDs":[\#(ids)]}"#
+        return
+            #"{"aps":{"alert":{"title":"Tomorrow's service in Sunday band","body":"\#(count) not marked Ready yet"},"sound":"default","thread-id":"\#(team)","mutable-content":1},"kind":"reminder","teamID":"\#(team)","sundayID":"\#(sundayID)","songIDs":[\#(ids)]}"#
     }
 
     /// Intent (PLS-331): "A push the day before, listing the songs you have not marked Ready." It has a switch of its own, and a tapped
@@ -121,7 +129,7 @@ final class NotificationTests: XCTestCase {
     func testADayBeforeReminderHasItsOwnSwitchAndOpensItsDate() {
         let settings = NotificationSettings(defaults: suite)
         XCTAssertEqual(NotificationKind.of(userInfo: payload(reminder([holy]))), .reminder)
-        NotificationKind.allCases.filter { $0 != .reminder }.forEach { settings.setMuted($0, true) }
+        for kind in NotificationKind.allCases where kind != .reminder { settings.setMuted(kind, true) }
         XCTAssertTrue(settings.allows(userInfo: payload(reminder([holy]))), "only its own switch silences it")
         settings.setMuted(.reminder, true)
         XCTAssertFalse(settings.allows(userInfo: payload(reminder([holy]))))
@@ -141,8 +149,9 @@ final class NotificationTests: XCTestCase {
         try songs.write(in: dir)
         let shared = try XCTUnwrap(ReminderSongs.read(in: dir))
         XCTAssertEqual(shared.body(userInfo: payload(reminder([grace, holy]))), "Not marked Ready: Amazing Grace and Holy")
-        XCTAssertEqual(shared.body(userInfo: payload(reminder([psalm, holy, "0D5E1C2B-0000-4000-8000-00000000FFFF"]))),
-                       "Not marked Ready: Psalm 23, Holy, and 1 more")
+        XCTAssertEqual(
+            shared.body(userInfo: payload(reminder([psalm, holy, "0D5E1C2B-0000-4000-8000-00000000FFFF"]))),
+            "Not marked Ready: Psalm 23, Holy, and 1 more")
         XCTAssertEqual(shared.body(userInfo: payload(reminder([holy.lowercased()]))), "Not marked Ready: Holy", "the same song in lower case")
         XCTAssertNil(shared.body(userInfo: payload(reminder(["0D5E1C2B-0000-4000-8000-00000000FFFF"]))))
         XCTAssertNil(shared.body(userInfo: payload(moved)), "no other push is rewritten")
@@ -190,7 +199,9 @@ final class NotificationTests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
-        return AccountModel(store: ChurchStore(directory: dir), storage: MemorySessionStorage(token: token), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        return AccountModel(
+            store: ChurchStore(directory: dir), storage: MemorySessionStorage(token: token), baseURL: URL(string: "https://pe.test")!,
+            session: URLSession(configuration: config))
     }
 
     /// The device is removed with the session that is ending, before the server is told to end that session.
@@ -295,15 +306,19 @@ final class NotificationTests: XCTestCase {
 
         await calendar.turnOn()
         XCTAssertTrue(calendar.isOn)
-        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        calendar.refresh(
+            services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
         XCTAssertEqual(writer.events.values.map(\.title).sorted(), ["Sunday band · Keys", "Sunday band · Keys"])
         XCTAssertEqual(writer.saves, 2)
 
-        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        calendar.refresh(
+            services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
         XCTAssertEqual(writer.saves, 2, "nothing changed, nothing written")
 
         // The leader gives 1 November's bass to Daniel as well and takes him off the 8th.
-        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker", "Bass": "Daniel Bakker"]), sunday(8, ["Keys": "Lotte Smit"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        calendar.refresh(
+            services: [sunday(1, ["Keys": "Daniel Bakker", "Bass": "Daniel Bakker"]), sunday(8, ["Keys": "Lotte Smit"])], me: "Daniel Bakker",
+            team: "Sunday band", now: now)
         XCTAssertEqual(writer.events.values.map(\.title), ["Sunday band · Keys, Bass"], "changed in place, and the 8th taken away")
         XCTAssertEqual(writer.saves, 3)
 
@@ -420,13 +435,15 @@ final class NotificationTests: XCTestCase {
         calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
         XCTAssertEqual(calendar.link, .on)
         writer.hasAccess = false
-        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        calendar.refresh(
+            services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
         XCTAssertEqual(calendar.link, .blocked)
         XCTAssertFalse(calendar.isOn, "the switch no longer reads On")
         XCTAssertNotNil(calendar.problem)
         XCTAssertEqual(writer.saves, 1)
         writer.hasAccess = true
-        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        calendar.refresh(
+            services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
         XCTAssertEqual(calendar.link, .on)
         XCTAssertNil(calendar.problem)
         XCTAssertEqual(writer.events.count, 2, "the first event was updated in place, not copied")
@@ -456,14 +473,17 @@ final class NotificationTests: XCTestCase {
         let churchID = "E982D215-C45E-4CA3-89E8-7E19F253B3B7"
         let teamID = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
         let user = #"{"ageConfirmed16":true,"displayName":"\#(name)","id":"\#(userID)"}"#
-        let sunday = #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[{"userID":"\#(userID)","roleName":"Keys"}],"teamID":"\#(teamID)","id":"14F4D73A-BD66-42E5-A0E4-0F10380D4F0E","title":"","serviceAt":"2036-11-09T09:00:00Z","scriptNote":"","publishedAt":"2026-10-30T10:56:00Z","songs":[]}"#
+        let sunday =
+            #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[{"userID":"\#(userID)","roleName":"Keys"}],"teamID":"\#(teamID)","id":"14F4D73A-BD66-42E5-A0E4-0F10380D4F0E","title":"","serviceAt":"2036-11-09T09:00:00Z","scriptNote":"","publishedAt":"2026-10-30T10:56:00Z","songs":[]}"#
         StubServer.routes = [
             "POST auth/test": (200, #"{"user":\#(user),"token":"tok"}"#),
             "GET me": (200, user),
             "GET churches": (200, #"[{"name":"Grace Chapel","id":"\#(churchID)","role":"member","country":"NL"}]"#),
             "GET churches/\(churchID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"member","displayName":"\#(name)","userID":"\#(userID)"}]"#),
             "GET churches/\(churchID)/teams": (200, #"[{"name":"Morning band","archived":false,"memberIDs":["\#(userID)"],"id":"\#(teamID)"}]"#),
-            "GET churches/\(churchID)/changes": (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sunday)],"readyMarks":[],"songs":[]}"#),
+            "GET churches/\(churchID)/changes": (
+                200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sunday)],"readyMarks":[],"songs":[]}"#
+            ),
             "GET starter-songs": (200, "[]"),
             "GET churches/\(churchID)/teams/\(teamID)/posts": (200, "[]"),
             "GET blocks": (200, "[]"),
@@ -473,7 +493,8 @@ final class NotificationTests: XCTestCase {
         let store = ChurchStore(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         await account.signInForTest(id: "person", name: name)
         let writer = RecordingCalendar()
         let calendar = CalendarSync(writer: writer, defaults: suite)
@@ -532,7 +553,9 @@ final class NotificationTests: XCTestCase {
         func service(_ roles: [String: PersonKey]) -> Service { Service(id: "live", date: start, assignments: roles) }
         func found() -> [EKEvent] {
             let store = EKEventStore()
-            return store.events(matching: store.predicateForEvents(withStart: start.addingTimeInterval(-3600), end: start.addingTimeInterval(7200), calendars: nil)).filter { $0.title.hasPrefix(team) }
+            return store.events(
+                matching: store.predicateForEvents(withStart: start.addingTimeInterval(-3600), end: start.addingTimeInterval(7200), calendars: nil)
+            ).filter { $0.title.hasPrefix(team) }
         }
         defer { calendar.turnOff() }
         calendar.refresh(services: [service(["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: team)

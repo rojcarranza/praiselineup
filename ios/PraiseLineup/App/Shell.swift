@@ -20,24 +20,27 @@ struct PhoneShell: View {
             ForEach(AppSection.tabs) { s in
                 Tab(s.title(store), systemImage: PLIcon.symbols[s.icon] ?? s.icon, value: s) {
                     Group {
-                    if s == .library {
-                        NavigationStack(path: $libraryPath) {
-                            LibraryScreen { route in gate.request { libraryPath.append(route) } }.equatable()
-                                .navigationDestination(for: LibraryRoute.self) { route in
-                                    switch route {
-                                    case .song(let id): SongScreen(songID: id)
-                                    case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
-                                    case .importReview(let review, let target): ImportReviewScreen(review: review, target: target, onSaved: { _ in libraryPath = [] })
-                                    case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
-                                    case .pasteChords: SongEditorScreen(songID: nil, pasting: true, onSaved: { libraryPath = [.song($0.id)] })
+                        if s == .library {
+                            NavigationStack(path: $libraryPath) {
+                                LibraryScreen { route in gate.request { libraryPath.append(route) } }.equatable()
+                                    .navigationDestination(for: LibraryRoute.self) { route in
+                                        switch route {
+                                        case .song(let id): SongScreen(songID: id)
+                                        case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
+                                        case .importReview(let review, let target):
+                                            ImportReviewScreen(review: review, target: target, onSaved: { _ in libraryPath = [] })
+                                        case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
+                                        case .pasteChords: SongEditorScreen(songID: nil, pasting: true, onSaved: { libraryPath = [.song($0.id)] })
+                                        }
                                     }
-                                }
-                        }
-                    } else if s == .sunday && store.hasSeveralGroups {
-                        LineupTab()
-                    } else if s == .sunday && store.isJustMe {
-                        NavigationStack(path: $sundayNav) {
-                            PracticeScreen(onOpen: { sundayNav.append(SundayRoute.song($0)) }, onStage: onStage, onGroups: onGroups, onLibrary: { section = .library })
+                            }
+                        } else if s == .sunday && store.hasSeveralGroups {
+                            LineupTab()
+                        } else if s == .sunday && store.isJustMe {
+                            NavigationStack(path: $sundayNav) {
+                                PracticeScreen(
+                                    onOpen: { sundayNav.append(SundayRoute.song($0)) }, onStage: onStage, onGroups: onGroups, onLibrary: { section = .library }
+                                )
                                 .toolbar {
                                     ToolbarItem(placement: .topBarTrailing) {
                                         NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
@@ -48,38 +51,38 @@ struct PhoneShell: View {
                                     if case .song(let id, _) = route { SongScreen(songID: id) }
                                 }
                                 .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
-                        }
-                    } else if s == .sunday {
-                        NavigationStack(path: $sundayNav) {
-                            SundayScreen(onOpen: { sundayNav.append($0) }, onStage: onStage)
-                                .toolbar {
-                                    ToolbarItem(placement: .topBarTrailing) {
-                                        NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
-                                            .accessibilityLabel("Settings, \(store.me.name)")
+                            }
+                        } else if s == .sunday {
+                            NavigationStack(path: $sundayNav) {
+                                SundayScreen(onOpen: { sundayNav.append($0) }, onStage: onStage)
+                                    .toolbar {
+                                        ToolbarItem(placement: .topBarTrailing) {
+                                            NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
+                                                .accessibilityLabel("Settings, \(store.me.name)")
+                                        }
                                     }
-                                }
-                                .navigationDestination(for: SundayRoute.self) { route in
-                                    switch route {
-                                    case .song(let id, let setlist): SongScreen(songID: id, setlist: setlist)
-                                    case .schedule: ScheduleScreen()
-                                    case .lineupEditor: LineupEditorScreen()
-                                    case .date(let id): DatePageScreen(serviceID: id)
-                                    case .event(let id): ChurchEventScreen(eventID: id)
+                                    .navigationDestination(for: SundayRoute.self) { route in
+                                        switch route {
+                                        case .song(let id, let setlist): SongScreen(songID: id, setlist: setlist)
+                                        case .schedule: ScheduleScreen()
+                                        case .lineupEditor: LineupEditorScreen()
+                                        case .date(let id): DatePageScreen(serviceID: id)
+                                        case .event(let id): ChurchEventScreen(eventID: id)
+                                        }
                                     }
-                                }
-                                .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
+                                    .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
+                            }
+                        } else if s == .tools {
+                            NavigationStack { ToolsScreen(segment: $toolSegment, walk: $walk) }
+                        } else if s == .team && store.hasSeveralGroups {
+                            GroupsTab(onGroups: onGroups)
+                        } else if s == .team && store.isJustMe {
+                            NavigationStack { JustMeGroupsScreen(onGroups: onGroups) }
+                        } else if s == .team {
+                            NavigationStack { TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed) }
+                        } else {
+                            NavigationStack { PlaceholderScreen(section: s) }
                         }
-                    } else if s == .tools {
-                        NavigationStack { ToolsScreen(segment: $toolSegment, walk: $walk) }
-                    } else if s == .team && store.hasSeveralGroups {
-                        GroupsTab(onGroups: onGroups)
-                    } else if s == .team && store.isJustMe {
-                        NavigationStack { JustMeGroupsScreen(onGroups: onGroups) }
-                    } else if s == .team {
-                        NavigationStack { TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed) }
-                    } else {
-                        NavigationStack { PlaceholderScreen(section: s) }
-                    }
                     }
                     // The tab's content is built and on its way to the screen: this is where the switch the speed test times ends.
                     .onAppear { TabSwitchTiming.arrived(at: s) }
@@ -92,8 +95,12 @@ struct PhoneShell: View {
         .onChange(of: push.page, initial: true) { _, page in
             guard !store.hasSeveralGroups, !store.isJustMe else { return }
             switch page {
-            case .date(let id): push.page = nil; sundayNav = NavigationPath([SundayRoute.date(id)])
-            case .event(let id): push.page = nil; sundayNav = NavigationPath([SundayRoute.event(id)])
+            case .date(let id):
+                push.page = nil
+                sundayNav = NavigationPath([SundayRoute.date(id)])
+            case .event(let id):
+                push.page = nil
+                sundayNav = NavigationPath([SundayRoute.event(id)])
             default: return
             }
         }
@@ -172,9 +179,11 @@ struct PadShell: View {
     /// first when the chart there holds unsaved work. A tap on the song the chart shows does nothing; a tap on another opens it, even when
     /// the path still holds it from before a drummer's Next, which `reopened` counts so the chart is built again. What the chart showed is
     /// forgotten, since a chart that has left the setlist never reports again to replace it.
-    private static func openSong(_ route: SundayRoute, shown: (songID: String, setlist: SongScreen.Setlist)?, store: ChurchStore,
-                                 in path: Binding<[SundayRoute]>, reopened: Binding<Int>, chartShows: Binding<(opened: String, shown: String)?>,
-                                 gate: LeaveGate) {
+    private static func openSong(
+        _ route: SundayRoute, shown: (songID: String, setlist: SongScreen.Setlist)?, store: ChurchStore,
+        in path: Binding<[SundayRoute]>, reopened: Binding<Int>, chartShows: Binding<(opened: String, shown: String)?>,
+        gate: LeaveGate
+    ) {
         if case .song(let id, let setlist) = route, let shown, shown.songID == store.currentSongID(id), shown.setlist == setlist { return }
         let next = [route] + path.wrappedValue.filter { !isSong($0) }
         gate.request {
@@ -185,14 +194,16 @@ struct PadShell: View {
 
     /// A date page in the content column opens its songs in the detail column, as This Sunday does.
     private var dateSongOpener: DateSongOpener {
-        DateSongOpener(shown: shownSundaySong) { [path = $sundayPath, reopened = $chartReopened, chartShows = $chartShows, shown = shownSundaySong, store, gate] songID, dateID in
+        DateSongOpener(shown: shownSundaySong) {
+            [path = $sundayPath, reopened = $chartReopened, chartShows = $chartShows, shown = shownSundaySong, store, gate] songID, dateID in
             Self.openSong(.song(songID, from: .date(dateID)), shown: shown, store: store, in: path, reopened: reopened, chartShows: chartShows, gate: gate)
         }
     }
     /// The schedule and the lineup editor push over This Sunday in its column; the song stays in the detail column.
     private var columnPath: Binding<[SundayRoute]> {
-        Binding(get: { sundayPath.filter { !Self.isSong($0) } },
-                set: { new in sundayPath = sundayPath.filter(Self.isSong) + new })
+        Binding(
+            get: { sundayPath.filter { !Self.isSong($0) } },
+            set: { new in sundayPath = sundayPath.filter(Self.isSong) + new })
     }
 
     var body: some View {
@@ -201,8 +212,12 @@ struct PadShell: View {
             .onChange(of: push.page, initial: true) { _, page in
                 guard !store.hasSeveralGroups, !store.isJustMe else { return }
                 switch page {
-                case .date(let id): push.page = nil; sundayPath = sundayPath.filter(Self.isSong) + [.date(id)]
-                case .event(let id): push.page = nil; sundayPath = sundayPath.filter(Self.isSong) + [.event(id)]
+                case .date(let id):
+                    push.page = nil
+                    sundayPath = sundayPath.filter(Self.isSong) + [.date(id)]
+                case .event(let id):
+                    push.page = nil
+                    sundayPath = sundayPath.filter(Self.isSong) + [.event(id)]
                 default: return
                 }
             }
@@ -219,7 +234,7 @@ struct PadShell: View {
                     gate.request { libraryPath = [route] }
                 }
                 .equatable()
-                    .navigationSplitViewColumnWidth(min: 320, ideal: 372)
+                .navigationSplitViewColumnWidth(min: 320, ideal: 372)
             } detail: {
                 NavigationStack {
                     Group {
@@ -228,10 +243,14 @@ struct PadShell: View {
                         case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
                         case .importReview(let review, let target): ImportReviewScreen(review: review, target: target, onSaved: { _ in libraryPath = [] })
                         case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
-                                    case .pasteChords: SongEditorScreen(songID: nil, pasting: true, onSaved: { libraryPath = [.song($0.id)] })
+                        case .pasteChords: SongEditorScreen(songID: nil, pasting: true, onSaved: { libraryPath = [.song($0.id)] })
                         case nil:
-                            ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the list to see its chart.") }
-                                .plScreenBackground(PLColor.surfaceCard)
+                            ContentUnavailableView {
+                                Label("Choose a song", systemImage: "music.note.list")
+                            } description: {
+                                Text("Pick a song from the list to see its chart.")
+                            }
+                            .plScreenBackground(PLColor.surfaceCard)
                         }
                     }
                 }
@@ -262,19 +281,28 @@ struct PadShell: View {
                 PadSidebar(section: $section, group: $openGroup)
             } content: {
                 NavigationStack(path: columnPath) {
-                    SundayScreen(selection: thisSundaySong, onOpen: { route in
-                        switch route {
-                        case .song: Self.openSong(route, shown: shownSundaySong, store: store, in: $sundayPath, reopened: $chartReopened, chartShows: $chartShows, gate: gate)
-                        case .schedule, .lineupEditor, .date, .event: sundayPath.append(route)
-                        }
-                    }, onStage: onStage)
+                    SundayScreen(
+                        selection: thisSundaySong,
+                        onOpen: { route in
+                            switch route {
+                            case .song:
+                                Self.openSong(
+                                    route, shown: shownSundaySong, store: store, in: $sundayPath, reopened: $chartReopened, chartShows: $chartShows, gate: gate)
+                            case .schedule, .lineupEditor, .date, .event: sundayPath.append(route)
+                            }
+                        }, onStage: onStage
+                    )
                     .toolbar {
                         // In portrait the sidebar, and the name card in it, tucks away beside This Sunday's two columns, so
                         // the bar carries the avatar that opens Settings, as it does on iPhone.
                         if portrait {
                             ToolbarItem(placement: .topBarTrailing) {
-                                Button { gate.request { section = .settings } } label: { ToolbarAvatar(name: store.me.name) }
-                                    .accessibilityLabel("Settings, \(store.me.name)")
+                                Button {
+                                    gate.request { section = .settings }
+                                } label: {
+                                    ToolbarAvatar(name: store.me.name)
+                                }
+                                .accessibilityLabel("Settings, \(store.me.name)")
                             }
                         }
                     }
@@ -293,10 +321,15 @@ struct PadShell: View {
                 NavigationStack {
                     Group {
                         if let shown = sundaySong {
-                            SongScreen(songID: shown.songID, focus: focus($sundayColumns), setlist: shown.setlist, onShown: { chartShows = (shown.songID, $0) }).id(SundayRoute.song(shown.songID, from: shown.setlist)).id(chartReopened)
+                            SongScreen(songID: shown.songID, focus: focus($sundayColumns), setlist: shown.setlist, onShown: { chartShows = (shown.songID, $0) })
+                                .id(SundayRoute.song(shown.songID, from: shown.setlist)).id(chartReopened)
                         } else {
-                            ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the setlist to see its chart.") }
-                                .plScreenBackground(PLColor.surfaceCard)
+                            ContentUnavailableView {
+                                Label("Choose a song", systemImage: "music.note.list")
+                            } description: {
+                                Text("Pick a song from the setlist to see its chart.")
+                            }
+                            .plScreenBackground(PLColor.surfaceCard)
                         }
                     }
                 }
@@ -305,7 +338,11 @@ struct PadShell: View {
             // On the split view, not the column's stack: a page the stack pushes does not see what is set on the stack, and every date page
             // here, from a route, the Schedule's Earlier list or All earlier dates, opens its songs in the chart's column.
             .environment(\.openDateSong, dateSongOpener)
-            .onGeometryChange(for: Bool.self) { $0.size.width < $0.size.height } action: { portrait = $0 }
+            .onGeometryChange(for: Bool.self) {
+                $0.size.width < $0.size.height
+            } action: {
+                portrait = $0
+            }
             .onAppear {
                 // This Sunday opens on the first song still to practise, as the design's iPad view does.
                 if sundaySong == nil, let first = store.lineup.first(where: { !store.isReady($0.id) }) ?? store.lineup.first {
@@ -338,7 +375,10 @@ struct PadShell: View {
 }
 
 /// A row of the iPad sidebar: a section, or one of this person's groups when they are in two or more.
-enum SidebarItem: Hashable { case section(AppSection), group(UUID) }
+enum SidebarItem: Hashable {
+    case section(AppSection)
+    case group(UUID)
+}
 
 struct PadSidebar: View {
     @Binding var section: AppSection
@@ -381,42 +421,47 @@ struct PadSidebar: View {
     }
 
     var body: some View {
-            let current = selected
-            // The getter reads the selection afresh, never `current`: the split view reads it back after a tap sets it, and only when it
-            // reads a new row does it take the detail column back to its first page. A value kept from before the tap reads as no move, and
-            // a Settings page left open would still be there when the person comes back to Settings.
-            List(selection: Binding<SidebarItem?>(get: { selected }, set: { if let item = $0 { choose(item) } })) {
-                Image(scheme == .dark ? "LogoReversed" : "Logo").resizable().scaledToFit().frame(width: 150)
-                    .accessibilityLabel("PraiseLineup").listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.bottom, PLSpace.s4)
-                ForEach(items, id: \.self) { item in
-                    rowLabel(item, selected: current)
-                        .tag(item).frame(minHeight: PLLayout.hitMin)
-                        // The open row is solid in the app tint, drawn here so the name's colour always sits on it, at every text size (PLS-343);
-                        // a pressed, not yet open row gets a wash until the finger lifts or moves.
-                        .listRowBackground(rowFill(item, selected: current))
-                        .gesture(RowPress { down in
+        let current = selected
+        // The getter reads the selection afresh, never `current`: the split view reads it back after a tap sets it, and only when it
+        // reads a new row does it take the detail column back to its first page. A value kept from before the tap reads as no move, and
+        // a Settings page left open would still be there when the person comes back to Settings.
+        List(selection: Binding<SidebarItem?>(get: { selected }, set: { if let item = $0 { choose(item) } })) {
+            Image(scheme == .dark ? "LogoReversed" : "Logo").resizable().scaledToFit().frame(width: 150)
+                .accessibilityLabel("PraiseLineup").listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.bottom, PLSpace.s4)
+            ForEach(items, id: \.self) { item in
+                rowLabel(item, selected: current)
+                    .tag(item).frame(minHeight: PLLayout.hitMin)
+                    // The open row is solid in the app tint, drawn here so the name's colour always sits on it, at every text size (PLS-343);
+                    // a pressed, not yet open row gets a wash until the finger lifts or moves.
+                    .listRowBackground(rowFill(item, selected: current))
+                    .gesture(
+                        RowPress { down in
                             if down { pressed = item } else if pressed == item { pressed = nil }
                         })
-                }
-                // At accessibility sizes the card scrolls after the sections instead of covering them.
-                if typeSize.isAccessibilitySize {
-                    nameCard.listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.top, PLSpace.s5)
-                }
             }
-            .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
-            .safeAreaInset(edge: .bottom) {
-                if !typeSize.isAccessibilitySize { nameCard.padding(PLSpace.s5) }
+            // At accessibility sizes the card scrolls after the sections instead of covering them.
+            if typeSize.isAccessibilitySize {
+                nameCard.listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.top, PLSpace.s5)
             }
-            .plScreenBackground(PLColor.surfaceSunken)
-            // Only at the largest text size does "Settings", the longest section name, need more room; every point comes off the page beside the sidebar.
-            .navigationSplitViewColumnWidth(typeSize >= .accessibility5 ? 250 : 236)
+        }
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .safeAreaInset(edge: .bottom) {
+            if !typeSize.isAccessibilitySize { nameCard.padding(PLSpace.s5) }
+        }
+        .plScreenBackground(PLColor.surfaceSunken)
+        // Only at the largest text size does "Settings", the longest section name, need more room; every point comes off the page beside the sidebar.
+        .navigationSplitViewColumnWidth(typeSize >= .accessibility5 ? 250 : 236)
     }
 
     @ViewBuilder private func rowFill(_ item: SidebarItem, selected: SidebarItem) -> some View {
-        if selected == item { RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accentFill).padding(.horizontal, 4) }
-        else if pressed == item { RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accent.opacity(0.16)).padding(.horizontal, 4) }
-        else { Color.clear }
+        if selected == item {
+            RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accentFill).padding(.horizontal, 4)
+        } else if pressed == item {
+            RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accent.opacity(0.16)).padding(.horizontal, 4)
+        } else {
+            Color.clear
+        }
     }
 
     @ViewBuilder private func rowLabel(_ item: SidebarItem, selected: SidebarItem) -> some View {
@@ -435,9 +480,16 @@ struct PadSidebar: View {
         let mark = PLGroupMark(look: store.look(of: id), size: 22)
         Group {
             if typeSize >= .accessibility3 {
-                VStack(alignment: .leading, spacing: PLSpace.s3) { mark; title }
+                VStack(alignment: .leading, spacing: PLSpace.s3) {
+                    mark
+                    title
+                }
             } else {
-                Label { title } icon: { mark }
+                Label {
+                    title
+                } icon: {
+                    mark
+                }
             }
         }
         .padding(.leading, PLSpace.s3)
@@ -452,15 +504,24 @@ struct PadSidebar: View {
         let title = PLWholeWords(s.title(store)).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
         let icon = PLIcon(name: s.icon, size: 20, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
         if typeSize >= .accessibility3 {
-            VStack(alignment: .leading, spacing: PLSpace.s3) { icon; title }
+            VStack(alignment: .leading, spacing: PLSpace.s3) {
+                icon
+                title
+            }
         } else {
-            Label { title } icon: { icon }
+            Label {
+                title
+            } icon: {
+                icon
+            }
         }
     }
 
     /// The name card opens Settings, as the avatar in the bar does on iPhone.
     private var nameCard: some View {
-        Button { gate.request { section = .settings } } label: {
+        Button {
+            gate.request { section = .settings }
+        } label: {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
                 // The person's own avatar, as the Profile row in Settings shows it (PLS-569); the group is named on the line below.
@@ -577,10 +638,14 @@ struct ToolbarAvatar: View {
     var body: some View {
         // The renderer draws outside this view's environment, so the picture goes in by hand; reading it here redraws this when it arrives.
         let _ = store.account.flatMap { photos?.image(of: $0.user.id) }
-        let renderer = ImageRenderer(content: PLAvatar(name: name, userID: store.account?.user.id, size: 32).environment(photos))
-        let _ = renderer.scale = displayScale
-        if let image = renderer.uiImage {
+        if let image = rendered() {
             Image(uiImage: image).renderingMode(.original).accessibilityHidden(true)
         }
+    }
+
+    private func rendered() -> UIImage? {
+        let renderer = ImageRenderer(content: PLAvatar(name: name, userID: store.account?.user.id, size: 32).environment(photos))
+        renderer.scale = displayScale
+        return renderer.uiImage
     }
 }

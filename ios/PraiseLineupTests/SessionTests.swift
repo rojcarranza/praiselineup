@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-399, from the PLS-374 audit and the PLS-492 plan): one value, `Session`, says who is signed in and which group is open,
@@ -40,7 +41,9 @@ final class SessionTests: XCTestCase {
             "GET churches": (200, #"[{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#),
             "GET churches/\(churchID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"church_admin","displayName":"\#(name)","userID":"\#(id)"}]"#),
             "GET churches/\(churchID)/teams": (200, #"[{"name":"Sunday band","archived":false,"memberIDs":["\#(id)"],"id":"\#(teamID)"}]"#),
-            "GET churches/\(churchID)/invites": (200, #"[{"expiresAt":"2099-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
+            "GET churches/\(churchID)/invites": (
+                200, #"[{"expiresAt":"2099-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#
+            ),
             "GET churches/\(churchID)": (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"leader","country":"NL"}"#),
             "DELETE me/session": (204, ""),
         ]
@@ -58,16 +61,19 @@ final class SessionTests: XCTestCase {
         sync.songVersions["group-song"] = 3
         sync.move(.enqueue(.song("group-song")))
         let marks = ReadyMarks().after(.marked(date: "sun-1", song: "group-song"))
-        return GroupRows(songs: [song("group-song", own: false)], services: [Service(id: "sun-1", date: Date(timeIntervalSince1970: 1_800_000_000))],
-                         lineups: ["sun-1": Lineup(entries: [LineupEntry(songID: "group-song")])], readyMarks: marks, teamBpm: ["group-song": 80],
-                         dismissedAnnouncement: "Rehearsal moved", team: TeamState(posts: SampleTeam.posts(now: .now)), sync: sync,
-                         sharedInk: ["group-song": [InkLayer(key: "D", capo: 0, lyricsOnly: false, author: "Daniel")]], sharedLineNotes: ["group-song": [LineNote(section: 0, line: 1, text: "Watch the bridge", author: "Daniel")]])
+        return GroupRows(
+            songs: [song("group-song", own: false)], services: [Service(id: "sun-1", date: Date(timeIntervalSince1970: 1_800_000_000))],
+            lineups: ["sun-1": Lineup(entries: [LineupEntry(songID: "group-song")])], readyMarks: marks, teamBpm: ["group-song": 80],
+            dismissedAnnouncement: "Rehearsal moved", team: TeamState(posts: SampleTeam.posts(now: .now)), sync: sync,
+            sharedInk: ["group-song": [InkLayer(key: "D", capo: 0, lyricsOnly: false, author: "Daniel")]],
+            sharedLineNotes: ["group-song": [LineNote(section: 0, line: 1, text: "Watch the bridge", author: "Daniel")]])
     }
 
     // MARK: The pure session
 
     func testTheSessionMovesAsTheServerAndThePersonDecide() {
-        let me = UUID(), group = UUID()
+        let me = UUID()
+        let group = UUID()
         XCTAssertEqual(Session.signedOut.after(.signedIn(user: me)), .loadingGroups(user: me))
         XCTAssertEqual(Session.loadingGroups(user: me).after(.groupsRead(hasGroups: false)), .noGroups(user: me))
         XCTAssertEqual(Session.loadingGroups(user: me).after(.groupsRead(hasGroups: true)), .loadingGroups(user: me), "groups exist but none is open yet")
@@ -103,8 +109,14 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(state.takeRows(), rows, "taking the rows gives back every one that was put in")
         XCTAssertEqual(state.customSongs.map(\.id), ["mine"], "this person's own song stays")
         XCTAssertEqual(state.takeRows().songs, [], "and nothing of the group is left in the state")
-        XCTAssertNil(state.services); XCTAssertNil(state.lineups); XCTAssertNil(state.readyByDate); XCTAssertNil(state.sync)
-        XCTAssertNil(state.sharedInk); XCTAssertNil(state.sharedLineNotes); XCTAssertNil(state.dismissedAnnouncement); XCTAssertTrue(state.teamBpm.isEmpty)
+        XCTAssertNil(state.services)
+        XCTAssertNil(state.lineups)
+        XCTAssertNil(state.readyByDate)
+        XCTAssertNil(state.sync)
+        XCTAssertNil(state.sharedInk)
+        XCTAssertNil(state.sharedLineNotes)
+        XCTAssertNil(state.dismissedAnnouncement)
+        XCTAssertTrue(state.teamBpm.isEmpty)
 
         state.putRows(rows)
         state.clearRows()
@@ -124,7 +136,8 @@ final class SessionTests: XCTestCase {
     }
 
     func testAParkedGroupSavedBeforeGroupRowsStillReadsAndSavesInTheNewShape() throws {
-        var group = ParkedGroup(church: ChurchDTO(id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church))
+        var group = ParkedGroup(
+            church: ChurchDTO(id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church))
         group.rows = filledRows()
         let old = try legacyParkedJSON(for: group)
         let keys = try XCTUnwrap(JSONSerialization.jsonObject(with: old) as? [String: Any]).keys
@@ -139,8 +152,11 @@ final class SessionTests: XCTestCase {
 
     func testAStoreSavedBeforeTheSessionHeldItReadsAsTheSessionItImplied() throws {
         let store = ChurchStore(directory: dir)
-        store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true),
-                                         church: ChurchDTO(id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)))
+        store.setAccount(
+            AccountSnapshot(
+                user: UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true),
+                church: ChurchDTO(id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
+            ))
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? [String: Any])
         XCTAssertNotNil(json["sessionState"])
         json["sessionState"] = nil
@@ -180,7 +196,10 @@ final class SessionTests: XCTestCase {
         stubServer()
         let (account, store, _) = model()
         await account.signInForTest(id: "anna", name: "Anna Visser")
-        store.mutate { $0.customSongs.append(self.song("group-song", own: false)); $0.sync?.songVersions["group-song"] = 2 }
+        store.mutate {
+            $0.customSongs.append(self.song("group-song", own: false))
+            $0.sync?.songVersions["group-song"] = 2
+        }
         store.enqueue(.song("group-song"))
         account.signOut()
 
@@ -256,7 +275,8 @@ final class SessionTests: XCTestCase {
         let rows = filledRows()
         store.mutate {
             $0.customSongs += [self.song("mine", own: true), self.song("group-song", own: false)]
-            $0.sharedInk = rows.sharedInk; $0.sharedLineNotes = rows.sharedLineNotes
+            $0.sharedInk = rows.sharedInk
+            $0.sharedLineNotes = rows.sharedLineNotes
             $0.lineNotes = ["mine": [LineNote(section: 0, line: 0, text: "mine")], "group-song": [LineNote(section: 0, line: 0, text: "group")]]
         }
         await account.signOut(.keepSongs)

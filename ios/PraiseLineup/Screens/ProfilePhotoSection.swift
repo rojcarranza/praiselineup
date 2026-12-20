@@ -38,7 +38,9 @@ struct ProfilePhotoSection: View {
                 if let data = try? await picked.loadTransferable(type: Data.self), let image = UIImage(data: data) {
                     account.failure = nil
                     framing = PickedPhoto(image: image)
-                } else { unreadable = true }
+                } else {
+                    unreadable = true
+                }
             }
         }
         .plSheet(item: $framing, detent: .large, smokeItems: [PickedPhoto(image: UIImage(systemName: "person")!)]) { picked in
@@ -103,10 +105,19 @@ private struct FramePhotoSheet: View {
             .gesture(
                 DragGesture()
                     .updating($drag) { value, state, _ in state = value.translation }
-                    .onEnded { value in base = ProfilePhotoCrop.Frame(zoom: base.zoom, offset: CGSize(width: base.offset.width + value.translation.width, height: base.offset.height + value.translation.height)).clamped(imageSize: image.size, square: Self.square) }
-                    .simultaneously(with: MagnifyGesture()
-                        .updating($pinch) { value, state, _ in state = value.magnification }
-                        .onEnded { value in base = ProfilePhotoCrop.Frame(zoom: base.zoom * value.magnification, offset: base.offset).clamped(imageSize: image.size, square: Self.square) })
+                    .onEnded { value in
+                        base = ProfilePhotoCrop.Frame(
+                            zoom: base.zoom,
+                            offset: CGSize(width: base.offset.width + value.translation.width, height: base.offset.height + value.translation.height)
+                        ).clamped(imageSize: image.size, square: Self.square)
+                    }
+                    .simultaneously(
+                        with: MagnifyGesture()
+                            .updating($pinch) { value, state, _ in state = value.magnification }
+                            .onEnded { value in
+                                base = ProfilePhotoCrop.Frame(zoom: base.zoom * value.magnification, offset: base.offset).clamped(
+                                    imageSize: image.size, square: Self.square)
+                            })
             )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Your photo, framed in a circle")

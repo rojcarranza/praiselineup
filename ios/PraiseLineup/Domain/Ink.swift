@@ -58,21 +58,36 @@ struct InkLayer: Codable, Hashable {
 
     /// What a song note's body holds for a drawing: the layer under `ink`, so a typed note (a later screen) and a drawing can be told apart.
     private struct Note: Codable { var ink: InkNote }
-    struct InkNote: Codable { var key: String; var capo: Int; var lyricsOnly: Bool; var groups: [InkGroup] }
+    struct InkNote: Codable {
+        var key: String
+        var capo: Int
+        var lyricsOnly: Bool
+        var groups: [InkGroup]
+    }
 
     /// The body that carries this layer in a song note (the drawings as base64; a photo-like drawing is about 70 KB, under the server's 512 KB).
     var noteBody: String? {
-        (try? JSONEncoder().encode(Note(ink: InkNote(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups)))).map { String(decoding: $0, as: UTF8.self) }
+        (try? JSONEncoder().encode(Note(ink: InkNote(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups)))).map {
+            String(decoding: $0, as: UTF8.self)
+        }
     }
 
     /// The drawing a note's body carries, or nil for a note that is not a drawing.
     static func note(in body: String) -> InkNote? { (try? JSONDecoder().decode(Note.self, from: Data(body.utf8)))?.ink }
 
-
-    init(key: String, capo: Int, lyricsOnly: Bool, groups: [InkGroup] = [], noteID: String? = nil, lineupSongID: String? = nil, shared: Bool? = nil,
-         replacesNoteID: String? = nil, author: String? = nil) {
-        self.key = key; self.capo = capo; self.lyricsOnly = lyricsOnly; self.groups = groups; self.noteID = noteID
-        self.lineupSongID = lineupSongID; self.shared = shared; self.replacesNoteID = replacesNoteID; self.author = author
+    init(
+        key: String, capo: Int, lyricsOnly: Bool, groups: [InkGroup] = [], noteID: String? = nil, lineupSongID: String? = nil, shared: Bool? = nil,
+        replacesNoteID: String? = nil, author: String? = nil
+    ) {
+        self.key = key
+        self.capo = capo
+        self.lyricsOnly = lyricsOnly
+        self.groups = groups
+        self.noteID = noteID
+        self.lineupSongID = lineupSongID
+        self.shared = shared
+        self.replacesNoteID = replacesNoteID
+        self.author = author
     }
 }
 
@@ -82,9 +97,11 @@ enum InkMath {
     /// The anchor whose piece is nearest to `point`; a piece the point is inside counts as no distance, and the nearest centre breaks a tie.
     static func nearest(to point: CGPoint, in frames: InkFrames) -> InkAnchor? {
         frames.min { a, b in
-            let da = distance(point, a.value), db = distance(point, b.value)
+            let da = distance(point, a.value)
+            let db = distance(point, b.value)
             if da != db { return da < db }
-            let ca = hypot(point.x - a.value.midX, point.y - a.value.midY), cb = hypot(point.x - b.value.midX, point.y - b.value.midY)
+            let ca = hypot(point.x - a.value.midX, point.y - a.value.midY)
+            let cb = hypot(point.x - b.value.midX, point.y - b.value.midY)
             if ca != cb { return ca < cb }
             return (a.key.section, a.key.line, a.key.segment) < (b.key.section, b.key.line, b.key.segment)
         }?.key
@@ -138,13 +155,16 @@ enum InkMath {
     }
 }
 
-
 extension Array where Element == ChartSectionModel {
     /// The chart's sections with repeats folded away, each remembering its place in the song for the ink on it.
     var anchoredToChart: [ChartSectionModel] { anchoredToChart(collapsing: true) }
 
     /// With `collapsing` false every section keeps its lines, for the chart editor, where each chord has to be in reach; the places stay the same.
     func anchoredToChart(collapsing: Bool) -> [ChartSectionModel] {
-        (collapsing ? collapsingRepeats : self).enumerated().map { index, section in var s = section; s.origin = index; return s }
+        (collapsing ? collapsingRepeats : self).enumerated().map { index, section in
+            var s = section
+            s.origin = index
+            return s
+        }
     }
 }

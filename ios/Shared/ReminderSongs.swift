@@ -11,7 +11,8 @@ struct ReminderSongs: Codable, Equatable {
 
     func write(in folder: URL? = ThisSundaySnapshot.sharedFolder()) throws {
         guard let folder else { return }
-        try JSONEncoder().encode(self).write(to: folder.appendingPathComponent(Self.fileName), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try JSONEncoder().encode(self).write(
+            to: folder.appendingPathComponent(Self.fileName), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
     static func read(in folder: URL? = ThisSundaySnapshot.sharedFolder()) -> ReminderSongs? {

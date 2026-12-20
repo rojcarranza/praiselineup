@@ -53,9 +53,10 @@ final class PadEngine {
         self.ticksItself = ticksItself
         let center = NotificationCenter.default
         // A route or sample-rate change stops the engine. A call is not one: `PlaybackSession` sends `systemEvent` for that.
-        observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.resume(afterSystemStop: false) }
-        })
+        observers.append(
+            center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.resume(afterSystemStop: false) }
+            })
     }
 
     /// iOS stopped or gave back the audio (`PlaybackSession`'s one observer).
@@ -82,7 +83,10 @@ final class PadEngine {
     func start(key: String) {
         guard !isOn else { return follow(key: key) }
         run = run.after(.start)
-        guard prepareEngine() else { run = run.after(.startFailed); return }
+        guard prepareEngine() else {
+            run = run.after(.startFailed)
+            return
+        }
         run = run.after(.started)
         self.key = key
         go(to: PadSound.pitchClass(ofKey: key), over: Self.fadeIn)
@@ -153,7 +157,8 @@ final class PadEngine {
         }
         for layer in mix.layers {
             if sounding[layer.pitchClass] == nil, let loop = loops[layer.pitchClass],
-               let node = nodes.first(where: { node in !sounding.values.contains { $0 === node } }) {
+                let node = nodes.first(where: { node in !sounding.values.contains { $0 === node } })
+            {
                 node.volume = 0
                 play(loop, on: node)
                 sounding[layer.pitchClass] = node
@@ -263,7 +268,10 @@ final class PadEngine {
         // A song change during a call tries the engine, which fails while iOS holds the audio: the pad then stays suspended, so iOS's
         // offer to resume still finds it, and a song change after a call iOS never ended tries again.
         let wasSuspended = run == .suspended
-        do { try engine.start() } catch { if !wasSuspended { run = run.after(.startFailed) }; return }
+        do { try engine.start() } catch {
+            if !wasSuspended { run = run.after(.startFailed) }
+            return
+        }
         if run == .suspended || run == .failed { run = run.after(.start) }
         if run == .starting { run = run.after(.started) }
         for (pitchClass, node) in sounding {

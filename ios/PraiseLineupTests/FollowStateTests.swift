@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 25, the captain's answers who_leads = first-leader and follow_page = keep-following): `FollowState` decides who

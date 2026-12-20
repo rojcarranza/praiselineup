@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRD 6.1 J, piece 2 acceptance): "Parser tests built from public-domain chord sheets put every chord over the right
@@ -7,27 +8,27 @@ import XCTest
 @MainActor
 final class ChordsAboveWordsTests: XCTestCase {
     static let amazingGrace = """
-    Verse 1
-    G       G7         C         G
-    Amazing grace, how sweet the sound
-    G            Em          D
-    That saved a wretch like me
-    """
+        Verse 1
+        G       G7         C         G
+        Amazing grace, how sweet the sound
+        G            Em          D
+        That saved a wretch like me
+        """
 
     static let holyHolyHoly = """
-    Intro
-    D  G  D  A
+        Intro
+        D  G  D  A
 
-    Verse 1
-    D           G          D
-    Holy, holy, holy! Lord God Almighty!
-    Bm          G          A
-    Early in the morning our song shall rise to Thee
+        Verse 1
+        D           G          D
+        Holy, holy, holy! Lord God Almighty!
+        Bm          G          A
+        Early in the morning our song shall rise to Thee
 
-    Chorus
-    D     G     D     A            D
-    Holy, holy, holy! Merciful and mighty!
-    """
+        Chorus
+        D     G     D     A            D
+        Holy, holy, holy! Merciful and mighty!
+        """
 
     func testEveryChordSitsOverTheSyllableItWasAbove() {
         let song = ChordPro.parse(ChordsAboveWords.convert(Self.amazingGrace).chordPro)
@@ -78,7 +79,8 @@ final class ChordsAboveWordsTests: XCTestCase {
     func testPastedSongWithoutATitleCannotSaveUntilItHasOne() {
         var draft = SongEditorDraft()
         draft.paste(replacing: ChordsAboveWords.convert(Self.amazingGrace).chordPro)
-        draft.writers = "John Newton"; draft.copyright = "Public domain"
+        draft.writers = "John Newton"
+        draft.copyright = "Public domain"
         XCTAssertTrue(draft.hasChart)
         XCTAssertFalse(draft.isComplete, "no title yet")
         draft.title = "Amazing Grace"

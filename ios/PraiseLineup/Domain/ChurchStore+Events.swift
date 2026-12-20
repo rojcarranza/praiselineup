@@ -40,9 +40,14 @@ extension ChurchStore {
     @discardableResult
     func addChurchEvent(title: String, startsAt: Date, endsAt: Date?, place: String, note: String) -> ChurchEvent? {
         guard canEditEvents, Self.eventIsValid(title: title, startsAt: startsAt, endsAt: endsAt, place: place, note: note) else { return nil }
-        let event = ChurchEvent(id: ChurchEvent.newLocalID(), title: title.trimmingCharacters(in: .whitespacesAndNewlines), startsAt: startsAt, endsAt: endsAt,
-                                place: place.trimmingCharacters(in: .whitespacesAndNewlines), note: note.trimmingCharacters(in: .whitespacesAndNewlines))
-        mutate { state in var all = state.sync?.events ?? []; all.append(event); state.sync?.events = all }
+        let event = ChurchEvent(
+            id: ChurchEvent.newLocalID(), title: title.trimmingCharacters(in: .whitespacesAndNewlines), startsAt: startsAt, endsAt: endsAt,
+            place: place.trimmingCharacters(in: .whitespacesAndNewlines), note: note.trimmingCharacters(in: .whitespacesAndNewlines))
+        mutate { state in
+            var all = state.sync?.events ?? []
+            all.append(event)
+            state.sync?.events = all
+        }
         enqueue(.event(event.id))
         return event
     }
@@ -90,7 +95,12 @@ extension ChurchStore {
     }
 
     /// The server no longer has the event: it leaves here too. A refused one stays, marked (`EventDelivery`).
-    func dropChurchEvent(_ id: String) { mutate { $0.sync?.events?.removeAll { $0.id == id }; $0.noteRemoved(event: id) } }
+    func dropChurchEvent(_ id: String) {
+        mutate {
+            $0.sync?.events?.removeAll { $0.id == id }
+            $0.noteRemoved(event: id)
+        }
+    }
 
     func applyEventSaved(_ dto: ChurchEventDTO, replacing localID: String) {
         mutate { state in
@@ -105,12 +115,13 @@ extension ChurchStore {
         mutate { state in
             guard let parked = state.parked?[group.uuidString] else { return }
             var sync = parked.sync ?? SyncState(churchID: group)
-            let unsent = Set(sync.outbox.compactMap { op -> String? in
-                switch op {
-                case .event(let id), .removeEvent(let id): id
-                default: nil
-                }
-            })
+            let unsent = Set(
+                sync.outbox.compactMap { op -> String? in
+                    switch op {
+                    case .event(let id), .removeEvent(let id): id
+                    default: nil
+                    }
+                })
             let held = (sync.events ?? []).filter { unsent.contains($0.id) || !$0.isOnServer }
             sync.events = dtos.filter { $0.deletedAt == nil && !unsent.contains($0.id.uuidString) }.map(ChurchEvent.init) + held
             state.parked?[group.uuidString]?.sync = sync
@@ -139,9 +150,13 @@ extension ChurchStore {
             let day = calendar.date(byAdding: .day, value: days, to: now) ?? now
             return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
         }
-        let events = [ChurchEvent(id: "AAAAAAAA-0000-4000-8000-000000000001", title: "Christmas Eve service", startsAt: at(5, 19), endsAt: at(5, 20, 30),
-                                  place: "Main hall", note: "Doors open at 18:15. Bring a friend."),
-                      ChurchEvent(id: "AAAAAAAA-0000-4000-8000-000000000002", title: "Volunteer thank-you lunch", startsAt: at(12, 12, 30), place: "Church garden", note: "")]
+        let events = [
+            ChurchEvent(
+                id: "AAAAAAAA-0000-4000-8000-000000000001", title: "Christmas Eve service", startsAt: at(5, 19), endsAt: at(5, 20, 30),
+                place: "Main hall", note: "Doors open at 18:15. Bring a friend."),
+            ChurchEvent(
+                id: "AAAAAAAA-0000-4000-8000-000000000002", title: "Volunteer thank-you lunch", startsAt: at(12, 12, 30), place: "Church garden", note: ""),
+        ]
         mutate { state in
             if seed.hasPrefix("solo") {
                 let user = UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true)

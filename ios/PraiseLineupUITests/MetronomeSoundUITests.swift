@@ -14,7 +14,9 @@ final class MetronomeSoundUITests: UITestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", "tools", "-plResetStore", "-plSilentAudio"]
         app.launch()
-        let click = app.buttons["Click"], drums = app.buttons["Drum beat"], soft = app.buttons["Soft drum beat"]
+        let click = app.buttons["Click"]
+        let drums = app.buttons["Drum beat"]
+        let soft = app.buttons["Soft drum beat"]
         XCTAssertTrue(click.waitForExistence(timeout: 10), "the metronome did not offer the Click sound")
         XCTAssertTrue(drums.exists && soft.exists, "the metronome did not offer both drum beats")
         click.tap()

@@ -13,7 +13,8 @@ struct PlusSheet: View {
     private var message: (tone: PLBannerTone, title: String, text: String?)? {
         switch plus.status {
         case .buying, .restoring, .idle: nil
-        case .bought: (.info, "Plus bought", plus.needsSignIn ? "Sign in from Settings to sync your songs." : "Thank you. Your songs sync between your iPhone and iPad.")
+        case .bought:
+            (.info, "Plus bought", plus.needsSignIn ? "Sign in from Settings to sync your songs." : "Thank you. Your songs sync between your iPhone and iPad.")
         case .pending: (.info, "Waiting for approval", "Apple will finish the purchase once it is approved. Plus turns on by itself.")
         case .nothingToRestore: (.info, "Nothing to restore", "This Apple ID has not bought Plus.")
         case .offline: (.offline, "No network", "Connect to the internet and try again. Your songs are safe on this device.")
@@ -25,7 +26,8 @@ struct PlusSheet: View {
         PLSheetContent(title: "PraiseLineup Plus", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
-                    ForEach(["Unlimited songs of your own", "Sync and backup on iPhone and iPad", "Group songs never count toward the 30"], id: \.self) { line in
+                    ForEach(["Unlimited songs of your own", "Sync and backup on iPhone and iPad", "Group songs never count toward the 30"], id: \.self) {
+                        line in
                         HStack(alignment: .firstTextBaseline, spacing: PLSpace.s4) {
                             PLIcon(name: "check", size: 14, color: PLColor.accent)
                             plLocalized(line).plText(.body)

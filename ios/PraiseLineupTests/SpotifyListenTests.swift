@@ -1,6 +1,7 @@
 // Also described together with `ListenFixesTests`: see the comment at the top of `ListenFixesTests.swift`.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-64 piece one: Listen opens the song in Spotify from a title search or a pasted link remembered per song on the device.
@@ -8,7 +9,8 @@ final class SpotifyListenTests: XCTestCase {
     // Intent: with nothing remembered, Listen searches Spotify for the title.
     func testSearchUsesTheTitle() {
         XCTAssertEqual(SpotifyListen.url(title: "Who You Say I Am", remembered: nil).absoluteString, "https://open.spotify.com/search/Who%20You%20Say%20I%20Am")
-        XCTAssertEqual(SpotifyListen.url(title: "Holy / Holy? #1", remembered: nil).absoluteString, "https://open.spotify.com/search/Holy%20%2F%20Holy%3F%20%231")
+        XCTAssertEqual(
+            SpotifyListen.url(title: "Holy / Holy? #1", remembered: nil).absoluteString, "https://open.spotify.com/search/Holy%20%2F%20Holy%3F%20%231")
     }
 
     // Intent: a remembered link wins over the search.
@@ -24,8 +26,10 @@ final class SpotifyListenTests: XCTestCase {
         XCTAssertEqual(SpotifyListen.parse("https://open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC?si=x")?.absoluteString, plain)
         XCTAssertEqual(SpotifyListen.parse("spotify:track:4uLU6hMCjMI75M1A2tKUQC")?.absoluteString, plain)
         XCTAssertEqual(SpotifyListen.parse("https://open.spotify.com/album/1A2tKUQC")?.absoluteString, "https://open.spotify.com/album/1A2tKUQC")
-        for bad in ["", "hello", "https://example.com/track/4uLU6hMCjMI75M1A2tKUQC", "http://open.spotify.com/track/abc",
-                    "https://open.spotify.com/track", "https://open.spotify.com/user/abc", "spotify:track", "https://open.spotify.com.evil.com/track/abc"] {
+        for bad in [
+            "", "hello", "https://example.com/track/4uLU6hMCjMI75M1A2tKUQC", "http://open.spotify.com/track/abc",
+            "https://open.spotify.com/track", "https://open.spotify.com/user/abc", "spotify:track", "https://open.spotify.com.evil.com/track/abc",
+        ] {
             XCTAssertNil(SpotifyListen.parse(bad), bad)
         }
     }

@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-583, the captain: "guitar, drummers, Vocals, SongLeader etc", and "most [song leaders] hold instruments ... guitar or keys"):
@@ -23,7 +24,9 @@ final class MyPartTests: XCTestCase {
     }
 
     func testASongLeaderOpensTheScreenOfWhatTheyHold() {
-        let expected: [(PLLeaderHolds, PLPart, DiagramInstrument)] = [(.guitar, .chords, .guitar), (.keys, .chords, .piano), (.drums, .drums, .ukulele), (.voice, .vocals, .ukulele)]
+        let expected: [(PLLeaderHolds, PLPart, DiagramInstrument)] = [
+            (.guitar, .chords, .guitar), (.keys, .chords, .piano), (.drums, .drums, .ukulele), (.voice, .vocals, .ukulele),
+        ]
         for (holds, part, diagrams) in expected {
             let s = DisplaySettings(defaults: suite())
             s.diagramInstrument = .ukulele
@@ -42,7 +45,8 @@ final class MyPartTests: XCTestCase {
         ]
         for (part, diagrams, plays, screen) in saved {
             let d = suite()
-            d.set(part, forKey: "myPart"); d.set(diagrams, forKey: "diagramInstrument")
+            d.set(part, forKey: "myPart")
+            d.set(diagrams, forKey: "diagramInstrument")
             let s = DisplaySettings(defaults: d)
             XCTAssertEqual(s.plays, plays, "\(part) + \(diagrams)")
             XCTAssertEqual(s.myPart, screen, "\(part) + \(diagrams)")
@@ -76,6 +80,7 @@ final class MyPartTests: XCTestCase {
         XCTAssertFalse(PLPlays.listed(inChurch: false, current: .guitar).contains(.songLeader))
         XCTAssertEqual(PLPlays.listed(inChurch: true, current: .guitar).last, .songLeader)
         XCTAssertTrue(PLPlays.listed(inChurch: false, current: .songLeader).contains(.songLeader))
-        XCTAssertEqual(PLPlays.listed(inChurch: true, current: .guitar).map(\.rawValue), ["Guitar", "Piano or keys", "Ukulele", "Bass", "Drums", "Vocals", "Song leader"])
+        XCTAssertEqual(
+            PLPlays.listed(inChurch: true, current: .guitar).map(\.rawValue), ["Guitar", "Piano or keys", "Ukulele", "Bass", "Drums", "Vocals", "Song leader"])
     }
 }

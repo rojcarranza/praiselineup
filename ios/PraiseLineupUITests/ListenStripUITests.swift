@@ -14,8 +14,10 @@ final class ListenStripUITests: UITestCase {
     /// what the page shows, such as the cover, which steps aside at accessibility sizes.
     private func launchPlaying(size: String) -> (XCUIApplication, strip: XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=demo",
-                               "-UIPreferredContentSizeCategoryName", size]
+        app.launchArguments = [
+            "-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=demo",
+            "-UIPreferredContentSizeCategoryName", size,
+        ]
         app.launch()
         let strip = app.descendants(matching: .any)["listen-strip"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
@@ -61,8 +63,10 @@ final class ListenStripUITests: UITestCase {
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         for (service, size) in [("spotify", "AccessibilityXXXL"), ("appleMusic", "AccessibilityM")] {
             let app = XCUIApplication()
-            app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "\(service)=demo",
-                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]
+            app.launchArguments = [
+                "-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "\(service)=demo",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)",
+            ]
             app.launch()
             let strip = app.descendants(matching: .any)["listen-strip"]
             XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip for \(service) at \(size)")
@@ -81,12 +85,15 @@ final class ListenStripUITests: UITestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14",
-                               "-plState", "spotify=demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchArguments = [
+            "-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14",
+            "-plState", "spotify=demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
         app.launch()
         let strip = app.descendants(matching: .any)["listen-strip"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
-        let start = app.buttons["Start click"], tap = app.buttons["Tap tempo"]
+        let start = app.buttons["Start click"]
+        let tap = app.buttons["Tap tempo"]
         XCTAssertTrue(start.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
         for _ in 0..<6 where !start.isHittable { strip.swipeUp() }
         XCTAssertTrue(start.isHittable, "Start click could not be scrolled into view")
@@ -160,14 +167,17 @@ final class ListenStripUITests: UITestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo",
-                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+        app.launchArguments = [
+            "-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM",
+        ]
         app.launch()
         let strip = app.descendants(matching: .any)["listen-strip"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
         let key = app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH 'Key'")).firstMatch
         XCTAssertTrue(key.waitForExistence(timeout: 5), "no dock")
-        let y = key.frame.minY + key.frame.height * 0.2, window = app.windows.firstMatch.frame
+        let y = key.frame.minY + key.frame.height * 0.2
+        let window = app.windows.firstMatch.frame
         XCTAssertTrue(y > strip.frame.maxY && y < window.maxY, "Key at \(key.frame) is not just past the strip's edge (\(strip.frame)) on screen (\(window))")
         key.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
         shot("hidden-control-tap", of: app)
@@ -175,8 +185,9 @@ final class ListenStripUITests: UITestCase {
         // the piano when the device's diagram choice is the piano). Which one lies there moves with whatever sits above the chart.
         let chartSheet = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier IN %@", ["line-note-field", "chord-diagram", "piano-diagram"])).firstMatch
-        XCTAssertTrue(chartSheet.waitForExistence(timeout: 3),
-                      "a tap on the chart beside the tab bar opened neither the line's note nor the chord's diagram; Key, scrolled out of sight, may have taken it")
+        XCTAssertTrue(
+            chartSheet.waitForExistence(timeout: 3),
+            "a tap on the chart beside the tab bar opened neither the line's note nor the chord's diagram; Key, scrolled out of sight, may have taken it")
         app.terminate()
     }
 
@@ -233,8 +244,10 @@ final class ListenStripUITests: UITestCase {
     func testLostLinkBarIsNoTallerThanThePlayingBarAtAccessibilitySizes() throws {
         func stripHeight(_ state: String) -> CGFloat {
             let app = XCUIApplication()
-            app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-plState", state,
-                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+            app.launchArguments = [
+                "-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-plState", state,
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",
+            ]
             app.launch()
             defer { app.terminate() }
             let strip = app.descendants(matching: .any)["listen-strip"]

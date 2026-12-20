@@ -26,7 +26,10 @@ final class SundayUITests: UITestCase {
         let mark = app.buttons["Mark ready"]
         let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
         var turns = 0
-        while !mark.waitForExistence(timeout: 2), chart.exists, turns < 4 { chart.swipeLeft(); turns += 1 }
+        while !mark.waitForExistence(timeout: 2), chart.exists, turns < 4 {
+            chart.swipeLeft()
+            turns += 1
+        }
         XCTAssertTrue(mark.exists, "Mark ready did not show after \(turns) page turns")
         mark.tap()
         XCTAssertTrue(app.buttons["Ready"].waitForExistence(timeout: 5))
@@ -48,7 +51,7 @@ final class SundayUITests: UITestCase {
         XCTAssertTrue(element(app, "1 of 5 songs ready").waitForExistence(timeout: 10), "the ring did not show 1 of 5")
         element(app, "song-holy").tap()
         XCTAssertTrue(readyButton(app, "Ready").waitForExistence(timeout: 5), "Holy, Holy, Holy did not open as the song already marked ready")
-        if !element(app, "song-fount").isHittable { // on an iPhone the song covers This Sunday
+        if !element(app, "song-fount").isHittable {  // on an iPhone the song covers This Sunday
             let back = app.buttons["BackButton"]
             if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
         }
@@ -102,7 +105,9 @@ final class SundayUITests: UITestCase {
         let chart = library.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
         // Every page, up to the last one, where the lineup's song keeps the toggle.
         for _ in 0..<5 {
-            XCTAssertFalse(library.buttons["Mark ready"].waitForExistence(timeout: 2), "the Library's song offers Mark ready on \(chart.exists ? chart.label : "its chart")")
+            XCTAssertFalse(
+                library.buttons["Mark ready"].waitForExistence(timeout: 2),
+                "the Library's song offers Mark ready on \(chart.exists ? chart.label : "its chart")")
             guard chart.exists, let page = chart.label.split(separator: " ").last, !chart.label.hasPrefix("Chart page \(page) of") else { break }
             chart.swipeLeft()
         }
@@ -119,7 +124,10 @@ final class SundayUITests: UITestCase {
         let button = app.buttons[label]
         let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
         var turns = 0
-        while !button.waitForExistence(timeout: 2), chart.exists, turns < 4 { chart.swipeLeft(); turns += 1 }
+        while !button.waitForExistence(timeout: 2), chart.exists, turns < 4 {
+            chart.swipeLeft()
+            turns += 1
+        }
         return button
     }
 
@@ -196,8 +204,9 @@ final class SundayUITests: UITestCase {
         for calendar in ["japanese", "buddhist"] {
             let app = launch(route: "schedule", extra: ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB@calendar=\(calendar)"])
             // The next date shows whole, the rest as rows that read their date first.
-            XCTAssertTrue(app.buttons["Fold Sunday 1 November"].waitForExistence(timeout: 10),
-                          "on the \(calendar) calendar the 1 November card reads \(element(app, "service-n1").buttons.firstMatch.label)")
+            XCTAssertTrue(
+                app.buttons["Fold Sunday 1 November"].waitForExistence(timeout: 10),
+                "on the \(calendar) calendar the 1 November card reads \(element(app, "service-n1").buttons.firstMatch.label)")
             for day in [8, 15, 22] {
                 let row = app.buttons["service-n\(day)"]
                 XCTAssertTrue(row.waitForExistence(timeout: 10), "the Schedule did not show the \(day) November row")
@@ -221,8 +230,9 @@ final class SundayUITests: UITestCase {
             for _ in 0..<6 { add.tap() }
             let headings = { app.staticTexts.allElementsBoundByIndex.map(\.label).filter { $0.hasPrefix("November") || $0.hasPrefix("January") } }
             for (month, year) in [("November", 2026), ("January", 2027)] {
-                XCTAssertTrue(app.staticTexts[heading(month, year)].waitForExistence(timeout: 5),
-                              "on the \(calendar) calendar no heading reads \(heading(month, year)); the Schedule shows \(headings())")
+                XCTAssertTrue(
+                    app.staticTexts[heading(month, year)].waitForExistence(timeout: 5),
+                    "on the \(calendar) calendar no heading reads \(heading(month, year)); the Schedule shows \(headings())")
             }
             app.terminate()
         }
@@ -272,7 +282,10 @@ final class SundayUITests: UITestCase {
         let mark = app.buttons["Mark ready"]
         let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
         var turns = 0
-        while !mark.waitForExistence(timeout: 2), chart.exists, turns < 4 { chart.swipeLeft(); turns += 1 }
+        while !mark.waitForExistence(timeout: 2), chart.exists, turns < 4 {
+            chart.swipeLeft()
+            turns += 1
+        }
         mark.tap()
         XCTAssertTrue(app.buttons["Ready"].waitForExistence(timeout: 5))
         if !app.staticTexts["guide-count"].waitForExistence(timeout: 2) {

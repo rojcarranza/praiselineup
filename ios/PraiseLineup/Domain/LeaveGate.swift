@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 
 /// Where the app asks before a screen that holds unsaved work is left. The song editor, Edit chart, Combine and an open import review each say
 /// whether they hold work; every way of leaving them (Back, a tap on another Library song or sidebar section on iPad, a tapped push or Getting
@@ -24,7 +25,10 @@ final class LeaveGate {
 
     /// Does `proceed` at once when nothing is held; otherwise asks first and does it only when the person discards.
     func request(_ proceed: @escaping () -> Void) {
-        guard holdsWork else { proceed(); return }
+        guard holdsWork else {
+            proceed()
+            return
+        }
         pending = proceed
     }
 
@@ -39,8 +43,6 @@ final class LeaveGate {
     /// The question was answered with Keep editing.
     func keepEditing() { pending = nil }
 }
-
-import SwiftUI
 
 extension View {
     /// Says to the gate, for as long as this screen is up, whether it holds work that leaving would lose.

@@ -31,7 +31,9 @@ private struct CodeInput: UIViewRepresentable {
         field.placeholder = "RVS-4K2"
         field.accessibilityIdentifier = "invite-code"
         let mono = PLText.mono.token
-        let face = UIFont(name: PLFont.faceName(family: mono.family, weight: mono.weight), size: mono.size) ?? .monospacedSystemFont(ofSize: mono.size, weight: .medium)
+        let face =
+            UIFont(name: PLFont.faceName(family: mono.family, weight: mono.weight), size: mono.size)
+            ?? .monospacedSystemFont(ofSize: mono.size, weight: .medium)
         field.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: face)
         field.adjustsFontForContentSizeCategory = true
         field.textColor = PLColor.uiColor("text-primary")

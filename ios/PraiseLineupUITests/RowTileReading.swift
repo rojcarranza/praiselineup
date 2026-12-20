@@ -20,10 +20,15 @@ struct RowTileReading {
         let image = try XCTUnwrap(picture.image.cgImage)
         let (width, height) = (image.width, image.height)
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                                              space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let context = try XCTUnwrap(
+            CGContext(
+                data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        func rgb(_ x: Int, _ y: Int) -> [Int] { let i = (y * width + x) * 4; return [Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2])] }
+        func rgb(_ x: Int, _ y: Int) -> [Int] {
+            let i = (y * width + x) * 4
+            return [Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2])]
+        }
 
         // Each point's colour, read at the pixel in its middle, packed as 0xRRGGBB.
         let scale = CGFloat(width) / app.frame.width
@@ -31,7 +36,12 @@ struct RowTileReading {
         func across(_ point: Int) -> Int { min(Int((CGFloat(point) + 0.5) * scale), width - 1) }
         func down(_ point: Int) -> Int { min(Int((CGFloat(point) + 0.5) * scale), height - 1) }
         var grid = [Int](repeating: 0, count: columns * rows)
-        for y in 0..<rows { for x in 0..<columns { let c = rgb(across(x), down(y)); grid[y * columns + x] = c[0] << 16 | c[1] << 8 | c[2] } }
+        for y in 0..<rows {
+            for x in 0..<columns {
+                let c = rgb(across(x), down(y))
+                grid[y * columns + x] = c[0] << 16 | c[1] << 8 | c[2]
+            }
+        }
         func near(_ a: Int, _ b: Int) -> Bool {
             abs((a >> 16) - (b >> 16)) <= 8 && abs((a >> 8 & 255) - (b >> 8 & 255)) <= 8 && abs((a & 255) - (b & 255)) <= 8
         }
@@ -44,13 +54,19 @@ struct RowTileReading {
             defer { id += 1 }
             let seed = grid[start]
             region[start] = id
-            var stack = [start], count = 0
+            var stack = [start]
+            var count = 0
             var (minX, minY, maxX, maxY) = (start % columns, start / columns, start % columns, start / columns)
             while let i = stack.popLast() {
                 count += 1
                 let (x, y) = (i % columns, i / columns)
                 (minX, minY, maxX, maxY) = (min(minX, x), min(minY, y), max(maxX, x), max(maxY, y))
-                func join(_ n: Int) { if region[n] < 0, near(grid[n], seed) { region[n] = id; stack.append(n) } }
+                func join(_ n: Int) {
+                    if region[n] < 0, near(grid[n], seed) {
+                        region[n] = id
+                        stack.append(n)
+                    }
+                }
                 if x + 1 < columns { join(i + 1) }
                 if x > 0 { join(i - 1) }
                 if y + 1 < rows { join(i + columns) }
@@ -72,9 +88,11 @@ struct RowTileReading {
             let color = [packed >> 16, packed >> 8 & 255, packed & 255]
             // The glyph sits in the tile's middle, clear of its rounded corners.
             var strongest = 1.0
-            for py in down(minY + h / 4)...down(maxY - h / 4) { for px in across(minX + w / 4)...across(maxX - w / 4) {
-                strongest = max(strongest, contrast(rgb(px, py), color))
-            } }
+            for py in down(minY + h / 4)...down(maxY - h / 4) {
+                for px in across(minX + w / 4)...across(maxX - w / 4) {
+                    strongest = max(strongest, contrast(rgb(px, py), color))
+                }
+            }
             found.append(RowTileReading(frame: CGRect(x: minX, y: minY, width: w, height: h), color: color, ratio: strongest))
         }
         return found
@@ -83,7 +101,10 @@ struct RowTileReading {
     /// WCAG 2's contrast ratio of two sRGB colours.
     static func contrast(_ a: [Int], _ b: [Int]) -> Double {
         func luminance(_ c: [Int]) -> Double {
-            let linear = c.map { v -> Double in let s = Double(v) / 255; return s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4) }
+            let linear = c.map { v -> Double in
+                let s = Double(v) / 255
+                return s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+            }
             return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
         }
         let (l1, l2) = (luminance(a), luminance(b))

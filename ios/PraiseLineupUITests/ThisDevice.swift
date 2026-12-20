@@ -21,7 +21,8 @@ extension XCUIApplication {
     /// "this iPad" on an iPhone (PLS-618).
     var wordsNamingAnotherDevice: XCUIElementQuery {
         let others = thisDevice == "iPad" ? ["this iPhone", "this phone"] : ["this iPad"]
-        return descendants(matching: .any).matching(NSCompoundPredicate(orPredicateWithSubpredicates: others.map { NSPredicate(format: "label CONTAINS %@", $0) }))
+        return descendants(matching: .any).matching(
+            NSCompoundPredicate(orPredicateWithSubpredicates: others.map { NSPredicate(format: "label CONTAINS %@", $0) }))
     }
 
     /// Every text or button on screen whose words contain `words`, wherever a row or a section puts them in its label.

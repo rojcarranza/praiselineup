@@ -7,6 +7,7 @@
 
 import AuthenticationServices
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-172, the ask "be able to login using google account"): the app signs in with Google through Google's own page,
@@ -16,33 +17,48 @@ import XCTest
 @MainActor
 final class GoogleSignInTests: XCTestCase {
     private let clientID = "1234567890-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com"
-    private let idToken = "eyJhbGciOiJSUzI1NiIsImtpZCI6IjFlNTJhNDJiIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20ifQ.c2ln"  // baseline:allow-secret
+    private let idToken =
+        "eyJhbGciOiJSUzI1NiIsImtpZCI6IjFlNTJhNDJiIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20ifQ.c2ln"  // baseline:allow-secret
 
     private func query(_ url: URL) -> [String: String] {
         Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
     }
     private func form(_ r: URLRequest) -> [String: String] {
-        Dictionary(uniqueKeysWithValues: String(decoding: r.httpBody ?? Data(), as: UTF8.self).split(separator: "&").map { p in
-            let kv = p.split(separator: "=", maxSplits: 1).map(String.init); return (kv[0], kv[1].removingPercentEncoding ?? kv[1])
-        })
+        Dictionary(
+            uniqueKeysWithValues: String(decoding: r.httpBody ?? Data(), as: UTF8.self).split(separator: "&").map { p in
+                let kv = p.split(separator: "=", maxSplits: 1).map(String.init)
+                return (kv[0], kv[1].removingPercentEncoding ?? kv[1])
+            })
     }
     /// Google's page coming back signed in, as it does for an iOS client: the code, the state it was given, and the scopes granted.
     private func signedIn(_ url: URL) -> URL {
         let state = query(url)["state"]!
-        return URL(string: "com.googleusercontent.apps.1234567890-abcdefghijklmnopqrstuvwxyz012345:/oauthredirect?state=\(state)&code=4/0AVMBsJh-example&scope=profile%20openid%20https://www.googleapis.com/auth/userinfo.profile&authuser=0&prompt=consent")!
+        return URL(
+            string:
+                "com.googleusercontent.apps.1234567890-abcdefghijklmnopqrstuvwxyz012345:/oauthredirect?state=\(state)&code=4/0AVMBsJh-example&scope=profile%20openid%20https://www.googleapis.com/auth/userinfo.profile&authuser=0&prompt=consent"
+        )!
     }
     /// Google's token answer to the code: an access token the app does not use, and the ID token it sends on.
     private var granted: Data {
-        Data(#"{"access_token":"ya29.a0AeDClZ-example","expires_in":3599,"scope":"openid https://www.googleapis.com/auth/userinfo.profile","token_type":"Bearer","id_token":"\#(idToken)"}"#.utf8)  // baseline:allow-secret
+        let body =
+            #"{"access_token":"ya29.a0AeDClZ-example","expires_in":3599,"#  // baseline:allow-secret
+            + #""scope":"openid https://www.googleapis.com/auth/userinfo.profile","token_type":"Bearer","id_token":"\#(idToken)"}"#
+        return Data(body.utf8)
     }
 
     func testSigningInAsksForTheIdAndNameOnlyWithPKCEAndANonceAndReturnsGooglesToken() async throws {
         var asked: URL?
         var sent: [URLRequest] = []
-        let credential = try await GoogleSignIn.request(clientID: clientID, authenticate: { url in
-            asked = url
-            return self.signedIn(url)
-        }, transport: { r in sent.append(r); return (self.granted, 200) })
+        let credential = try await GoogleSignIn.request(
+            clientID: clientID,
+            authenticate: { url in
+                asked = url
+                return self.signedIn(url)
+            },
+            transport: { r in
+                sent.append(r)
+                return (self.granted, 200)
+            })
 
         let page = try XCTUnwrap(asked)
         XCTAssertEqual(page.host, "accounts.google.com")
@@ -50,8 +66,9 @@ final class GoogleSignInTests: XCTestCase {
         let q = query(page)
         XCTAssertEqual(q["client_id"], clientID)
         XCTAssertEqual(q["response_type"], "code")
-        XCTAssertEqual(q["redirect_uri"], "com.googleusercontent.apps.1234567890-abcdefghijklmnopqrstuvwxyz012345:/oauthredirect",
-                       "an iOS client's sign-in comes back to its client id written backwards")
+        XCTAssertEqual(
+            q["redirect_uri"], "com.googleusercontent.apps.1234567890-abcdefghijklmnopqrstuvwxyz012345:/oauthredirect",
+            "an iOS client's sign-in comes back to its client id written backwards")
         XCTAssertEqual(q["scope"], "openid profile", "no email address is asked for")
         XCTAssertEqual(q["code_challenge_method"], "S256")
 
@@ -72,24 +89,40 @@ final class GoogleSignInTests: XCTestCase {
 
     func testClosingGooglesPageOrSayingNoIsNoSignInAndNoError() async throws {
         var exchanged = false
-        let closed = try await GoogleSignIn.request(clientID: clientID, authenticate: { _ in throw ASWebAuthenticationSessionError(.canceledLogin) },
-                                                    transport: { _ in exchanged = true; return (self.granted, 200) })
+        let closed = try await GoogleSignIn.request(
+            clientID: clientID, authenticate: { _ in throw ASWebAuthenticationSessionError(.canceledLogin) },
+            transport: { _ in
+                exchanged = true
+                return (self.granted, 200)
+            })
         XCTAssertNil(closed)
-        let refused = try await GoogleSignIn.request(clientID: clientID, authenticate: { url in
-            URL(string: "com.googleusercontent.apps.1234567890-abcdefghijklmnopqrstuvwxyz012345:/oauthredirect?error=access_denied&state=\(self.query(url)["state"]!)")!
-        }, transport: { _ in exchanged = true; return (self.granted, 200) })
+        let refused = try await GoogleSignIn.request(
+            clientID: clientID,
+            authenticate: { url in
+                URL(
+                    string:
+                        "com.googleusercontent.apps.1234567890-abcdefghijklmnopqrstuvwxyz012345:/oauthredirect?error=access_denied&state=\(self.query(url)["state"]!)"
+                )!
+            },
+            transport: { _ in
+                exchanged = true
+                return (self.granted, 200)
+            })
         XCTAssertNil(refused)
         XCTAssertFalse(exchanged, "nothing goes to Google's token address")
     }
 
     func testAnAnswerForAnotherSignInARefusedCodeOrNoNetworkSaysSoInWords() async {
         func failure(_ authenticate: GoogleSignIn.Authenticate, _ transport: @escaping GoogleSignIn.Transport) async -> String? {
-            do { _ = try await GoogleSignIn.request(clientID: clientID, authenticate: authenticate, transport: transport); return nil }
-            catch { return error.localizedDescription }
+            do {
+                _ = try await GoogleSignIn.request(clientID: clientID, authenticate: authenticate, transport: transport)
+                return nil
+            } catch { return error.localizedDescription }
         }
-        let otherState = await failure({ _ in
-            URL(string: "com.googleusercontent.apps.1234567890-abcdefghijklmnopqrstuvwxyz012345:/oauthredirect?state=another&code=4/0AVMBsJh-example")!
-        }, { _ in (self.granted, 200) })
+        let otherState = await failure(
+            { _ in
+                URL(string: "com.googleusercontent.apps.1234567890-abcdefghijklmnopqrstuvwxyz012345:/oauthredirect?state=another&code=4/0AVMBsJh-example")!
+            }, { _ in (self.granted, 200) })
         XCTAssertEqual(otherState, "Google did not send a sign-in. Try again.")
         let refusedCode = await failure({ self.signedIn($0) }, { _ in (Data(#"{"error":"invalid_grant","error_description":"Bad Request"}"#.utf8), 400) })
         XCTAssertEqual(refusedCode, "Google did not accept the sign-in. Try again.")

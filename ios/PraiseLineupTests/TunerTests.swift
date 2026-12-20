@@ -1,5 +1,6 @@
 import AVFoundation
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-104, the captain's "I can't see ... if it's up or down"): the Tuner measures against the string being
@@ -49,7 +50,8 @@ final class TunerTests: XCTestCase {
     func testInTuneEndsOnlyPastTheWindowPlusTwoCents() {
         var hold = InTuneHold()
         let t0 = Date(timeIntervalSince1970: 1_000)
-        hold.update(cents: 0, at: t0); hold.update(cents: 0, at: t0.addingTimeInterval(0.6))
+        hold.update(cents: 0, at: t0)
+        hold.update(cents: 0, at: t0.addingTimeInterval(0.6))
         XCTAssertTrue(hold.isInTune)
         XCTAssertTrue(hold.update(cents: 6, at: t0.addingTimeInterval(0.7)), "6 cents is the edge, still in tune")
         XCTAssertTrue(hold.update(cents: -5.5, at: t0.addingTimeInterval(0.8)))
@@ -147,7 +149,8 @@ final class TunerTests: XCTestCase {
     /// renders a synthesised A string (with two overtones, as in `PitchDetectorTests`) in place of the microphone, and the reading
     /// reaches the Tuner.
     func testTheTapRunsOnTheEnginesAudioThreadAndItsReadingReachesTheTuner() async throws {
-        let rate = 48_000.0, count = 16 * PitchDetector.windowSize
+        let rate = 48_000.0
+        let count = 16 * PitchDetector.windowSize
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1))
         let aString = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)))
         aString.frameLength = AVAudioFrameCount(count)
@@ -156,7 +159,8 @@ final class TunerTests: XCTestCase {
             let t = Double(i) / rate
             aString.floatChannelData![0][i] = 0.3 * Float(sin(2 * .pi * a * t) + 0.35 * sin(4 * .pi * a * t + 0.4) + 0.1 * sin(6 * .pi * a * t))
         }
-        let engine = AVAudioEngine(), player = AVAudioPlayerNode()
+        let engine = AVAudioEngine()
+        let player = AVAudioPlayerNode()
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: format)

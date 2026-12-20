@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 32, the captain's answer post_refused = marked): a post's way to the team is one value on the post. A post
@@ -101,7 +102,7 @@ final class PostDeliveryTests: SyncTestCase {
         store.post(.post, body: "Sent while the menu was open", id: "local-4")
         await engine.syncNow()
         XCTAssertNotNil(store.post(serverID))
-        store.remove("local-4") // the id the menu held
+        store.remove("local-4")  // the id the menu held
         XCTAssertNil(store.feed().first { $0.id == serverID }, "the post leaves the feed")
         XCTAssertEqual(Array(store.outbox), [.removePost(serverID)])
         SyncStub.log.removeAll()

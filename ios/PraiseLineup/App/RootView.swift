@@ -5,16 +5,29 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .sunday: String(localized: "Sunday"); case .library: String(localized: "Library"); case .tools: String(localized: "Tools")
-        case .team: String(localized: "Team"); case .settings: String(localized: "Settings")
+        case .sunday: String(localized: "Sunday")
+        case .library: String(localized: "Library")
+        case .tools: String(localized: "Tools")
+        case .team: String(localized: "Team")
+        case .settings: String(localized: "Settings")
         }
     }
     /// The first and fourth tab follow who is using the app (PRD 7.2): a Just me player sees Practice and Groups.
     func title(justMe: Bool) -> String {
-        switch self { case .sunday where justMe: String(localized: "Practice"); case .team where justMe: String(localized: "Groups"); default: title }
+        switch self {
+        case .sunday where justMe: String(localized: "Practice")
+        case .team where justMe: String(localized: "Groups")
+        default: title
+        }
     }
     var icon: String {
-        switch self { case .sunday: "sun"; case .library: "library-big"; case .tools: "audio-lines"; case .team: "users"; case .settings: "settings" }
+        switch self {
+        case .sunday: "sun"
+        case .library: "library-big"
+        case .tools: "audio-lines"
+        case .team: "users"
+        case .settings: "settings"
+        }
     }
     /// The four tabs of the design; Settings sits behind the avatar on iPhone and in the sidebar on iPad.
     static let tabs: [AppSection] = [.sunday, .library, .tools, .team]
@@ -82,7 +95,9 @@ struct RootView: View {
     /// Every first-run change goes through here: the flow moves, and what it asks the app to do is done.
     private func send(_ event: FirstRunFlow.Event) {
         for effect in firstRun.handle(event) {
-            switch effect { case .startJustMe: store.startJustMe() }
+            switch effect {
+            case .startJustMe: store.startJustMe()
+            }
         }
     }
 
@@ -98,7 +113,9 @@ struct RootView: View {
                 // An iPad has no tab bar, so a held import review waits under the whole shell, which stops above it: a safe area inset would not
                 // reach the split view's columns, and Edit chart's bar would sit under it (`PhoneShell` uses the tab bar's accessory).
                 VStack(spacing: 0) {
-                    PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage, onGroups: { send(.opened($0)) })
+                    PadShell(
+                        section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage,
+                        onGroups: { send(.opened($0)) })
                     ImportReviewBar()
                 }
             }
@@ -108,7 +125,8 @@ struct RootView: View {
         .overlay(alignment: .topLeading) {
             if LaunchState.timingReadout {
                 Color.clear.frame(width: 2, height: 2).accessibilityElement()
-                    .accessibilityIdentifier("chord-timing-readout").accessibilityLabel("settled:" + chordTimer.settledAnswers.joined(separator: ",") + "|charts:" + chordTimer.settledCharts.joined(separator: ","))
+                    .accessibilityIdentifier("chord-timing-readout").accessibilityLabel(
+                        "settled:" + chordTimer.settledAnswers.joined(separator: ",") + "|charts:" + chordTimer.settledCharts.joined(separator: ","))
             }
         }
         .onChange(of: section, initial: true) { _, section in reportScreen(section) }
@@ -134,96 +152,119 @@ struct RootView: View {
     }
 
     var body: some View {
-        let _ = actions.bind(startStage: { startStage(on: $0) }, openFirstRun: { send(.opened($0)) }, openSection: { next, arrive in leave(to: next) { arrive(); section = next } })
+        let _ = actions.bind(
+            startStage: { startStage(on: $0) }, openFirstRun: { send(.opened($0)) },
+            openSection: { next, arrive in
+                leave(to: next) {
+                    arrive()
+                    section = next
+                }
+            })
         shell
-        .environment(leaveGate)
-        .environment(imports).environment(\.plPresentationCarry, outerCarry.adding(carry))
-        .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
-            Button("Discard changes", role: .destructive) { leaveGate.discard() }
-            Button("Keep editing", role: .cancel) {}
-        } message: { Text("What you changed on this screen is not saved.") }
-        .environment(\.startStage, actions.startStage)
-        .environment(\.openFirstRun, actions.openFirstRun)
-        .environment(\.openSection, actions.openSection)
-        .alert("No songs to play yet", isPresented: $nothingToPlay) {
-            Button("OK") {}
-        } message: {
-            if store.isJustMe {
-                Text("Your setlist has no songs yet. Add songs to it from the library.")
-            } else {
-                Text("This date has no songs on this device. Add songs to its lineup, or wait a moment if they are still arriving.")
+            .environment(leaveGate)
+            .environment(imports).environment(\.plPresentationCarry, outerCarry.adding(carry))
+            .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
+                Button("Discard changes", role: .destructive) { leaveGate.discard() }
+                Button("Keep editing", role: .cancel) {}
+            } message: {
+                Text("What you changed on this screen is not saved.")
             }
-        }
-        // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists), on first run or
-        // from inside the app, as a Just me player or in a group already. A group that opens ends the trip a Just me player made from Practice
-        // (not while its invite is on screen), and a phone that no longer knows who the person is, or a first run whose sign-in ended, starts first run over.
-        // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
-        .onChange(of: store.state.session) { old, new in
-            if new.openGroup != old.openGroup { dropPagesOfSongsThatAreGone() }
-            if !new.isSignedIn, old.isSignedIn { resetPlace() }
-            for event in new.firstRunEvents(since: old, identity: store.identity != nil) { send(event) }
-            if new.openGroup != nil, new.openGroup != old.openGroup, store.isSynced { Task { await sync.syncNow() } }
-        }
-        // A phone that no longer knows who the person is (Start over, or their last group gone) starts again on Sunday with no page open,
-        // as sign-out does, so Just me or a new group does not open on the page that was left, such as Settings.
-        .onChange(of: store.identity == nil) { _, gone in
-            guard gone else { return }
-            resetPlace()
-            send(.signedOut(signedIn: store.state.session.isSignedIn))
-        }
-        .onOpenURL {
-            if StageRequest.matches($0) { StageRequest.shared.request() }
-            else if let code = ServerConfig.inviteCode(in: $0) { send(.inviteLink(code)) }
-            else { playback.handle(url: $0) }
-        }
-        // A Shortcut, Siri or a tapped widget asks for stage mode. A person still on first run has no songs to play, so the request ends there.
-        .onChange(of: StageRequest.shared.pending, initial: true) { _, pending in
-            guard pending else { return }
-            StageRequest.shared.pending = false
-            startStage(on: nil)
-        }
-        .keepsWidgetCurrent()
-        .keepsReminderSongsCurrent()
-        .keepsShareTargetsCurrent()
-        // Songs saved in the share panel are added on launch and each time the app comes back, with nothing shown.
-        .onChange(of: scenePhase, initial: true) { _, phase in if phase == .active { store.pickUpSharedSongs() } }
-        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let code = $0.webpageURL.flatMap(ServerConfig.inviteCode(in:)) { send(.inviteLink(code)) } }
-        // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute (a light round; a full refresh every 5 minutes).
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            guard !LaunchState.current.hasNoServer else { return }
-            await account.restore()
-            await appStatus.refresh()
-            await sync.run()
-        }
-        // Each phone times the next lineup's songs ahead of time, so a song is already timed when it is opened, even with no connection.
-        .task(id: lineupTimingWanted) { await timeLineupAhead() }
-        // Signing in or out changes what the server says about the app and whether this account is the owner.
-        .onChange(of: account.isSignedIn) { _, _ in Task { await appStatus.refresh() } }
-        // Plus: what the App Store holds, a refund that arrived while away, and the own songs in step with the server.
-        .task(id: PlusKey(phase: scenePhase, signedIn: account.isSignedIn)) {
-            // Unit tests run inside this app and drive their own PlusModel; two listeners would split StoreKit's updates between them.
-            guard scenePhase == .active, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
-            await plus.start()
-        }
-        // A recording that dropped its link to the Spotify app while this app was away connects again on return.
-        .onChange(of: scenePhase, initial: true) { _, phase in Task { await playback.appActive(phase == .active, account: spotify) } }
-        // The click and a streamed recording never sound together, whichever starts second (this includes the click of Tools and of stage mode).
-        .onChange(of: MetronomeEngine.shared.isPlaying && recordingSounds, initial: true) { _, both in if both { recording.handle(.clickSounds) } }
-        // No auto-lock while the app is on screen; it comes back in the background.
-        .onChange(of: scenePhase, initial: true) { _, phase in ScreenAwake.follow(phase) }
-        // Push: ask the system where it stands each time the app comes back, and give the server this phone's token and muted kinds.
-        .task(id: scenePhase) { if scenePhase == .active { await push.refreshAccess(); await push.handle(.appActive) } }
-        .onChange(of: account.isSignedIn, initial: true) { _, signedIn in if signedIn { Task { await push.handle(.signedIn) } } }
-        .onChange(of: push.settings.muted, initial: true) { _, _ in Task { await push.mutesChanged() } }
-        // A tapped push opens the part of the app it is about. A report or a moved date first opens the group it is in, as a tap on
-        // Lineup or Groups does, then its page: the screen showing the section takes the page. Initial, for a tap that launched the app.
-        .onChange(of: push.opened, initial: true) { _, _ in openPush() }
-        // Add my services to Calendar: written again whenever the schedule or this person's parts change.
-        .task(id: CalendarKey(groups: store.calendarGroups, synced: store.isSynced, me: store.me.key, team: store.teamName, link: calendar.link, phase: scenePhase)) {
-            calendar.refresh(from: store)
-        }
-        .songConflictAlert()
+            .environment(\.startStage, actions.startStage)
+            .environment(\.openFirstRun, actions.openFirstRun)
+            .environment(\.openSection, actions.openSection)
+            .alert("No songs to play yet", isPresented: $nothingToPlay) {
+                Button("OK") {}
+            } message: {
+                if store.isJustMe {
+                    Text("Your setlist has no songs yet. Add songs to it from the library.")
+                } else {
+                    Text("This date has no songs on this device. Add songs to its lineup, or wait a moment if they are still arriving.")
+                }
+            }
+            // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists), on first run or
+            // from inside the app, as a Just me player or in a group already. A group that opens ends the trip a Just me player made from Practice
+            // (not while its invite is on screen), and a phone that no longer knows who the person is, or a first run whose sign-in ended, starts first run over.
+            // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
+            .onChange(of: store.state.session) { old, new in
+                if new.openGroup != old.openGroup { dropPagesOfSongsThatAreGone() }
+                if !new.isSignedIn, old.isSignedIn { resetPlace() }
+                for event in new.firstRunEvents(since: old, identity: store.identity != nil) { send(event) }
+                if new.openGroup != nil, new.openGroup != old.openGroup, store.isSynced { Task { await sync.syncNow() } }
+            }
+            // A phone that no longer knows who the person is (Start over, or their last group gone) starts again on Sunday with no page open,
+            // as sign-out does, so Just me or a new group does not open on the page that was left, such as Settings.
+            .onChange(of: store.identity == nil) { _, gone in
+                guard gone else { return }
+                resetPlace()
+                send(.signedOut(signedIn: store.state.session.isSignedIn))
+            }
+            .onOpenURL {
+                if StageRequest.matches($0) {
+                    StageRequest.shared.request()
+                } else if let code = ServerConfig.inviteCode(in: $0) {
+                    send(.inviteLink(code))
+                } else {
+                    playback.handle(url: $0)
+                }
+            }
+            // A Shortcut, Siri or a tapped widget asks for stage mode. A person still on first run has no songs to play, so the request ends there.
+            .onChange(of: StageRequest.shared.pending, initial: true) { _, pending in
+                guard pending else { return }
+                StageRequest.shared.pending = false
+                startStage(on: nil)
+            }
+            .keepsWidgetCurrent()
+            .keepsReminderSongsCurrent()
+            .keepsShareTargetsCurrent()
+            // Songs saved in the share panel are added on launch and each time the app comes back, with nothing shown.
+            .onChange(of: scenePhase, initial: true) { _, phase in if phase == .active { store.pickUpSharedSongs() } }
+            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) {
+                if let code = $0.webpageURL.flatMap(ServerConfig.inviteCode(in:)) { send(.inviteLink(code)) }
+            }
+            // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute (a light round; a full refresh every 5 minutes).
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                guard !LaunchState.current.hasNoServer else { return }
+                await account.restore()
+                await appStatus.refresh()
+                await sync.run()
+            }
+            // Each phone times the next lineup's songs ahead of time, so a song is already timed when it is opened, even with no connection.
+            .task(id: lineupTimingWanted) { await timeLineupAhead() }
+            // Signing in or out changes what the server says about the app and whether this account is the owner.
+            .onChange(of: account.isSignedIn) { _, _ in Task { await appStatus.refresh() } }
+            // Plus: what the App Store holds, a refund that arrived while away, and the own songs in step with the server.
+            .task(id: PlusKey(phase: scenePhase, signedIn: account.isSignedIn)) {
+                // Unit tests run inside this app and drive their own PlusModel; two listeners would split StoreKit's updates between them.
+                guard scenePhase == .active, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+                await plus.start()
+            }
+            // A recording that dropped its link to the Spotify app while this app was away connects again on return.
+            .onChange(of: scenePhase, initial: true) { _, phase in Task { await playback.appActive(phase == .active, account: spotify) } }
+            // The click and a streamed recording never sound together, whichever starts second (this includes the click of Tools and of stage mode).
+            .onChange(of: MetronomeEngine.shared.isPlaying && recordingSounds, initial: true) { _, both in if both { recording.handle(.clickSounds) } }
+            // No auto-lock while the app is on screen; it comes back in the background.
+            .onChange(of: scenePhase, initial: true) { _, phase in ScreenAwake.follow(phase) }
+            // Push: ask the system where it stands each time the app comes back, and give the server this phone's token and muted kinds.
+            .task(id: scenePhase) {
+                if scenePhase == .active {
+                    await push.refreshAccess()
+                    await push.handle(.appActive)
+                }
+            }
+            .onChange(of: account.isSignedIn, initial: true) { _, signedIn in if signedIn { Task { await push.handle(.signedIn) } } }
+            .onChange(of: push.settings.muted, initial: true) { _, _ in Task { await push.mutesChanged() } }
+            // A tapped push opens the part of the app it is about. A report or a moved date first opens the group it is in, as a tap on
+            // Lineup or Groups does, then its page: the screen showing the section takes the page. Initial, for a tap that launched the app.
+            .onChange(of: push.opened, initial: true) { _, _ in openPush() }
+            // Add my services to Calendar: written again whenever the schedule or this person's parts change.
+            .task(
+                id: CalendarKey(
+                    groups: store.calendarGroups, synced: store.isSynced, me: store.me.key, team: store.teamName, link: calendar.link, phase: scenePhase)
+            ) {
+                calendar.refresh(from: store)
+            }
+            .songConflictAlert()
     }
 
     /// A change of shell (a large iPhone turned, an iPad window resized) keeps the page: Settings and its pages, and the Sunday pages, move
@@ -234,28 +275,38 @@ struct RootView: View {
         defer { shellSized = true }
         guard shellSized else {
             if compact, let moved = ShellCarry.launchOnPhone(section: section, settingsPath: settingsPath) {
-                section = moved.section; sundayNav = ShellCarry.path(of: moved.stack); settingsPath = []
+                section = moved.section
+                sundayNav = ShellCarry.path(of: moved.stack)
+                settingsPath = []
             }
             return
         }
         guard (old == .compact) != compact else { return }
         if compact {
             let moved = ShellCarry.toPhone(section: section, settingsPath: settingsPath, sundayPath: sundayPath)
-            section = moved.section; sundayNav = ShellCarry.path(of: moved.stack); settingsPath = []
+            section = moved.section
+            sundayNav = ShellCarry.path(of: moved.stack)
+            settingsPath = []
         } else if let stack = ShellCarry.stack(of: sundayNav) {
             let place = ShellCarry.toPad(stack, section: section, settingsPath: settingsPath)
-            section = place.section; settingsPath = place.settingsPath; sundayPath = place.sundayPath
+            section = place.section
+            settingsPath = place.settingsPath
+            sundayPath = place.sundayPath
         }
     }
 
     /// Signing out, or Start over, leaves the app on Sunday with no page open: the next sign-in or start does not open on Settings, or on a
     /// song of a group that is gone.
     private func resetPlace() {
-        let now = ShellCarry.Place(section: section, settingsPath: settingsPath, sundayPath: sundayPath, libraryPath: libraryPath,
-                                   phoneStack: ShellCarry.stack(of: sundayNav) ?? ShellCarry.Stack())
+        let now = ShellCarry.Place(
+            section: section, settingsPath: settingsPath, sundayPath: sundayPath, libraryPath: libraryPath,
+            phoneStack: ShellCarry.stack(of: sundayNav) ?? ShellCarry.Stack())
         let place = ShellCarry.signedOut(now)
-        section = place.section; settingsPath = place.settingsPath; sundayPath = place.sundayPath
-        libraryPath = place.libraryPath; sundayNav = ShellCarry.path(of: place.phoneStack)
+        section = place.section
+        settingsPath = place.settingsPath
+        sundayPath = place.sundayPath
+        libraryPath = place.libraryPath
+        sundayNav = ShellCarry.path(of: place.phoneStack)
     }
 
     /// A group opens, or the open group is left: a Sunday page of a song the open group does not have, a parked group's song included,
@@ -316,7 +367,10 @@ struct RootView: View {
     /// On iPad a change of section or group takes down the screen that holds work, so it asks first; iPhone tabs keep theirs. A page a push
     /// opens replaces its section's stack on either, so that asks too.
     private func leave(to next: AppSection, changesGroup: Bool = false, opensPage: Bool = false, _ proceed: @escaping () -> Void) {
-        guard opensPage || (sizeClass != .compact && (next != section || changesGroup)) else { proceed(); return }
+        guard opensPage || (sizeClass != .compact && (next != section || changesGroup)) else {
+            proceed()
+            return
+        }
         leaveGate.request(proceed)
     }
 
@@ -324,7 +378,8 @@ struct RootView: View {
     private var lineupTimingWanted: [String]? {
         guard scenePhase == .active else { return nil }
         return store.stageSongs(on: store.thisSunday.id).compactMap { store.song($0.id) }.compactMap { song in
-            ChordTimer.chartHash(of: song) + song.id + (TimingPick.current(for: song.id)?.id ?? TimingPick.lineupLinks(of: song.id, in: store).map(\.id).joined(separator: ","))
+            ChordTimer.chartHash(of: song) + song.id
+                + (TimingPick.current(for: song.id)?.id ?? TimingPick.lineupLinks(of: song.id, in: store).map(\.id).joined(separator: ","))
         }
     }
 
@@ -362,8 +417,10 @@ struct RootView: View {
     private var openFirstRunNow: (FirstRunStep) -> Void = { _ in }
     private var openSectionNow: (AppSection, @escaping @MainActor () -> Void) -> Void = { _, _ in }
 
-    func bind(startStage: @escaping (String?) -> Void, openFirstRun: @escaping (FirstRunStep) -> Void,
-              openSection: @escaping (AppSection, @escaping @MainActor () -> Void) -> Void) {
+    func bind(
+        startStage: @escaping (String?) -> Void, openFirstRun: @escaping (FirstRunStep) -> Void,
+        openSection: @escaping (AppSection, @escaping @MainActor () -> Void) -> Void
+    ) {
         startStageNow = startStage
         openFirstRunNow = openFirstRun
         openSectionNow = openSection
@@ -376,8 +433,18 @@ struct RootView: View {
     }
 }
 
-private struct PlusKey: Equatable { var phase: ScenePhase; var signedIn: Bool }
-private struct CalendarKey: Equatable { var groups: [CalendarGroup]; var synced: Bool; var me: PersonKey; var team: String; var link: CalendarLink; var phase: ScenePhase }
+private struct PlusKey: Equatable {
+    var phase: ScenePhase
+    var signedIn: Bool
+}
+private struct CalendarKey: Equatable {
+    var groups: [CalendarGroup]
+    var synced: Bool
+    var me: PersonKey
+    var team: String
+    var link: CalendarLink
+    var phase: ScenePhase
+}
 
 /// Launch argument `-plRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner>|team|team-<feed|schedule|members>|
 /// settings|profile|notifications|gallery|gallery-<group>|song-<id>|lineup-song-<id>|date-<id>|event-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
@@ -455,7 +522,10 @@ private struct StageRunHost: ViewModifier {
         content
             .plFullScreenCover(isPresented: Binding(get: { run.isPlaying }, set: { if !$0 { run.exit() } })) {
                 if let play = run.play ?? shown {
-                    StageView(songs: StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song), places: places(for: play), session: run.session, follow: run.follow, practice: run.isPractice) { run.exit() }
+                    StageView(
+                        songs: StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song), places: places(for: play),
+                        session: run.session, follow: run.follow, practice: run.isPractice
+                    ) { run.exit() }
                 }
             }
             // The lineup changes under a running set (a sync, a leader's edit): the run follows at once and keeps the song on screen.
@@ -469,8 +539,8 @@ private struct StageRunHost: ViewModifier {
     }
 }
 
-private extension View {
-    func stageRun(_ run: StageRun, launch: @escaping () -> Void, openPush: @escaping () -> Void) -> some View {
+extension View {
+    fileprivate func stageRun(_ run: StageRun, launch: @escaping () -> Void, openPush: @escaping () -> Void) -> some View {
         modifier(StageRunHost(run: run, launch: launch, openPush: openPush))
     }
 }

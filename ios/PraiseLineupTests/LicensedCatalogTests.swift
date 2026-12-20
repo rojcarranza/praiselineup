@@ -6,6 +6,7 @@
 // chart becomes a catalog song only with a licensor and a copyright line)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-310, the owner's choice "Build it now off, shape guessed before terms"): songs the owner licensed are offered to every
@@ -29,7 +30,8 @@ final class LicensedCatalogTests: SyncTestCase {
     /// `archived` is how the server sends a song a date of the church holds that the church is no longer offered.
     func catalogSong(_ id: String, title: String, until: String? = nil, archived: Bool = false) -> String {
         let end = until.map { #","licensedUntil":"\#($0)""# } ?? ""
-        return #"{"publisher":"Probe Music Publishing","tempo":72,"timeSignature":"4\/4","id":"\#(id)","artist":"Probe Writers","stageNote":"","starter":false,"countIn":true,"key":"G","copyright":"© 2024 Probe Music","feel":"","version":1,"writers":"A. Writer, B. Writer","chordpro":"{title: \#(title)}\n[G]Holy [D]is the [Em]Lord","title":"\#(title)","archived":\#(archived),"licensor":"PraiseCharts"\#(end)}"#
+        return
+            #"{"publisher":"Probe Music Publishing","tempo":72,"timeSignature":"4\/4","id":"\#(id)","artist":"Probe Writers","stageNote":"","starter":false,"countIn":true,"key":"G","copyright":"© 2024 Probe Music","feel":"","version":1,"writers":"A. Writer, B. Writer","chordpro":"{title: \#(title)}\n[G]Holy [D]is the [Em]Lord","title":"\#(title)","archived":\#(archived),"licensor":"PraiseCharts"\#(end)}"#
     }
 
     func answer(_ songs: String...) { SyncStub.routes[catalogRoute] = { _ in (200, "[\(songs.joined(separator: ","))]") } }
@@ -51,8 +53,9 @@ final class LicensedCatalogTests: SyncTestCase {
         XCTAssertNil(entry.groupID)
         XCTAssertEqual(entry.song.credits.dropLast(), ["A. Writer, B. Writer", "© 2024 Probe Music", "Probe Music Publishing"])
         let licence = try XCTUnwrap(entry.song.credits.last)
-        XCTAssertTrue(licence.hasPrefix("Licensed from PraiseCharts for churches using PraiseLineup until ") && licence.contains("2036"),
-                      "the credits say who licensed it and until when: \(licence)")
+        XCTAssertTrue(
+            licence.hasPrefix("Licensed from PraiseCharts for churches using PraiseLineup until ") && licence.contains("2036"),
+            "the credits say who licensed it and until when: \(licence)")
         XCTAssertFalse(entry.song.starter, "it is no Songbook song")
         XCTAssertFalse(store.mayChangeGroupSong(entry.song), "a leader cannot change it for the group")
         XCTAssertFalse(store.canRemove(spare), "nor delete it")
@@ -146,7 +149,8 @@ final class LicensedCatalogTests: SyncTestCase {
     // MARK: The owner fills the catalog
 
     func testAPastedChartBecomesACatalogSongThatNeedsALicensorAndACopyrightLine() throws {
-        let chart = "{title: Probe Anthem}\n{artist: Probe Writers}\n{key: G}\n{tempo: 72}\n{copyright: © 2024 Probe Music}\n{ccli: 1234567}\n\n[G]Holy [D]is the [Em]Lord"
+        let chart =
+            "{title: Probe Anthem}\n{artist: Probe Writers}\n{key: G}\n{tempo: 72}\n{copyright: © 2024 Probe Music}\n{ccli: 1234567}\n\n[G]Holy [D]is the [Em]Lord"
         let body = try XCTUnwrap(CatalogSongBody(chart: chart, licensor: " PraiseCharts ", licenceReference: "INV-2026-01", until: nil))
         XCTAssertEqual(body.title, "Probe Anthem")
         XCTAssertEqual(body.artist, "Probe Writers")
@@ -156,10 +160,14 @@ final class LicensedCatalogTests: SyncTestCase {
         XCTAssertEqual(body.ccliSongNumber, "1234567")
         XCTAssertEqual(body.licensor, "PraiseCharts")
         XCTAssertTrue(body.missing.isEmpty, "it is ready to send")
-        XCTAssertEqual(try XCTUnwrap(CatalogSongBody(chart: chart, licensor: "", licenceReference: "", until: nil)).missing.count, 1, "without a licensor it waits")
+        XCTAssertEqual(
+            try XCTUnwrap(CatalogSongBody(chart: chart, licensor: "", licenceReference: "", until: nil)).missing.count, 1, "without a licensor it waits")
         let noCopyright = chart.replacingOccurrences(of: "{copyright: © 2024 Probe Music}\n", with: "")
-        XCTAssertEqual(try XCTUnwrap(CatalogSongBody(chart: noCopyright, licensor: "PraiseCharts", licenceReference: "", until: nil)).missing.count, 1,
-                       "without a copyright line it waits")
-        XCTAssertNil(CatalogSongBody(chart: "Probe Anthem\nWords without chords", licensor: "PraiseCharts", licenceReference: "", until: nil), "a chart without chords is no song")
+        XCTAssertEqual(
+            try XCTUnwrap(CatalogSongBody(chart: noCopyright, licensor: "PraiseCharts", licenceReference: "", until: nil)).missing.count, 1,
+            "without a copyright line it waits")
+        XCTAssertNil(
+            CatalogSongBody(chart: "Probe Anthem\nWords without chords", licensor: "PraiseCharts", licenceReference: "", until: nil),
+            "a chart without chords is no song")
     }
 }

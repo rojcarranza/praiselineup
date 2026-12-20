@@ -51,7 +51,10 @@ struct InkSteps: Equatable {
 
     /// One touch of a tool, or one Clear, left the drawing as `new`. A change drops the steps an Undo had taken back.
     mutating func record(_ new: InkState) {
-        guard new != standing else { standing = new; return }
+        guard new != standing else {
+            standing = new
+            return
+        }
         past.append(standing)
         if past.count > Self.limit { past.removeFirst(past.count - Self.limit) }
         future = []
@@ -90,7 +93,8 @@ extension ChurchStore {
     /// The steps for this view, or nil when there are none or the drawing changed from elsewhere since (another device, a chord edit).
     private func currentInkSteps(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkSteps? {
         guard let steps = inkSteps[inkPlace(songID, key, capo, lyricsOnly)],
-              steps.standing == inkState(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) else { return nil }
+            steps.standing == inkState(songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+        else { return nil }
         return steps
     }
 
@@ -134,7 +138,9 @@ extension ChurchStore {
     private func change(_ songID: String, key: String, capo: Int, lyricsOnly: Bool, _ apply: () -> Void) {
         let standing = inkState(songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
         // Steps that no longer match what is stored (another device changed the drawing) start again from what is stored.
-        var steps = currentInkSteps(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) ?? InkSteps(place: inkPlace(songID, key, capo, lyricsOnly), standing: standing)
+        var steps =
+            currentInkSteps(songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+            ?? InkSteps(place: inkPlace(songID, key, capo, lyricsOnly), standing: standing)
         steps.carry(standing)
         apply()
         steps.record(inkState(songID, key: key, capo: capo, lyricsOnly: lyricsOnly))

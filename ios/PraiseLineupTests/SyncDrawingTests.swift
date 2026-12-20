@@ -1,5 +1,6 @@
-import XCTest
 import PencilKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// Sync tests for drawings: notes on a group's song that follow a person to their other devices, and notes shared on a lineup song.
@@ -25,8 +26,10 @@ final class SyncDrawingTests: SyncTestCase {
     /// The server's answer to a note's save: the body it was sent, stored under its own id for this author.
     private func storedNote(from body: Data, id: String, authorID: String, lineupSongID: String? = nil) -> String {
         let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
-        var out: [String: Any] = ["id": id, "songID": song, "authorID": authorID, "sectionIndex": 0, "lineIndex": 0, "updatedAt": "2026-11-07T10:00:00Z",
-                                  "body": json["body"] as? String ?? "", "shared": json["shared"] as? Bool ?? false]
+        var out: [String: Any] = [
+            "id": id, "songID": song, "authorID": authorID, "sectionIndex": 0, "lineIndex": 0, "updatedAt": "2026-11-07T10:00:00Z",
+            "body": json["body"] as? String ?? "", "shared": json["shared"] as? Bool ?? false,
+        ]
         if let ls = lineupSongID ?? json["lineupSongID"] as? String { out["lineupSongID"] = ls }
         return String(decoding: try! JSONSerialization.data(withJSONObject: out), as: UTF8.self)
     }
@@ -42,12 +45,14 @@ final class SyncDrawingTests: SyncTestCase {
     func testADrawingOnAChurchSongGoesUpAsANoteAndComesBackOnThisPersonsOtherDevice() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        var posted: [String] = [], stored = ""
+        var posted: [String] = []
+        var stored = ""
         SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[]") }
         SyncStub.routes["POST \(inkPath)"] = { body in
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
             posted.append(json["body"] as! String)
-            XCTAssertEqual(json["lineupSongID"] as? String, self.lineupSong, "a note on this Sunday's song names its lineup song, so a leader can share it later")
+            XCTAssertEqual(
+                json["lineupSongID"] as? String, self.lineupSong, "a note on this Sunday's song names its lineup song, so a leader can share it later")
             XCTAssertEqual(json["shared"] as? Bool, false)
             stored = self.storedNote(from: body, id: self.note1, authorID: self.me)
             return (200, stored)
@@ -88,7 +93,9 @@ final class SyncDrawingTests: SyncTestCase {
         SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in
             deleted += 1
             // From here the server's feed carries the note's tombstone.
-            SyncStub.routes["GET churches/\(self.church)/changes"] = { _ in (200, self.changes(notes: self.tombstone(self.note1), serverTime: "2026-10-30T11:01:00Z")) }
+            SyncStub.routes["GET churches/\(self.church)/changes"] = { _ in
+                (200, self.changes(notes: self.tombstone(self.note1), serverTime: "2026-10-30T11:01:00Z"))
+            }
             return (204, "")
         }
         store.setInk([], for: song, key: "D", capo: 0, lyricsOnly: false)
@@ -105,14 +112,20 @@ final class SyncDrawingTests: SyncTestCase {
     func testUndoAfterClearSendsTheDrawingAgainSharedWhenItWasShared() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        var posts: [[String: Any]] = [], deleted = 0
+        var posts: [[String: Any]] = []
+        var deleted = 0
         SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[]") }
         SyncStub.routes["POST \(inkPath)"] = { body in
             posts.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
             return (200, self.storedNote(from: body, id: posts.count == 1 ? self.note1 : self.note2, authorID: self.me))
         }
-        SyncStub.routes["PATCH churches/\(church)/notes/\(note1)"] = { body in (200, self.storedNote(from: body, id: self.note1, authorID: self.me, lineupSongID: self.lineupSong)) }
-        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted += 1; return (204, "") }
+        SyncStub.routes["PATCH churches/\(church)/notes/\(note1)"] = { body in
+            (200, self.storedNote(from: body, id: self.note1, authorID: self.me, lineupSongID: self.lineupSong))
+        }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in
+            deleted += 1
+            return (204, "")
+        }
         let group = inkGroup(3)
         store.drawInk([group], for: song, key: "D", capo: 0, lyricsOnly: false)
         await engine.syncNow()
@@ -137,7 +150,9 @@ final class SyncDrawingTests: SyncTestCase {
     func testALeaderSharesADrawingOnALineupSongAndTeammatesSeeItReadOnlyUntilItIsUnshared() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        var stored = "", sharedSent: [Bool] = [], made = 0
+        var stored = ""
+        var sharedSent: [Bool] = []
+        var made = 0
         SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[]") }
         SyncStub.routes["POST \(inkPath)"] = { body in
             // The leader's note first; a later one (the teammate's own) gets its own id.
@@ -190,7 +205,8 @@ final class SyncDrawingTests: SyncTestCase {
 
     func testSharingADrawingWhoseNoteNamesNoLineupSongMakesTheNoteAgainOnTheLineupSong() async {
         // The song is on no lineup when the drawing is made, so its note names no lineup song.
-        let (store, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(songJSON)]}"#)
+        let (store, _, engine) = await signedIn(
+            changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(songJSON)]}"#)
         await engine.syncNow()
         var calls: [String] = []
         SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[]") }
@@ -199,7 +215,10 @@ final class SyncDrawingTests: SyncTestCase {
             calls.append("POST \(json["lineupSongID"] as? String ?? "-") \(json["shared"] as! Bool)")
             return (200, self.storedNote(from: body, id: calls.count == 1 ? self.note1 : self.note2, authorID: self.me))
         }
-        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in calls.append("DELETE 1"); return (204, "") }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in
+            calls.append("DELETE 1")
+            return (204, "")
+        }
         store.setInk([inkGroup(4)], for: song, key: "D", capo: 0, lyricsOnly: false)
         await engine.syncNow()
         XCTAssertEqual(calls, ["POST - false"])
@@ -220,7 +239,8 @@ final class SyncDrawingTests: SyncTestCase {
     }
 
     func testADrawingOnAHymnTheServerHasNotHeardOfStaysHereAndGoesUpOnceTheLineupSavesTheHymn() async {
-        let (store, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        let (store, _, engine) = await signedIn(
+            changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
         let group = inkGroup(3)
         store.setInk([group], for: "grace", key: "G", capo: 0, lyricsOnly: false)
@@ -246,9 +266,13 @@ final class SyncDrawingTests: SyncTestCase {
     func testAFirstSendTheServerAnsweredAfterThePhoneGaveUpIsTakenOverNotMadeTwice() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        var made: [String] = [], patched = 0
+        var made: [String] = []
+        var patched = 0
         SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[\(made.joined(separator: ","))]") }
-        SyncStub.routes["POST \(inkPath)"] = { body in made.append(self.storedNote(from: body, id: self.note1, authorID: self.me)); return (200, made.last!) }
+        SyncStub.routes["POST \(inkPath)"] = { body in
+            made.append(self.storedNote(from: body, id: self.note1, authorID: self.me))
+            return (200, made.last!)
+        }
         SyncStub.routes["PATCH churches/\(church)/notes/\(note1)"] = { body in
             patched += 1
             return (200, self.storedNote(from: body, id: self.note1, authorID: self.me, lineupSongID: self.lineupSong))
@@ -286,7 +310,8 @@ final class SyncDrawingTests: SyncTestCase {
     func testADrawingErasedWhileItsFirstPostIsInFlightIsDeletedFromTheServerAndStaysErased() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        var made: [String] = [], deleted = 0
+        var made: [String] = []
+        var deleted = 0
         SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[\(made.joined(separator: ","))]") }
         SyncStub.routes["POST \(inkPath)"] = { body in
             made.append(self.storedNote(from: body, id: self.note1, authorID: self.me))
@@ -294,7 +319,11 @@ final class SyncDrawingTests: SyncTestCase {
             store.setInk([], for: self.song, key: "D", capo: 0, lyricsOnly: false)
             return (200, made.last!)
         }
-        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted += 1; made = []; return (204, "") }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in
+            deleted += 1
+            made = []
+            return (204, "")
+        }
         store.setInk([inkGroup(9)], for: song, key: "D", capo: 0, lyricsOnly: false)
         await engine.syncNow()
         await engine.syncNow()
@@ -306,10 +335,18 @@ final class SyncDrawingTests: SyncTestCase {
     func testADrawingErasedAfterItsFirstPostLostItsAnswerIsDeletedOnTheServer() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        var made: [String] = [], deleted = 0
+        var made: [String] = []
+        var deleted = 0
         SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[\(made.joined(separator: ","))]") }
-        SyncStub.routes["POST \(inkPath)"] = { body in made.append(self.storedNote(from: body, id: self.note1, authorID: self.me)); return (200, made.last!) }
-        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted += 1; made = []; return (204, "") }
+        SyncStub.routes["POST \(inkPath)"] = { body in
+            made.append(self.storedNote(from: body, id: self.note1, authorID: self.me))
+            return (200, made.last!)
+        }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in
+            deleted += 1
+            made = []
+            return (204, "")
+        }
         SyncStub.lostAnswers = ["POST \(inkPath)"]
         store.setInk([inkGroup(11)], for: song, key: "D", capo: 0, lyricsOnly: false)
         await engine.syncNow()

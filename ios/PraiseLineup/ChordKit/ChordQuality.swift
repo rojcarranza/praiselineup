@@ -69,11 +69,29 @@ struct ChordQuality: Hashable {
             .replacingOccurrences(of: "min", with: "m").replacingOccurrences(of: "mi", with: "m")
             .replacingOccurrences(of: "dom", with: "")
 
-        var minor = false, majorMark = false, dim = false, aug = false, sus2 = false, sus4 = false, noThird = false, power = false
-        var number = 0, six = false, addNinth = false, addEleventh = false, addThirteenth = false
-        var flat5 = false, sharp5 = false, flat9 = false, sharp9 = false, sharp11 = false, flat13 = false
-        let tokens = ["sus2", "sus4", "sus", "add11", "add13", "add9", "add6", "add4", "add2", "no3", "maj", "dim", "aug", "m", "+",
-                      "b13", "b5", "#5", "b9", "#9", "#11", "13", "11", "69", "9", "7", "6", "5", "4", "2"]
+        var minor = false
+        var majorMark = false
+        var dim = false
+        var aug = false
+        var sus2 = false
+        var sus4 = false
+        var noThird = false
+        var power = false
+        var number = 0
+        var six = false
+        var addNinth = false
+        var addEleventh = false
+        var addThirteenth = false
+        var flat5 = false
+        var sharp5 = false
+        var flat9 = false
+        var sharp9 = false
+        var sharp11 = false
+        var flat13 = false
+        let tokens = [
+            "sus2", "sus4", "sus", "add11", "add13", "add9", "add6", "add4", "add2", "no3", "maj", "dim", "aug", "m", "+",
+            "b13", "b5", "#5", "b9", "#9", "#11", "13", "11", "69", "9", "7", "6", "5", "4", "2",
+        ]
         var rest = Substring(s)
         while !rest.isEmpty {
             guard let token = tokens.first(where: { rest.hasPrefix($0) }) else { return nil }
@@ -89,7 +107,9 @@ struct ChordQuality: Hashable {
             case "maj": majorMark = true
             case "dim": dim = true
             case "aug": aug = true
-            case "+": aug = true; if rest.hasPrefix("5") { rest = rest.dropFirst() }
+            case "+":
+                aug = true
+                if rest.hasPrefix("5") { rest = rest.dropFirst() }
             case "m": minor = true
             case "b13": flat13 = true
             case "b5": flat5 = true
@@ -97,7 +117,9 @@ struct ChordQuality: Hashable {
             case "b9": flat9 = true
             case "#9": sharp9 = true
             case "#11": sharp11 = true
-            case "69": six = true; addNinth = true
+            case "69":
+                six = true
+                addNinth = true
             case "7", "9", "11", "13": number = max(number, Int(token)!)
             default: return nil
             }
@@ -122,7 +144,8 @@ struct ChordQuality: Hashable {
         if number >= 13 || addThirteenth || flat13 { tones.append(ChordTone(semitones: flat13 ? 20 : 21, letters: 5)) }
 
         var optional = Set<Int>()
-        let beyondTriad = tones.contains { $0.letters >= 5 || $0.letters == 3 && $0.semitones > 12 || $0.letters == 1 && $0.semitones > 12 }
+        let beyondTriad =
+            tones.contains { $0.letters >= 5 || $0.letters == 3 && $0.semitones > 12 || $0.letters == 1 && $0.semitones > 12 }
             || number >= 7
         if !fifthAltered && beyondTriad { optional.insert(7) }
         if number >= 9 || (six && addNinth) || flat9 || sharp9 || sharp11 { optional.insert(0) }
@@ -130,8 +153,9 @@ struct ChordQuality: Hashable {
         if number >= 13 { optional.insert(5) }
         if number == 11 && hasThird && !minor { optional.insert(4) }
 
-        return ChordQuality(tones: tones, optional: optional, isMinor: minor, extensionNumber: number,
-                            hasMajorThird: hasThird && !minor && !dim)
+        return ChordQuality(
+            tones: tones, optional: optional, isMinor: minor, extensionNumber: number,
+            hasMajorThird: hasThird && !minor && !dim)
     }
 }
 
@@ -165,6 +189,6 @@ enum ChordKinds {
     }
 }
 
-private extension Array {
-    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
+extension Array {
+    fileprivate subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }

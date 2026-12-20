@@ -71,10 +71,15 @@ struct ImportReview: Hashable {
     var summary: String {
         var parts = [String(localized: "\(fileCount) files read.")]
         if newSongs.isEmpty {
-            if self.songs.isEmpty { parts.append(String(localized: "No song to save.")) }
-            else if alreadyCount == 0 { parts.append(String(localized: "Every song is saved.")) }
-            else if savedByEditorCount == 0 { parts.append(String(localized: "Every song is already in your library.")) }
-            else { parts.append(String(localized: "Every song is saved or already in your library.")) }
+            if self.songs.isEmpty {
+                parts.append(String(localized: "No song to save."))
+            } else if alreadyCount == 0 {
+                parts.append(String(localized: "Every song is saved."))
+            } else if savedByEditorCount == 0 {
+                parts.append(String(localized: "Every song is already in your library."))
+            } else {
+                parts.append(String(localized: "Every song is saved or already in your library."))
+            }
         } else {
             var pieces = [String(localized: "\(newSongs.count) songs to save")]
             if alreadyCount > 0 { pieces.append(String(localized: "\(alreadyCount) already in your library")) }
@@ -87,7 +92,6 @@ struct ImportReview: Hashable {
         return parts.joined(separator: " ")
     }
 }
-
 
 /// Namespace shared by the file readers (`SongImport.swift`) and the text reading and review below.
 enum SongImport {}
@@ -102,14 +106,15 @@ extension SongImport {
         return "\(prefix)-\(slug.isEmpty ? UUID().uuidString.lowercased() : String(slug.prefix(40)))"
     }
 
-
     /// OnSong writes the title on the first line, the artist on the next and "Key: G" style lines after it, with no directives.
     /// A file with no ChordPro directive gets them written in, so one reader takes both.
     static func chordProText(from text: String) -> String {
         let lines = text.components(separatedBy: .newlines)
         if lines.contains(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("{") }) { return text }
-        let known = ["key": "key", "tempo": "tempo", "bpm": "tempo", "time": "time", "time signature": "time", "artist": "artist",
-                     "composer": "composer", "copyright": "copyright", "ccli": "ccli", "ccli song #": "ccli", "ccli song number": "ccli"]
+        let known = [
+            "key": "key", "tempo": "tempo", "bpm": "tempo", "time": "time", "time signature": "time", "artist": "artist",
+            "composer": "composer", "copyright": "copyright", "ccli": "ccli", "ccli song #": "ccli", "ccli song number": "ccli",
+        ]
         let ignored: Set<String> = ["capo", "flow", "book", "midi", "number", "keywords", "topic", "themes", "tags", "style"]
         func name(of line: String) -> String? {
             guard let colon = line.firstIndex(of: ":"), !line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
@@ -127,12 +132,17 @@ extension SongImport {
             if let colon = line.firstIndex(of: ":") {
                 let name = line[..<colon].lowercased().trimmingCharacters(in: .whitespaces)
                 let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-                if !value.isEmpty, let directive = known[name] { head.append("{\(directive): \(value)}") }
-                else if !value.isEmpty, ignored.contains(name) { }
-                else { break }
+                if !value.isEmpty, let directive = known[name] {
+                    head.append("{\(directive): \(value)}")
+                } else if !value.isEmpty, ignored.contains(name) {
+                } else {
+                    break
+                }
             } else if index == first + 1, index + 1 < lines.count, isMetadata(lines[index + 1]), !line.contains("[") {
                 head.append("{artist: \(line)}")
-            } else { break }
+            } else {
+                break
+            }
             index += 1
         }
         return (head + [""] + lines[index...]).joined(separator: "\n")
@@ -177,8 +187,9 @@ extension SongImport {
         if let artist = chart.meta["artist"], credits.isEmpty { credits.append(artist) }
         if let copyright = chart.meta["copyright"] { credits.append(copyright) }
         if let ccli = c.ccliNumber { credits.append("CCLI Song #\(ccli)") }
-        c.song = Song(id: songID(ccli: c.ccliNumber, title: title, prefix: "cho"), title: title, artist: writers.first ?? "", key: libraryKey(key),
-                      time: c.time ?? "4/4", bpm: c.tempo ?? 80, credits: credits, chordPro: ChordPro.write(chart))
+        c.song = Song(
+            id: songID(ccli: c.ccliNumber, title: title, prefix: "cho"), title: title, artist: writers.first ?? "", key: libraryKey(key),
+            time: c.time ?? "4/4", bpm: c.tempo ?? 80, credits: credits, chordPro: ChordPro.write(chart))
         return c
     }
 
@@ -215,7 +226,10 @@ extension SongImport {
                 }
             } else {
                 index[song.id] = review.songs.count
-                review.songs.append(ImportSong(song: song, files: [candidate.fileName], alreadyInLibrary: isHeld(song, ids: existingIDs, ccli: existingCCLI), picture: candidate.picture))
+                review.songs.append(
+                    ImportSong(
+                        song: song, files: [candidate.fileName], alreadyInLibrary: isHeld(song, ids: existingIDs, ccli: existingCCLI),
+                        picture: candidate.picture))
             }
         }
         return review

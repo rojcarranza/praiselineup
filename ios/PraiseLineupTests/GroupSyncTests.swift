@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-418, from the PLS-492 plan): one sync round owns every group's sync rows. The round keeps the group it started with; a full round
@@ -22,7 +23,9 @@ final class GroupSyncTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func churchJSON(_ id: String, _ name: String) -> String { #"{"name":"\#(name)","id":"\#(id)","role":"church_admin","country":"NL","kind":"church"}"# }
+    private func churchJSON(_ id: String, _ name: String) -> String {
+        #"{"name":"\#(name)","id":"\#(id)","role":"church_admin","country":"NL","kind":"church"}"#
+    }
     private func songJSON(_ id: String, _ title: String) -> String {
         #"{"publisher":"","tempo":92,"timeSignature":"4\/4","id":"\#(id)","artist":"","stageNote":"","starter":false,"countIn":true,"key":"D","updatedAt":"2026-10-30T10:55:55Z","copyright":"","feel":"","version":1,"source":"public_domain","writers":"","chordpro":"[D]Line","title":"\#(title)","archived":false}"#
     }
@@ -43,7 +46,9 @@ final class GroupSyncTests: XCTestCase {
             "GET churches/\(newLife)/teams": { _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)"],"id":"\#(self.team)"}]"#) },
             "GET churches/\(praise)/teams": { _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)"],"id":"\#(self.praiseTeam)"}]"#) },
             "GET churches/\(newLife)/invites": { _ in (200, "[]") },
-            "POST churches/\(newLife)/invites": { _ in (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#) },
+            "POST churches/\(newLife)/invites": { _ in
+                (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#)
+            },
             "GET churches/\(newLife)/changes": { _ in (200, self.changes([self.songJSON(self.newLifeSong, "Alleluia")])) },
             "GET churches/\(praise)/changes": { _ in (200, self.changes([self.songJSON(self.praiseSong, "Draw Me Close")])) },
             "GET churches/\(newLife)/sundays": { _ in (200, "[]") },
@@ -59,7 +64,8 @@ final class GroupSyncTests: XCTestCase {
         let store = ChurchStore(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SyncStub.self]
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         return (account, store, SyncEngine(store: store, account: account))
     }
 
@@ -113,7 +119,8 @@ final class GroupSyncTests: XCTestCase {
         store.enqueue(.removeSong(newLifeSong), forSong: newLifeSong)
         await engine.syncNow()
         XCTAssertEqual(engine.status.outcome, .idle, "the open group synced fully")
-        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.removeSong(newLifeSong)], "the parked group keeps its change for the next round")
+        XCTAssertEqual(
+            store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.removeSong(newLifeSong)], "the parked group keeps its change for the next round")
     }
 
     func testABlockedParkedGroupsChangesAreNotRetriedEveryRound() async {
@@ -151,7 +158,8 @@ final class GroupSyncTests: XCTestCase {
         store.enqueue(.removeSong(newLifeSong), forSong: newLifeSong)
         SyncStub.log.removeAll()
         await engine.syncNow()
-        XCTAssertTrue(SyncStub.log.contains { $0.key == "DELETE churches/\(newLife)/songs/\(newLifeSong)" }, "the open group's block holds only its own changes")
+        XCTAssertTrue(
+            SyncStub.log.contains { $0.key == "DELETE churches/\(newLife)/songs/\(newLifeSong)" }, "the open group's block holds only its own changes")
     }
 
     // MARK: The round keeps its group
@@ -162,7 +170,10 @@ final class GroupSyncTests: XCTestCase {
         await account.signInForTest(id: "roj", name: "Roj")
         await engine.syncNow()
         let other = UUID(uuidString: praise)!
-        SyncStub.routes["DELETE churches/\(newLife)/songs/\(newLifeSong)"] = { _ in store.open(group: other); return (204, "") }
+        SyncStub.routes["DELETE churches/\(newLife)/songs/\(newLifeSong)"] = { _ in
+            store.open(group: other)
+            return (204, "")
+        }
         store.enqueue(.removeSong(newLifeSong))
         SyncStub.log.removeAll()
         await engine.syncNow()
@@ -177,7 +188,10 @@ final class GroupSyncTests: XCTestCase {
         await account.signInForTest(id: "roj", name: "Roj")
         let other = UUID(uuidString: praise)!
         let original = SyncStub.routes["GET churches/\(newLife)/changes"]!
-        SyncStub.routes["GET churches/\(newLife)/changes"] = { body in store.open(group: other); return original(body) }
+        SyncStub.routes["GET churches/\(newLife)/changes"] = { body in
+            store.open(group: other)
+            return original(body)
+        }
         await engine.syncNow()
         XCTAssertEqual(store.state.account?.church?.name, "Praise Church")
         XCTAssertNotNil(store.state.visibleParked[newLife]?.sync?.since, "New Life's own row took its answer")
@@ -283,7 +297,8 @@ final class GroupSyncTests: XCTestCase {
         let service = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Service(id: "sun-2", date: Date(timeIntervalSince1970: 0))))
         json["sundayClientIDs"] = ["sun-1": "key-2", "sun-3": "key-3"]
         json["sundaysLeaving"] = ["sun-2": service, "sun-3": service]
-        let event = try JSONSerialization.jsonObject(with: JSONEncoder().encode(ChurchEvent(id: "ev-2", title: "Picnic", startsAt: Date(timeIntervalSince1970: 0), endsAt: nil, place: "", note: "")))
+        let event = try JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(ChurchEvent(id: "ev-2", title: "Picnic", startsAt: Date(timeIntervalSince1970: 0), endsAt: nil, place: "", note: "")))
         json["eventsLeaving"] = ["ev-2": event]
         var old = try JSONDecoder().decode(SyncState.self, from: JSONSerialization.data(withJSONObject: json))
         old.migrateLegacyFirstSaves()

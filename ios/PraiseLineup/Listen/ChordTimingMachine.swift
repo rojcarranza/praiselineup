@@ -178,6 +178,7 @@ struct ChordTimingMachine: Equatable {
 
     /// What a person who may change the chart reads when its tempo is far from the recording's: both tempos (the recording's as the service gives it), so they can see which is wrong.
     static func farTempoMessage(chart: Int, recording: Int) -> String {
-        String(localized: "This chart says \(chart) BPM, but the recording plays at about \(recording) BPM, so the chord light stays off. Check the song's tempo.")
+        String(
+            localized: "This chart says \(chart) BPM, but the recording plays at about \(recording) BPM, so the chord light stays off. Check the song's tempo.")
     }
 }

@@ -19,7 +19,7 @@ final class LicensedCatalogUITests: UITestCase {
     private var cleanup: [() -> Void] = []
 
     override func tearDown() {
-        MainActor.assumeIsolated { cleanup.reversed().forEach { $0() } }
+        MainActor.assumeIsolated { for step in cleanup.reversed() { step() } }
         super.tearDown()
     }
 
@@ -30,7 +30,10 @@ final class LicensedCatalogUITests: UITestCase {
         var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
         request.httpMethod = method
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        if let body { request.httpBody = try? JSONSerialization.data(withJSONObject: body); request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        if let body {
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         let done = DispatchSemaphore(value: 0)
         nonisolated(unsafe) var out: (Int, Any?) = (0, nil)
         URLSession.shared.dataTask(with: request) { data, response, _ in
@@ -106,35 +109,53 @@ final class LicensedCatalogUITests: UITestCase {
     /// The owner's church on the server: its token and id, the id of its one song of its own (Amazing Grace) and of the one catalog song
     /// (River of Mercy, with a licence end so its credit names the date), with the switch off for everyone and on for this church, as the
     /// owner turns a switched feature on for their own church first.
-    private struct OwnerChurch { var owner: String; var church: String; var graceID: String; var riverID: String }
+    private struct OwnerChurch {
+        var owner: String
+        var church: String
+        var graceID: String
+        var riverID: String
+    }
 
     private let ownerName = "Roj Owner"
 
     private func ownerChurchWithACatalogSong() throws -> OwnerChurch {
         let environment = ProcessInfo.processInfo.environment
-        let address = environment["PL_FIRSTRUN_SERVER"] ?? "", ownerID = environment["PL_OWNER_ID"] ?? ""
-        try XCTSkipIf(address.isEmpty || ownerID.isEmpty, "PL_FIRSTRUN_SERVER and PL_OWNER_ID are not set; run this through ios/Tools/with_local_server.sh with OWNER_APPLE_USER_ID")
+        let address = environment["PL_FIRSTRUN_SERVER"] ?? ""
+        let ownerID = environment["PL_OWNER_ID"] ?? ""
+        try XCTSkipIf(
+            address.isEmpty || ownerID.isEmpty,
+            "PL_FIRSTRUN_SERVER and PL_OWNER_ID are not set; run this through ios/Tools/with_local_server.sh with OWNER_APPLE_USER_ID")
         server = try XCTUnwrap(URL(string: address))
 
         let session = api("POST", "auth/test", body: ["appleUserID": ownerID, "displayName": ownerName]).1 as? [String: Any]
         let owner = try XCTUnwrap(session?["token"] as? String)
         api("PATCH", "me", token: owner, body: ["ageConfirmed16": true])
-        let church = try XCTUnwrap((api("POST", "churches", token: owner, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1 as? [String: Any])?["id"] as? String)
+        let church = try XCTUnwrap(
+            (api("POST", "churches", token: owner, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1
+                as? [String: Any])?["id"] as? String)
         cleanup.append { self.api("DELETE", "me", token: owner) }
-        let grace = api("POST", "churches/\(church)/songs", token: owner, body: [
-            "title": "Amazing Grace", "artist": "John Newton", "writers": "John Newton", "copyright": "Public domain", "key": "G", "tempo": 72, "timeSignature": "3/4",
-            "chordpro": "{title: Amazing Grace}\n{key: G}\n\n{start_of_verse: Verse 1}\nA[G]mazing [G7]grace, how [C]sweet the [G]sound\n{end_of_verse}",
-        ]).1 as? [String: Any]
+        let grace =
+            api(
+                "POST", "churches/\(church)/songs", token: owner,
+                body: [
+                    "title": "Amazing Grace", "artist": "John Newton", "writers": "John Newton", "copyright": "Public domain", "key": "G", "tempo": 72,
+                    "timeSignature": "3/4",
+                    "chordpro":
+                        "{title: Amazing Grace}\n{key: G}\n\n{start_of_verse: Verse 1}\nA[G]mazing [G7]grace, how [C]sweet the [G]sound\n{end_of_verse}",
+                ]
+            ).1 as? [String: Any]
         let graceID = try XCTUnwrap(grace?["id"] as? String, "the church's own song is saved")
         XCTAssertEqual(api("PUT", "admin/flags/licensed-catalog", token: owner, body: ["enabled": false]).0, 200)
         cleanup.append { self.api("DELETE", "admin/flags/licensed-catalog", token: owner) }
         XCTAssertEqual(api("PUT", "admin/flags/licensed-catalog/churches/\(church)", token: owner, body: ["enabled": true]).0, 200)
-        let (added, song) = api("POST", "admin/catalog/songs", token: owner, body: [
-            "title": "River of Mercy", "artist": "Example Writers", "writers": "Example Writers", "copyright": "© 2025 Example Music Publishing",
-            "publisher": "Example Music Publishing", "key": "D", "tempo": 76, "timeSignature": "4/4",
-            "chordpro": "{title: River of Mercy}\n{key: D}\n\n{start_of_verse: Verse 1}\n[D]Mercy like a [G]river [D]running [A]deep\n{end_of_verse}",
-            "licensor": "Example Music Publishing", "licenceReference": "EMP-2025-114", "licensedUntil": "2027-11-01T12:00:00Z",
-        ])
+        let (added, song) = api(
+            "POST", "admin/catalog/songs", token: owner,
+            body: [
+                "title": "River of Mercy", "artist": "Example Writers", "writers": "Example Writers", "copyright": "© 2025 Example Music Publishing",
+                "publisher": "Example Music Publishing", "key": "D", "tempo": 76, "timeSignature": "4/4",
+                "chordpro": "{title: River of Mercy}\n{key: D}\n\n{start_of_verse: Verse 1}\n[D]Mercy like a [G]river [D]running [A]deep\n{end_of_verse}",
+                "licensor": "Example Music Publishing", "licenceReference": "EMP-2025-114", "licensedUntil": "2027-11-01T12:00:00Z",
+            ])
         XCTAssertEqual(added, 200, "the owner adds a catalog song")
         let riverID = try XCTUnwrap((song as? [String: Any])?["id"] as? String)
         cleanup.append { self.api("DELETE", "admin/catalog/songs/\(riverID)", token: owner) }
@@ -145,8 +166,10 @@ final class LicensedCatalogUITests: UITestCase {
     private func launchSignedInAsTheOwner() -> XCUIApplication {
         let environment = ProcessInfo.processInfo.environment
         let app = XCUIApplication()
-        app.launchArguments = ["-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", environment["PL_OWNER_ID"] ?? "",
-                               "-plTestName", ownerName, "-plServer", server.absoluteString, "-appearance", "Light"]
+        app.launchArguments = [
+            "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", environment["PL_OWNER_ID"] ?? "",
+            "-plTestName", ownerName, "-plServer", server.absoluteString, "-appearance", "Light",
+        ]
         app.launch()
         let invite = app.buttons["I have an invite code"]
         XCTAssertTrue(invite.waitForExistence(timeout: 15))
@@ -159,7 +182,9 @@ final class LicensedCatalogUITests: UITestCase {
 
     func testTheOwnerFillsTheCatalogAChurchPlaysItAndEndingALicenceTakesItAway() throws {
         let setup = try ownerChurchWithACatalogSong()
-        let owner = setup.owner, riverID = setup.riverID, name = ownerName
+        let owner = setup.owner
+        let riverID = setup.riverID
+        let name = ownerName
         let app = launchSignedInAsTheOwner()
 
         // The owner adds a second song from Owner admin, pasting its chart.
@@ -172,7 +197,9 @@ final class LicensedCatalogUITests: UITestCase {
         add.tap()
         let chart = app.textViews["admin-catalog-chart"].exists ? app.textViews["admin-catalog-chart"] : app.textFields["admin-catalog-chart"]
         chart.tap()
-        chart.typeText("{title: Morning Light}\n{artist: Example Writers}\n{key: A}\n{copyright: © 2025 Example Music Publishing}\n\n[A]Morning light is [E]rising [D]over [A]me")
+        chart.typeText(
+            "{title: Morning Light}\n{artist: Example Writers}\n{key: A}\n{copyright: © 2025 Example Music Publishing}\n\n[A]Morning light is [E]rising [D]over [A]me"
+        )
         let licensor = app.textFields["admin-catalog-licensor"]
         licensor.tap()
         licensor.typeText("Example Music Publishing")
@@ -196,7 +223,9 @@ final class LicensedCatalogUITests: UITestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Amazing Grace")).firstMatch.exists, "and only those")
         shoot(app, "library-catalog")
         app.buttons["song-\(riverID.uppercased())"].tap()
-        let credit = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Licensed from Example Music Publishing for churches using PraiseLineup until")).firstMatch
+        let credit = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Licensed from Example Music Publishing for churches using PraiseLineup until")
+        ).firstMatch
         XCTAssertTrue(credit.waitForExistence(timeout: 10), "the chart says who licensed it and until when")
         scroll(to: credit, in: app)
         shoot(app, "song-credit")
@@ -235,39 +264,51 @@ final class LicensedCatalogUITests: UITestCase {
 
     func testANewPhoneStillPlaysADatesCatalogSongAfterTheSwitchGoesOff() throws {
         let setup = try ownerChurchWithACatalogSong()
-        let owner = setup.owner, church = setup.church
+        let owner = setup.owner
+        let church = setup.church
         // A date this week whose setlist plays the catalog song and the church's own song, published while the switch is on.
         let teamID = try XCTUnwrap(((api("GET", "churches/\(church)/teams", token: owner).1 as? [[String: Any]])?.first?["id"] as? String))
         let day = Calendar.current.nextDate(after: .now, matching: DateComponents(hour: 10, minute: 0, weekday: 1), matchingPolicy: .nextTime)!
-        let made = api("POST", "churches/\(church)/sundays", token: owner,
-                       body: ["teamID": teamID, "serviceAt": ISO8601DateFormatter().string(from: day), "title": "Sunday service"]).1 as? [String: Any]
+        let made =
+            api(
+                "POST", "churches/\(church)/sundays", token: owner,
+                body: ["teamID": teamID, "serviceAt": ISO8601DateFormatter().string(from: day), "title": "Sunday service"]
+            ).1 as? [String: Any]
         let dateID = try XCTUnwrap(made?["id"] as? String)
         // The catalog is every church's: the server refuses to delete a song a date holds, so the date goes first (cleanup runs last to first),
         // or the song stays offered to the next test's church and its Library lists a second River of Mercy.
         cleanup.append { self.api("DELETE", "churches/\(church)/sundays/\(dateID)", token: owner) }
-        XCTAssertEqual(api("PUT", "churches/\(church)/sundays/\(dateID)/songs", token: owner,
-                           body: ["songs": [["songID": setup.riverID, "key": "D"], ["songID": setup.graceID, "key": "G"]]]).0, 200,
-                       "the setlist takes the catalog song while the switch is on")
+        XCTAssertEqual(
+            api(
+                "PUT", "churches/\(church)/sundays/\(dateID)/songs", token: owner,
+                body: ["songs": [["songID": setup.riverID, "key": "D"], ["songID": setup.graceID, "key": "G"]]]
+            ).0, 200,
+            "the setlist takes the catalog song while the switch is on")
         XCTAssertEqual(api("POST", "churches/\(church)/sundays/\(dateID)/publish", token: owner).0, 200)
         // The switch goes off for the church.
         XCTAssertEqual(api("PUT", "admin/flags/licensed-catalog/churches/\(church)", token: owner, body: ["enabled": false]).0, 200)
 
         // The app opens on This Sunday, the church's next date.
         let app = launchSignedInAsTheOwner()
-        let grace = app.buttons["song-\(setup.graceID.uppercased())"], river = app.buttons["song-\(setup.riverID.uppercased())"]
+        let grace = app.buttons["song-\(setup.graceID.uppercased())"]
+        let river = app.buttons["song-\(setup.riverID.uppercased())"]
         XCTAssertTrue(grace.waitForExistence(timeout: 40), "This Sunday's setlist plays the church's own song")
         XCTAssertTrue(river.waitForExistence(timeout: 20), "and the catalog song it holds, on a phone that never held it")
         XCTAssertTrue(app.staticTexts["Setlist · 2 songs"].exists, "the setlist counts both")
         shoot(app, "new-phone-date")
         river.tap()
-        let credit = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Licensed from Example Music Publishing for churches using PraiseLineup until")).firstMatch
+        let credit = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Licensed from Example Music Publishing for churches using PraiseLineup until")
+        ).firstMatch
         XCTAssertTrue(credit.waitForExistence(timeout: 10), "the chart opens, with its licence under it")
         scroll(to: credit, in: app)
         shoot(app, "new-phone-chart")
         if !isPad { app.navigationBars.buttons.firstMatch.tap() }
 
         openLibrary(app)
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Amazing Grace")).firstMatch.waitForExistence(timeout: 20), "Library lists the church's song")
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Amazing Grace")).firstMatch.waitForExistence(timeout: 20),
+            "Library lists the church's song")
         XCTAssertFalse(river.exists, "nor the catalog song")
         app.buttons["library-back"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["library-Mine"].waitForExistence(timeout: 10), "Library's home lists the person's libraries")

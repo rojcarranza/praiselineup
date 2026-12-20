@@ -3,14 +3,19 @@ import XCTest
 /// One look the screenshot harnesses can take a state in. The approved pictures hold each state at the default and the largest
 /// text size, in light and dark, so a layout change at either size shows as a failed test.
 enum ShotVariant: String, CaseIterable {
-    case lightDefault = "light-default", darkDefault = "dark-default", lightLargest = "light-largest", darkLargest = "dark-largest"
+    case lightDefault = "light-default"
+    case darkDefault = "dark-default"
+    case lightLargest = "light-largest"
+    case darkLargest = "dark-largest"
 
     var dark: Bool { self == .darkDefault || self == .darkLargest }
     var largest: Bool { self == .lightLargest || self == .darkLargest }
     /// The launch arguments that put the app in this look: the appearance and a text size the person's phone would carry.
     var arguments: [String] {
-        ["-appearance", dark ? "Dark" : "Light",
-         "-UIPreferredContentSizeCategoryName", largest ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL"]
+        [
+            "-appearance", dark ? "Dark" : "Light",
+            "-UIPreferredContentSizeCategoryName", largest ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL",
+        ]
     }
 }
 

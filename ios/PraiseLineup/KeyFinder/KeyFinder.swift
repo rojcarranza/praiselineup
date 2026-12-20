@@ -23,18 +23,27 @@ enum KeyFinder {
     /// The semitones above the root a chord sounds, with how much each matters to the key.
     static func tones(of chord: Chord) -> [(Int, Double)] {
         let q = chord.quality.lowercased()
-        var third = 4, fifth = 7
+        var third = 4
+        var fifth = 7
         var tones: [(Int, Double)] = []
-        if q.hasPrefix("dim") || q.hasPrefix("°") { third = 3; fifth = 6 }
-        else if q.hasPrefix("aug") || q.hasPrefix("+") { fifth = 8 }
-        else if chord.isMinor { third = 3 }
+        if q.hasPrefix("dim") || q.hasPrefix("°") {
+            third = 3
+            fifth = 6
+        } else if q.hasPrefix("aug") || q.hasPrefix("+") {
+            fifth = 8
+        } else if chord.isMinor {
+            third = 3
+        }
         tones.append((0, 1))
-        if q.contains("sus2") { tones.append((2, 0.7)) }
-        else if q.contains("sus") { tones.append((5, 0.7)) }
-        else { tones.append((third, 0.7)) }
+        if q.contains("sus2") { tones.append((2, 0.7)) } else if q.contains("sus") { tones.append((5, 0.7)) } else { tones.append((third, 0.7)) }
         tones.append((fifth, 0.8))
-        if q.contains("maj7") || q.contains("maj9") { tones.append((11, 0.4)) }
-        else if q.contains("7") || (q.contains("9") && !q.contains("add") && !q.contains("6/")) || (q.contains("11") && !q.contains("add")) || (q.contains("13") && !q.contains("add")) { tones.append((10, 0.4)) }
+        if q.contains("maj7") || q.contains("maj9") {
+            tones.append((11, 0.4))
+        } else if q.contains("7") || (q.contains("9") && !q.contains("add") && !q.contains("6/")) || (q.contains("11") && !q.contains("add"))
+            || (q.contains("13") && !q.contains("add"))
+        {
+            tones.append((10, 0.4))
+        }
         if q.contains("6") || q.contains("13") { tones.append((9, 0.4)) }
         if q.contains("9") || q.contains("add2") || q.contains("add9") { tones.append((2, 0.4)) }
         if q.contains("add11") || q.contains("11") { tones.append((5, 0.3)) }
@@ -72,9 +81,18 @@ enum KeyFinder {
     }
 
     private static func correlation(_ a: [Double], _ b: [Double]) -> Double? {
-        let ma = a.reduce(0, +) / 12, mb = b.reduce(0, +) / 12
-        var dot = 0.0, na = 0.0, nb = 0.0
-        for i in 0..<12 { let x = a[i] - ma, y = b[i] - mb; dot += x * y; na += x * x; nb += y * y }
+        let ma = a.reduce(0, +) / 12
+        let mb = b.reduce(0, +) / 12
+        var dot = 0.0
+        var na = 0.0
+        var nb = 0.0
+        for i in 0..<12 {
+            let x = a[i] - ma
+            let y = b[i] - mb
+            dot += x * y
+            na += x * x
+            nb += y * y
+        }
         guard na > 0, nb > 0 else { return nil }
         return dot / (na * nb).squareRoot()
     }
@@ -145,7 +163,8 @@ final class ChromaAnalyzer: @unchecked Sendable {
         var windowed = [Float](repeating: 0, count: Self.frameSize)
         vDSP_vmul(frame, 1, window, 1, &windowed, 1, vDSP_Length(Self.frameSize))
         let half = Self.frameSize / 2
-        var real = [Float](repeating: 0, count: half), imaginary = [Float](repeating: 0, count: half)
+        var real = [Float](repeating: 0, count: half)
+        var imaginary = [Float](repeating: 0, count: half)
         var magnitudes = [Float](repeating: 0, count: half)
         real.withUnsafeMutableBufferPointer { r in
             imaginary.withUnsafeMutableBufferPointer { i in

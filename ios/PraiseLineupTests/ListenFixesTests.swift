@@ -22,6 +22,7 @@
 // chords, Sound and Display on its own card (issue #1004).
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-492 change 28 (Listen fixes): Listen's device-only picks follow a song's or date's id when it is renamed, the Spotify wake limit
@@ -39,9 +40,10 @@ final class ListenFixesTests: XCTestCase {
     private let apple = AppleMusicTrack(id: "1", title: "T", artist: "A", duration: 100)
 
     private func syncedDTO(id: UUID, title: String) -> SongDTO {
-        SongDTO(id: id, starter: false, title: title, artist: "", writers: "W", copyright: "C", publisher: "", ccliSongNumber: "",
-                chordpro: "{title: \(title)}\n{key: C}\n[C]Words", key: "C", tempo: 80, timeSignature: "4/4", stageNote: "", feel: "",
-                countIn: true, archived: false, version: 1, deletedAt: nil)
+        SongDTO(
+            id: id, starter: false, title: title, artist: "", writers: "W", copyright: "C", publisher: "", ccliSongNumber: "",
+            chordpro: "{title: \(title)}\n{key: C}\n[C]Words", key: "C", tempo: 80, timeSignature: "4/4", stageNote: "", feel: "",
+            countIn: true, archived: false, version: 1, deletedAt: nil)
     }
 
     private func fill(_ remembered: RememberedRecordings, _ id: String) {
@@ -368,7 +370,9 @@ final class ListenFixesTests: XCTestCase {
 
     // Intent: an Apple Music start that fails after its song was renamed shows the problem under the new id.
     func testAnAppleStartRenamedMidwayStillFails() async {
-        let service = RecordingSessionTests.Service(); service.holdNext = true; service.failNext = true
+        let service = RecordingSessionTests.Service()
+        service.holdNext = true
+        service.failNext = true
         let apple = AppleMusicPlayback(service: service)
         let start = Task { await apple.play(AppleMusicTrack(id: "1", title: "T", artist: "A", duration: 100), songID: "local") }
         await service.held()
@@ -383,10 +387,17 @@ final class ListenFixesTests: XCTestCase {
         let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(), transport: { _ in (Data(), 500) })
         var opened = 0
         let first = Task { @MainActor in
-            await account.connect { _ in opened += 1; try await Task.sleep(for: .milliseconds(100)); throw CancellationError() }
+            await account.connect { _ in
+                opened += 1
+                try await Task.sleep(for: .milliseconds(100))
+                throw CancellationError()
+            }
         }
         while !account.isConnecting { await Task.yield() }
-        await account.connect { _ in opened += 1; throw CancellationError() }
+        await account.connect { _ in
+            opened += 1
+            throw CancellationError()
+        }
         await first.value
         XCTAssertEqual(opened, 1)
         XCTAssertFalse(account.isConnecting)
@@ -416,10 +427,13 @@ final class ListenFixesTests: XCTestCase {
 
     // Intent (PLS-786 piece 1, Premium from the Spotify app): Spotify no longer says Premium in GET /me, so a sign-in without `product` works.
     func testSignInNeedsNoProductFromTheWebAPI() async {
-        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(), transport: { r in
-            r.url!.host == "accounts.spotify.com" ? (try! JSONSerialization.data(withJSONObject: ["access_token": "A", "refresh_token": "R", "expires_in": 3600]), 200)
-                : (try! JSONSerialization.data(withJSONObject: ["id": "u1", "display_name": "Roj"]), 200)
-        })
+        let account = SpotifyAccount(
+            clientID: "cid", storage: MemorySpotifyStorage(),
+            transport: { r in
+                r.url!.host == "accounts.spotify.com"
+                    ? (try! JSONSerialization.data(withJSONObject: ["access_token": "A", "refresh_token": "R", "expires_in": 3600]), 200)
+                    : (try! JSONSerialization.data(withJSONObject: ["id": "u1", "display_name": "Roj"]), 200)
+            })
         await account.connect { url in
             let state = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
             return URL(string: "praiselineup-spotify://callback?code=c&state=\(state)")!
@@ -430,7 +444,8 @@ final class ListenFixesTests: XCTestCase {
 
     // Intent (PLS-786 piece 1): when the Spotify app says the account cannot choose a track, Play ends with the Premium message and stops.
     func testAFreeAccountIsRefusedWhenTheSpotifyAppSaysSo() async {
-        let remote = StubRemote(); remote.canPlay = false
+        let remote = StubRemote()
+        remote.canPlay = false
         let playback = SpotifyPlayback(remote: remote, installed: { true })
         await playback.play(uri: "spotify:track:x", songID: "a", account: linkedAccount())
         remote.onConnection?(true)
@@ -442,7 +457,8 @@ final class ListenFixesTests: XCTestCase {
     // Intent (PLS-786 piece 1): a Premium account, or one the Spotify app does not judge, plays on.
     func testAPremiumAccountIsNotRefused() async {
         for canPlay in [true, nil] as [Bool?] {
-            let remote = StubRemote(); remote.canPlay = canPlay
+            let remote = StubRemote()
+            remote.canPlay = canPlay
             let playback = SpotifyPlayback(remote: remote, installed: { true })
             await playback.play(uri: "spotify:track:x", songID: "a", account: linkedAccount())
             remote.onConnection?(true)

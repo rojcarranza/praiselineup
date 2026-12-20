@@ -3,6 +3,7 @@
 // short names)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-328, the captain's pick from the market research): "Keys saved per singer. A song keeps "Anna: G, Ruth: B♭"; the setlist
@@ -10,22 +11,24 @@ import XCTest
 final class SingerKeysTests: XCTestCase {
     /// Amazing Grace as a leader keeps it, with Anna's and Ruth's keys.
     private static let chart = """
-    {title: Amazing Grace}
-    {artist: John Newton}
-    {key: G}
-    {x_singer_key: Anna Visser: G}
-    {x_singer_key: Ruth Jansen: Bb}
-    {tempo: 72}
-    {time: 3/4}
+        {title: Amazing Grace}
+        {artist: John Newton}
+        {key: G}
+        {x_singer_key: Anna Visser: G}
+        {x_singer_key: Ruth Jansen: Bb}
+        {tempo: 72}
+        {time: 3/4}
 
-    {start_of_verse: Verse 1}
-    A[G]mazing [G7]grace, how [C]sweet the [G]sound
-    That [G]saved a [Em]wretch like [D]me!
-    {end_of_verse}
-    """
+        {start_of_verse: Verse 1}
+        A[G]mazing [G7]grace, how [C]sweet the [G]sound
+        That [G]saved a [Em]wretch like [D]me!
+        {end_of_verse}
+        """
 
     private func song(_ chordPro: String = chart, key: String = "G") -> Song {
-        Song(id: "grace-typed", title: "Amazing Grace", artist: "John Newton", key: key, time: "3/4", bpm: 72, credits: ["John Newton", "Public domain"], chordPro: chordPro)
+        Song(
+            id: "grace-typed", title: "Amazing Grace", artist: "John Newton", key: key, time: "3/4", bpm: 72, credits: ["John Newton", "Public domain"],
+            chordPro: chordPro)
     }
 
     func testAChartKeepsOneKeyForEachSinger() {
@@ -35,7 +38,9 @@ final class SingerKeysTests: XCTestCase {
         XCTAssertNil(s.singerKey(for: "Esther de Vries"))
         XCTAssertNil(s.singerKey(for: nil))
         // A later line for the same singer replaces the first; a line with no name or no key is skipped.
-        let later = song(Self.chart.replacingOccurrences(of: "{tempo: 72}", with: "{x_singer_key: Anna Visser: A}\n{x_singer_key: Gm}\n{x_singer_key: Esther: H}\n{tempo: 72}"))
+        let later = song(
+            Self.chart.replacingOccurrences(
+                of: "{tempo: 72}", with: "{x_singer_key: Anna Visser: A}\n{x_singer_key: Gm}\n{x_singer_key: Esther: H}\n{tempo: 72}"))
         XCTAssertEqual(later.singerKeys, [SingerKey(name: "Ruth Jansen", key: "B♭"), SingerKey(name: "Anna Visser", key: "A")])
         // The directive is not a chart line, and the chart's own key is untouched.
         XCTAssertEqual(s.chart.sections.count, 1)
@@ -75,8 +80,12 @@ final class SingerKeysTests: XCTestCase {
         draft.setSingerKey("Anna Visser", to: "A")
         draft.text += "\n{x_singer_key: Anna Visser: C}\n{x_singer_key: Esther de Vries: D}"
         draft.textChanged()
-        XCTAssertEqual(draft.singerKeys, [SingerKey(name: "Anna Visser", key: "A"), SingerKey(name: "Ruth Jansen", key: "B♭"),
-                                          SingerKey(name: "Esther de Vries", key: "D")])
+        XCTAssertEqual(
+            draft.singerKeys,
+            [
+                SingerKey(name: "Anna Visser", key: "A"), SingerKey(name: "Ruth Jansen", key: "B♭"),
+                SingerKey(name: "Esther de Vries", key: "D"),
+            ])
         XCTAssertFalse(draft.song(existing: nil, id: "x").chordPro.contains("Anna Visser: C"), "the typed line goes on save; the field's key stays")
     }
 
@@ -133,9 +142,10 @@ final class SingerKeysTests: XCTestCase {
     func testTheKeysTravelInTheChartTheServerKeeps() {
         let state = ChurchState()
         let body = state.songBody(song(), baseVersion: nil)
-        let answer = SongDTO(id: UUID(), starter: false, title: body.title, artist: body.artist ?? "", writers: body.writers ?? "", copyright: body.copyright,
-                             publisher: "", ccliSongNumber: nil, chordpro: body.chordpro, key: body.key, tempo: body.tempo, timeSignature: body.timeSignature ?? "4/4",
-                             stageNote: "", feel: "", countIn: true, archived: false, version: 1, deletedAt: nil)
+        let answer = SongDTO(
+            id: UUID(), starter: false, title: body.title, artist: body.artist ?? "", writers: body.writers ?? "", copyright: body.copyright,
+            publisher: "", ccliSongNumber: nil, chordpro: body.chordpro, key: body.key, tempo: body.tempo, timeSignature: body.timeSignature ?? "4/4",
+            stageNote: "", feel: "", countIn: true, archived: false, version: 1, deletedAt: nil)
         XCTAssertEqual(state.song(from: answer).singerKeys, song().singerKeys)
     }
 }

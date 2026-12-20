@@ -3,6 +3,7 @@
 // without is not asked for)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain's plan PRE-9, piece 6 done-when): "pasting the Amazing Grace text from PRD 7.5 and filling the credits saves a
@@ -71,8 +72,9 @@ final class SongEditorTests: XCTestCase {
         draft.writers = "Mary Byrne"
         draft.copyright = "Public domain"
         let song = draft.song(existing: nil, id: "typed-x")
-        XCTAssertTrue(song.chordPro.hasPrefix("{title: My own title}\n{artist: Mary Byrne}\n{copyright: Public domain}\n{key: Eb}\n{tempo: 84}\n{time: 3/4}\n"),
-                      "the fields are written as directives above the chart")
+        XCTAssertTrue(
+            song.chordPro.hasPrefix("{title: My own title}\n{artist: Mary Byrne}\n{copyright: Public domain}\n{key: Eb}\n{tempo: 84}\n{time: 3/4}\n"),
+            "the fields are written as directives above the chart")
         XCTAssertFalse(song.chordPro.contains("{title: Be Thou"), "the typed directives are replaced by the fields")
         XCTAssertEqual(song.chart.sections.map(\.label), ["Verse 1", "Chorus", "Verse 2"])
         XCTAssertEqual(song.key, "E♭")
@@ -167,7 +169,9 @@ final class SongEditorTests: XCTestCase {
             for key in ["title", "artist", "copyright", "ccli", "key"] {
                 XCTAssertTrue(again.chart.meta[key] == song.chart.meta[key], "\(reading.fileName): the \(key) directive changed")
             }
-            XCTAssertTrue(again.title == song.title && again.key == song.key && again.bpm == song.bpm && again.time == song.time, "\(reading.fileName): the song's details changed")
+            XCTAssertTrue(
+                again.title == song.title && again.key == song.key && again.bpm == song.bpm && again.time == song.time,
+                "\(reading.fileName): the song's details changed")
             XCTAssertTrue(again.credits == song.credits, "\(reading.fileName): the credits changed although none was edited")
             XCTAssertTrue(again.artist == song.artist, "\(reading.fileName): the writers changed")
             checked += 1

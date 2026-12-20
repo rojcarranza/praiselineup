@@ -1,8 +1,9 @@
 // token parity against the CSS (including each light theme in `themes.css`)
 
-import XCTest
-import UIKit
 import SwiftUI
+import UIKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain, PRE-9 piece 1): "A test fails if any colour, size or timing in the app differs from the delivered token files."
@@ -46,7 +47,8 @@ final class DesignTokenParityTests: XCTestCase {
         let decl = try NSRegularExpression(pattern: "--([\\w-]+)\\s*:\\s*([^;]+);")
         var themes: [(id: String, values: [String: String], isDefault: Bool)] = []
         for m in blocks.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
-            let selector = String(text[Range(m.range(at: 1), in: text)!]), body = String(text[Range(m.range(at: 2), in: text)!])
+            let selector = String(text[Range(m.range(at: 1), in: text)!])
+            let body = String(text[Range(m.range(at: 2), in: text)!])
             guard let i = id.firstMatch(in: selector, range: NSRange(selector.startIndex..., in: selector)) else { continue }
             var values: [String: String] = [:]
             for d in decl.matches(in: body, range: NSRange(body.startIndex..., in: body)) {
@@ -71,7 +73,10 @@ final class DesignTokenParityTests: XCTestCase {
     private func px(_ v: String) -> Double? { Double(v.replacingOccurrences(of: "px", with: "").replacingOccurrences(of: "ms", with: "")) }
 
     private func assertColor(_ got: UIColor, _ want: PLColorValue, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
         got.getRed(&r, green: &g, blue: &b, alpha: &a)
         XCTAssertEqual(Int((r * 255).rounded()), want.r, "\(name) red", file: file, line: line)
         XCTAssertEqual(Int((g * 255).rounded()), want.g, "\(name) green", file: file, line: line)
@@ -127,7 +132,8 @@ final class DesignTokenParityTests: XCTestCase {
 
     // Intent (PLS-455): themes are data. DesignTokens.lightThemes lists exactly the blocks of themes.css, in order, with one default.
     func testLightThemesMatchThemesCSS() throws {
-        let css = try read("colors.css"), themes = try readThemes()
+        let css = try read("colors.css")
+        let themes = try readThemes()
         XCTAssertEqual(DesignTokens.lightThemes.map(\.id), themes.map(\.id))
         XCTAssertEqual(themes.filter(\.isDefault).count, 1)
         XCTAssertEqual(PLLightTheme.defaultID, themes.first(where: \.isDefault)?.id)
@@ -146,13 +152,17 @@ final class DesignTokenParityTests: XCTestCase {
             XCTAssertEqual(token.accentShadow.count, matches.count, "\(theme.id) shadow-accent")
             for (l, m) in zip(token.accentShadow, matches) {
                 func g(_ i: Int) -> String? { Range(m.range(at: i), in: value).map { String(value[$0]) } }
-                XCTAssertEqual([Double(l.x), Double(l.y), Double(l.blur), Double(l.spread)], [Double(g(1)!)!, Double(g(2)!)!, Double(g(3)!)!, Double(g(4) ?? "0")!], "\(theme.id) shadow-accent")
+                XCTAssertEqual(
+                    [Double(l.x), Double(l.y), Double(l.blur), Double(l.spread)], [Double(g(1)!)!, Double(g(2)!)!, Double(g(3)!)!, Double(g(4) ?? "0")!],
+                    "\(theme.id) shadow-accent")
                 let rgba = g(5)!.split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces))! }
                 XCTAssertEqual(l.color, PLColorValue(Int(rgba[0]), Int(rgba[1]), Int(rgba[2]), rgba[3]), "\(theme.id) shadow-accent")
             }
         }
         // tokens.json carries the same themes for the design system's own tools; it must not drift from themes.css.
-        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.tokensDir.deletingLastPathComponent().appendingPathComponent("tokens.json"))) as! [String: Any]
+        let json =
+            try JSONSerialization.jsonObject(with: Data(contentsOf: Self.tokensDir.deletingLastPathComponent().appendingPathComponent("tokens.json")))
+            as! [String: Any]
         let listed = try XCTUnwrap(json["lightThemes"] as? [[String: Any]])
         XCTAssertEqual(listed.map { $0["id"] as? String }, themes.map(\.id))
         for (entry, theme) in zip(listed, themes) {
@@ -179,7 +189,9 @@ final class DesignTokenParityTests: XCTestCase {
         XCTAssertEqual(DesignTokens.durationsMs.count, css.keys.filter { $0.hasPrefix("dur-") }.count)
         // The typed accessors the components use read the same values.
         XCTAssertEqual(Double(PLMotion.base) * 1000, DesignTokens.durationsMs["dur-base"]!, accuracy: 0.001)
-        XCTAssertEqual(PLLayout.hitMin, 44); XCTAssertEqual(PLLayout.hitStage, 64); XCTAssertEqual(PLRadius.card, PLRadius.lg)
+        XCTAssertEqual(PLLayout.hitMin, 44)
+        XCTAssertEqual(PLLayout.hitStage, 64)
+        XCTAssertEqual(PLRadius.card, PLRadius.lg)
         XCTAssertEqual(Double(PLSpace.s6), px(css["space-6"]!))
     }
 
@@ -192,7 +204,9 @@ final class DesignTokenParityTests: XCTestCase {
             XCTAssertEqual(shadow.layers.count, matches.count, shadow.rawValue)
             for (l, m) in zip(shadow.layers, matches) {
                 func g(_ i: Int) -> String? { Range(m.range(at: i), in: value).map { String(value[$0]) } }
-                XCTAssertEqual(Double(l.x), Double(g(1)!)); XCTAssertEqual(Double(l.y), Double(g(2)!)); XCTAssertEqual(Double(l.blur), Double(g(3)!))
+                XCTAssertEqual(Double(l.x), Double(g(1)!))
+                XCTAssertEqual(Double(l.y), Double(g(2)!))
+                XCTAssertEqual(Double(l.blur), Double(g(3)!))
                 XCTAssertEqual(Double(l.spread), Double(g(4) ?? "0")!)
                 let rgba = g(5)!.split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces))! }
                 XCTAssertEqual(l.color, PLColorValue(Int(rgba[0]), Int(rgba[1]), Int(rgba[2]), rgba[3]), shadow.rawValue)

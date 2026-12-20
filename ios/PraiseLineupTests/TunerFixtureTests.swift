@@ -17,6 +17,7 @@
 
 import AVFoundation
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-844, the captain's "the tuner is not accurate for acoustic guitar and ... the measurement disappears faster"): real recordings of acoustic
@@ -52,7 +53,8 @@ final class TunerFixtureTests: XCTestCase {
         let files = try! FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".wav") }.sorted()
         return files.map { file in
             let midi = Int(file.dropLast(4).split(separator: "-")[1])!
-            return Note(name: String(file.dropLast(4)), string: Tuning.guitarStandard.notes.firstIndex(of: midi)!, samples: load(folder.appendingPathComponent(file)))
+            return Note(
+                name: String(file.dropLast(4)), string: Tuning.guitarStandard.notes.firstIndex(of: midi)!, samples: load(folder.appendingPathComponent(file)))
         }
     }()
 
@@ -67,8 +69,13 @@ final class TunerFixtureTests: XCTestCase {
         var given = false
         var failure: NSError?
         converter.convert(to: output, error: &failure) { _, status in
-            if given { status.pointee = .endOfStream; return nil }
-            given = true; status.pointee = .haveData; return input
+            if given {
+                status.pointee = .endOfStream
+                return nil
+            }
+            given = true
+            status.pointee = .haveData
+            return input
         }
         XCTAssertNil(failure)
         return Array(UnsafeBufferPointer(start: output.floatChannelData![0], count: Int(output.frameLength)))
@@ -78,7 +85,9 @@ final class TunerFixtureTests: XCTestCase {
     static func detuned(_ x: [Float], cents: Double) -> [Float] {
         let ratio = pow(2, cents / 1_200)
         return (0..<Int(Double(x.count - 2) / ratio)).map { i in
-            let p = Double(i) * ratio, j = Int(p), f = Float(p - Double(j))
+            let p = Double(i) * ratio
+            let j = Int(p)
+            let f = Float(p - Double(j))
             return x[j] * (1 - f) + x[j + 1] * f
         }
     }
@@ -87,8 +96,12 @@ final class TunerFixtureTests: XCTestCase {
     static func heard(_ x: [Float], peak: Float?, leadIn: Double = 1) -> [Float] {
         var samples = x
         if let peak {
-            var loudest: Float = 0, i = 0
-            while i + 2_048 <= x.count { loudest = max(loudest, WindowAccumulator.rms(x[i..<(i + 2_048)])); i += 512 }
+            var loudest: Float = 0
+            var i = 0
+            while i + 2_048 <= x.count {
+                loudest = max(loudest, WindowAccumulator.rms(x[i..<(i + 2_048)]))
+                i += 512
+            }
             samples = x.map { $0 * peak / loudest }
         }
         // The room before the first pluck: a person opens the tuner, then plays.
@@ -101,7 +114,9 @@ final class TunerFixtureTests: XCTestCase {
     }
 
     /// Feeds the samples to a tuner as the tap would, in the 4,800-sample buffers iOS delivers, and records what the screen shows after each window.
-    static func play(_ samples: [Float], tuning: Tuning = .guitarStandard, a4: Double = 440, rate: Double = rate, lockedTo: Int? = nil) -> (frames: [Frame], tuner: Tuner) {
+    static func play(_ samples: [Float], tuning: Tuning = .guitarStandard, a4: Double = 440, rate: Double = rate, lockedTo: Int? = nil) -> (
+        frames: [Frame], tuner: Tuner
+    ) {
         let tuner = Tuner(tuning: tuning, referenceA: a4)
         tuner.markListeningForTests()
         if let lockedTo { tuner.lock(to: lockedTo) }
@@ -113,7 +128,10 @@ final class TunerFixtureTests: XCTestCase {
             samples[start..<end].withUnsafeBufferPointer { listener.append($0.baseAddress!, count: end - start) }
             while let heard = listener.next() {
                 tuner.ingest(heard)
-                frames.append(Frame(time: heard.at, ringing: heard.level > ringing, string: tuner.target?.string, cents: tuner.target?.cents, isHeld: tuner.isHeld, clear: heard.isClear))
+                frames.append(
+                    Frame(
+                        time: heard.at, ringing: heard.level > ringing, string: tuner.target?.string, cents: tuner.target?.cents, isHeld: tuner.isHeld,
+                        clear: heard.isClear))
             }
             start = end
         }
@@ -131,8 +149,14 @@ final class TunerFixtureTests: XCTestCase {
         var wrongHere = false
         for frame in frames where frame.ringing {
             tally.ringing += 1
-            guard let string = frame.string, let cents = frame.cents else { tally.blank += 1; continue }
-            if string != expected || abs(cents) > 50 { tally.wrong += 1; wrongHere = true }
+            guard let string = frame.string, let cents = frame.cents else {
+                tally.blank += 1
+                continue
+            }
+            if string != expected || abs(cents) > 50 {
+                tally.wrong += 1
+                wrongHere = true
+            }
         }
         if wrongHere { tally.wrongNotes.append(name) }
     }
@@ -222,7 +246,9 @@ final class TunerFixtureTests: XCTestCase {
             let f = Double(k) * hz * sqrt(1 + 1e-4 * Double(k * k))
             for i in 0..<n {
                 let t = Double(i) / rate
-                out[i] += Float(sin(2 * .pi * f * t + Double(k)) / Double(k) * (k == 1 ? lowCut : k == 2 ? sqrt(lowCut) : 1) * min(1, t / 0.005) * exp(-t * (1.2 + 0.4 * Double(k))))
+                out[i] += Float(
+                    sin(2 * .pi * f * t + Double(k)) / Double(k) * (k == 1 ? lowCut : k == 2 ? sqrt(lowCut) : 1) * min(1, t / 0.005)
+                        * exp(-t * (1.2 + 0.4 * Double(k))))
             }
         }
         let loudest = out.map(abs).max() ?? 1
@@ -342,7 +368,8 @@ final class TunerFixtureTests: XCTestCase {
             }
         }
         for (delay, gain) in [(1.6, 1.0), (2.0, 0.7), (2.0, 1.0)] as [(Double, Float)] {
-            let start = Int(delay * Self.rate), ramp = Int(0.005 * Self.rate)
+            let start = Int(delay * Self.rate)
+            let ramp = Int(0.005 * Self.rate)
             var mix = tone(4)
             for i in start..<mix.count { mix[i] = i < start + ramp ? mix[i] * Float(start + ramp - i) / Float(ramp) : 0 }
             for (i, v) in tone(4 - delay).enumerated() where start + i < mix.count { mix[start + i] += gain * v }
@@ -356,7 +383,8 @@ final class TunerFixtureTests: XCTestCase {
         let note = Self.pluck(108)
         let at440 = try XCTUnwrap(Self.play(note).tuner.target)
         let at432 = try XCTUnwrap(Self.play(note, a4: 432).tuner.target)
-        XCTAssertEqual(at440.string, 1); XCTAssertEqual(at432.string, 1)
+        XCTAssertEqual(at440.string, 1)
+        XCTAssertEqual(at432.string, 1)
         XCTAssertEqual(at432.cents - at440.cents, 1_200 * log2(440.0 / 432), accuracy: 0.5, "the same sound reads 31.8 cents higher against A = 432")
     }
 

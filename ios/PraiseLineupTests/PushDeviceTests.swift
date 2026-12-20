@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// The moves of one phone's push registration: a mute changed offline, a sign-out that cannot reach the server, a deleted account

@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Songs with no beats entered get beats guessed from the words (PLS-489 piece 2): a beat for each syllable, each line scaled to whole bars,
@@ -7,8 +8,10 @@ final class BeatGuessTests: XCTestCase {
     private func guess(_ text: String, bar: Int = 4) -> [Int] { BeatGuess.beats(for: ChartLineModel(text), beatsPerBar: bar) }
 
     func testSyllablesOfCommonLyrics() {
-        let cases: [(String, Int)] = [("Amazing grace", 4), ("how sweet the sound", 4), ("wretch like me", 3), ("saved", 1), ("Almighty", 3), ("Hallelujah", 4),
-                                      ("love", 1), ("table", 2), ("rejoice", 2), ("Jesus", 2), ("Lord God", 2)]
+        let cases: [(String, Int)] = [
+            ("Amazing grace", 4), ("how sweet the sound", 4), ("wretch like me", 3), ("saved", 1), ("Almighty", 3), ("Hallelujah", 4),
+            ("love", 1), ("table", 2), ("rejoice", 2), ("Jesus", 2), ("Lord God", 2),
+        ]
         for (words, expected) in cases { XCTAssertEqual(BeatGuess.syllables(in: words, endsWord: true), expected, words) }
     }
 
@@ -31,8 +34,10 @@ final class BeatGuessTests: XCTestCase {
     }
 
     func testEveryGuessedChordStartsOnABarLineOrHalfWayThroughOne() {
-        let lines = ["A[G]mazing [G7]grace, how [C]sweet the [G]sound", "[G]Lord of all [D]hosts", "[G]Holy, holy, [D]holy, [C]Lord",
-                     "[G]Praise [D]Him [C]now [Em]and [Am]always [F]more", "Sometimes you've gotta [B]dance"]
+        let lines = [
+            "A[G]mazing [G7]grace, how [C]sweet the [G]sound", "[G]Lord of all [D]hosts", "[G]Holy, holy, [D]holy, [C]Lord",
+            "[G]Praise [D]Him [C]now [Em]and [Am]always [F]more", "Sometimes you've gotta [B]dance",
+        ]
         for bar in [4, 6, 2, 3] {
             for text in lines {
                 let unit = bar >= 4 && bar % 2 == 0 ? bar / 2 : bar
@@ -58,7 +63,8 @@ final class BeatGuessTests: XCTestCase {
     }
 
     func testAnUntimedSongNowHasATimelineAndEnteredBeatsStillWin() throws {
-        let text = "{start_of_verse: Verse 1}\nA[G]mazing [G7]grace, how [C]sweet the [G]sound\nThat [G]saved a [Em]wretch like [D]me\n{x_beats: 3 6 3}\n{end_of_verse}"
+        let text =
+            "{start_of_verse: Verse 1}\nA[G]mazing [G7]grace, how [C]sweet the [G]sound\nThat [G]saved a [Em]wretch like [D]me\n{x_beats: 3 6 3}\n{end_of_verse}"
         let t = try XCTUnwrap(ChordTimeline(sections: ChordPro.parse(text).sections.anchoredToChart, beatsPerBar: 3))
         let first = t.entries.prefix(4).map(\.beats)
         XCTAssertEqual(first.reduce(0, +) % 3, 0, "the guessed line is whole bars")

@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-327, the captain's words): "Away dates. Members mark dates they can't serve ahead of time; the leader sees them while
@@ -167,6 +168,8 @@ final class AwayDatesTests: SyncTestCase {
         let next = calendar.date(byAdding: .hour, value: 1, to: late)!
         XCTAssertTrue(christmas.contains(late, calendar: calendar))
         XCTAssertFalse(christmas.contains(next, calendar: calendar))
-        XCTAssertEqual(AwayRange(from: late, to: calendar.date(byAdding: .day, value: -7, to: late)!, calendar: calendar), christmas, "picked the wrong way round, it is put in order")
+        XCTAssertEqual(
+            AwayRange(from: late, to: calendar.date(byAdding: .day, value: -7, to: late)!, calendar: calendar), christmas,
+            "picked the wrong way round, it is put in order")
     }
 }

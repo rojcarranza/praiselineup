@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-435, the captain: "i think we need to have like a guide on how to use the app like other apps like guiding how to navigate and
@@ -54,7 +55,8 @@ final class GettingStartedTests: XCTestCase {
 
     func testTheCardLeavesByItselfWhenAllFourAreDone() {
         let store = justMe()
-        store.noteSongOpened(); store.noteStageStarted()
+        store.noteSongOpened()
+        store.noteStageStarted()
         _ = store.add(ownSong())
         XCTAssertTrue(store.showsGuide, "three of four")
         store.saveSetlist(PersonalSetlist(name: "Friday", songIDs: ["mine-1"]))
@@ -110,7 +112,8 @@ final class GettingStartedTests: XCTestCase {
     /// Intent (PLS-535, answer guide = gone): a finished Getting started stays gone for good, whatever is undone afterwards.
     func testAFinishedJustMeCardStaysGoneWhenAStepIsUndone() {
         let store = justMe()
-        store.noteSongOpened(); store.noteStageStarted()
+        store.noteSongOpened()
+        store.noteStageStarted()
         _ = store.add(ownSong())
         store.saveSetlist(PersonalSetlist(name: "Friday", songIDs: ["mine-1"]))
         XCTAssertFalse(store.showsGuide)
@@ -123,14 +126,16 @@ final class GettingStartedTests: XCTestCase {
 
     func testAGuideThatWasFinishedBeforeItWasKeptIsNotedWhenTheStoreLoads() throws {
         let store = justMe()
-        store.noteSongOpened(); store.noteStageStarted()
+        store.noteSongOpened()
+        store.noteStageStarted()
         _ = store.add(ownSong())
         store.saveSetlist(PersonalSetlist(name: "Friday", songIDs: ["mine-1"]))
         // A store saved before `finished` existed has the steps done and no flag.
         let file = dir.appendingPathComponent("church.json")
         let saved = try String(contentsOf: file, encoding: .utf8)
         XCTAssertTrue(saved.contains(#""finished":true"#))
-        try saved.replacingOccurrences(of: #""finished":true,"#, with: "").replacingOccurrences(of: #","finished":true"#, with: "").write(to: file, atomically: true, encoding: .utf8)
+        try saved.replacingOccurrences(of: #""finished":true,"#, with: "").replacingOccurrences(of: #","finished":true"#, with: "").write(
+            to: file, atomically: true, encoding: .utf8)
         XCTAssertFalse(try String(contentsOf: file, encoding: .utf8).contains("finished"))
         XCTAssertEqual(ChurchStore(directory: dir).state.guide?.finished, true)
     }
@@ -150,7 +155,9 @@ final class GettingStartedTests: XCTestCase {
         return store
     }
 
-    private func groupSong() -> Song { Song(id: "g-1", title: "Grace", artist: "Us", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La [C]la\n{end_of_verse}") }
+    private func groupSong() -> Song {
+        Song(id: "g-1", title: "Grace", artist: "Us", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La [C]la\n{end_of_verse}")
+    }
 
     func testALeaderGetsFiveStepsAndAMemberFourInTheGroupsWords() {
         let church = group()
@@ -185,7 +192,9 @@ final class GettingStartedTests: XCTestCase {
     func testAFinishedGroupCardStaysGoneWhenTheSetlistGoesBackToDraftOrReadyMarksClear() {
         let store = group(role: .member)
         let service = store.planDate(kind: .service, date: .now.addingTimeInterval(86_400 * 7), place: "", sets: [], assignments: [:])
-        store.noteScheduleOpened(); store.noteSongOpened(inLineup: true); store.noteStageStarted()
+        store.noteScheduleOpened()
+        store.noteSongOpened(inLineup: true)
+        store.noteStageStarted()
         XCTAssertTrue(store.add(groupSong()))
         store.saveLineup(Lineup(entries: [LineupEntry(songID: "g-1")]), for: service.id)
         store.setReady(true, for: "g-1")

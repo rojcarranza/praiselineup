@@ -12,8 +12,10 @@ enum LibraryHome {
     /// The first letter a song sits under in A to Z: its title without leading quotes, in capitals; anything that is not a letter goes under #.
     static func letter(of title: String) -> String {
         let trimmed = title.drop { "’'\"“‘".contains($0) }
-        guard let first = trimmed.first?.uppercased().first, first.isLetter, let base = String(first).folding(options: .diacriticInsensitive, locale: nil).first,
-              ("A"..."Z").contains(base) else { return "#" }
+        guard let first = trimmed.first?.uppercased().first, first.isLetter,
+            let base = String(first).folding(options: .diacriticInsensitive, locale: nil).first,
+            ("A"..."Z").contains(base)
+        else { return "#" }
         return String(base)
     }
 
@@ -34,8 +36,13 @@ enum LibraryHome {
         var others: [LibrarySong] = []
         for song in sorted {
             let letter = letter(of: song.song.title)
-            if letter == "#" { others.append(song) }
-            else if sections.last?.letter == letter { sections[sections.count - 1].songs.append(song) } else { sections.append((letter, [song])) }
+            if letter == "#" {
+                others.append(song)
+            } else if sections.last?.letter == letter {
+                sections[sections.count - 1].songs.append(song)
+            } else {
+                sections.append((letter, [song]))
+            }
         }
         return others.isEmpty ? sections : sections + [("#", others)]
     }
@@ -44,7 +51,7 @@ enum LibraryHome {
     static func recentlyAdded(_ songs: [LibrarySong]) -> [LibrarySong] {
         songs.enumerated().sorted { a, b in
             switch (a.element.song.addedAt, b.element.song.addedAt) {
-            case let (x?, y?) where x != y: return x > y
+            case (let x?, let y?) where x != y: return x > y
             case (_?, nil): return true
             case (nil, _?): return false
             default: return a.offset > b.offset
@@ -60,7 +67,10 @@ enum LibraryHome {
 
 /// One library on the home: where its songs come from, its name and its tile.
 struct LibraryEntry: Identifiable, Equatable {
-    enum Kind: Equatable { case group(UUID), mine, catalog, songbook }
+    enum Kind: Equatable {
+        case group(UUID)
+        case mine, catalog, songbook
+    }
     /// The chip `LibraryModel` holds this library's songs under.
     let id: String
     let kind: Kind

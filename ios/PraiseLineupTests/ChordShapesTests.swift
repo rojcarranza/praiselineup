@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRE-9 piece 2, done when): "Tapping any chord in the five hymns shows its diagram with networking off" and
@@ -32,7 +33,9 @@ final class ChordShapesTests: XCTestCase {
     func testBarreAndSlashShapes() {
         let f = ChordShapes.shared.shapes(forName: "F").first!
         XCTAssertEqual(f.absoluteFrets, [1, 3, 3, 2, 1, 1])
-        XCTAssertEqual(f.barre?.fret, 1); XCTAssertEqual(f.barre?.from, 0); XCTAssertEqual(f.barre?.to, 5)
+        XCTAssertEqual(f.barre?.fret, 1)
+        XCTAssertEqual(f.barre?.from, 0)
+        XCTAssertEqual(f.barre?.to, 5)
         let bm = ChordShapes.shared.shapes(forName: "Bm").first!
         XCTAssertEqual(bm.barre?.fret, 2)
         XCTAssertEqual(ChordShapes.shared.shapes(forName: "C/E").first?.absoluteFrets, [0, 3, 2, 0, 1, 0])

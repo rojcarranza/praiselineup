@@ -1,7 +1,8 @@
 // group looks (automatic colours assigned in order, persistence across refreshes, accessibility)
 
-import XCTest
 import UIKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain, PLS-89): "I want to be able to change icons of the churches and change colors so I don't confuse the churches." Each person
@@ -63,13 +64,15 @@ final class GroupLookTests: XCTestCase {
         store.seedTwoGroups()
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: "tok"), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, storage: MemorySessionStorage(token: "tok"), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         return (account, store)
     }
 
     func testAPickIsSentForThatGroupAloneAndShowsAtOnceInTheOpenGroupAndAParkedOne() async throws {
         let (account, store) = await signedInModel()
-        let open = store.state.account!.church!.id, parked = store.groups.first { !$0.isOpen }!.id
+        let open = store.state.account!.church!.id
+        let parked = store.groups.first { !$0.isOpen }!.id
         StubServer.routes["PUT churches/\(open.uuidString)/look"] = (204, "")
         StubServer.routes["PUT churches/\(parked.uuidString)/look"] = (204, "")
         let savedOpen = await account.setLook(GroupLook(icon: .dove, color: .sky), for: open)
@@ -87,7 +90,15 @@ final class GroupLookTests: XCTestCase {
         StubServer.routes["PUT churches/\(parked.id.uuidString)/look"] = (404, #"{"reason":"Not found"}"#)
         let saved = await account.setLook(GroupLook(icon: .mountain, color: .indigo), for: parked.id)
         XCTAssertTrue(saved, "a server without the route leaves the pick on this phone")
-        store.reconcileGroups(store.groups.map(\.church).map { var c = $0; if c.id == parked.id { c.icon = nil; c.color = nil }; return c })
+        store.reconcileGroups(
+            store.groups.map(\.church).map {
+                var c = $0
+                if c.id == parked.id {
+                    c.icon = nil
+                    c.color = nil
+                }
+                return c
+            })
         XCTAssertEqual(store.look(of: parked.id), GroupLook(icon: .mountain, color: .indigo))
     }
 
@@ -107,7 +118,9 @@ final class GroupLookTests: XCTestCase {
         store.seedTwoGroups()
         let parked = store.groups.first { !$0.isOpen }!
         store.applyLook(GroupLook(icon: .leaf, color: .earth), to: parked.id)
-        var fresh = parked.church; fresh.icon = "star"; fresh.color = "violet"
+        var fresh = parked.church
+        fresh.icon = "star"
+        fresh.color = "violet"
         store.reconcileGroups([store.state.account!.church!, fresh])
         XCTAssertEqual(store.look(of: parked.id), GroupLook(icon: .star, color: .violet))
     }
@@ -128,12 +141,17 @@ final class GroupLookTests: XCTestCase {
     private func luminance(_ c: PLColorValue, over base: PLColorValue? = nil) -> Double {
         func channel(_ v: Double) -> Double { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
         var (r, g, b) = (Double(c.r), Double(c.g), Double(c.b))
-        if let base, c.a < 1 { r = r * c.a + Double(base.r) * (1 - c.a); g = g * c.a + Double(base.g) * (1 - c.a); b = b * c.a + Double(base.b) * (1 - c.a) }
+        if let base, c.a < 1 {
+            r = r * c.a + Double(base.r) * (1 - c.a)
+            g = g * c.a + Double(base.g) * (1 - c.a)
+            b = b * c.a + Double(base.b) * (1 - c.a)
+        }
         return 0.2126 * channel(r / 255) + 0.7152 * channel(g / 255) + 0.0722 * channel(b / 255)
     }
 
     private func ratio(_ x: PLColorValue, _ y: PLColorValue, over base: PLColorValue) -> Double {
-        let l1 = luminance(x, over: base), l2 = luminance(y, over: base)
+        let l1 = luminance(x, over: base)
+        let l2 = luminance(y, over: base)
         return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
     }
 

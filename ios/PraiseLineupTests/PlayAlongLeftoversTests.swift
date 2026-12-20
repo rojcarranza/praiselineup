@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Source: PLS-890, the captain's approved plan - removing Play along deletes the Audio folder and the `playerFile` setting once at launch.

@@ -10,9 +10,9 @@ enum ServerConfig {
     /// The server a build uses unless `-plServer` says otherwise.
     static var defaultServer: URL {
         #if DEBUG
-        testServer
+            testServer
         #else
-        liveServer
+            liveServer
         #endif
     }
 
@@ -109,15 +109,25 @@ struct APIClient: Sendable {
     /// A value as a request body sends it, to measure what a request will carry.
     static func encode(_ value: some Encodable) throws -> Data { try encoder.encode(value) }
 
-    private struct Failure: Decodable { var reason: String?; var code: String? }
+    private struct Failure: Decodable {
+        var reason: String?
+        var code: String?
+    }
 
-    enum Method: String, Sendable { case get = "GET", post = "POST", put = "PUT", patch = "PATCH", delete = "DELETE" }
+    enum Method: String, Sendable {
+        case get = "GET"
+        case post = "POST"
+        case put = "PUT"
+        case patch = "PATCH"
+        case delete = "DELETE"
+    }
 
     /// A request whose answer is a JSON value.
     func value<R: Decodable>(_ method: Method, _ path: String, body: (any Encodable)? = nil) async throws -> R {
         let data = try await raw(method, path, body)
-        do { return try Self.decoder.decode(R.self, from: data) }
-        catch { throw APIError(status: nil, message: "The server answered in a way this version cannot read.", unreadable: true) }
+        do { return try Self.decoder.decode(R.self, from: data) } catch {
+            throw APIError(status: nil, message: "The server answered in a way this version cannot read.", unreadable: true)
+        }
     }
 
     /// A request whose answer has no body.
@@ -134,11 +144,14 @@ struct APIClient: Sendable {
     /// A request that sends `data` as it is (a JPEG, with its content type) and reads a JSON answer.
     func value<R: Decodable>(_ method: Method, _ path: String, sending data: Data, as contentType: String) async throws -> R {
         let answer = try await raw(method, path, nil, sending: (data, contentType))
-        do { return try Self.decoder.decode(R.self, from: answer) }
-        catch { throw APIError(status: nil, message: "The server answered in a way this version cannot read.") }
+        do { return try Self.decoder.decode(R.self, from: answer) } catch {
+            throw APIError(status: nil, message: "The server answered in a way this version cannot read.")
+        }
     }
 
-    private func raw(_ method: Method, _ path: String, _ body: (any Encodable)?, sending: (data: Data, type: String)? = nil, fresh: Bool = false) async throws -> Data {
+    private func raw(_ method: Method, _ path: String, _ body: (any Encodable)?, sending: (data: Data, type: String)? = nil, fresh: Bool = false) async throws
+        -> Data
+    {
         var request = URLRequest(url: URL(string: path, relativeTo: baseURL)!.absoluteURL, timeoutInterval: 20)
         if fresh { request.cachePolicy = .reloadIgnoringLocalCacheData }
         request.httpMethod = method.rawValue
@@ -151,9 +164,11 @@ struct APIClient: Sendable {
             request.setValue(sending.type, forHTTPHeaderField: "Content-Type")
             request.httpBody = sending.data
         }
-        let data: Data, response: URLResponse
-        do { (data, response) = try await session.data(for: request) }
-        catch { throw APIError(status: nil, message: "You are offline, or the server cannot be reached.") }
+        let data: Data
+        let response: URLResponse
+        do { (data, response) = try await session.data(for: request) } catch {
+            throw APIError(status: nil, message: "You are offline, or the server cannot be reached.")
+        }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             let failure = try? Self.decoder.decode(Failure.self, from: data)

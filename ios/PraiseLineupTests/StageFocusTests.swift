@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-277, PRD 6.1 F): the Stage Focus filter opens stage mode and hides feed badges while the Focus is on, and

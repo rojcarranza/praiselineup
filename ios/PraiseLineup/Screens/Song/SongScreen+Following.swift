@@ -14,7 +14,9 @@ extension SongScreen {
         guard clicking else { return }
         catchUp = ChordCatchUp()
         metronome.stop()
-        metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: 0, band: bandArranger(song, prefs, drummer: settings.myPart == .drums))
+        metronome.start(
+            owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: 0,
+            band: bandArranger(song, prefs, drummer: settings.myPart == .drums))
     }
 
     // MARK: Chord lights
@@ -26,17 +28,25 @@ extension SongScreen {
 
     /// What the player that plays reads now, whichever phase the bar is in (a lost link keeps the bar and its state).
     private func playerState(_ song: Song) -> SpotifyPlayerState? {
-        switch recording.service { case .spotify?: playback.state; case .appleMusic?: appleMusic.state; case nil: nil }
+        switch recording.service {
+        case .spotify?: playback.state
+        case .appleMusic?: appleMusic.state
+        case nil: nil
+        }
     }
 
     /// What the part buttons are made for: the recording's own version playing for this song (the sing-along version's seconds do not line up
     /// with the recording's lyrics) from Apple Music, and a chart as it stands. Nil when nothing is wanted. A Spotify recording
     /// gets none (the captain's song_parts answer, PLS-1065): Spotify's Developer Policy (III.5) bars lyrics with its recordings, and asking
     /// LRCLIB would send Spotify's track data to another service.
-    struct PartsKey: Hashable { var songID: String; var uri: String; var chart: String }
+    struct PartsKey: Hashable {
+        var songID: String
+        var uri: String
+        var chart: String
+    }
     func partsWanted(_ song: Song) -> PartsKey? {
         guard recording.plays(.appleMusic),
-              recording.version(for: song.id) == .recording, recording.showsBar(for: song.id), let state = playerState(song)
+            recording.version(for: song.id) == .recording, recording.showsBar(for: song.id), let state = playerState(song)
         else { return nil }
         return PartsKey(songID: song.id, uri: state.uri, chart: ChordTimer.chartHash(of: song))
     }
@@ -44,8 +54,14 @@ extension SongScreen {
     /// The parts of the recording that plays, from its timed lyrics; none when the lyrics are not found or match no section of the chart, so the
     /// bar keeps only its position bar. A recording already read is not asked for again when its bar returns after a lost link.
     func loadParts(_ song: Song) async {
-        guard let wanted = partsWanted(song), let state = playerState(song) else { parts = []; return }
-        if let kept = partsKept[wanted] { parts = kept; return }
+        guard let wanted = partsWanted(song), let state = playerState(song) else {
+            parts = []
+            return
+        }
+        if let kept = partsKept[wanted] {
+            parts = kept
+            return
+        }
         parts = []
         let found = LRCLib.Recording(title: state.title, artist: state.artist, duration: state.duration)
         guard let lyrics = try? await SongPartsSource.lyrics(for: found), !Task.isCancelled, partsWanted(song) == wanted else { return }
@@ -69,7 +85,13 @@ extension SongScreen {
 
     /// What this phone is asked to time for the song on screen: the library's chart (a lineup's key or tempo does not time a song twice).
     /// `listenClosed` makes it ask again after Listen, where the recording is picked.
-    struct TimingWanted: Equatable { var songID: String; var chordPro: String; var bpm: Int; var time: String; var listenClosed: Bool }
+    struct TimingWanted: Equatable {
+        var songID: String
+        var chordPro: String
+        var bpm: Int
+        var time: String
+        var listenClosed: Bool
+    }
     func timingWanted(_ song: Song) -> TimingWanted? {
         guard let master = store.song(song.id) else { return nil }
         return TimingWanted(songID: master.id, chordPro: master.chordPro, bpm: master.bpm, time: master.time, listenClosed: sheet == nil)
@@ -79,7 +101,7 @@ extension SongScreen {
     /// song only coming. With no recording found, nothing is asked.
     func wantTiming(_ song: Song) async {
         guard timingWanted(song) != nil, let master = store.song(song.id),
-              let pick = await TimingPick.resolved(for: master, in: store, apple: appleMusic)
+            let pick = await TimingPick.resolved(for: master, in: store, apple: appleMusic)
         else { return }
         guard !Task.isCancelled else { return }
         timer.want(master, pick: pick, priority: .shown)
@@ -97,12 +119,19 @@ extension SongScreen {
         return timer.timedChart(song.chordPro, for: master)
     }
 
-    struct TimelineInput: Equatable { var chordPro: String; var beatsPerBar: Int; var outcome: ChordTimer.Outcome? }
+    struct TimelineInput: Equatable {
+        var chordPro: String
+        var beatsPerBar: Int
+        var outcome: ChordTimer.Outcome?
+    }
     func timelineInput(_ song: Song) -> TimelineInput { TimelineInput(chordPro: song.chordPro, beatsPerBar: song.beatsPerBar, outcome: timingOutcome(song)) }
 
     /// Lights the chord the click is on, about 30 times a second, and clears it when the click stops or counts in. A change of chord is all the chart hears.
     func followClick() async {
-        guard let timeline, clicking else { lit = nil; return }
+        guard let timeline, clicking else {
+            lit = nil
+            return
+        }
         var last: ChordTimeline.Entry?
         while !Task.isCancelled, clicking {
             let clickBeat = metronome.songBeat(for: clickOwner)

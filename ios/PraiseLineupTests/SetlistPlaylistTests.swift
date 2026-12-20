@@ -4,6 +4,7 @@
 // gig's playlist, photographing each step into `PL_SHOTS_DIR`.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-333: "One tap makes an Apple Music playlist of a date's songs in the person's own account. Builds on PLS-302." A stand-in plays the
@@ -22,11 +23,19 @@ final class SetlistPlaylistTests: XCTestCase {
         /// How many playlists Apple Music has made: each new one gets an id of its own.
         private var made = 0
 
-        func search(title: String) async throws -> [AppleMusicTrack] { searched.append(title); return byTitle[title] ?? [] }
+        func search(title: String) async throws -> [AppleMusicTrack] {
+            searched.append(title)
+            return byTitle[title] ?? []
+        }
         func tracks(ids: [String]) async throws -> [AppleMusicTrack] { ids.compactMap { catalog[$0] } }
         func savePlaylist(replacing id: String?, name: String, description: String, trackIDs: [String]) async throws -> AppleMusicPlaylist {
             saves.append((id, name, trackIDs))
-            let saved = id.flatMap { library[$0] == nil ? nil : $0 } ?? { made += 1; return "p.\(made)" }()
+            let saved =
+                id.flatMap { library[$0] == nil ? nil : $0 }
+                ?? {
+                    made += 1
+                    return "p.\(made)"
+                }()
             library[saved] = trackIDs
             return AppleMusicPlaylist(id: saved, url: nil)
         }
@@ -39,7 +48,9 @@ final class SetlistPlaylistTests: XCTestCase {
         defaults.removePersistentDomain(forName: "SetlistPlaylistTests")
     }
 
-    private func track(_ id: String, _ title: String, _ artist: String) -> AppleMusicTrack { AppleMusicTrack(id: id, title: title, artist: artist, duration: 240) }
+    private func track(_ id: String, _ title: String, _ artist: String) -> AppleMusicTrack {
+        AppleMusicTrack(id: id, title: title, artist: artist, duration: 240)
+    }
 
     private func maker(_ library: FakeLibrary) -> SetlistPlaylistMaker {
         SetlistPlaylistMaker(library: library, recordings: RememberedRecordings(defaults: defaults), playlists: RememberedPlaylists(defaults: defaults))
@@ -100,7 +111,7 @@ final class SetlistPlaylistTests: XCTestCase {
         gig.kind = .gig
         gig.sets = [GigSet(name: "Set 1", minutes: 45), GigSet(name: "Set 2", minutes: 40)]
         var lineup = SampleChurch.defaultLineup
-        lineup.entries[0].set = 1 // Holy, Holy, Holy moved to the second set
+        lineup.entries[0].set = 1  // Holy, Holy, Holy moved to the second set
         let playlist = SetlistPlaylist.of(gig, lineup: lineup, group: "The Wanderers") { id in SampleChurch.songs.first { $0.id == id }?.title }
         XCTAssertEqual(playlist.entries.map(\.songID), ["fount", "vision", "well", "grace", "holy"])
         XCTAssertEqual(playlist.name, "The Wanderers · \(gig.shortDate)")
@@ -121,7 +132,7 @@ final class SetlistPlaylistTests: XCTestCase {
         XCTAssertEqual(library.library.count, 1, "a second playlist was made")
         XCTAssertEqual(library.library[first.playlist.id], ["201", "301"])
 
-        library.library = [:] // deleted in Apple Music
+        library.library = [:]  // deleted in Apple Music
         let third = try await maker(library).make(sundayPlaylist())
         XCTAssertFalse(third.updated)
         XCTAssertEqual(library.library.count, 1)

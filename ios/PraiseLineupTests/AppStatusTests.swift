@@ -5,6 +5,7 @@
 // minimum the server applies again after a save, and a failed counts read says so)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-288, PRD 6.1 H): everyone sees the owner's announcement as a banner, and only the owner's account gets the admin screen.
@@ -40,7 +41,9 @@ final class AppStatusTests: XCTestCase {
         ]
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
-        let account = AccountModel(store: ChurchStore(directory: dir), storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: ChurchStore(directory: dir), storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!,
+            session: URLSession(configuration: config))
         await account.signInForTest(id: "roj", name: "Roj")
         return (account, AppStatusModel(account: account, defaults: defaults, now: { Self.clock }))
     }
@@ -49,7 +52,8 @@ final class AppStatusTests: XCTestCase {
 
     private func status(ends: String = "2026-11-20T12:00:00Z", maintenance: String? = nil) -> String {
         let message = maintenance.map { #""\#($0)""# } ?? "null"
-        return #"{"announcements":[{"id":"\#(announcementID)","title":"Update 1.2","body":"Charts load faster.","startsAt":"2026-11-10T08:00:00Z","endsAt":"\#(ends)"}],"maintenanceMessage":\#(message),"minimumAppVersion":"1.1","flags":[{"key":"backing-band","enabled":true},{"key":"new-feed","enabled":false}],"groupFlags":[{"key":"new-feed","churchID":"\#(groupID)","enabled":true}]}"#
+        return
+            #"{"announcements":[{"id":"\#(announcementID)","title":"Update 1.2","body":"Charts load faster.","startsAt":"2026-11-10T08:00:00Z","endsAt":"\#(ends)"}],"maintenanceMessage":\#(message),"minimumAppVersion":"1.1","flags":[{"key":"backing-band","enabled":true},{"key":"new-feed","enabled":false}],"groupFlags":[{"key":"new-feed","churchID":"\#(groupID)","enabled":true}]}"#
     }
 
     // MARK: Banner
@@ -153,7 +157,9 @@ final class AppStatusTests: XCTestCase {
         await relaunched.refresh()
         XCTAssertTrue(relaunched.isEnabled("backing-band"), "a failed read keeps the kept values")
         // The owner turns a switch off: the next read replaces the kept value.
-        StubServer.routes["GET app-status"] = (200, status().replacingOccurrences(of: #"{"key":"backing-band","enabled":true}"#, with: #"{"key":"backing-band","enabled":false}"#))
+        StubServer.routes["GET app-status"] = (
+            200, status().replacingOccurrences(of: #"{"key":"backing-band","enabled":true}"#, with: #"{"key":"backing-band","enabled":false}"#)
+        )
         await relaunched.refresh()
         XCTAssertFalse(AppStatusModel(account: account, defaults: defaults, now: { Self.clock }).isEnabled("backing-band"))
         // Signing out forgets them.
@@ -188,7 +194,9 @@ final class AppStatusTests: XCTestCase {
 
     private func admin() async -> OwnerAdminModel {
         let (account, _) = await signedIn(owner: true)
-        StubServer.routes["GET admin/announcements"] = (200, #"[{"id":"\#(announcementID)","title":"Update 1.2","body":"Charts load faster.","startsAt":"2026-11-10T08:00:00Z"}]"#)
+        StubServer.routes["GET admin/announcements"] = (
+            200, #"[{"id":"\#(announcementID)","title":"Update 1.2","body":"Charts load faster.","startsAt":"2026-11-10T08:00:00Z"}]"#
+        )
         StubServer.routes["GET admin/config"] = (200, #"{"minAppVersion":"1.2","maintenanceMessage":"Back at 10:00"}"#)
         StubServer.routes["GET admin/flags"] = (200, #"[{"key":"new-feed","enabled":false,"churches":[{"churchID":"\#(groupID)","enabled":true}]}]"#)
         StubServer.routes["GET admin/stats"] = (200, #"{"churches":12,"blockedChurches":1,"users":80,"activeChurchesThisWeek":9,"publishedLineups":40}"#)
@@ -246,7 +254,8 @@ final class AppStatusTests: XCTestCase {
             await model.setBlocked(group, blocked: true),
         ]
         XCTAssertEqual(results, [true, true, true, true])
-        XCTAssertEqual(try? JSONSerialization.jsonObject(with: XCTUnwrap(StubServer.bodies["PUT admin/churches/\(groupID)/block"])) as? [String: Bool], ["blocked": true])
+        XCTAssertEqual(
+            try? JSONSerialization.jsonObject(with: XCTUnwrap(StubServer.bodies["PUT admin/churches/\(groupID)/block"])) as? [String: Bool], ["blocked": true])
     }
 
     // Intent (PLS-310): only the owner fills the licensed catalog, and ends a song's licence or takes it out from Owner admin.

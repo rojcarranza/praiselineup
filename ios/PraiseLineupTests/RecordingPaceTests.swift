@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Timing at the recording's tempo (PLS-767 part 2, the approved plan): the chart's tempo only picks half, whole or double time of the recording's,

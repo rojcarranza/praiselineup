@@ -41,7 +41,12 @@ enum RecordingTempo {
     /// exactly the recording's title before one that only begins with it (a live version), then the answer's order. Throws `Unreadable`.
     static func candidates(from data: Data, for recording: Recording) throws -> [String] {
         struct Artist: Decodable { var name: String? }
-        struct Track: Decodable { var id: String?; var trackTitle: String?; var artists: [Artist]?; var durationMs: Double? }
+        struct Track: Decodable {
+            var id: String?
+            var trackTitle: String?
+            var artists: [Artist]?
+            var durationMs: Double?
+        }
         struct Answer: Decodable { var content: [Track] }
         guard let tracks = try? JSONDecoder().decode(Answer.self, from: data).content else { throw Unreadable() }
         let title = plain(recording.title)
@@ -52,7 +57,7 @@ enum RecordingTempo {
         for track in tracks {
             let name = plain(track.trackTitle)
             guard let id = track.id, !name.isEmpty, name == title || name.hasPrefix(title) || title.hasPrefix(name),
-                  (track.artists ?? []).contains(where: { plain($0.name).contains(firstArtist) })
+                (track.artists ?? []).contains(where: { plain($0.name).contains(firstArtist) })
             else { continue }
             let length = track.durationMs.map { $0 / 1000 }
             var gap = 0.0
@@ -72,7 +77,10 @@ enum RecordingTempo {
     /// The tempo (beats a minute) of the first of `ids` an audio-features answer gives one for: above zero, as the service says 0 for none.
     /// Throws `Unreadable`.
     static func tempo(from data: Data, preferring ids: [String]) throws -> Double? {
-        struct Features: Decodable { var id: String?; var tempo: Double? }
+        struct Features: Decodable {
+            var id: String?
+            var tempo: Double?
+        }
         struct Answer: Decodable { var content: [Features] }
         guard let features = try? JSONDecoder().decode(Answer.self, from: data).content else { throw Unreadable() }
         let byID = Dictionary(features.compactMap { f in f.id.map { ($0, f.tempo) } }, uniquingKeysWith: { first, _ in first })

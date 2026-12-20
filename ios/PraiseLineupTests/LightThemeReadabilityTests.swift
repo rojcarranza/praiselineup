@@ -1,13 +1,17 @@
 // and every light theme's text pairs at 4.5:1 (`LightThemeReadabilityTests`)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain, PLS-455): the light themes must be joyful "without compromising the readability". Every light theme keeps each text
 /// pair at WCAG 2's 4.5:1 and the ready mark at 3:1; a theme added later is held to the same pairs with no change here.
 final class LightThemeReadabilityTests: XCTestCase {
     private func luminance(_ c: PLColorValue) -> Double {
-        func channel(_ v: Int) -> Double { let s = Double(v) / 255; return s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4) }
+        func channel(_ v: Int) -> Double {
+            let s = Double(v) / 255
+            return s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+        }
         return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b)
     }
 

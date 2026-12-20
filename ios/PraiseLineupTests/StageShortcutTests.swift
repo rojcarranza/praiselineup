@@ -4,6 +4,7 @@
 // no date, and a service past its time no longer counts as this Sunday).
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-125 item 14): a Shortcut opens stage mode, and a This Sunday widget shows this Sunday's songs and opens stage mode

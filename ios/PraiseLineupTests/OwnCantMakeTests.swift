@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 23, server field `cantMake` from PLS-545): a person's own can't make it answer comes with each date, so a
@@ -7,7 +8,8 @@ final class OwnCantMakeTests: SyncTestCase {
     private func changes(cantMake: Bool?, published: Bool = true) -> String {
         let field = cantMake.map { #""cantMake":\#($0),"# } ?? ""
         let extra = published ? "" : #""firstPublishedAt":"2026-10-30T10:56:00Z","#
-        let date = sundayJSON(published: published).replacingOccurrences(of: #""scriptNote":"Pray first","#, with: #""scriptNote":"Pray first",\#(field)\#(extra)"#)
+        let date = sundayJSON(published: published).replacingOccurrences(
+            of: #""scriptNote":"Pray first","#, with: #""scriptNote":"Pray first",\#(field)\#(extra)"#)
         return #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(date)],"readyMarks":[],"songs":[\#(songJSON)]}"#
     }
 
@@ -40,7 +42,9 @@ final class OwnCantMakeTests: SyncTestCase {
 
     func testALeaderReadsAnswersOnADateWhoseEditWaits() async {
         let (leader, _, engine) = await signedIn(role: "leader", changes: changes(cantMake: nil, published: false))
-        SyncStub.routes["GET churches/\(church)/sundays/\(sunday)/unavailable"] = { _ in (200, #"[{"createdAt":"2026-10-30T11:00:00Z","userID":"\#(self.other)"}]"#) }
+        SyncStub.routes["GET churches/\(church)/sundays/\(sunday)/unavailable"] = { _ in
+            (200, #"[{"createdAt":"2026-10-30T11:00:00Z","userID":"\#(self.other)"}]"#)
+        }
         await engine.syncNow()
         let service = leader.services.first { $0.id == sunday }!
         XCTAssertEqual(service.lineup, .editWaiting)

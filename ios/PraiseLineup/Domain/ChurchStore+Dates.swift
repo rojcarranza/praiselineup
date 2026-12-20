@@ -106,8 +106,9 @@ extension ChurchStore {
     @discardableResult
     func planDate(kind: DateKind, date: Date, place: String, sets: [GigSet], assignments: [String: PersonKey]) -> Service {
         var all = state.services ?? []
-        let service = Service(id: newServiceID(for: date), date: date, assignments: assignments, kind: kind,
-                              place: place.trimmingCharacters(in: .whitespacesAndNewlines), sets: sets)
+        let service = Service(
+            id: newServiceID(for: date), date: date, assignments: assignments, kind: kind,
+            place: place.trimmingCharacters(in: .whitespacesAndNewlines), sets: sets)
         all.append(service)
         persist(all.sorted { $0.date < $1.date })
         if !assignments.isEmpty { enqueue(.roles(service.id)) }
@@ -140,7 +141,8 @@ extension ChurchStore {
     @discardableResult func addRole(_ name: String) -> Bool {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.count <= 40, parts.count < Self.maxRoles,
-              !parts.contains(where: { $0.lowercased() == name.lowercased() }) else { return false }
+            !parts.contains(where: { $0.lowercased() == name.lowercased() })
+        else { return false }
         setParts(parts + [name])
         return true
     }
@@ -180,8 +182,9 @@ extension ChurchStore {
             let day = calendar.date(byAdding: .day, value: days, to: PLClock.now) ?? PLClock.now
             return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
         }
-        let gig = planDate(kind: .gig, date: at(3, 20, 30), place: "The Pavilion, Utrecht",
-                           sets: [GigSet(name: "Set 1", minutes: 45), GigSet(name: "Set 2", minutes: 40)], assignments: [:])
+        let gig = planDate(
+            kind: .gig, date: at(3, 20, 30), place: "The Pavilion, Utrecht",
+            sets: [GigSet(name: "Set 1", minutes: 45), GigSet(name: "Set 2", minutes: 40)], assignments: [:])
         _ = planDate(kind: .rehearsal, date: at(8, 19), place: "Studio 4", sets: [], assignments: [:])
         let ids = SampleChurch.lineup
         var lineup = Lineup()

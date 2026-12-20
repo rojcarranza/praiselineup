@@ -8,12 +8,16 @@ extension SongScreen {
     func startEditing(_ song: Song, scope: ChartEditSession.Scope? = nil) {
         guard let master = store.song(song.id) else { return }
         drawing = false
-        if clicking || metronome.isSuspended(for: clickOwner) { metronome.stop(); barShown = false }
+        if clicking || metronome.isSuspended(for: clickOwner) {
+            metronome.stop()
+            barShown = false
+        }
         savedNote = nil
         // Edit chart opens on the side this person used last on this device; a person who cannot change the team's chart is on their own.
-        edit = ChartEditSession(song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
-                                scope: scope ?? settings.lastEditScope, mayChangeTeam: canEditTeam(master),
-                                base: store.state.sync?.songVersions[master.id])
+        edit = ChartEditSession(
+            song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
+            scope: scope ?? settings.lastEditScope, mayChangeTeam: canEditTeam(master),
+            base: store.state.sync?.songVersions[master.id])
         helpKeptFrom = scrollY
     }
 
@@ -44,12 +48,18 @@ extension SongScreen {
 
     func leave(_ how: EditLeave) {
         guard let edit else { return }
-        if edit.hasChanges { leaving = how } else { leaving = how; finishLeaving() }
+        if edit.hasChanges {
+            leaving = how
+        } else {
+            leaving = how
+            finishLeaving()
+        }
     }
 
     func finishLeaving() {
         let how = leaving
-        edit = nil; leaving = nil
+        edit = nil
+        leaving = nil
         if how == .text { textEditorShown = true }
     }
 
@@ -58,11 +68,13 @@ extension SongScreen {
     func save(_ song: Song) {
         guard var e = edit else { return }
         switch store.saveChart(&e) {
-        case .saved(let number): // A song on the server gets its version number there, which this device's count does not match.
+        case .saved(let number):  // A song on the server gets its version number there, which this device's count does not match.
             savedNote = ChurchState.isServerID(e.song.id) ? String(localized: "Saved") : String(localized: "Saved as version \(number)")
         case .savedMarks: savedNote = String(localized: "Saved your marks")
-        case .asked: // The team's chart changed while this was open: the question of whose to keep is up, so the editor closes on it.
-            edit = nil; leaving = nil; return
+        case .asked:  // The team's chart changed while this was open: the question of whose to keep is up, so the editor closes on it.
+            edit = nil
+            leaving = nil
+            return
         case .nothing: break
         }
         edit = e
@@ -146,10 +158,12 @@ extension SongScreen {
     var openSheet: SongSheet? { editSheet ?? sheet }
 
     var shownSheet: Binding<SongSheet?> {
-        Binding(get: { openSheet }, set: { new in
-            if new == nil, editSheet != nil { withEdit { $0.send(.close) } }
-            sheet = new
-        })
+        Binding(
+            get: { openSheet },
+            set: { new in
+                if new == nil, editSheet != nil { withEdit { $0.send(.close) } }
+                sheet = new
+            })
     }
 
     /// The bar under the chart while editing: Undo, Redo and Revert, what stands unsaved, and Save on an `EditRowFit`, which keeps each of
@@ -159,7 +173,10 @@ extension SongScreen {
         let large = typeSize.isAccessibilitySize
         return VStack(spacing: 8) {
             if edit.scope == .all, !large {
-                HStack(spacing: 8) { versionsAndTextButtons(); Spacer() }
+                HStack(spacing: 8) {
+                    versionsAndTextButtons()
+                    Spacer()
+                }
                 tempoNote(song, edit)
             }
             VStack(alignment: .trailing, spacing: 2) {
@@ -252,10 +269,10 @@ private struct EditTool: View {
     }
 }
 
-private extension View {
+extension View {
     /// Save in the bar's row: below the accessibility sizes at its own size, as the row always had it; at them `EditRowFit` may give it less
     /// room, and its title then gets smaller on its one line instead of being cut.
-    @ViewBuilder func wholeInEditRow(_ large: Bool) -> some View {
+    @ViewBuilder fileprivate func wholeInEditRow(_ large: Bool) -> some View {
         if large { lineLimit(1).minimumScaleFactor(EditRowFit.smallest) } else { fixedSize() }
     }
 }
@@ -290,7 +307,8 @@ struct EditRowFit: Layout {
     private func arrange(width: CGFloat?, subviews: Subviews) -> [CGRect] {
         guard let save = subviews.indices.last else { return [] }
         let statusPart = status && save > 0 ? save - 1 : nil
-        let fixed = subviews.indices.filter { $0 != statusPart }, tools = fixed.dropLast()
+        let fixed = subviews.indices.filter { $0 != statusPart }
+        let tools = fixed.dropLast()
         let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }
         // Offered no width, a tool measures its touch target's width and Save its padding: what each keeps however small its title gets.
         let kept = subviews.indices.map { min(subviews[$0].sizeThatFits(ProposedViewSize(width: 0, height: nil)).width, ideal[$0]) }
@@ -299,7 +317,8 @@ struct EditRowFit: Layout {
         let room = max(total - gaps, 0)
         // A part's title takes no more than the rest of its width, so a part given what it keeps and `factor` of that rest holds its title
         // at `factor` of its size or more.
-        let keeps = fixed.map { kept[$0] }.reduce(0, +), titles = fixed.map { ideal[$0] - kept[$0] }.reduce(0, +)
+        let keeps = fixed.map { kept[$0] }.reduce(0, +)
+        let titles = fixed.map { ideal[$0] - kept[$0] }.reduce(0, +)
         let factor = titles > 0 ? min(1, max(0, (room - keeps) / titles)) : 1
         var widths = ideal
         for i in fixed { widths[i] = kept[i] + (ideal[i] - kept[i]) * factor }

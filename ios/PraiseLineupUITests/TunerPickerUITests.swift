@@ -8,7 +8,8 @@ import XCTest
 final class TunerPickerUITests: UITestCase {
     private func launch(reset: Bool = true, plays: String? = nil, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "tools-tuner", "-plState", "tuner=demo", "-myPart", "Chords", "-smallestTextSize", "14", "-plSilentAudio"]
+        app.launchArguments =
+            ["-plRoute", "tools-tuner", "-plState", "tuner=demo", "-myPart", "Chords", "-smallestTextSize", "14", "-plSilentAudio"]
             + (reset ? ["-plResetStore"] : []) + (plays.map { ["-myPartPlays", $0] } ?? []) + extra
         app.launch()
         return app
@@ -35,7 +36,9 @@ final class TunerPickerUITests: UITestCase {
     func testChoosingAnInstrumentAndATuningChangesTheStringsAndTheRow() {
         let app = launch()
         XCTAssertTrue(element(app, "tuner-instrument").waitForExistence(timeout: 5))
-        XCTAssertTrue(element(app, "tuner-instrument").label.hasPrefix("Guitar, acoustic, Standard"), "starts on an acoustic guitar: \(element(app, "tuner-instrument").label)")
+        XCTAssertTrue(
+            element(app, "tuner-instrument").label.hasPrefix("Guitar, acoustic, Standard"),
+            "starts on an acoustic guitar: \(element(app, "tuner-instrument").label)")
         XCTAssertTrue(app.buttons["tuner-string-5"].exists && !app.buttons["tuner-string-6"].exists, "six strings")
 
         choose(app, kind: "bass4", tuning: "bass4.dropD")
@@ -162,7 +165,9 @@ final class TunerPickerUITests: UITestCase {
     /// cents, In tune, and Not heard, without the microphone (`tuner=demo-strum`: the A 27 cents flat, the G not heard, the rest in tune).
     func testAStrumResultShowsWhichStringsAreOffInTuneOrNotHeard() {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "tools-tuner", "-plResetStore", "-plState", "tuner=demo-strum", "-myPart", "Chords", "-smallestTextSize", "14", "-plSilentAudio"]
+        app.launchArguments = [
+            "-plRoute", "tools-tuner", "-plResetStore", "-plState", "tuner=demo-strum", "-myPart", "Chords", "-smallestTextSize", "14", "-plSilentAudio",
+        ]
         app.launch()
         XCTAssertTrue(element(app, "tuner-strum-results").waitForExistence(timeout: 10), "the strum result shows")
         XCTAssertEqual(element(app, "tuner-strum-1").label, "A string, 27 cents flat")

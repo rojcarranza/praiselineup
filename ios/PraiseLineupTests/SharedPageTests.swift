@@ -3,8 +3,9 @@
 // selection read in place of the page, a link read the way Chrome shares it, shared text, and a page with no chords
 // giving no song, from a saved chord page of a public-domain hymn in `PraiseLineupTests/Fixtures` (`SharedPageTests`)
 
-import XCTest
 import WebKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-649, "Import a chord page shared from Safari or Chrome"): a chord page shared to PraiseLineup becomes the song the page shows,
@@ -124,9 +125,11 @@ final class SharedPageTests: XCTestCase {
 
     func testTheBlockWithTheMostChordLinesIsTheSong() {
         var page = SharedPage()
-        page.blocks = [.init(text: "Monday to Friday\n9 to 5", key: nil),
-                       .init(text: "G   C\nOne\nD   G\nTwo", key: "D"),
-                       .init(text: "G\nOne\nTwo\nThree", key: "A")]
+        page.blocks = [
+            .init(text: "Monday to Friday\n9 to 5", key: nil),
+            .init(text: "G   C\nOne\nD   G\nTwo", key: "D"),
+            .init(text: "G\nOne\nTwo\nThree", key: "A"),
+        ]
         XCTAssertEqual(page.source?.key, "D")
     }
 }

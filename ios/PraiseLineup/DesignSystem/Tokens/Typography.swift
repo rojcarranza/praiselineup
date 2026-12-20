@@ -4,10 +4,23 @@ import UIKit
 
 /// The design's text styles. Sizes and weights come from DesignTokens (`--type-*`); faces are the bundled Newsreader Medium (display and wordmark), Figtree, JetBrains Mono and Newsreader (scripture italics only).
 enum PLText: String, CaseIterable {
-    case wordmark = "type-wordmark", displayXL = "type-display-xl", displayL = "type-display-l", displayM = "type-display-m", displayS = "type-display-s"
-    case title1 = "type-title1", title2 = "type-title2", title3 = "type-title3", headline = "type-headline"
-    case body = "type-body", callout = "type-callout", subhead = "type-subhead", footnote = "type-footnote"
-    case caption = "type-caption", caption2 = "type-caption2", overline = "type-overline", mono = "type-mono"
+    case wordmark = "type-wordmark"
+    case displayXL = "type-display-xl"
+    case displayL = "type-display-l"
+    case displayM = "type-display-m"
+    case displayS = "type-display-s"
+    case title1 = "type-title1"
+    case title2 = "type-title2"
+    case title3 = "type-title3"
+    case headline = "type-headline"
+    case body = "type-body"
+    case callout = "type-callout"
+    case subhead = "type-subhead"
+    case footnote = "type-footnote"
+    case caption = "type-caption"
+    case caption2 = "type-caption2"
+    case overline = "type-overline"
+    case mono = "type-mono"
 
     var token: PLTypeToken { DesignTokens.types[rawValue]! }
 

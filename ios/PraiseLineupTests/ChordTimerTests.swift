@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-767 part 3: each phone times a song by itself when it shows and ahead of time for the next lineup, keeps what it found on the phone only,
@@ -13,7 +14,9 @@ final class ChordTimingMachineTests: XCTestCase {
 
     func testOneRunAtATimeAndAShownSongBeforeOneThatIsOnlyComing() {
         var machine = ChordTimingMachine()
-        let a = key("a"), b = key("b"), c = key("c")
+        let a = key("a")
+        let b = key("b")
+        let c = key("c")
         XCTAssertEqual(machine.handle(.want(a, .ahead, at: now)), .run(a))
         XCTAssertNil(machine.handle(.want(b, .ahead, at: now)), "a is running")
         XCTAssertNil(machine.handle(.want(c, .shown, at: now)))
@@ -24,7 +27,9 @@ final class ChordTimingMachineTests: XCTestCase {
 
     func testASongAlreadyWaitingMovesUpWhenItIsShown() {
         var machine = ChordTimingMachine()
-        let a = key("a"), b = key("b"), c = key("c")
+        let a = key("a")
+        let b = key("b")
+        let c = key("c")
         machine.handle(.want(a, .ahead, at: now))
         machine.handle(.want(b, .ahead, at: now))
         machine.handle(.want(c, .ahead, at: now))
@@ -75,7 +80,9 @@ final class ChordTimingMachineTests: XCTestCase {
     // as on a new install, so a song shown afterwards is asked again.
     func testErasingThisPhoneForgetsEveryAnswerAndEverySongWaiting() {
         var machine = ChordTimingMachine()
-        let a = key("a"), b = key("b"), c = key("c")
+        let a = key("a")
+        let b = key("b")
+        let c = key("c")
         machine.handle(.want(a, .shown, at: now))
         machine.handle(.finished(a, .timed(ChordTimingMachine.Timing(lines: [], setsOrder: false, tempo: 120, chords: 4, timedChords: 4)), askAgain: nil))
         machine.handle(.want(b, .ahead, at: now))
@@ -92,7 +99,8 @@ final class ChordTimingMachineTests: XCTestCase {
     // counts only when its song was wanted again since.
     func testARunUnderWayWhenThePhoneIsErasedCountsOnlyIfItsSongIsWantedAgain() {
         var machine = ChordTimingMachine()
-        let a = key("a"), b = key("b")
+        let a = key("a")
+        let b = key("b")
         machine.handle(.want(a, .shown, at: now))
         machine.handle(.forgotten)
         XCTAssertNil(machine.handle(.want(b, .shown, at: now)), "a's run still holds the one place to run")
@@ -127,25 +135,26 @@ final class ChordTimerTests: XCTestCase {
     }
 
     private func timer(_ services: Services, now: @escaping () -> Date = Date.init) -> ChordTimer {
-        ChordTimer(store: ChordTimingStore(file: file),
-                   lyrics: { _ in
-                       services.lyricsCalls += 1
-                       services.running += 1
-                       services.mostRunning = max(services.mostRunning, services.running)
-                       defer { services.running -= 1 }
-                       if services.holds {
-                           services.holds = false
-                           await withCheckedContinuation { services.held = $0 }
-                       }
-                       try await Task.sleep(for: .milliseconds(10))
-                       return try services.lyrics.get()
-                   },
-                   tempo: { _ in
-                       services.tempoCalls += 1
-                       if services.tempoFails { throw RecordingTempo.Unreadable() }
-                       return services.tempo
-                   },
-                   now: now)
+        ChordTimer(
+            store: ChordTimingStore(file: file),
+            lyrics: { _ in
+                services.lyricsCalls += 1
+                services.running += 1
+                services.mostRunning = max(services.mostRunning, services.running)
+                defer { services.running -= 1 }
+                if services.holds {
+                    services.holds = false
+                    await withCheckedContinuation { services.held = $0 }
+                }
+                try await Task.sleep(for: .milliseconds(10))
+                return try services.lyrics.get()
+            },
+            tempo: { _ in
+                services.tempoCalls += 1
+                if services.tempoFails { throw RecordingTempo.Unreadable() }
+                return services.tempo
+            },
+            now: now)
     }
 
     func testAShownSongIsTimedByItselfAndNothingIsWrittenIntoTheChart() async throws {

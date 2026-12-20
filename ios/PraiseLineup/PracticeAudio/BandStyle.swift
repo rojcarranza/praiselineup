@@ -33,7 +33,8 @@ enum BandStyle: String, CaseIterable, Codable, Identifiable, Sendable {
 
     /// The bass played at step `tick` of a bar (its first step is 0), when the style plays one there. The chord's first step always sounds its root as well.
     func bass(tick: Int, meter: Meter) -> BassStep? {
-        let beat = tick / ticksPerBeat(meter), sub = tick % ticksPerBeat(meter)
+        let beat = tick / ticksPerBeat(meter)
+        let sub = tick % ticksPerBeat(meter)
         switch self {
         case .straight: return .root
         case .ballad: return sub == 0 && beat == 0 ? .root : sub == 0 && beat == 2 ? .fifth : nil
@@ -47,7 +48,9 @@ enum BandStyle: String, CaseIterable, Codable, Identifiable, Sendable {
 
     /// The drums at step `tick` of a bar. `fill` is the bar's closing fill: it plays on the bar's last beat.
     func drums(tick: Int, meter: Meter, fill: Bool) -> [Hit] {
-        let per = ticksPerBeat(meter), beat = tick / per, sub = tick % per
+        let per = ticksPerBeat(meter)
+        let beat = tick / per
+        let sub = tick % per
         let beats = meter.beatsPerBar
         var out: [Hit] = []
         switch self {

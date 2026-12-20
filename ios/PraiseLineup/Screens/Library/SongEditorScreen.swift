@@ -51,13 +51,26 @@ struct SongEditorScreen: View {
         ScrollView {
             if wide {
                 HStack(alignment: .top, spacing: PLSpace.s6) {
-                    VStack(alignment: .leading, spacing: PLSpace.s6) { eyebrow; chartEditor; beatsEditor; credits; history }.frame(maxWidth: .infinity)
+                    VStack(alignment: .leading, spacing: PLSpace.s6) {
+                        eyebrow
+                        chartEditor
+                        beatsEditor
+                        credits
+                        history
+                    }.frame(maxWidth: .infinity)
                     VStack(alignment: .leading, spacing: PLSpace.s6) { preview }.frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, PLLayout.screenMarginIPad).padding(.bottom, PLSpace.s9)
             } else {
-                VStack(alignment: .leading, spacing: PLSpace.s6) { eyebrow; chartEditor; beatsEditor; preview; credits; history }
-                    .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
+                VStack(alignment: .leading, spacing: PLSpace.s6) {
+                    eyebrow
+                    chartEditor
+                    beatsEditor
+                    preview
+                    credits
+                    history
+                }
+                .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
             }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
@@ -70,8 +83,12 @@ struct SongEditorScreen: View {
         .toolbar {
             if asksOnBack {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { gate.request { dismiss() } } label: { Label("Back", systemImage: "chevron.backward") }
-                        .accessibilityIdentifier("editor-back")
+                    Button {
+                        gate.request { dismiss() }
+                    } label: {
+                        Label("Back", systemImage: "chevron.backward")
+                    }
+                    .accessibilityIdentifier("editor-back")
                 }
             }
             if cancelsWith != nil {
@@ -81,7 +98,7 @@ struct SongEditorScreen: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 PLButton(title: "Save", size: .sm, action: save).disabled(!draft.isComplete)
-                    .fixedSize() // the bar offers the pill less width than "Save" needs and it wrapped to two lines; a pill keeps its own width
+                    .fixedSize()  // the bar offers the pill less width than "Save" needs and it wrapped to two lines; a pill keeps its own width
             }
             // The design's plain green pill, not a pill inside the bar's glass capsule.
             .sharedBackgroundVisibility(.hidden)
@@ -92,18 +109,25 @@ struct SongEditorScreen: View {
         .alert("Discard your changes?", isPresented: Binding(get: { session.isAskingToRestore }, set: { if !$0 { send(.keepEditing) } })) {
             Button("Restore this version", role: .destructive) { send(.restoreConfirmed) }
             Button("Keep editing", role: .cancel) {}
-        } message: { Text("Restoring replaces what you typed in this editor.") }
+        } message: {
+            Text("Restoring replaces what you typed in this editor.")
+        }
         .alert("This song was removed", isPresented: Binding(get: { session.isAskingToSaveAsNew }, set: { if !$0 { send(.keepEditing) } })) {
             Button("Save as a new song") { send(.saveAsNewConfirmed) }
             Button("Keep editing", role: .cancel) {}
-        } message: { Text("The song you opened is no longer in the library. Saving makes a new song.") }
+        } message: {
+            Text("The song you opened is no longer in the library. Saving makes a new song.")
+        }
         .alert("Discard your changes?", isPresented: $cancelling) {
             Button("Discard changes", role: .destructive) { cancelsWith?() }
             Button("Keep editing", role: .cancel) {}
-        } message: { Text("What you typed in this editor is not saved.") }
+        } message: {
+            Text("What you typed in this editor is not saved.")
+        }
         .plSheet(isPresented: $detectingKey, detent: .large) {
-            KeyDetectionSheet(song: draft.song(existing: existing, id: existing?.id ?? "key-detection"),
-                              use: { draft.originalKey = $0 }, close: { detectingKey = false })
+            KeyDetectionSheet(
+                song: draft.song(existing: existing, id: existing?.id ?? "key-detection"),
+                use: { draft.originalKey = $0 }, close: { detectingKey = false })
         }
     }
 
@@ -118,8 +142,11 @@ struct SongEditorScreen: View {
             draft = SongEditorDraft(song: starting)
         } else if pasting, LaunchState.current["editor"] == "pasted" {
             // Pictures: Amazing Grace as a chord sheet, with one line the app cannot read.
-            pastedText = "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG            Em          D\nThat saved a wretch like me\nG  C  D  repeat"
-            draft.title = "Amazing Grace"; draft.writers = "John Newton"; draft.copyright = "Public domain"
+            pastedText =
+                "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG            Em          D\nThat saved a wretch like me\nG  C  D  repeat"
+            draft.title = "Amazing Grace"
+            draft.writers = "John Newton"
+            draft.copyright = "Public domain"
         } else if LaunchState.current["editor"] == "sample" {
             // Pictures and tests: PRD 7.5's Amazing Grace pasted, the copyright line filled.
             draft.paste(SongEditorDraft.sampleChordPro)
@@ -153,13 +180,21 @@ struct SongEditorScreen: View {
         if songID == nil || asNew { store.addTarget = startedFor }
         store.saveEdited(song)
         send(.written)
-        if asNew { onSaved(song); if songID != nil { dismiss() } } else { dismiss() }
+        if asNew {
+            onSaved(song)
+            if songID != nil { dismiss() }
+        } else {
+            dismiss()
+        }
     }
 
     // MARK: Pieces
 
     private var eyebrow: some View {
-        Text(verbatim: existing.map { String(localized: "Editing · \($0.title)") } ?? (pasting ? String(localized: "New song, pasted") : String(localized: "New song"))).plText(.overline, color: PLColor.accent)
+        Text(
+            verbatim: existing.map { String(localized: "Editing · \($0.title)") }
+                ?? (pasting ? String(localized: "New song, pasted") : String(localized: "New song"))
+        ).plText(.overline, color: PLColor.accent)
     }
 
     private var chartEditor: some View {
@@ -169,8 +204,8 @@ struct SongEditorScreen: View {
                 PasteButton(payloadType: String.self) { strings in
                     if let pasted = strings.first { if pasting { pastedText = pasted } else { draft.paste(pasted) } }
                 }
-                    .buttonBorderShape(.capsule).tint(PLColor.accent).labelStyle(.titleAndIcon)
-                    .accessibilityIdentifier("paste-chordpro")
+                .buttonBorderShape(.capsule).tint(PLColor.accent).labelStyle(.titleAndIcon)
+                .accessibilityIdentifier("paste-chordpro")
                 if !pasting {
                     sectionChip("Verse") { draft.addSection("verse") }
                     sectionChip("Chorus") { draft.addSection("chorus") }
@@ -195,11 +230,14 @@ struct SongEditorScreen: View {
                 }
                 .overlay(alignment: .topLeading) {
                     if (pasting ? pastedText : draft.text).isEmpty {
-                        Text(pasting ? "Paste chords and lyrics, with the chords on the line above the words they sit over."
-                                     : "Type or paste ChordPro: chords in square brackets, like [G]grace, above the words they sit on.")
-                            .font(PLText.mono.font).foregroundStyle(PLColor.textTertiary)
-                            .padding(.horizontal, 15).padding(.vertical, 16).allowsHitTesting(false)
-                            .accessibilityHidden(true)
+                        Text(
+                            pasting
+                                ? "Paste chords and lyrics, with the chords on the line above the words they sit over."
+                                : "Type or paste ChordPro: chords in square brackets, like [G]grace, above the words they sit on."
+                        )
+                        .font(PLText.mono.font).foregroundStyle(PLColor.textTertiary)
+                        .padding(.horizontal, 15).padding(.vertical, 16).allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     }
                 }
                 .onChange(of: draft.text) { _, _ in draft.textChanged() }
@@ -211,7 +249,9 @@ struct SongEditorScreen: View {
                     PLCard {
                         VStack(alignment: .leading, spacing: PLSpace.s2) {
                             Text("\(unreadable.count) lines the app could not read as chords").plText(.footnote, color: PLColor.warning)
-                            ForEach(Array(unreadable.enumerated()), id: \.offset) { _, line in Text(line).font(PLText.mono.font).foregroundStyle(PLColor.textPrimary) }
+                            ForEach(Array(unreadable.enumerated()), id: \.offset) { _, line in
+                                Text(line).font(PLText.mono.font).foregroundStyle(PLColor.textPrimary)
+                            }
                         }
                     }
                     .accessibilityIdentifier("unreadable-lines")
@@ -231,12 +271,16 @@ struct SongEditorScreen: View {
             PLCard {
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
                     Text("Beats per chord").plText(.footnote, color: PLColor.textSecondary).accessibilityAddTraits(.isHeader)
-                    Text("How many beats each chord plays. While the click plays, the chart lights the chord being played and follows it. A line with none entered shows a guess from its words, a beat for each syllable. Tap a chord to correct it.")
-                        .plText(.caption, color: PLColor.textSecondary)
+                    Text(
+                        "How many beats each chord plays. While the click plays, the chart lights the chord being played and follows it. A line with none entered shows a guess from its words, a beat for each syllable. Tap a chord to correct it."
+                    )
+                    .plText(.caption, color: PLColor.textSecondary)
                     ForEach(lines) { line in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: PLSpace.s3) {
-                                Text(verbatim: [line.sectionLabel, line.lyrics.isEmpty ? nil : line.lyrics].compactMap { $0 }.joined(separator: " · ")).plText(.footnote, color: PLColor.textSecondary).lineLimit(1)
+                                Text(verbatim: [line.sectionLabel, line.lyrics.isEmpty ? nil : line.lyrics].compactMap { $0 }.joined(separator: " · ")).plText(
+                                    .footnote, color: PLColor.textSecondary
+                                ).lineLimit(1)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 if line.entered {
                                     Button("Clear") { draft.clearBeats(section: line.section, line: line.line) }
@@ -248,7 +292,9 @@ struct SongEditorScreen: View {
                                 ForEach(Array(line.chords.enumerated()), id: \.offset) { index, chord in
                                     Menu {
                                         ForEach(Self.beatChoices, id: \.self) { n in
-                                            Button(String(localized: "\(n) beats")) { draft.setBeats(section: line.section, line: line.line, chord: index, to: n) }
+                                            Button(String(localized: "\(n) beats")) {
+                                                draft.setBeats(section: line.section, line: line.line, chord: index, to: n)
+                                            }
                                         }
                                     } label: {
                                         HStack(spacing: 4) {
@@ -321,8 +367,9 @@ struct SongEditorScreen: View {
                 .padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
             PLTextField(label: "Title", placeholder: "Amazing Grace", text: $draft.title, helper: required(draft.title))
             PLTextField(label: "Writers", placeholder: "John Newton", text: $draft.writers, helper: required(draft.writers, draft.requiresWriters))
-            PLTextField(label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: $draft.copyright,
-                        helper: required(draft.copyright, draft.requiresCopyright))
+            PLTextField(
+                label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: $draft.copyright,
+                helper: required(draft.copyright, draft.requiresCopyright))
             if !store.words.isBand {
                 PLTextField(label: "CCLI song number", placeholder: "22025", text: $draft.ccli, helper: "Leave it empty for a public domain song.")
             }
@@ -384,9 +431,12 @@ struct SongEditorScreen: View {
                 }
             }
             Text("The key of the recording you play along with. The chart can move into it with one tap.").plText(.footnote, color: PLColor.textSecondary)
-            PLButton(title: "Find it from a recording", variant: .secondary, size: .sm, icon: "mic") { typing = false; detectingKey = true }
-                .disabled(draft.song(existing: existing, id: "key-detection").chart.chords.isEmpty)
-                .accessibilityIdentifier("editor-original-key-detect")
+            PLButton(title: "Find it from a recording", variant: .secondary, size: .sm, icon: "mic") {
+                typing = false
+                detectingKey = true
+            }
+            .disabled(draft.song(existing: existing, id: "key-detection").chart.chords.isEmpty)
+            .accessibilityIdentifier("editor-original-key-detect")
         }
     }
 
@@ -432,7 +482,8 @@ struct SongEditorScreen: View {
                     }
                     .accessibilityIdentifier("editor-add-singer-key")
                 }
-                Text("The key each singer leads this song in. The setlist editor offers it on a date they lead.").plText(.footnote, color: PLColor.textSecondary)
+                Text("The key each singer leads this song in. The setlist editor offers it on a date they lead.").plText(
+                    .footnote, color: PLColor.textSecondary)
             }
         }
     }
@@ -490,8 +541,10 @@ struct SongEditorScreen: View {
                                 PLFont.sansText(Self.revisionLine(revision.song), .footnote, typeSize: typeSize).plText(.footnote, color: PLColor.textSecondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            PLButton(title: "Restore", variant: .secondary, size: .sm, icon: "rotate-ccw") { send(.restore(SongEditorDraft(song: revision.song))) }
-                                .accessibilityLabel("Restore the version saved \(revision.date?.formatted(date: .abbreviated, time: .shortened) ?? "")")
+                            PLButton(title: "Restore", variant: .secondary, size: .sm, icon: "rotate-ccw") {
+                                send(.restore(SongEditorDraft(song: revision.song)))
+                            }
+                            .accessibilityLabel("Restore the version saved \(revision.date?.formatted(date: .abbreviated, time: .shortened) ?? "")")
                         }
                         .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s4).frame(minHeight: PLLayout.rowHeight)
                     }

@@ -283,7 +283,7 @@ Its services (Google Cloud Run, Neon Postgres, the push key, the backend's own s
 ### no-mistakes gate and review
 
 - **Where it lives:** a local tool on the owner's Mac.
-  The project's `.no-mistakes.yaml` names the checks it runs: the lint, `baseline lint .` (swift-format against the listed findings, shellcheck, the secret scan, the file-size limit), the guard tests and the unit tests the change reaches (`baseline tests`).
+  The project's `.no-mistakes.yaml` names the checks it runs: the lint, `baseline lint .` (swift-format in strict mode, shellcheck, the secret scan, the file-size limit), the guard tests and the unit tests the change reaches (`baseline tests`).
   `baseline` comes from the owner's dotfiles; the gate runs no AI review.
 - **Used for:** no task runs it any more: Infinitary's own review and checks replace it.
   The sender pushes the branch to GitHub (`git push origin <branch>`), which `.githooks/pre-push` allows for a branch other than `main` and `release/*` once `baseline gate` has passed on its tree, and opens the pull request with `Closes #<n>` in its text.

@@ -36,12 +36,19 @@ struct CombineScreen: View {
             } else if wide {
                 HStack(alignment: .top, spacing: PLSpace.s6) {
                     VStack(spacing: PLSpace.s6) { setup }.frame(maxWidth: .infinity)
-                    VStack(spacing: PLSpace.s6) { orderAndKey; preview }.frame(maxWidth: .infinity)
+                    VStack(spacing: PLSpace.s6) {
+                        orderAndKey
+                        preview
+                    }.frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, PLLayout.screenMarginIPad).padding(.bottom, PLSpace.s8)
             } else {
-                VStack(spacing: PLSpace.s6) { setup; orderAndKey; preview }
-                    .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s8)
+                VStack(spacing: PLSpace.s6) {
+                    setup
+                    orderAndKey
+                    preview
+                }
+                .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s8)
             }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
@@ -51,7 +58,7 @@ struct CombineScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 PLButton(title: "Save", size: .sm) { save() }.disabled(picks.isEmpty || first == nil || second == nil || name.isEmpty)
-                    .fixedSize() // the bar offers the pill less width than "Save" needs and it wrapped to two lines; a pill keeps its own width
+                    .fixedSize()  // the bar offers the pill less width than "Save" needs and it wrapped to two lines; a pill keeps its own width
             }
             // The design's plain green pill, not a pill inside the bar's glass capsule (which also fails the contrast audit).
             .sharedBackgroundVisibility(.hidden)
@@ -69,11 +76,15 @@ struct CombineScreen: View {
         guard songs.count >= 2 else { return }
         let grace = songs.first { $0.id == "grace" } ?? songs[0]
         let well = songs.first { $0.id == "well" } ?? songs[1]
-        firstID = grace.id; secondID = well.id; key = grace.key
+        firstID = grace.id
+        secondID = well.id
+        key = grace.key
         name = String(localized: "\(grace.title) with \(well.title.split(separator: " ").prefix(3).joined(separator: " ")) chorus")
         let wellChorus = well.chart.sections.firstIndex { $0.label?.lowercased().hasPrefix("chorus") == true } ?? 0
-        picks = [.init(songID: grace.id, sectionIndex: 0), .init(songID: well.id, sectionIndex: wellChorus),
-                 .init(songID: grace.id, sectionIndex: min(1, grace.chart.sections.count - 1)), .init(songID: well.id, sectionIndex: wellChorus)]
+        picks = [
+            .init(songID: grace.id, sectionIndex: 0), .init(songID: well.id, sectionIndex: wellChorus),
+            .init(songID: grace.id, sectionIndex: min(1, grace.chart.sections.count - 1)), .init(songID: well.id, sectionIndex: wellChorus),
+        ]
     }
 
     private func save() {
@@ -97,8 +108,14 @@ struct CombineScreen: View {
             songPicker("First song", id: $firstID)
             songPicker("Second song", id: $secondID)
         }
-        .onChange(of: firstID) { _, _ in if let first { key = first.key }; picks.removeAll { $0.songID != firstID && $0.songID != secondID } }
-        .onChange(of: secondID) { _, _ in if let first, let second { key = ChurchStore.combineKey(key, first: first, second: second) }; picks.removeAll { $0.songID != firstID && $0.songID != secondID } }
+        .onChange(of: firstID) { _, _ in
+            if let first { key = first.key }
+            picks.removeAll { $0.songID != firstID && $0.songID != secondID }
+        }
+        .onChange(of: secondID) { _, _ in
+            if let first, let second { key = ChurchStore.combineKey(key, first: first, second: second) }
+            picks.removeAll { $0.songID != firstID && $0.songID != secondID }
+        }
         PLCard {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text("Tap a section to add it to the end").plText(.footnote, color: PLColor.textSecondary)
@@ -108,7 +125,9 @@ struct CombineScreen: View {
                         PLFlowLayout(alignment: .center, spacing: 6) {
                             ForEach(Array(song.chart.sections.enumerated()), id: \.offset) { i, s in
                                 let title = s.label ?? s.repeatOf.map { String(localized: "\($0) again") } ?? String(localized: "Section \(i + 1)")
-                                Button { picks.append(.init(songID: song.id, sectionIndex: i)) } label: {
+                                Button {
+                                    picks.append(.init(songID: song.id, sectionIndex: i))
+                                } label: {
                                     Text(title).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textPrimary)
                                         .padding(.horizontal, 12).frame(minHeight: 32).background(PLColor.surfaceSunken, in: Capsule())
                                 }
@@ -129,8 +148,10 @@ struct CombineScreen: View {
             } label: {
                 HStack(spacing: 6) {
                     // A long title wraps to a second line rather than being cut ("It Is Well with My…" beside another picker on iPhone).
-                    Text(verbatim: store.song(id.wrappedValue)?.title ?? String(localized: "Choose")).plText(.subhead).lineLimit(2).multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: store.song(id.wrappedValue)?.title ?? String(localized: "Choose")).plText(.subhead).lineLimit(2).multilineTextAlignment(
+                        .leading
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     PLIcon(name: "chevrons-up-down", size: 14, color: PLColor.textSecondary)
                 }
@@ -143,7 +164,10 @@ struct CombineScreen: View {
         .frame(maxWidth: .infinity)
     }
 
-    private struct PickRow: Identifiable { var id: Int; var pick: ChurchStore.CombinePick }
+    private struct PickRow: Identifiable {
+        var id: Int
+        var pick: ChurchStore.CombinePick
+    }
     private var pickRows: [PickRow] { picks.enumerated().map { PickRow(id: $0.offset, pick: $0.element) } }
 
     /// Moves a section to a place in the order and tells VoiceOver where it landed.

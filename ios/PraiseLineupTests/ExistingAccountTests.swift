@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-41, the captain's words: "i removed my app in my phone, then reinstalled fresh then I tried to login using my existing account
@@ -23,7 +24,9 @@ final class ExistingAccountTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func churchJSON(_ id: String, _ name: String) -> String { #"{"name":"\#(name)","id":"\#(id)","role":"church_admin","country":"NL","kind":"church"}"# }
+    private func churchJSON(_ id: String, _ name: String) -> String {
+        #"{"name":"\#(name)","id":"\#(id)","role":"church_admin","country":"NL","kind":"church"}"#
+    }
     private func songJSON(_ id: String, _ title: String) -> String {
         #"{"publisher":"","tempo":92,"timeSignature":"4\/4","id":"\#(id)","artist":"","stageNote":"","starter":false,"countIn":true,"key":"D","updatedAt":"2026-10-30T10:55:55Z","copyright":"","feel":"","version":1,"source":"public_domain","writers":"","chordpro":"[D]Line","title":"\#(title)","archived":false}"#
     }
@@ -45,7 +48,9 @@ final class ExistingAccountTests: XCTestCase {
             "GET churches/\(newLife)/teams": { _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)"],"id":"\#(self.team)"}]"#) },
             "GET churches/\(praise)/teams": { _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)"],"id":"\#(self.praiseTeam)"}]"#) },
             "GET churches/\(newLife)/invites": { _ in (200, "[]") },
-            "POST churches/\(newLife)/invites": { _ in (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#) },
+            "POST churches/\(newLife)/invites": { _ in
+                (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#)
+            },
             "GET churches/\(newLife)/changes": { _ in (200, self.changes([self.songJSON(self.newLifeSong, "Alleluia")])) },
             "GET churches/\(praise)/changes": { _ in (200, self.changes([self.songJSON(self.praiseSong, "Draw Me Close")])) },
             "GET churches/\(newLife)/sundays": { _ in (200, "[]") },
@@ -60,7 +65,8 @@ final class ExistingAccountTests: XCTestCase {
         let store = ChurchStore(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SyncStub.self]
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         return (account, store, SyncEngine(store: store, account: account))
     }
 
@@ -89,7 +95,9 @@ final class ExistingAccountTests: XCTestCase {
         SyncStub.routes["GET churches/\(made)/members"] = { _ in (200, self.members(self.team)) }
         SyncStub.routes["GET churches/\(made)/teams"] = { _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)"],"id":"\#(self.team)"}]"#) }
         SyncStub.routes["GET churches/\(made)/invites"] = { _ in (200, "[]") }
-        SyncStub.routes["POST churches/\(made)/invites"] = { _ in (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#) }
+        SyncStub.routes["POST churches/\(made)/invites"] = { _ in
+            (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#)
+        }
         let (account, _, _) = model()
         await account.signInForTest(id: "roj", name: "Roj")
         let created = await account.createChurch(name: "Second Church", country: "NL", ccli: "", team: "Band", freshSignIn: false)
@@ -116,7 +124,9 @@ final class ExistingAccountTests: XCTestCase {
     }
 
     func testAGroupWhoseMembersAreNotReadYetShowsNoCountInsteadOfZeroPeople() {
-        let info = GroupInfo(church: ChurchDTO(id: UUID(), name: "Praise Church", country: "NL", ccliLicenceNumber: nil, role: .churchAdmin), members: 0, myPart: nil, isOpen: false)
+        let info = GroupInfo(
+            church: ChurchDTO(id: UUID(), name: "Praise Church", country: "NL", ccliLicenceNumber: nil, role: .churchAdmin), members: 0, myPart: nil,
+            isOpen: false)
         XCTAssertEqual(info.summary, "Church")
     }
 
@@ -149,7 +159,9 @@ final class ExistingAccountTests: XCTestCase {
         let church = ChurchDTO(id: UUID(uuidString: newLife)!, name: "New Life", country: "NL", ccliLicenceNumber: nil, role: role)
         return AccountSnapshot(user: user, church: church, members: members)
     }
-    private func member(_ id: String, _ role: ServerRole) -> MemberDTO { MemberDTO(userID: UUID(uuidString: id)!, displayName: "x", role: role, teamIDs: [], part: nil) }
+    private func member(_ id: String, _ role: ServerRole) -> MemberDTO {
+        MemberDTO(userID: UUID(uuidString: id)!, displayName: "x", role: role, teamIDs: [], part: nil)
+    }
 
     func testTheLastPersonMayLeaveAndTheGroupIsDeletedOthersMustStillHandOver() {
         let other = "5A5A5A5A-4019-42AF-B2B2-5CA463ED2D9A"

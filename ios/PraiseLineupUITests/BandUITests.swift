@@ -10,7 +10,9 @@ final class BandUITests: UITestCase {
 
     private func launch(_ route: String = "song-grace", part: String = "Chords", sheet: Bool = true, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", part, "-smallestTextSize", "14"] + (sheet ? ["-plState", "sheet=sound"] : []) + extra
+        app.launchArguments =
+            ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", part, "-smallestTextSize", "14"] + (sheet ? ["-plState", "sheet=sound"] : [])
+            + extra
         app.launch()
         return app
     }
@@ -33,7 +35,9 @@ final class BandUITests: UITestCase {
         band.tap()
         XCTAssertTrue(isOn(band))
         XCTAssertTrue(app.staticTexts["Waltz"].waitForExistence(timeout: 5), "3/4 plays a waltz")
-        let drums = app.switches["band-drums"], bass = app.switches["band-bass"], pad = app.switches["band-pad"]
+        let drums = app.switches["band-drums"]
+        let bass = app.switches["band-bass"]
+        let pad = app.switches["band-pad"]
         XCTAssertTrue(drums.exists && bass.exists && pad.exists, "the band has no switch for each player")
         XCTAssertTrue(isOn(drums) && isOn(bass) && isOn(pad), "a band starts with every player")
         drums.tap()

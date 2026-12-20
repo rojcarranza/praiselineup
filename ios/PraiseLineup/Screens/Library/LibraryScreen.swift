@@ -53,12 +53,28 @@ struct LibraryScreen: View {
             .plSheet(isPresented: $showAdd, detent: store.isJustMe || store.hasSeveralGroups ? .large : .auto) {
                 // At 30 of 30 free songs a Just me player gets the Plus offer instead of a new song (PRD I).
                 let canAdd = { store.canAddNewSong }
-                let add: (@escaping () -> Void) -> () -> Void = { go in { showAdd = false; if canAdd() { go() } else { showPlus = true } } }
-                AddSongSheet(onPaste: add { onOpen(.pasteChords) }, onType: add { onOpen(.songEditor(nil)) },
-                             onImport: { urls in showAdd = false; if canAdd() { importFiles(urls) } else { showPlus = true } },
-                             onPhotos: { items in showAdd = false; if canAdd() { importPhotos(items) } else { showPlus = true } },
-                             onScan: { pages in showAdd = false; if canAdd() { importScan(pages) } else { showPlus = true } },
-                             onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: Payments.enabled && (store.newSongIsMine || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
+                let add: (@escaping () -> Void) -> () -> Void = { go in
+                    {
+                        showAdd = false
+                        if canAdd() { go() } else { showPlus = true }
+                    }
+                }
+                AddSongSheet(
+                    onPaste: add { onOpen(.pasteChords) }, onType: add { onOpen(.songEditor(nil)) },
+                    onImport: { urls in
+                        showAdd = false
+                        if canAdd() { importFiles(urls) } else { showPlus = true }
+                    },
+                    onPhotos: { items in
+                        showAdd = false
+                        if canAdd() { importPhotos(items) } else { showPlus = true }
+                    },
+                    onScan: { pages in
+                        showAdd = false
+                        if canAdd() { importScan(pages) } else { showPlus = true }
+                    },
+                    onCombine: add { onOpen(.combine) }, onClose: { showAdd = false },
+                    freeSongs: Payments.enabled && (store.newSongIsMine || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
             }
             .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
             .plSheet(isPresented: $showSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { showSongbook = false } }
@@ -83,10 +99,13 @@ struct LibraryScreen: View {
                 .id(entry.id)
         } else {
             ScrollView {
-                LibraryHomeView(entries: entries, onOpenLibrary: { entry, carried in
-                    nav.carriedQuery = carried
-                    nav.place = .library(entry.id)
-                }, onRename: { showName = true }, searchFocused: $searchFocused) { songRow($0, tileFrom: entries) }
+                LibraryHomeView(
+                    entries: entries,
+                    onOpenLibrary: { entry, carried in
+                        nav.carriedQuery = carried
+                        nav.place = .library(entry.id)
+                    }, onRename: { showName = true }, searchFocused: $searchFocused
+                ) { songRow($0, tileFrom: entries) }
             }
             .navigationTitle("Library")
         }
@@ -95,8 +114,12 @@ struct LibraryScreen: View {
     @ToolbarContentBuilder private func toolbar(_ entries: [LibraryEntry]) -> some ToolbarContent {
         if let entry = openLibrary(in: entries) {
             ToolbarItem(placement: .topBarLeading) {
-                Button { nav.place = .home } label: { Label("Library", systemImage: "chevron.backward").labelStyle(.titleAndIcon) }
-                    .accessibilityIdentifier("library-back")
+                Button {
+                    nav.place = .home
+                } label: {
+                    Label("Library", systemImage: "chevron.backward").labelStyle(.titleAndIcon)
+                }
+                .accessibilityIdentifier("library-back")
             }
             if store.canAdd(to: entry) { addItem { addSong(to: entry) } }
             if entry.kind == .songbook && picksFromSongbook {
@@ -106,7 +129,10 @@ struct LibraryScreen: View {
                 .sharedBackgroundVisibility(.hidden)
             }
         } else {
-            addItem { store.addTarget = .mine; showAdd = true }
+            addItem {
+                store.addTarget = .mine
+                showAdd = true
+            }
         }
     }
 
@@ -116,7 +142,7 @@ struct LibraryScreen: View {
                 // One import at a time: the plus waits while files are read and while their review is held or open.
                 .disabled(!imports.run.isIdle)
         }
-        .sharedBackgroundVisibility(.hidden) // the design's plain tinted circle, not a circle inside the bar's glass
+        .sharedBackgroundVisibility(.hidden)  // the design's plain tinted circle, not a circle inside the bar's glass
     }
 
     /// The plus inside a library picks that library first.
@@ -139,9 +165,14 @@ struct LibraryScreen: View {
 
     @ViewBuilder private func songButton(_ entry: LibrarySong) -> some View {
         let song = entry.song
-        PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                  combined: song.combined, ownerVerbatim: entry.owner == .mine,
-                  ready: store.isReady(song.id) ? true : nil) { searchFocused = false; onOpen(.song(song.id)) }.progress(store.shownProgress(song.id))
+        PLSongRow(
+            title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
+            combined: song.combined, ownerVerbatim: entry.owner == .mine,
+            ready: store.isReady(song.id) ? true : nil
+        ) {
+            searchFocused = false
+            onOpen(.song(song.id))
+        }.progress(store.shownProgress(song.id))
             .accessibilityIdentifier("song-\(song.id)")
             .contextMenu {
                 if store.canRemove(song.id) {
@@ -161,34 +192,46 @@ struct LibraryScreen: View {
     /// Reads the picked files where they are, off the main thread, then the review opens. Nothing is saved until Save.
     private func importFiles(_ urls: [URL]) {
         let pictures = urls.contains { [.picture, .songSelectPDF].contains(SongImport.kind(of: $0)) || $0.hasDirectoryPath }
-        imports.start(ImportProgress(pictures: pictures), target: store.addTarget, existing: { store.songs }) { stop, progress in
-            SongImport.read(urls, progress: progress, isStopped: { stop.isStopped })
-        }
+        imports.start(
+            ImportProgress(pictures: pictures), target: store.addTarget, existing: { store.songs },
+            work: { stop, progress in
+                SongImport.read(urls, progress: progress, isStopped: { stop.isStopped })
+            })
     }
 
     /// Photos from Photos, each read as its own song. They are read where the picker holds them, in memory, and never saved.
     private func importPhotos(_ items: [PhotosPickerItem]) {
-        imports.start(ImportProgress(total: items.count, pictures: true), target: store.addTarget, existing: { store.songs }) { stop, progress in
-            var candidates: [ImportCandidate] = []
-            for (number, item) in items.enumerated() {
-                if stop.isStopped { break }
-                let name = String(localized: "Photo \(number + 1)")
-                if let data = try? await item.loadTransferable(type: Data.self) {
-                    candidates.append(SongImport.candidate(photo: data, name: name))
-                } else {
-                    candidates.append(ImportCandidate(url: URL(fileURLWithPath: "/photos").appendingPathComponent(name), kind: .picture, problems: [String(localized: "The photo could not be loaded")]))
+        imports.start(
+            ImportProgress(total: items.count, pictures: true), target: store.addTarget, existing: { store.songs },
+            work: { stop, progress in
+                var candidates: [ImportCandidate] = []
+                for (number, item) in items.enumerated() {
+                    if stop.isStopped { break }
+                    let name = String(localized: "Photo \(number + 1)")
+                    if let data = try? await item.loadTransferable(type: Data.self) {
+                        candidates.append(SongImport.candidate(photo: data, name: name))
+                    } else {
+                        candidates.append(
+                            ImportCandidate(
+                                url: URL(fileURLWithPath: "/photos").appendingPathComponent(name), kind: .picture,
+                                problems: [String(localized: "The photo could not be loaded")]))
+                    }
+                    progress(number + 1, items.count)
                 }
-                progress(number + 1, items.count)
-            }
-            return candidates
-        }
+                return candidates
+            })
     }
 
     /// Pages scanned together with the camera, read as one song. They are held in memory only and never saved.
     private func importScan(_ pages: [CGImage]) {
-        imports.start(ImportProgress(total: pages.count, pictures: true, scan: true), target: store.addTarget, existing: { store.songs }) { stop, progress in
-            [SongImport.candidate(scan: pages, name: String(localized: "Scanned sheet"), progress: { progress($0, pages.count) }, isStopped: { stop.isStopped })]
-        }
+        imports.start(
+            ImportProgress(total: pages.count, pictures: true, scan: true), target: store.addTarget, existing: { store.songs },
+            work: { stop, progress in
+                [
+                    SongImport.candidate(
+                        scan: pages, name: String(localized: "Scanned sheet"), progress: { progress($0, pages.count) }, isStopped: { stop.isStopped })
+                ]
+            })
     }
 }
 
@@ -223,9 +266,11 @@ struct AddSongSheet: View {
             PLListRow(title: store.libraryName, accessory: store.addTarget == .mine ? .check : .none, verbatim: true) { store.addTarget = .mine }
                 .accessibilityIdentifier("add-to-mine")
             ForEach(store.groupsToAddTo) { group in
-                PLListRow(look: store.look(of: group.id), title: group.church.name, subtitle: group.church.kind == .band ? "Band" : "Church",
-                          accessory: store.addTarget == .group(group.id) ? .check : .none) { store.addTarget = .group(group.id) }
-                    .accessibilityIdentifier("add-to-\(group.id)")
+                PLListRow(
+                    look: store.look(of: group.id), title: group.church.name, subtitle: group.church.kind == .band ? "Band" : "Church",
+                    accessory: store.addTarget == .group(group.id) ? .check : .none
+                ) { store.addTarget = .group(group.id) }
+                .accessibilityIdentifier("add-to-\(group.id)")
             }
         }
     }
@@ -241,27 +286,39 @@ struct AddSongSheet: View {
                     }
                     .accessibilityIdentifier("add-song-songbook")
                 }
-                PLListRow(icon: "clipboard-paste", tile: .green, title: "Paste chords and lyrics",
-                          subtitle: "Chords above the words, as copied from any chord sheet", accessory: .chevron, action: onPaste)
-                PLListRow(icon: "pencil-line", title: "Type ChordPro", subtitle: "Chords in square brackets, with a live preview and the credits", accessory: .chevron, action: onType)
-                PLListRow(icon: "file-down", tile: .sky, title: "Import song files",
-                          subtitle: "Chord sheets from Files: PDF, Word, RTF, text, ChordPro or OnSong", accessory: .chevron) { showImporter = true }
-                PLListRow(icon: "photo-on-rectangle", tile: .shout, title: "Choose from Photos",
-                          subtitle: String(localized: "A picture of a chord sheet, read on this \(plDeviceWord)"), accessory: .chevron) { showPhotos = true }
-                    .accessibilityIdentifier("add-song-photos")
+                PLListRow(
+                    icon: "clipboard-paste", tile: .green, title: "Paste chords and lyrics",
+                    subtitle: "Chords above the words, as copied from any chord sheet", accessory: .chevron, action: onPaste)
+                PLListRow(
+                    icon: "pencil-line", title: "Type ChordPro", subtitle: "Chords in square brackets, with a live preview and the credits",
+                    accessory: .chevron, action: onType)
+                PLListRow(
+                    icon: "file-down", tile: .sky, title: "Import song files",
+                    subtitle: "Chord sheets from Files: PDF, Word, RTF, text, ChordPro or OnSong", accessory: .chevron
+                ) { showImporter = true }
+                PLListRow(
+                    icon: "photo-on-rectangle", tile: .shout, title: "Choose from Photos",
+                    subtitle: String(localized: "A picture of a chord sheet, read on this \(plDeviceWord)"), accessory: .chevron
+                ) { showPhotos = true }
+                .accessibilityIdentifier("add-song-photos")
                 if DocumentScanner.isAvailable {
-                    PLListRow(icon: "scan-line", tile: .night, title: "Scan a chord sheet",
-                              subtitle: "Paper, with the camera; pages scanned together are one song", accessory: .chevron) {
+                    PLListRow(
+                        icon: "scan-line", tile: .night, title: "Scan a chord sheet",
+                        subtitle: "Paper, with the camera; pages scanned together are one song", accessory: .chevron
+                    ) {
                         if let standIn = DocumentScanner.standInPages { onScan(DocumentScanner.standInScan(standIn)) } else { showScanner = true }
                     }
                     .accessibilityIdentifier("add-song-scan")
                 }
-                PLListRow(icon: "layers", tile: .dawn, title: "Combine songs",
-                          subtitle: "Take sections from two songs, like one's chorus and another's verses", accessory: .chevron, action: onCombine)
+                PLListRow(
+                    icon: "layers", tile: .dawn, title: "Combine songs",
+                    subtitle: "Take sections from two songs, like one's chorus and another's verses", accessory: .chevron, action: onCombine)
             }
             if let freeSongs {
-                Text("\(min(freeSongs, ChurchStore.freeSongLimit)) of \(ChurchStore.freeSongLimit) free songs used").plText(.subhead, color: PLColor.textSecondary)
-                    .padding(.top, PLSpace.s4).accessibilityIdentifier("add-song-free-count")
+                Text("\(min(freeSongs, ChurchStore.freeSongLimit)) of \(ChurchStore.freeSongLimit) free songs used").plText(
+                    .subhead, color: PLColor.textSecondary
+                )
+                .padding(.top, PLSpace.s4).accessibilityIdentifier("add-song-free-count")
             }
         }
         .plSheet(isPresented: $showSongbook, detent: .large, takesTyping: true) {
@@ -275,10 +332,12 @@ struct AddSongSheet: View {
         }
         // The camera opens over this sheet, as the pickers do.
         .plFullScreenCover(isPresented: $showScanner, smokeSkips: !DocumentScanner.isAvailable) {
-            DocumentScanner(onScanned: { pages in
-                showScanner = false
-                if !pages.isEmpty { onScan(pages) }
-            }, onCancel: { showScanner = false })
+            DocumentScanner(
+                onScanned: { pages in
+                    showScanner = false
+                    if !pages.isEmpty { onScan(pages) }
+                }, onCancel: { showScanner = false }
+            )
             .ignoresSafeArea()
         }
         // The picker opens over this sheet; presenting it after the sheet goes raced the dismissal and was dropped.

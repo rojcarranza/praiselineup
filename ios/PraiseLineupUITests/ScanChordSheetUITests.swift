@@ -20,8 +20,9 @@ final class ScanChordSheetUITests: UITestCase {
     func testTwoScannedPagesOpenOnTheCheckPageAsOneSongAndSave() throws {
         let sheet = try NotSongSelect.hosanna()
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "library", "-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light",
-                               "-plState", "justMe=1", "-plScan", sheet,
+        app.launchArguments = [
+            "-plRoute", "library", "-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light",
+            "-plState", "justMe=1", "-plScan", sheet,
         ]
         app.launch()
         XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 30))
@@ -37,7 +38,8 @@ final class ScanChordSheetUITests: UITestCase {
         // Reading two pages on the simulator takes a while, and the first read after install longer.
         XCTAssertTrue(app.buttons["check-looks-right"].waitForExistence(timeout: 180), "the scanned song opens on the check page")
         XCTAssertTrue(app.navigationBars["Check song"].exists, "both pages are one song, so there is one song to check")
-        XCTAssertEqual(app.images.matching(NSPredicate(format: "label == %@", "The picture the song was read from")).count, 2, "the check page shows both scanned pages")
+        XCTAssertEqual(
+            app.images.matching(NSPredicate(format: "label == %@", "The picture the song was read from")).count, 2, "the check page shows both scanned pages")
         shoot(app, "3-check")
         let chart = app.staticTexts["check-unsure-count"]
         for _ in 0..<10 where !(chart.isHittable && chart.frame.maxY < app.buttons["check-looks-right"].frame.minY) { app.swipeUp() }

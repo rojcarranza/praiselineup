@@ -8,6 +8,7 @@
 // note on Save, and a note on a song only this device knows sending nothing)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRD 6.1 C "Notes in songs" and Q17, the plan the captain asked to have built): tapping a line or a section's heading adds a typed
@@ -16,7 +17,8 @@ import XCTest
 @MainActor
 final class LineNoteTests: XCTestCase {
     /// A real chart: two verses and a chorus.
-    private let chart = ChordPro.parse("""
+    private let chart = ChordPro.parse(
+        """
         {title: Holy}
         {sov: Verse 1}
         [D]Holy, holy, [G]holy
@@ -80,8 +82,9 @@ final class LineNoteTests: XCTestCase {
 
     func testA300CharacterNoteFitsAndOneLongerIsTooLongToSave() {
         XCTAssertFalse(LineNotes.tooLong(String(repeating: "a", count: 300) + "  "), "300 characters, the limit the plan sets, fit")
-        XCTAssertTrue(LineNotes.tooLong(String(repeating: "a", count: 200) + "\n" + String(repeating: "b", count: 150)),
-                      "a heading note and a moved one together can be too long, and then Save waits for the person to shorten it")
+        XCTAssertTrue(
+            LineNotes.tooLong(String(repeating: "a", count: 200) + "\n" + String(repeating: "b", count: 150)),
+            "a heading note and a moved one together can be too long, and then Save waits for the person to shorten it")
     }
 
     func testANoteIsKeptOnThisDeviceAcrossARelaunch() {

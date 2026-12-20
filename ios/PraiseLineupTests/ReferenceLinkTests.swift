@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (the task's goal, PRD 6.1 D): each song in a setlist carries Spotify, Apple Music and YouTube links that open in those apps.
@@ -6,11 +7,16 @@ final class ReferenceLinkTests: XCTestCase {
     // Intent: only the three services are accepted, as https, and a tracker is cleaned off.
     func testAcceptsTheThreeServicesOnly() {
         XCTAssertEqual(ReferenceLink.parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=x")?.service, .spotify)
-        XCTAssertEqual(ReferenceLink.parse("https://music.apple.com/us/album/grace/123?i=456&uo=4")?.url.absoluteString, "https://music.apple.com/us/album/grace/123?i=456")
-        XCTAssertEqual(ReferenceLink.parse(" https://www.youtube.com/watch?v=abc123&t=30s&si=zz ")?.url.absoluteString, "https://www.youtube.com/watch?v=abc123")
+        XCTAssertEqual(
+            ReferenceLink.parse("https://music.apple.com/us/album/grace/123?i=456&uo=4")?.url.absoluteString, "https://music.apple.com/us/album/grace/123?i=456"
+        )
+        XCTAssertEqual(
+            ReferenceLink.parse(" https://www.youtube.com/watch?v=abc123&t=30s&si=zz ")?.url.absoluteString, "https://www.youtube.com/watch?v=abc123")
         XCTAssertEqual(ReferenceLink.parse("https://youtu.be/abc123?si=q")?.service, .youTube)
-        for bad in ["", "hello", "http://www.youtube.com/watch?v=abc", "https://www.youtube.com/", "https://youtube.com.evil.com/watch?v=a",
-                    "https://music.apple.com", "https://example.com/track/1", "https://user@youtu.be/abc"] {
+        for bad in [
+            "", "hello", "http://www.youtube.com/watch?v=abc", "https://www.youtube.com/", "https://youtube.com.evil.com/watch?v=a",
+            "https://music.apple.com", "https://example.com/track/1", "https://user@youtu.be/abc",
+        ] {
             XCTAssertNil(ReferenceLink.parse(bad), bad)
         }
     }

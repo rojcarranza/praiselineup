@@ -22,11 +22,19 @@ extension ChurchStore {
     /// The server took `sent` and keeps `kept`. A change made while it was on its way stays unsent, to go next.
     func awaySent(_ sent: [AwayRange], kept: [AwayRange]) {
         guard state.myAway?.ranges == sent else { return }
-        mutate { $0.myAway?.ranges = kept.sorted(); $0.myAway?.unsent = nil }
+        mutate {
+            $0.myAway?.ranges = kept.sorted()
+            $0.myAway?.unsent = nil
+        }
     }
 
     /// The server refused the list: it is not what leaders see, so the server's copy comes next, and Settings' sync line says why.
-    func awayRefused(because message: String) { mutate { $0.myAway?.unsent = nil; $0.sync?.lastRefusal = message } }
+    func awayRefused(because message: String) {
+        mutate {
+            $0.myAway?.unsent = nil
+            $0.sync?.lastRefusal = message
+        }
+    }
 
     /// The server's copy of this person's list wins, unless a change made here is still waiting to be sent.
     func adoptMyAway(_ ranges: [AwayRange], for userID: UUID) {

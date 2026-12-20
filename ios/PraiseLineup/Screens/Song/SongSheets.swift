@@ -18,13 +18,17 @@ struct KeySheet: View {
     var body: some View {
         PLSheetContent(title: "Key", onClose: onClose) {
             if onTeamKey != nil {
-                PLSegmentedControl(options: [PLOption(value: Scope.team, label: "For the team"), PLOption(value: Scope.me, label: "Just for me")],
-                                   selection: $scope)
-                    .padding(.bottom, 14).accessibilityIdentifier("key-scope")
+                PLSegmentedControl(
+                    options: [PLOption(value: Scope.team, label: "For the team"), PLOption(value: Scope.me, label: "Just for me")],
+                    selection: $scope
+                )
+                .padding(.bottom, 14).accessibilityIdentifier("key-scope")
             }
-            PLKeyPicker(value: Binding(get: { scope == .team ? song.key : key },
-                                       set: { k in if scope == .team, let onTeamKey { onTeamKey(k) } else { key = k } }),
-                        original: scope == .team ? libraryKey ?? song.key : song.key, recording: song.originalKey)
+            PLKeyPicker(
+                value: Binding(
+                    get: { scope == .team ? song.key : key },
+                    set: { k in if scope == .team, let onTeamKey { onTeamKey(k) } else { key = k } }),
+                original: scope == .team ? libraryKey ?? song.key : song.key, recording: song.originalKey)
             PLFont.sansText(scopeNote, .footnote, typeSize: typeSize)
                 .plText(.footnote, color: PLColor.textSecondary)
                 .padding(.top, 14).padding(.horizontal, 4)
@@ -91,26 +95,52 @@ struct DisplaySheet: View {
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Columns").plText(.footnote, color: PLColor.textSecondary)
-                    PLSegmentedControl(["Auto", "1", "2"], selection: Binding(get: { prefs.columns == 0 ? "Auto" : "\(prefs.columns)" },
-                                                                            set: { v in store.update(songID) { $0.columns = Int(v) ?? 0 } }))
+                    PLSegmentedControl(
+                        ["Auto", "1", "2"],
+                        selection: Binding(
+                            get: { prefs.columns == 0 ? "Auto" : "\(prefs.columns)" },
+                            set: { v in store.update(songID) { $0.columns = Int(v) ?? 0 } }))
                 }
                 PLListGroup(inset: false) {
-                    PLListRow(title: "Fit to screen") { PLSwitch(isOn: Binding(get: { prefs.fit }, set: { v in store.update(songID) { $0.fit = v } }), label: "Fit to screen") }
-                    PLListRow(title: "Lyrics only") { PLSwitch(isOn: Binding(get: { lyricsOnlyNow }, set: { v in store.update(songID) { $0.lyricsOnly = v } }), label: "Lyrics only") }
-                    PLListRow(title: "Chord diagrams") { PLSwitch(isOn: Binding(get: { prefs.showDiagrams == true }, set: { v in store.update(songID) { $0.showDiagrams = v ? true : nil } }), label: "Chord diagrams") }
+                    PLListRow(title: "Fit to screen") {
+                        PLSwitch(isOn: Binding(get: { prefs.fit }, set: { v in store.update(songID) { $0.fit = v } }), label: "Fit to screen")
+                    }
+                    PLListRow(title: "Lyrics only") {
+                        PLSwitch(isOn: Binding(get: { lyricsOnlyNow }, set: { v in store.update(songID) { $0.lyricsOnly = v } }), label: "Lyrics only")
+                    }
+                    PLListRow(title: "Chord diagrams") {
+                        PLSwitch(
+                            isOn: Binding(get: { prefs.showDiagrams == true }, set: { v in store.update(songID) { $0.showDiagrams = v ? true : nil } }),
+                            label: "Chord diagrams")
+                    }
                     // Song order (PLS-750) is one switch for every song on this device, unlike the rows around it, which are this song's.
                     PLListRow(title: "Song order", subtitle: String(localized: "On every song")) {
                         PLSwitch(isOn: Binding(get: { settings.showSongOrder }, set: { settings.showSongOrder = $0 }), label: "Song order")
                     }
-                    PLListRow(title: "Nashville numbers") { PLSwitch(isOn: Binding(get: { prefs.nashville == true }, set: { v in store.update(songID) { $0.nashville = v ? true : nil } }), label: "Nashville numbers") }
-                    PLListRow(title: "Show notes") { PLSwitch(isOn: Binding(get: { prefs.showNotes }, set: { v in store.update(songID) { $0.showNotes = v } }), label: "Show notes") }
+                    PLListRow(title: "Nashville numbers") {
+                        PLSwitch(
+                            isOn: Binding(get: { prefs.nashville == true }, set: { v in store.update(songID) { $0.nashville = v ? true : nil } }),
+                            label: "Nashville numbers")
+                    }
+                    PLListRow(title: "Show notes") {
+                        PLSwitch(isOn: Binding(get: { prefs.showNotes }, set: { v in store.update(songID) { $0.showNotes = v } }), label: "Show notes")
+                    }
                     // The leader's drawing in this view goes to everyone on this Sunday's team, who see it under their own ink (PLS-110).
                     if let shareLineupSongID, let drawn = store.ink(songID, key: key, capo: prefs.capo, lyricsOnly: lyricsOnlyNow), !drawn.groups.isEmpty {
                         let title = store.words.isBand ? String(localized: "Share drawing with the band") : String(localized: "Share drawing with the team")
-                        PLListRow(title: title, subtitle: store.words.isBand ? String(localized: "Everyone playing this gig sees it") : String(localized: "Everyone playing this Sunday sees it")) {
-                            PLSwitch(isOn: Binding(get: { drawn.shared == true },
-                                                   set: { v in store.setInkShared(v, for: songID, key: key, capo: prefs.capo, lyricsOnly: lyricsOnlyNow, lineupSongID: shareLineupSongID) }),
-                                     label: title)
+                        PLListRow(
+                            title: title,
+                            subtitle: store.words.isBand
+                                ? String(localized: "Everyone playing this gig sees it") : String(localized: "Everyone playing this Sunday sees it")
+                        ) {
+                            PLSwitch(
+                                isOn: Binding(
+                                    get: { drawn.shared == true },
+                                    set: { v in
+                                        store.setInkShared(
+                                            v, for: songID, key: key, capo: prefs.capo, lyricsOnly: lyricsOnlyNow, lineupSongID: shareLineupSongID)
+                                    }),
+                                label: title)
                         }
                     }
                 }
@@ -123,7 +153,10 @@ struct DisplaySheet: View {
     /// A−/A+ sets a fixed size for this song and turns Fit off (tech spec 9), never below the smallest text size, nor above the largest that keeps every word whole.
     private func step(_ by: Int) {
         let new = min(max(size + by, smallest), largest)
-        store.update(songID) { $0.fit = false; $0.size = new }
+        store.update(songID) {
+            $0.fit = false
+            $0.size = new
+        }
     }
 }
 
@@ -170,7 +203,9 @@ struct ChordDiagramStrip: View {
             HStack(alignment: .top, spacing: 10) {
                 ForEach(names, id: \.self) { name in
                     let sounding = sound.name(for: name)
-                    Button { onTap(name) } label: {
+                    Button {
+                        onTap(name)
+                    } label: {
                         if let shape = instrument.shapes?.shapes(forName: name).first {
                             PLChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret, width: 84, compact: true)
                         } else if instrument == .piano, let chord = PianoChord(name: sounding) {
@@ -213,7 +248,9 @@ struct ChordSheet: View {
     @State private var index = 0
 
     var body: some View {
-        let instrument = settings.diagramInstrument, sounding = sound.name(for: name), capo = sound.capo
+        let instrument = settings.diagramInstrument
+        let sounding = sound.name(for: name)
+        let capo = sound.capo
         // At the accessibility text sizes the switch stacks its three choices, so it goes under the diagram, which opens in view as it did before.
         let switchBelow = typeSize.isAccessibilitySize
         PLSheetContent(title: instrument == .piano ? sounding : (capo > 0 ? String(localized: "\(name) shape") : name), onClose: onClose) {
@@ -243,8 +280,14 @@ struct ChordSheet: View {
     }
 
     private var instrumentSwitch: some View {
-        PLSegmentedControl(options: DiagramInstrument.allCases.map { PLOption(value: $0, label: $0.rawValue) },
-                           selection: Binding(get: { settings.diagramInstrument }, set: { settings.diagramInstrument = $0; index = 0 }), compact: true)
+        PLSegmentedControl(
+            options: DiagramInstrument.allCases.map { PLOption(value: $0, label: $0.rawValue) },
+            selection: Binding(
+                get: { settings.diagramInstrument },
+                set: {
+                    settings.diagramInstrument = $0
+                    index = 0
+                }), compact: true)
     }
 
     /// The guitar and ukulele drawing is wider, to give each fret row a number beside it, and taller, for the string names and key of fingers under it.
@@ -269,9 +312,11 @@ struct ChordSheet: View {
             }
             TabView(selection: $index) {
                 ForEach(Array(shapes.enumerated()), id: \.offset) { i, shape in
-                    PLChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret,
-                                   width: Self.diagramWidth, showName: false)
-                        .tag(i)
+                    PLChordDiagram(
+                        name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret,
+                        width: Self.diagramWidth, showName: false
+                    )
+                    .tag(i)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))

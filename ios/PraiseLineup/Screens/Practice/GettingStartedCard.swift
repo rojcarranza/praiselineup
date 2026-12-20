@@ -83,7 +83,9 @@ struct WhereThingsSheet: View {
                 PLListRow(icon: "library-big", title: "Library", subtitle: "Every song. Search, add your own and open a chart.", wholeWords: true)
                 PLListRow(icon: "audio-lines", title: "Tools", subtitle: "A metronome and a tuner.", wholeWords: true)
                 PLListRow(icon: "users", title: "Groups", subtitle: "Start a band or a church team, or join one with a code.", wholeWords: true)
-                PLListRow(icon: "settings", title: "Settings", subtitle: "Text size, My part and Songbook. Tap your name at the top of Practice, or use the sidebar on iPad.", wholeWords: true)
+                PLListRow(
+                    icon: "settings", title: "Settings",
+                    subtitle: "Text size, My part and Songbook. Tap your name at the top of Practice, or use the sidebar on iPad.", wholeWords: true)
             }
         } footer: {
             EmptyView()

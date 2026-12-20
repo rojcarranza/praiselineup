@@ -16,8 +16,10 @@ import XCTest
 final class GroupsUITests: UITestCase {
     private func launch(_ route: String = "sunday", dark: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-plState", "groups=2", "-smallestTextSize", "14", "-myPart", "Drums",
-                               "-appearance", dark ? "Dark" : "Light", "-showStarterSongs", "1"]
+        app.launchArguments = [
+            "-plRoute", route, "-plResetStore", "-plState", "groups=2", "-smallestTextSize", "14", "-myPart", "Drums",
+            "-appearance", dark ? "Dark" : "Light", "-showStarterSongs", "1",
+        ]
         app.launch()
         return app
     }
@@ -57,7 +59,10 @@ final class GroupsUITests: UITestCase {
     /// tap opens that date's songs as a read-only page, and "All earlier dates" lists every one.
     func testEarlierListsPastDatesAndOpensAReadOnlyPage() {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1"]
+        app.launchArguments = [
+            "-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light",
+            "-showStarterSongs", "1",
+        ]
         app.launch()
         XCTAssertTrue(app.staticTexts["Earlier"].waitForExistence(timeout: 8), "an Earlier list sits under Coming up")
         app.swipeUp()
@@ -100,12 +105,15 @@ final class GroupsUITests: UITestCase {
         continueAfterFailure = true
         for passed in [false, true] {
             let app = XCUIApplication()
-            app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1,events=leader,repro=church-songs", "-smallestTextSize", "14",
-                                   "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1"]
+            app.launchArguments = [
+                "-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1,events=leader,repro=church-songs", "-smallestTextSize", "14",
+                "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1",
+            ]
             app.launch()
             let page = passed ? "passed" : "coming"
             // The band's dates are first under Coming up and, on a Saturday or a Sunday, under Earlier (issue #857).
-            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS 'Church'", passed ? "earlier-date-" : "lineup-date-"))
+            let rows = app.buttons.matching(
+                NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS 'Church'", passed ? "earlier-date-" : "lineup-date-"))
             XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 8), "Lineup did not open")
             for _ in 0..<6 where !rows.firstMatch.isHittable { app.swipeUp() }
             rows.firstMatch.tap()
@@ -115,7 +123,8 @@ final class GroupsUITests: UITestCase {
             let headings = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Setlist'")).allElementsBoundByIndex
             XCTAssertEqual(headings.count, 1, "the \(page) page's Setlist headings: \(headings.map(\.label))")
             if let heading = headings.first {
-                XCTAssertEqual(heading.frame.minX, parts.frame.minX, accuracy: 0.5, "the \(page) page's \"\(heading.label)\" is out of line with Who plays what")
+                XCTAssertEqual(
+                    heading.frame.minX, parts.frame.minX, accuracy: 0.5, "the \(page) page's \"\(heading.label)\" is out of line with Who plays what")
             }
             shoot("plain-setlist-\(page)")
             app.terminate()
@@ -126,7 +135,10 @@ final class GroupsUITests: UITestCase {
     /// removes it after one confirmation, and it is gone from Earlier.
     func testALeaderRemovesAPassedDateFromEarlier() {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1,events=leader", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1"]
+        app.launchArguments = [
+            "-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1,events=leader", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance",
+            "Light", "-showStarterSongs", "1",
+        ]
         app.launch()
         XCTAssertTrue(app.staticTexts["Earlier"].waitForExistence(timeout: 8))
         app.swipeUp()
@@ -154,7 +166,10 @@ final class GroupsUITests: UITestCase {
     /// library, a song shows "Last used" with its date, amber when that was one of the 2 dates before this one and grey otherwise.
     func testSetlistEditorMarksWhenASongWasLastUsed() {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1,lastused=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1"]
+        app.launchArguments = [
+            "-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1,lastused=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance",
+            "Light", "-showStarterSongs", "1",
+        ]
         app.launch()
         // The first New Life Sunday on Lineup (the band's Friday gig is sooner).
         let sunday = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS 'Church'")).firstMatch
@@ -192,7 +207,7 @@ final class GroupsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] ' · Gig'")).firstMatch.exists, "the next card names the kind")
         XCTAssertTrue(app.otherElements["lineup-progress"].exists || app.staticTexts["lineup-progress"].exists, "the next card shows practice progress")
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-'"))
-        XCTAssertTrue(rows.element(boundBy: 1).label.contains("Rehearsal") || rows.element(boundBy: 2).label.contains("Rehearsal") || rows.element(boundBy: 3).label.contains("Rehearsal"))
+        XCTAssertTrue((1...3).contains { rows.element(boundBy: $0).label.contains("Rehearsal") })
         rows.element(boundBy: 0).tap()
         XCTAssertTrue(app.buttons["date-stage"].waitForExistence(timeout: 5), "a date opens its own page, not the group's first page")
         shoot("lineup-date-page")
@@ -220,8 +235,9 @@ final class GroupsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Join again any time with a new code."].exists)
         shoot("leave")
         // PLS-618: the sheet names the device the person holds, "this iPad" on an iPad, and an iPhone keeps "this phone".
-        XCTAssertTrue(app.words("Its songs, dates and feed leave this \(thisDeviceWord)").firstMatch.exists,
-                      "the Leave sheet says the group's songs, dates and feed leave this \(thisDeviceWord)")
+        XCTAssertTrue(
+            app.words("Its songs, dates and feed leave this \(thisDeviceWord)").firstMatch.exists,
+            "the Leave sheet says the group's songs, dates and feed leave this \(thisDeviceWord)")
         XCTAssertEqual(app.wordsNamingAnotherDevice.count, 0, "no words on the Leave sheet name another device")
     }
 
@@ -272,7 +288,9 @@ final class GroupsUITests: UITestCase {
         shoot("look-groups-after")
         band.press(forDuration: 1.2)
         app.buttons["Icon and color"].firstMatch.tap()
-        XCTAssertEqual(app.buttons["look-color-berry"].waitForExistence(timeout: 3) && app.buttons["look-color-berry"].isSelected, true, "the saved colour is the one shown")
+        XCTAssertEqual(
+            app.buttons["look-color-berry"].waitForExistence(timeout: 3) && app.buttons["look-color-berry"].isSelected, true,
+            "the saved colour is the one shown")
         XCTAssertEqual(app.buttons["look-icon-cross"].isSelected, true, "and the saved icon")
     }
 
@@ -305,8 +323,9 @@ final class GroupsUITests: UITestCase {
         XCTAssertTrue(app.buttons["Mine"].exists || app.staticTexts["Mine"].exists)
         shoot("add-song")
         // PLS-618: Choose from Photos says the picture is read on this iPad on an iPad, and an iPhone keeps "this phone".
-        XCTAssertTrue(app.words("A picture of a chord sheet, read on this \(thisDeviceWord)").firstMatch.exists,
-                      "Choose from Photos says the picture is read on this \(thisDeviceWord)")
+        XCTAssertTrue(
+            app.words("A picture of a chord sheet, read on this \(thisDeviceWord)").firstMatch.exists,
+            "Choose from Photos says the picture is read on this \(thisDeviceWord)")
         XCTAssertEqual(app.wordsNamingAnotherDevice.count, 0, "no words on Add song name another device")
     }
 

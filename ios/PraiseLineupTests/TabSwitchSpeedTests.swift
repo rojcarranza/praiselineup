@@ -1,5 +1,6 @@
 import Observation
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-567): switching tabs took 0.6 to 1.1 s in a church of 400 songs. Three parts of the fix change what the app answers, so they
@@ -59,8 +60,14 @@ final class TabSwitchSpeedTests: XCTestCase {
         let (store, dir) = largeStore()
         defer { try? FileManager.default.removeItem(at: dir) }
         let redrawn = Flag()
-        withObservationTracking { _ = store.librarySongs.count; _ = store.lineupDates().count } onChange: { redrawn.value = true }
-        let ended = Date(timeIntervalSince1970: 1_800_000_000), served = Date(timeIntervalSince1970: 1_799_999_000)
+        withObservationTracking {
+            _ = store.librarySongs.count
+            _ = store.lineupDates().count
+        } onChange: {
+            redrawn.value = true
+        }
+        let ended = Date(timeIntervalSince1970: 1_800_000_000)
+        let served = Date(timeIntervalSince1970: 1_799_999_000)
         store.recordSync(at: ended, since: served)
         XCTAssertFalse(redrawn.value, "the sync line's time is not what a list draws")
         XCTAssertEqual(store.lastSyncedAt, ended)
@@ -72,7 +79,11 @@ final class TabSwitchSpeedTests: XCTestCase {
         let (store, dir) = largeStore(songs: 3)
         defer { try? FileManager.default.removeItem(at: dir) }
         let told = Flag()
-        withObservationTracking { _ = store.lastSyncedAt } onChange: { told.value = true }
+        withObservationTracking {
+            _ = store.lastSyncedAt
+        } onChange: {
+            told.value = true
+        }
         store.recordSync(at: .now, since: nil)
         XCTAssertTrue(told.value)
     }

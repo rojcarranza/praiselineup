@@ -70,7 +70,10 @@ struct StageView: View {
 
     /// Which song is on screen, and when the person last moved.
     /// A move by the person stamps `movedAt`; a lineup change that only shifts the same song's place does not, so its click and recording play on.
-    private struct OnScreen: Equatable { var movedAt: Date; var songID: String? }
+    private struct OnScreen: Equatable {
+        var movedAt: Date
+        var songID: String?
+    }
     private var onScreen: OnScreen { OnScreen(movedAt: session.movedAt, songID: song?.id) }
     private var song: Song? { songs.indices.contains(session.index) ? songs[session.index] : nil }
     private var next: Song? { songs.indices.contains(session.index + 1) ? songs[session.index + 1] : nil }
@@ -83,7 +86,9 @@ struct StageView: View {
     private var stageSize: CGFloat { max(14, CGFloat(settings.smallestTextSize)) }
     /// The chart with this person's marks on it (PLS-112): a hidden chord gone, a struck one crossed out, a swapped one in its place. No editing here.
     private func sections(_ song: Song) -> [ChartSectionModel] {
-        store.withLineNotes(AddedChords.apply(store.shownAddedChords(for: song), to: ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false)).anchoredToChart, for: song)
+        store.withLineNotes(
+            AddedChords.apply(store.shownAddedChords(for: song), to: ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false))
+                .anchoredToChart, for: song)
     }
     private var maxColumns: Int { drums ? 1 : wide ? 3 : 2 }
 
@@ -122,7 +127,12 @@ struct StageView: View {
         }
         // Stage mode shows its own click only: a click another screen started does not carry in.
         .onAppear { if metronome.run != .stopped, !clicking, !metronome.isSuspended(for: clickOwner) { metronome.stop() } }
-        .onDisappear { metronome.stop(for: clickOwner); pad.stop(); StageActivity.shared.end(); recording.handle(.shown(songID: nil)) }
+        .onDisappear {
+            metronome.stop(for: clickOwner)
+            pad.stop()
+            StageActivity.shared.end()
+            recording.handle(.shown(songID: nil))
+        }
         // A recording belongs to the song on screen: opening stage mode on another song, or moving to one, stops it. The session decides.
         .onChange(of: song?.id, initial: true) { _, id in recording.handle(.shown(songID: id)) }
         // The Lock Screen and Dynamic Island show the song being played and the one after it: they follow exactly what they show, so a
@@ -165,7 +175,8 @@ struct StageView: View {
     // MARK: Layout
 
     private struct FitInputs: Equatable {
-        var songID: String, key: String, capo: Int, size: CGFloat, area: CGSize, columns: Int, chosenColumns: Int, lyricsOnly: Bool, typeSize: DynamicTypeSize, scale: CGFloat, nashville: Bool
+        var songID: String, key: String, capo: Int, size: CGFloat, area: CGSize, columns: Int, chosenColumns: Int, lyricsOnly: Bool, typeSize: DynamicTypeSize,
+            scale: CGFloat, nashville: Bool
         var marks: [ChordMark]
         var added: [AddedChord]
     }
@@ -177,8 +188,10 @@ struct StageView: View {
 
     private func inputs(_ song: Song) -> FitInputs {
         let prefs = store.prefs(song.id)
-        return FitInputs(songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, size: stageSize, area: fitArea,
-                         columns: maxColumns, chosenColumns: prefs.columns, lyricsOnly: part != .chords, typeSize: typeSize, scale: displayScale, nashville: prefs.nashville == true, marks: store.shownMarks(for: song), added: store.shownAddedChords(for: song))
+        return FitInputs(
+            songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, size: stageSize, area: fitArea,
+            columns: maxColumns, chosenColumns: prefs.columns, lyricsOnly: part != .chords, typeSize: typeSize, scale: displayScale,
+            nashville: prefs.nashville == true, marks: store.shownMarks(for: song), added: store.shownAddedChords(for: song))
     }
 
     /// Fits upward from the stage size (PRD 6.1 C: the largest text that fits a music stand), in up to three columns on a wide screen
@@ -187,12 +200,16 @@ struct StageView: View {
         guard fitArea.width > 0, fitArea.height > 0 else { return }
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
         let fitter = ChartFitter(
-            sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true, credits: [], traits: traits, beatsPerBar: song.beatsPerBar,
+            sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true, credits: [], traits: traits,
+            beatsPerBar: song.beatsPerBar,
             displayScale: displayScale)
         // A song set to 1 or 2 columns keeps them here too; Auto is the song page's rule (PLS-585).
         var new = fitter.layout(in: fitArea, smallest: stageSize, columns: store.prefs(song.id).columns, fit: true, maxColumns: maxColumns)
         if new.pages.isEmpty { new = ChartLayout(size: stageSize, pages: [[[]]]) }
-        if new != layout { layout = new; session.pageCount = new.pages.count }
+        if new != layout {
+            layout = new
+            session.pageCount = new.pages.count
+        }
         if fittedSongID != song.id {
             // The first song counts from the tap on Start stage mode (or from launch); the rest from the move that asked for them.
             let since = fittedSongID == nil ? (StageSession.requestedAt ?? session.movedAt) : session.movedAt
@@ -391,11 +408,15 @@ struct StageView: View {
         let key = shownKey(song)
         // On a page that scrolls the key or tempo goes under the title, on one line, where the two do not fit beside each other.
         let columns = pageScrolls ? AnyLayout(PLBesideOrUnder(spacing: 12, underSpacing: 6)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 12))
-        let keyLine = pageScrolls ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 2))
+        let keyLine =
+            pageScrolls ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 2))
         return columns {
             VStack(alignment: .leading, spacing: 2) {
                 // The overline style uppercases what it draws, but only a plain Text's label with it: this reads "SONG 1 OF 5" on every page.
-                detailText((place.map { String(localized: "\($0.setName) · Song \($0.number) of \($0.count)") } ?? String(localized: "Song \(session.index + 1) of \(songs.count)")).uppercased(), whole: singerPageScrolls).plText(.overline, color: PLColor.accent)
+                detailText(
+                    (place.map { String(localized: "\($0.setName) · Song \($0.number) of \($0.count)") }
+                        ?? String(localized: "Song \(session.index + 1) of \(songs.count)")).uppercased(), whole: singerPageScrolls
+                ).plText(.overline, color: PLColor.accent)
                     .accessibilityValue(Self.showsTiming ? String(openMillis ?? -1) + " ms" : "")
                 detailText(song.title, whole: pageScrolls).font(PLFont.display(wide ? 28 : 24, relativeTo: .title)).foregroundStyle(PLColor.textPrimary)
                     .lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
@@ -444,10 +465,15 @@ struct StageView: View {
 
     private func chartPage(_ song: Song) -> some View {
         let page = layout.pages.indices.contains(session.page) ? layout.pages[session.page] : [[]]
-        return PLChordChart(sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true,
-                            size: layout.size, columns: max(page.count, 1), columnsContent: page, lineRows: layout.lineRows, credits: [], beatsPerBar: song.beatsPerBar, reportsInkFrames: true)
-            // Drawings show here but cannot be drawn: touches and pedals turn the page.
-            .inkLayer(songID: song.id, key: song.chartKey(store.prefs(song.id)), capo: store.prefs(song.id).capo, lyricsOnly: part != .chords, unit: layout.size, draws: false, editable: false)
+        return PLChordChart(
+            sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true,
+            size: layout.size, columns: max(page.count, 1), columnsContent: page, lineRows: layout.lineRows, credits: [], beatsPerBar: song.beatsPerBar,
+            reportsInkFrames: true
+        )
+        // Drawings show here but cannot be drawn: touches and pedals turn the page.
+        .inkLayer(
+            songID: song.id, key: song.chartKey(store.prefs(song.id)), capo: store.prefs(song.id).capo, lyricsOnly: part != .chords, unit: layout.size,
+            draws: false, editable: false)
     }
 
     private func chart(_ song: Song) -> some View {
@@ -467,7 +493,7 @@ struct StageView: View {
     @ViewBuilder private func drumsChart(_ song: Song) -> some View {
         if drumsPageScrolls {
             chart(song).containerRelativeFrame(.vertical) { length, _ in length - rail }
-                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.pageSpace)) }) { chartFrame = $0 }
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.pageSpace)) }, action: { chartFrame = $0 })
         } else {
             chart(song)
         }
@@ -481,7 +507,7 @@ struct StageView: View {
             .id("\(song.id)-\(session.page)")
             .overlay { GeometryReader { geo in tapZones(width: geo.size.width) } }
             .padding(.top, Self.chartTopPadding)
-            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.pageSpace)) }) { chartFrame = $0 }
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.pageSpace)) }, action: { chartFrame = $0 })
     }
 
     /// The left 30% goes back, the right 70% forward (design StageScreen); a swipe does the same.
@@ -490,16 +516,22 @@ struct StageView: View {
             zone(.previous).frame(width: width * 0.3)
             zone(.next)
         }
-        .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { drag in
-            // On the scrolling page a finger going down the page drifts sideways too, and that is not a swipe.
-            if pageScrollsAtAll && abs(drag.translation.height) > abs(drag.translation.width) { return }
-            if drag.translation.width < -40 { forward() } else if drag.translation.width > 40 { session.back() }
-        })
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 40).onEnded { drag in
+                // On the scrolling page a finger going down the page drifts sideways too, and that is not a swipe.
+                if pageScrollsAtAll && abs(drag.translation.height) > abs(drag.translation.width) { return }
+                if drag.translation.width < -40 { forward() } else if drag.translation.width > 40 { session.back() }
+            })
     }
 
     private func zone(_ move: StageSession.Move) -> some View {
         Color.clear.contentShape(Rectangle())
-            .onTapGesture { switch move { case .next: forward(); case .previous: session.back() } }
+            .onTapGesture {
+                switch move {
+                case .next: forward()
+                case .previous: session.back()
+                }
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(move == .next ? "Next" : "Previous")
@@ -511,7 +543,10 @@ struct StageView: View {
         if singerPageScrolls {
             // The next song goes under the page number, with every word of its name, where the two do not fit on one line.
             PLBesideOrUnder(spacing: 12, underSpacing: PLSpace.s3) {
-                HStack(spacing: 12) { songDots; pageNumber }.frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 12) {
+                    songDots
+                    pageNumber
+                }.frame(maxWidth: .infinity, alignment: .leading)
                 nextSong
             }
         } else {
@@ -548,13 +583,17 @@ struct StageView: View {
     @ViewBuilder private var nextSong: some View {
         if let next {
             // One plain tap opens the next song at its first page from any page of this one (the tap zones turn a page at a time).
-            Button { session.go(to: session.index + 1) } label: {
+            Button {
+                session.go(to: session.index + 1)
+            } label: {
                 VStack(alignment: singerPageScrolls ? .leading : .trailing, spacing: 2) {
-                    Text(nextOpensSet.map { String(localized: "After the break · \($0.setName)") } ?? String(localized: "Next")).plText(.overline, color: nextOpensSet == nil ? PLColor.textSecondary : PLColor.accent)
+                    Text(nextOpensSet.map { String(localized: "After the break · \($0.setName)") } ?? String(localized: "Next")).plText(
+                        .overline, color: nextOpensSet == nil ? PLColor.textSecondary : PLColor.accent)
                     let nextKey = PLFont.sansText(next.chartKey(store.prefs(next.id)), 600, 16, relativeTo: .body, typeSize: typeSize)
                         .foregroundStyle(PLColor.chord)
                     (Text("\(next.title) · ") + nextKey + Text(" ›").foregroundStyle(PLColor.textSecondary))
-                        .font(PLFont.sans(600, 16, relativeTo: .body)).foregroundStyle(PLColor.textPrimary).lineLimit(singerPageScrolls ? nil : 1).minimumScaleFactor(0.8)
+                        .font(PLFont.sans(600, 16, relativeTo: .body)).foregroundStyle(PLColor.textPrimary).lineLimit(singerPageScrolls ? nil : 1)
+                        .minimumScaleFactor(0.8)
                 }
                 .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
             }
@@ -563,7 +602,8 @@ struct StageView: View {
             .accessibilityHint("Opens this song from its first page")
             .accessibilityIdentifier("stage-next-song")
         } else {
-            Text(place == nil ? "Last song" : "Last song of the last set").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.textSecondary)
+            Text(place == nil ? "Last song" : "Last song of the last set").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(
+                PLColor.textSecondary)
         }
     }
 
@@ -575,10 +615,13 @@ struct StageView: View {
         return VStack(spacing: 8) {
             HStack {
                 Spacer(minLength: 0)
-                Button { withAnimation(PLMotion.easeOutFast) { adjust.toggle() } } label: {
+                Button {
+                    withAnimation(PLMotion.easeOutFast) { adjust.toggle() }
+                } label: {
                     HStack(spacing: 5) {
                         PLIcon(name: adjust ? "lock-open" : "lock", size: 13, color: adjust ? PLColor.warningSoftText : PLColor.textSecondary)
-                        Text(adjust ? "Done" : "Adjust").font(PLFont.sans(600, 12, relativeTo: .caption)).foregroundStyle(adjust ? PLColor.warningSoftText : PLColor.textSecondary)
+                        Text(adjust ? "Done" : "Adjust").font(PLFont.sans(600, 12, relativeTo: .caption)).foregroundStyle(
+                            adjust ? PLColor.warningSoftText : PLColor.textSecondary)
                     }
                     .padding(.horizontal, 12).frame(height: 30).background(adjust ? PLColor.warningSoft : PLColor.surfaceSunken, in: Capsule())
                     .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
@@ -587,12 +630,13 @@ struct StageView: View {
             }
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
                 let position = metronome.beatPosition(at: ctx.date)
-                PLTempoPanel(feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
-                             playing: clicking, beat: position?.beatInBar ?? -1, large: wide, locked: !adjust,
-                             nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" } ?? String(localized: "Last song"),
-                             onToggle: { toggleClick(song) }, onTap: { if let tapped = metronome.tap() { setTempo(tapped, song: song) } },
-                             onPrev: session.hasPrevious ? { session.go(to: session.index - 1) } : nil,
-                             onNext: session.hasNext ? { session.go(to: session.index + 1) } : nil)
+                PLTempoPanel(
+                    feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
+                    playing: clicking, beat: position?.beatInBar ?? -1, large: wide, locked: !adjust,
+                    nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" } ?? String(localized: "Last song"),
+                    onToggle: { toggleClick(song) }, onTap: { if let tapped = metronome.tap() { setTempo(tapped, song: song) } },
+                    onPrev: session.hasPrevious ? { session.go(to: session.index - 1) } : nil,
+                    onNext: session.hasNext ? { session.go(to: session.index + 1) } : nil)
             }
         }
         .padding(.top, wide ? 8 : 0)
@@ -636,7 +680,11 @@ struct StageView: View {
 struct StageKeyCatcher: UIViewRepresentable {
     var onMove: (UIKeyboardHIDUsage) -> Void
 
-    func makeUIView(context: Context) -> Catcher { let view = Catcher(); view.onKey = onMove; return view }
+    func makeUIView(context: Context) -> Catcher {
+        let view = Catcher()
+        view.onKey = onMove
+        return view
+    }
     func updateUIView(_ view: Catcher, context: Context) { view.onKey = onMove }
 
     final class Catcher: UIView {
@@ -650,8 +698,11 @@ struct StageKeyCatcher: UIViewRepresentable {
 
         override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
             let moving = presses.compactMap { $0.key?.keyCode }.filter { StageSession.move(for: $0) != nil }
-            if moving.isEmpty { super.pressesBegan(presses, with: event); return }
-            moving.forEach { onKey?($0) }
+            if moving.isEmpty {
+                super.pressesBegan(presses, with: event)
+                return
+            }
+            for key in moving { onKey?(key) }
         }
     }
 }

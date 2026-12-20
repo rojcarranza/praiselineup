@@ -9,7 +9,9 @@ struct ReferenceLinkRow: View {
         if !links.isEmpty {
             PLFlowLayout(alignment: .center, spacing: PLSpace.s3) {
                 ForEach(links) { link in
-                    Button { openURL(link.url) } label: {
+                    Button {
+                        openURL(link.url)
+                    } label: {
                         HStack(spacing: 6) {
                             PLIcon(name: link.service.icon, size: 14, color: PLColor.accentSoftText)
                             Text(link.service.name).font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.accentSoftText)

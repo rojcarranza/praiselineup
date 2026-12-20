@@ -21,16 +21,18 @@ final class SongChartUITests: UITestCase {
 
     func testKeyChangesInTwoTaps() {
         let app = launchGrace()
-        app.buttons["Key, G"].tap()                       // tap 1: the Key sheet
+        app.buttons["Key, G"].tap()  // tap 1: the Key sheet
         XCTAssertTrue(app.buttons["A"].waitForExistence(timeout: 5))
-        app.buttons["A"].tap()                            // tap 2: the new key
-        XCTAssertTrue(app.buttons["Not the team key. Back to G"].waitForExistence(timeout: 5),
-                      "the chart did not say it left the team key")
+        app.buttons["A"].tap()  // tap 2: the new key
+        XCTAssertTrue(
+            app.buttons["Not the team key. Back to G"].waitForExistence(timeout: 5),
+            "the chart did not say it left the team key")
         XCTAssertTrue(app.buttons["Key, A"].waitForExistence(timeout: 5), "the dock did not show the new key")
         // The chart itself transposed: G7 over "grace" became A7 (each segment reads "chord <name> <lyric>").
         let segments = app.descendants(matching: .any)
-        XCTAssertTrue(segments.matching(NSPredicate(format: "label BEGINSWITH 'chord A7 '")).firstMatch.waitForExistence(timeout: 5),
-                      "no chord A7 in the chart after choosing A")
+        XCTAssertTrue(
+            segments.matching(NSPredicate(format: "label BEGINSWITH 'chord A7 '")).firstMatch.waitForExistence(timeout: 5),
+            "no chord A7 in the chart after choosing A")
         XCTAssertFalse(segments.matching(NSPredicate(format: "label BEGINSWITH 'chord G7 '")).firstMatch.exists, "a G7 is still on the chart")
 
         // Close the sheet, then the badge takes the chart back to the team key in one tap.
@@ -60,7 +62,8 @@ final class SongChartUITests: UITestCase {
         app.buttons["½ step up"].tap()
         XCTAssertTrue(app.buttons["Key, Fm"].waitForExistence(timeout: 5), "the half step did not reach the dock as Fm")
         // The chart's chords are buttons named for their chord too; of the Fm buttons only the sheet's key can be chosen.
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Fm' AND selected == true")).firstMatch.exists, "the Key sheet does not show Fm chosen")
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label == 'Fm' AND selected == true")).firstMatch.exists, "the Key sheet does not show Fm chosen")
         XCTAssertTrue(chord("C7").waitForExistence(timeout: 5), "the chart did not move B7 to C7")
         app.terminate()
     }
@@ -69,16 +72,20 @@ final class SongChartUITests: UITestCase {
     /// The chart played it in G minor while the Key button read G; the Key button, the chart and the Key sheet now name the same key, Gm.
     func testAKeySavedAsAMajorNameOnASongInEMinorReadsAsTheMinorKeyItPlays() {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-three-kings", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "key=G"]
+        app.launchArguments = [
+            "-plRoute", "song-three-kings", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "key=G",
+        ]
         app.launch()
         XCTAssertTrue(app.buttons["Key, Gm"].waitForExistence(timeout: 10), "the dock does not name the key the chart plays")
         let segments = app.descendants(matching: .any)
-        XCTAssertTrue(segments.matching(NSPredicate(format: "label BEGINSWITH %@", "chord D7 ")).firstMatch.waitForExistence(timeout: 5), "the chart is not in G minor")
+        XCTAssertTrue(
+            segments.matching(NSPredicate(format: "label BEGINSWITH %@", "chord D7 ")).firstMatch.waitForExistence(timeout: 5), "the chart is not in G minor")
 
         app.buttons["Key, Gm"].tap()
         XCTAssertTrue(app.buttons["Em, chart key"].waitForExistence(timeout: 5), "the Key sheet does not offer the minor keys")
         // The chart's chords are buttons named for their chord too; of the Gm buttons only the sheet's key can be chosen.
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Gm' AND selected == true")).firstMatch.exists, "the Key sheet does not show Gm chosen")
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label == 'Gm' AND selected == true")).firstMatch.exists, "the Key sheet does not show Gm chosen")
         app.terminate()
     }
 
@@ -126,7 +133,7 @@ final class SongChartUITests: UITestCase {
         let field = app.textFields.firstMatch
         field.tap()
         field.typeText("not a link")
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5)) // the sheet rises with the keyboard; tap Save where it settles
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))  // the sheet rises with the keyboard; tap Save where it settles
         app.buttons["listen-save"].tap()
         XCTAssertTrue(app.staticTexts["That is not a Spotify link."].waitForExistence(timeout: 5))
         // A fresh sheet has an empty field.
@@ -194,9 +201,10 @@ final class SongChartUITests: UITestCase {
         let words = [("Al", "mighty!"), ("Trini", "ty!"), ("a", "dore"), ("a", "round")]
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         // Lyrics only at the default size, where the iPad Pro 11 broke words, then the text sizes where they broke with chords; both orientations on an iPad.
-        let states: [(category: String, lyricsOnly: Bool, landscape: Bool)] = [
-            ("Large", true, false), ("AccessibilityL", false, false), ("AccessibilityXXXL", false, false), ("AccessibilityXXXL", true, false),
-        ] + (isPad ? [("Large", true, true), ("AccessibilityXXXL", false, true)] : [])
+        let states: [(category: String, lyricsOnly: Bool, landscape: Bool)] =
+            [
+                ("Large", true, false), ("AccessibilityL", false, false), ("AccessibilityXXXL", false, false), ("AccessibilityXXXL", true, false),
+            ] + (isPad ? [("Large", true, true), ("AccessibilityXXXL", false, true)] : [])
         defer { XCUIDevice.shared.orientation = .portrait }
         var wrapped = false
         for state in states {
@@ -205,9 +213,11 @@ final class SongChartUITests: UITestCase {
             // At the larger sizes the chart is paged, and a launch shows one page.
             for page in 0...5 where found.count < words.count {
                 let app = XCUIApplication()
-                app.launchArguments = ["-plRoute", "song-holy", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14",
-                                       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(state.category)",
-                                       "-plState", "page=\(page)" + (state.lyricsOnly ? ",lyricsOnly=1" : "")]
+                app.launchArguments = [
+                    "-plRoute", "song-holy", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14",
+                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(state.category)",
+                    "-plState", "page=\(page)" + (state.lyricsOnly ? ",lyricsOnly=1" : ""),
+                ]
                 app.launch()
                 XCTAssertTrue(app.buttons["Key, D"].waitForExistence(timeout: 30), "the song did not open")
                 let texts = try chartTexts(app)
@@ -342,8 +352,9 @@ final class SongChartUITests: UITestCase {
         app.buttons["Click"].tap()
         let stop = app.buttons["Stop click"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5), "the metronome bar did not appear")
-        XCTAssertTrue(app.otherElements["72 beats per minute"].exists || app.staticTexts["72 beats per minute"].exists,
-                      "the click did not start at the song's 72 bpm")
+        XCTAssertTrue(
+            app.otherElements["72 beats per minute"].exists || app.staticTexts["72 beats per minute"].exists,
+            "the click did not start at the song's 72 bpm")
         XCTAssertTrue(app.buttons["Tap tempo"].exists)
         XCTAssertTrue(app.buttons["Auto-scroll"].exists)
         // The bar floats over the chart: the chart keeps its pages and its text size.
@@ -407,7 +418,9 @@ final class SongChartUITests: UITestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14"]
         app.launch()
-        let start = app.buttons["Start click"], stop = app.buttons["Stop click"], tap = app.buttons["Tap tempo"]
+        let start = app.buttons["Start click"]
+        let stop = app.buttons["Stop click"]
+        let tap = app.buttons["Tap tempo"]
         XCTAssertTrue(start.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
 
         start.tap()
@@ -443,7 +456,9 @@ final class SongChartUITests: UITestCase {
     func testAMembersDrumPanelOffersSaveForTeamOnlyFromThisSunday() {
         for (route, offered) in [("song-grace", false), ("lineup-song-grace", true)] {
             let app = XCUIApplication()
-            app.launchArguments = ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "me=Ruth Jansen"]
+            app.launchArguments = [
+                "-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "me=Ruth Jansen",
+            ]
             app.launch()
             let faster = app.buttons["Faster"]
             XCTAssertTrue(faster.waitForExistence(timeout: 10), "\(route): the drummer's tempo panel did not show")

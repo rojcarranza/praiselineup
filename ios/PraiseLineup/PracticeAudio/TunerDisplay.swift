@@ -32,7 +32,10 @@ struct TunerDisplay: Equatable {
     /// always the last measurement.
     mutating func advance(at: TimeInterval) {
         guard let next = pending else { return }
-        if next == cents { pending = nil; return }
+        if next == cents {
+            pending = nil
+            return
+        }
         if cents == nil || at - changedAt >= 1 / Self.changesPerSecond || at < changedAt {
             cents = next
             changedAt = at

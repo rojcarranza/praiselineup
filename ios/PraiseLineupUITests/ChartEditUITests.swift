@@ -16,7 +16,8 @@ final class ChartEditUITests: UITestCase {
 
     private func launch(route: String, state: String = "", reset: Bool, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + (reset ? ["-plResetStore"] : []) + extra
+        app.launchArguments =
+            ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + (reset ? ["-plResetStore"] : []) + extra
         if !state.isEmpty { app.launchArguments += ["-plState", state] }
         app.launch()
         return app
@@ -189,15 +190,15 @@ final class ChartEditUITests: UITestCase {
 
     /// A hymn in D with the slash chord of the captain's picture.
     private static let hymn = """
-    {title: Evening Hymn}
-    {key: D}
-    {tempo: 72}
-    {time: 3/4}
-    {start_of_verse: Verse 1}
-    [D]Abide with [D/F#]me, fast [G]falls the even[A]tide
-    [D]The darkness [Bm]deepens, [A]Lord with me a[D]bide
-    {end_of_verse}
-    """
+        {title: Evening Hymn}
+        {key: D}
+        {tempo: 72}
+        {time: 3/4}
+        {start_of_verse: Verse 1}
+        [D]Abide with [D/F#]me, fast [G]falls the even[A]tide
+        [D]The darkness [Bm]deepens, [A]Lord with me a[D]bide
+        {end_of_verse}
+        """
 
     func testALeaderChangesTheTeamsChartByTappingAndSavesAVersion() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
@@ -260,7 +261,9 @@ final class ChartEditUITests: UITestCase {
         app.openTextEditor()
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "Edit as text did not open the song editor")
-        XCTAssertTrue((editor.value as? String)?.contains("[D]Abide with me, fast [Dsus4]falls the even[A]tide") == true, "the editor shows other text: \(editor.value ?? "")")
+        XCTAssertTrue(
+            (editor.value as? String)?.contains("[D]Abide with me, fast [Dsus4]falls the even[A]tide") == true,
+            "the editor shows other text: \(editor.value ?? "")")
     }
 }
 

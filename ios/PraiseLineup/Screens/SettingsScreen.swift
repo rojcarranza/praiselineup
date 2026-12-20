@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum SettingsRoute: Hashable, Codable {
-    case root, profile, notifications, stageFocus, contactAndPrivacy, privacyPolicy, ownerAdmin, gallery, group(GalleryGroup)
+    case root, profile, notifications, stageFocus, contactAndPrivacy, privacyPolicy, ownerAdmin, gallery
+    case group(GalleryGroup)
 
     @MainActor @ViewBuilder static func destination(_ route: SettingsRoute) -> some View {
         switch route {
@@ -47,8 +48,14 @@ struct SettingsScreen: View {
     private var churchFooter: String {
         store.account?.church?.role == .churchAdmin
             ? (store.words.isBand
-                ? String(localized: "Handing over makes another member the band's leader and you a leader. Deleting your account needs a band you lead to have another admin first.")
-                : String(localized: "Handing over makes another member the church admin and you a leader. Deleting your account needs a church you lead to have another admin first."))
+                ? String(
+                    localized:
+                        "Handing over makes another member the band's leader and you a leader. Deleting your account needs a band you lead to have another admin first."
+                )
+                : String(
+                    localized:
+                        "Handing over makes another member the church admin and you a leader. Deleting your account needs a church you lead to have another admin first."
+                ))
             : store.account == nil
                 ? String(localized: "You have no account, so nothing of yours is on the server. Start over erases this \(plDeviceName) and shows Welcome.")
                 : "Deleting your account removes you from the server."
@@ -56,21 +63,27 @@ struct SettingsScreen: View {
 
     private var syncGroup: some View {
         let waiting = store.waitingChangeCount
-        let title: String = switch sync.status.outcome {
-        case .idle where sync.status.isRunning: "Syncing"
-        case .idle where store.openGroupBlocked: "Group blocked"
-        case .offline: "Offline"
-        case .updateRequired: "Update the app"
-        case .failed: "Could not sync"
-        case .idle: waiting == 0 ? "Up to date" : "Waiting to send"
-        }
+        let title: String =
+            switch sync.status.outcome {
+            case .idle where sync.status.isRunning: "Syncing"
+            case .idle where store.openGroupBlocked: "Group blocked"
+            case .offline: "Offline"
+            case .updateRequired: "Update the app"
+            case .failed: "Could not sync"
+            case .idle: waiting == 0 ? "Up to date" : "Waiting to send"
+            }
         var lines: [String] = []
-        if store.openGroupBlocked { lines.append(String(localized: "The owner blocked this group. Your changes stay on this \(plDeviceName) and are not sent while it is blocked.")) }
-        else if waiting > 0 { lines.append(String(localized: "\(waiting) changes on this device, sent when you are online")) }
+        if store.openGroupBlocked {
+            lines.append(String(localized: "The owner blocked this group. Your changes stay on this \(plDeviceName) and are not sent while it is blocked."))
+        } else if waiting > 0 {
+            lines.append(String(localized: "\(waiting) changes on this device, sent when you are online"))
+        }
         if let at = store.lastSyncedAt { lines.append(String(localized: "Last synced \(at.formatted(date: .omitted, time: .shortened))")) }
         if case .failed(let message) = sync.status.outcome { lines.append(message) }
         if case .updateRequired(let minimum) = sync.status.outcome {
-            lines.append(minimum.map { String(localized: "This version is too old to sync. Update PraiseLineup to \($0) or later.") } ?? String(localized: "This version is too old to sync. Update PraiseLineup."))
+            lines.append(
+                minimum.map { String(localized: "This version is too old to sync. Update PraiseLineup to \($0) or later.") }
+                    ?? String(localized: "This version is too old to sync. Update PraiseLineup."))
         }
         if let refusal = store.lastRefusal { lines.append(String(localized: "The server did not take a change: \(refusal)")) }
         return PLListGroup(header: "Sync", footer: "Everything you change is saved on this device first, so the app works with no signal.") {
@@ -83,7 +96,8 @@ struct SettingsScreen: View {
     /// The switch off means only the Songbook songs the person picked, not none (PLS-923).
     private var songbookFooter: String {
         let count = SampleChurch.allStarters.count
-        return String(localized: "\(count) songs come with the app. On, every one is in your lists; off, only the ones you pick. The switch follows your sign-in.")
+        return String(
+            localized: "\(count) songs come with the app. On, every one is in your lists; off, only the ones you pick. The switch follows your sign-in.")
     }
 
     var body: some View {
@@ -91,7 +105,8 @@ struct SettingsScreen: View {
         ScrollView {
             VStack(spacing: 22) {
                 PLListGroup {
-                    let subtitle = store.isJustMe ? (store.account == nil ? "Just me · Not signed in" : "Just me") : "\(store.churchName) · \(store.me.roleLabel)"
+                    let subtitle =
+                        store.isJustMe ? (store.account == nil ? "Just me · Not signed in" : "Just me") : "\(store.churchName) · \(store.me.roleLabel)"
                     if store.account == nil {
                         // Not signed in there is no profile to open: the row only says who this is, as it always did.
                         PLListRow(look: store.isJustMe ? nil : store.openLook, title: store.me.name, subtitle: subtitle)
@@ -99,7 +114,10 @@ struct SettingsScreen: View {
                     } else {
                         NavigationLink(value: SettingsRoute.profile) {
                             // While the name is the server's "Member" the row asks for one; a name is shown as the person typed it.
-                            PLListRow(avatar: store.me.name, avatarID: store.account?.user.id, title: store.needsName ? String(localized: "Add your name") : store.me.name, subtitle: subtitle, accessory: .chevron, verbatim: !store.needsName)
+                            PLListRow(
+                                avatar: store.me.name, avatarID: store.account?.user.id,
+                                title: store.needsName ? String(localized: "Add your name") : store.me.name, subtitle: subtitle, accessory: .chevron,
+                                verbatim: !store.needsName)
                         }
                         .buttonStyle(PLRowPressStyle())
                         .accessibilityIdentifier("settings-profile")
@@ -108,9 +126,12 @@ struct SettingsScreen: View {
                 if store.account == nil {
                     // A Just me player has no account (PLS-265): signing in brings back their groups and Plus sync; an unknown sign-in makes nothing.
                     PLListGroup(header: "Sign in", footer: "Signing in brings back your groups and syncs your own songs. It makes no new account.") {
-                        PLListRow(icon: "user", tile: .sky, title: "Not signed in", subtitle: "Sign in with Apple or Google", accessory: .chevron, action: {
-                            Task { _ = await signInRequest.signIn(account, authorization, existingOnly: true) }
-                        })
+                        PLListRow(
+                            icon: "user", tile: .sky, title: "Not signed in", subtitle: "Sign in with Apple or Google", accessory: .chevron,
+                            action: {
+                                Task { _ = await signInRequest.signIn(account, authorization, existingOnly: true) }
+                            }
+                        )
                         .accessibilityIdentifier("settings-sign-in")
                     }
                 }
@@ -121,13 +142,20 @@ struct SettingsScreen: View {
                     }
                 }
                 let inChurch = !store.isJustMe && !store.words.isBand
-                PLListGroup(header: "My part", footer: inChurch ? "Sets what song screens and stage mode show you. Song leader shows only in church groups." : "Sets what song screens and stage mode show you.") {
+                PLListGroup(
+                    header: "My part",
+                    footer: inChurch
+                        ? "Sets what song screens and stage mode show you. Song leader shows only in church groups."
+                        : "Sets what song screens and stage mode show you."
+                ) {
                     MyPartTiles(inChurch: inChurch)
                 }
                 PLListGroup(header: "Appearance", footer: "Stage mode looks the same as the app unless you choose dark or light for it.") {
-                    PLSegmentedControl(options: PLAppearance.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.appearance, compact: true)
-                        .accessibilityIdentifier("appearance")
-                        .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s5)
+                    PLSegmentedControl(
+                        options: PLAppearance.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.appearance, compact: true
+                    )
+                    .accessibilityIdentifier("appearance")
+                    .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s5)
                     LightThemePicker(selection: $settings.lightTheme)
                     VStack(alignment: .leading, spacing: PLSpace.s4) {
                         HStack(spacing: PLSpace.s5) {
@@ -136,8 +164,11 @@ struct SettingsScreen: View {
                             // Whole words: in Dutch at the largest size "Podiummodus" is wider than the room beside the icon (issue #705).
                             PLWholeWords(String(localized: "Stage mode")).plText(.body)
                         }
-                        PLSegmentedControl(options: PLStageAppearance.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.stageAppearance, compact: true)
-                            .accessibilityIdentifier("stage-appearance")
+                        PLSegmentedControl(
+                            options: PLStageAppearance.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.stageAppearance,
+                            compact: true
+                        )
+                        .accessibilityIdentifier("stage-appearance")
                     }
                     .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s5)
                     PLListRow(icon: "type", title: "Smallest text size", subtitle: "Charts never shrink below this") {
@@ -151,16 +182,23 @@ struct SettingsScreen: View {
                     }
                 }
                 if store.groupGuideOffered {
-                    PLListGroup(header: "Help", footer: store.hasSeveralGroups ? String(localized: "Brings the Getting started card back to the top of Lineup.")
-                                : String(localized: "Brings the Getting started card back to the top of \(store.words.homeTitle).")) {
+                    PLListGroup(
+                        header: "Help",
+                        footer: store.hasSeveralGroups
+                            ? String(localized: "Brings the Getting started card back to the top of Lineup.")
+                            : String(localized: "Brings the Getting started card back to the top of \(store.words.homeTitle).")
+                    ) {
                         PLListRow(icon: "info", tile: .sky, title: "Show Getting started", action: { store.showGroupGuide() })
                             .accessibilityIdentifier("show-getting-started")
                     }
                 }
                 PLListGroup(header: "Language", footer: "iOS restarts PraiseLineup in the language you pick.") {
-                    PLListRow(icon: "languages", tile: .sky, title: "Language", detail: AppLanguage.currentName, accessory: .chevron, action: {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    })
+                    PLListRow(
+                        icon: "languages", tile: .sky, title: "Language", detail: AppLanguage.currentName, accessory: .chevron,
+                        action: {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
+                    )
                     .accessibilityIdentifier("language-row")
                 }
                 PLListGroup(header: "Library", footer: songbookFooter) {
@@ -170,8 +208,11 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("starter-songs")
                     // Wherever the Mine tab can show: in one group it shows only while the person has a song of their own (PLS-493).
                     if store.isJustMe || store.hasSeveralGroups || store.hasOwnSongs {
-                        PLListRow(icon: "library", tile: .sky, title: plLocalizedString("Your library"), detail: store.libraryName, accessory: .chevron, verbatim: true) { namingLibrary = true }
-                            .accessibilityIdentifier("library-name-row")
+                        PLListRow(
+                            icon: "library", tile: .sky, title: plLocalizedString("Your library"), detail: store.libraryName, accessory: .chevron,
+                            verbatim: true
+                        ) { namingLibrary = true }
+                        .accessibilityIdentifier("library-name-row")
                     }
                 }
                 PLListGroup(header: "Sunday") {
@@ -180,10 +221,17 @@ struct SettingsScreen: View {
                     }
                     .buttonStyle(PLRowPressStyle())
                     .accessibilityIdentifier("stage-focus-setup")
-                    PLListRow(icon: "calendar", tile: .dawn, title: "Add my services to Calendar", subtitle: calendar.problem ?? (store.isSynced && store.groups.contains { $0.church.kind == .church } ? String(localized: "Church events are added too.") : nil)) {
-                        PLSwitch(isOn: Binding(get: { calendar.isOn }, set: { on in
-                            if on { Task { await calendar.turnOn() } } else { calendar.turnOff() }
-                        }), label: "Add my services to Calendar")
+                    PLListRow(
+                        icon: "calendar", tile: .dawn, title: "Add my services to Calendar",
+                        subtitle: calendar.problem
+                            ?? (store.isSynced && store.groups.contains { $0.church.kind == .church } ? String(localized: "Church events are added too.") : nil)
+                    ) {
+                        PLSwitch(
+                            isOn: Binding(
+                                get: { calendar.isOn },
+                                set: { on in
+                                    if on { Task { await calendar.turnOn() } } else { calendar.turnOff() }
+                                }), label: "Add my services to Calendar")
                     }
                     NavigationLink(value: SettingsRoute.notifications) {
                         PLListRow(icon: "bell", tile: .red, title: "Notifications", detail: push.access == .allowed ? nil : "Off", accessory: .chevron)
@@ -193,36 +241,71 @@ struct SettingsScreen: View {
                 SpotifySettingsGroup()
                 AppleMusicSettingsGroup()
                 if store.isSynced { syncGroup }
-                if Payments.enabled { PLListGroup(header: "Plus", footer: store.hasPlus ? "Plus is bought once. There is nothing to renew." : String(localized: "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.")) {
-                    if store.hasPlus {
-                        PLListRow(icon: "check", tile: .sky, title: "Plus bought",
-                                  subtitle: plus.needsSignIn ? "Sign in to sync your songs" : plus.syncProblem.map { String(localized: "Your songs did not sync. \($0)") })
+                if Payments.enabled {
+                    PLListGroup(
+                        header: "Plus",
+                        footer: store.hasPlus
+                            ? "Plus is bought once. There is nothing to renew."
+                            : String(localized: "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.")
+                    ) {
+                        if store.hasPlus {
+                            PLListRow(
+                                icon: "check", tile: .sky, title: "Plus bought",
+                                subtitle: plus.needsSignIn
+                                    ? "Sign in to sync your songs" : plus.syncProblem.map { String(localized: "Your songs did not sync. \($0)") }
+                            )
                             .accessibilityIdentifier("plus-row")
-                        PLListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
-                            Task { await plus.restore(signIn: { await signInRequest.signIn(account, authorization) }) }
-                        })
-                        .accessibilityIdentifier("restore-plus-settings")
-                    } else {
-                        PLListRow(icon: "sparkles", tile: .dawn, title: "PraiseLineup Plus", detail: String(localized: "\(plus.price) once"), accessory: .chevron, action: { showPlus = true })
+                            PLListRow(
+                                title: plus.status == .restoring ? "Restoring…" : "Restore purchase",
+                                action: {
+                                    Task { await plus.restore(signIn: { await signInRequest.signIn(account, authorization) }) }
+                                }
+                            )
+                            .accessibilityIdentifier("restore-plus-settings")
+                        } else {
+                            PLListRow(
+                                icon: "sparkles", tile: .dawn, title: "PraiseLineup Plus", detail: String(localized: "\(plus.price) once"), accessory: .chevron,
+                                action: { showPlus = true }
+                            )
                             .accessibilityIdentifier("plus-row")
-                        PLListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
-                            Task { await plus.restore(signIn: { await signInRequest.signIn(account, authorization) }); if store.hasPlus == false { showPlus = true } }
-                        })
-                        .accessibilityIdentifier("restore-plus-settings")
+                            PLListRow(
+                                title: plus.status == .restoring ? "Restoring…" : "Restore purchase",
+                                action: {
+                                    Task {
+                                        await plus.restore(signIn: { await signInRequest.signIn(account, authorization) })
+                                        if store.hasPlus == false { showPlus = true }
+                                    }
+                                }
+                            )
+                            .accessibilityIdentifier("restore-plus-settings")
+                        }
                     }
-                } }
+                }
                 PLListGroup(header: store.isJustMe ? "Account" : store.words.nounTitle, footer: churchFooter) {
                     if let id = store.account?.church?.id {
-                        PLListRow(look: store.look(of: id), title: "Icon and color", subtitle: String(localized: "How \(store.churchName) looks to you"), accessory: .chevron, action: { changingLook = true })
-                            .accessibilityIdentifier("group-look")
+                        PLListRow(
+                            look: store.look(of: id), title: "Icon and color", subtitle: String(localized: "How \(store.churchName) looks to you"),
+                            accessory: .chevron, action: { changingLook = true }
+                        )
+                        .accessibilityIdentifier("group-look")
                     }
                     if store.account?.church?.role == .churchAdmin {
-                        PLListRow(title: store.words.isBand ? String(localized: "Rename the band") : String(localized: "Rename the church"), accessory: .chevron, action: { renaming = true })
-                            .accessibilityIdentifier("rename-group")
-                        PLListRow(title: store.words.isBand ? String(localized: "Remove someone from the band") : String(localized: "Remove someone from the church"), accessory: .chevron, action: { removing = true })
-                            .accessibilityIdentifier("remove-member")
-                        PLListRow(title: store.words.isBand ? String(localized: "Hand the band to another member") : String(localized: "Hand the church to another member"), accessory: .chevron, action: { handingOver = true })
-                            .accessibilityIdentifier("hand-over")
+                        PLListRow(
+                            title: store.words.isBand ? String(localized: "Rename the band") : String(localized: "Rename the church"), accessory: .chevron,
+                            action: { renaming = true }
+                        )
+                        .accessibilityIdentifier("rename-group")
+                        PLListRow(
+                            title: store.words.isBand ? String(localized: "Remove someone from the band") : String(localized: "Remove someone from the church"),
+                            accessory: .chevron, action: { removing = true }
+                        )
+                        .accessibilityIdentifier("remove-member")
+                        PLListRow(
+                            title: store.words.isBand
+                                ? String(localized: "Hand the band to another member") : String(localized: "Hand the church to another member"),
+                            accessory: .chevron, action: { handingOver = true }
+                        )
+                        .accessibilityIdentifier("hand-over")
                     }
                     NavigationLink(value: SettingsRoute.contactAndPrivacy) {
                         PLListRow(title: "Contact and privacy", accessory: .chevron)
@@ -231,10 +314,12 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("contact-and-privacy")
                     if let signedIn = store.account {
                         // A device signed in before Google sign-in existed could only have used Apple.
-                        PLListRow(title: "Sign out", subtitle: (signedIn.signedInWith ?? .apple) == .google ? "Signed in with Google" : "Signed in with Apple",
-                                  action: { signingOut = true })
-                            .accessibilityIdentifier("sign-out")
-                            .accountExitQuestion(.signOut, isPresented: $signingOut)
+                        PLListRow(
+                            title: "Sign out", subtitle: (signedIn.signedInWith ?? .apple) == .google ? "Signed in with Google" : "Signed in with Apple",
+                            action: { signingOut = true }
+                        )
+                        .accessibilityIdentifier("sign-out")
+                        .accountExitQuestion(.signOut, isPresented: $signingOut)
                     }
                     if store.account == nil {
                         PLListRow(title: "Start over", destructive: true, action: { startingOver = true })
@@ -247,14 +332,21 @@ struct SettingsScreen: View {
                     }
                 }
                 if let signedIn = store.account {
-                    PLListGroup(header: "Sign-ins", footer: "Link both sign-ins and either one opens this account and its library. Linking adds a sign-in to this account; it never merges two accounts.") {
+                    PLListGroup(
+                        header: "Sign-ins",
+                        footer:
+                            "Link both sign-ins and either one opens this account and its library. Linking adds a sign-in to this account; it never merges two accounts."
+                    ) {
                         linkRow(.apple, signedIn)
                         if SignInRequest.offersGoogle || signedIn.isLinked(.google) { linkRow(.google, signedIn) }
                     }
                 }
                 // Only the owner's account sees this; the server checks again on every admin route.
                 if appStatus.isOwner {
-                    PLListGroup(header: "Owner", footer: "Announcements, the maintenance message, the minimum app version, feature switches, blocked groups and usage counts.") {
+                    PLListGroup(
+                        header: "Owner",
+                        footer: "Announcements, the maintenance message, the minimum app version, feature switches, blocked groups and usage counts."
+                    ) {
                         NavigationLink(value: SettingsRoute.ownerAdmin) {
                             PLListRow(icon: "lock", tile: .dawn, title: "Owner admin", accessory: .chevron)
                         }
@@ -287,7 +379,17 @@ struct SettingsScreen: View {
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .signInSheet(signInRequest)
         .accountDeleteFailure($deleteFailure)
-        .alert("Could not link the sign-in", isPresented: Binding(get: { linkProblem != nil }, set: { if !$0 { linkProblem = nil; account.failure = nil } }), presenting: linkProblem) { _ in
+        .alert(
+            "Could not link the sign-in",
+            isPresented: Binding(
+                get: { linkProblem != nil },
+                set: {
+                    if !$0 {
+                        linkProblem = nil
+                        account.failure = nil
+                    }
+                }), presenting: linkProblem
+        ) { _ in
             Button("OK") {}
         } message: { text in
             Text(text)
@@ -303,15 +405,18 @@ extension SettingsScreen {
             PLListRow(title: String(localized: "Sign in with \(provider.name)"), detail: "Linked", accessory: .check)
                 .accessibilityElement(children: .combine).accessibilityIdentifier(id)
         } else {
-            PLListRow(title: String(localized: "Link \(provider.name) sign-in"), accessory: .chevron, action: {
-                Task {
-                    switch provider {
-                    case .apple: await SignInRequest.linkApple(account, authorization)
-                    case .google: await SignInRequest.linkGoogle(account, webAuthentication)
+            PLListRow(
+                title: String(localized: "Link \(provider.name) sign-in"), accessory: .chevron,
+                action: {
+                    Task {
+                        switch provider {
+                        case .apple: await SignInRequest.linkApple(account, authorization)
+                        case .google: await SignInRequest.linkGoogle(account, webAuthentication)
+                        }
+                        linkProblem = account.failure
                     }
-                    linkProblem = account.failure
                 }
-            })
+            )
             .disabled(account.busy)
             .accessibilityIdentifier(id)
         }
@@ -331,12 +436,22 @@ private struct HandOverSheet: View {
         VStack(alignment: .leading, spacing: PLSpace.s6) {
             Text("Hand over \(store.churchName)").plText(.title2).accessibilityAddTraits(.isHeader)
             if others.isEmpty {
-                Text(verbatim: store.words.isBand ? String(localized: "Nobody else is in the band yet. Invite someone from Band, then hand it over.") : String(localized: "Nobody else is in the church yet. Invite someone from Team, then hand it over.")).plText(.callout, color: PLColor.textSecondary)
+                Text(
+                    verbatim: store.words.isBand
+                        ? String(localized: "Nobody else is in the band yet. Invite someone from Band, then hand it over.")
+                        : String(localized: "Nobody else is in the church yet. Invite someone from Team, then hand it over.")
+                ).plText(.callout, color: PLColor.textSecondary)
             } else {
-                Text(verbatim: store.words.isBand ? String(localized: "They become the band's leader. You stay a leader.") : String(localized: "They become the church admin. You stay a leader.")).plText(.callout, color: PLColor.textSecondary)
+                Text(
+                    verbatim: store.words.isBand
+                        ? String(localized: "They become the band's leader. You stay a leader.")
+                        : String(localized: "They become the church admin. You stay a leader.")
+                ).plText(.callout, color: PLColor.textSecondary)
                 PLListGroup(inset: false) {
                     ForEach(others, id: \.userID) { member in
-                        PLListRow(title: member.displayName, subtitle: plRoleText(member.role.detail), accessory: picked == member ? .check : .none, action: { picked = member })
+                        PLListRow(
+                            title: member.displayName, subtitle: plRoleText(member.role.detail), accessory: picked == member ? .check : .none,
+                            action: { picked = member })
                     }
                 }
             }
@@ -365,9 +480,12 @@ private struct RenameGroupSheet: View {
     var body: some View {
         PLSheetContent(title: store.words.isBand ? String(localized: "Rename the band") : String(localized: "Rename the church"), onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
-                PLTextField(label: store.words.isBand ? String(localized: "Band name") : String(localized: "Church name"), placeholder: store.churchName, text: $name,
-                            helper: store.words.isBand ? String(localized: "Everyone in the band sees the new name.") : String(localized: "Everyone in the church sees the new name."))
-                    .autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("group-name")
+                PLTextField(
+                    label: store.words.isBand ? String(localized: "Band name") : String(localized: "Church name"), placeholder: store.churchName, text: $name,
+                    helper: store.words.isBand
+                        ? String(localized: "Everyone in the band sees the new name.") : String(localized: "Everyone in the church sees the new name.")
+                )
+                .autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("group-name")
                 if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger) }
             }
         } footer: {
@@ -377,7 +495,10 @@ private struct RenameGroupSheet: View {
             .disabled(trimmed.isEmpty || trimmed == store.churchName || account.busy)
             .accessibilityIdentifier("save-group-name")
         }
-        .onAppear { name = store.churchName; account.failure = nil }
+        .onAppear {
+            name = store.churchName
+            account.failure = nil
+        }
     }
 }
 
@@ -394,21 +515,27 @@ private struct RemoveMemberSheet: View {
         PLSheetContent(title: "Remove someone", onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 if others.isEmpty {
-                    Text(verbatim: store.words.isBand ? String(localized: "Nobody else is in the band yet.") : String(localized: "Nobody else is in the church yet.")).plText(.callout, color: PLColor.textSecondary)
+                    Text(
+                        verbatim: store.words.isBand
+                            ? String(localized: "Nobody else is in the band yet.") : String(localized: "Nobody else is in the church yet.")
+                    ).plText(.callout, color: PLColor.textSecondary)
                 } else {
                     Text("They leave \(store.churchName), and its songs, dates and feed leave their phone. They can join again with a new code.")
                         .plText(.callout, color: PLColor.textSecondary)
                     PLListGroup(inset: false) {
                         ForEach(others, id: \.userID) { member in
-                            PLListRow(title: member.displayName, subtitle: plRoleText(member.role.detail(in: store.kind, part: member.part)),
-                                      accessory: picked == member ? .check : .none, action: { picked = member })
+                            PLListRow(
+                                title: member.displayName, subtitle: plRoleText(member.role.detail(in: store.kind, part: member.part)),
+                                accessory: picked == member ? .check : .none, action: { picked = member })
                         }
                     }
                 }
                 if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger) }
             }
         } footer: {
-            PLButton(title: picked.map { String(localized: "Remove \($0.displayName)") } ?? String(localized: "Remove"), variant: .destructive, size: .lg, full: true) {
+            PLButton(
+                title: picked.map { String(localized: "Remove \($0.displayName)") } ?? String(localized: "Remove"), variant: .destructive, size: .lg, full: true
+            ) {
                 guard let picked else { return }
                 Task { if await account.remove(picked) { done() } }
             }

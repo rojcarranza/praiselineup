@@ -38,12 +38,17 @@ final class EditorScreenshots: UITestCase {
             for variant in run.variants(dark: shot.dark, steady: shot.steady) {
                 XCUIDevice.shared.orientation = .portrait
                 let app = XCUIApplication()
-                var args = ["-plRoute", shot.route, "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords"] + run.arguments(dark: shot.dark, variant: variant)
+                var args =
+                    ["-plRoute", shot.route, "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords"] + run.arguments(dark: shot.dark, variant: variant)
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
                 app.launchArguments = args
                 app.launch()
-                let landmark = shot.route == "song-editor" ? app.buttons["Save"] : shot.route == "lineup-editor" ? app.buttons["Add from library"]
-                    : shot.route == "library" ? app.buttons["Add song"] : app.buttons["Start stage mode"]
+                let landmark =
+                    shot.route == "song-editor"
+                    ? app.buttons["Save"]
+                    : shot.route == "lineup-editor"
+                        ? app.buttons["Add from library"]
+                        : shot.route == "library" ? app.buttons["Add song"] : app.buttons["Start stage mode"]
                 _ = landmark.waitForExistence(timeout: 30)
                 for tap in shot.taps {
                     let target = app.descendants(matching: .any)[tap].firstMatch

@@ -1,6 +1,7 @@
 // Also described together with `SingAlongTests`: see the comment at the top of `SingAlongTests.swift`.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-492 change 30 (Recording picker) and PLS-529's addition: Listen's search, pick, keep and forget, and the choice between the recording and
@@ -145,8 +146,11 @@ final class RecordingPickerTests: XCTestCase {
 
     // MARK: The model runs the effects
 
-    private func model(hasSaved: Bool = false, changing: Bool = false, find: @escaping @MainActor (RecordingMode) async throws -> RecordingPickerFound<SpotifyTrack>)
-        -> (RecordingPickerModel<SpotifyTrack>, Box) {
+    private func model(
+        hasSaved: Bool = false, changing: Bool = false, find: @escaping @MainActor (RecordingMode) async throws -> RecordingPickerFound<SpotifyTrack>
+    )
+        -> (RecordingPickerModel<SpotifyTrack>, Box)
+    {
         let model = RecordingPickerModel<SpotifyTrack>(version: .recording, hasSaved: hasSaved, canSearch: true, changing: changing)
         let box = Box()
         model.find = find
@@ -221,7 +225,10 @@ final class RecordingPickerTests: XCTestCase {
     func testForgetResetsTheChoiceAndClearsThePastedLink() {
         let defaults = UserDefaults(suiteName: "pl-test-\(UUID().uuidString)")!
         let store = RememberedRecordings(defaults: defaults)
-        store.setTrack(one, for: "s"); store.setSingAlongTrack(two, for: "s"); store.set(URL(string: "https://open.spotify.com/album/abc")!, for: "s"); store.setMode(.singAlong, for: "s")
+        store.setTrack(one, for: "s")
+        store.setSingAlongTrack(two, for: "s")
+        store.set(URL(string: "https://open.spotify.com/album/abc")!, for: "s")
+        store.setMode(.singAlong, for: "s")
         store.forgetSpotify(for: "s", mode: .singAlong)
         XCTAssertNil(store.singAlongTrack(for: "s"))
         XCTAssertEqual(store.mode(for: "s"), .recording)

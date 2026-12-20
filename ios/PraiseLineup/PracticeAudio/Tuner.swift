@@ -16,7 +16,10 @@ struct StringReading: Equatable {
     var midi: Int?
 
     init(string: Int, cents: Double, tuning: Tuning = .guitarStandard, midi: Int? = nil) {
-        self.string = string; self.cents = cents; self.tuning = tuning; self.midi = midi
+        self.string = string
+        self.cents = cents
+        self.tuning = tuning
+        self.midi = midi
     }
 
     /// `lockedTo` is the string the person tapped; nil is Auto, which takes the string nearest in pitch.
@@ -65,7 +68,10 @@ struct InTuneHold: Equatable {
     /// Feeds one reading (nil in silence) and returns whether the string is in tune now.
     @discardableResult
     mutating func update(cents: Double?, at now: Date) -> Bool {
-        guard let cents else { reset(); return false }
+        guard let cents else {
+            reset()
+            return false
+        }
         let off = abs(cents)
         if isInTune {
             if off > window + margin { reset() }
@@ -77,7 +83,10 @@ struct InTuneHold: Equatable {
         return isInTune
     }
 
-    mutating func reset() { isInTune = false; since = nil }
+    mutating func reset() {
+        isInTune = false
+        since = nil
+    }
 
     /// The readings stopped: the half second starts again at the next one, and a string already in tune stays in tune.
     mutating func interrupt() { since = nil }
@@ -165,7 +174,8 @@ final class Tuner {
             display.measure(cents: i == 40 ? end : cents, at: t)
         }
         display.advance(at: TunerDisplay.trailSeconds + 1)
-        let target = tuning.isChromatic
+        let target =
+            tuning.isChromatic
             ? StringReading(string: 0, cents: end, tuning: tuning, midi: 45)
             : StringReading(string: min(1, tuning.stringCount - 1), cents: end, tuning: tuning)
         return Demo(target: target, isHeld: state == "demo-held", isInTune: state == "demo-intune", display: display)
@@ -239,7 +249,8 @@ final class Tuner {
 
     private func changed() {
         stopNote()
-        lockedString = nil; tuned = []
+        lockedString = nil
+        tuned = []
         strum = strum.after(.close)
         retune()
     }
@@ -283,7 +294,10 @@ final class Tuner {
         guard phase == .asking else { return }
         let granted = await AVAudioApplication.requestRecordPermission()
         guard ask == askCount, phase == .asking else { return }
-        guard granted else { phase = phase.after(.refused); return }
+        guard granted else {
+            phase = phase.after(.refused)
+            return
+        }
         phase = phase.after(.granted)
         if !openMicrophone() { phase = phase.after(.failed) }
     }
@@ -295,7 +309,10 @@ final class Tuner {
         PlaybackSession.shared.release(by: self)
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { PlaybackSession.shared.stopListening(by: self); return false }
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            PlaybackSession.shared.stopListening(by: self)
+            return false
+        }
         do {
             try listen(to: input, format: format)
         } catch {
@@ -354,8 +371,9 @@ final class Tuner {
         tapGeneration += 1
         let listener = WindowListener(sampleRate: format.sampleRate, tuning: tuning, a4: referenceA, strum: strum.isOpen)
         // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
-        try node.__installTap(onBus: 0, bufferSize: AVAudioFrameCount(PitchDetector.windowSize), format: format, error: (),
-                              block: Self.tap(listener: listener, tuner: self, generation: tapGeneration))
+        try node.__installTap(
+            onBus: 0, bufferSize: AVAudioFrameCount(PitchDetector.windowSize), format: format, error: (),
+            block: Self.tap(listener: listener, tuner: self, generation: tapGeneration))
     }
 
     /// The tap runs on an audio thread of its own: make the windows there and hand each one's reading to the main actor.
@@ -375,15 +393,19 @@ final class Tuner {
         defer { clearSession() }
         // A claim kept through a call that ended a note.
         PlaybackSession.shared.release(by: self)
-        if phase == .listening || phase == .suspended { closeMicrophone() }
+        if phase == .listening || phase == .suspended {
+            closeMicrophone()
+        }
         // Also after a resume that is still asking: the tuner is a listener again by then, and the session must not stay recording.
-        else { PlaybackSession.shared.stopListening(by: self) }
+        else {
+            PlaybackSession.shared.stopListening(by: self)
+        }
         phase = phase.after(.unwant)
     }
 
     #if DEBUG
-    /// Lets unit tests feed readings without the microphone.
-    func markListeningForTests() { phase = .listening }
+        /// Lets unit tests feed readings without the microphone.
+        func markListeningForTests() { phase = .listening }
     #endif
 
     /// Tapping a string locks the tuner to it until `useAuto()`.
@@ -417,7 +439,10 @@ final class Tuner {
     /// reads its own tone, and opens again when it ends.
     func playNote(ofString index: Int) {
         guard tuning.notes.indices.contains(index) else { return }
-        if playingString == index { stopNote(); return }
+        if playingString == index {
+            stopNote()
+            return
+        }
         stopNote()
         playingString = index
         let wasOpen = tapSource != nil && phase == .listening
@@ -462,11 +487,11 @@ final class Tuner {
     }
 
     #if DEBUG
-    /// Shows what the note follower makes of one window. `at` times the window for the in-tune hold. A window that finds no pitch counts as
-    /// silence here, which unit tests use to feed readings without the microphone.
-    func ingest(_ new: PitchReading?, at now: Date = .now) {
-        ingest(Heard(frequency: new?.frequency, level: new == nil ? 0 : 0.05, fresh: 0.05, floor: 0.001, at: now.timeIntervalSince1970))
-    }
+        /// Shows what the note follower makes of one window. `at` times the window for the in-tune hold. A window that finds no pitch counts as
+        /// silence here, which unit tests use to feed readings without the microphone.
+        func ingest(_ new: PitchReading?, at now: Date = .now) {
+            ingest(Heard(frequency: new?.frequency, level: new == nil ? 0 : 0.05, fresh: 0.05, floor: 0.001, at: now.timeIntervalSince1970))
+        }
     #endif
 
     func ingest(_ heard: Heard, fromTap generation: Int) {
@@ -490,14 +515,20 @@ final class Tuner {
         // Held stays until a pluck starts a new note or the string's own pitch is measured again; a window that is only above the room floor
         // (a fading string's swell, a voice) does not end it, or the tag and the dimming would blink at the end of a note.
         if note.evidence == .measured || lastMeasured == nil { lastMeasured = heard.at }
-        if note.isHeld { isHeld = true } else if isHeld {
+        if note.isHeld {
+            isHeld = true
+        } else if isHeld {
             if case .settling = follower.state { isHeld = false } else if note.evidence == .measured { isHeld = false }
         }
         reading = PitchReading(frequency: note.frequency)
         let target = StringReading(frequency: note.frequency, lockedTo: lockedString, tuning: tuning, a4: referenceA)
         // Chromatic has one target for every note, so its hold is keyed by the note: each note starts its own half second.
         let holdKey = tuning.isChromatic ? target.midi : target.string
-        if holdString != holdKey { hold.reset(); display.reset(); holdString = holdKey }
+        if holdString != holdKey {
+            hold.reset()
+            display.reset()
+            holdString = holdKey
+        }
         let wasInTune = hold.isInTune
         // Only a window that read the string says something new: half a second of a kept number must not make it in tune, and the time where no
         // reading could be taken does not count toward the half second.
@@ -511,7 +542,10 @@ final class Tuner {
         if note.evidence != .measured { display.advance(at: heard.at) }
         isInTune = hold.isInTune
         self.target = target
-        if isInTune && !wasInTune { tuned.insert(target.string); inTuneCount += 1 }
+        if isInTune && !wasInTune {
+            tuned.insert(target.string)
+            inTuneCount += 1
+        }
         if now.timeIntervalSince(lastSpoken) >= 1 {
             lastSpoken = now
             spoken = Self.spokenLine(target, tuning: tuning, inTune: isInTune)
@@ -524,20 +558,31 @@ final class Tuner {
         if tuning.isChromatic {
             return inTune ? String(localized: "\(peg), in tune") : String(localized: "\(peg), \(target.instruction.lowercased()), \(target.centsText)")
         }
-        return inTune ? String(localized: "\(peg) string, in tune") : String(localized: "\(peg) string, \(target.instruction.lowercased()), \(target.centsText)")
+        return inTune
+            ? String(localized: "\(peg) string, in tune") : String(localized: "\(peg) string, \(target.instruction.lowercased()), \(target.centsText)")
     }
 
     /// Back to listening for a string: no reading, no hold.
     private func restart() {
-        reading = nil; target = nil; isHeld = false; display.reset(); lastMeasured = nil
-        follower = NoteFollower(strings: tuning.isChromatic ? [] : lockedString.map { [tuning.frequency(ofString: $0, a4: referenceA)] } ?? Self.frequencies(of: tuning, a4: referenceA))
-        hold.reset(); holdString = nil; isInTune = false
-        lastSpoken = .distantPast; spoken = ""
+        reading = nil
+        target = nil
+        isHeld = false
+        display.reset()
+        lastMeasured = nil
+        follower = NoteFollower(
+            strings: tuning.isChromatic
+                ? [] : lockedString.map { [tuning.frequency(ofString: $0, a4: referenceA)] } ?? Self.frequencies(of: tuning, a4: referenceA))
+        hold.reset()
+        holdString = nil
+        isInTune = false
+        lastSpoken = .distantPast
+        spoken = ""
     }
 
     /// Leaving the Tuner forgets the check marks and the lock.
     private func clearSession() {
-        lockedString = nil; tuned = []
+        lockedString = nil
+        tuned = []
         strum = strum.after(.close)
         restart()
     }

@@ -1,7 +1,11 @@
 import SwiftUI
 
 /// Where Lineup's stack goes: the page of the date a person tapped, in the group it belongs to (PRD 7.3 screen 28).
-enum LineupRoute: Hashable { case date(String), earlier, event(String) }
+enum LineupRoute: Hashable {
+    case date(String)
+    case earlier
+    case event(String)
+}
 
 /// The first tab for a person in two or more groups (PRD 7.3 screen 27): every group's coming dates in one list.
 struct LineupTab: View {
@@ -26,40 +30,44 @@ struct LineupTab: View {
     var body: some View {
         NavigationStack(path: $path) {
             LineupScreen(onOpen: open, onOpenEvent: openEvent, onAll: { path.append(LineupRoute.earlier) }, onRoute: { path.append($0) })
-            .toolbar {
-                if sizeClass == .compact {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
-                            .accessibilityLabel("Settings, \(store.me.name)")
+                .toolbar {
+                    if sizeClass == .compact {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
+                                .accessibilityLabel("Settings, \(store.me.name)")
+                        }
                     }
                 }
-            }
-            .navigationDestination(for: LineupRoute.self) { route in
-                switch route {
-                case .date(let id): DatePageScreen(serviceID: id)
-                case .earlier: EarlierDatesScreen(onOpen: open)
-                case .event(let id): ChurchEventScreen(eventID: id)
+                .navigationDestination(for: LineupRoute.self) { route in
+                    switch route {
+                    case .date(let id): DatePageScreen(serviceID: id)
+                    case .earlier: EarlierDatesScreen(onOpen: open)
+                    case .event(let id): ChurchEventScreen(eventID: id)
+                    }
                 }
-            }
-            .navigationDestination(for: SundayRoute.self) { route in
-                switch route {
-                case .song(let id, let setlist): SongScreen(songID: id, setlist: setlist)
-                case .schedule: ScheduleScreen()
-                case .lineupEditor: LineupEditorScreen()
-                case .date(let id): DatePageScreen(serviceID: id)
-                case .event(let id): ChurchEventScreen(eventID: id)
+                .navigationDestination(for: SundayRoute.self) { route in
+                    switch route {
+                    case .song(let id, let setlist): SongScreen(songID: id, setlist: setlist)
+                    case .schedule: ScheduleScreen()
+                    case .lineupEditor: LineupEditorScreen()
+                    case .date(let id): DatePageScreen(serviceID: id)
+                    case .event(let id): ChurchEventScreen(eventID: id)
+                    }
                 }
-            }
-            .navigationDestination(for: LibraryRoute.self) { route in
-                if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
-            }
-            .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
+                .navigationDestination(for: LibraryRoute.self) { route in
+                    if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
+                }
+                .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
         }
         // A tapped "Schedule changed" push opens that date's page, as a tap on its row does; the root view opened its group.
         .onChange(of: push.page, initial: true) { _, page in
             switch page {
-            case .date(let id): push.page = nil; path = NavigationPath([LineupRoute.date(id)])
-            case .event(let id): push.page = nil; path = NavigationPath([LineupRoute.event(id)])
+            case .date(let id):
+                push.page = nil
+                path = NavigationPath([LineupRoute.date(id)])
+            case .event(let id):
+                push.page = nil
+                path = NavigationPath([LineupRoute.event(id)])
             default: return
             }
         }
@@ -134,14 +142,17 @@ struct LineupScreen: View {
                     PLGroupMark(look: store.look(of: next.group.id), size: 34)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(next.group.church.name).plText(.headline)
-                        Text(next.date.myPart.map { String(localized: "You're on \(plRoleText($0).lowercased())") } ?? String(localized: "Not serving this time")).plText(.subhead, color: PLColor.textSecondary)
+                        Text(
+                            next.date.myPart.map { String(localized: "You're on \(plRoleText($0).lowercased())") } ?? String(localized: "Not serving this time")
+                        ).plText(.subhead, color: PLColor.textSecondary)
                     }
                     .accessibilityElement(children: .combine)
                 }
                 if let progress = next.progress {
                     HStack(spacing: PLSpace.s4) {
                         PLProgressRing(value: progress.ready, total: progress.songs, size: 40, label: songsReadyText(progress.ready, of: progress.songs))
-                        Text(progress.ready == progress.songs ? allSongsReadyText(progress.songs) : songsReadyText(progress.ready, of: progress.songs)).plText(.subhead, color: PLColor.textSecondary)
+                        Text(progress.ready == progress.songs ? allSongsReadyText(progress.songs) : songsReadyText(progress.ready, of: progress.songs)).plText(
+                            .subhead, color: PLColor.textSecondary)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("lineup-progress")
@@ -158,9 +169,20 @@ struct LineupScreen: View {
 
 /// What Coming up lists: a group's date or a church's event (PLS-309), soonest first; on a tie the date comes first.
 enum LineupItem: Identifiable {
-    case date(LineupDate), event(LineupEvent)
-    var id: String { switch self { case .date(let d): "date-\(d.id)"; case .event(let e): "event-\(e.id)" } }
-    var start: Date { switch self { case .date(let d): d.date.date; case .event(let e): e.event.startsAt } }
+    case date(LineupDate)
+    case event(LineupEvent)
+    var id: String {
+        switch self {
+        case .date(let d): "date-\(d.id)"
+        case .event(let e): "event-\(e.id)"
+        }
+    }
+    var start: Date {
+        switch self {
+        case .date(let d): d.date.date
+        case .event(let e): e.event.startsAt
+        }
+    }
 
     static func merged(dates: [LineupDate], events: [LineupEvent]) -> [LineupItem] {
         let all = dates.map(LineupItem.date) + events.map(LineupItem.event)
@@ -197,7 +219,9 @@ struct LineupDateRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     let tagName = store.tagName(of: date.group.id)
                     let displayTagName = tagName.isEmpty ? date.group.church.name : tagName
-                    let titleLine = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: PLSpace.s3))
+                    let titleLine =
+                        typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: PLSpace.s3))
                     titleLine {
                         Text(date.title).plText(.headline)
                         PLGroupTag(look: look, name: displayTagName, spoken: date.group.church.name)

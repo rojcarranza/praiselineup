@@ -14,13 +14,18 @@ extension ChurchStore {
             // Every chart its own text, as real songs are: copies of a few charts hid the cost of reading each one (PLS-743).
             chord += "\n{comment: \(prefix) \(i)}"
             let id = UUID(uuidString: String(format: "%@-0000-4000-8000-%012d", prefix, i)) ?? UUID()
-            return Song(id: id.uuidString, title: i < templates.count ? t.title : "\(t.title) (\(i / templates.count + 1))", artist: t.artist, key: t.key,
-                        time: t.time, bpm: t.bpm, credits: t.credits, chordPro: chord)
+            return Song(
+                id: id.uuidString, title: i < templates.count ? t.title : "\(t.title) (\(i / templates.count + 1))", artist: t.artist, key: t.key,
+                time: t.time, bpm: t.bpm, credits: t.credits, chordPro: chord)
         }
         let church = (0..<n).map { make($0, prefix: "C0C0C0C0") }
         let band = (0..<max(n / 3, 1)).map { make($0, prefix: "BA0D0000") }
         let own = (0..<25).map { i -> Song in
-            var s = make(i + 7, prefix: "0A0A0A0A"); s.id = "own-perf-\(i)"; s.own = true; s.title = "My " + s.title; return s
+            var s = make(i + 7, prefix: "0A0A0A0A")
+            s.id = "own-perf-\(i)"
+            s.own = true
+            s.title = "My " + s.title
+            return s
         }
         let calendar = Calendar.current
         let sunday = calendar.nextDate(after: calendar.startOfDay(for: now), matching: DateComponents(hour: 10, weekday: 1), matchingPolicy: .nextTime) ?? now
@@ -60,7 +65,8 @@ extension ChurchStore {
                     let date = calendar.date(byAdding: .day, value: 7 * d + 5, to: sunday) ?? sunday
                     let id = "gig-perf-\(d + 100)"
                     dates.append(GroupDate(id: id, groupID: parked.church.id, date: date, myPart: "Drums", kind: .gig, songs: 12, ready: 3))
-                    bandServices.append(Service(id: id, date: date, assignments: ["Drums": .account(state.account!.user.id)], kind: .gig, place: "The Rusty Anchor"))
+                    bandServices.append(
+                        Service(id: id, date: date, assignments: ["Drums": .account(state.account!.user.id)], kind: .gig, place: "The Rusty Anchor"))
                 }
                 parked.dates = dates
                 parked.services = bandServices

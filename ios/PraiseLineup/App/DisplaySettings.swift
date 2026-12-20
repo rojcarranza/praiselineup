@@ -1,15 +1,25 @@
-import SwiftUI
 import Observation
+import SwiftUI
 
 enum PLAppearance: String, CaseIterable, Identifiable {
-    case automatic = "Automatic", light = "Light", dark = "Dark"
+    case automatic = "Automatic"
+    case light = "Light"
+    case dark = "Dark"
     var id: String { rawValue }
-    var colorScheme: ColorScheme? { switch self { case .automatic: nil; case .light: .light; case .dark: .dark } }
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .automatic: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
 }
 
 /// Stage mode's look (PLS-666): the app's own Appearance unless this person chose dark or light for the stage.
 enum PLStageAppearance: String, CaseIterable, Identifiable {
-    case sameAsApp = "Same as app", dark = "Dark", light = "Light"
+    case sameAsApp = "Same as app"
+    case dark = "Dark"
+    case light = "Light"
     var id: String { rawValue }
 
     /// The scheme stage mode forces, or nil to leave the app's own alone: Same as app on Automatic follows iOS live, so the stage
@@ -25,14 +35,22 @@ enum PLStageAppearance: String, CaseIterable, Identifiable {
 
 /// My part (PRD 7.3, design decision 2): what song screens and stage mode show this person.
 enum PLPart: String, CaseIterable, Identifiable {
-    case chords = "Chords", drums = "Drums", vocals = "Vocals"
+    case chords = "Chords"
+    case drums = "Drums"
+    case vocals = "Vocals"
     var id: String { rawValue }
 }
 
 /// What a person plays (PLS-600): the seven tiles under My part. Each one opens one of the three screens `PLPart` names; `PLPart` stays the
 /// value song screens and stage mode read, so nothing there changes.
 enum PLPlays: String, CaseIterable, Identifiable {
-    case guitar = "Guitar", piano = "Piano or keys", ukulele = "Ukulele", bass = "Bass", drums = "Drums", vocals = "Vocals", songLeader = "Song leader"
+    case guitar = "Guitar"
+    case piano = "Piano or keys"
+    case ukulele = "Ukulele"
+    case bass = "Bass"
+    case drums = "Drums"
+    case vocals = "Vocals"
+    case songLeader = "Song leader"
     var id: String { rawValue }
 
     /// The tiles a person sees: Song leader is for church groups, or for a person who already chose it.
@@ -66,21 +84,37 @@ enum PLPlays: String, CaseIterable, Identifiable {
         switch part {
         case .drums: .drums
         case .vocals: .vocals
-        case .chords: switch diagrams { case .guitar: .guitar; case .piano: .piano; case .ukulele: .ukulele }
+        case .chords:
+            switch diagrams {
+            case .guitar: .guitar
+            case .piano: .piano
+            case .ukulele: .ukulele
+            }
         }
     }
 }
 
 /// What a song leader holds while leading (PLS-600, the captain: most hold an instrument, commonly guitar or keys).
 enum PLLeaderHolds: String, CaseIterable, Identifiable {
-    case guitar = "Guitar", keys = "Keys", drums = "Drums", voice = "Voice"
+    case guitar = "Guitar"
+    case keys = "Keys"
+    case drums = "Drums"
+    case voice = "Voice"
     var id: String { rawValue }
 
     var screen: PLPart {
-        switch self { case .guitar, .keys: .chords; case .drums: .drums; case .voice: .vocals }
+        switch self {
+        case .guitar, .keys: .chords
+        case .drums: .drums
+        case .voice: .vocals
+        }
     }
     var diagrams: DiagramInstrument? {
-        switch self { case .guitar: .guitar; case .keys: .piano; case .drums, .voice: nil }
+        switch self {
+        case .guitar: .guitar
+        case .keys: .piano
+        case .drums, .voice: nil
+        }
     }
 }
 
@@ -99,7 +133,10 @@ final class DisplaySettings {
     var stageAppearance: PLStageAppearance { didSet { defaults.set(stageAppearance.rawValue, forKey: Self.stageKey) } }
     /// The light mode theme (`PLLightTheme.all`); dark mode ignores it. Changing it recolors every screen at once.
     var lightTheme: String {
-        didSet { defaults.set(lightTheme, forKey: "lightTheme"); PLLightThemeState.shared.id = lightTheme }
+        didSet {
+            defaults.set(lightTheme, forKey: "lightTheme")
+            PLLightThemeState.shared.id = lightTheme
+        }
     }
     var smallestTextSize: Int { didSet { defaults.set(smallestTextSize, forKey: "smallestTextSize") } }
     var myPart: PLPart { didSet { defaults.set(myPart.rawValue, forKey: "myPart") } }

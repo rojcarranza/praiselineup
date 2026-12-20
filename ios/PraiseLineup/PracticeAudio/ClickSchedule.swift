@@ -40,8 +40,7 @@ struct ClickSchedule: Equatable {
         guard sampleTime >= startSampleTime else { return nil }
         var index = Int(Double(sampleTime - startSampleTime) / samplesPerBeat)
         // Rounding the beat times can put the estimate one beat out either way.
-        if self.sampleTime(ofBeat: index + 1) <= sampleTime { index += 1 }
-        else if self.sampleTime(ofBeat: index) > sampleTime { index -= 1 }
+        if self.sampleTime(ofBeat: index + 1) <= sampleTime { index += 1 } else if self.sampleTime(ofBeat: index) > sampleTime { index -= 1 }
         return beat(index: max(index, 0))
     }
 

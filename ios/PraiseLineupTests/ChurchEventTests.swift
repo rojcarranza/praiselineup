@@ -2,6 +2,7 @@
 // the calendar plan;
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Church events (PLS-309, direction 1): what a leader or church admin adds for the whole church, which every member of a church group sees
@@ -15,11 +16,14 @@ final class ChurchEventTests: SyncTestCase {
     private let lunch = "AAAAAAAA-1111-4000-8000-000000000002"
     private let start = "2036-12-24T19:00:00Z"
 
-    private func eventJSON(_ id: String, title: String = "Christmas Eve service", at: String = "2036-12-24T19:00:00Z", end: String? = "2036-12-24T20:30:00Z",
-                           place: String = "Main hall", note: String = "Doors open at 18:15", deleted: Bool = false) -> String {
+    private func eventJSON(
+        _ id: String, title: String = "Christmas Eve service", at: String = "2036-12-24T19:00:00Z", end: String? = "2036-12-24T20:30:00Z",
+        place: String = "Main hall", note: String = "Doors open at 18:15", deleted: Bool = false
+    ) -> String {
         let endsAt = end.map { #""endsAt":"\#($0)","# } ?? ""
         let gone = deleted ? #""deletedAt":"2036-11-01T10:00:00Z","# : ""
-        return #"{"id":"\#(id)","title":"\#(title)",\#(endsAt)\#(gone)"startsAt":"\#(at)","place":"\#(place)","note":"\#(note)","updatedAt":"2036-11-01T10:00:00Z"}"#
+        return
+            #"{"id":"\#(id)","title":"\#(title)",\#(endsAt)\#(gone)"startsAt":"\#(at)","place":"\#(place)","note":"\#(note)","updatedAt":"2036-11-01T10:00:00Z"}"#
     }
 
     private func changes(events: [String]) -> String {
@@ -35,7 +39,8 @@ final class ChurchEventTests: SyncTestCase {
     // MARK: Arriving
 
     func testTheChurchsEventsArriveWithChangesAndADeletedOneLeaves() async {
-        let (store, _, engine) = await signedIn(changes: changes(events: [eventJSON(christmas), eventJSON(lunch, title: "Lunch", at: "2036-12-20T12:30:00Z", end: nil)]))
+        let (store, _, engine) = await signedIn(
+            changes: changes(events: [eventJSON(christmas), eventJSON(lunch, title: "Lunch", at: "2036-12-20T12:30:00Z", end: nil)]))
         await engine.syncNow()
         XCTAssertEqual(store.churchEvents.map(\.title), ["Lunch", "Christmas Eve service"], "soonest first")
         let first = try? XCTUnwrap(store.churchEvents.last)
@@ -48,9 +53,11 @@ final class ChurchEventTests: SyncTestCase {
 
     func testEventsAddedBeforeThePhonesCursorAreReadOnceFromTheList() async {
         let (store, _, engine) = await signedIn(changes: changes(events: []))
-        SyncStub.routes["GET \(eventsPath)"] = { _ in (200, "[\(self.eventJSON(self.christmas)),\(self.eventJSON(self.lunch, title: "Lunch", deleted: true))]") }
+        SyncStub.routes["GET \(eventsPath)"] = { _ in (200, "[\(self.eventJSON(self.christmas)),\(self.eventJSON(self.lunch, title: "Lunch", deleted: true))]")
+        }
         await engine.syncNow()
-        XCTAssertEqual(store.churchEvents.map(\.title), ["Christmas Eve service"], "an event /changes will not send again still arrives; a deleted one does not")
+        XCTAssertEqual(
+            store.churchEvents.map(\.title), ["Christmas Eve service"], "an event /changes will not send again still arrives; a deleted one does not")
         await engine.syncNow()
         XCTAssertEqual(SyncStub.log.filter { $0.key == "GET \(eventsPath)" }.count, 1, "the list is read once, then /changes keeps it")
     }
@@ -110,7 +117,8 @@ final class ChurchEventTests: SyncTestCase {
         await engine.syncNow()
         SyncStub.routes["POST \(eventsPath)"] = { _ in (200, self.eventJSON(self.christmas)) }
         SyncStub.lostAnswers = ["POST \(eventsPath)"]
-        let event = try XCTUnwrap(store.addChurchEvent(title: "Christmas Eve service", startsAt: .now.addingTimeInterval(86_400), endsAt: nil, place: "", note: ""))
+        let event = try XCTUnwrap(
+            store.addChurchEvent(title: "Christmas Eve service", startsAt: .now.addingTimeInterval(86_400), endsAt: nil, place: "", note: ""))
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [.event(event.id)], "the answer was lost, so the event is still queued")
         await engine.syncNow()
@@ -196,7 +204,9 @@ final class ChurchEventTests: SyncTestCase {
             group.sync = sync
             $0.parked?[second.id.uuidString] = group
         }
-        store.applyParkedEvents([ChurchEventDTO(id: UUID(), title: "Harvest supper", startsAt: soon, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: nil)], to: second.id)
+        store.applyParkedEvents(
+            [ChurchEventDTO(id: UUID(), title: "Harvest supper", startsAt: soon, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: nil)],
+            to: second.id)
         XCTAssertEqual(Set(store.lineupEvents().filter { $0.group.id == second.id }.map(\.event.title)), ["Harvest supper", "Tea"])
         store.open(group: second.id)
         XCTAssertEqual(store.churchEvent("local-tea")?.deliveryState, .refused("Not allowed"), "it is still marked Not sent when the church opens")
@@ -219,7 +229,9 @@ final class ChurchEventTests: SyncTestCase {
         let (store, _, engine) = await signedIn(role: "leader", changes: changes(events: [eventJSON(christmas)]))
         await engine.syncNow()
         SyncStub.routes["PATCH \(eventsPath)/\(christmas)"] = { _ in (200, self.eventJSON(self.christmas, end: nil)) }
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes(events: [self.eventJSON(self.christmas, title: "Christmas Eve", at: "2036-12-24T18:00:00Z", end: nil, note: "")])) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, self.changes(events: [self.eventJSON(self.christmas, title: "Christmas Eve", at: "2036-12-24T18:00:00Z", end: nil, note: "")]))
+        }
         let at = ISO8601DateFormatter().date(from: "2036-12-24T18:00:00Z")!
         XCTAssertTrue(store.updateChurchEvent(christmas, title: "Christmas Eve", startsAt: at, endsAt: nil, place: "Main hall", note: ""))
         await engine.syncNow()
@@ -291,7 +303,9 @@ final class ChurchEventTests: SyncTestCase {
         let (store, _, engine) = await signedIn(role: "leader", changes: changes(events: [eventJSON(christmas)]))
         await engine.syncNow()
         SyncStub.offline = true
-        XCTAssertTrue(store.updateChurchEvent(christmas, title: "Christmas Eve, new time", startsAt: .now.addingTimeInterval(86_400), endsAt: nil, place: "Chapel", note: ""))
+        XCTAssertTrue(
+            store.updateChurchEvent(
+                christmas, title: "Christmas Eve, new time", startsAt: .now.addingTimeInterval(86_400), endsAt: nil, place: "Chapel", note: ""))
         store.applyChanges(try JSONDecoder.sync.decode(ChangesDTO.self, from: Data(changes(events: [eventJSON(christmas)]).utf8)))
         XCTAssertEqual(store.churchEvent(christmas)?.title, "Christmas Eve, new time")
         XCTAssertEqual(store.churchEvent(christmas)?.place, "Chapel")
@@ -301,10 +315,15 @@ final class ChurchEventTests: SyncTestCase {
         let now = Date.now
         XCTAssertFalse(ChurchStore.eventIsValid(title: "   ", startsAt: now, endsAt: nil, place: "", note: ""), "a title is 1 to 80 characters")
         XCTAssertFalse(ChurchStore.eventIsValid(title: String(repeating: "a", count: 81), startsAt: now, endsAt: nil, place: "", note: ""))
-        XCTAssertTrue(ChurchStore.eventIsValid(title: String(repeating: "a", count: 80), startsAt: now, endsAt: nil, place: String(repeating: "p", count: 120), note: String(repeating: "n", count: 1000)))
+        XCTAssertTrue(
+            ChurchStore.eventIsValid(
+                title: String(repeating: "a", count: 80), startsAt: now, endsAt: nil, place: String(repeating: "p", count: 120),
+                note: String(repeating: "n", count: 1000)))
         XCTAssertFalse(ChurchStore.eventIsValid(title: "a", startsAt: now, endsAt: nil, place: String(repeating: "p", count: 121), note: ""))
         XCTAssertFalse(ChurchStore.eventIsValid(title: "a", startsAt: now, endsAt: nil, place: "", note: String(repeating: "n", count: 1001)))
-        XCTAssertFalse(ChurchStore.eventIsValid(title: "a", startsAt: now, endsAt: now.addingTimeInterval(-60), place: "", note: ""), "an event cannot end before it starts")
+        XCTAssertFalse(
+            ChurchStore.eventIsValid(title: "a", startsAt: now, endsAt: now.addingTimeInterval(-60), place: "", note: ""),
+            "an event cannot end before it starts")
     }
 
     // MARK: Lineup
@@ -312,11 +331,16 @@ final class ChurchEventTests: SyncTestCase {
     func testLineupListsEveryChurchsComingEventsSoonestFirstAndLeavesOutABand() {
         let store = ChurchStore(directory: dir)
         store.seedTwoGroups()
-        let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!, bandID = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
-        let soon = Date.now.addingTimeInterval(2 * 86_400), later = Date.now.addingTimeInterval(9 * 86_400)
+        let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!
+        let bandID = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
+        let soon = Date.now.addingTimeInterval(2 * 86_400)
+        let later = Date.now.addingTimeInterval(9 * 86_400)
         XCTAssertTrue(store.lineupEvents().isEmpty)
         store.mutate {
-            $0.sync?.events = [ChurchEvent(id: "e-later", title: "Lunch", startsAt: later), ChurchEvent(id: "e-past", title: "Old", startsAt: .now.addingTimeInterval(-86_400 * 3))]
+            $0.sync?.events = [
+                ChurchEvent(id: "e-later", title: "Lunch", startsAt: later),
+                ChurchEvent(id: "e-past", title: "Old", startsAt: .now.addingTimeInterval(-86_400 * 3)),
+            ]
             var bandSync = SyncState(churchID: bandID)
             bandSync.events = [ChurchEvent(id: "e-band", title: "Never shown", startsAt: soon)]
             $0.parked?[bandID.uuidString]?.sync = bandSync
@@ -326,7 +350,9 @@ final class ChurchEventTests: SyncTestCase {
         // A second church, parked: its events come from sync's read of that church.
         let second = ChurchDTO(id: UUID(), name: "Harvest Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
         store.mutate { $0.parked?[second.id.uuidString] = ParkedGroup(church: second) }
-        store.applyParkedEvents([ChurchEventDTO(id: UUID(), title: "Harvest supper", startsAt: soon, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: nil)], to: second.id)
+        store.applyParkedEvents(
+            [ChurchEventDTO(id: UUID(), title: "Harvest supper", startsAt: soon, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: nil)],
+            to: second.id)
         XCTAssertEqual(store.lineupEvents().map(\.event.title), ["Harvest supper", "Lunch"])
         XCTAssertEqual(LineupItem.merged(dates: [], events: store.lineupEvents()).count, 2)
     }
@@ -338,10 +364,15 @@ final class ChurchEventTests: SyncTestCase {
         store.seedTwoGroups()
         let soon = Date.now.addingTimeInterval(2 * 86_400)
         let second = ChurchDTO(id: UUID(), name: "Harvest Church", country: "NL", ccliLicenceNumber: nil, role: .leader, kind: .church)
-        let edited = UUID(), removed = UUID(), supper = UUID()
+        let edited = UUID()
+        let removed = UUID()
+        let supper = UUID()
         store.mutate {
             var sync = SyncState(churchID: second.id)
-            sync.events = [ChurchEvent(id: "local-picnic", title: "Picnic", startsAt: soon), ChurchEvent(id: edited.uuidString, title: "Prayer night (new time)", startsAt: soon)]
+            sync.events = [
+                ChurchEvent(id: "local-picnic", title: "Picnic", startsAt: soon),
+                ChurchEvent(id: edited.uuidString, title: "Prayer night (new time)", startsAt: soon),
+            ]
             for op in [OutboxOp.event("local-picnic"), .event(edited.uuidString), .removeEvent(removed.uuidString)] { sync.move(.enqueue(op)) }
             var group = ParkedGroup(church: second)
             group.sync = sync
@@ -350,9 +381,12 @@ final class ChurchEventTests: SyncTestCase {
         func dto(_ id: UUID, _ title: String, deleted: Bool = false) -> ChurchEventDTO {
             ChurchEventDTO(id: id, title: title, startsAt: soon, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: deleted ? .now : nil)
         }
-        store.applyParkedEvents([dto(supper, "Harvest supper"), dto(edited, "Prayer night"), dto(removed, "Choir practice"), dto(UUID(), "Cancelled", deleted: true)], to: second.id)
+        store.applyParkedEvents(
+            [dto(supper, "Harvest supper"), dto(edited, "Prayer night"), dto(removed, "Choir practice"), dto(UUID(), "Cancelled", deleted: true)], to: second.id
+        )
         let parked = Set(store.lineupEvents().filter { $0.group.id == second.id }.map(\.event.title))
-        XCTAssertEqual(parked, ["Harvest supper", "Prayer night (new time)", "Picnic"], "unsent changes stay; a delete waiting to be sent and a deleted event stay out")
+        XCTAssertEqual(
+            parked, ["Harvest supper", "Prayer night (new time)", "Picnic"], "unsent changes stay; a delete waiting to be sent and a deleted event stay out")
         XCTAssertEqual(Set(store.calendarGroups.first { $0.church == "Harvest Church" }?.events.map(\.title) ?? []), parked)
         store.open(group: second.id)
         XCTAssertEqual(store.churchEvent(supper.uuidString)?.title, "Harvest supper", "the event Lineup listed opens, not \"This event was removed\"")
@@ -366,17 +400,24 @@ final class ChurchEventTests: SyncTestCase {
         var hasAccess = true
         var events: [String: CalendarEntry] = [:]
         func requestAccess() async -> Bool { true }
-        func save(_ entry: CalendarEntry, replacing id: String?) throws -> String { let key = id ?? "ek-\(events.count)"; events[key] = entry; return key }
+        func save(_ entry: CalendarEntry, replacing id: String?) throws -> String {
+            let key = id ?? "ek-\(events.count)"
+            events[key] = entry
+            return key
+        }
         func remove(_ id: String) { events[id] = nil }
     }
 
     func testChurchEventsGoToTheCalendarWith90MinutesWhenNoEndIsSetAndLeaveWhenDeleted() async {
         let now = Service.sunday(year: 2026, month: 10, day: 30)
-        let plan = CalendarPlan.entries(events: [
-            ChurchEvent(id: "a", title: "Christmas Eve service", startsAt: now.addingTimeInterval(86_400), endsAt: now.addingTimeInterval(86_400 + 3600), place: "Main hall"),
-            ChurchEvent(id: "b", title: "Lunch", startsAt: now.addingTimeInterval(2 * 86_400)),
-            ChurchEvent(id: "c", title: "Over", startsAt: now.addingTimeInterval(-7200), endsAt: now.addingTimeInterval(-3600)),
-        ], church: "New Life Church", now: now)
+        let plan = CalendarPlan.entries(
+            events: [
+                ChurchEvent(
+                    id: "a", title: "Christmas Eve service", startsAt: now.addingTimeInterval(86_400), endsAt: now.addingTimeInterval(86_400 + 3600),
+                    place: "Main hall"),
+                ChurchEvent(id: "b", title: "Lunch", startsAt: now.addingTimeInterval(2 * 86_400)),
+                ChurchEvent(id: "c", title: "Over", startsAt: now.addingTimeInterval(-7200), endsAt: now.addingTimeInterval(-3600)),
+            ], church: "New Life Church", now: now)
         XCTAssertEqual(Set(plan.keys), ["event-a", "event-b"], "an event that has ended is not written")
         XCTAssertEqual(plan["event-a"]?.title, "Christmas Eve service · New Life Church")
         XCTAssertEqual(plan["event-a"]?.place, "Main hall")
@@ -404,7 +445,9 @@ final class ChurchEventTests: SyncTestCase {
     // MARK: Push
 
     func testATappedEventPushOpensTheEventInItsChurchAndIsMutedWithAnnouncements() {
-        let payload: [AnyHashable: Any] = ["kind": "event", "churchID": church.lowercased(), "eventID": christmas.lowercased(), "aps": ["alert": "New event in Probe Church"]]
+        let payload: [AnyHashable: Any] = [
+            "kind": "event", "churchID": church.lowercased(), "eventID": christmas.lowercased(), "aps": ["alert": "New event in Probe Church"],
+        ]
         let destination = PushDestination(userInfo: payload)
         XCTAssertEqual(destination, .event(christmas, church: UUID(uuidString: church)))
         XCTAssertEqual(destination.page, .event(christmas))
@@ -438,6 +481,10 @@ final class ChurchEventTests: SyncTestCase {
     }
 }
 
-private extension JSONDecoder {
-    static var sync: JSONDecoder { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }
+extension JSONDecoder {
+    fileprivate static var sync: JSONDecoder {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }
 }

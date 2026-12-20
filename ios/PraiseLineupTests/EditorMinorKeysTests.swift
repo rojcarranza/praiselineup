@@ -3,6 +3,7 @@
 // and a recording key saved earlier as a major name read as minor
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (issue #1006): the song editor's Key and Original key menus offered only the 12 major keys, so a song could not be set to a key

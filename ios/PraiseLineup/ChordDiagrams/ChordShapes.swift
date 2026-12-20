@@ -7,7 +7,12 @@ struct ChordShape: Hashable, Decodable {
     var baseFret: Int
     var barres: [Int]
 
-    enum CodingKeys: String, CodingKey { case frets = "f", fingers = "g", baseFret = "b", barres = "r" }
+    enum CodingKeys: String, CodingKey {
+        case frets = "f"
+        case fingers = "g"
+        case baseFret = "b"
+        case barres = "r"
+    }
 
     /// Absolute frets for the diagram: 0 open, -1 muted, otherwise baseFret + relative - 1.
     var absoluteFrets: [Int] { frets.map { $0 > 0 ? $0 + baseFret - 1 : $0 } }
@@ -101,13 +106,16 @@ final class ChordShapes: Sendable {
         guard let quality = ChordQuality.read(chord.quality), let bySuffix = keys[Self.keyNames[chord.root.pitchClass]] else { return none }
         let root = chord.root.pitchClass
         func shifted(_ set: Set<Int>) -> Set<Int> { Set(set.map { ($0 + root) % 12 }) }
-        let all = shifted(quality.pitchClasses), required = shifted(quality.required)
+        let all = shifted(quality.pitchClasses)
+        let required = shifted(quality.required)
         let kind = ChordKinds.kind(of: quality)
 
         if let bass = chord.bass, !isUkulele {
             // A fingering whose lowest note is the bass, its own slash shapes first; else the chord's own shape and a line about the bass.
             let slash = (quality.isMinor ? "m" : "") + "/"
-            let bassNames = [Self.keyNames[bass.pitchClass]] + (["C#": ["Db"], "Eb": ["D#"], "F#": ["Gb"], "Ab": ["G#"], "Bb": ["A#"]][Self.keyNames[bass.pitchClass]] ?? [])
+            let bassNames =
+                [Self.keyNames[bass.pitchClass]]
+                + (["C#": ["Db"], "Eb": ["D#"], "F#": ["Gb"], "Ab": ["G#"], "Bb": ["A#"]][Self.keyNames[bass.pitchClass]] ?? [])
             let withBass = all.union([bass.pitchClass])
             func hasBassLowest(_ shape: ChordShape) -> Bool {
                 lowest(shape) == bass.pitchClass && sounds(shape).isSubset(of: withBass) && required.isSubset(of: sounds(shape))
@@ -115,7 +123,8 @@ final class ChordShapes: Sendable {
             let own = bassNames.flatMap { bySuffix[slash + $0] ?? [] }.filter(hasBassLowest)
             // Filtered before sorting: few of a root's fingerings pass, and sorting them all costs most of a lookup.
             let rest = bySuffix.keys.sorted().flatMap { bySuffix[$0] ?? [] }.filter(hasBassLowest).enumerated().sorted {
-                let a = Self.position($0.element), b = Self.position($1.element)
+                let a = Self.position($0.element)
+                let b = Self.position($1.element)
                 return a == b ? $0.offset < $1.offset : a < b
             }.map(\.element)
             var seen = Set<ChordShape>()
@@ -137,29 +146,35 @@ final class ChordShapes: Sendable {
     /// The chord with no bass note: its own fingerings, any that fit, then the largest simpler chord.
     private func plainLookup(quality: ChordQuality, kind: ChordKinds.Kind?, bySuffix: [String: [ChordShape]], root: Int, asked: Chord) -> ChordLookup {
         func shifted(_ set: Set<Int>) -> Set<Int> { Set(set.map { ($0 + root) % 12 }) }
-        let all = shifted(quality.pitchClasses), required = shifted(quality.required)
+        let all = shifted(quality.pitchClasses)
+        let required = shifted(quality.required)
         if let suffix = kind?.suffix {
             let own = (bySuffix[suffix] ?? []).filter { fits($0, all: all, required: required) }
             if !own.isEmpty { return ChordLookup(shapes: own, note: nil) }
         }
-        let found = bySuffix.keys.filter { !$0.contains("/") }.sorted().flatMap { bySuffix[$0] ?? [] }.enumerated().filter { fits($0.element, all: all, required: required) }
-            .sorted {
-                let a = Self.position($0.element), b = Self.position($1.element)
-                return a == b ? $0.offset < $1.offset : a < b
-            }.map(\.element)
+        let found = bySuffix.keys.filter { !$0.contains("/") }.sorted().flatMap { bySuffix[$0] ?? [] }.enumerated().filter {
+            fits($0.element, all: all, required: required)
+        }
+        .sorted {
+            let a = Self.position($0.element)
+            let b = Self.position($1.element)
+            return a == b ? $0.offset < $1.offset : a < b
+        }.map(\.element)
         if !found.isEmpty { return ChordLookup(shapes: found, note: nil) }
 
         // The largest kind inside this chord that keeps its third (or its suspended note); the first in the table wins a tie.
         var best: (size: Int, kind: ChordKinds.Kind, shapes: [ChordShape])?
         for candidate in ChordKinds.kinds {
             guard let suffix = candidate.suffix, candidate.quality.pitchClasses.isSubset(of: quality.pitchClasses),
-                  candidate.quality.pitchClasses != quality.pitchClasses, candidate.quality.thirdSlot == quality.thirdSlot,
-                  best == nil || candidate.quality.tones.count > best!.size else { continue }
+                candidate.quality.pitchClasses != quality.pitchClasses, candidate.quality.thirdSlot == quality.thirdSlot,
+                best == nil || candidate.quality.tones.count > best!.size
+            else { continue }
             let own = (bySuffix[suffix] ?? []).filter { fits($0, all: shifted(candidate.quality.pitchClasses), required: shifted(candidate.quality.required)) }
             if !own.isEmpty { best = (candidate.quality.tones.count, candidate, own) }
         }
         guard let best else { return ChordLookup(shapes: [], note: nil) }
-        let shown = Chord(root: asked.root, quality: best.kind.symbol).name(), wanted = Chord(root: asked.root, quality: asked.quality).name()
+        let shown = Chord(root: asked.root, quality: best.kind.symbol).name()
+        let wanted = Chord(root: asked.root, quality: asked.quality).name()
         return ChordLookup(shapes: best.shapes, note: String(localized: "Showing \(shown): no shape for \(wanted) yet."))
     }
 }

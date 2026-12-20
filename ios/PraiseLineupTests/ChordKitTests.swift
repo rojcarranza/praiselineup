@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRE-9 piece 2, done when): "every chord in the five hymns spells correctly in all 12 keys" and
@@ -41,8 +42,10 @@ final class ChordKitTests: XCTestCase {
         case "vi": return t.vi
         case "V7": return t.V + "7"
         case "I7": return t.I + "7"
-        case "II7": return String(t.ii.dropLast()) + "7" // the secondary dominant D7 in C is the major chord on ii
-        default: XCTFail("unknown function \(function)"); return ""
+        case "II7": return String(t.ii.dropLast()) + "7"  // the secondary dominant D7 in C is the major chord on ii
+        default:
+            XCTFail("unknown function \(function)")
+            return ""
         }
     }
 

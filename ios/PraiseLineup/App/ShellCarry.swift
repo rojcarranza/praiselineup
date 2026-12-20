@@ -17,11 +17,13 @@ enum ShellCarry {
     static func stack(of path: NavigationPath) -> Stack? {
         guard !path.isEmpty else { return Stack() }
         guard let codable = path.codable, let data = try? JSONEncoder().encode(codable),
-              let items = try? JSONDecoder().decode([String].self, from: data), items.count == path.count * 2 else { return nil }
+            let items = try? JSONDecoder().decode([String].self, from: data), items.count == path.count * 2
+        else { return nil }
         var stack = Stack()
         let decoder = JSONDecoder()
         for pair in stride(from: items.count - 2, through: 0, by: -2) {
-            let type = items[pair], json = Data(items[pair + 1].utf8)
+            let type = items[pair]
+            let json = Data(items[pair + 1].utf8)
             if type == String(reflecting: SundayRoute.self), let route = try? decoder.decode(SundayRoute.self, from: json) {
                 stack.sunday.append(route)
             } else if type == String(reflecting: SettingsRoute.self), let route = try? decoder.decode(SettingsRoute.self, from: json) {

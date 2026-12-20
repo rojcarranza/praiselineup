@@ -24,9 +24,11 @@ struct PLGroupGlyph: View {
 struct CrossShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
-        path.move(to: CGPoint(x: rect.midX, y: rect.minY)); path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
         let arm = rect.minY + rect.height * 0.3
-        path.move(to: CGPoint(x: rect.minX, y: arm)); path.addLine(to: CGPoint(x: rect.maxX, y: arm))
+        path.move(to: CGPoint(x: rect.minX, y: arm))
+        path.addLine(to: CGPoint(x: rect.maxX, y: arm))
         return path
     }
 }

@@ -17,8 +17,9 @@ final class MicrophoneListenUITests: UITestCase {
     private let app = XCUIApplication()
 
     override func setUpWithError() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["PL_LIVE_MICROPHONE"] == "1",
-                          "set TEST_RUNNER_PL_LIVE_MICROPHONE=1 to listen through the Mac's microphone")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["PL_LIVE_MICROPHONE"] == "1",
+            "set TEST_RUNNER_PL_LIVE_MICROPHONE=1 to listen through the Mac's microphone")
         app.resetAuthorizationStatus(for: .microphone)
         addTeardownBlock { [app] in app.resetAuthorizationStatus(for: .microphone) }
     }
@@ -31,8 +32,9 @@ final class MicrophoneListenUITests: UITestCase {
         let status = app.descendants(matching: .any)["tuner-status"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
         let listening = NSPredicate(format: "label != %@", "Not listening")
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: listening, evaluatedWith: status)], timeout: 5), .completed,
-                       "the Tuner listens once the microphone is allowed: \(status.label)")
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [expectation(for: listening, evaluatedWith: status)], timeout: 5), .completed,
+            "the Tuner listens once the microphone is allowed: \(status.label)")
         // Three seconds of buffers; the app stopping at any of them fails the inverted wait.
         let stopped = expectation(for: NSPredicate(format: "state != %d", XCUIApplication.State.runningForeground.rawValue), evaluatedWith: app)
         stopped.isInverted = true
@@ -45,8 +47,10 @@ final class MicrophoneListenUITests: UITestCase {
 
     /// The key finder counts the seconds its tap has heard, so the count reaching three shows the tap ran on the audio thread.
     func testKeyFinderListensWithTheMicrophoneAllowed() {
-        app.launchArguments = ["-plRoute", "song-editor", "-plState", "editor=sample", "-plResetStore", "-myPart", "Chords",
-                               "-smallestTextSize", "14", "-showStarterSongs", "1"]
+        app.launchArguments = [
+            "-plRoute", "song-editor", "-plState", "editor=sample", "-plResetStore", "-myPart", "Chords",
+            "-smallestTextSize", "14", "-showStarterSongs", "1",
+        ]
         app.launch()
         let find = app.descendants(matching: .any)["editor-original-key-detect"].firstMatch
         for _ in 0..<6 where !(find.exists && find.isHittable) { app.swipeUp() }

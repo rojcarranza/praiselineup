@@ -31,10 +31,12 @@ enum BandSound {
         // The string dies away in about a second and a quarter, whatever its pitch.
         let loss = pow(10, -3 / (1.25 * f))
         var line = [Double](repeating: 0, count: n)
-        var state: UInt32 = 0x9E3779B9 &+ UInt32(truncatingIfNeeded: midi) &* 2_654_435_761 | 1
+        var state: UInt32 = 0x9E37_79B9 &+ UInt32(truncatingIfNeeded: midi) &* 2_654_435_761 | 1
         var soft = 0.0
         for i in 0..<n {
-            state ^= state << 13; state ^= state >> 17; state ^= state << 5
+            state ^= state << 13
+            state ^= state >> 17
+            state ^= state << 5
             let white = Double(state) / Double(UInt32.max) * 2 - 1
             soft += 0.35 * (white - soft)
             line[i] = soft
@@ -42,16 +44,21 @@ enum BandSound {
         let mean = line.reduce(0, +) / Double(n)
         for i in 0..<n { line[i] -= mean }
         var out = [Double](repeating: 0, count: frames)
-        var index = 0, previous = 0.0, x1 = 0.0, y1 = 0.0
+        var index = 0
+        var previous = 0.0
+        var x1 = 0.0
+        var y1 = 0.0
         for i in 0..<frames {
             let x = line[index]
             out[i] = x
             let averaged = 0.5 * (x + previous)
             previous = x
             let y = c * averaged + x1 - c * y1
-            x1 = averaged; y1 = y
+            x1 = averaged
+            y1 = y
             line[index] = y * loss
-            index += 1; if index == n { index = 0 }
+            index += 1
+            if index == n { index = 0 }
         }
         let loudest = out.reduce(0) { max($0, abs($1)) }
         var samples = [Float](repeating: 0, count: frames)

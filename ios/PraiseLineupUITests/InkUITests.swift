@@ -110,7 +110,8 @@ final class InkUITests: UITestCase {
         _ = app.staticTexts["SONG 5 OF 5"].waitForExistence(timeout: 10)
         sleep(2)
         shot(app, "ink-stage")
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForExistence(timeout: 10), "stage mode did not show the drawing")
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForExistence(timeout: 10), "stage mode did not show the drawing")
         app.terminate()
     }
 
@@ -155,8 +156,9 @@ final class InkUITests: UITestCase {
         func inReach(_ when: String) {
             for label in ["Key", "Capo", "Click", "Lyrics", "Display"] {
                 let button = app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH %@", label)).firstMatch
-                XCTAssertTrue(settles { button.exists && tools.exists && button.frame.maxY <= tools.frame.minY && button.isHittable },
-                              "\(when) \(label) is under the drawing tools or cannot be tapped while Draw is on")
+                XCTAssertTrue(
+                    settles { button.exists && tools.exists && button.frame.maxY <= tools.frame.minY && button.isHittable },
+                    "\(when) \(label) is under the drawing tools or cannot be tapped while Draw is on")
             }
         }
         inReach("with Draw on")
@@ -190,10 +192,12 @@ final class InkUITests: UITestCase {
         func checkDock(_ place: String) {
             let column = app.navigationBars.containing(.button, identifier: "song-draw").firstMatch.frame
             let window = app.windows.firstMatch.frame
-            let first = dockButton("Key"), last = dockButton("Display")
+            let first = dockButton("Key")
+            let last = dockButton("Display")
             guard first.waitForExistence(timeout: 5), last.exists else { return XCTFail("no dock \(place)") }
             let dock = first.frame.union(last.frame).insetBy(dx: -5, dy: -5)
-            let left = dock.minX - column.minX, right = column.maxX - dock.maxX
+            let left = dock.minX - column.minX
+            let right = column.maxX - dock.maxX
             let seen = "dock \(dock), song column \(column), window \(window)"
             XCTAssertGreaterThanOrEqual(left, 11, "the dock's left end is not 12 points inside the song column \(place): \(seen)")
             XCTAssertGreaterThanOrEqual(right, 11, "the dock's right end is not 12 points inside the song column \(place): \(seen)")
@@ -203,7 +207,9 @@ final class InkUITests: UITestCase {
         shot(app, "dock-margins-bottom")
         checkDock("under the chart")
         draw.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch.waitForExistence(timeout: 5), "Draw did not show Apple's drawing tools")
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch.waitForExistence(timeout: 5),
+            "Draw did not show Apple's drawing tools")
         XCTAssertLessThan(dockButton("Key").frame.maxY, app.windows.firstMatch.frame.midY, "Draw did not move the dock under the top bar")
         shot(app, "dock-margins-drawing")
         checkDock("while Draw is on")
@@ -211,10 +217,11 @@ final class InkUITests: UITestCase {
         if pad {
             // On its side the column is wider than the dock's widest, which then sits in its middle.
             XCUIDevice.shared.orientation = .landscapeLeft
-            let turned = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                let window = app.windows.firstMatch.frame
-                return window.width > window.height
-            }, object: nil)
+            let turned = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    let window = app.windows.firstMatch.frame
+                    return window.width > window.height
+                }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [turned], timeout: 10), .completed, "the iPad did not turn on its side")
             checkDock("on its side")
         }
@@ -298,7 +305,8 @@ final class InkUITests: UITestCase {
         XCTAssertTrue(share.waitForExistence(timeout: 5), "the leader has no Share drawing switch on a lineup song")
         // The row is the sheet's last and the sheet opens at its medium height: drag the sheet up to its full height so the row shows whole.
         let close = app.buttons["Close"].firstMatch
-        close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.3, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+        close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.3, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
         let hint = app.staticTexts["Everyone playing this Sunday sees it"]
         XCTAssertTrue(hint.waitForExistence(timeout: 5) && hint.isHittable, "the sheet did not open to its full height")
         shot(app, "ink-share-switch")
@@ -346,7 +354,9 @@ final class InkUITests: UITestCase {
             scribble(app, from: CGVector(dx: 0.15, dy: y), to: CGVector(dx: 0.85, dy: y + 0.01))
             XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForExistence(timeout: 5))
             let want = i == 0 ? "1 stroke" : "\(i + 1) strokes"
-            XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == %@", want)).firstMatch.waitForExistence(timeout: 5), "line \(i + 1)")
+            XCTAssertTrue(
+                app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == %@", want)).firstMatch.waitForExistence(
+                    timeout: 5), "line \(i + 1)")
         }
     }
 
@@ -356,13 +366,17 @@ final class InkUITests: UITestCase {
         let app = launch(route: "song-grace", reset: true)
         let draw = app.buttons["song-draw"]
         XCTAssertTrue(draw.waitForExistence(timeout: 10))
-        let undo = app.buttons["song-ink-undo"], redo = app.buttons["song-ink-redo"], clear = app.buttons["song-ink-clear"]
+        let undo = app.buttons["song-ink-undo"]
+        let redo = app.buttons["song-ink-redo"]
+        let clear = app.buttons["song-ink-clear"]
         XCTAssertFalse(undo.exists, "Undo shows with Draw off")
         draw.tap()
         XCTAssertTrue(undo.exists && redo.exists && clear.exists)
         XCTAssertFalse(app.buttons["song-listen"].exists || app.buttons["song-edit"].exists, "Listen and Edit chart stay until Done")
         XCTAssertFalse(undo.isEnabled || redo.isEnabled || clear.isEnabled, "nothing drawn: nothing to undo, redo or clear")
-        XCTAssertTrue(undo.frame.minX < redo.frame.minX && redo.frame.minX < clear.frame.minX && clear.frame.minX < draw.frame.minX, "the order is Undo, Redo, Clear, Done")
+        XCTAssertTrue(
+            undo.frame.minX < redo.frame.minX && redo.frame.minX < clear.frame.minX && clear.frame.minX < draw.frame.minX,
+            "the order is Undo, Redo, Clear, Done")
         shot(app, "ink-undo-bar-empty")
 
         drawThreeLines(app)
@@ -370,10 +384,14 @@ final class InkUITests: UITestCase {
         XCTAssertTrue(undo.isEnabled && clear.isEnabled && !redo.isEnabled)
         shot(app, "ink-undo-three")
         undo.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '2 strokes'")).firstMatch.waitForExistence(timeout: 5), "Undo did not take back one line")
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '2 strokes'")).firstMatch.waitForExistence(
+                timeout: 5), "Undo did not take back one line")
         XCTAssertTrue(redo.isEnabled)
         redo.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(timeout: 5), "Redo did not bring the line back")
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(
+                timeout: 5), "Redo did not bring the line back")
 
         // The chart laid out again (the phone turns and turns back) keeps the steps.
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -382,7 +400,9 @@ final class InkUITests: UITestCase {
         sleep(2)
         XCTAssertTrue(undo.waitForExistence(timeout: 5) && undo.isEnabled, "the turn of the phone lost the steps")
         undo.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '2 strokes'")).firstMatch.waitForExistence(timeout: 5), "Undo after the turn did not step")
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '2 strokes'")).firstMatch.waitForExistence(
+                timeout: 5), "Undo after the turn did not step")
         redo.tap()
 
         // Clear asks first; Cancel keeps the drawing; Clear drawing removes all of it, and Undo brings it back.
@@ -396,7 +416,9 @@ final class InkUITests: UITestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForNonExistence(timeout: 5), "Clear left a drawing")
         XCTAssertFalse(clear.isEnabled)
         undo.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(timeout: 5), "Undo did not bring the cleared drawing back")
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(
+                timeout: 5), "Undo did not bring the cleared drawing back")
 
         // Done puts the other buttons back, and the steps stay for the next Draw.
         draw.tap()
@@ -411,7 +433,8 @@ final class InkUITests: UITestCase {
         let app = launch(route: "song-grace", reset: true)
         let draw = app.buttons["song-draw"]
         XCTAssertTrue(draw.waitForExistence(timeout: 10))
-        let undo = app.buttons["song-ink-undo"], clear = app.buttons["song-ink-clear"]
+        let undo = app.buttons["song-ink-undo"]
+        let clear = app.buttons["song-ink-clear"]
         draw.tap()
         drawThreeLines(app)
         clear.tap()
@@ -425,7 +448,9 @@ final class InkUITests: UITestCase {
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["Key, A"].firstMatch.waitForExistence(timeout: 5))
         scribble(app, from: CGVector(dx: 0.15, dy: 0.45), to: CGVector(dx: 0.85, dy: 0.46))
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '1 stroke'")).firstMatch.waitForExistence(timeout: 5), "no line in A")
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '1 stroke'")).firstMatch.waitForExistence(
+                timeout: 5), "no line in A")
         shot(app, "roundtrip-2-drawn-in-A")
         app.buttons["Not the team key. Back to G"].tap()
         XCTAssertTrue(app.buttons["Key, G"].firstMatch.waitForExistence(timeout: 5))
@@ -433,7 +458,9 @@ final class InkUITests: UITestCase {
         shot(app, "roundtrip-3-back-in-G-before-undo")
         XCTAssertTrue(undo.isEnabled, "the key round trip lost the Clear step")
         undo.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(timeout: 5), "Undo after the key round trip did not bring the cleared drawing back")
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(
+                timeout: 5), "Undo after the key round trip did not bring the cleared drawing back")
         shot(app, "roundtrip-4-undo-brought-back-in-G")
 
         // A keeps its own steps.
@@ -442,7 +469,8 @@ final class InkUITests: UITestCase {
         app.buttons["Close"].tap()
         XCTAssertTrue(undo.waitForExistence(timeout: 5) && undo.isEnabled, "A lost its steps")
         undo.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForNonExistence(timeout: 5), "Undo in A did not take back A's line")
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForNonExistence(timeout: 5), "Undo in A did not take back A's line")
         shot(app, "roundtrip-5-undo-in-A")
         app.terminate()
     }

@@ -6,6 +6,7 @@
 
 import AVFoundation
 import XCTest
+
 @testable import PraiseLineup
 
 /// The backing band (PLS-489, direction A): drums, a plucked bass and a chord pad made in code, played from the chart's chords in time on the click's own
@@ -15,33 +16,37 @@ final class BackingBandTests: XCTestCase {
     private let sampleRate = 48_000.0
 
     private let song = """
-    {title: Band Song}
-    {time: 4/4}
-    {start_of_verse: Verse 1}
-    [G]one [C]two [A]three [D]four
-    {x_beats: 4 4 4 4}
-    {end_of_verse}
-    {start_of_chorus: Chorus}
-    [C]ring [G]out
-    {x_beats: 4 4}
-    {end_of_chorus}
-    {chorus: Chorus (2x)}
-    """
+        {title: Band Song}
+        {time: 4/4}
+        {start_of_verse: Verse 1}
+        [G]one [C]two [A]three [D]four
+        {x_beats: 4 4 4 4}
+        {end_of_verse}
+        {start_of_chorus: Chorus}
+        [C]ring [G]out
+        {x_beats: 4 4}
+        {end_of_chorus}
+        {chorus: Chorus (2x)}
+        """
 
     private func timeline(_ text: String, beatsPerBar: Int = 4) throws -> ChordTimeline {
         try XCTUnwrap(ChordTimeline(sections: ChordPro.parse(text).sections.anchoredToChart, beatsPerBar: beatsPerBar))
     }
 
-    private func arranger(_ text: String? = nil, time: String = "4/4", writtenKey: String = "G", key: String = "G", style: BandStyle = .straight,
-                          bpm: Int = 120, parts: BandParts = .all) throws -> BandArranger {
+    private func arranger(
+        _ text: String? = nil, time: String = "4/4", writtenKey: String = "G", key: String = "G", style: BandStyle = .straight,
+        bpm: Int = 120, parts: BandParts = .all
+    ) throws -> BandArranger {
         let meter = Meter(time: time)
         let display = ChordDisplay(writtenKey: writtenKey, key: key)
-        return BandArranger(played: try timeline(text ?? song, beatsPerBar: meter.lights).played, display: display, meter: meter, style: style, bpm: bpm, parts: parts)
+        return BandArranger(
+            played: try timeline(text ?? song, beatsPerBar: meter.lights).played, display: display, meter: meter, style: style, bpm: bpm, parts: parts)
     }
 
     private func schedule(_ a: BandArranger, bpm: Double, countInBars: Int = 0) -> ClickSchedule {
-        ClickSchedule(bpm: bpm * Double(a.style.ticksPerBeat(a.meter)), beatsPerBar: a.ticksPerBar, countInBars: countInBars, sampleRate: sampleRate,
-                      startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
+        ClickSchedule(
+            bpm: bpm * Double(a.style.ticksPerBeat(a.meter)), beatsPerBar: a.ticksPerBar, countInBars: countInBars, sampleRate: sampleRate,
+            startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
     }
 
     // MARK: Timeline
@@ -152,7 +157,9 @@ final class BackingBandTests: XCTestCase {
     func testAFillClosesEveryFourthBarAndTheBarBeforeANewSection() throws {
         let band = try arranger(parts: .drums)
         let barTicks = band.ticksPerBar
-        func snares(_ bar: Int) -> Int { (0..<barTicks).filter { band.step(tick: bar * barTicks + $0).drums.contains { $0.voice == .snare && $0.gain < 0.6 } }.count }
+        func snares(_ bar: Int) -> Int {
+            (0..<barTicks).filter { band.step(tick: bar * barTicks + $0).drums.contains { $0.voice == .snare && $0.gain < 0.6 } }.count
+        }
         XCTAssertEqual(snares(3), 1, "the fourth bar (the bar before the chorus) ends in a fill")
         XCTAssertEqual(snares(5), 1, "the bar before the repeated chorus too")
         XCTAssertEqual(snares(1), 0)
@@ -180,8 +187,12 @@ final class BackingBandTests: XCTestCase {
         XCTAssertEqual(left.last ?? 1, 0, accuracy: 1e-4)
         func energy(_ samples: [Float], at midi: Int) -> Double {
             let w = 2 * Double.pi * BandSound.frequency(midi: midi) / sampleRate
-            var re = 0.0, im = 0.0
-            for i in 24_000..<72_000 { re += Double(samples[i]) * cos(w * Double(i)); im += Double(samples[i]) * sin(w * Double(i)) }
+            var re = 0.0
+            var im = 0.0
+            for i in 24_000..<72_000 {
+                re += Double(samples[i]) * cos(w * Double(i))
+                im += Double(samples[i]) * sin(w * Double(i))
+            }
             return (re * re + im * im).squareRoot()
         }
         for channel in [left, right] {
@@ -192,8 +203,10 @@ final class BackingBandTests: XCTestCase {
 
     // MARK: Through the click's clock
 
-    private func rendered(_ band: BandArranger, bpm: Double, countInBars: Int = 0, seconds: Double, gain: Float = 1, keepsSamples: Bool = true, changeAfter: Double = 0,
-                          change: ((OfflineClick, inout ClickSchedule) -> Void)? = nil) throws -> OfflineClick {
+    private func rendered(
+        _ band: BandArranger, bpm: Double, countInBars: Int = 0, seconds: Double, gain: Float = 1, keepsSamples: Bool = true, changeAfter: Double = 0,
+        change: ((OfflineClick, inout ClickSchedule) -> Void)? = nil
+    ) throws -> OfflineClick {
         let rig = try OfflineClick(sampleRate: sampleRate, keepsSamples: keepsSamples)
         rig.player.pattern = MetronomePattern(sound: .drums, meter: band.meter)
         rig.player.band = band
@@ -227,7 +240,8 @@ final class BackingBandTests: XCTestCase {
 
     // Intent: "a tempo change mid-song keeps the band on the beat": after the change every chord starts on the new schedule's beat.
     func testATempoChangeKeepsTheBandOnTheBeat() throws {
-        let band = try arranger("{start_of_verse}\n[G]a [C]b [A]c [D]d [G]e [C]f [A]g [D]h\n{x_beats: 4 4 4 4 4 4 4 4}\n{end_of_verse}", style: .ballad, parts: .bass)
+        let band = try arranger(
+            "{start_of_verse}\n[G]a [C]b [A]c [D]d [G]e [C]f [A]g [D]h\n{x_beats: 4 4 4 4 4 4 4 4}\n{end_of_verse}", style: .ballad, parts: .bass)
         var changedAt = 0
         let rig = try rendered(band, bpm: 120, seconds: 21, changeAfter: 4) { rig, plan in
             plan.bpm = 80 * Double(band.style.ticksPerBeat(band.meter))
@@ -273,9 +287,11 @@ final class BackingBandTests: XCTestCase {
         plan.countInBars = 1
         try sticks.start(plan)
         try sticks.render(seconds: 3)
-        let start = Int(plan.startSampleTime), end = Int(plan.sampleTime(ofBeat: plan.countInBeats))
+        let start = Int(plan.startSampleTime)
+        let end = Int(plan.sampleTime(ofBeat: plan.countInBeats))
         let ratio = BandSound.headroom / MetronomePattern(sound: .drums, meter: band.meter).headroom
-        var loudest: Float = 0, worst: Float = 0
+        var loudest: Float = 0
+        var worst: Float = 0
         for i in start..<end {
             loudest = max(loudest, abs(sticks.samples[i]))
             worst = max(worst, abs(counted.samples[i] - sticks.samples[i] * ratio))
@@ -288,7 +304,8 @@ final class BackingBandTests: XCTestCase {
 
     // Intent: "the loudest moment stays under full scale at 250 bpm", in every style, with all three players at the volume slider's top.
     func testTheLoudestMomentStaysUnderFullScaleAt250Bpm() throws {
-        let text = "{start_of_verse}\n[A]a [E]b [F#m]c [D]d\n{x_beats: 1 1 1 1}\n{end_of_verse}\n{start_of_chorus: Chorus}\n[Bm7]a [E7]b [A]c [A]d\n{x_beats: 1 1 1 1}\n{end_of_chorus}\n{chorus: Chorus (8x)}"
+        let text =
+            "{start_of_verse}\n[A]a [E]b [F#m]c [D]d\n{x_beats: 1 1 1 1}\n{end_of_verse}\n{start_of_chorus: Chorus}\n[Bm7]a [E7]b [A]c [A]d\n{x_beats: 1 1 1 1}\n{end_of_chorus}\n{chorus: Chorus (8x)}"
         for time in ["4/4", "3/4", "6/8", "6/4", "12/8"] {
             let meter = Meter(time: time)
             for style in BandStyle.choices(for: meter, bpm: 250) {
@@ -320,7 +337,8 @@ final class BackingBandTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
         defer { defaults.removePersistentDomain(forName: suite) }
         let offline = AVAudioEngine()
-        try offline.enableManualRenderingMode(.offline, format: XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)), maximumFrameCount: 4_096)
+        try offline.enableManualRenderingMode(
+            .offline, format: XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)), maximumFrameCount: 4_096)
         let engine = MetronomeEngine(defaults: defaults, engine: offline, managesSession: false)
         let band = try arranger(bpm: 100)
         XCTAssertEqual(engine.sound, .click)
@@ -423,10 +441,19 @@ final class BackingBandTests: XCTestCase {
     /// The pitch in hertz of `samples[from..<from+count]` from its autocorrelation, between 30 and 150 Hz.
     private func measuredPitch(_ samples: [Float], from: Int, count: Int) -> Double {
         let window = Array(samples[from..<(from + count)])
-        let low = Int(sampleRate / 150), high = Int(sampleRate / 30)
+        let low = Int(sampleRate / 150)
+        let high = Int(sampleRate / 30)
         func correlation(_ lag: Int) -> Double {
-            var sum = 0.0, a = 0.0, b = 0.0
-            for i in 0..<(count - high) { let x = Double(window[i]), y = Double(window[i + lag]); sum += x * y; a += x * x; b += y * y }
+            var sum = 0.0
+            var a = 0.0
+            var b = 0.0
+            for i in 0..<(count - high) {
+                let x = Double(window[i])
+                let y = Double(window[i + lag])
+                sum += x * y
+                a += x * x
+                b += y * y
+            }
             return sum / max((a * b).squareRoot(), 1e-12)
         }
         let scores = (low...high).map(correlation)
@@ -436,7 +463,9 @@ final class BackingBandTests: XCTestCase {
         while index + 1 < scores.count, scores[index + 1] > scores[index] { index += 1 }
         let lag = Double(low + index)
         guard index > 0, index + 1 < scores.count else { return sampleRate / lag }
-        let a = scores[index - 1], b = scores[index], c = scores[index + 1]
+        let a = scores[index - 1]
+        let b = scores[index]
+        let c = scores[index + 1]
         let shift = 0.5 * (a - c) / (a - 2 * b + c)
         return sampleRate / (lag + shift)
     }

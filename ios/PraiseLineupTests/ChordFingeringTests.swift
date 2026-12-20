@@ -2,6 +2,7 @@
 
 import Foundation
 import Testing
+
 @testable import PraiseLineup
 
 /// Intent (PLS-463, the captain: "There are chords in the chart that's incorrect and it's confusing in what fret i should play the chords ...
@@ -34,7 +35,8 @@ import Testing
     static func fingerProblems(_ shape: ChordShape) -> [String] {
         let frets = shape.absoluteFrets
         guard shape.fingers.count == frets.count else { return ["the fingers do not match the strings"] }
-        var problems: [String] = [], byFinger: [Int: Set<Int>] = [:]
+        var problems: [String] = []
+        var byFinger: [Int: Set<Int>] = [:]
         for (fret, finger) in zip(frets, shape.fingers) {
             if fret <= 0 && finger != 0 { problems.append("a finger on an open or muted string") }
             if fret > 0 && !(1...4).contains(finger) { problems.append("a pressed string with no finger from 1 to 4") }
@@ -42,7 +44,9 @@ import Testing
         }
         for (finger, held) in byFinger where held.count > 1 { problems.append("finger \(finger) on frets \(held.sorted())") }
         let placed = byFinger.flatMap { finger, held in held.map { ($0, finger) } }.sorted { $0 < $1 }
-        for (a, b) in zip(placed, placed.dropFirst()) where a.0 < b.0 && a.1 >= b.1 { problems.append("finger \(a.1) on fret \(a.0) is not below finger \(b.1) on fret \(b.0)") }
+        for (a, b) in zip(placed, placed.dropFirst()) where a.0 < b.0 && a.1 >= b.1 {
+            problems.append("finger \(a.1) on fret \(a.0) is not below finger \(b.1) on fret \(b.0)")
+        }
         return problems
     }
 
@@ -64,7 +68,8 @@ import Testing
                     #expect(Self.fingerProblems(shape).isEmpty, "\(name): \(Self.fingerProblems(shape))")
                     checked += 1
                     guard let (notes, leaveOut) = Self.formula(suffix) else { continue }
-                    var all = Set(notes.map { ($0 + rootPC) % 12 }), need = all.subtracting(leaveOut.map { ($0 + rootPC) % 12 })
+                    var all = Set(notes.map { ($0 + rootPC) % 12 })
+                    var need = all.subtracting(leaveOut.map { ($0 + rootPC) % 12 })
                     let sounded = Self.sounds(shape, instrument)
                     if suffix.contains("/"), let bass = Note.parse(String(suffix.split(separator: "/").last!))?.note.pitchClass {
                         all.insert(bass)
@@ -81,7 +86,8 @@ import Testing
 
     /// What a diagram may show for a chord: it sounds every required note and nothing outside the chord.
     static func exactlyTheChord(_ shape: ChordShape, _ instrument: DiagramInstrument, _ quality: ChordQuality, root: Int) -> Bool {
-        let all = Set(quality.pitchClasses.map { ($0 + root) % 12 }), need = Set(quality.required.map { ($0 + root) % 12 })
+        let all = Set(quality.pitchClasses.map { ($0 + root) % 12 })
+        let need = Set(quality.required.map { ($0 + root) % 12 })
         let s = Self.sounds(shape, instrument)
         guard s.isSubset(of: all) else { return false }
         if instrument == .ukulele && need.count > 4 { return s.count == 4 && s.intersection(need).count >= 3 }
@@ -105,12 +111,19 @@ import Testing
                         #expect(note.hasPrefix("Showing") && note.contains(name), "\(name) says \(note)")
                         // The simpler chord is inside the asked one and keeps its third or suspended note.
                         let shown = try #require(Chord.parse(String(note.dropFirst("Showing ".count).prefix { $0 != ":" })))
-                        let inside = try #require(ChordQuality.read(shown.quality)), asked = try #require(ChordQuality.read(chord.quality))
+                        let inside = try #require(ChordQuality.read(shown.quality))
+                        let asked = try #require(ChordQuality.read(chord.quality))
                         #expect(inside.pitchClasses.isSubset(of: asked.pitchClasses) && inside.thirdSlot == asked.thirdSlot, "\(name) shows \(shown.name())")
-                        for shape in lookup.shapes { #expect(Self.exactlyTheChord(shape, instrument, inside, root: rootPC), "\(name) shows \(shown.name()) with the wrong notes") }
+                        for shape in lookup.shapes {
+                            #expect(Self.exactlyTheChord(shape, instrument, inside, root: rootPC), "\(name) shows \(shown.name()) with the wrong notes")
+                        }
                     } else {
                         let quality = try #require(ChordQuality.read(chord.quality))
-                        for shape in lookup.shapes { #expect(Self.exactlyTheChord(shape, instrument, quality, root: rootPC), "\(instrument.rawValue) \(name) shows another chord \(shape.absoluteFrets)") }
+                        for shape in lookup.shapes {
+                            #expect(
+                                Self.exactlyTheChord(shape, instrument, quality, root: rootPC),
+                                "\(instrument.rawValue) \(name) shows another chord \(shape.absoluteFrets)")
+                        }
                     }
                 }
             }
@@ -178,7 +191,9 @@ import Testing
     /// a bass the shape plays is there but not lowest, any other bass is missing from it. Db7/Ab's first C#7 shape leaves out its A♭ and its
     /// second plays it; Eb9/Bb's shapes go without, with, without and with B♭.
     @Test func theBassLineSaysWhetherTheBassIsInTheShape() throws {
-        var played = 0, missing = 0, chordToneMissing = 0
+        var played = 0
+        var missing = 0
+        var chordToneMissing = 0
         for kind in ChordSpellingTable.kinds where ["7", "maj7", "m7", "sus4", "add9", "9"].contains(kind.name) {
             let spelling = try #require(kind.spellings.first)
             for root in 0..<12 {
@@ -201,8 +216,10 @@ import Testing
             }
         }
         #expect(played > 0 && missing > 0 && chordToneMissing > 0, "\(played) played, \(missing) missing (\(chordToneMissing) chord tones)")
-        let notIn = "is not in this shape.", playedLine = "is not the lowest note in this shape."
-        let db7 = ChordShapes.shared.lookup(forName: "D♭7/A♭").notes, eb9 = ChordShapes.shared.lookup(forName: "E♭9/B♭").notes
+        let notIn = "is not in this shape."
+        let playedLine = "is not the lowest note in this shape."
+        let db7 = ChordShapes.shared.lookup(forName: "D♭7/A♭").notes
+        let eb9 = ChordShapes.shared.lookup(forName: "E♭9/B♭").notes
         #expect(db7.count >= 2 && db7[0]?.hasSuffix(notIn) == true && db7[1]?.hasSuffix(playedLine) == true, "\(db7)")
         #expect(eb9.count >= 2 && eb9[0]?.hasSuffix(notIn) == true && eb9[1]?.hasSuffix(playedLine) == true, "\(eb9)")
     }
@@ -227,8 +244,10 @@ import Testing
             for spelling in kind.spellings {
                 for root in ChordReaderTests.roots {
                     let piano = try #require(PianoChord(name: root + spelling), "no keyboard for \(root)\(spelling)")
-                    let keys = Set(piano.keys.map { $0 % 12 }), rootPC = try #require(Chord.parse(root)).root.pitchClass
-                    let notes = Set(kind.notes.map { ($0 + rootPC) % 12 }), need = notes.subtracting(kind.mayLeaveOut.map { ($0 + rootPC) % 12 })
+                    let keys = Set(piano.keys.map { $0 % 12 })
+                    let rootPC = try #require(Chord.parse(root)).root.pitchClass
+                    let notes = Set(kind.notes.map { ($0 + rootPC) % 12 })
+                    let need = notes.subtracting(kind.mayLeaveOut.map { ($0 + rootPC) % 12 })
                     #expect(keys.isSubset(of: notes) && need.isSubset(of: keys), "keyboard \(root)\(spelling) holds \(keys.sorted()), not \(notes.sorted())")
                 }
             }

@@ -19,9 +19,12 @@ struct PLSetHeader: View {
 
     var body: some View {
         PLBesideOrUnder(spacing: PLSpace.s3, underSpacing: 2) {
-            Text(verbatim: name ?? (set.map { String(localized: "Set \($0)") } ?? String(localized: "Setlist"))).font(PLFont.sans(700, 17, relativeTo: .headline)).foregroundStyle(PLColor.textPrimary)
+            Text(verbatim: name ?? (set.map { String(localized: "Set \($0)") } ?? String(localized: "Setlist"))).font(
+                PLFont.sans(700, 17, relativeTo: .headline)
+            ).foregroundStyle(PLColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            plLocalized(Self.detail(count: count, planned: planned, estimate: estimate)).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+            plLocalized(Self.detail(count: count, planned: planned, estimate: estimate)).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(
+                PLColor.textSecondary)
         }
         .padding(.horizontal, 4)
         .accessibilityElement(children: .combine)

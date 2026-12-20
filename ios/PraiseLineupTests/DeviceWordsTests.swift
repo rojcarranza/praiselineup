@@ -1,5 +1,6 @@
 import Testing
 import UIKit
+
 @testable import PraiseLineup
 
 /// Intent (PLS-1119, "I want you to start fixing praise lineup from my mac desktop"): a sentence that names the device says Mac on a

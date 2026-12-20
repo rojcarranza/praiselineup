@@ -23,7 +23,10 @@ struct ChordMark: Hashable, Codable {
     var kind: ChordMarkKind
 
     init(anchor: InkAnchor, chord: String, word: String, kind: ChordMarkKind) {
-        self.anchor = anchor; self.chord = chord; self.word = word; self.kind = kind
+        self.anchor = anchor
+        self.chord = chord
+        self.word = word
+        self.kind = kind
     }
 
     // The server's shape, used on the device too: sectionIndex, lineIndex, segmentIndex, chord, word, action (hide, strike or swap) and swapTo.
@@ -31,7 +34,9 @@ struct ChordMark: Hashable, Codable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        anchor = InkAnchor(section: try c.decode(Int.self, forKey: .sectionIndex), line: try c.decode(Int.self, forKey: .lineIndex), segment: try c.decode(Int.self, forKey: .segmentIndex))
+        anchor = InkAnchor(
+            section: try c.decode(Int.self, forKey: .sectionIndex), line: try c.decode(Int.self, forKey: .lineIndex),
+            segment: try c.decode(Int.self, forKey: .segmentIndex))
         chord = try c.decode(String.self, forKey: .chord)
         word = try c.decodeIfPresent(String.self, forKey: .word) ?? ""
         switch try c.decode(String.self, forKey: .action) {
@@ -52,8 +57,11 @@ struct ChordMark: Hashable, Codable {
         switch kind {
         case .hide: try c.encode("hide", forKey: .action)
         case .strike: try c.encode("strike", forKey: .action)
-        case .play(let to): try c.encode("swap", forKey: .action); try c.encode(to, forKey: .swapTo)
-        case .added: throw EncodingError.invalidValue(kind, EncodingError.Context(codingPath: encoder.codingPath, debugDescription: "an added chord is not a mark"))
+        case .play(let to):
+            try c.encode("swap", forKey: .action)
+            try c.encode(to, forKey: .swapTo)
+        case .added:
+            throw EncodingError.invalidValue(kind, EncodingError.Context(codingPath: encoder.codingPath, debugDescription: "an added chord is not a mark"))
         }
     }
 }
@@ -96,9 +104,13 @@ enum ChordMarks {
             let a = mark.anchor
             guard var seg = segment(at: a, in: out), let chord = seg.chord, sameChord(chord, mark.chord) else { continue }
             switch mark.kind {
-            case .hide: seg.mark = .hide; if !editing { seg.chord = nil }
+            case .hide:
+                seg.mark = .hide
+                if !editing { seg.chord = nil }
             case .strike: seg.mark = .strike
-            case .play(let to): seg.chord = to; seg.mark = .play(chord)
+            case .play(let to):
+                seg.chord = to
+                seg.mark = .play(chord)
             case .added: continue
             }
             out[a.section].lines[a.line].segments[a.segment] = seg
@@ -126,15 +138,21 @@ enum ChordMarks {
         var taken = Set<InkAnchor>()
         // Marks still at their place come first, so a mark looking for a new place never takes theirs.
         for (i, mark) in marks.enumerated() {
-            guard let seg = segment(at: mark.anchor, in: sections), let chord = seg.chord, sameChord(chord, mark.chord), !taken.contains(mark.anchor) else { continue }
-            var m = mark; m.word = word(of: seg)
-            kept[i] = m; taken.insert(mark.anchor)
+            guard let seg = segment(at: mark.anchor, in: sections), let chord = seg.chord, sameChord(chord, mark.chord), !taken.contains(mark.anchor) else {
+                continue
+            }
+            var m = mark
+            m.word = word(of: seg)
+            kept[i] = m
+            taken.insert(mark.anchor)
         }
         var dropped: [Dropped] = []
         for (i, mark) in marks.enumerated() where kept[i] == nil {
             if let anchor = place(for: mark, in: sections, avoiding: taken) {
-                var m = mark; m.anchor = anchor
-                kept[i] = m; taken.insert(anchor)
+                var m = mark
+                m.anchor = anchor
+                kept[i] = m
+                taken.insert(anchor)
             } else {
                 dropped.append(Dropped(mark: mark, now: chordNow(for: mark, in: sections)))
             }
@@ -177,7 +195,9 @@ enum ChordMarks {
     static func remapped(_ marks: [ChordMark], section: Int, line: Int, by map: [Int: Int]) -> [ChordMark] {
         marks.map { mark in
             guard mark.anchor.section == section, mark.anchor.line == line, let to = map[mark.anchor.segment] else { return mark }
-            var m = mark; m.anchor.segment = to; return m
+            var m = mark
+            m.anchor.segment = to
+            return m
         }
     }
 
@@ -186,7 +206,9 @@ enum ChordMarks {
         guard let first = dropped.first else { return nil }
         if dropped.count == 1 {
             let chord = name(first.mark.chord)
-            if let now = first.now, !sameChord(now, first.mark.chord) { return String(localized: "Your mark on \(chord) was removed: the team changed it to \(name(now)).") }
+            if let now = first.now, !sameChord(now, first.mark.chord) {
+                return String(localized: "Your mark on \(chord) was removed: the team changed it to \(name(now)).")
+            }
             return String(localized: "Your mark on \(chord) was removed: the team took that chord out.")
         }
         let names = dropped.map { name($0.mark.chord) }

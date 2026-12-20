@@ -7,7 +7,9 @@ enum DiagnosticsReport {
     enum Kind: String, Codable, Sendable { case diagnostic, metric }
 
     /// The top-level parts kept from a diagnostic payload: crashes, hangs and disk-write exceptions.
-    static let diagnosticKeys: Set<String> = ["crashDiagnostics", "hangDiagnostics", "diskWriteExceptionDiagnostics", "timeStampBegin", "timeStampEnd", "version"]
+    static let diagnosticKeys: Set<String> = [
+        "crashDiagnostics", "hangDiagnostics", "diskWriteExceptionDiagnostics", "timeStampBegin", "timeStampEnd", "version",
+    ]
     /// The top-level parts kept from a metric payload: launch time and disk writes.
     static let metricKeys: Set<String> = ["applicationLaunchMetrics", "diskIOMetrics", "metaData", "timeStampBegin", "timeStampEnd", "version"]
     /// Keys dropped at any depth: the person's region and format settings.
@@ -142,12 +144,16 @@ actor DiagnosticsUploader {
     func flush() async -> Int {
         var sent = 0
         for file in queue.pending() {
-            guard let body = try? Data(contentsOf: file) else { queue.remove(file); continue }
+            guard let body = try? Data(contentsOf: file) else {
+                queue.remove(file)
+                continue
+            }
             var request = URLRequest(url: baseURL().appendingPathComponent("diagnostics"), timeoutInterval: 20)
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             guard let (_, response) = try? await session.upload(for: request, from: body),
-                  let status = (response as? HTTPURLResponse)?.statusCode else { return sent }
+                let status = (response as? HTTPURLResponse)?.statusCode
+            else { return sent }
             guard Self.isFinished(status: status) else { return sent }
             queue.remove(file)
             if (200..<300).contains(status) { sent += 1 }

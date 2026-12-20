@@ -11,9 +11,11 @@ enum SpotifyListen {
         parts.scheme = "https"
         parts.host = "open.spotify.com"
         // The title sits in the path, where a space is %20 (a query's "+" would be read as a plus sign).
-        parts.percentEncodedPath = "/search/" + (title.trimmingCharacters(in: .whitespacesAndNewlines)
-            .addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#")))
-            ?? "")
+        parts.percentEncodedPath =
+            "/search/"
+            + (title.trimmingCharacters(in: .whitespacesAndNewlines)
+                .addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#")))
+                ?? "")
         return parts.url ?? URL(string: "https://open.spotify.com")!
     }
 
@@ -23,14 +25,21 @@ enum SpotifyListen {
         let kinds: Set<String> = ["track", "album", "playlist", "artist", "episode"]
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let isID: (String) -> Bool = { !$0.isEmpty && $0.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) } }
-        var kind: String?, id: String?
+        var kind: String?
+        var id: String?
         if text.lowercased().hasPrefix("spotify:") {
             let p = text.split(separator: ":").map(String.init)
-            if p.count == 3 { kind = p[1].lowercased(); id = p[2] }
+            if p.count == 3 {
+                kind = p[1].lowercased()
+                id = p[2]
+            }
         } else if let url = URL(string: text), url.scheme?.lowercased() == "https", url.host?.lowercased() == "open.spotify.com" {
             var p = url.pathComponents.filter { $0 != "/" }
             if let first = p.first, first.hasPrefix("intl-") { p.removeFirst() }
-            if p.count == 2 { kind = p[0].lowercased(); id = p[1] }
+            if p.count == 2 {
+                kind = p[0].lowercased()
+                id = p[1]
+            }
         }
         guard let kind, kinds.contains(kind), let id, isID(id) else { return nil }
         return URL(string: "https://open.spotify.com/\(kind)/\(id)")
@@ -95,7 +104,11 @@ struct RememberedRecordings {
     }
 
     func setTrack(_ track: SpotifyTrack?, for songID: String) {
-        if let track, let data = try? JSONEncoder().encode(track) { defaults.set(data, forKey: trackKey(songID)) } else { defaults.removeObject(forKey: trackKey(songID)) }
+        if let track, let data = try? JSONEncoder().encode(track) {
+            defaults.set(data, forKey: trackKey(songID))
+        } else {
+            defaults.removeObject(forKey: trackKey(songID))
+        }
     }
 
     /// The Spotify track the in-app player plays for the song: the picked one, otherwise a pasted track link.
@@ -113,7 +126,11 @@ struct RememberedRecordings {
     }
 
     func setAppleTrack(_ track: AppleMusicTrack?, for songID: String) {
-        if let track, let data = try? JSONEncoder().encode(track) { defaults.set(data, forKey: appleKey(songID)) } else { defaults.removeObject(forKey: appleKey(songID)) }
+        if let track, let data = try? JSONEncoder().encode(track) {
+            defaults.set(data, forKey: appleKey(songID))
+        } else {
+            defaults.removeObject(forKey: appleKey(songID))
+        }
     }
 
     // MARK: The sing-along pick (PLS-490): a second pick per song and per service, and which of the two played last. Device only, never synced.
@@ -128,7 +145,11 @@ struct RememberedRecordings {
     }
 
     func setSingAlongTrack(_ track: SpotifyTrack?, for songID: String) {
-        if let track, let data = try? JSONEncoder().encode(track) { defaults.set(data, forKey: singAlongKey(songID)) } else { defaults.removeObject(forKey: singAlongKey(songID)) }
+        if let track, let data = try? JSONEncoder().encode(track) {
+            defaults.set(data, forKey: singAlongKey(songID))
+        } else {
+            defaults.removeObject(forKey: singAlongKey(songID))
+        }
     }
 
     /// The Apple Music sing-along version this device picked for the song, if any.
@@ -137,7 +158,11 @@ struct RememberedRecordings {
     }
 
     func setAppleSingAlongTrack(_ track: AppleMusicTrack?, for songID: String) {
-        if let track, let data = try? JSONEncoder().encode(track) { defaults.set(data, forKey: appleSingAlongKey(songID)) } else { defaults.removeObject(forKey: appleSingAlongKey(songID)) }
+        if let track, let data = try? JSONEncoder().encode(track) {
+            defaults.set(data, forKey: appleSingAlongKey(songID))
+        } else {
+            defaults.removeObject(forKey: appleSingAlongKey(songID))
+        }
     }
 
     /// The version the person chose last for the song; the recording until they choose the sing-along one.

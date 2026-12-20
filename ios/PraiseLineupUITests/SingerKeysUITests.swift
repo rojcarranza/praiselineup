@@ -12,7 +12,9 @@ final class SingerKeysUITests: UITestCase {
 
     private func launch(route: String, state: String = "", reset: Bool) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1"] + (reset ? ["-plResetStore"] : [])
+        app.launchArguments =
+            ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1"]
+            + (reset ? ["-plResetStore"] : [])
         if !state.isEmpty { app.launchArguments += ["-plState", state] }
         app.launch()
         return app
@@ -81,7 +83,8 @@ final class SingerKeysUITests: UITestCase {
         // The song's sheet offers Anna's key first, marked as hers to lead, then Esther's.
         row.tap()
         XCTAssertTrue(editor.buttons["Save for this Sunday"].waitForExistence(timeout: 5), "the song's sheet did not open")
-        let annas = element(editor, "singer-key-Anna Visser"), esthers = element(editor, "singer-key-Esther de Vries")
+        let annas = element(editor, "singer-key-Anna Visser")
+        let esthers = element(editor, "singer-key-Esther de Vries")
         XCTAssertTrue(annas.waitForExistence(timeout: 5), "the sheet does not offer Anna's key")
         XCTAssertEqual(annas.label, "Anna, A, leads this date")
         XCTAssertEqual(esthers.label, "Esther, B♭")

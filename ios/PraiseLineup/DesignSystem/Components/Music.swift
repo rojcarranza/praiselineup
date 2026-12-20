@@ -2,7 +2,8 @@ import SwiftUI
 
 // MARK: Chord diagram
 
-struct PLFret: Hashable { let value: Int  // -1 muted, 0 open, n fret
+struct PLFret: Hashable {
+    let value: Int  // -1 muted, 0 open, n fret
     static let muted = PLFret(value: -1)
 }
 
@@ -31,7 +32,10 @@ struct PLChordDiagram: View {
         for f in Set(frets.indices.map(finger).filter { $0 > 0 }).sorted() {
             for fret in Set(frets.indices.filter { finger($0) == f && frets[$0] > 0 }.map { frets[$0] }).sorted() {
                 var run: [Int] = []
-                func close() { if run.count > 1 { out.append(PLChordBar(fret: fret, from: run[0], to: run[run.count - 1], finger: f)) }; run = [] }
+                func close() {
+                    if run.count > 1 { out.append(PLChordBar(fret: fret, from: run[0], to: run[run.count - 1], finger: f)) }
+                    run = []
+                }
                 for s in frets.indices where finger(s) == f && frets[s] == fret {
                     if let last = run.last, frets[(last + 1)..<s].contains(where: { $0 <= fret }) { close() }
                     run.append(s)
@@ -44,15 +48,24 @@ struct PLChordDiagram: View {
 
     /// The names of the strings, low to high, for a guitar (six) or a ukulele (four); none for another count.
     nonisolated static func stringNames(count: Int) -> [String] {
-        switch count { case 6: ["E", "A", "D", "G", "B", "E"]; case 4: ["G", "C", "E", "A"]; default: [] }
+        switch count {
+        case 6: ["E", "A", "D", "G", "B", "E"]
+        case 4: ["G", "C", "E", "A"]
+        default: []
+        }
     }
 
     /// Where the drawing puts things across its width: the column of fret numbers, the neck right of it (centred for a ukulele's four strings), and the
     /// distance between strings. A dot or bar reaches `reach` to either side of a string, and the neck starts far enough from the column that it never
     /// meets the fret numbers.
-    nonisolated static func geometry(width: CGFloat, strings: Int, compact: Bool) -> (column: CGFloat, cell: CGFloat, left: CGFloat, neck: CGFloat, reach: CGFloat) {
-        let column: CGFloat = compact ? 20 : 40, edge: CGFloat = compact ? 2 : 12
-        let cell = (width - column - edge - 4) / 5.72, reach = cell * 0.36, neck = cell * CGFloat(strings - 1)
+    nonisolated static func geometry(width: CGFloat, strings: Int, compact: Bool) -> (
+        column: CGFloat, cell: CGFloat, left: CGFloat, neck: CGFloat, reach: CGFloat
+    ) {
+        let column: CGFloat = compact ? 20 : 40
+        let edge: CGFloat = compact ? 2 : 12
+        let cell = (width - column - edge - 4) / 5.72
+        let reach = cell * 0.36
+        let neck = cell * CGFloat(strings - 1)
         return (column, cell, column + 2 + reach + (cell * 5 - neck) / 2, neck, reach)
     }
 
@@ -79,17 +92,27 @@ struct PLChordDiagram: View {
 
     var body: some View {
         // The strings are spaced as a six-string guitar's at this width, so a ukulele's four draw a neck of the same height and a narrower width (PLS-332).
-        let strings = max(frets.count, 2), rows = Self.rowCount(frets: frets, baseFret: baseFret)
+        let strings = max(frets.count, 2)
+        let rows = Self.rowCount(frets: frets, baseFret: baseFret)
         let g = Self.geometry(width: width, strings: strings, compact: compact)
-        let column = g.column, top: CGFloat = compact ? 22 : 26, cell = g.cell, gw = g.neck, left = g.left
-        let rowH = cell * (compact ? 1.15 : 0.95), gh = rowH * CGFloat(rows), dot = cell * 0.72
-        let names = compact ? [] : Self.stringNames(count: frets.count), namesH: CGFloat = names.isEmpty ? 0 : 20
+        let column = g.column
+        let top: CGFloat = compact ? 22 : 26
+        let cell = g.cell
+        let gw = g.neck
+        let left = g.left
+        let rowH = cell * (compact ? 1.15 : 0.95)
+        let gh = rowH * CGFloat(rows)
+        let dot = cell * 0.72
+        let names = compact ? [] : Self.stringNames(count: frets.count)
+        let namesH: CGFloat = names.isEmpty ? 0 : 20
         let height = top + gh + (compact ? 14 : 6) + namesH
         let bars = Self.bars(frets: frets, fingers: fingers)
         func x(_ i: Int) -> CGFloat { left + CGFloat(i) * cell }
         func y(_ f: Int) -> CGFloat { top + (CGFloat(f - baseFret) + 0.5) * rowH }
         // A string under a bar needs no dot of its own.
-        func barred(_ s: Int) -> Bool { bars.contains { $0.fret == frets[s] && s >= $0.from && s <= $0.to && fingers.indices.contains(s) && fingers[s] == $0.finger } }
+        func barred(_ s: Int) -> Bool {
+            bars.contains { $0.fret == frets[s] && s >= $0.from && s <= $0.to && fingers.indices.contains(s) && fingers[s] == $0.finger }
+        }
         // Finger numbers and fret numbers keep their size at every text size, so they stay inside their dots and column.
         let number = Font.custom(PLFont.faceName(family: .sans, weight: 700), fixedSize: max(9, (cell * 0.46).rounded()))
         let small = Font.custom(PLFont.faceName(family: .sans, weight: 600), fixedSize: 11)
@@ -97,16 +120,22 @@ struct PLChordDiagram: View {
             if showName { PLFont.sansText(name, 700, 20, relativeTo: .title3, typeSize: typeSize).foregroundStyle(PLColor.chord) }
             ZStack(alignment: .topLeading) {
                 Canvas { ctx, _ in
-                    let ink = PLColor.textPrimary, strong = PLColor.borderStrong, secondary = PLColor.textSecondary
+                    let ink = PLColor.textPrimary
+                    let strong = PLColor.borderStrong
+                    let secondary = PLColor.textSecondary
                     if baseFret == 1 {
                         ctx.fill(Path(roundedRect: CGRect(x: left - 1, y: top - 4, width: gw + 2, height: 4), cornerRadius: 1), with: .color(ink))
                     }
                     for r in 0...rows {
-                        var p = Path(); p.move(to: CGPoint(x: left, y: top + CGFloat(r) * rowH)); p.addLine(to: CGPoint(x: left + gw, y: top + CGFloat(r) * rowH))
+                        var p = Path()
+                        p.move(to: CGPoint(x: left, y: top + CGFloat(r) * rowH))
+                        p.addLine(to: CGPoint(x: left + gw, y: top + CGFloat(r) * rowH))
                         ctx.stroke(p, with: .color(strong), lineWidth: 1)
                     }
                     for s in 0..<strings {
-                        var p = Path(); p.move(to: CGPoint(x: x(s), y: top)); p.addLine(to: CGPoint(x: x(s), y: top + gh))
+                        var p = Path()
+                        p.move(to: CGPoint(x: x(s), y: top))
+                        p.addLine(to: CGPoint(x: x(s), y: top + gh))
                         ctx.stroke(p, with: .color(secondary), lineWidth: 1.2)
                     }
                     for b in bars {
@@ -117,9 +146,13 @@ struct PLChordDiagram: View {
                         if f == 0 {
                             ctx.stroke(Path(ellipseIn: CGRect(x: x(s) - 4.2, y: top - 14 - 4.2, width: 8.4, height: 8.4)), with: .color(ink), lineWidth: 1.5)
                         } else if f < 0 {
-                            var p = Path(); let c = CGPoint(x: x(s), y: top - 14), r: CGFloat = 3.8
-                            p.move(to: CGPoint(x: c.x - r, y: c.y - r)); p.addLine(to: CGPoint(x: c.x + r, y: c.y + r))
-                            p.move(to: CGPoint(x: c.x + r, y: c.y - r)); p.addLine(to: CGPoint(x: c.x - r, y: c.y + r))
+                            var p = Path()
+                            let c = CGPoint(x: x(s), y: top - 14)
+                            let r: CGFloat = 3.8
+                            p.move(to: CGPoint(x: c.x - r, y: c.y - r))
+                            p.addLine(to: CGPoint(x: c.x + r, y: c.y + r))
+                            p.move(to: CGPoint(x: c.x + r, y: c.y - r))
+                            p.addLine(to: CGPoint(x: c.x - r, y: c.y + r))
                             ctx.stroke(p, with: .color(secondary), lineWidth: 1.6)
                         } else if !barred(s) {
                             ctx.fill(Path(ellipseIn: CGRect(x: x(s) - dot / 2, y: y(f) - dot / 2, width: dot, height: dot)), with: .color(PLColor.accent))
@@ -175,7 +208,8 @@ struct PLKeyboardDiagram: View {
 
     /// The horizontal middle of a key, for keys `keyWidth` wide; a black key sits on the line between its two white keys.
     static func center(of key: Int, keyWidth: CGFloat) -> CGFloat {
-        let octave = CGFloat(key / 12 * 7), pc = key % 12
+        let octave = CGFloat(key / 12 * 7)
+        let pc = key % 12
         if PianoChord.isBlack(key) { return (octave + CGFloat([1: 1, 3: 2, 6: 4, 8: 5, 10: 6][pc] ?? 0)) * keyWidth }
         return (octave + CGFloat([0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6][pc] ?? 0) + 0.5) * keyWidth
     }
@@ -183,31 +217,41 @@ struct PLKeyboardDiagram: View {
     private var noteNames: [String] { chord.notes.map { $0.name() } }
 
     var body: some View {
-        let whites = PianoChord.keyCount / 12 * 7, keyW = width / CGFloat(whites), height = (keyW * 4.2).rounded()
-        let blackW = keyW * 0.62, blackH = height * 0.6
+        let whites = PianoChord.keyCount / 12 * 7
+        let keyW = width / CGFloat(whites)
+        let height = (keyW * 4.2).rounded()
+        let blackW = keyW * 0.62
+        let blackH = height * 0.6
         // A real keyboard's white keys stay lighter than its black keys in dark mode too, dimmed so they do not glare. A dot carries a ring of the
         // keyboard's dark or light colour, which keeps it apart from the key under it in either mode.
         let dark = scheme == .dark
-        let whiteFill = dark ? PLColor.textSecondary : PLColor.surfaceCard, blackFill = dark ? PLColor.surfaceSunken : PLColor.textPrimary
-        let line = dark ? PLColor.surfaceSunken : PLColor.textTertiary, ring = dark ? PLColor.surfaceSunken : PLColor.surfaceCard
+        let whiteFill = dark ? PLColor.textSecondary : PLColor.surfaceCard
+        let blackFill = dark ? PLColor.surfaceSunken : PLColor.textPrimary
+        let line = dark ? PLColor.surfaceSunken : PLColor.textTertiary
+        let ring = dark ? PLColor.surfaceSunken : PLColor.surfaceCard
         VStack(spacing: 6) {
             if showName { PLFont.sansText(name, 700, 20, relativeTo: .title3, typeSize: typeSize).foregroundStyle(PLColor.chord) }
             Canvas { ctx, _ in
                 for i in 0..<whites {
                     let r = Path(CGRect(x: CGFloat(i) * keyW, y: 0, width: keyW, height: height))
-                    ctx.fill(r, with: .color(whiteFill)); ctx.stroke(r, with: .color(line), lineWidth: 1)
+                    ctx.fill(r, with: .color(whiteFill))
+                    ctx.stroke(r, with: .color(line), lineWidth: 1)
                 }
                 for k in 0..<PianoChord.keyCount where PianoChord.isBlack(k) {
-                    let r = Path(roundedRect: CGRect(x: Self.center(of: k, keyWidth: keyW) - blackW / 2, y: 0, width: blackW, height: blackH), cornerRadius: 1.5)
-                    ctx.fill(r, with: .color(blackFill)); ctx.stroke(r, with: .color(line), lineWidth: 1)
+                    let r = Path(
+                        roundedRect: CGRect(x: Self.center(of: k, keyWidth: keyW) - blackW / 2, y: 0, width: blackW, height: blackH), cornerRadius: 1.5)
+                    ctx.fill(r, with: .color(blackFill))
+                    ctx.stroke(r, with: .color(line), lineWidth: 1)
                 }
                 for (i, k) in chord.keys.enumerated() {
-                    let black = PianoChord.isBlack(k), d = black ? blackW * 0.82 : keyW * 0.66
+                    let black = PianoChord.isBlack(k)
+                    let d = black ? blackW * 0.82 : keyW * 0.66
                     let c = CGPoint(x: Self.center(of: k, keyWidth: keyW), y: black ? blackH - blackW * 0.6 : height - keyW * 0.6)
                     let dot = Path(ellipseIn: CGRect(x: c.x - d / 2, y: c.y - d / 2, width: d, height: d))
                     ctx.stroke(dot, with: .color(ring), lineWidth: 3)
                     if i == 0, chord.hasBass {
-                        ctx.fill(dot, with: .color(whiteFill)); ctx.stroke(dot, with: .color(PLColor.accent), lineWidth: max(1.5, d * 0.16))
+                        ctx.fill(dot, with: .color(whiteFill))
+                        ctx.stroke(dot, with: .color(PLColor.accent), lineWidth: max(1.5, d * 0.16))
                     } else {
                         ctx.fill(dot, with: .color(PLColor.accent))
                     }
@@ -227,7 +271,8 @@ struct PLKeyboardDiagram: View {
 
     private var accessibilityText: String {
         let names = noteNames
-        return chord.hasBass ? String(localized: "\(name) on piano: bass \(names[0]), then \(names.dropFirst().joined(separator: ", "))")
+        return chord.hasBass
+            ? String(localized: "\(name) on piano: bass \(names[0]), then \(names.dropFirst().joined(separator: ", "))")
             : String(localized: "\(name) on piano: \(names.joined(separator: ", "))")
     }
 }
@@ -276,11 +321,19 @@ struct PLKeyPicker: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: PLSpace.s4), count: 6), spacing: PLSpace.s4) {
                 ForEach(keys, id: \.self) { k in
                     // By the tonic: a minor song's key chosen before this picker offered minor keys was saved as "G", and the chart plays it as Gm.
-                    let on = KeyNames.index(of: k) == i, orig = k == original
-                    Button { value = k } label: {
+                    let on = KeyNames.index(of: k) == i
+                    let orig = k == original
+                    Button {
+                        value = k
+                    } label: {
                         keyLabel(k, on: on, orig: orig)
                             .background(on ? PLColor.accentFill : PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay { if !on { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(orig ? PLColor.accent : PLColor.borderSubtle, lineWidth: orig ? 1.5 : 1) } }
+                            .overlay {
+                                if !on {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(
+                                        orig ? PLColor.accent : PLColor.borderSubtle, lineWidth: orig ? 1.5 : 1)
+                                }
+                            }
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(PLPressStyle(scale: PLLayout.pressScale, dims: false))
@@ -296,7 +349,9 @@ struct PLKeyPicker: View {
             if let recording {
                 // By the tonic too: a minor song's recording key is often saved as a major name ("G"), and the chart already plays it as Gm.
                 let playsRecording = KeyNames.index(of: recording) == i
-                Button { value = recording } label: {
+                Button {
+                    value = recording
+                } label: {
                     PLFont.sansText(String(localized: "Play in \(recording)"), 600, 15, relativeTo: .subheadline, typeSize: typeSize)
                         .foregroundStyle(PLColor.textOnAccent)
                         .frame(maxWidth: .infinity, minHeight: PLLayout.hitMin)
@@ -316,7 +371,8 @@ struct PLKeyPicker: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 PLIcon(name: icon, size: 16, color: tint ? PLColor.accent : PLColor.textPrimary)
-                Text(icon == "rotate-ccw" ? "Chart" : "½ step").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(tint ? PLColor.accent : PLColor.textPrimary)
+                Text(icon == "rotate-ccw" ? "Chart" : "½ step").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(
+                    tint ? PLColor.accent : PLColor.textPrimary)
             }
             .frame(maxWidth: .infinity, minHeight: PLLayout.hitMin)
             .background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -340,7 +396,8 @@ struct PLBeatLights: View {
     var body: some View {
         HStack(spacing: size * 0.6) {
             ForEach(0..<beats, id: \.self) { i in
-                let on = i == current, first = i == 0 || (group > 0 && i % group == 0)
+                let on = i == current
+                let first = i == 0 || (group > 0 && i % group == 0)
                 Capsule()
                     .fill(on ? (first ? PLColor.palette("dawn-400") : PLColor.accent) : PLColor.borderStrong)
                     .frame(width: first ? size * 2 : size, height: size)
@@ -456,7 +513,10 @@ struct PLMetronomeBar: View {
 // MARK: Tempo panel
 
 func plTempoName(_ bpm: Int) -> String {
-    let names: [(Int, String)] = [(40, "Grave"), (60, "Largo"), (66, "Larghetto"), (76, "Adagio"), (108, "Andante"), (120, "Moderato"), (156, "Allegro"), (176, "Vivace"), (200, "Presto"), (999, "Prestissimo")]
+    let names: [(Int, String)] = [
+        (40, "Grave"), (60, "Largo"), (66, "Larghetto"), (76, "Adagio"), (108, "Andante"), (120, "Moderato"), (156, "Allegro"), (176, "Vivace"),
+        (200, "Presto"), (999, "Prestissimo"),
+    ]
     return names.first { bpm < $0.0 }?.1 ?? "Prestissimo"
 }
 
@@ -511,7 +571,8 @@ struct PLTempoPanel: View {
                         .foregroundStyle(personal ? PLColor.warningSoftText : PLColor.textPrimary).minimumScaleFactor(0.5).lineLimit(1)
                     if !wordsUnder { tempoWords }
                 }
-                .frame(maxWidth: .infinity).accessibilityElement(children: .combine).accessibilityLabel(wordsUnder ? "\(bpm) beats per minute" : "\(bpm) beats per minute, \(plTempoName(bpm))")
+                .frame(maxWidth: .infinity).accessibilityElement(children: .combine).accessibilityLabel(
+                    wordsUnder ? "\(bpm) beats per minute" : "\(bpm) beats per minute, \(plTempoName(bpm))")
                 if !locked { round("plus", "Faster", large ? 52 : 40) { bpm += 1 } }
             }
             if wordsUnder { tempoWords.accessibilityLabel(plTempoName(bpm)) }
@@ -528,7 +589,9 @@ struct PLTempoPanel: View {
                 }
             }
             transport
-            if let nextLabel { PLWholeWords(String(localized: "Next: \(nextLabel)")).plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center) }
+            if let nextLabel {
+                PLWholeWords(String(localized: "Next: \(nextLabel)")).plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center)
+            }
         }
         .padding(large ? 20 : 14)
         .background(PLColor.surfaceRaised, in: RoundedRectangle(cornerRadius: large ? 28 : 24, style: .continuous))
@@ -540,11 +603,14 @@ struct PLTempoPanel: View {
     // At the accessibility text sizes the panel keeps every word whole on an iPhone (PREB-53): the tempo's words take the panel's width under
     // the number and its buttons, the chips and the team buttons go onto more lines, and Tap goes under the other buttons where it does not fit beside them.
     private var wordsUnder: Bool { typeSize.isAccessibilitySize }
-    private var chipRow: AnyLayout { typeSize.isAccessibilitySize ? AnyLayout(PLFlowLayout(spacing: 6, lineSpacing: 6, centersLines: true)) : AnyLayout(HStackLayout(spacing: 6)) }
+    private var chipRow: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(PLFlowLayout(spacing: 6, lineSpacing: 6, centersLines: true)) : AnyLayout(HStackLayout(spacing: 6))
+    }
     private var teamRow: AnyLayout { typeSize.isAccessibilitySize ? AnyLayout(PLFitRow(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6)) }
 
     private var tempoWords: some View {
-        PLWholeWords(String(localized: "BPM · \(plTempoName(bpm))")).font(PLFont.sans(600, 11, relativeTo: .caption)).tracking(1.1).textCase(.uppercase).foregroundStyle(PLColor.textSecondary)
+        PLWholeWords(String(localized: "BPM · \(plTempoName(bpm))")).font(PLFont.sans(600, 11, relativeTo: .caption)).tracking(1.1).textCase(.uppercase)
+            .foregroundStyle(PLColor.textSecondary)
     }
 
     @ViewBuilder private var transport: some View {
@@ -628,10 +694,15 @@ struct PLTempoBeats: View {
         let radius: CGFloat = large ? 12 : 9
         HStack(spacing: 6) {
             ForEach(0..<beats, id: \.self) { i in
-                let on = i == current, first = i == 0 || (group > 0 && i % group == 0)
+                let on = i == current
+                let first = i == 0 || (group > 0 && i % group == 0)
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(on ? (first ? PLColor.palette("dawn-400") : PLColor.accent) : PLColor.surfaceSunken)
-                    .overlay(alignment: .top) { if first && !on { UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius).fill(PLColor.palette("dawn-400")).frame(height: 3) } }
+                    .overlay(alignment: .top) {
+                        if first && !on {
+                            UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius).fill(PLColor.palette("dawn-400")).frame(height: 3)
+                        }
+                    }
                     .frame(height: large ? 34 : 22)
                     .animation(on ? nil : .easeOut(duration: PLMotion.beatFade), value: on)
             }
@@ -649,7 +720,9 @@ struct PLReadyCheck: View {
 
     var body: some View {
         let h: CGFloat = large ? 56 : 44
-        Button { ready.toggle() } label: {
+        Button {
+            ready.toggle()
+        } label: {
             HStack(spacing: 10) {
                 ZStack {
                     Circle().fill(ready ? PLColor.ready : PLColor.surfaceCard)
@@ -658,7 +731,10 @@ struct PLReadyCheck: View {
                 }
                 .frame(width: h - 16, height: h - 16)
                 .scaleEffect(ready ? 1 : 0.92)
-                if showsLabel { Text(ready ? "Ready" : "Mark ready").font(PLFont.sans(600, 16, relativeTo: .body)).foregroundStyle(ready ? PLColor.accentSoftText : PLColor.textPrimary) }
+                if showsLabel {
+                    Text(ready ? "Ready" : "Mark ready").font(PLFont.sans(600, 16, relativeTo: .body)).foregroundStyle(
+                        ready ? PLColor.accentSoftText : PLColor.textPrimary)
+                }
             }
             .padding(.leading, 8).padding(.trailing, showsLabel ? 18 : 8)
             .frame(minHeight: h)

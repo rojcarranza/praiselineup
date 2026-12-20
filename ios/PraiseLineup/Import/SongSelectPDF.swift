@@ -1,11 +1,12 @@
 import Foundation
 import PDFKit
+
 #if canImport(UIKit)
-import UIKit
-private typealias PlatformFont = UIFont
+    import UIKit
+    private typealias PlatformFont = UIFont
 #else
-import AppKit
-private typealias PlatformFont = NSFont
+    import AppKit
+    private typealias PlatformFont = NSFont
 #endif
 
 /// What one SongSelect chord-sheet PDF holds, read from its text layer (PRE-9 piece 5): the song's details, its chart with
@@ -45,9 +46,13 @@ struct SongSelectReading {
     var hasChart: Bool { title != nil && chordCount > 0 }
     /// The first chord's root, the key of a sheet that does not say its own.
     var firstChordKey: String? {
-        for section in sections { for line in section.lines { for seg in line.segments {
-            if let c = seg.chord, let chord = Chord.parse(c) { return chord.root.name(ascii: true) + (chord.isMinor ? "m" : "") }
-        } } }
+        for section in sections {
+            for line in section.lines {
+                for seg in line.segments {
+                    if let c = seg.chord, let chord = Chord.parse(c) { return chord.root.name(ascii: true) + (chord.isMinor ? "m" : "") }
+                }
+            }
+        }
         return nil
     }
     /// True when the sheet has SongSelect's header line and footer.
@@ -87,8 +92,11 @@ enum SongSelectPDF {
         if reading.title == nil { reading.problems.append(String(localized: "No title")) }
         if reading.writtenKey == nil { reading.problems.append(ImportProblem.noKeyLine + " (Key - …)") }
         // The CCLI number and the copyright line are not required: a sheet from anywhere else has neither, and SongSelect's own always have both.
-        if reading.sections.isEmpty { reading.problems.append(String(localized: "No chart text; the pages may be pictures")) }
-        else if reading.chordCount == 0 { reading.problems.append(String(localized: "No chords found")) }
+        if reading.sections.isEmpty {
+            reading.problems.append(String(localized: "No chart text; the pages may be pictures"))
+        } else if reading.chordCount == 0 {
+            reading.problems.append(String(localized: "No chords found"))
+        }
         return reading
     }
 
@@ -135,7 +143,8 @@ enum SongSelectPDF {
             var glyphs: [Glyph] = []
             for location in locations.sorted() {
                 guard glyphs.count < text.count,
-                      let one = page.selection(for: NSRange(location: location, length: 1)), let s = one.string, !s.isEmpty else { continue }
+                    let one = page.selection(for: NSRange(location: location, length: 1)), let s = one.string, !s.isEmpty
+                else { continue }
                 let box = one.bounds(for: page)
                 let plain = s.precomposedStringWithCompatibilityMapping.replacingOccurrences(of: "\n", with: "")
                 // The range's trailing line break maps onto the last glyph again.
@@ -146,7 +155,8 @@ enum SongSelectPDF {
             var fontName = ""
             var size: CGFloat = 0
             if let attributed = selection.attributedString, attributed.length > 0,
-               let font = attributed.attribute(.font, at: 0, effectiveRange: nil) as? PlatformFont {
+                let font = attributed.attribute(.font, at: 0, effectiveRange: nil) as? PlatformFont
+            {
                 fontName = font.fontName
                 size = font.pointSize
             }
@@ -200,7 +210,8 @@ enum SongSelectPDF {
 
     private static func capture(_ pattern: NSRegularExpression, in text: String) -> String? {
         guard let match = pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              let range = Range(match.range(at: 1), in: text) else { return nil }
+            let range = Range(match.range(at: 1), in: text)
+        else { return nil }
         return String(text[range])
     }
 
@@ -229,11 +240,14 @@ enum SongSelectPDF {
         return String(text[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
     }
 
-    private static func readPage(runs allRuns: [Run], bounds: CGRect, pageIndex: Int, into reading: inout SongSelectReading,
-                                 builder: inout ChartBuilder, footer: inout FooterState) {
+    private static func readPage(
+        runs allRuns: [Run], bounds: CGRect, pageIndex: Int, into reading: inout SongSelectReading,
+        builder: inout ChartBuilder, footer: inout FooterState
+    ) {
         // A later page that opens with another key is the same song printed in that key; the first key is the one kept.
         if pageIndex > 0, let written = reading.writtenKey,
-           let other = allRuns.lazy.filter({ isFactsRun($0.text) }).compactMap({ capture(keyPattern, in: $0.text) }).first, other != written {
+            let other = allRuns.lazy.filter({ isFactsRun($0.text) }).compactMap({ capture(keyPattern, in: $0.text) }).first, other != written
+        {
             footer.closed = true
             return
         }
@@ -253,7 +267,10 @@ enum SongSelectPDF {
                 factsY = max(factsY ?? run.minY, run.minY)
                 continue
             }
-            if isDiagramNoise(run) { diagram.append(run); continue }
+            if isDiagramNoise(run) {
+                diagram.append(run)
+                continue
+            }
             runs.append(run)
         }
         guard !runs.isEmpty else { return }
@@ -277,7 +294,9 @@ enum SongSelectPDF {
                 if let number = capture(ccliPattern, in: probe) {
                     reading.ccliNumber = number
                     reading.footerLanguage = probe.contains("Lied") ? "nl" : "en"
-                    if f.started, !reading.copyright.isEmpty, case let before = textBeforeCCLI(probe), !before.isEmpty { reading.copyright[reading.copyright.count - 1] += " " + before }
+                    if f.started, !reading.copyright.isEmpty, case let before = textBeforeCCLI(probe), !before.isEmpty {
+                        reading.copyright[reading.copyright.count - 1] += " " + before
+                    }
                     f.started = true
                     f.numbered = true
                     footer.closed = true
@@ -288,12 +307,20 @@ enum SongSelectPDF {
                     f.started = true
                     continue
                 }
-                if text.hasPrefix("©") || text.hasPrefix("(c) ") || (line.first?.size ?? 12) <= 9.5 && text.range(of: " | Words and music by", options: .caseInsensitive) != nil || text.lowercased().hasPrefix("copyright ") {
+                if text.hasPrefix("©") || text.hasPrefix("(c) ")
+                    || (line.first?.size ?? 12) <= 9.5 && text.range(of: " | Words and music by", options: .caseInsensitive) != nil
+                    || text.lowercased().hasPrefix("copyright ")
+                {
                     reading.copyright.append(text)
                     f.started = true
                     continue
                 }
-                if isTermsLine(text) { f.started = true; footer.closed = true; reading.sawTerms = true; continue }
+                if isTermsLine(text) {
+                    f.started = true
+                    footer.closed = true
+                    reading.sawTerms = true
+                    continue
+                }
                 if let licence = capture(licencePattern, in: text) {
                     reading.licence = "CCLI Licence \(licence)"
                     reading.sawTerms = true
@@ -311,8 +338,12 @@ enum SongSelectPDF {
                     footer.closed = true
                     break
                 }
-                if pageIndex > 0, text == reading.title || text == reading.writers.joined(separator: " | ")
-                    || (line.first.map { $0.minY > bounds.height - 60 } ?? false) && matches(pageHeaderPattern, text) { continue }
+                if pageIndex > 0,
+                    text == reading.title || text == reading.writers.joined(separator: " | ")
+                        || (line.first.map { $0.minY > bounds.height - 60 } ?? false) && matches(pageHeaderPattern, text)
+                {
+                    continue
+                }
                 if inHeader, columnIndex == 0 {
                     let family = line.first?.fontName.split(separator: "-").first.map(String.init) ?? ""
                     if reading.title == nil, let first = line.first, first.size >= titleSize - 0.5 {
@@ -322,15 +353,16 @@ enum SongSelectPDF {
                     }
                     // The artist: the line under the title, above or just under the facts line.
                     if reading.title != nil, family == titleFamily, classify(line, bodyHasBold: false) == .lyrics,
-                       reading.writers.isEmpty || (factsY.map { (line.first?.minY ?? 0) > $0 - 1 } ?? false) {
-                        if text.hasPrefix("(") { continue } // "(based on the recording by …)"
+                        reading.writers.isEmpty || (factsY.map { (line.first?.minY ?? 0) > $0 - 1 } ?? false)
+                    {
+                        if text.hasPrefix("(") { continue }  // "(based on the recording by …)"
                         if reading.writers.isEmpty {
                             // Some sheets print the same name once for each of its credits: "A / A / A".
                             var seen = Set<String>()
                             reading.writers = text.components(separatedBy: " | ").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                                 .map { $0.components(separatedBy: " / ").filter { seen.insert($0).inserted }.joined(separator: " / ") }.filter { !$0.isEmpty }
                         }
-                        continue // a second writers line or a subtitle
+                        continue  // a second writers line or a subtitle
                     }
                     inHeader = false
                 }
@@ -348,13 +380,15 @@ enum SongSelectPDF {
                 case .label(let label): builder.label(label)
                 case .chords(let tokens):
                     // A row of chord names right above a row of diagram dots is the sheet's chord legend, not part of the song.
-                    let left = line.map(\.minX).min() ?? 0, right = line.map(\.maxX).max() ?? 0
+                    let left = line.map(\.minX).min() ?? 0
+                    let right = line.map(\.maxX).max() ?? 0
                     if diagram.contains(where: { $0.minX >= left - 6 && $0.minX <= right + 6 && y - $0.minY >= -2 && y - $0.minY <= 16 }) { continue }
                     builder.chords(tokens, size: size, y: y)
                 case .lyrics:
                     let text = joined(line)
-                    if matches(noteLinePattern, text) { builder.note(String(text.dropFirst().dropLast())) }
-                    else {
+                    if matches(noteLinePattern, text) {
+                        builder.note(String(text.dropFirst().dropLast()))
+                    } else {
                         let font = line.first?.fontName.lowercased() ?? ""
                         builder.lyrics(mergedGlyphs(line), size: size, y: y, monospaced: font.contains("courier") || font.contains("mono"))
                     }
@@ -391,7 +425,8 @@ enum SongSelectPDF {
         for cluster in clusters where cluster.count >= 3 {
             // A line above the top of the columns (the artist under the title) or under their bottom (a centred footer) may run across the middle.
             let inside = runs.filter { abs($0.minX - cluster.x) <= 1.5 }.map(\.minY)
-            let top = inside.max() ?? 0, bottom = inside.min() ?? 0
+            let top = inside.max() ?? 0
+            let bottom = inside.min() ?? 0
             let crossed = runs.contains { $0.minX < cluster.x - 3 && $0.maxX > cluster.x + 3 && $0.minY <= top + 10 && $0.minY >= bottom - 8 }
             if !crossed { return cluster.x - 1 }
         }
@@ -406,7 +441,10 @@ enum SongSelectPDF {
         case lyrics
     }
 
-    struct ChordToken: Equatable { var text: String; var x: CGFloat }
+    struct ChordToken: Equatable {
+        var text: String
+        var x: CGFloat
+    }
 
     static let sectionWords: Set<String> = [
         "VERSE", "CHORUS", "BRIDGE", "INTRO", "ENDING", "OUTRO", "INSTRUMENTAL", "PRE-CHORUS", "PRECHORUS", "POST-CHORUS", "TAG",
@@ -439,7 +477,10 @@ enum SongSelectPDF {
             var x: CGFloat = run.minX
             for glyph in run.glyphs {
                 if glyph.isWhitespace {
-                    if !current.isEmpty { tokens.append(ChordToken(text: current, x: x)); current = "" }
+                    if !current.isEmpty {
+                        tokens.append(ChordToken(text: current, x: x))
+                        current = ""
+                    }
                 } else {
                     if current.isEmpty { x = glyph.minX }
                     current += glyph.text
@@ -452,7 +493,12 @@ enum SongSelectPDF {
         for token in tokens {
             if var group = open {
                 group.text += " " + token.text
-                if token.text.hasSuffix(")") { grouped.append(group); open = nil } else { open = group }
+                if token.text.hasSuffix(")") {
+                    grouped.append(group)
+                    open = nil
+                } else {
+                    open = group
+                }
             } else if token.text.hasPrefix("("), !token.text.hasSuffix(")") {
                 open = token
             } else {
@@ -475,7 +521,8 @@ enum SongSelectPDF {
         }
         // "Turn" is a section word only on a line of its own; "Turn your eyes" is a lyric.
         if sectionWords.contains(firstWord), !["TURN", "END"].contains(firstWord) || tokens.count == 1, allBold || !bodyHasBold, tokens.count <= 8,
-           !tokens.dropFirst().contains(where: { isChord($0.text) && $0.text.count > 1 }) {
+            !tokens.dropFirst().contains(where: { isChord($0.text) && $0.text.count > 1 })
+        {
             return .label(sectionTitle(tokens.map(\.text).joined(separator: " ")))
         }
         let chordLike = tokens.allSatisfy { isChord($0.text) || isChordLineAnnotation($0.text) }
@@ -490,7 +537,7 @@ enum SongSelectPDF {
         return raw.split(separator: " ").map { word -> String in
             let s = String(word)
             if s.uppercased() == "TURN" { return "Turnaround" }
-            if s.count <= 4, s.allSatisfy({ "IVX".contains($0) }) { return s } // "Verse II" keeps its numeral
+            if s.count <= 4, s.allSatisfy({ "IVX".contains($0) }) { return s }  // "Verse II" keeps its numeral
             return s.count >= 2 && s.allSatisfy({ $0.isLetter || $0 == "-" }) ? s.lowercased().capitalized : s
         }.joined(separator: " ")
     }
@@ -545,7 +592,10 @@ enum SongSelectPDF {
             // A bar row writes only its chords; any other row keeps every token but its dashes.
             let isBarRow = tokens.contains(where: { SongSelectPDF.isBarMark($0.text) })
             let kept = isBarRow ? tokens.filter { SongSelectPDF.isChord($0.text) } : tokens.filter { !["-", "–", "—"].contains($0.text) }
-            for _ in kept { if unsure { unsureKept.insert(chordsKept) }; chordsKept += 1 }
+            for _ in kept {
+                if unsure { unsureKept.insert(chordsKept) }
+                chordsKept += 1
+            }
             if isBarRow {
                 // A bar row, "C / / / | Dsus / D / |", stands on its own line: its chords on their beats, never over the lyric below.
                 let written = tokens.map { SongSelectPDF.isChord($0.text) ? "[\($0.text)]" : $0.text }.joined(separator: " ")
@@ -595,7 +645,9 @@ enum SongSelectPDF {
             // A label with nothing under it that names an earlier section, "Chorus 1 (2x)", plays that section again.
             if current.lines.isEmpty, let label = current.label {
                 let base = ChartSectionModel.withoutCount(label)
-                if sections.contains(where: { $0.label.map(ChartSectionModel.withoutCount) == base && !$0.lines.isEmpty }) { current = ChartSectionModel(repeatOf: label) }
+                if sections.contains(where: { $0.label.map(ChartSectionModel.withoutCount) == base && !$0.lines.isEmpty }) {
+                    current = ChartSectionModel(repeatOf: label)
+                }
             }
             if !current.lines.isEmpty || current.label != nil || current.repeatOf != nil { sections.append(current) }
             current = ChartSectionModel()
@@ -611,7 +663,9 @@ enum SongSelectPDF {
     /// Puts each chord before the first lyric character that starts at or after the chord's left edge (a little before it counts,
     /// the sheet rounds): the syllable drawn at the chord, or the next word when the chord sits in a gap. A chord past the last
     /// word trails the line. `insideWords` counts chords that landed inside a word the sheet did not break there.
-    static func place(_ chords: [ChordToken], over glyphs: [Glyph], size: CGFloat, snapsToWords: Bool = false) -> (segments: [ChartSegmentModel], insideWords: Int) {
+    static func place(_ chords: [ChordToken], over glyphs: [Glyph], size: CGFloat, snapsToWords: Bool = false) -> (
+        segments: [ChartSegmentModel], insideWords: Int
+    ) {
         var inserts: [Int: [String]] = [:]
         var insideWords = 0
         let lastInk = glyphs.last { !$0.isWhitespace }
@@ -627,7 +681,10 @@ enum SongSelectPDF {
                 var bestDistance = CGFloat.infinity
                 for (i, glyph) in glyphs.enumerated() where !glyph.isWhitespace && glyph.minX >= chord.x - size * 0.35 {
                     let distance = abs(glyph.minX - chord.x)
-                    if distance < bestDistance { bestDistance = distance; best = i }
+                    if distance < bestDistance {
+                        bestDistance = distance
+                        best = i
+                    }
                 }
                 // A typewriter sheet sets its chords by character cells, so one a letter or two into a word means the word.
                 if snapsToWords, best < glyphs.count {
@@ -662,7 +719,9 @@ enum SongSelectPDF {
             var front: [ChartSegmentModel] = []
             for (i, token) in lead.enumerated() {
                 let next = i + 1 < lead.count ? lead[i + 1].x : chords[0].x
-                front.append(ChartSegmentModel(chord: token.text, text: String(repeating: " ", count: max(1, Int(((next - token.x) / charWidth).rounded()) - token.text.count))))
+                front.append(
+                    ChartSegmentModel(
+                        chord: token.text, text: String(repeating: " ", count: max(1, Int(((next - token.x) / charWidth).rounded()) - token.text.count))))
             }
             segments = front + segments
         }
@@ -674,7 +733,10 @@ enum SongSelectPDF {
     static func namingLigatures(_ glyphs: [Glyph], size: CGFloat) -> [Glyph] {
         var out = glyphs
         for (i, glyph) in glyphs.enumerated() where glyph.isUnknownLigature {
-            if glyph.maxX - glyph.minX > size * 0.63 { out[i].text = "ff"; continue }
+            if glyph.maxX - glyph.minX > size * 0.63 {
+                out[i].text = "ff"
+                continue
+            }
             let next = glyphs[(i + 1)...].first { !$0.isWhitespace }?.text.lowercased().first
             out[i].text = next.map { "aeiouy".contains($0) } == true ? "fl" : "fi"
         }
