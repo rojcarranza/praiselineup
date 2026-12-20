@@ -212,36 +212,13 @@ struct SongEditorScreen: View {
                     sectionChip("Bridge") { draft.addSection("bridge") }
                 }
             }
-            TextEditor(text: pasting ? $pastedText : $draft.text)
-                .font(PLText.mono.font)
-                .foregroundStyle(PLColor.textPrimary)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .scrollContentBackground(.hidden)
-                .focused($typing)
-                .accessibilityLabel("Chart")
-                .accessibilityIdentifier("chart-editor")
-                .frame(minHeight: 220)
-                .padding(.horizontal, 10).padding(.vertical, 8)
-                .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(typing ? PLColor.accent : PLColor.borderSubtle, lineWidth: typing ? 1.5 : 1)
-                }
-                .overlay(alignment: .topLeading) {
-                    if (pasting ? pastedText : draft.text).isEmpty {
-                        Text(
-                            pasting
-                                ? "Paste chords and lyrics, with the chords on the line above the words they sit over."
-                                : "Type or paste ChordPro: chords in square brackets, like [G]grace, above the words they sit on."
-                        )
-                        .font(PLText.mono.font).foregroundStyle(PLColor.textTertiary)
-                        .padding(.horizontal, 15).padding(.vertical, 16).allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                    }
-                }
-                .onChange(of: draft.text) { _, _ in draft.textChanged() }
-                .onChange(of: pastedText) { _, pasted in draft.paste(replacing: ChordsAboveWords.convert(pasted).chordPro) }
+            SongEditorChartField(
+                text: pasting ? $pastedText : $draft.text.timedKey("EditorChartKey"), shown: pasting ? pastedText : draft.text,
+                pasting: pasting, typing: typing, focus: $typing
+            )
+            .equatable()
+            .onChange(of: draft.text) { _, _ in draft.textChanged() }
+            .onChange(of: pastedText) { _, pasted in draft.paste(replacing: ChordsAboveWords.convert(pasted).chordPro) }
             if pasting {
                 Text("Labels such as Verse 1 and Chorus become sections. A line of chords alone stays a chord line.")
                     .plText(.caption, color: PLColor.textSecondary)
@@ -263,64 +240,17 @@ struct SongEditorScreen: View {
         }
     }
 
-    /// Beats per chord, entered once: while the click plays, the chart lights the chord being played and follows it. A line with no beats entered
-    /// shows a guess from its words, a beat a syllable in whole bars, for the person to correct.
+    /// Beats per chord, entered once (`SongEditorBeatsCard`), for every line of the chart that has chords.
     @ViewBuilder private var beatsEditor: some View {
-        let lines = pasting ? [] : draft.beatsLines
-        if !lines.isEmpty {
-            PLCard {
-                VStack(alignment: .leading, spacing: PLSpace.s4) {
-                    Text("Beats per chord").plText(.footnote, color: PLColor.textSecondary).accessibilityAddTraits(.isHeader)
-                    Text(
-                        "How many beats each chord plays. While the click plays, the chart lights the chord being played and follows it. A line with none entered shows a guess from its words, a beat for each syllable. Tap a chord to correct it."
-                    )
-                    .plText(.caption, color: PLColor.textSecondary)
-                    ForEach(lines) { line in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: PLSpace.s3) {
-                                Text(verbatim: [line.sectionLabel, line.lyrics.isEmpty ? nil : line.lyrics].compactMap { $0 }.joined(separator: " · ")).plText(
-                                    .footnote, color: PLColor.textSecondary
-                                ).lineLimit(1)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                if line.entered {
-                                    Button("Clear") { draft.clearBeats(section: line.section, line: line.line) }
-                                        .font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accentSoftText)
-                                        .frame(minHeight: PLLayout.hitMin).accessibilityIdentifier("beats-clear-\(line.id)")
-                                }
-                            }
-                            PLFlowLayout(alignment: .center, spacing: 6) {
-                                ForEach(Array(line.chords.enumerated()), id: \.offset) { index, chord in
-                                    Menu {
-                                        ForEach(Self.beatChoices, id: \.self) { n in
-                                            Button(String(localized: "\(n) beats")) {
-                                                draft.setBeats(section: line.section, line: line.line, chord: index, to: n)
-                                            }
-                                        }
-                                    } label: {
-                                        HStack(spacing: 4) {
-                                            PLFont.sansText(chord, 700, 15, relativeTo: .body, typeSize: typeSize).foregroundStyle(PLColor.chord)
-                                            Text(verbatim: "\(line.beats[index])").font(PLFont.sans(600, 13, relativeTo: .footnote)).monospacedDigit()
-                                                .foregroundStyle(line.entered ? PLColor.accentSoftText : PLColor.textSecondary)
-                                        }
-                                        .padding(.horizontal, 12).frame(minHeight: 32)
-                                        .background(line.entered ? PLColor.accentSoft : PLColor.surfaceSunken, in: Capsule())
-                                        .frame(minHeight: PLLayout.hitMin).contentShape(Capsule())
-                                    }
-                                    .accessibilityLabel("\(chord), \(String(localized: "\(line.beats[index]) beats"))")
-                                    .accessibilityIdentifier("beats-\(line.id)-\(index)")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            // `.contain` keeps each chord's and Clear's own identifier; without it the card's identifier replaces theirs.
-            .accessibilityElement(children: .contain).accessibilityIdentifier("beats-editor")
+        if !pasting, !draft.beatsLines.isEmpty {
+            SongEditorBeatsCard(
+                lines: draft.beatsLines,
+                set: { section, line, chord, beats in draft.setBeats(section: section, line: line, chord: chord, to: beats) },
+                clear: { section, line in draft.clearBeats(section: section, line: line) }
+            )
+            .equatable()
         }
     }
-
-    /// The beats a chord can be set to: up to two bars of four, and the lengths in between that charts use.
-    private static let beatChoices = [1, 2, 3, 4, 6, 8, 12, 16]
 
     private var unreadable: [String] { pasting ? ChordsAboveWords.convert(pastedText).unreadable : [] }
 
@@ -346,7 +276,7 @@ struct SongEditorScreen: View {
                 PLFont.sansText(String(localized: "Key of \(draft.key) · \(draft.time) · \(draft.bpm) BPM"), .footnote, typeSize: typeSize)
                     .plText(.footnote, color: PLColor.textSecondary)
                 if draft.hasChart {
-                    PLChordChart(sections: draft.chart.sections, size: 16, credits: previewCredits)
+                    SongEditorPreviewChart(sections: draft.chart.sections, credits: previewCredits).equatable()
                 } else {
                     Text("The chart shows here as you type.").plText(.body, color: PLColor.textSecondary)
                 }
@@ -365,13 +295,17 @@ struct SongEditorScreen: View {
         VStack(alignment: .leading, spacing: PLSpace.s4) {
             Text("Required credits").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
                 .padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
-            PLTextField(label: "Title", placeholder: "Amazing Grace", text: $draft.title, helper: required(draft.title))
-            PLTextField(label: "Writers", placeholder: "John Newton", text: $draft.writers, helper: required(draft.writers, draft.requiresWriters))
+            PLTextField(label: "Title", placeholder: "Amazing Grace", text: $draft.title.timedKey("EditorFieldKey"), helper: required(draft.title))
             PLTextField(
-                label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: $draft.copyright,
+                label: "Writers", placeholder: "John Newton", text: $draft.writers.timedKey("EditorFieldKey"),
+                helper: required(draft.writers, draft.requiresWriters))
+            PLTextField(
+                label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: $draft.copyright.timedKey("EditorFieldKey"),
                 helper: required(draft.copyright, draft.requiresCopyright))
             if !store.words.isBand {
-                PLTextField(label: "CCLI song number", placeholder: "22025", text: $draft.ccli, helper: "Leave it empty for a public domain song.")
+                PLTextField(
+                    label: "CCLI song number", placeholder: "22025", text: $draft.ccli.timedKey("EditorFieldKey"),
+                    helper: "Leave it empty for a public domain song.")
             }
             HStack(alignment: .top, spacing: PLSpace.s4) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -435,7 +369,7 @@ struct SongEditorScreen: View {
                 typing = false
                 detectingKey = true
             }
-            .disabled(draft.song(existing: existing, id: "key-detection").chart.chords.isEmpty)
+            .disabled(draft.chart.chords.isEmpty)
             .accessibilityIdentifier("editor-original-key-detect")
         }
     }
@@ -502,10 +436,6 @@ struct SongEditorScreen: View {
 
     private var originalKeyShown: String { draft.originalKey.isEmpty ? String(localized: "Not set") : draft.originalKeyInMode }
 
-    private static func revisionLine(_ song: Song) -> String {
-        String(localized: "\(song.chart.sections.count) sections") + " · " + String(localized: "key of \(song.key) · \(song.bpm) BPM")
-    }
-
     private var lookUpURL: URL? { draft.title.isEmpty ? nil : Song.originalKeySearch(title: draft.title, writers: draft.writers) }
 
     private var keyPicker: some View {
@@ -533,22 +463,7 @@ struct SongEditorScreen: View {
         if let existing {
             let revisions = store.revisions(of: existing.id)
             if !revisions.isEmpty {
-                PLListGroup(header: "Revision history", inset: false) {
-                    ForEach(revisions) { revision in
-                        HStack(spacing: PLSpace.s4) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(revision.date?.formatted(date: .abbreviated, time: .shortened) ?? "").plText(.body)
-                                PLFont.sansText(Self.revisionLine(revision.song), .footnote, typeSize: typeSize).plText(.footnote, color: PLColor.textSecondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            PLButton(title: "Restore", variant: .secondary, size: .sm, icon: "rotate-ccw") {
-                                send(.restore(SongEditorDraft(song: revision.song)))
-                            }
-                            .accessibilityLabel("Restore the version saved \(revision.date?.formatted(date: .abbreviated, time: .shortened) ?? "")")
-                        }
-                        .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s4).frame(minHeight: PLLayout.rowHeight)
-                    }
-                }
+                SongEditorHistory(revisions: revisions, restore: { send(.restore(SongEditorDraft(song: $0))) }).equatable()
             }
         }
     }

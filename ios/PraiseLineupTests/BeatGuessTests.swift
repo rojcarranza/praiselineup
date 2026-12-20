@@ -84,4 +84,16 @@ final class BeatGuessTests: XCTestCase {
         draft.clearBeats(section: 0, line: 0)
         XCTAssertEqual(draft.beatsLines[0].beats, [2, 2], "clearing goes back to the guess")
     }
+
+    /// The editor keeps the chart's lines of chords between keys (issue #1209), so the guess it shows is read again when the time signature
+    /// changes: for a song opened from the library, and once the person picks another time.
+    func testTheGuessFollowsTheTimeOfAnOpenedSongAndOfAPickedTime() {
+        let song = Song(
+            id: "lord-of-all", title: "Lord of All", artist: "W", key: "G", time: "4/4", bpm: 80, credits: [],
+            chordPro: "{title: Lord of All}\n{time: 4/4}\n{start_of_verse}\n[G]Lord of all [D]hosts\n{end_of_verse}\n")
+        var draft = SongEditorDraft(song: song)
+        XCTAssertEqual(draft.beatsLines.map(\.beats), [[2, 2]], "four syllables fill one bar of 4/4, half a bar a chord")
+        draft.time = "3/4"
+        XCTAssertEqual(draft.beatsLines.map(\.beats), [[3, 3]], "3/4 has no half bar, so each chord holds a whole one")
+    }
 }

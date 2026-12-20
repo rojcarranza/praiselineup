@@ -32,6 +32,10 @@ LIBRARY_SEARCH_CEILING = 0.15
 # every row was built; lazy rows read 0.16 s and 0.03 to 0.09 s in the lab. The ceilings are the same however slow the baseline was saved.
 SHEET_OPEN_CEILING = 0.5
 SHEET_SEARCH_CEILING = 0.15
+# A key typed into the song editor on a long song (issue #1209), in its title and in its chart, timed as Library's search letter is: the editor
+# took 0.22 s a key in the title and 0.26 s in the chart while each key rebuilt the whole page, and 0.054 s and 0.086 s once it drew only what
+# the key changed. The ceiling is Library's 0.15 s a letter, however slow the baseline was saved.
+EDITOR_KEY_CEILING = 0.15
 TRACKED = [
     ("PerformanceUITests/testLaunchTime()", "ApplicationFirstFramePresentationResponsive.duration", "Launch time", 25, None),
     ("PerformanceUITests/testStageModeMemory()", ".physical_peak", "Peak memory in stage mode", 15, None),
@@ -46,6 +50,8 @@ TRACKED = [
     ("PerformanceUITests/testAddFromLibrary()", "OSSignpost-AddFromLibraryOpen.duration", "Add from library first open with the Songbook", 100, SHEET_OPEN_CEILING),
     ("PerformanceUITests/testAddFromLibrary()", "OSSignpost-AddSearch.duration", "Add from library search per letter with the Songbook", 100, SHEET_SEARCH_CEILING),
     ("PerformanceUITests/testBuildASetlist()", "OSSignpost-SetlistOpen.duration", "Build a setlist first open with the Songbook", 100, SHEET_OPEN_CEILING),
+    ("PerformanceUITests/testSongEditorChartTyping()", "OSSignpost-EditorChartKey.duration", "Song editor key in the chart of a long song", 100, EDITOR_KEY_CEILING),
+    ("PerformanceUITests/testSongEditorTitleTyping()", "OSSignpost-EditorFieldKey.duration", "Song editor key in the title of a long song", 100, EDITOR_KEY_CEILING),
 ]
 
 
@@ -86,7 +92,7 @@ def save(results, baseline):
 
 
 def check(result, baseline, status, busy=""):
-    name = "Speed: launch, memory, stage opening, tab switches, Library at 2,000 and 5,000 songs, Add from library and Build a setlist with the Songbook"
+    name = "Speed: launch, memory, stage opening, tab switches, Library at 2,000 and 5,000 songs, Add from library and Build a setlist with the Songbook, typing in the song editor"
     found = measurements(result)
     try:
         with open(baseline) as f:

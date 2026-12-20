@@ -156,6 +156,66 @@ final class PerformanceUITests: UITestCase {
         }
     }
 
+    /// Intent (issue #1209): each key typed into the song editor on a long song, in its chart and in its title or credits, is taken well under
+    /// the time between keys (about 100 ms when typing fast or holding delete), so typing and a held delete keep up. The app marks each key
+    /// (`EditorTiming`, from the text being set to the second frame after it) on Soldiers of Christ, Arise (175 lines, among the Songbook's
+    /// longest charts), which the large church holds as a song it can edit: one launch for the chart and one for the title, as the title is
+    /// far below the chart, and a letter in each of five rounds. Release build, with the other journeys.
+    private func openLongSongInEditor() -> XCUIApplication {
+        let app = app(route: "song-editor-C0C0C0C0-0000-4000-8000-000000000198", state: "groups=2,large=200")
+        app.launch()
+        let chart = app.textViews["chart-editor"]
+        XCTAssertTrue(chart.waitForExistence(timeout: 60), "the song editor did not open")
+        // The seed picks its charts by position among the starter songs, so a starter song added, removed or moved would open another
+        // chart here and the journeys would time a short one without failing.
+        let eyebrow = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Editing · Soldiers of Christ, Arise")).firstMatch
+        XCTAssertTrue(eyebrow.exists, "the editor opened another song than Soldiers of Christ, Arise")
+        let lines = ((chart.value as? String) ?? "").split(separator: "\n", omittingEmptySubsequences: false).count
+        XCTAssertGreaterThanOrEqual(lines, 150, "the chart is not the long one the journeys time")
+        return app
+    }
+
+    /// Taps until the field holds the keyboard, as `searchLibrary` does: keys typed after a tap the field has not taken yet are dropped.
+    private func takesKeys(_ field: XCUIElement, tapping point: XCUICoordinate, in app: XCUIApplication) -> Bool {
+        for _ in 0..<4 {
+            point.tap()
+            if app.keyboards.firstMatch.waitForExistence(timeout: 5), field.value(forKey: "hasKeyboardFocus") as? Bool == true { return true }
+        }
+        return false
+    }
+
+    private func measureKeys(into field: XCUIElement, as signpost: String, in app: XCUIApplication) {
+        // A sitting's first change also turns on Save and the back button that asks before leaving, which later keys do not: it goes
+        // before the measuring.
+        field.typeText("s")
+        Thread.sleep(forTimeInterval: 1.5)  // baseline:allow-test-sleep (a measurement must not overlap the previous step's own work)
+        let metric = XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Editor", name: signpost)
+        measure(metrics: [metric], options: options) {
+            field.typeText("s")
+            Thread.sleep(forTimeInterval: 1.5)  // baseline:allow-test-sleep (a measurement must not overlap the previous step's own work)
+        }
+        app.terminate()
+    }
+
+    func testSongEditorChartTyping() {
+        let app = openLongSongInEditor()
+        let chart = app.textViews["chart-editor"]
+        // The chart is the editor's first card: this puts the cursor in the words of its third line.
+        let words = chart.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: 200, dy: 60))
+        XCTAssertTrue(takesKeys(chart, tapping: words, in: app), "the chart did not take the keyboard")
+        measureKeys(into: chart, as: "EditorChartKey", in: app)
+    }
+
+    func testSongEditorTitleTyping() {
+        let app = openLongSongInEditor()
+        // Below the chart, its beats and its preview.
+        let title = app.textFields["Amazing Grace"]
+        for _ in 0..<40 where !(title.exists && title.isHittable) { app.swipeUp(velocity: .fast) }
+        let end = title.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
+        XCTAssertTrue(takesKeys(title, tapping: end, in: app), "the title did not take the keyboard")
+        measureKeys(into: title, as: "EditorFieldKey", in: app)
+    }
+
     /// Intent (PLS-1116): the same for Just me's Build a setlist, which lists every song to pick from: with the Songbook on it opens within
     /// half a second. Release build, five launches.
     func testBuildASetlist() {
