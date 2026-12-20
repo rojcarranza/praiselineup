@@ -37,6 +37,30 @@ final class LibraryModelTests: XCTestCase {
         XCTAssertEqual(song.tags, [])
     }
 
+    /// Intent (PLS-1192): the search index built off the main thread before the first letter gives the answers a model that builds it on the
+    /// first letter gives, in the same order.
+    func testAWarmedModelAnswersAsAColdOneDoes() async {
+        let (store, dir) = largeStore(songs: 300)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let cold = store.makeLibraryModel()
+        let warm = store.makeLibraryModel()
+        XCTAssertFalse(warm.isWarm)
+        await warm.warm()
+        XCTAssertTrue(warm.isWarm)
+        XCTAssertFalse(cold.isWarm, "a model nobody warmed builds its index on the first letter")
+        for chip in warm.chips {
+            for query in ["", "grace", "G", "a", "d♯", "no such song"] {
+                for alphabetical in [false, true] {
+                    XCTAssertEqual(
+                        warm.rows(in: chip, query: query, picked: [], alphabetical: alphabetical).map(\.id),
+                        cold.rows(in: chip, query: query, picked: [], alphabetical: alphabetical).map(\.id), "\(chip) \(query)")
+                }
+                XCTAssertEqual(
+                    warm.firstMatches(in: chip, query: query, limit: 4).first.map(\.id), cold.firstMatches(in: chip, query: query, limit: 4).first.map(\.id))
+            }
+        }
+    }
+
     func testSearchAnswersWhatTheScreenAnsweredBefore() {
         let (store, dir) = largeStore(songs: 300)
         defer { try? FileManager.default.removeItem(at: dir) }

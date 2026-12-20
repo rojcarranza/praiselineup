@@ -42,6 +42,9 @@ final class LibraryModel {
             alphabetical: rowsByChip.mapValues { $0.sorted { rank[$0] < rank[$1] } })
     }
 
+    /// Whether the search index is built.
+    var isWarm: Bool { built != nil }
+
     /// Builds the search index off the main thread, so the first letter typed finds it ready (PLS-1192: at 5,000 songs it was built inside that
     /// letter's 0.166 s). A letter typed before it is done builds the same index itself, so the answer never depends on this having run.
     func warm() async {
