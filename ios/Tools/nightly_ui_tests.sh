@@ -26,7 +26,7 @@
 #      purpose. On the Mac that runs the nightly job record it from several runs under its ordinary load instead (ios/README.md, issue #740),
 #   4. the release archive (PLS-813, part 3): ios/Tools/check_archive.py build writes the Google, Spotify and TelemetryDeck ids from Infisical into
 #      the checkout (through the nightly's own Infisical login, infisical-identity in PL_NIGHTLY_HOME, when it is there; docs/SECRETS.md), makes an unsigned Release archive of it (CODE_SIGNING_ALLOWED=NO, no certificate) and checks it: the ids are not empty, the
-#      live server address, the privacy manifest, the three extensions, and Payments.releaseEnabled is false.
+#      live server address, the privacy manifest, the three extensions, Payments.releaseEnabled is false, and no test seed or stand-in (seedTwoGroups, FakeStorefront, ...) is in the binary or its dSYM.
 #      It stops the night a commit would reach TestFlight without them, not on upload day (0.2.1 and 0.2.2 shipped without the ids).
 #      After it, on a Mac that holds the file mac-smoke-signing in PL_NIGHTLY_HOME, the Mac smoke check (ios/Tools/mac_smoke.py):
 #      the app as a Mac runs it, every page and panel, failing on a crash no simulator shows. It signs with that Mac's development

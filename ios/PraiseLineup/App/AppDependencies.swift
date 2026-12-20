@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Everything the app is made of, built once at start-up in one place, from the launch arguments `LaunchState` and `LaunchRoute` read. A
 /// launch with none builds the live app; a UI test or a picture launch (`-plResetStore`, `-plRoute`, `-plState`, ...) builds the same
-/// objects with the test's stand-ins and set-up. Each type is given what it needs here, so no file outside `App/` reads a launch argument.
+/// objects with the test's stand-ins and set-up. Each type is given what it needs here, so no file outside `App/` reads `LaunchState`,
+/// `LaunchRoute` or `CommandLine`.
 struct AppDependencies {
     let settings: DisplaySettings
     let store: ChurchStore
@@ -35,7 +36,6 @@ struct AppDependencies {
         StageActivity.shared.endLeftoversAtLaunch()
         installSwitches(launch)
         let resets = LaunchState.resetsStore
-        let route = LaunchRoute.current
         // Before the settings read what is kept, and before the state below picks a part for this launch.
         if resets { DisplaySettings.forgetPlays() }
         let settings = DisplaySettings()
@@ -44,6 +44,8 @@ struct AppDependencies {
             forcedStarterSongs: LaunchState.forcedStarterSongs, teamSize: launch.int("team"), showsGuide: launch.flag("guide") == true,
             sampleAway: launch.sampleAway)
         importFiles(into: store)
+        // After the import: `LaunchRoute.current` is built on first read, and `-plRoute import` needs the review `importFiles` just set.
+        let route = LaunchRoute.current
         launch.applyChurch(to: store, settings: settings)
         if let songID = route.songID { launch.apply(to: store, settings: settings, songID: songID) }
         // A routed launch (tests and pictures) skips first run as the leader, or as the member with `-plIdentity member`.
