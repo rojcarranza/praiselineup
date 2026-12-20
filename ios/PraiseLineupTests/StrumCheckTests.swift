@@ -1,6 +1,7 @@
 // Also described together with `TunerFixtureTests`: see the comment at the top of `TunerFixtureTests.swift`.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (the captain picked "Strum check: strum all strings at once and see which are off", PLS-844 piece 3): one strum of the open strings, recorded notes of
@@ -26,7 +27,9 @@ final class StrumCheckTests: XCTestCase {
     // MARK: From recordings
 
     /// One recorded note of each string at a similar level, the strings reached one after another 20 ms apart as a pick crosses them, after a second of room.
-    private func strum(_ tuning: Tuning, detune: [Int: Double] = [:], leave out: Set<Int> = [], level: Float = 0.05, rate: Double = TunerFixtureTests.rate) throws -> [Float] {
+    private func strum(_ tuning: Tuning, detune: [Int: Double] = [:], leave out: Set<Int> = [], level: Float = 0.05, rate: Double = TunerFixtureTests.rate)
+        throws -> [Float]
+    {
         var mix = [Float](repeating: 0, count: Int(4 * TunerFixtureTests.rate))
         for (index, midi) in tuning.notes.enumerated() where !out.contains(index) {
             var note = try XCTUnwrap(TunerInstrumentTests.recorded(midi: midi, bass: false), "no recording of pitch \(midi)")
@@ -60,7 +63,10 @@ final class StrumCheckTests: XCTestCase {
     private static func offset(of tuning: Tuning, _ string: Int) -> Double { TunerInstrumentTests.recordedOffsets[false]?[tuning.notes[string]] ?? 0 }
 
     private func results(_ tuner: Tuner) throws -> [StringStrum] {
-        guard case .result(let strings) = tuner.strum else { XCTFail("no strum was read: \(tuner.strum)"); throw StrumNotRead() }
+        guard case .result(let strings) = tuner.strum else {
+            XCTFail("no strum was read: \(tuner.strum)")
+            throw StrumNotRead()
+        }
         return strings
     }
 
@@ -69,7 +75,9 @@ final class StrumCheckTests: XCTestCase {
         XCTAssertEqual(strings.count, 6)
         for (i, string) in strings.enumerated() {
             // Each recording sits its own measured distance from its pitch (`TunerInstrumentTests.recordedOffsets`); the A is 25 cents under that.
-            XCTAssertEqual(try XCTUnwrap(string.cents, "string \(i) not heard"), Self.offset(of: Tuning.guitarStandard, i) + (i == 1 ? -25 : 0), accuracy: 8, "string \(i)")
+            XCTAssertEqual(
+                try XCTUnwrap(string.cents, "string \(i) not heard"), Self.offset(of: Tuning.guitarStandard, i) + (i == 1 ? -25 : 0), accuracy: 8, "string \(i)"
+            )
         }
     }
 

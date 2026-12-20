@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-569, the captain's ask "introduce profile to edit their name"): a person changes their own name, and nothing this phone
@@ -39,7 +40,9 @@ final class ProfileTests: XCTestCase {
             "GET churches/\(newLife)/members": { _ in (200, "[\(list)]") },
             "GET churches/\(newLife)/teams": { _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)"],"id":"\#(self.team)"}]"#) },
             "GET churches/\(newLife)/invites": { _ in (200, "[]") },
-            "POST churches/\(newLife)/invites": { _ in (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#) },
+            "POST churches/\(newLife)/invites": { _ in
+                (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#)
+            },
         ]
     }
 
@@ -47,7 +50,8 @@ final class ProfileTests: XCTestCase {
         let store = ChurchStore(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SyncStub.self]
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         return (account, store)
     }
 
@@ -56,10 +60,13 @@ final class ProfileTests: XCTestCase {
         var service = Service(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
         service.assignments = ["Keys": key(me), "Drums": key(ruth), "Vocals": key(sam)]
         store.persist([service])
-        store.mutate { $0.team = TeamState(posts: [
-            Post(id: UUID().uuidString, kind: .post, author: myName, authorKey: key(me), body: "Thank you", createdAt: .now),
-            Post(id: UUID().uuidString, kind: .post, author: "Ruth Jansen", authorKey: key(ruth), body: "Hello", createdAt: .now),
-        ], blocked: [key(ruth)]) }
+        store.mutate {
+            $0.team = TeamState(
+                posts: [
+                    Post(id: UUID().uuidString, kind: .post, author: myName, authorKey: key(me), body: "Thank you", createdAt: .now),
+                    Post(id: UUID().uuidString, kind: .post, author: "Ruth Jansen", authorKey: key(ruth), body: "Hello", createdAt: .now),
+                ], blocked: [key(ruth)])
+        }
     }
 
     /// Who plays each part of the first date, as the rota names them.
@@ -190,8 +197,11 @@ final class ProfileTests: XCTestCase {
         let userID = UUID(uuidString: me)!
         store.setAccount(AccountSnapshot(user: UserDTO(id: userID, displayName: "Member", ageConfirmed16: true), church: nil, members: []))
         store.mutate {
-            $0.parked = [praise.uuidString: ParkedGroup(church: church, members: [MemberDTO(userID: userID, displayName: "Member", role: .member, teamIDs: [], part: nil)],
-                                                        services: [service], team: TeamState(blocked: [self.key(self.ruth)]))]
+            $0.parked = [
+                praise.uuidString: ParkedGroup(
+                    church: church, members: [MemberDTO(userID: userID, displayName: "Member", role: .member, teamIDs: [], part: nil)],
+                    services: [service], team: TeamState(blocked: [self.key(self.ruth)]))
+            ]
         }
 
         store.renameMe(UserDTO(id: userID, displayName: "Roj", ageConfirmed16: true))
@@ -209,10 +219,14 @@ final class ProfileTests: XCTestCase {
         service.assignments = ["Keys": key(me), "Drums": key(ruth)]
         let church = ChurchDTO(id: praise, name: "Praise Church", country: "NL", ccliLicenceNumber: nil, role: .member)
         let userID = UUID(uuidString: me)!
-        let members = [MemberDTO(userID: userID, displayName: "Member", role: .member, teamIDs: [], part: nil),
-                       MemberDTO(userID: UUID(uuidString: ruth)!, displayName: "Member", role: .member, teamIDs: [], part: nil)]
+        let members = [
+            MemberDTO(userID: userID, displayName: "Member", role: .member, teamIDs: [], part: nil),
+            MemberDTO(userID: UUID(uuidString: ruth)!, displayName: "Member", role: .member, teamIDs: [], part: nil),
+        ]
         store.setAccount(AccountSnapshot(user: UserDTO(id: userID, displayName: "Member", ageConfirmed16: true), church: nil, members: []))
-        store.mutate { $0.parked = [praise.uuidString: ParkedGroup(church: church, members: members, services: [service], team: TeamState(blocked: [self.key(self.ruth)]))] }
+        store.mutate {
+            $0.parked = [praise.uuidString: ParkedGroup(church: church, members: members, services: [service], team: TeamState(blocked: [self.key(self.ruth)]))]
+        }
 
         store.renameMe(UserDTO(id: userID, displayName: "Roj", ageConfirmed16: true))
 
@@ -231,10 +245,17 @@ final class ProfileTests: XCTestCase {
         let userID = UUID(uuidString: me)!
         let ruthID = UUID(uuidString: ruth)!
         let user = UserDTO(id: userID, displayName: "Roj", ageConfirmed16: true)
-        let was = [MemberDTO(userID: userID, displayName: "Roj", role: .member, teamIDs: [], part: nil),
-                   MemberDTO(userID: ruthID, displayName: "Ruth Jansen", role: .member, teamIDs: [], part: nil)]
+        let was = [
+            MemberDTO(userID: userID, displayName: "Roj", role: .member, teamIDs: [], part: nil),
+            MemberDTO(userID: ruthID, displayName: "Ruth Jansen", role: .member, teamIDs: [], part: nil),
+        ]
         store.setAccount(AccountSnapshot(user: user, church: nil, members: []))
-        store.mutate { $0.parked = [praise.uuidString: ParkedGroup(church: church, members: was, services: [service], team: TeamState(blocked: [self.key(self.ruth)]), sync: SyncState(churchID: praise))] }
+        store.mutate {
+            $0.parked = [
+                praise.uuidString: ParkedGroup(
+                    church: church, members: was, services: [service], team: TeamState(blocked: [self.key(self.ruth)]), sync: SyncState(churchID: praise))
+            ]
+        }
         let now = [was[0], MemberDTO(userID: ruthID, displayName: "Ruth de Vries", role: .member, teamIDs: [], part: nil)]
 
         store.setAccount(AccountSnapshot(user: user, church: church, members: now))

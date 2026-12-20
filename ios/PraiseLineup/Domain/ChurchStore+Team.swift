@@ -16,7 +16,9 @@ extension ChurchStore {
     func setIdentity(_ identity: Identity) { setMe(identity.name) }
 
     var people: [Member] {
-        guard let account = state.account, account.church != nil else { return LaunchState.current.int("team").map(SampleChurch.band(of:)) ?? SampleChurch.people }
+        guard let account = state.account, account.church != nil else {
+            return LaunchState.current.int("team").map(SampleChurch.band(of:)) ?? SampleChurch.people
+        }
         return account.members.map { Member(name: $0.displayName, role: $0.role.detail(in: kind, part: $0.part), key: .account($0.userID)) }
     }
 
@@ -58,7 +60,10 @@ extension ChurchStore {
                 state.lineNotes = state.lineNotes?.filter { ownIDs.contains($0.key) }
             }
             let leaving = state.parked?.filter { $0.value.owner != nil && $0.value.owner != account.user.id }.keys.map { $0 } ?? []
-            for id in leaving { state.parked?[id] = nil; state.groupGuide?[id] = nil }
+            for id in leaving {
+                state.parked?[id] = nil
+                state.groupGuide?[id] = nil
+            }
             if state.parked?.isEmpty == true { state.parked = nil }
             state.account = account
             state.move(.signedIn(user: account.user.id))
@@ -103,7 +108,11 @@ extension ChurchStore {
     /// which forgets every choice kept outside the store.
     func wipe() {
         eraseFiles()
-        mutate { $0 = ChurchState(); $0.membersByAccount = true; $0.team = TeamState(posts: SampleTeam.posts(now: PLClock.now)) }
+        mutate {
+            $0 = ChurchState()
+            $0.membersByAccount = true
+            $0.team = TeamState(posts: SampleTeam.posts(now: PLClock.now))
+        }
         DeviceKeys.forgetAll(in: listenDefaults)
         onWiped?()
     }
@@ -158,8 +167,9 @@ extension ChurchStore {
     /// Posts as this person. Announcements are the leader's and are pinned.
     @discardableResult
     func post(_ kind: PostKind, body: String, at now: Date = PLClock.now, id: String = "post-\(UUID().uuidString.prefix(8))") -> Post {
-        let post = Post(id: id, kind: kind, author: me.name, authorKey: me.key, body: body.trimmingCharacters(in: .whitespacesAndNewlines),
-                        createdAt: now, pinned: kind == .announcement)
+        let post = Post(
+            id: id, kind: kind, author: me.name, authorKey: me.key, body: body.trimmingCharacters(in: .whitespacesAndNewlines),
+            createdAt: now, pinned: kind == .announcement)
         updateTeam { $0.posts.append(post) }
         enqueue(.post(post.id))
         return post
@@ -178,7 +188,8 @@ extension ChurchStore {
     /// Hidden from this person at once and listed for the leader.
     func report(_ id: String) {
         let id = state.currentPostID(id)
-        updateTeam { $0.reported.insert(id) }; enqueue(.report(id))
+        updateTeam { $0.reported.insert(id) }
+        enqueue(.report(id))
     }
 
     /// The leader read the report and keeps the post: it leaves the list, and every open report on it is resolved on the server.
@@ -186,7 +197,7 @@ extension ChurchStore {
         let id = state.currentPostID(id)
         let resolved = takeReports(on: id)
         updateTeam { $0.reported.remove(id) }
-        resolved.forEach { enqueue(.resolveReport($0)) }
+        for reportID in resolved { enqueue(.resolveReport(reportID)) }
     }
 
     /// The leader removes a post, or an author removes their own. The post is deleted on the server, and a leader's open reports on it are
@@ -195,13 +206,19 @@ extension ChurchStore {
         let id = state.currentPostID(id)
         // A post that never went (still waiting, or refused) is withdrawn: it and its queued send go, so teammates never hear of it.
         if let post = post(id), !ChurchState.isServerID(id), post.deliveryState != .sending, post.deliveryState.refusal != nil || cancel(.post(id)) {
-            mutate { $0.movePost(id, .deleted); $0.team?.reported.remove(id) }
+            mutate {
+                $0.movePost(id, .deleted)
+                $0.team?.reported.remove(id)
+            }
             return
         }
         let resolved = takeReports(on: id)
-        updateTeam { $0.removed.insert(id); $0.reported.remove(id) }
+        updateTeam {
+            $0.removed.insert(id)
+            $0.reported.remove(id)
+        }
         enqueue(.removePost(id))
-        resolved.forEach { enqueue(.resolveReport($0)) }
+        for reportID in resolved { enqueue(.resolveReport(reportID)) }
     }
 
     private func takeReports(on postID: String) -> [String] {

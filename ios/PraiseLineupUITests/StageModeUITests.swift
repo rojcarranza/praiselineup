@@ -19,7 +19,8 @@ final class StageModeUITests: UITestCase {
 
     private func launch(route: String, state: String = "", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
+        app.launchArguments =
+            ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
         if !state.isEmpty { app.launchArguments += ["-plState", state] }
         app.launch()
         return app
@@ -52,7 +53,10 @@ final class StageModeUITests: UITestCase {
         for k in 2...5 {
             // A song over one page takes a tap per page first.
             var taps = 0
-            repeat { next.tap(); taps += 1 } while !position(app, k).waitForExistence(timeout: 1) && taps < 4
+            repeat {
+                next.tap()
+                taps += 1
+            } while !position(app, k).waitForExistence(timeout: 1) && taps < 4
             XCTAssertTrue(position(app, k).exists, "song \(k) did not open after \(taps) taps")
             assertOpened(app, song: k)
             XCTAssertTrue(app.staticTexts[Self.titles[k - 1]].firstMatch.exists, "song \(k) did not show its title")
@@ -104,8 +108,10 @@ final class StageModeUITests: UITestCase {
     /// PLS-400, Stage run: a request for stage mode with no songs to play (a widget, Siri, Stage Focus) never opens a page with no way out.
     func testARequestWithNoSongsDoesNotOpenStageMode() {
         let app = launch(route: "stage", state: "justMe=1")
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10) || app.buttons["Start stage mode"].waitForExistence(timeout: 10) || app.staticTexts["Practice"].waitForExistence(timeout: 10),
-                      "the app did not open")
+        XCTAssertTrue(
+            app.tabBars.firstMatch.waitForExistence(timeout: 10) || app.buttons["Start stage mode"].waitForExistence(timeout: 10)
+                || app.staticTexts["Practice"].waitForExistence(timeout: 10),
+            "the app did not open")
         XCTAssertFalse(app.otherElements["stage-mode"].waitForExistence(timeout: 3), "stage mode opened with no songs to play")
         XCTAssertFalse(app.buttons["Hold to exit"].exists, "a page with no songs opened stage mode")
         XCTAssertTrue(app.staticTexts["No setlist yet"].exists, "the Practice page says there is no setlist yet")
@@ -207,8 +213,9 @@ final class StageModeUITests: UITestCase {
     /// StageSessionTests either way.
     private func skipWhereNoKeyArrives() throws {
         let simulator = ProcessInfo.processInfo.environment
-        try XCTSkipIf(simulator["SIMULATOR_RUNTIME_VERSION"] == "27.1" || simulator["SIMULATOR_MODEL_IDENTIFIER"] == "iPhone19,4",
-                      "the iPhone Duo's simulator runtimes deliver no key press from the harness to the app")
+        try XCTSkipIf(
+            simulator["SIMULATOR_RUNTIME_VERSION"] == "27.1" || simulator["SIMULATOR_MODEL_IDENTIFIER"] == "iPhone19,4",
+            "the iPhone Duo's simulator runtimes deliver no key press from the harness to the app")
     }
 
     func testPedalKeysMoveThroughTheLineup() throws {
@@ -250,7 +257,8 @@ final class StageModeUITests: UITestCase {
         stage.buttons["Adjust tempo"].tap()
         XCTAssertTrue(stage.buttons["Faster"].waitForExistence(timeout: 5), "Adjust did not unlock the panel")
         stage.buttons["Faster"].tap()
-        XCTAssertTrue(stage.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '93 beats per minute'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            stage.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '93 beats per minute'")).firstMatch.waitForExistence(timeout: 5))
         stage.buttons["Done adjusting tempo"].tap()
         XCTAssertTrue(stage.buttons["Faster"].waitForNonExistence(timeout: 5), "Done did not lock the panel again")
         // Back on This Sunday the lineup still carries the team tempo.
@@ -287,7 +295,8 @@ final class StageModeUITests: UITestCase {
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         XCUIDevice.shared.orientation = .landscapeLeft
         for size in ["XS", "L", "XXXL"] {
-            let app = launch(route: "stage", state: "stageSong=4", extra: ["-myPart", "Drums", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+            let app = launch(
+                route: "stage", state: "stageSong=4", extra: ["-myPart", "Drums", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
             defer { app.terminate() }
             let hold = app.buttons["Hold to exit"]
             XCTAssertTrue(hold.waitForExistence(timeout: 10), "\(size): stage mode did not open")
@@ -341,7 +350,10 @@ final class StageModeUITests: UITestCase {
         XCTAssertTrue(settles { chart.frame.maxY <= app.frame.maxY + 1 }, "a tap did not bring in the end of the chart; it ends at \(chart.frame.maxY)")
         XCTAssertTrue(position(app, 4).exists, "the tap moved on before the end of the chart was on the screen")
         var taps = 0
-        while !position(app, 5).exists, taps < 20 { tap.tap(); taps += 1 }
+        while !position(app, 5).exists, taps < 20 {
+            tap.tap()
+            taps += 1
+        }
         XCTAssertTrue(position(app, 5).waitForExistence(timeout: 5), "\(taps) taps did not reach the next song")
         XCTAssertTrue(settles { hold.frame.minY >= 0 }, "the next song did not open at the top of its page")
     }
@@ -352,7 +364,8 @@ final class StageModeUITests: UITestCase {
     func testPageFillsTheScreensWidthForEveryPart() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a drummer on an iPad has the panel beside the chart")
         func open(_ part: String, _ size: String) -> (XCUIApplication, XCUIElement, XCUIElement) {
-            let app = launch(route: "stage", state: "stageSong=4", extra: ["-myPart", part, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+            let app = launch(
+                route: "stage", state: "stageSong=4", extra: ["-myPart", part, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
             let stage = app.descendants(matching: .any)["stage-mode"]
             XCTAssertTrue(stage.buttons["stage-next"].waitForExistence(timeout: 10), "\(part) \(size): stage mode did not open")
             return (app, stage.buttons["stage-next"], stage.buttons["stage-previous"])
@@ -361,7 +374,9 @@ final class StageModeUITests: UITestCase {
             for size in ["XS", "L", "XXXL", "AccessibilityM", "AccessibilityXXXL"] {
                 let (app, forward, back) = open(part, size)
                 defer { app.terminate() }
-                XCTAssertEqual(app.frame.maxX - forward.frame.maxX, back.frame.minX - app.frame.minX, accuracy: 1, "\(part) \(size): the page stops short of the right edge")
+                XCTAssertEqual(
+                    app.frame.maxX - forward.frame.maxX, back.frame.minX - app.frame.minX, accuracy: 1,
+                    "\(part) \(size): the page stops short of the right edge")
             }
         }
         // A tap where the strip was moves on, like any other on the right of the chart, to the next page or, where the song fits one page, the next song.
@@ -409,7 +424,9 @@ final class StageModeUITests: UITestCase {
     }
 
     /// The page number in the footer of the page that scrolls.
-    private func page(_ app: XCUIApplication, _ k: Int) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Page \(k) of ")).firstMatch }
+    private func page(_ app: XCUIApplication, _ k: Int) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Page \(k) of ")).firstMatch
+    }
 
     /// Waits for a place on a page that is still scrolling.
     private func settles(_ test: @escaping () -> Bool) -> Bool {
@@ -422,7 +439,9 @@ final class StageModeUITests: UITestCase {
     func testSingerReachesTheWholeChartAtTheLargestTextSize() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for all of the page at this size")
         let strip = stripWidth()
-        let app = launch(route: "stage", state: "stageSong=4", extra: ["-myPart", "Vocals", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let app = launch(
+            route: "stage", state: "stageSong=4",
+            extra: ["-myPart", "Vocals", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
         let hold = app.buttons["Hold to exit"]
         XCTAssertTrue(hold.waitForExistence(timeout: 10), "stage mode did not open")
@@ -432,7 +451,9 @@ final class StageModeUITests: UITestCase {
         let screen = app.frame
         // Low on the screen, right of the chart's middle: where the chart is, once it has come up from below.
         let low = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: screen.width * 0.7, dy: screen.height - 40))
-        func drag(dx: CGFloat = 0, dy: CGFloat) { low.press(forDuration: 0.05, thenDragTo: low.withOffset(CGVector(dx: dx, dy: dy)), withVelocity: .slow, thenHoldForDuration: 0.2) }
+        func drag(dx: CGFloat = 0, dy: CGFloat) {
+            low.press(forDuration: 0.05, thenDragTo: low.withOffset(CGVector(dx: dx, dy: dy)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
         let opened = chart.frame.minY
         XCTAssertGreaterThan(opened, top, "the chart started at the top of the page")
         for _ in 0..<4 where chart.frame.minY > screen.height - 60 { drag(dy: -150) }
@@ -454,7 +475,10 @@ final class StageModeUITests: UITestCase {
         XCTAssertEqual(chart.frame.minY, chartTop, accuracy: 1, "turning the page moved the chart")
         // The next song opens at its details, wherever the last one had been scrolled to.
         var taps = 0
-        while !position(app, 5).exists, taps < 20 { low.tap(); taps += 1 }
+        while !position(app, 5).exists, taps < 20 {
+            low.tap()
+            taps += 1
+        }
         XCTAssertTrue(position(app, 5).waitForExistence(timeout: 5), "\(taps) taps did not reach the next song")
         XCTAssertTrue(settles { hold.isHittable && abs(hold.frame.minY - top) < 1 }, "the next song did not open at the top of its page")
         XCTAssertTrue(app.descendants(matching: .any)["stage-mode"].staticTexts["Amazing Grace"].isHittable, "the next song's title is off the screen")

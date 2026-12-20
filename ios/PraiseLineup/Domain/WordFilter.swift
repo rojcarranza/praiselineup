@@ -45,7 +45,12 @@ enum WordFilter {
         var current = ""
         for ch in folded {
             let c = lookalikes[ch] ?? ch
-            if c.isLetter { current.append(c) } else if !current.isEmpty { out.append(current); current = "" }
+            if c.isLetter {
+                current.append(c)
+            } else if !current.isEmpty {
+                out.append(current)
+                current = ""
+            }
         }
         if !current.isEmpty { out.append(current) }
         return out

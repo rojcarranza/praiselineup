@@ -21,7 +21,10 @@ extension ChurchStore {
         session.follow(id: id)
         let effect = session.save(stored: song(id), version: state.sync?.songVersions[id])
         guard effect != .nothing else { return .nothing }
-        if session.marksChanged { setMarks(session.marks, for: id); setAddedChords(session.added, for: id) }
+        if session.marksChanged {
+            setMarks(session.marks, for: id)
+            setAddedChords(session.added, for: id)
+        }
         if effect == .saveSong || effect == .conflict {
             for m in session.segmentMaps { remapInk(id, section: m.section, line: m.line, by: m.map) }
         }

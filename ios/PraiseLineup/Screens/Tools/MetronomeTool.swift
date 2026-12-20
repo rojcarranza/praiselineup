@@ -26,7 +26,10 @@ struct MetronomeTool: View {
     private var viewed: Service { Self.service(in: store.lookup(viewedID)) ?? store.thisSunday }
     private var isPast: Bool { if case .ended = store.lookup(viewedID) { true } else { false } }
     private static func service(in lookup: DateLookup) -> Service? {
-        switch lookup { case .here(let service), .ended(let service): service; default: nil }
+        switch lookup {
+        case .here(let service), .ended(let service): service
+        default: nil
+        }
     }
     /// The songs Start stage mode would play for this date, so a Just me player hears their setlist and never the sample church's lineup.
     private var lineup: [Song] { store.stageSongs(on: viewedID) }
@@ -53,8 +56,9 @@ struct MetronomeTool: View {
 
     var body: some View {
         VStack(spacing: PLSpace.s5) {
-            PLSegmentedControl(options: [PLOption(value: MetronomeWalk.Mode.lineup, label: "Lineup"), PLOption(value: .free, label: "Free")],
-                               selection: Binding(get: { walk.mode }, set: { move(.chose($0)) }), compact: true)
+            PLSegmentedControl(
+                options: [PLOption(value: MetronomeWalk.Mode.lineup, label: "Lineup"), PLOption(value: .free, label: "Free")],
+                selection: Binding(get: { walk.mode }, set: { move(.chose($0)) }), compact: true)
             if isLineup, store.isJustMe {
                 if !lineup.isEmpty { MetronomeSetlistRow() }
             } else if isLineup {
@@ -63,25 +67,34 @@ struct MetronomeTool: View {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { context in
                 let beat = metronome.beatPosition(at: context.date)?.beatInBar ?? -1
                 if isLineup, song == nil {
-                    Text(store.isJustMe ? "No songs in your setlist yet. Free plays any tempo."
-                         : isPast ? "No songs on this date on this \(plDeviceWord). Free plays any tempo." : "No songs on the next date yet. Free plays any tempo.")
-                        .plText(.body, color: PLColor.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(
+                        store.isJustMe
+                            ? "No songs in your setlist yet. Free plays any tempo."
+                            : isPast
+                                ? "No songs on this date on this \(plDeviceWord). Free plays any tempo."
+                                : "No songs on the next date yet. Free plays any tempo."
+                    )
+                    .plText(.body, color: PLColor.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 } else if isLineup, let song {
                     let prefs = store.prefs(song.id)
-                    PLTempoPanel(title: song.title, feel: song.feel,
-                                 bpm: Binding(get: { prefs.practiceBpm ?? song.bpm }, set: { setPractice($0, song: song) }),
-                                 teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
-                                 playing: clicking, beat: beat,
-                                 onToggle: { toggle() }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
-                                 onPrev: (position ?? 0) > 0 ? { move(.previous) } : nil, onNext: (position ?? lineup.count) + 1 < lineup.count ? { move(.next) } : nil,
-                                 onSaveTeam: store.tempoTarget(for: song.id, from: tempoPlace).isOffered ? { store.saveTeamTempo(prefs.practiceBpm ?? song.bpm, for: song.id, from: tempoPlace) } : nil)
+                    PLTempoPanel(
+                        title: song.title, feel: song.feel,
+                        bpm: Binding(get: { prefs.practiceBpm ?? song.bpm }, set: { setPractice($0, song: song) }),
+                        teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
+                        playing: clicking, beat: beat,
+                        onToggle: { toggle() }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
+                        onPrev: (position ?? 0) > 0 ? { move(.previous) } : nil, onNext: (position ?? lineup.count) + 1 < lineup.count ? { move(.next) } : nil,
+                        onSaveTeam: store.tempoTarget(for: song.id, from: tempoPlace).isOffered
+                            ? { store.saveTeamTempo(prefs.practiceBpm ?? song.bpm, for: song.id, from: tempoPlace) } : nil)
                 } else {
                     VStack(spacing: PLSpace.s5) {
-                        PLTempoPanel(title: "Free tempo", bpm: freeBpm, time: walk.freeTime, playing: clicking, beat: beat,
-                                     onToggle: { toggle() }, onTap: { if let tapped = metronome.tap() { move(.tempoSet(tapped)) } },
-                                     showsPrev: false, showsNext: false)
-                        PLSegmentedControl(Self.times, selection: Binding(get: { walk.freeTime }, set: { move(.timeSet($0)) }), compact: true).frame(maxWidth: 240)
+                        PLTempoPanel(
+                            title: "Free tempo", bpm: freeBpm, time: walk.freeTime, playing: clicking, beat: beat,
+                            onToggle: { toggle() }, onTap: { if let tapped = metronome.tap() { move(.tempoSet(tapped)) } },
+                            showsPrev: false, showsNext: false)
+                        PLSegmentedControl(Self.times, selection: Binding(get: { walk.freeTime }, set: { move(.timeSet($0)) }), compact: true).frame(
+                            maxWidth: 240)
                     }
                 }
             }
@@ -99,18 +112,25 @@ struct MetronomeTool: View {
                         ForEach(Array(lineup.enumerated()), id: \.element.id) { k, item in
                             let current = item.id == song?.id
                             let tempo = store.prefs(item.id).practiceBpm ?? item.bpm
-                            Button { move(.load(songID: item.id)) } label: {
+                            Button {
+                                move(.load(songID: item.id))
+                            } label: {
                                 // At the accessibility text sizes the tempo and time go under the title, which then has the row's width and every line it needs (PREB-42).
                                 let large = typeSize.isAccessibilitySize
-                                let words = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s2)) : AnyLayout(HStackLayout(spacing: PLSpace.s5))
+                                let words =
+                                    large ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s2)) : AnyLayout(HStackLayout(spacing: PLSpace.s5))
                                 HStack(alignment: large ? .firstTextBaseline : .center, spacing: PLSpace.s5) {
-                                    Text("\(k + 1)").font(PLFont.font(family: .mono, weight: 500, size: 15)).foregroundStyle(current ? PLColor.accent : PLColor.textTertiary).fixedSize().frame(minWidth: 18)
+                                    Text("\(k + 1)").font(PLFont.font(family: .mono, weight: 500, size: 15)).foregroundStyle(
+                                        current ? PLColor.accent : PLColor.textTertiary
+                                    ).fixedSize().frame(minWidth: 18)
                                     words {
-                                        PLWholeWords(item.title).plText(current ? .headline : .body).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                                        PLWholeWords(item.title).plText(current ? .headline : .body).lineLimit(1).frame(
+                                            maxWidth: .infinity, alignment: .leading)
                                         HStack(spacing: PLSpace.s5) {
                                             Text("\(tempo)").font(PLFont.sans(700, 22, relativeTo: .title2)).monospacedDigit().fixedSize()
                                                 .foregroundStyle(tempo != item.bpm ? PLColor.warningSoftText : PLColor.textPrimary)
-                                            Text(item.time).font(PLFont.sans(500, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).fixedSize().frame(minWidth: 30, alignment: .trailing)
+                                            Text(item.time).font(PLFont.sans(500, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).fixedSize()
+                                                .frame(minWidth: 30, alignment: .trailing)
                                         }
                                     }
                                 }
@@ -163,7 +183,10 @@ struct MetronomeTool: View {
     }
 
     private func toggle() {
-        if clicking { metronome.stop(); return }
+        if clicking {
+            metronome.stop()
+            return
+        }
         store.countPracticeStart(.metronome)
         move(.started)
         start()

@@ -17,10 +17,13 @@ struct PLIcon: View {
         "skip-forward": "forward.end.fill", "square": "stop.fill", "arrow-down-to-line": "arrow.down.to.line",
         "settings": "gearshape", "languages": "globe", "presentation": "play.rectangle", "moon-star": "moon.stars",
         "library": "books.vertical", "user": "person.crop.circle",
-        "layers": "square.3.layers.3d", "photo-on-rectangle": "photo.on.rectangle", "scan-line": "doc.viewfinder", "file-down": "arrow.down.doc", "pencil-line": "pencil.line", "chevrons-up-down": "chevron.up.chevron.down",
+        "layers": "square.3.layers.3d", "photo-on-rectangle": "photo.on.rectangle", "scan-line": "doc.viewfinder", "file-down": "arrow.down.doc",
+        "pencil-line": "pencil.line", "chevrons-up-down": "chevron.up.chevron.down",
         "chevron-up": "chevron.up", "chevron-down": "chevron.down", "maximize-2": "arrow.up.left.and.arrow.down.right",
         "minimize-2": "arrow.down.right.and.arrow.up.left", "a-arrow-down": "textformat.size.smaller", "a-arrow-up": "textformat.size.larger",
-        "undo-2": "arrow.uturn.backward", "redo-2": "arrow.uturn.forward", "eye-off": "eye.slash", "strikethrough": "strikethrough", "swap": "arrow.left.arrow.right", "move": "arrow.right", "arrow-right": "arrow.right", "history": "clock.arrow.circlepath", "clipboard-paste": "doc.on.clipboard",
+        "undo-2": "arrow.uturn.backward", "redo-2": "arrow.uturn.forward", "eye-off": "eye.slash", "strikethrough": "strikethrough",
+        "swap": "arrow.left.arrow.right", "move": "arrow.right", "arrow-right": "arrow.right", "history": "clock.arrow.circlepath",
+        "clipboard-paste": "doc.on.clipboard",
         "refresh-cw": "arrow.triangle.2.circlepath", "folder-open": "folder", "share": "square.and.arrow.up",
         // This Sunday, the schedule and stage mode (SF Symbols has no drum; a cylinder stands in).
         "flag": "flag", "piano": "pianokeys", "drum": "cylinder", "clock": "clock", "list-music": "music.note.list",
@@ -52,7 +55,8 @@ struct PLIcon: View {
     }
 
     var body: some View {
-        let image = glyph
+        let image =
+            glyph
             .frame(width: size, height: size)
         if let label {
             image.foregroundStyle(color ?? .primary).accessibilityLabel(plLocalizedString(label))
@@ -67,11 +71,41 @@ struct PLIcon: View {
 enum PLButtonVariant { case filled, tinted, secondary, plain, destructive }
 enum PLButtonSize {
     case sm, md, lg
-    var height: CGFloat { switch self { case .sm: 32; case .md: 44; case .lg: 56 } }
-    var padding: CGFloat { switch self { case .sm: 14; case .md: 20; case .lg: 26 } }
-    var font: CGFloat { switch self { case .sm: 15; case .md: 17; case .lg: 17 } }
-    var icon: CGFloat { switch self { case .sm: 16; case .md: 18; case .lg: 20 } }
-    var gap: CGFloat { switch self { case .sm: 6; case .md: 8; case .lg: 10 } }
+    var height: CGFloat {
+        switch self {
+        case .sm: 32
+        case .md: 44
+        case .lg: 56
+        }
+    }
+    var padding: CGFloat {
+        switch self {
+        case .sm: 14
+        case .md: 20
+        case .lg: 26
+        }
+    }
+    var font: CGFloat {
+        switch self {
+        case .sm: 15
+        case .md: 17
+        case .lg: 17
+        }
+    }
+    var icon: CGFloat {
+        switch self {
+        case .sm: 16
+        case .md: 18
+        case .lg: 20
+        }
+    }
+    var gap: CGFloat {
+        switch self {
+        case .sm: 6
+        case .md: 8
+        case .lg: 10
+        }
+    }
 }
 
 struct PLButton: View {
@@ -223,7 +257,8 @@ struct PLCard<Content: View>: View {
     var body: some View {
         let inner = content().padding(padding).frame(maxWidth: .infinity, alignment: .leading)
         let shape = RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous)
-        let styled = inner
+        let styled =
+            inner
             .background {
                 switch variant {
                 case .elevated: shape.fill(PLColor.surfaceCard).plShadow(.card, in: shape)
@@ -289,7 +324,9 @@ private struct WordLines: Layout {
 
     private func arrange(width: CGFloat, subviews: Subviews) -> [CGRect] {
         let space = subviews[0].sizeThatFits(.unspecified).width
-        var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var lineHeight: CGFloat = 0
         return subviews.dropFirst().map { subview in
             let natural = subview.sizeThatFits(.unspecified)
             let wordWidth = min(natural.width, width)

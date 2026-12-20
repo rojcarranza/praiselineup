@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-743, piece 1): at 5,000 songs search and the first Library open are as quick as at 400, and nothing looks different. A song
@@ -44,7 +45,9 @@ final class LibraryModelTests: XCTestCase {
             let tab = model.songs(in: chip)
             XCTAssertFalse(tab.isEmpty, chip)
             for query in ["", "grace", "GRACE", " grace ", "G", "a", "d♯", "newton", "no such song"] {
-                XCTAssertEqual(model.rows(in: chip, query: query, picked: []).map(\.id), tab.filter { LibraryScreen.matches($0.song, query: query) }.map(\.id), "\(chip) \(query)")
+                XCTAssertEqual(
+                    model.rows(in: chip, query: query, picked: []).map(\.id), tab.filter { LibraryScreen.matches($0.song, query: query) }.map(\.id),
+                    "\(chip) \(query)")
             }
         }
     }

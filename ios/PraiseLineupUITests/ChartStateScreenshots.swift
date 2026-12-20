@@ -69,7 +69,8 @@ final class ChartStateScreenshots: UITestCase {
         Shot(name: "library", route: "library"),
         Shot(name: "library-dark", route: "library", dark: true),
         Shot(name: "add-song", route: "library", tap: "Add song"),
-        Shot(name: "import-picker", route: "library", tap: "Add song", tap2: "Import song files", delay: 8, steady: false), // the Files picker takes a while to draw
+        // the Files picker takes a while to draw
+        Shot(name: "import-picker", route: "library", tap: "Add song", tap2: "Import song files", delay: 8, steady: false),
         Shot(name: "combine", route: "combine"),
         Shot(name: "import-review", route: "import", delay: 2.5, imports: true, steady: false),
         Shot(name: "import-review-dark", route: "import", dark: true, delay: 2.5, imports: true, steady: false),
@@ -95,14 +96,22 @@ final class ChartStateScreenshots: UITestCase {
             for variant in run.variants(dark: shot.dark, steady: shot.steady) {
                 XCUIDevice.shared.orientation = shot.landscape ? .landscapeLeft : .portrait
                 let app = XCUIApplication()
-                var args = ["-plRoute", shot.route, "-plResetStore", "-plSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords", "-diagramInstrument", shot.instrument]
+                var args =
+                    [
+                        "-plRoute", shot.route, "-plResetStore", "-plSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords", "-diagramInstrument",
+                        shot.instrument,
+                    ]
                     + run.arguments(dark: shot.dark, variant: variant) + shot.extra
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
                 if shot.imports { args += ["-plImport", importFiles] + (shot.save ? ["-plImportSave"] : []) }
                 app.launchArguments = args
                 app.launch()
-                let landmark = shot.route == "library" ? app.buttons["Add song"] : shot.route == "combine" ? app.buttons["Save"]
-                    : shot.route == "import" ? app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save'")).firstMatch : app.buttons["Display"]
+                let landmark =
+                    shot.route == "library"
+                    ? app.buttons["Add song"]
+                    : shot.route == "combine"
+                        ? app.buttons["Save"]
+                        : shot.route == "import" ? app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save'")).firstMatch : app.buttons["Display"]
                 _ = landmark.waitForExistence(timeout: 30)
                 for tap in [shot.tap, shot.tap2].compactMap({ $0 }) {
                     let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", tap)).firstMatch

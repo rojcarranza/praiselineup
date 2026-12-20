@@ -66,11 +66,12 @@ struct LibraryHomeView<Row: View>: View {
     }
 
     @ViewBuilder private func libraryRow(_ entry: LibraryEntry) -> some View {
-        let subtitle: String = switch entry.kind {
-        case .catalog: String(localized: "\(entry.count) songs licensed for churches")
-        case .songbook: String(localized: "\(entry.count) songs anyone may play")
-        default: String(localized: "\(entry.count) songs")
-        }
+        let subtitle: String =
+            switch entry.kind {
+            case .catalog: String(localized: "\(entry.count) songs licensed for churches")
+            case .songbook: String(localized: "\(entry.count) songs anyone may play")
+            default: String(localized: "\(entry.count) songs")
+            }
         HStack(spacing: PLSpace.s5) {
             LibraryTile(entry: entry)
             VStack(alignment: .leading, spacing: 2) {
@@ -99,7 +100,11 @@ struct LibraryHomeView<Row: View>: View {
             VStack(alignment: .leading, spacing: 6) {
                 plLocalized("Recently opened").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
                     .padding(.horizontal, PLSpace.s6).accessibilityAddTraits(.isHeader)
-                PLLazyListGroup(inset: false, items: songs) { row($0) } empty: { EmptyView() }
+                PLLazyListGroup(inset: false, items: songs) {
+                    row($0)
+                } empty: {
+                    EmptyView()
+                }
                 plLocalized("The charts you opened last, kept on this \(plDeviceWord) only.").plText(.footnote, color: PLColor.textSecondary)
                     .padding(.horizontal, PLSpace.s6)
             }
@@ -124,8 +129,10 @@ struct LibraryHomeView<Row: View>: View {
                 PLListGroup(inset: false) {
                     ForEach(songs.prefix(LibraryHome.resultsPerLibrary)) { row($0) }
                     if songs.count > LibraryHome.resultsPerLibrary {
-                        PLListRow(title: String(localized: "See all \(songs.count) in \(entry.name)"), accessory: .chevron, verbatim: true) { onOpenLibrary(entry, query) }
-                            .accessibilityIdentifier("see-all-\(entry.id)")
+                        PLListRow(title: String(localized: "See all \(songs.count) in \(entry.name)"), accessory: .chevron, verbatim: true) {
+                            onOpenLibrary(entry, query)
+                        }
+                        .accessibilityIdentifier("see-all-\(entry.id)")
                     }
                 }
             }
@@ -148,7 +155,8 @@ struct LibraryListView<Row: View>: View {
     @State private var pickedTags: Set<String> = []
 
     private enum Item: Identifiable {
-        case letter(String), song(LibrarySong, first: Bool, last: Bool)
+        case letter(String)
+        case song(LibrarySong, first: Bool, last: Bool)
         var id: String {
             switch self {
             case .letter(let l): "letter-\(l)"
@@ -162,14 +170,18 @@ struct LibraryListView<Row: View>: View {
         let tags = model.tags(in: entry.id)
         let picked = SongTagFilter.active(pickedTags, among: tags)
         let searching = !query.trimmingCharacters(in: .whitespaces).isEmpty
-        let sorted = order == .alphabetical ? model.rows(in: entry.id, query: query, picked: picked, alphabetical: true)
+        let sorted =
+            order == .alphabetical
+            ? model.rows(in: entry.id, query: query, picked: picked, alphabetical: true)
             : LibraryHome.recentlyAdded(model.rows(in: entry.id, query: query, picked: picked))
         let sections = order == .alphabetical && !searching ? LibraryHome.sections(sorted) : []
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: PLSpace.s5) {
                     PLSearchField(text: $query.timedSearch(), placeholder: String(localized: "Search \(entry.name)"), focus: searchFocused)
-                    PLSegmentedControl(options: [PLOption(value: Order.alphabetical, label: "A to Z"), PLOption(value: Order.recent, label: "Recently added")], selection: $order, compact: true)
+                    PLSegmentedControl(
+                        options: [PLOption(value: Order.alphabetical, label: "A to Z"), PLOption(value: Order.recent, label: "Recently added")],
+                        selection: $order, compact: true)
                     if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
                     list(rows: sorted, sections: sections, picked: picked, searching: searching)
                 }
@@ -178,7 +190,10 @@ struct LibraryListView<Row: View>: View {
             .overlay(alignment: .trailing) { if sections.count > 1 { letterIndex(sections.map(\.letter), proxy) } }
         }
         .onAppear {
-            if !nav.carriedQuery.isEmpty { query = nav.carriedQuery; nav.carriedQuery = "" }
+            if !nav.carriedQuery.isEmpty {
+                query = nav.carriedQuery
+                nav.carriedQuery = ""
+            }
         }
     }
 
@@ -197,8 +212,9 @@ struct LibraryListView<Row: View>: View {
                             .padding(.horizontal, PLSpace.s6).padding(.top, PLSpace.s5).padding(.bottom, 6)
                             .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
                     case .song(let s, let first, let last):
-                        let card = UnevenRoundedRectangle(topLeadingRadius: first ? PLRadius.lg : 0, bottomLeadingRadius: last ? PLRadius.lg : 0,
-                                                          bottomTrailingRadius: last ? PLRadius.lg : 0, topTrailingRadius: first ? PLRadius.lg : 0, style: .continuous)
+                        let card = UnevenRoundedRectangle(
+                            topLeadingRadius: first ? PLRadius.lg : 0, bottomLeadingRadius: last ? PLRadius.lg : 0,
+                            bottomTrailingRadius: last ? PLRadius.lg : 0, topTrailingRadius: first ? PLRadius.lg : 0, style: .continuous)
                         // The clip keeps the open song's tint inside the section's rounded corners.
                         row(s).background(PLColor.surfaceCard, in: card).clipShape(card)
                             .overlay(alignment: .top) { if !first { Rectangle().fill(PLColor.separator).frame(height: 0.5).padding(.leading, 16) } }
@@ -206,7 +222,11 @@ struct LibraryListView<Row: View>: View {
                 }
             }
         } else {
-            PLLazyListGroup(header: String(localized: "\(rows.count) songs"), inset: false, items: rows) { row($0) } empty: { EmptyView() }
+            PLLazyListGroup(header: String(localized: "\(rows.count) songs"), inset: false, items: rows) {
+                row($0)
+            } empty: {
+                EmptyView()
+            }
         }
     }
 
@@ -219,7 +239,9 @@ struct LibraryListView<Row: View>: View {
     private func letterIndex(_ letters: [String], _ proxy: ScrollViewProxy) -> some View {
         VStack(spacing: 0) {
             ForEach(letters, id: \.self) { letter in
-                Button { withAnimation(.none) { proxy.scrollTo("letter-\(letter)", anchor: .top) } } label: {
+                Button {
+                    withAnimation(.none) { proxy.scrollTo("letter-\(letter)", anchor: .top) }
+                } label: {
                     Text(verbatim: letter).font(PLFont.sans(600, 11, relativeTo: .caption2)).foregroundStyle(PLColor.accent).frame(width: 22, height: 14)
                 }
                 .buttonStyle(.plain).accessibilityLabel(Text(verbatim: letter)).accessibilityHint("Jumps to this letter")

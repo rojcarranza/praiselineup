@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// The UI tests' fixed date (PLS-828): a seed that follows the clock gave weekend and month-end days different Sundays.

@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRD 6.3, PLS-304): "during a service, the leader's page turns in stage mode move every teammate's stage mode to the same song
@@ -16,17 +17,33 @@ final class LeaderFollowTests: SyncTestCase {
         private var sentCount = 0
         private var wait: TimeInterval = 0
         /// How long a send takes on the way to the server; one already sent still lands after the phone gave up on it.
-        var sendTime: TimeInterval { get { lock.withLock { wait } } set { lock.withLock { wait = newValue } } }
-        var position: LivePosition? { get { lock.withLock { held } } set { lock.withLock { held = newValue } } }
-        var offline: Bool { get { lock.withLock { down } } set { lock.withLock { down = newValue } } }
+        var sendTime: TimeInterval {
+            get { lock.withLock { wait } }
+            set { lock.withLock { wait = newValue } }
+        }
+        var position: LivePosition? {
+            get { lock.withLock { held } }
+            set { lock.withLock { held = newValue } }
+        }
+        var offline: Bool {
+            get { lock.withLock { down } }
+            set { lock.withLock { down = newValue } }
+        }
         var sends: Int { lock.withLock { sentCount } }
         func send(_ position: LivePosition) async throws {
             let delay = sendTime
             if delay > 0 { await withCheckedContinuation { done in DispatchQueue.global().asyncAfter(deadline: .now() + delay) { done.resume() } } }
-            try lock.withLock { if down { throw APIError(status: nil, message: "offline") }; held = LivePosition(songID: position.songID, index: position.index, page: position.page, updatedAt: Date()); sentCount += 1 }
+            try lock.withLock {
+                if down { throw APIError(status: nil, message: "offline") }
+                held = LivePosition(songID: position.songID, index: position.index, page: position.page, updatedAt: Date())
+                sentCount += 1
+            }
         }
         func read() async throws -> LivePosition? {
-            try lock.withLock { if down { throw APIError(status: nil, message: "offline") }; return held }
+            try lock.withLock {
+                if down { throw APIError(status: nil, message: "offline") }
+                return held
+            }
         }
     }
 
@@ -63,7 +80,8 @@ final class LeaderFollowTests: SyncTestCase {
         let moved = LeaderFollow.target(for: LivePosition(songID: "amazing", index: 2, page: 2), songIDs: songs)
         XCTAssertEqual(moved?.index, 1, "the lineup changed here: the nearer copy, the earlier when two are as near")
         XCTAssertEqual(moved?.page, 2)
-        XCTAssertNil(LeaderFollow.target(for: LivePosition(songID: "gone", index: 0, page: 0), songIDs: songs), "a song this phone does not have is not followed")
+        XCTAssertNil(
+            LeaderFollow.target(for: LivePosition(songID: "gone", index: 0, page: 0), songIDs: songs), "a song this phone does not have is not followed")
     }
 
     func testAPositionFromLastServiceIsNotFollowed() {
@@ -137,7 +155,8 @@ final class LeaderFollowTests: SyncTestCase {
         leader.turned(LivePosition(songID: "amazing", index: 1, page: 1))
         slot.offline = false
         await leader.settled()
-        XCTAssertEqual(slot.position?.place, LivePosition(songID: "amazing", index: 1, page: 1), "a turn made offline reaches the server once the network is back")
+        XCTAssertEqual(
+            slot.position?.place, LivePosition(songID: "amazing", index: 1, page: 1), "a turn made offline reaches the server once the network is back")
         XCTAssertTrue(leader.live)
     }
 
@@ -219,7 +238,12 @@ final class LeaderFollowTests: SyncTestCase {
         let session = StageSession(count: 4)
         nonisolated(unsafe) var heldWhenQueued: LivePosition?
         nonisolated(unsafe) var queued = false
-        let leader = LeaderFollow(role: .leader, link: slot, queueEnd: { heldWhenQueued = slot.position; queued = true })
+        let leader = LeaderFollow(
+            role: .leader, link: slot,
+            queueEnd: {
+                heldWhenQueued = slot.position
+                queued = true
+            })
         await leader.pollOnce(session, songIDs: songs)
         await leader.settled()
         slot.sendTime = 0.2
@@ -271,7 +295,10 @@ final class LeaderFollowTests: SyncTestCase {
         let none = try await link.read()
         XCTAssertNil(none, "a server without the route, or without a leader, is nobody to follow")
         nonisolated(unsafe) var body: Data?
-        SyncStub.routes["PUT \(path)"] = { data in body = data; return (204, "") }
+        SyncStub.routes["PUT \(path)"] = { data in
+            body = data
+            return (204, "")
+        }
         SyncStub.routes["GET \(path)"] = { _ in (200, #"{"songID":"holy","index":0,"page":2,"updatedAt":"2026-11-17T10:00:00Z"}"#) }
         try await link.send(LivePosition(songID: "holy", index: 0, page: 2))
         let sent = try JSONSerialization.jsonObject(with: XCTUnwrap(body)) as? [String: Any]

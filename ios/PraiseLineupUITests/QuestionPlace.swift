@@ -8,11 +8,14 @@ extension XCUIApplication {
     func assertQuestion(pointsAt row: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let popover = popovers.firstMatch
         XCTAssertTrue(popover.exists, "\(name): the question opens as a popover", file: file, line: line)
-        let question = popover.frame, asked = row.frame
-        XCTAssertTrue(abs(question.maxY - asked.minY) <= 2 || abs(question.minY - asked.maxY) <= 2,
-                      "\(name): the question (\(question)) points at its row (\(asked))", file: file, line: line)
-        XCTAssertTrue(question.maxX > asked.minX && question.minX < asked.maxX,
-                      "\(name): the question (\(question)) is across from its row (\(asked))", file: file, line: line)
+        let question = popover.frame
+        let asked = row.frame
+        XCTAssertTrue(
+            abs(question.maxY - asked.minY) <= 2 || abs(question.minY - asked.maxY) <= 2,
+            "\(name): the question (\(question)) points at its row (\(asked))", file: file, line: line)
+        XCTAssertTrue(
+            question.maxX > asked.minX && question.minX < asked.maxX,
+            "\(name): the question (\(question)) is across from its row (\(asked))", file: file, line: line)
     }
 
     /// Drags the page up until `row` sits clear of the tab bar, each drag no further than the row needs and held at its end, so the page

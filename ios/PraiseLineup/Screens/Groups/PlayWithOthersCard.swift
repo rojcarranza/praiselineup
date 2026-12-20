@@ -26,8 +26,12 @@ struct PlayWithOthersCard: View {
         .plSheet(isPresented: $choosing, detent: .auto) {
             PLSheetContent(title: "Start a group", onClose: { choosing = false }) {
                 VStack(spacing: PLSpace.s3) {
-                    row(icon: "users", title: "With my band", detail: "Shared songs, setlists and a feed for notes.", id: "start-group-band") { onGroups(.band) }
-                    row(icon: "church", title: "With my church team", detail: "Sunday setlists, the rota and the team feed.", id: "start-group-church") { onGroups(.create) }
+                    row(icon: "users", title: "With my band", detail: "Shared songs, setlists and a feed for notes.", id: "start-group-band") {
+                        onGroups(.band)
+                    }
+                    row(icon: "church", title: "With my church team", detail: "Sunday setlists, the rota and the team feed.", id: "start-group-church") {
+                        onGroups(.create)
+                    }
                 }
             }
         }

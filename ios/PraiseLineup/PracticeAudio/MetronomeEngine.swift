@@ -152,8 +152,11 @@ final class MetronomeEngine {
         self.engine = engine
         self.managesSession = managesSession
         storedSound = defaults.string(forKey: Self.soundKey).flatMap(MetronomeSound.init(rawValue:)) ?? Self.defaultSound
-        if let saved = defaults.object(forKey: Self.volumeKey) as? Double { storedVolume = min(max(saved, Self.volumeRange.lowerBound), Self.volumeRange.upperBound) }
-        configurationObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+        if let saved = defaults.object(forKey: Self.volumeKey) as? Double {
+            storedVolume = min(max(saved, Self.volumeRange.lowerBound), Self.volumeRange.upperBound)
+        }
+        configurationObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) {
+            [weak self] _ in
             MainActor.assumeIsolated { self?.engineConfigurationChanged() }
         }
     }
@@ -171,14 +174,19 @@ final class MetronomeEngine {
         if let bpm { self.bpm = bpm }
         if let time { self.time = time }
         if let countInBars { self.countInBars = countInBars }
-        var sampleRate = 48_000.0, outputLatency: TimeInterval = 0
+        var sampleRate = 48_000.0
+        var outputLatency: TimeInterval = 0
         if managesSession {
             PlaybackSession.shared.claim(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) })
             let session = AVAudioSession.sharedInstance()
             if session.sampleRate > 0 { sampleRate = session.sampleRate }
             outputLatency = session.outputLatency
         }
-        guard let player = try? self.player ?? ClickPlayer(engine: engine, sampleRate: sampleRate) else { run = run.after(.startFailed); releaseSession(); return }
+        guard let player = try? self.player ?? ClickPlayer(engine: engine, sampleRate: sampleRate) else {
+            run = run.after(.startFailed)
+            releaseSession()
+            return
+        }
         self.player = player
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
         player.band = band
@@ -306,15 +314,19 @@ final class MetronomeEngine {
     var isCountingIn: Bool { beatPosition()?.isCountIn == true }
 
     private func schedule(countInBars: Int, sampleRate: Double) -> ClickSchedule {
-        ClickSchedule(bpm: Double(bpm * ticksPerBeat), beatsPerBar: storedMeter.ticksPerBar(for: playingSound), countInBars: countInBars, sampleRate: sampleRate,
-                      startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
+        ClickSchedule(
+            bpm: Double(bpm * ticksPerBeat), beatsPerBar: storedMeter.ticksPerBar(for: playingSound), countInBars: countInBars, sampleRate: sampleRate,
+            startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
     }
 
     /// Keeps the beat last heard and stops the click once the band is done. The player schedules its own beats.
     private func followPlayer() {
         guard isPlaying, let player, let now = player.currentSampleTime else { return }
         // The band plays the song once, rings the last chord and stops with the click. A loop has no end.
-        if loopBeats == nil, let end = player.bandEndSampleTime, now > end + Int64(BandLanes.ringSeconds * player.sampleRate) { stop(); return }
+        if loopBeats == nil, let end = player.bandEndSampleTime, now > end + Int64(BandLanes.ringSeconds * player.sampleRate) {
+            stop()
+            return
+        }
         if let beat = player.currentBeat() { lastSounding = beat }
     }
 

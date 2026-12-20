@@ -1,6 +1,7 @@
 import Foundation
+
 #if DEBUG && targetEnvironment(simulator)
-import ObjectiveC
+    import ObjectiveC
 #endif
 
 /// Intent (issue #728's goal): a UI test that types keeps its usual pace afterwards. On the iPad Pro 11 simulator the first-run suite's
@@ -20,23 +21,23 @@ enum KeepKeysOnScreen {
     /// Called first as the app starts.
     static func applyIfAsked() {
         #if DEBUG && targetEnvironment(simulator)
-        if UserDefaults.standard.bool(forKey: "plKeepKeysOnScreen") { apply() }
+            if UserDefaults.standard.bool(forKey: "plKeepKeysOnScreen") { apply() }
         #endif
     }
 
     #if DEBUG && targetEnvironment(simulator)
-    /// Makes the keyboard's state manager and the keyboard itself answer that automatic minimizing is off. Returns whether both now do:
-    /// under a UIKit that renamed either, the keys go on minimizing.
-    @discardableResult
-    static func apply() -> Bool {
-        let getter = NSSelectorFromString("automaticMinimizationEnabled")
-        let off: @convention(block) (AnyObject) -> Bool = { _ in false }
-        let changed = ["_UIKeyboardStateManager", "UIKeyboardImpl"].filter { name in
-            guard let type = NSClassFromString(name), let method = class_getInstanceMethod(type, getter) else { return false }
-            method_setImplementation(method, imp_implementationWithBlock(off))
-            return true
+        /// Makes the keyboard's state manager and the keyboard itself answer that automatic minimizing is off. Returns whether both now do:
+        /// under a UIKit that renamed either, the keys go on minimizing.
+        @discardableResult
+        static func apply() -> Bool {
+            let getter = NSSelectorFromString("automaticMinimizationEnabled")
+            let off: @convention(block) (AnyObject) -> Bool = { _ in false }
+            let changed = ["_UIKeyboardStateManager", "UIKeyboardImpl"].filter { name in
+                guard let type = NSClassFromString(name), let method = class_getInstanceMethod(type, getter) else { return false }
+                method_setImplementation(method, imp_implementationWithBlock(off))
+                return true
+            }
+            return changed.count == 2
         }
-        return changed.count == 2
-    }
     #endif
 }

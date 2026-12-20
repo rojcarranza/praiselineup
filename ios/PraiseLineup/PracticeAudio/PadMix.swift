@@ -51,7 +51,8 @@ struct PadMix: Equatable {
     mutating func advance(by seconds: TimeInterval) {
         for i in layers.indices {
             let step = layers[i].pace * max(seconds, 0)
-            let level = layers[i].level, target = layers[i].target
+            let level = layers[i].level
+            let target = layers[i].target
             layers[i].level = level < target ? min(level + step, target) : max(level - step, target)
         }
         layers.removeAll { $0.target == 0 && $0.level == 0 }

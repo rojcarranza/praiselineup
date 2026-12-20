@@ -120,7 +120,10 @@ struct ChartEditSession: Equatable {
     /// A chord on its way to another word.
     var moving: ChartChordTarget? { if case .moving(let target) = focus { target } else { nil } }
 
-    private mutating func endFocus() { focus = .none; arriving = nil }
+    private mutating func endFocus() {
+        focus = .none
+        arriving = nil
+    }
 
     /// The one place a tap or a sheet changes the focus. A chord tap or a word tap while a chord is on the move puts the chord there (when
     /// the side allows it); otherwise it opens the chord's menu or the picker.
@@ -134,7 +137,10 @@ struct ChartEditSession: Equatable {
         switch event {
         case .tapChord(let target):
             if let chord = moving {
-                guard allows(.moveChord) else { endFocus(); return }
+                guard allows(.moveChord) else {
+                    endFocus()
+                    return
+                }
                 let word = ChartWordTarget(anchor: target.anchor, offset: target.offset, text: "")
                 guard allows(.moveChord, word: word) else { return }
                 moveChord(chord, to: word)
@@ -143,7 +149,10 @@ struct ChartEditSession: Equatable {
             }
         case .tapWord(let word):
             if let chord = moving {
-                guard allows(.moveChord) else { endFocus(); return }
+                guard allows(.moveChord) else {
+                    endFocus()
+                    return
+                }
                 guard allows(.moveChord, word: word) else { return }
                 moveChord(chord, to: word)
             } else {
@@ -152,7 +161,9 @@ struct ChartEditSession: Equatable {
         case .openVersions: focus = .versions
         case .startMove(let target): focus = .moving(target)
         case .cancelMove: if moving != nil { focus = .none }
-        case .switchTo(let next): focus = .none; arriving = next
+        case .switchTo(let next):
+            focus = .none
+            arriving = next
         case .arrive: break
         case .close: if moving == nil { focus = .none }
         }
@@ -192,7 +203,8 @@ struct ChartEditSession: Equatable {
 
     mutating func markSaved() {
         saved = draft
-        past = []; future = []
+        past = []
+        future = []
     }
 
     // MARK: A newer chart
@@ -220,7 +232,8 @@ struct ChartEditSession: Equatable {
     /// holds follows it, so Save never adds the song a second time.
     mutating func follow(id: String) {
         guard song.id != id else { return }
-        saved.song.id = id; draft.song.id = id
+        saved.song.id = id
+        draft.song.id = id
         for i in past.indices { past[i].song.id = id }
         for i in future.indices { future[i].song.id = id }
     }
@@ -247,7 +260,8 @@ struct ChartEditSession: Equatable {
         change { snap in
             let a = word.anchor
             guard snap.song.chart.sections.indices.contains(a.section), snap.song.chart.sections[a.section].lines.indices.contains(a.line),
-                  let text = AddedChords.word(at: word.offset, in: snap.song.chart.sections[a.section].lines[a.line]) else { return }
+                let text = AddedChords.word(at: word.offset, in: snap.song.chart.sections[a.section].lines[a.line])
+            else { return }
             snap.added.removeAll { $0.sectionIndex == a.section && $0.lineIndex == a.line && $0.offset == word.offset }
             snap.added.append(AddedChord(sectionIndex: a.section, lineIndex: a.line, offset: word.offset, chord: chord, word: text))
         }
@@ -289,7 +303,8 @@ struct ChartEditSession: Equatable {
 
     /// True when the chords of `new` are not the chords of `old` in the same places: another count, or the same chords in another order.
     static func beatsNoLongerFit(old: ChartLineModel, new: ChartLineModel) -> Bool {
-        let before = old.segments.compactMap(\.chord), after = new.segments.compactMap(\.chord)
+        let before = old.segments.compactMap(\.chord)
+        let after = new.segments.compactMap(\.chord)
         if before.count != after.count { return true }
         return before != after && before.sorted() == after.sorted()
     }
@@ -361,7 +376,8 @@ struct ChartEditSession: Equatable {
     /// For each line whose segments changed since the last save, where each old segment's words are now: ink addressed by segment follows them.
     var segmentMaps: [(section: Int, line: Int, map: [Int: Int])] {
         guard songChanged else { return [] }
-        let old = saved.song.chart.sections, new = draft.song.chart.sections
+        let old = saved.song.chart.sections
+        let new = draft.song.chart.sections
         var maps: [(Int, Int, [Int: Int])] = []
         for s in old.indices where new.indices.contains(s) {
             for l in old[s].lines.indices where new[s].lines.indices.contains(l) && new[s].lines[l].segments != old[s].lines[l].segments {

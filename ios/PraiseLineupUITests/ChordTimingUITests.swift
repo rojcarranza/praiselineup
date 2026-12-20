@@ -115,9 +115,15 @@ final class ChordTimingUITests: UITestCase {
 
     /// `recording` is the pick written into the app's defaults for this chart (an Apple Music pick, with its length); `live` marks a test that
     /// reaches lrclib.net.
-    private func launch(tempo: Int, title: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
-                        live: Bool = true, timed: Bool = false, route: Bool = true, extra: [String] = []) throws -> XCUIApplication {
-        if live { try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request") }
+    private func launch(
+        tempo: Int, title: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
+        live: Bool = true, timed: Bool = false, route: Bool = true, extra: [String] = []
+    ) throws -> XCUIApplication {
+        if live {
+            try XCTSkipIf(
+                ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1",
+                "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request")
+        }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
         try (timed ? timedChart(title: title) : chart(tempo: tempo, title: title)).write(to: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
@@ -129,9 +135,12 @@ final class ChordTimingUITests: UITestCase {
         let app = XCUIApplication()
         // Each launch starts from an empty store: one left by an earlier run keeps a chart this test saved with typed beats, so the
         // song would time nothing, and one left by another suite can make this person a member, who is not offered For everyone.
-        app.launchArguments = (route ? ["-plRoute", "song-" + songID] : []) + ["-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
-                               "-appleMusicTrack." + songID, "<\(hex)>",
-                               "-plImport", file.path, "-plImportSave"] + extra
+        app.launchArguments =
+            (route ? ["-plRoute", "song-" + songID] : []) + [
+                "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
+                "-appleMusicTrack." + songID, "<\(hex)>",
+                "-plImport", file.path, "-plImportSave",
+            ] + extra
         app.launch()
         return app
     }
@@ -212,8 +221,9 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertTrue(strip.waitForExistence(timeout: 20), "the song page shows no song order")
         let sungLabel = "Song order: Intro, Verse 1, Verse 2, Chorus, Verse 3, Chorus, Outro"
         let followed = NSPredicate(format: "label == %@", sungLabel)
-        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: followed, object: strip)], timeout: 20), .completed,
-                       "the page does not show the recording's order: \(strip.label)")
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: followed, object: strip)], timeout: 20), .completed,
+            "the page does not show the recording's order: \(strip.label)")
         strip.tap()
         let source = second.staticTexts["song-order-source"]
         XCTAssertTrue(source.waitForExistence(timeout: 5), "Song order did not open")
@@ -251,7 +261,8 @@ final class ChordTimingUITests: UITestCase {
     /// PLS-767 part 1 (scenario tempo-failure-changes-nothing): with the tempo service failing, the song is still timed, at its own tempo,
     /// and Edit chart reports no far tempo and no change to the chart. Real lrclib.net; the tempo call fails by launch argument.
     func testAFailingTempoServiceStillTimesTheChartAndChangesNothing() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Tempoless", extra: ["-plState", "spotify=demo", "-plTimingReadout", "-plTimingServices", "tempoFails"])
+        let app = try launch(
+            tempo: 109, title: "Praise You Anywhere Tempoless", extra: ["-plState", "spotify=demo", "-plTimingReadout", "-plTimingServices", "tempoFails"])
         let (label, timed) = waitForReadout(app) { $0.contains("cho-praiseyouanywheretempoless=timed") }
         XCTAssertTrue(timed, "the song was not timed with the tempo service failing: \(label)")
         openForEveryone(app)

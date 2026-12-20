@@ -136,31 +136,33 @@ enum PLRowTile {
     /// The tile's colour in light or dark, from the design's tokens.
     func tile(dark: Bool) -> PLColorValue {
         let theme = dark ? DesignTokens.dark : PLLightTheme.current.colors
-        let value: PLColorValue? = switch self {
-        case .accent: theme["accent-fill"]
-        case .dawn: DesignTokens.palette["dawn-500"]
-        case .warning: theme["warning"]
-        case .shout: DesignTokens.palette["shout-500"]
-        case .green: DesignTokens.palette["green-700"]
-        // In dark mode the sky group tile turns pale, for a night glyph; a row keeps the light one in both, as its other tiles keep theirs.
-        case .sky: DesignTokens.light["look-sky-solid"]
-        case .red: DesignTokens.palette["red-500"]
-        case .danger: theme["danger"]
-        case .night: DesignTokens.palette["night-500"]
-        case .secondary: theme["text-secondary"]
-        }
+        let value: PLColorValue? =
+            switch self {
+            case .accent: theme["accent-fill"]
+            case .dawn: DesignTokens.palette["dawn-500"]
+            case .warning: theme["warning"]
+            case .shout: DesignTokens.palette["shout-500"]
+            case .green: DesignTokens.palette["green-700"]
+            // In dark mode the sky group tile turns pale, for a night glyph; a row keeps the light one in both, as its other tiles keep theirs.
+            case .sky: DesignTokens.light["look-sky-solid"]
+            case .red: DesignTokens.palette["red-500"]
+            case .danger: theme["danger"]
+            case .night: DesignTokens.palette["night-500"]
+            case .secondary: theme["text-secondary"]
+            }
         guard let value else { preconditionFailure("No colour token for the \(self) row tile") }
         return value
     }
 
     /// The glyph's colour on the tile in light or dark.
     func glyph(dark: Bool) -> PLColorValue {
-        let value: PLColorValue? = switch self {
-        case .accent: (dark ? DesignTokens.dark : PLLightTheme.current.colors)["text-on-accent"]
-        case .dawn, .warning, .shout: DesignTokens.palette["night-900"]
-        case .secondary: DesignTokens.palette[dark ? "night-900" : "linen-0"]
-        case .green, .sky, .red, .danger, .night: DesignTokens.palette["linen-0"]
-        }
+        let value: PLColorValue? =
+            switch self {
+            case .accent: (dark ? DesignTokens.dark : PLLightTheme.current.colors)["text-on-accent"]
+            case .dawn, .warning, .shout: DesignTokens.palette["night-900"]
+            case .secondary: DesignTokens.palette[dark ? "night-900" : "linen-0"]
+            case .green, .sky, .red, .danger, .night: DesignTokens.palette["linen-0"]
+            }
         guard let value else { preconditionFailure("No colour token for the glyph on the \(self) row tile") }
         return value
     }
@@ -258,10 +260,14 @@ struct PLListRow<Trailing: View>: View {
 }
 
 extension PLListRow where Trailing == EmptyView {
-    init(icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, avatar: String? = nil, avatarID: UUID? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
-         accessory: PLRowAccessory = .none, destructive: Bool = false, wholeWords: Bool = false, verbatim: Bool = false, action: (() -> Void)? = nil) {
-        self.init(icon: icon, tile: tile, look: look, avatar: avatar, avatarID: avatarID, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
-                  destructive: destructive, wholeWords: wholeWords, verbatim: verbatim, action: action, trailing: { EmptyView() })
+    init(
+        icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, avatar: String? = nil, avatarID: UUID? = nil, title: String,
+        subtitle: String? = nil, detail: String? = nil,
+        accessory: PLRowAccessory = .none, destructive: Bool = false, wholeWords: Bool = false, verbatim: Bool = false, action: (() -> Void)? = nil
+    ) {
+        self.init(
+            icon: icon, tile: tile, look: look, avatar: avatar, avatarID: avatarID, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
+            destructive: destructive, wholeWords: wholeWords, verbatim: verbatim, action: action, trailing: { EmptyView() })
     }
 }
 
@@ -330,7 +336,11 @@ struct PLSongRow: View {
                         if starter { PLBadge(text: "Songbook", tone: .starter, icon: "file-music", compact: true) }
                         if combined { PLBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
                         if let owner {
-                            if let ownerLook { PLGroupTag(look: ownerLook, name: owner, spoken: ownerSpoken) } else { PLBadge(text: owner, tone: .neutral, compact: true, verbatim: ownerVerbatim) }
+                            if let ownerLook {
+                                PLGroupTag(look: ownerLook, name: owner, spoken: ownerSpoken)
+                            } else {
+                                PLBadge(text: owner, tone: .neutral, compact: true, verbatim: ownerVerbatim)
+                            }
                         }
                     }
                     let stacked = VStackLayout(alignment: .leading, spacing: PLSpace.s3)
@@ -338,12 +348,21 @@ struct PLSongRow: View {
                     Group {
                         if starter && !typeSize.isAccessibilitySize {
                             ViewThatFits(in: .horizontal) {
-                                HStack(spacing: PLSpace.s3) { PLWholeWords(title).plText(.headline).fixedSize(horizontal: true, vertical: false); badges }
-                                stacked { PLWholeWords(title).plText(.headline); badges }
+                                HStack(spacing: PLSpace.s3) {
+                                    PLWholeWords(title).plText(.headline).fixedSize(horizontal: true, vertical: false)
+                                    badges
+                                }
+                                stacked {
+                                    PLWholeWords(title).plText(.headline)
+                                    badges
+                                }
                             }
                         } else {
                             let titleLine = typeSize.isAccessibilitySize ? AnyLayout(stacked) : AnyLayout(HStackLayout(spacing: PLSpace.s3))
-                            titleLine { PLWholeWords(title).plText(.headline); badges }
+                            titleLine {
+                                PLWholeWords(title).plText(.headline)
+                                badges
+                            }
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -358,7 +377,8 @@ struct PLSongRow: View {
                             .foregroundStyle(notTeamKey ? PLColor.warningSoftText : PLColor.accentSoftText)
                             .padding(.horizontal, PLSpace.s4).frame(minWidth: 34, minHeight: 28)
                             .background(notTeamKey ? PLColor.warningSoft : PLColor.accentSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .accessibilityLabel(keyLabel ?? (notTeamKey ? String(localized: "Key \(keyName), not the team key") : String(localized: "Key \(keyName)")))
+                            .accessibilityLabel(
+                                keyLabel ?? (notTeamKey ? String(localized: "Key \(keyName), not the team key") : String(localized: "Key \(keyName)")))
                     }
                     if let ready {
                         ZStack {

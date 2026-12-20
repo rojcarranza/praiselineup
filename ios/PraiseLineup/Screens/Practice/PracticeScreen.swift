@@ -29,8 +29,10 @@ struct PracticeScreen: View {
                 } else {
                     PLListGroup(header: "Keep practising", inset: false) {
                         ForEach(store.practisingSongs) { song in
-                            PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                                      starter: song.starter, combined: song.combined, ready: store.isReady(song.id)) { onOpen(song.id) }.progress(store.shownProgress(song.id))
+                            PLSongRow(
+                                title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
+                                starter: song.starter, combined: song.combined, ready: store.isReady(song.id)
+                            ) { onOpen(song.id) }.progress(store.shownProgress(song.id))
                         }
                     }
                 }
@@ -42,7 +44,14 @@ struct PracticeScreen: View {
         .plScreenBackground()
         .navigationTitle("Practice")
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
-        .plSheet(isPresented: $editingSetlist, detent: .large, takesTyping: true) { SetlistEditorSheet(onClose: { editingSetlist = false }, onLibrary: { editingSetlist = false; onLibrary() }) }
+        .plSheet(isPresented: $editingSetlist, detent: .large, takesTyping: true) {
+            SetlistEditorSheet(
+                onClose: { editingSetlist = false },
+                onLibrary: {
+                    editingSetlist = false
+                    onLibrary()
+                })
+        }
         .plSheet(isPresented: $pickingSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { pickingSongbook = false } }
         .plSheet(isPresented: $showWhere, detent: .large) { WhereThingsSheet { showWhere = false } }
     }
@@ -51,7 +60,9 @@ struct PracticeScreen: View {
     private func step(_ step: GuideStep) {
         switch step {
         case .openSong: onLibrary()
-        case .addSong: store.pendingAddSong = true; onLibrary()
+        case .addSong:
+            store.pendingAddSong = true
+            onLibrary()
         case .chooseSongs: pickingSongbook = true
         case .buildSetlist: openSetlist()
         case .playStage: if store.setlistSongs.isEmpty { openSetlist() } else { onStage() }
@@ -68,7 +79,8 @@ struct PracticeScreen: View {
                 Text("Plus: unlimited songs of your own").plText(.headline).accessibilityIdentifier("free-songs-count")
             }
         } else {
-            let used = store.ownSongCount, limit = ChurchStore.freeSongLimit
+            let used = store.ownSongCount
+            let limit = ChurchStore.freeSongLimit
             PLCard {
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
                     Text("\(min(used, limit)) of \(limit) free songs").plText(.headline).accessibilityIdentifier("free-songs-count")
@@ -81,7 +93,9 @@ struct PracticeScreen: View {
                     .frame(height: 6)
                     .accessibilityHidden(true)
                     if used >= limit { Text("All 30 are used. Plus adds more.").plText(.subhead, color: PLColor.textSecondary) }
-                    Button { showPlus = true } label: {
+                    Button {
+                        showPlus = true
+                    } label: {
                         Text("More with Plus").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
                             .frame(minHeight: PLLayout.hitMin, alignment: .leading).contentShape(Rectangle())
                     }
@@ -138,11 +152,15 @@ struct SetlistEditorSheet: View {
             if store.songs.isEmpty { noSongs } else { picker }
         } footer: {
             if !store.songs.isEmpty {
-                PLButton(title: "Save setlist", size: .lg, full: true) { store.saveSetlist(draft); onClose() }.accessibilityIdentifier("save-setlist")
+                PLButton(title: "Save setlist", size: .lg, full: true) {
+                    store.saveSetlist(draft)
+                    onClose()
+                }.accessibilityIdentifier("save-setlist")
             }
         }
         .onAppear {
-            draft = store.setlist; if draft.name == "My setlist" && draft.songIDs.isEmpty { draft.name = "" }
+            draft = store.setlist
+            if draft.name == "My setlist" && draft.songIDs.isEmpty { draft.name = "" }
             SheetTiming.drawn("SetlistOpen")
         }
         .plSheet(isPresented: $pickingSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { pickingSongbook = false } }
@@ -167,14 +185,19 @@ struct SetlistEditorSheet: View {
 
     private var picker: some View {
         VStack(alignment: .leading, spacing: PLSpace.s6) {
-            PLTextField(label: "Name", placeholder: "Open mic, Friday", text: $draft.name).autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("setlist-name")
+            PLTextField(label: "Name", placeholder: "Open mic, Friday", text: $draft.name).autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier(
+                "setlist-name")
             PLLazyListGroup(header: "Songs", footer: "Songs play in the order you tap them.", inset: false, items: store.songs) { song in
                 let place = draft.songIDs.firstIndex(of: song.id)
-                PLListRow(title: song.title, subtitle: place.map { String(localized: "Song \($0 + 1)") } ?? song.artist, accessory: place == nil ? .none : .check) {
+                PLListRow(
+                    title: song.title, subtitle: place.map { String(localized: "Song \($0 + 1)") } ?? song.artist, accessory: place == nil ? .none : .check
+                ) {
                     if let place { draft.songIDs.remove(at: place) } else { draft.songIDs.append(song.id) }
                 }
                 .accessibilityIdentifier("setlist-pick-\(song.id)")
-            } empty: { EmptyView() }
+            } empty: {
+                EmptyView()
+            }
         }
     }
 }

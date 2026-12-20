@@ -72,8 +72,10 @@ extension AccessibilityAuditTests {
         let published = app.staticTexts["Published"]
         XCTAssertTrue(published.waitForExistence(timeout: 10), "the sample lineup starts published")
         let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
-        let publishedHeight = published.frame.height, dateHeight = date.frame.height
-        let holy = app.buttons["lineup-holy"], other = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-' AND identifier != 'lineup-holy'")).firstMatch
+        let publishedHeight = published.frame.height
+        let dateHeight = date.frame.height
+        let holy = app.buttons["lineup-holy"]
+        let other = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-' AND identifier != 'lineup-holy'")).firstMatch
         holy.press(forDuration: 1.0, thenDragTo: other, withVelocity: .slow, thenHoldForDuration: 0.5)
         let draft = app.staticTexts["Draft"]
         XCTAssertTrue(draft.waitForExistence(timeout: 5), "an edit makes the lineup a draft")
@@ -168,8 +170,10 @@ extension AccessibilityAuditTests {
 
     /// Cyrillic letters drawn as Latin ones. Text recognition read the picture of Capo at the smallest accessibility size as "Саро", every
     /// letter Cyrillic, and did so too when told to read English alone.
-    private static let latinLookAlikes: [Character: Character] = ["А": "A", "В": "B", "С": "C", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O",
-        "Р": "P", "Т": "T", "Х": "X", "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "у": "y", "х": "x", "і": "i"]
+    private static let latinLookAlikes: [Character: Character] = [
+        "А": "A", "В": "B", "С": "C", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O",
+        "Р": "P", "Т": "T", "Х": "X", "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "у": "y", "х": "x", "і": "i",
+    ]
 
     /// Where the label's letters start in a picture of a dock button, in the screen's points: the top of the lowest band of rows with a dark
     /// pixel. The label is the button's last line, under its value or icon and the space between them, and its letters are darker than the dock.
@@ -178,9 +182,14 @@ extension AccessibilityAuditTests {
         let (width, height) = (image.width, image.height)
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let drawn = pixels.withUnsafeMutableBytes { bytes in
-            CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-                .map { $0.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height)); return true } ?? false
+            CGContext(
+                data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+            .map {
+                $0.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+                return true
+            } ?? false
         }
         guard drawn else { return nil }
         // Row 0 of the bitmap is the picture's top. A pixel is dark below half the luminance of white.
@@ -259,7 +268,9 @@ extension AccessibilityAuditTests {
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
         try XCTSkipUnless(editor.isHittable, "an iPad mini's Library opens over the editor; the iPad Pro's run shows the same row")
         editor.tap()
-        editor.typeText("{title: Jesus Thy Blood and Righteousness}\n{lyricist: Nikolaus Zinzendorf}\n{copyright: Public domain}\n{key: D}\n{tempo: 72}\n{time: 4/4}\n[D]Jesus Thy blood and righteousness")
+        editor.typeText(
+            "{title: Jesus Thy Blood and Righteousness}\n{lyricist: Nikolaus Zinzendorf}\n{copyright: Public domain}\n{key: D}\n{tempo: 72}\n{time: 4/4}\n[D]Jesus Thy blood and righteousness"
+        )
         app.buttons["Save"].tap()
         let row = app.buttons["song-typed-jesusthybloodandrighteousness"]
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the Library did not show the typed song")
@@ -350,7 +361,9 @@ extension AccessibilityAuditTests {
         continueAfterFailure = true
         for part in ["Chords", "Vocals", "Drums"] {
             // Text recognition reads nothing from the Pad pill on the light iPad stage, though it is legible: this checks layout, so it keeps the dark stage it was written on.
-            let app = launch(route: "stage", extra: ["-stageLook", "Dark", "-myPart", part, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+            let app = launch(
+                route: "stage",
+                extra: ["-stageLook", "Dark", "-myPart", part, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             let hold = app.buttons["Hold to exit"]
             XCTAssertTrue(hold.waitForExistence(timeout: 10), "\(part): stage mode did not open")
             XCTAssertTrue(hold.isHittable, "\(part): Hold to exit started off the screen")
@@ -369,10 +382,14 @@ extension AccessibilityAuditTests {
     func testStagePageKeepsItsChartAboveTheFooterAndItsDetailsWhole() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for all of the page at these sizes")
         continueAfterFailure = true
-        func texts(_ element: XCUIElementSnapshot) -> [XCUIElementSnapshot] { (element.elementType == .staticText ? [element] : []) + element.children.flatMap(texts) }
+        func texts(_ element: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+            (element.elementType == .staticText ? [element] : []) + element.children.flatMap(texts)
+        }
         for part in ["Chords", "Vocals"] {
             for size in ["AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"] {
-                let app = launch(route: "stage", extra: ["-myPart", part, "-plState", "stageSong=4", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+                let app = launch(
+                    route: "stage",
+                    extra: ["-myPart", part, "-plState", "stageSong=4", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
                 // The container takes the scroll view's kind on the page that scrolls.
                 let stage = app.descendants(matching: .any)["stage-mode"]
                 XCTAssertTrue(stage.waitForExistence(timeout: 10), "\(part) at \(size): stage mode did not open")
@@ -386,7 +403,9 @@ extension AccessibilityAuditTests {
                 }
                 try assertShowsWhole(["SONG", "OF"], in: stage.staticTexts["SONG 4 OF 5"], of: app)
                 try assertShowsWhole(["It", "Is", "Well", "with", "My", "Soul"], in: stage.staticTexts["It Is Well with My Soul"], of: app)
-                try assertShowsWhole(["Last", "chorus", "cappella", "Watch", "Anna", "for", "the", "cut-off"], in: stage.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Stage note'")).firstMatch, of: app)
+                try assertShowsWhole(
+                    ["Last", "chorus", "cappella", "Watch", "Anna", "for", "the", "cut-off"],
+                    in: stage.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Stage note'")).firstMatch, of: app)
                 // A name cut short loses its last word; on the iPhone Duo recognition reads the whole first word as "Amazina". The Next label is a button that
                 // opens the next song, labelled "Next, Amazing Grace · G ›"; its two lines stay static texts of their own, so the footer above still has them.
                 try assertShowsWhole(["Grace"], in: stage.buttons["stage-next-song"], of: app)
@@ -397,25 +416,25 @@ extension AccessibilityAuditTests {
 
     /// A hymn as a song file has it, whose last word all but fills an iPhone SE's line at the largest text size.
     private static let jesusThyBlood = """
-    {title: Jesus Thy Blood and Righteousness}
-    {lyricist: Nikolaus Zinzendorf}
-    {key: D}
-    {tempo: 72}
-    {time: 4/4}
-    {start_of_verse: Verse 1}
-    [D]Jesus Thy blood and [A]righteousness
-    """
+        {title: Jesus Thy Blood and Righteousness}
+        {lyricist: Nikolaus Zinzendorf}
+        {key: D}
+        {tempo: 72}
+        {time: 4/4}
+        {start_of_verse: Verse 1}
+        [D]Jesus Thy blood and [A]righteousness
+        """
 
     /// A chant typed with hyphens for spaces, so its title is one word more than twice as wide as any iPhone's line at the largest text size.
     private static let hallelujah = """
-    {title: Hallelujah-Hallelujah-Hallelujah-Hallelujah}
-    {lyricist: Traditional}
-    {key: G}
-    {tempo: 80}
-    {time: 4/4}
-    {start_of_verse: Verse 1}
-    [G]Hallelujah, hallelujah
-    """
+        {title: Hallelujah-Hallelujah-Hallelujah-Hallelujah}
+        {lyricist: Traditional}
+        {key: G}
+        {tempo: 80}
+        {time: 4/4}
+        {start_of_verse: Verse 1}
+        [G]Hallelujah, hallelujah
+        """
 
     /// PREB-60: "At the accessibility text sizes on an iPhone, the Drums stage page shows the whole song title, however long it is." On main the iPhone SE cut
     /// It Is Well with My Soul to "It Is Well / with My S…" at the largest size, and a longer title on it from the smallest of these sizes. It Is Well runs at
@@ -427,7 +446,7 @@ extension AccessibilityAuditTests {
         let songs = [Self.praiseToTheLord, Self.jesusThyBlood, Self.hallelujah]
         let files = songs.map { _ in FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho") }
         for (file, song) in zip(files, songs) { try song.write(to: file, atomically: true, encoding: .utf8) }
-        defer { files.forEach { try? FileManager.default.removeItem(at: $0) } }
+        defer { for file in files { try? FileManager.default.removeItem(at: file) } }
 
         // The leader adds the songs at the default size, and each opens in stage mode after the five of the sample lineup, in the order of the files.
         let opened = launch(route: "lineup-editor", extra: ["-plImport", files.map(\.path).joined(separator: "|"), "-plImportSave"])
@@ -441,20 +460,29 @@ extension AccessibilityAuditTests {
         }
         opened.terminate()
 
-        let titles = ["It Is Well with My Soul", "Praise to the Lord, the Almighty, the King of Creation", "Jesus Thy Blood and Righteousness", "Hallelujah-Hallelujah-Hallelujah-Hallelujah"]
+        let titles = [
+            "It Is Well with My Soul", "Praise to the Lord, the Almighty, the King of Creation", "Jesus Thy Blood and Righteousness",
+            "Hallelujah-Hallelujah-Hallelujah-Hallelujah",
+        ]
         let everySize = ["AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"]
         let pages = everySize.map { ($0, 4) } + [everySize[0], everySize[4]].flatMap { size in (6...8).map { (size, $0) } }
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
             for (size, song) in pages {
-                let app = launch(route: "stage", extra: ["-myPart", "Drums", "-plState", "stageSong=\(song)", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"], reset: false)
+                let app = launch(
+                    route: "stage",
+                    extra: ["-myPart", "Drums", "-plState", "stageSong=\(song)", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"],
+                    reset: false)
                 defer { app.terminate() }
                 let stage = app.descendants(matching: .any)["stage-mode"]
                 XCTAssertTrue(stage.waitForExistence(timeout: 10), "\(size): stage mode did not open")
                 let title = try XCTUnwrap(titles.lazy.map { stage.staticTexts[$0].firstMatch }.first { $0.exists }, "\(size): song \(song) showed no title")
                 // A slow drag from the page's margin, beside the panel, until the title's last line is on the screen.
-                let margin = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.buttons["Hold to exit"].frame.minX - 8, dy: app.frame.height / 2))
-                for _ in 0..<4 where title.frame.maxY > app.frame.maxY { drag(from: margin, by: -min(title.frame.maxY - app.frame.maxY + 8, app.frame.height * 0.4)) }
+                let margin = app.coordinate(withNormalizedOffset: .zero).withOffset(
+                    CGVector(dx: app.buttons["Hold to exit"].frame.minX - 8, dy: app.frame.height / 2))
+                for _ in 0..<4 where title.frame.maxY > app.frame.maxY {
+                    drag(from: margin, by: -min(title.frame.maxY - app.frame.maxY + 8, app.frame.height * 0.4))
+                }
                 try assertShowsWhole(title.label.split(separator: " ").map(String.init), in: title, of: app)
             }
         }
@@ -502,12 +530,14 @@ extension AccessibilityAuditTests {
     /// at the scroll's end. "sign-in" is left out: a line may end at its hyphen.
     func testTheSignInSheetShowsEveryWordWhole() throws {
         continueAfterFailure = true
-        let app = launch(route: "join", extra: ["-plTestSignIn", "ui-whole-words", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let app = launch(
+            route: "join", extra: ["-plTestSignIn", "ui-whole-words", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
         let open = app.buttons["Sign in"]
         XCTAssertTrue(open.waitForExistence(timeout: 10), "Join did not offer Sign in")
         open.tap()
-        let apple = app.buttons["sign-in-apple"], google = app.buttons["sign-in-google"]
+        let apple = app.buttons["sign-in-apple"]
+        let google = app.buttons["sign-in-google"]
         XCTAssertTrue(google.waitForExistence(timeout: 5), "the sign-in sheet did not open")
         // At its short height the words alone filled the sheet and hid both buttons below the screen.
         XCTAssertTrue(apple.isHittable, "Sign in with Apple is in reach as the sheet opens")
@@ -528,7 +558,8 @@ extension AccessibilityAuditTests {
     func testLightThemeTilesKeepTheirNamesWholeAndLineUp() throws {
         continueAfterFailure = true
         let sizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"]
-        let looks = sizes.map { (size: $0, language: [String](), name: $0) }
+        let looks =
+            sizes.map { (size: $0, language: [String](), name: $0) }
             + [(size: "AccessibilityXXXL", language: ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL"], name: "AccessibilityXXXL-nl")]
         let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
         for look in looks {
@@ -539,7 +570,8 @@ extension AccessibilityAuditTests {
             let tabBar = app.tabBars.firstMatch
             let bottom = tabBar.exists && tabBar.isHittable ? tabBar.frame.minY : app.frame.maxY
             // A slow drag from the page's edge brings a tile just under the top bar: a drag that starts on a tile could pick its theme.
-            let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)), reach = app.frame.height * 0.4
+            let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
+            let reach = app.frame.height * 0.4
             func show(_ tile: XCUIElement) {
                 for _ in 0..<8 where tile.frame.minY < top || tile.frame.maxY > bottom {
                     drag(from: edge, by: max(-reach, min(reach, top + 16 - tile.frame.minY)))
@@ -549,7 +581,8 @@ extension AccessibilityAuditTests {
             if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("light-theme-tiles-\(look.name).png")) }
             for (i, a) in tiles.enumerated() {
                 for b in tiles[(i + 1)...] where a.frame.minY < b.frame.maxY && b.frame.minY < a.frame.maxY {
-                    XCTAssertEqual(a.frame.minY, b.frame.minY, accuracy: 1, "\(look.name): \(a.label) and \(b.label) sit side by side but start at different heights")
+                    XCTAssertEqual(
+                        a.frame.minY, b.frame.minY, accuracy: 1, "\(look.name): \(a.label) and \(b.label) sit side by side but start at different heights")
                 }
             }
             for tile in tiles {
@@ -570,7 +603,9 @@ extension AccessibilityAuditTests {
     /// kept with each in view.
     func testDutchSidebarAndStageModeTitleKeepTheirWordsWhole() throws {
         continueAfterFailure = true
-        let app = launch(route: "settings", extra: ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let app = launch(
+            route: "settings",
+            extra: ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
         let stageMode = app.staticTexts["Podiummodus"].firstMatch
         XCTAssertTrue(stageMode.waitForExistence(timeout: 10), "Settings did not open in Dutch")
@@ -609,9 +644,13 @@ extension AccessibilityAuditTests {
             .map { String(format: "%02x", $0) }.joined()
         for timing in [false, true] {
             let state = timing ? "a recording picked" : "no recording picked"
-            let app = launch(route: "song-" + songID, extra: ["-plImport", file.path, "-plImportSave", "-plState", "edit=all",
-                                                              "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-                             + (timing ? ["-appleMusicTrack." + songID, "<\(pick)>"] : []))
+            let app = launch(
+                route: "song-" + songID,
+                extra: [
+                    "-plImport", file.path, "-plImportSave", "-plState", "edit=all",
+                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                ]
+                    + (timing ? ["-appleMusicTrack." + songID, "<\(pick)>"] : []))
             let hint = app.staticTexts["edit-hint"]
             XCTAssertTrue(hint.waitForExistence(timeout: 15), "Edit chart did not open")
             XCTAssertTrue(hint.label.hasSuffix("Everyone sees it."), "Edit chart did not open for everyone: \(hint.label)")
@@ -644,8 +683,11 @@ extension AccessibilityAuditTests {
         defer { try? FileManager.default.removeItem(at: file) }
         let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
         for size in ["AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"] {
-            let app = launch(route: "song-cho-praisetothelordthealmightythekingofcreat",
-                             extra: ["-plImport", file.path, "-plImportSave", "-plState", "edit=all", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+            let app = launch(
+                route: "song-cho-praisetothelordthealmightythekingofcreat",
+                extra: [
+                    "-plImport", file.path, "-plImportSave", "-plState", "edit=all", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)",
+                ])
             func keep(_ step: String) throws {
                 if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("undo-row-\(step)-\(size).png")) }
             }
@@ -659,13 +701,17 @@ extension AccessibilityAuditTests {
             let clear = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in hint.frame.maxY <= rowTop() }, object: nil)
             // One reading asks the app for six frames, which took 4 seconds on a busy Mac: the wait gives it time to read the opened screen
             // more than once.
-            XCTAssertEqual(XCTWaiter.wait(for: [clear], timeout: 15), .completed,
-                           "the row lies over the help text at \(size): the text ends at \(hint.frame.maxY), the row starts at \(rowTop())")
+            XCTAssertEqual(
+                XCTWaiter.wait(for: [clear], timeout: 15), .completed,
+                "the row lies over the help text at \(size): the text ends at \(hint.frame.maxY), the row starts at \(rowTop())")
             try keep("opened")
             for (part, words) in [(undo, ["Undo"]), (redo, ["Redo"]), (revert, ["Revert"]), (status, ["No", "changes"]), (save, ["Save"])] {
                 try assertShowsWhole(words, in: part, of: app)
             }
-            guard size == "AccessibilityXXXL" else { app.terminate(); continue }
+            guard size == "AccessibilityXXXL" else {
+                app.terminate()
+                continue
+            }
 
             // Move the chorus's Dm: Cancel move takes the status's place. Then remove it: the status counts a change for everyone.
             let dm = app.staticTexts["chord Dm"].firstMatch
@@ -712,8 +758,11 @@ extension AccessibilityAuditTests {
         try Self.praiseToTheLord.write(to: file, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: file) }
         for size in ["L", "XXXL"] {
-            let app = launch(route: "song-cho-praisetothelordthealmightythekingofcreat",
-                             extra: ["-plImport", file.path, "-plImportSave", "-plState", "edit=all", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+            let app = launch(
+                route: "song-cho-praisetothelordthealmightythekingofcreat",
+                extra: [
+                    "-plImport", file.path, "-plImportSave", "-plState", "edit=all", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)",
+                ])
             let hint = app.staticTexts["edit-hint"]
             XCTAssertTrue(hint.waitForExistence(timeout: 15), "Edit chart did not open at \(size)")
             let margin = hint.frame.minX

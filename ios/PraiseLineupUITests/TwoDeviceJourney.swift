@@ -62,8 +62,10 @@ final class TwoDeviceJourney: UITestCase {
         let label = app.staticTexts["invite-code-value"].label
         let plain = label.replacingOccurrences(of: "Invite code ", with: "").filter { $0.isLetter || $0.isNumber }
         XCTAssertEqual(plain.count, 6, "the invite shows the server's code: \(label)")
-        try save(Shared(code: String(plain.prefix(3)) + "-" + String(plain.dropFirst(3)),
-                        link: server.appendingPathComponent("join").appendingPathComponent(plain).absoluteString))
+        try save(
+            Shared(
+                code: String(plain.prefix(3)) + "-" + String(plain.dropFirst(3)),
+                link: server.appendingPathComponent("join").appendingPathComponent(plain).absoluteString))
         shoot("a1-leader-invite")
         app.buttons["Done"].tap()
         wait(app.navigationBars["This Sunday"], 10, "creating a church lands on This Sunday")
@@ -130,7 +132,7 @@ final class TwoDeviceJourney: UITestCase {
             mark.tap()
             wait(app.buttons["Ready"], 5, "the song is marked ready")
             if i == 0 { shoot("b3-member-ready") }
-            if !lineup.isHittable { app.navigationBars.buttons.firstMatch.tap() } // the iPhone pushed the song; the iPad shows it beside
+            if !lineup.isHittable { app.navigationBars.buttons.firstMatch.tap() }  // the iPhone pushed the song; the iPad shows it beside
         }
         wait(app.staticTexts["You're ready for Sunday"], 5, "both songs are marked ready")
         shoot("b4-member-ready-for-sunday")
@@ -195,7 +197,10 @@ final class TwoDeviceJourney: UITestCase {
         var bannerSeen = false
         let deadline = Date().addingTimeInterval(300)
         while Date() < deadline {
-            if !bannerSeen, banner.exists { bannerSeen = true; shoot("d1-member-push-banner") }
+            if !bannerSeen, banner.exists {
+                bannerSeen = true
+                shoot("d1-member-push-banner")
+            }
             if bannerSeen, posted.exists { break }
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
@@ -218,7 +223,11 @@ final class TwoDeviceJourney: UITestCase {
 
     private func launch(_ id: String, name: String, reset: Bool, route: String? = nil, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name, "-showStarterSongs", "1", "-plServer", server.absoluteString]
+        app.launchArguments =
+            [
+                "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name, "-showStarterSongs", "1", "-plServer",
+                server.absoluteString,
+            ]
             + (reset ? ["-plResetStore"] : []) + (route.map { ["-plRoute", $0] } ?? []) + extra
         app.launch()
         return app
@@ -231,7 +240,10 @@ final class TwoDeviceJourney: UITestCase {
     private func keepSignedIn(_ id: String, name: String) {
         let app = launch(id, name: name, reset: false)
         let returning = app.buttons["welcome-sign-in"]
-        if returning.waitForExistence(timeout: 4) { returning.tap(); app.chooseSignIn() }
+        if returning.waitForExistence(timeout: 4) {
+            returning.tap()
+            app.chooseSignIn()
+        }
         wait(app.navigationBars["This Sunday"], 20, "the kept session opens on This Sunday")
         app.terminate()
     }
@@ -273,7 +285,10 @@ final class TwoDeviceJourney: UITestCase {
 
     // MARK: What the phases share
 
-    private struct Shared: Codable { var code: String; var link: String }
+    private struct Shared: Codable {
+        var code: String
+        var link: String
+    }
     private var sharedFile: URL { dir.appendingPathComponent("journey.json") }
     private func save(_ shared: Shared) throws { try JSONEncoder().encode(shared).write(to: sharedFile) }
     private func loadShared() throws -> Shared { try JSONDecoder().decode(Shared.self, from: Data(contentsOf: sharedFile)) }
@@ -296,7 +311,10 @@ final class TwoDeviceJourney: UITestCase {
         var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
         request.httpMethod = method
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        if let body { request.httpBody = try? JSONSerialization.data(withJSONObject: body); request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        if let body {
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         let done = DispatchSemaphore(value: 0)
         var out: (Int, Any?) = (0, nil)
         URLSession.shared.dataTask(with: request) { data, response, _ in
@@ -338,7 +356,8 @@ final class TwoDeviceJourney: UITestCase {
             guard let teamID = team["id"] as? String, let teamName = team["name"] as? String else { continue }
             let posts = api("GET", "churches/\(church)/teams/\(teamID)/posts", token: token).1 as? [[String: Any]] ?? []
             guard let post = posts.first(where: { $0["kind"] as? String == "announcement" && $0["body"] as? String == announcement }),
-                  let postID = post["id"] as? String else { continue }
+                let postID = post["id"] as? String
+            else { continue }
             return [
                 "aps": ["alert": ["body": "New announcement in \(teamName)"], "sound": "default", "thread-id": teamID],
                 "kind": "post", "postKind": "announcement", "teamID": teamID, "postID": postID,

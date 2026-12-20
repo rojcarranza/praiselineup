@@ -32,7 +32,9 @@ struct SongTagFilter: View {
                     let on = picked.contains(key)
                     Button {
                         if on { picked.remove(key) } else { picked.insert(key) }
-                    } label: { SongTagChip(tag: tag, on: on) }
+                    } label: {
+                        SongTagChip(tag: tag, on: on)
+                    }
                     .buttonStyle(PLPressStyle())
                     .accessibilityLabel(Text(verbatim: tag))
                     .accessibilityHint("Shows only songs with this tag")
@@ -71,10 +73,14 @@ struct SongTagEditor: View {
             if !tags.isEmpty {
                 PLFlowLayout(alignment: .center, spacing: 6) {
                     ForEach(tags, id: \.self) { tag in
-                        Button { tags.removeAll { SongTags.key($0) == SongTags.key(tag) } } label: { SongTagChip(tag: tag, icon: "x") }
-                            .buttonStyle(PLPressStyle())
-                            .accessibilityLabel(Text("Remove tag \(tag)"))
-                            .accessibilityIdentifier("editor-tag-\(tag)")
+                        Button {
+                            tags.removeAll { SongTags.key($0) == SongTags.key(tag) }
+                        } label: {
+                            SongTagChip(tag: tag, icon: "x")
+                        }
+                        .buttonStyle(PLPressStyle())
+                        .accessibilityLabel(Text("Remove tag \(tag)"))
+                        .accessibilityIdentifier("editor-tag-\(tag)")
                     }
                 }
             }
@@ -91,10 +97,14 @@ struct SongTagEditor: View {
             if !suggestions.isEmpty {
                 PLFlowLayout(alignment: .center, spacing: 6) {
                     ForEach(suggestions, id: \.self) { tag in
-                        Button { tags = SongTags.adding(tag, to: tags) } label: { SongTagChip(tag: tag, icon: "plus") }
-                            .buttonStyle(PLPressStyle())
-                            .accessibilityLabel(Text("Add tag \(tag)"))
-                            .accessibilityIdentifier("editor-tag-suggestion-\(tag)")
+                        Button {
+                            tags = SongTags.adding(tag, to: tags)
+                        } label: {
+                            SongTagChip(tag: tag, icon: "plus")
+                        }
+                        .buttonStyle(PLPressStyle())
+                        .accessibilityLabel(Text("Add tag \(tag)"))
+                        .accessibilityIdentifier("editor-tag-suggestion-\(tag)")
                     }
                 }
             }

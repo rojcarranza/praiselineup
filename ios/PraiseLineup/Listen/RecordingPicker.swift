@@ -90,7 +90,9 @@ struct RecordingPicker<Track: SingAlongCandidate & Equatable & Sendable>: Equata
 
     /// The state a sheet opens on, before its first move: the view never draws a state it has to replace at once.
     init(version: RecordingMode, hasSaved: Bool, canSearch: Bool, changing: Bool = false) {
-        self.version = version; self.hasSaved = hasSaved; self.canSearch = canSearch
+        self.version = version
+        self.hasSaved = hasSaved
+        self.canSearch = canSearch
         _ = begin(changing: changing)
     }
 
@@ -112,10 +114,13 @@ struct RecordingPicker<Track: SingAlongCandidate & Equatable & Sendable>: Equata
     mutating func handle(_ event: Event) -> [Effect] {
         switch event {
         case .opened(let version, let hasSaved, let canSearch, let changing):
-            self.version = version; self.hasSaved = hasSaved; self.canSearch = canSearch
+            self.version = version
+            self.hasSaved = hasSaved
+            self.canSearch = canSearch
             return begin(changing: changing)
         case .versionChanged(let version, let hasSaved):
-            self.version = version; self.hasSaved = hasSaved
+            self.version = version
+            self.hasSaved = hasSaved
             return begin(changing: false)
         case .playTapped:
             guard state == .saved, hasSaved else { return [] }
@@ -126,7 +131,8 @@ struct RecordingPicker<Track: SingAlongCandidate & Equatable & Sendable>: Equata
         case .keepTapped:
             guard hasSaved else { return [] }
             // The search that was running is late from now on, and its error goes with it.
-            search += 1; state = .saved
+            search += 1
+            state = .saved
             return []
         case .found(let number, let results, let failed):
             guard number == search, state == .looking else { return [] }
@@ -138,14 +144,18 @@ struct RecordingPicker<Track: SingAlongCandidate & Equatable & Sendable>: Equata
             return []
         case .picked(let track):
             guard case .results = state else { return [] }
-            hasSaved = true; search += 1; state = .saved
+            hasSaved = true
+            search += 1
+            state = .saved
             return [.save(track, version), .playSaved(version)]
         case .forgot:
             hasSaved = false
             // Forgetting from the saved view goes to the search for another; from the picker it only drops the pick behind it.
             return state == .saved ? [.forget(version)] + begin(changing: false) : [.forget(version)]
         case .signedOut:
-            canSearch = false; search += 1; state = .signedOut
+            canSearch = false
+            search += 1
+            state = .signedOut
             return []
         case .accessChanged(let canSearch):
             self.canSearch = canSearch
@@ -154,31 +164,44 @@ struct RecordingPicker<Track: SingAlongCandidate & Equatable & Sendable>: Equata
                 return begin(changing: changing)
             }
             guard state == .looking else { return [] }
-            search += 1; state = .cannotSearchYet(changing: hasSaved)
+            search += 1
+            state = .cannotSearchYet(changing: hasSaved)
             return []
         }
     }
 
     /// Opens on the saved pick, or on a search: the one rule every opening shares.
     private mutating func begin(changing: Bool) -> [Effect] {
-        if hasSaved && !changing { search += 1; state = .saved; return [] }
-        guard canSearch else { search += 1; state = .cannotSearchYet(changing: changing); return [] }
-        search += 1; state = .looking
+        if hasSaved && !changing {
+            search += 1
+            state = .saved
+            return []
+        }
+        guard canSearch else {
+            search += 1
+            state = .cannotSearchYet(changing: changing)
+            return []
+        }
+        search += 1
+        state = .looking
         return [.search(id: search, version: version)]
     }
 }
 
 /// The searches of Listen's picker, written once for both services: the recording is one title search, the sing-along version three.
 enum RecordingPickerSearch {
-    static func run<Track: SingAlongCandidate & Sendable>(version: RecordingMode, title: String, chartKey: String, singerKeys: [String],
-                                                          fetch: @escaping @Sendable (String) async throws -> [Track]) async throws -> RecordingPickerFound<Track> {
+    static func run<Track: SingAlongCandidate & Sendable>(
+        version: RecordingMode, title: String, chartKey: String, singerKeys: [String],
+        fetch: @escaping @Sendable (String) async throws -> [Track]
+    ) async throws -> RecordingPickerFound<Track> {
         switch version {
         case .recording:
             return RecordingPickerFound(results: try await fetch(title).map { SingAlongResult(track: $0, key: nil, match: .other) })
         case .singAlong:
             let gathered = try await SingAlong.gatherCounting(SingAlong.queries(title: title), fetch: fetch)
-            return RecordingPickerFound(results: SingAlong.merge(gathered.lists, songTitle: title, chartKey: chartKey, singerKeys: singerKeys),
-                                        failedSearches: gathered.failed)
+            return RecordingPickerFound(
+                results: SingAlong.merge(gathered.lists, songTitle: title, chartKey: chartKey, singerKeys: singerKeys),
+                failedSearches: gathered.failed)
         }
     }
 }

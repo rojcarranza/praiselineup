@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-524, the captain: "hide or remove mine tab if there's nothing in the list ... but can be added once user added file but I let the
@@ -23,7 +24,9 @@ final class LibraryNameTests: XCTestCase {
     }
 
     func testLettersOfAnyScriptNumbersAndTheAllowedPunctuationAreAccepted() {
-        for name in ["Lyrics", "Mijn liedjes", "Café Zoë", "Песни", "我的歌", "내 노래", "أغاني", "שירים", "Songs 2026", "Rock & Roll", "Dad's (old)", "Ruth’s, set-list."] {
+        for name in [
+            "Lyrics", "Mijn liedjes", "Café Zoë", "Песни", "我的歌", "내 노래", "أغاني", "שירים", "Songs 2026", "Rock & Roll", "Dad's (old)", "Ruth’s, set-list.",
+        ] {
             XCTAssertEqual(accepted(name), name, name)
         }
     }

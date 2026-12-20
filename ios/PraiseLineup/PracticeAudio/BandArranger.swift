@@ -74,7 +74,8 @@ struct BandArranger: Sendable {
         var heldPC: Int?
         var pads: [PadSpan] = []
         for chord in played {
-            let start = chord.start * perLight, end = (chord.start + chord.beats) * perLight
+            let start = chord.start * perLight
+            let end = (chord.start + chord.beats) * perLight
             var span = Span(start: start, end: end, chord: chord.chord, bass: nil)
             switch Self.read(chord.chord, display) {
             case .chord(let c):
@@ -82,15 +83,24 @@ struct BandArranger: Sendable {
                 heldPC = c.root.pitchClass
                 let voicing = Self.voicing(c, near: heldMidis)
                 heldMidis = voicing
-                if let last = pads.last, last.midis == voicing, last.end == start { pads[pads.count - 1].end = end } else { pads.append(PadSpan(start: start, end: end, midis: voicing)) }
+                if let last = pads.last, last.midis == voicing, last.end == start {
+                    pads[pads.count - 1].end = end
+                } else {
+                    pads.append(PadSpan(start: start, end: end, midis: voicing))
+                }
             case .bassOnly(let note):
                 // The bass moves under the chord still held.
                 span.bass = Self.bassMidi(pitchClass: note.pitchClass)
                 if let held = heldMidis, heldPC != nil {
-                    if let last = pads.last, last.midis == held, last.end == start { pads[pads.count - 1].end = end } else { pads.append(PadSpan(start: start, end: end, midis: held)) }
+                    if let last = pads.last, last.midis == held, last.end == start {
+                        pads[pads.count - 1].end = end
+                    } else {
+                        pads.append(PadSpan(start: start, end: end, midis: held))
+                    }
                 }
             case .rest:
-                heldMidis = nil; heldPC = nil
+                heldMidis = nil
+                heldPC = nil
             }
             spans.append(span)
         }
@@ -108,7 +118,11 @@ struct BandArranger: Sendable {
 
     // MARK: Reading a chord
 
-    private enum Read { case chord(Chord), bassOnly(Note), rest }
+    private enum Read {
+        case chord(Chord)
+        case bassOnly(Note)
+        case rest
+    }
 
     /// A written chord as the person hears it: an optional chord in brackets plays; a bass-only mark moves the bass; N.C. or text that is no chord rests.
     private static func read(_ written: String?, _ display: ChordDisplay) -> Read {
@@ -158,7 +172,8 @@ struct BandArranger: Sendable {
 
     private func span(at tick: Int) -> Span? {
         guard tick >= 0, tick < totalTicks else { return nil }
-        var low = 0, high = spans.count - 1
+        var low = 0
+        var high = spans.count - 1
         while low < high {
             let mid = (low + high + 1) / 2
             if spans[mid].start <= tick { low = mid } else { high = mid - 1 }

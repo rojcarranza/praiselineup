@@ -13,8 +13,10 @@ extension SongScreen {
             if clicking {
                 // The tempo you hear and the beat, with beat 1 in gold. With the bar hidden a tap brings it back; with it shown a tap stops the click.
                 TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
-                    DockButton(label: "Click", value: "\(metronome.bpm)", active: true, beats: metronome.beatsPerBar, group: metronome.meter.lightGroup,
-                               beat: metronome.beatPosition(at: ctx.date)?.beatInBar ?? -1) {
+                    DockButton(
+                        label: "Click", value: "\(metronome.bpm)", active: true, beats: metronome.beatsPerBar, group: metronome.meter.lightGroup,
+                        beat: metronome.beatPosition(at: ctx.date)?.beatInBar ?? -1
+                    ) {
                         if barShown { toggleClick(song, prefs) } else { showBar() }
                     }
                 }
@@ -38,11 +40,12 @@ extension SongScreen {
     func metronomeBar(_ song: Song, _ prefs: SongPrefs, bpm: Binding<Int>) -> some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
             let position = metronome.beatPosition(at: ctx.date)
-            PLMetronomeBar(bpm: bpm, teamBpm: song.bpm, time: song.time, playing: clicking, beat: position?.beatInBar ?? -1,
-                           countIn: position?.isCountIn == true, autoScroll: follow.pillShows(lightOn(prefs)),
-                           onToggle: { toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
-                           onAutoScroll: { if follow.tapped { follow.send(.resume) } else { store.update(song.id) { $0.light = !lightOn(prefs) } } },
-                           onSound: { sheet = .sound })
+            PLMetronomeBar(
+                bpm: bpm, teamBpm: song.bpm, time: song.time, playing: clicking, beat: position?.beatInBar ?? -1,
+                countIn: position?.isCountIn == true, autoScroll: follow.pillShows(lightOn(prefs)),
+                onToggle: { toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
+                onAutoScroll: { if follow.tapped { follow.send(.resume) } else { store.update(song.id) { $0.light = !lightOn(prefs) } } },
+                onSound: { sheet = .sound })
         }
     }
 
@@ -54,19 +57,22 @@ extension SongScreen {
         // On the panel's card: in a bare row above it, the panel open over the Listen strip showed the strip's title and its Stop and Play
         // between and behind these buttons.
         let accessory = HStack(spacing: 6) {
-            PLIconButton(icon: "music-2", variant: .secondary, size: 34, label: "Show chords", active: !lyricsOnly) { store.update(song.id) { $0.lyricsOnly = !lyricsOnly } }
-            PLIconButton(icon: "audio-lines", variant: .secondary, size: 34, label: "Sound") { sheet = .sound } // A drummer has no tempo bar.
+            PLIconButton(icon: "music-2", variant: .secondary, size: 34, label: "Show chords", active: !lyricsOnly) {
+                store.update(song.id) { $0.lyricsOnly = !lyricsOnly }
+            }
+            PLIconButton(icon: "audio-lines", variant: .secondary, size: 34, label: "Sound") { sheet = .sound }  // A drummer has no tempo bar.
             PLIconButton(icon: "type", variant: .secondary, size: 34, label: "Display") { sheet = .display }
         }
         return TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
             let position = metronome.beatPosition(at: ctx.date)
-            PLTempoPanel(feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
-                         playing: clicking, beat: position?.beatInBar ?? -1,
-                         nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" },
-                         onToggle: { toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
-                         onPrev: index > 0 ? { currentID = songs[index - 1].id } : nil,
-                         onNext: next.map { n in { currentID = n.id } },
-                         onSaveTeam: saveTeam(song, bpm: bpm, from: tempoPlace), accessory: AnyView(accessory))
+            PLTempoPanel(
+                feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
+                playing: clicking, beat: position?.beatInBar ?? -1,
+                nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" },
+                onToggle: { toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
+                onPrev: index > 0 ? { currentID = songs[index - 1].id } : nil,
+                onNext: next.map { n in { currentID = n.id } },
+                onSaveTeam: saveTeam(song, bpm: bpm, from: tempoPlace), accessory: AnyView(accessory))
         }
     }
 
@@ -77,8 +83,10 @@ extension SongScreen {
 
     func drumStrip(_ song: Song, _ prefs: SongPrefs) -> some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
-            DrumStrip(bpm: metronome.bpm, teamBpm: song.bpm, beats: metronome.beatsPerBar, group: metronome.meter.lightGroup, beat: metronome.beatPosition(at: ctx.date)?.beatInBar ?? -1,
-                      onOpen: showBar, onStop: { toggleClick(song, prefs) })
+            DrumStrip(
+                bpm: metronome.bpm, teamBpm: song.bpm, beats: metronome.beatsPerBar, group: metronome.meter.lightGroup,
+                beat: metronome.beatPosition(at: ctx.date)?.beatInBar ?? -1,
+                onOpen: showBar, onStop: { toggleClick(song, prefs) })
         }
     }
 
@@ -93,7 +101,8 @@ extension SongScreen {
             store.countPracticeStart(band == nil ? .songClick : .backingBand)
             metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars, band: band)
             // The bar shows where it is, without moving in, so a drummer's panel stays under the finger that started the click.
-            barShown = true; barTouch += 1
+            barShown = true
+            barTouch += 1
         }
     }
 

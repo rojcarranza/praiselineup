@@ -1,19 +1,29 @@
-import XCTest
 import PDFKit
 import UIKit
+import XCTest
+
 @testable import PraiseLineup
 
 final class PictureSheetTests: XCTestCase {
-    static let hosanna = ["Em G Am Bm","Em G Am Bm G","G","Em","Em Am","D Em","G","Em","Em Am D","G/B C D Em","C D","G/B C D Em","C D Em","G","Em","Em Am","D","G","Em",
-      "Em Am","D","G/B C D Em","C D","G/B C D Em","C D Em","Em G Am Bm","Em G Am Bm","C D","G Em","C D","Em","C","D","G Em","C D","C D Em G","C D Em G","C D","G Em",
-      "C D","Em G","C","D","G Em","C D","C D","Em G","C D","Em G","C D","Em G","C D","Em G C D G"]
-    static let cross = ["C","F Am Gsus G","C C/E","Dm7 G F/A G/B","C C/E","F C/E Dm C G","C C/E Am A/C#","Dm7 Gsus G F/A G/B","C Am","Dm7","Gsus F/G C C/E","F Dm7 C Am7","Dm7 Gsus C",
-      "C C/E","F Dm Gsus G","C C/E","Dm G C","Am C/E G/B A/C#","Dm G F G","C Am","A/C# Dm7","Dm Dm/C# Dm7","F/G C C7","F Dm7","C Am7","Gsus F/A G/B","Dm7","F","C","G Dm","C/E F C","G Dm F"]
+    static let hosanna = [
+        "Em G Am Bm", "Em G Am Bm G", "G", "Em", "Em Am", "D Em", "G", "Em", "Em Am D", "G/B C D Em", "C D", "G/B C D Em", "C D Em", "G", "Em", "Em Am", "D",
+        "G", "Em",
+        "Em Am", "D", "G/B C D Em", "C D", "G/B C D Em", "C D Em", "Em G Am Bm", "Em G Am Bm", "C D", "G Em", "C D", "Em", "C", "D", "G Em", "C D", "C D Em G",
+        "C D Em G", "C D", "G Em",
+        "C D", "Em G", "C", "D", "G Em", "C D", "C D", "Em G", "C D", "Em G", "C D", "Em G", "C D", "Em G C D G",
+    ]
+    static let cross = [
+        "C", "F Am Gsus G", "C C/E", "Dm7 G F/A G/B", "C C/E", "F C/E Dm C G", "C C/E Am A/C#", "Dm7 Gsus G F/A G/B", "C Am", "Dm7", "Gsus F/G C C/E",
+        "F Dm7 C Am7", "Dm7 Gsus C",
+        "C C/E", "F Dm Gsus G", "C C/E", "Dm G C", "Am C/E G/B A/C#", "Dm G F G", "C Am", "A/C# Dm7", "Dm Dm/C# Dm7", "F/G C C7", "F Dm7", "C Am7",
+        "Gsus F/A G/B", "Dm7", "F", "C", "G Dm", "C/E F C", "G Dm F",
+    ]
 
     /// Chords read against the chords read by eye off the page: how many are right, and which are not on the page.
     private func score(_ c: ImportCandidate, truth: [String]) -> (right: Int, total: Int, wrong: [String]) {
         let found = c.song?.chart.sections.flatMap { $0.lines.flatMap { $0.segments.compactMap(\.chord) } } ?? []
-        var truthCounts: [String: Int] = [:], foundCounts: [String: Int] = [:]
+        var truthCounts: [String: Int] = [:]
+        var foundCounts: [String: Int] = [:]
         for t in truth.flatMap({ $0.split(separator: " ").map(String.init) }) { truthCounts[t, default: 0] += 1 }
         for f in found { foundCounts[f, default: 0] += 1 }
         let right = truthCounts.reduce(0) { $0 + min($1.value, foundCounts[$1.key] ?? 0) }
@@ -102,7 +112,8 @@ final class PictureSheetTests: XCTestCase {
     /// a scan with no chords on it, such as the wrong side of the paper, is named in the review and never saved.
     func testAScanWithNoChordsIsNamedAndNeverSaved() throws {
         let blank = UIGraphicsImageRenderer(size: CGSize(width: 1240, height: 1754)).image { context in
-            UIColor.white.setFill(); context.fill(CGRect(x: 0, y: 0, width: 1240, height: 1754))
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1240, height: 1754))
         }
         let c = SongImport.candidate(scan: [try XCTUnwrap(DocumentScanner.upright(blank))], name: "Scanned sheet")
         XCTAssertNil(c.song)
@@ -128,10 +139,12 @@ final class PictureSheetTests: XCTestCase {
         let font = UIFont.monospacedSystemFont(ofSize: 40, weight: .regular)
         let bounds = CGRect(x: 0, y: 0, width: 1200, height: 900)
         let image = UIGraphicsImageRenderer(bounds: bounds).image { context in
-            UIColor.white.setFill(); context.fill(bounds)
+            UIColor.white.setFill()
+            context.fill(bounds)
             var y: CGFloat = 60
             for line in ["G         D         Em", "Amazing grace how sweet", "C         G", "That saved a wretch"] {
-                (line as NSString).draw(at: CGPoint(x: 60, y: y), withAttributes: [.font: font, .foregroundColor: UIColor.black]); y += 70
+                (line as NSString).draw(at: CGPoint(x: 60, y: y), withAttributes: [.font: font, .foregroundColor: UIColor.black])
+                y += 70
             }
         }
         let candidate = SongImport.candidate(photo: try XCTUnwrap(image.pngData()), name: "Photo 1")

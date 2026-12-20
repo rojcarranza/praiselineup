@@ -85,7 +85,10 @@ struct SharedPage: Equatable {
         }
         // "Way Maker Chords by Leeland" names the artist after "by"; "Saved by Grace" is a title that holds the word.
         if parts.count == 1, let by = heading.range(of: " by ", options: .caseInsensitive),
-           ["chords", "lyrics", "chord chart", "chord sheet", "chords and lyrics", "chords & lyrics"].contains(where: { heading[..<by.lowerBound].lowercased().hasSuffix($0) }) {
+            ["chords", "lyrics", "chord chart", "chord sheet", "chords and lyrics", "chords & lyrics"].contains(where: {
+                heading[..<by.lowerBound].lowercased().hasSuffix($0)
+            })
+        {
             parts = [String(heading[..<by.lowerBound]), String(heading[by.upperBound...])]
         }
         // "Song - Artist | site.com": the site's name hangs on the last part, so a bar ends the part too.
@@ -106,7 +109,8 @@ struct SharedPage: Equatable {
     /// "Way Maker Chords" is "Way Maker".
     private static func withoutWords(_ title: String) -> String {
         var t = title
-        for tail in [" chords and lyrics", " chords & lyrics", " lyrics and chords", " chords", " lyrics", " chord chart", " chord sheet"] where t.lowercased().hasSuffix(tail) {
+        for tail in [" chords and lyrics", " chords & lyrics", " lyrics and chords", " chords", " lyrics", " chord chart", " chord sheet"]
+        where t.lowercased().hasSuffix(tail) {
             t = String(t.dropLast(tail.count))
         }
         for head in ["chords for ", "chords of ", "chords to "] where t.lowercased().hasPrefix(head) { t = String(t.dropFirst(head.count)) }
@@ -118,7 +122,8 @@ struct SharedPage: Equatable {
     /// A key a page states, such as `E` or `F#m`; nil for anything else.
     static func writtenKey(_ raw: String?) -> String? {
         guard let key = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty,
-              keyPattern.firstMatch(in: key, range: NSRange(key.startIndex..., in: key)) != nil else { return nil }
+            keyPattern.firstMatch(in: key, range: NSRange(key.startIndex..., in: key)) != nil
+        else { return nil }
         return key
     }
 
@@ -134,7 +139,9 @@ struct SharedPage: Equatable {
     func candidate() -> ImportCandidate? {
         guard let source else { return nil }
         // Shared text is read as it comes: its own first line, or its directives, say what it is.
-        guard sharedText == nil else { return SongImport.textCandidate(url: URL(fileURLWithPath: "Shared song"), kind: .chordPro, text: source.text, emptyProblem: "") }
+        guard sharedText == nil else {
+            return SongImport.textCandidate(url: URL(fileURLWithPath: "Shared song"), kind: .chordPro, text: source.text, emptyProblem: "")
+        }
         let (title, artist) = titleAndArtist
         // What the block already says for itself stays: the page's own title, artist and key are written in only where the block has none.
         let lines = source.text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces).lowercased() }

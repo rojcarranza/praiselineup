@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-347, the captain's words "Approve all songs that we can use for free"): the approved starter songs of PLS-341's list
@@ -30,7 +31,7 @@ final class StarterLibraryTests: XCTestCase {
         "circle", "whole-world", "pilato-home", "pilato-more", "pilato-yours",
         "pilato-risen", "pilato-let-sing", "pilato-praise", "pilato-gracious", "pilato-sing-to-you",
         "pilato-restore", "pilato-shepherd", "pilato-precious", "pilato-tongues", "pilato-feet",
-        "hopkins-here-i-am", "cornerstone-pilato", "where-you-lead", "place-my-trust"
+        "hopkins-here-i-am", "cornerstone-pilato", "where-you-lead", "place-my-trust",
     ]
     /// Batch 1 of PLS-708's list of free songs (status A in 12 or more hymnals, both sources agreeing): all 290 of its songs. Five of the last
     /// seven (PLS-755) take their words from an older printing than the list's page, which prints newer words.
@@ -110,7 +111,7 @@ final class StarterLibraryTests: XCTestCase {
         "praise-to-the-holiest-in-the-height", "savior-of-the-nations-come", "sometimes-a-light-surprises", "steal-away-to-jesus",
         "through-all-the-changing-scenes-of-life", "when-i-can-read-my-title-clear",
         "glory-be-to-the-father", "brethren-we-have-met-to-worship", "built-on-the-rock", "if-thou-but-suffer-god-to-guide-thee",
-        "that-eastertide-with-joy-was-bright", "this-joyful-eastertide", "i-bind-unto-myself-today"
+        "that-eastertide-with-joy-was-bright", "this-joyful-eastertide", "i-bind-unto-myself-today",
     ]
     /// PLS-726 (task 7 of PLS-708): ten of the 26 popular songs the scout left unsettled pass both tests on a printing the crewmate read. Six
     /// spirituals (Let Us Break Bread 1925, Standin' in the Need of Prayer 1907, Give Me Jesus 1872, Rise Up, Shepherd, and Follow 1909, My Lord,
@@ -478,7 +479,8 @@ final class StarterLibraryTests: XCTestCase {
             XCTAssertEqual(parts.count, 2, "\(song.id): credit names words and music")
             XCTAssertTrue(parts[0].hasPrefix("Words: "), song.id)
             let tune = parts.last ?? ""
-            XCTAssertTrue(tune.count >= 4 && !tune.contains("[") && !tune.hasSuffix(")"), "\(song.id): music credit \"\(tune)\" is a tune or composer, with no year")
+            XCTAssertTrue(
+                tune.count >= 4 && !tune.contains("[") && !tune.hasSuffix(")"), "\(song.id): music credit \"\(tune)\" is a tune or composer, with no year")
             let first = song.chart.sections.first?.lines.first
             XCTAssertFalse((first?.lyrics ?? "").trimmingCharacters(in: .whitespaces).isEmpty, "\(song.id): the chart opens on words")
         }
@@ -540,7 +542,9 @@ final class StarterLibraryTests: XCTestCase {
             let version = licence(isHopkins ? "4.0" : "3.0")
             XCTAssertEqual(song.credits.count, 3, song.id)
             XCTAssertTrue(song.credits[0].contains(isHopkins ? "Keith T Hopkins" : "Pilato"), "\(song.id): writer named")
-            XCTAssertTrue(song.credits[1].contains("\u{201C}\(writersTitle(song))\u{201D}") && song.credits[1].contains(version.name) && song.credits[1].contains(version.link), "\(song.id): title, licence and link")
+            XCTAssertTrue(
+                song.credits[1].contains("\u{201C}\(writersTitle(song))\u{201D}") && song.credits[1].contains(version.name)
+                    && song.credits[1].contains(version.link), "\(song.id): title, licence and link")
             XCTAssertTrue(song.credits[2].hasPrefix("Chart adapted for PraiseLineup"), "\(song.id): adaptation note")
         }
     }
@@ -573,7 +577,9 @@ final class StarterLibraryTests: XCTestCase {
 
     /// The free version only (PLS-341's conditions): each of these protected additions must be absent from the chart.
     func testTheFreeVersionLeavesOutTheProtectedAdditions() throws {
-        func text(_ id: String) throws -> String { try XCTUnwrap(library.first { $0.id == id }).chordPro.replacingOccurrences(of: "\\[[^\\]]*\\]", with: "", options: .regularExpression) }
+        func text(_ id: String) throws -> String {
+            try XCTUnwrap(library.first { $0.id == id }).chordPro.replacingOccurrences(of: "\\[[^\\]]*\\]", with: "", options: .regularExpression)
+        }
         XCTAssertFalse(try text("jesus-paid").contains("paid my debt"), "the 2006 bridge")
         XCTAssertFalse(try text("keep-singing").contains("tyrants"), "Doris Plenn's verse")
         XCTAssertFalse(try text("keep-singing").lowercased().contains("since love is lord"), "Doris Plenn's wording of verse 2")

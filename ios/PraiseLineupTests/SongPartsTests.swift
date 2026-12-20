@@ -1,13 +1,15 @@
 // Also described together with `ListenFixesTests`: see the comment at the top of `ListenFixesTests.swift`.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-786 piece 2: "the player bar shows a button per sung part from timed lyrics", in the order the recording sings them. The lyrics are the
 /// real LRCLIB answer for the hymn "Great Is Thy Faithfulness" that `ChordTimingTests` holds: Verse 1, Chorus, Verse 2, then the Chorus again.
 final class SongPartsTests: XCTestCase {
     private func parts(_ chart: String, lrc: String = ChordTimingTests.fullLrc) throws -> [SongPart] {
-        SongParts.parts(sections: ChordPro.parse(chart).sections, beatsPerBar: 4, lyrics: try XCTUnwrap(TimedLyrics(lrc: lrc)), order: ChordPro.parse(chart).order)
+        SongParts.parts(
+            sections: ChordPro.parse(chart).sections, beatsPerBar: 4, lyrics: try XCTUnwrap(TimedLyrics(lrc: lrc)), order: ChordPro.parse(chart).order)
     }
 
     func testPartsFollowTheRecordingsOrderWithEachChorusTime() throws {
@@ -26,7 +28,8 @@ final class SongPartsTests: XCTestCase {
     }
 
     func testLyricsThatAreNotTheChartsWordsGiveNoParts() throws {
-        let other = "[00:05.00]Amazing grace how sweet the sound\n[00:12.00]That saved a wretch like me\n[00:20.00]I once was lost but now am found\n[00:28.00]Was blind but now I see"
+        let other =
+            "[00:05.00]Amazing grace how sweet the sound\n[00:12.00]That saved a wretch like me\n[00:20.00]I once was lost but now am found\n[00:28.00]Was blind but now I see"
         XCTAssertEqual(try parts(ChordTimingTests.chart, lrc: other), [])
     }
 

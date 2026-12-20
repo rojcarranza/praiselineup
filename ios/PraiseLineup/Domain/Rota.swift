@@ -68,8 +68,9 @@ extension ChurchStore {
     /// else knows their own away dates only.
     func rota(for service: Service) -> Rota {
         let people = Set(service.assignments.values)
-        return Rota(assignments: service.assignments,
-                    cantMake: isLeader ? unavailable(service) : [],
-                    away: Array(people.filter { isAway($0, on: service.date) }))
+        return Rota(
+            assignments: service.assignments,
+            cantMake: isLeader ? unavailable(service) : [],
+            away: Array(people.filter { isAway($0, on: service.date) }))
     }
 }

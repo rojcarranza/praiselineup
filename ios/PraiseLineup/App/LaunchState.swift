@@ -35,10 +35,10 @@ struct LaunchState {
     /// Debug builds only; the server refuses the sign-in in production anyway.
     static var testSignIn: (id: String, name: String?)? {
         #if DEBUG
-        guard let id = UserDefaults.standard.string(forKey: "plTestSignIn") else { return nil }
-        return (id, UserDefaults.standard.string(forKey: "plTestName"))
+            guard let id = UserDefaults.standard.string(forKey: "plTestSignIn") else { return nil }
+            return (id, UserDefaults.standard.string(forKey: "plTestName"))
         #else
-        return nil
+            return nil
         #endif
     }
 
@@ -49,21 +49,21 @@ struct LaunchState {
     /// `{"kind":"moved","teamID":"...","sundayID":"..."}`. Debug builds only.
     static var openPush: [AnyHashable: Any]? {
         #if DEBUG
-        // Read from the arguments themselves: the defaults would read a value that starts with a brace as a property list.
-        let arguments = CommandLine.arguments
-        guard let flag = arguments.firstIndex(of: "-plOpenPush"), arguments.indices.contains(flag + 1) else { return nil }
-        return (try? JSONSerialization.jsonObject(with: Data(arguments[flag + 1].utf8))) as? [AnyHashable: Any]
+            // Read from the arguments themselves: the defaults would read a value that starts with a brace as a property list.
+            let arguments = CommandLine.arguments
+            guard let flag = arguments.firstIndex(of: "-plOpenPush"), arguments.indices.contains(flag + 1) else { return nil }
+            return (try? JSONSerialization.jsonObject(with: Data(arguments[flag + 1].utf8))) as? [AnyHashable: Any]
         #else
-        return nil
+            return nil
         #endif
     }
 
     /// `-plStore ok|empty|offline` sells Plus from a fake store (no Apple ID, no server), for pictures and UI tests. Debug builds only.
     static var fakeStore: String? {
         #if DEBUG
-        UserDefaults.standard.string(forKey: "plStore")
+            UserDefaults.standard.string(forKey: "plStore")
         #else
-        nil
+            nil
         #endif
     }
 
@@ -76,18 +76,18 @@ struct LaunchState {
     /// `-plSwitchesOn some-switch+other` turns those feature switches on for a run, whatever the server says. Debug builds only.
     static var switchedOn: Set<String> {
         #if DEBUG
-        Set((UserDefaults.standard.string(forKey: "plSwitchesOn") ?? "").split(separator: "+").map(String.init))
+            Set((UserDefaults.standard.string(forKey: "plSwitchesOn") ?? "").split(separator: "+").map(String.init))
         #else
-        []
+            []
         #endif
     }
 
     /// `-plTimingReadout` shows what each song's timing came to, as an accessibility element, for the UI test of timing ahead. Debug builds only.
     static var timingReadout: Bool {
         #if DEBUG
-        CommandLine.arguments.contains("-plTimingReadout")
+            CommandLine.arguments.contains("-plTimingReadout")
         #else
-        false
+            false
         #endif
     }
 
@@ -95,9 +95,9 @@ struct LaunchState {
     /// the first one kept. Debug builds only.
     static var timingStoreFile: URL? {
         #if DEBUG
-        UserDefaults.standard.string(forKey: "plTimingStore").map { URL(fileURLWithPath: $0) }
+            UserDefaults.standard.string(forKey: "plTimingStore").map { URL(fileURLWithPath: $0) }
         #else
-        nil
+            nil
         #endif
     }
 
@@ -105,9 +105,9 @@ struct LaunchState {
     /// service alone. Debug builds only.
     static var timingServices: String? {
         #if DEBUG
-        UserDefaults.standard.string(forKey: "plTimingServices")
+            UserDefaults.standard.string(forKey: "plTimingServices")
         #else
-        nil
+            nil
         #endif
     }
 
@@ -121,9 +121,9 @@ struct LaunchState {
     /// `-plImportLineup`, with `-plImportSave`, makes the saved songs this Sunday's whole lineup. Debug builds only.
     static var importsIntoLineup: Bool {
         #if DEBUG
-        CommandLine.arguments.contains("-plImportLineup")
+            CommandLine.arguments.contains("-plImportLineup")
         #else
-        false
+            false
         #endif
     }
     static var importSaves: Bool { CommandLine.arguments.contains("-plImportSave") }
@@ -155,8 +155,10 @@ struct LaunchState {
         if flag("justMe") == true { store.startJustMe() }
         if let own = int("own"), store.isJustMe, store.ownSongCount == 0 {
             for n in 1...max(own, 1) where own > 0 {
-                store.add(Song(id: "own-\(n)", title: "My song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90,
-                               chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la [G]la\n{end_of_verse}"))
+                store.add(
+                    Song(
+                        id: "own-\(n)", title: "My song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90,
+                        chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la [G]la\n{end_of_verse}"))
             }
         }
         // `ownSetlist=1` puts those songs in the Just me player's setlist, for Today's practice with no date.
@@ -165,13 +167,24 @@ struct LaunchState {
         }
         // `artistSong=1` adds a song of the group's own by a named artist, so New releases has an artist to ask about.
         if flag("artistSong") == true {
-            store.add(Song(id: "artist-song", title: "Living Hope", artist: "Phil Wickham, Brian Johnson", key: "G", time: "4/4", bpm: 72,
-                           chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la [G]la\n{end_of_verse}"))
+            store.add(
+                Song(
+                    id: "artist-song", title: "Living Hope", artist: "Phil Wickham, Brian Johnson", key: "G", time: "4/4", bpm: 72,
+                    chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la [G]la\n{end_of_verse}"))
         }
         if flag("plus") == true { store.grantPlus() }
         if let forced = Self.forcedStarterSongs { store.mutate { $0.showStarterSongs = forced } }
-        if flag("band") == true { store.startSampleBand(); if flag("rehearsalSetlist") == true { store.seedRehearsalSetlist() } }
-        if seedsGroups { store.seedTwoGroups(); if flag("earlier") == true { store.seedEarlierDates(); if flag("lastused") == true { store.seedLastUsed() } } }
+        if flag("band") == true {
+            store.startSampleBand()
+            if flag("rehearsalSetlist") == true { store.seedRehearsalSetlist() }
+        }
+        if seedsGroups {
+            store.seedTwoGroups()
+            if flag("earlier") == true {
+                store.seedEarlierDates()
+                if flag("lastused") == true { store.seedLastUsed() }
+            }
+        }
         if seedsGroups, let n = int("large") { store.seedLargeChurch(songs: n) }
         if let events = values["events"] { store.seedChurchEvents(events) }
         // `offApp=<name>` adds a person who is not on the app to a synced group, so the list of them shows.
@@ -204,10 +217,16 @@ struct LaunchState {
             if let v = flag("diagrams") { p.showDiagrams = v ? true : nil }
             if let v = flag("nashville") { p.nashville = v ? true : nil }
             if let v = flag("fit") { p.fit = v }
-            if let v = int("size") { p.size = v; p.fit = false }
+            if let v = int("size") {
+                p.size = v
+                p.fit = false
+            }
             if let v = int("columns") { p.columns = v }
             if let v = int("practice") { p.practiceBpm = v }
-            if let v = flag("autoScroll") { p.autoScroll = v; p.light = v }
+            if let v = flag("autoScroll") {
+                p.autoScroll = v
+                p.light = v
+            }
         }
         // `sharedInk=1` stands in for a server on a lineup song: the sample lineup's entry for this song gets a lineup song id, so a leader can share
         // a drawing on it, and a member (`me=member`) finds Anna's drawing shared on it, so pictures and tests show both sides without a server.
@@ -245,13 +264,16 @@ extension ChurchStore {
         guard !isLeader, let song = lineupSong(songID) else { return }
         let ink = PKInk(.pen, color: .label)
         let points = stride(from: 0.0, through: 2 * Double.pi, by: Double.pi / 12).map { angle -> PKStrokePoint in
-            PKStrokePoint(location: CGPoint(x: 11 + 13 * cos(angle), y: 9 + 11 * sin(angle)), timeOffset: angle, size: CGSize(width: 3, height: 3),
-                          opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+            PKStrokePoint(
+                location: CGPoint(x: 11 + 13 * cos(angle), y: 9 + 11 * sin(angle)), timeOffset: angle, size: CGSize(width: 3, height: 3),
+                opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
         }
         let drawing = PKDrawing(strokes: [PKStroke(ink: ink, path: PKStrokePath(controlPoints: points, creationDate: .now))])
         let anchor = InkAnchor(section: 0, line: 1, segment: 2)
         let groups = InkMath.groups(of: drawing, frames: [anchor: CGRect(x: 0, y: 0, width: 60, height: 40)], unit: 16)
-        let layer = InkLayer(key: song.key, capo: 0, lyricsOnly: false, groups: groups, noteID: "sample-shared-ink", lineupSongID: lineupSongID, shared: true, author: "Anna Visser")
+        let layer = InkLayer(
+            key: song.key, capo: 0, lyricsOnly: false, groups: groups, noteID: "sample-shared-ink", lineupSongID: lineupSongID, shared: true,
+            author: "Anna Visser")
         setSharedInk([layer], for: songID)
     }
 }

@@ -3,6 +3,7 @@
 // coming date before the planned one counts, and a group that is not synced reads the sample schedule it plans from)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain's ask, PLS-469 piece 2): while planning, each song shows when it was last in an earlier setlist of the group, amber
@@ -26,7 +27,10 @@ final class LastUsedTests: XCTestCase {
     }
 
     func testTheLatestEarlierUseWinsAndOnlyTheTwoDatesBeforeAreAmber() {
-        let store = store([("a", -28, .service, ["old", "both"]), ("b", -21, .service, ["both"]), ("c", -14, .service, ["recent"]), ("d", -7, .service, ["both"]), ("now", 0, .service, [])])
+        let store = store([
+            ("a", -28, .service, ["old", "both"]), ("b", -21, .service, ["both"]), ("c", -14, .service, ["recent"]), ("d", -7, .service, ["both"]),
+            ("now", 0, .service, []),
+        ])
         let used = store.lastUsed(before: Service(id: "now", date: day(0)))
         XCTAssertEqual(used["both"]?.service.id, "d", "the latest earlier use")
         XCTAssertEqual(used["both"]?.recent, true)
@@ -44,7 +48,10 @@ final class LastUsedTests: XCTestCase {
     }
 
     func testARehearsalIsIgnoredAndAComingDateBeforeThePlannedOneCounts() {
-        let store = store([("sun", -7, .service, ["s"]), ("rehearsal", -3, .rehearsal, ["r"]), ("gig", 3, .gig, ["g"]), ("planned", 10, .service, ["p"]), ("later", 17, .service, ["l"])])
+        let store = store([
+            ("sun", -7, .service, ["s"]), ("rehearsal", -3, .rehearsal, ["r"]), ("gig", 3, .gig, ["g"]), ("planned", 10, .service, ["p"]),
+            ("later", 17, .service, ["l"]),
+        ])
         let used = store.lastUsed(before: store.state.services![3])
         XCTAssertNil(used["r"], "a rehearsal is not counted")
         XCTAssertEqual(used["g"]?.service.id, "gig", "a coming date before the planned one counts")
@@ -62,7 +69,9 @@ final class LastUsedTests: XCTestCase {
     func testTheMarkNamesTheEarlierDateNotThePlannedOne() {
         let store = ChurchStore(directory: dir)
         store.mutate {
-            $0.services = [Service(id: "a", date: Service.sunday(year: 2026, month: 11, day: 8)), Service(id: "now", date: Service.sunday(year: 2026, month: 11, day: 15))]
+            $0.services = [
+                Service(id: "a", date: Service.sunday(year: 2026, month: 11, day: 8)), Service(id: "now", date: Service.sunday(year: 2026, month: 11, day: 15)),
+            ]
             $0.lineups = ["a": Lineup(entries: [LineupEntry(songID: "x")])]
         }
         let used = store.lastUsed(before: store.state.services![1])["x"]!

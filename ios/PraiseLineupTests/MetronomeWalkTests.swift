@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent: PLS-492 change 27 (Tools click). The Tools metronome holds its song by id, so a lineup change never leaves the click

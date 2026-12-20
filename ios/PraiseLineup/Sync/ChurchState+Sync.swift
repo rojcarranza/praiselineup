@@ -23,7 +23,8 @@ extension ChurchState {
     func hasPendingSunday(_ id: String) -> Bool {
         queue.contains { op in
             switch op {
-            case .sunday(let s), .lineup(let s), .roles(let s), .publish(let s), .tempo(let s, _), .ready(let s, _), .removeService(let s), .cantMake(let s): s == id
+            case .sunday(let s), .lineup(let s), .roles(let s), .publish(let s), .tempo(let s, _), .ready(let s, _), .removeService(let s), .cantMake(let s):
+                s == id
             default: false
             }
         }
@@ -35,7 +36,9 @@ extension ChurchState {
 
     /// People who serve without the app and are not yet linked to a member: the ones a leader can put on a date, by name.
     var peopleWithoutApp: [PersonDTO] {
-        (sync?.people ?? []).filter { $0.deletedAt == nil && $0.userID == nil }.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
+        (sync?.people ?? []).filter { $0.deletedAt == nil && $0.userID == nil }.sorted {
+            $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
+        }
     }
 
     /// The person without the app who goes by this name. A member is named by account, never by name (PLS-587).
@@ -109,13 +112,14 @@ extension ChurchState {
         sync?.renamedEvents = renamed
         if let i = sync?.events?.firstIndex(where: { $0.id == old }) { sync?.events?[i].id = new }
         sync?.firstSave(.answered, for: old)
-        sync?.move(.rename { op in
-            switch op {
-            case .event(old): .event(new)
-            case .removeEvent(old): .removeEvent(new)
-            default: op
-            }
-        })
+        sync?.move(
+            .rename { op in
+                switch op {
+                case .event(old): .event(new)
+                case .removeEvent(old): .removeEvent(new)
+                default: op
+                }
+            })
     }
 
     // MARK: Songs
@@ -151,8 +155,11 @@ extension ChurchState {
     func song(_ id: String) -> Song? {
         if let saved = customSongs.first(where: { $0.id == id }) { return saved }
         var found: Song?
-        if let sync, !sync.starters.isEmpty { found = sync.starters.first { $0.id == id } }
-        else if sync?.adopted.contains(id) != true { found = SampleChurch.bundled.first { $0.id == id } }
+        if let sync, !sync.starters.isEmpty {
+            found = sync.starters.first { $0.id == id }
+        } else if sync?.adopted.contains(id) != true {
+            found = SampleChurch.bundled.first { $0.id == id }
+        }
         if found == nil { found = sync?.catalog?.first { $0.id == id } }
         guard var song = found else { return nil }
         if let bpm = teamBpm[id] { song.bpm = bpm }
@@ -163,15 +170,17 @@ extension ChurchState {
     func songBody(_ song: Song, baseVersion: Int?) -> SongBody {
         let meta = song.chart.meta
         let credits = song.credits.filter { !$0.hasPrefix("CCLI Lic") }
-        let copyright = meta["copyright"]
+        let copyright =
+            meta["copyright"]
             ?? credits.first { $0.contains("©") || $0.lowercased().contains("public domain") || $0.lowercased().hasPrefix("copyright") }
             ?? credits.last ?? "Copyright not stated"
         let ccli = meta["ccli"] ?? SongEditorDraft.ccliNumber(in: song.credits)
         let publicDomain = copyright.lowercased().contains("public domain")
-        return SongBody(title: song.title, artist: song.artist, writers: meta["lyricist"] ?? meta["artist"] ?? meta["composer"] ?? song.artist,
-                        copyright: copyright, ccliSongNumber: ccli, source: publicDomain ? "public_domain" : "church_licensed",
-                        chordpro: song.chordPro, key: song.key, tempo: song.bpm, timeSignature: song.time, stageNote: song.stageNote ?? "",
-                        feel: song.feel ?? "", countIn: song.countInBars > 0, archived: song.archived == true ? true : nil, baseVersion: baseVersion)
+        return SongBody(
+            title: song.title, artist: song.artist, writers: meta["lyricist"] ?? meta["artist"] ?? meta["composer"] ?? song.artist,
+            copyright: copyright, ccliSongNumber: ccli, source: publicDomain ? "public_domain" : "church_licensed",
+            chordpro: song.chordPro, key: song.key, tempo: song.bpm, timeSignature: song.time, stageNote: song.stageNote ?? "",
+            feel: song.feel ?? "", countIn: song.countInBars > 0, archived: song.archived == true ? true : nil, baseVersion: baseVersion)
     }
 
     func song(from dto: SongDTO, keeping local: Song? = nil) -> Song {
@@ -179,12 +188,13 @@ extension ChurchState {
         if let n = dto.ccliSongNumber, !n.isEmpty { credits.append("CCLI Song #\(n)") }
         let licence = dto.licensor.flatMap { $0.isEmpty ? nil : SongLicence(licensor: $0, until: dto.licensedUntil) }
         if let licence { credits.append(licence.creditLine) }
-        return Song(id: dto.id.uuidString, title: dto.title, artist: dto.artist.isEmpty ? dto.writers : dto.artist,
-                    key: KeyNames.normalized(dto.key), time: dto.timeSignature, bpm: dto.tempo ?? local?.bpm ?? 80, starter: dto.starter && licence == nil,
-                    combined: local?.combined ?? false, credits: credits, chordPro: dto.chordpro,
-                    stageNote: dto.stageNote.isEmpty ? nil : dto.stageNote, feel: dto.feel.isEmpty ? nil : dto.feel,
-                    subdivision: local?.subdivision, countInBars: dto.countIn ? max(local?.countInBars ?? 1, 1) : 0, archived: dto.archived ? true : nil,
-                    licence: licence, addedAt: dto.createdAt ?? local?.addedAt)
+        return Song(
+            id: dto.id.uuidString, title: dto.title, artist: dto.artist.isEmpty ? dto.writers : dto.artist,
+            key: KeyNames.normalized(dto.key), time: dto.timeSignature, bpm: dto.tempo ?? local?.bpm ?? 80, starter: dto.starter && licence == nil,
+            combined: local?.combined ?? false, credits: credits, chordPro: dto.chordpro,
+            stageNote: dto.stageNote.isEmpty ? nil : dto.stageNote, feel: dto.feel.isEmpty ? nil : dto.feel,
+            subdivision: local?.subdivision, countInBars: dto.countIn ? max(local?.countInBars ?? 1, 1) : 0, archived: dto.archived ? true : nil,
+            licence: licence, addedAt: dto.createdAt ?? local?.addedAt)
     }
 
     /// Takes the licensed catalog songs the server sent this church. nil means it sent none: the group is a band, or the server has no
@@ -274,23 +284,30 @@ extension ChurchState {
             lineups?[service] = lineup
         }
         var drawn = false
-        if let layers = ink?.removeValue(forKey: old) { ink?[new] = layers; drawn = layers.contains { !$0.groups.isEmpty } }
+        if let layers = ink?.removeValue(forKey: old) {
+            ink?[new] = layers
+            drawn = layers.contains { !$0.groups.isEmpty }
+        }
         if let layers = sharedInk?.removeValue(forKey: old) { sharedInk?[new] = layers }
         var noted = false
-        if let notes = lineNotes?.removeValue(forKey: old) { lineNotes?[new] = notes; noted = notes.contains { $0.deleted != true } }
+        if let notes = lineNotes?.removeValue(forKey: old) {
+            lineNotes?[new] = notes
+            noted = notes.contains { $0.deleted != true }
+        }
         if let notes = sharedLineNotes?.removeValue(forKey: old) { sharedLineNotes?[new] = notes }
-        sync?.move(.rename { (op: OutboxOp) -> OutboxOp in
-            switch op {
-            case .song(old): .song(new)
-            case .removeSong(old): .removeSong(new)
-            case .prefs(old): .prefs(new)
-            case .ready(let s, old): .ready(s, new)
-            case .tempo(let s, old): .tempo(s, new)
-            case .ink(old): .ink(new)
-            case .lineNote(old): .lineNote(new)
-            default: op
-            }
-        })
+        sync?.move(
+            .rename { (op: OutboxOp) -> OutboxOp in
+                switch op {
+                case .song(old): .song(new)
+                case .removeSong(old): .removeSong(new)
+                case .prefs(old): .prefs(new)
+                case .ready(let s, old): .ready(s, new)
+                case .tempo(let s, old): .tempo(s, new)
+                case .ink(old): .ink(new)
+                case .lineNote(old): .lineNote(new)
+                default: op
+                }
+            })
         // Ink drawn on the song before the server had it could not be sent; now that it goes by the server's id, it can.
         if drawn, !hasPending(.ink(new)) { sync?.move(.enqueue(.ink(new))) }
         if noted, !hasPending(.lineNote(new)) { sync?.move(.enqueue(.lineNote(new))) }
@@ -363,8 +380,10 @@ extension ChurchState {
     // MARK: Prefs
 
     func prefBody(_ p: SongPrefs) -> PrefBody {
-        PrefBody(viewKey: p.key, capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit,
-                 columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm, chordMarks: p.marks ?? [], addedChords: p.addedChords ?? [], showDiagrams: p.showDiagrams ?? false, progress: p.progress?.rawValue ?? "")
+        PrefBody(
+            viewKey: p.key, capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit,
+            columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm, chordMarks: p.marks ?? [],
+            addedChords: p.addedChords ?? [], showDiagrams: p.showDiagrams ?? false, progress: p.progress?.rawValue ?? "")
     }
 
     mutating func applyPref(_ dto: PrefDTO) { applyPref(dto, to: dto.songID.uuidString) }
@@ -391,8 +410,10 @@ extension ChurchState {
 
     /// The next Sunday at ten, for a church that has no Sunday on the server yet.
     static func placeholderService(now: Date = PLClock.now, calendar: Calendar = .current) -> Service {
-        let next = calendar.nextDate(after: calendar.startOfDay(for: now).addingTimeInterval(-1), matching: DateComponents(hour: 10, minute: 0, weekday: 1),
-                                     matchingPolicy: .nextTime) ?? now
+        let next =
+            calendar.nextDate(
+                after: calendar.startOfDay(for: now).addingTimeInterval(-1), matching: DateComponents(hour: 10, minute: 0, weekday: 1),
+                matchingPolicy: .nextTime) ?? now
         return Service(id: "s-\(Int(next.timeIntervalSince1970))", date: next)
     }
 
@@ -456,8 +477,9 @@ extension ChurchState {
     /// The body that saves a Sunday's date, link and script note on the server. The reference link is the Sunday's `notes`.
     func sundayBody(_ service: Service) -> SundayBody {
         let lineup = lineup(for: service.id)
-        return SundayBody(serviceAt: service.date, notes: lineup.link ?? "", scriptNote: lineup.scriptNote ?? "", kind: service.kind.rawValue, place: service.place,
-                          sets: service.sets.map { SetBody(name: $0.name, minutes: $0.minutes) })
+        return SundayBody(
+            serviceAt: service.date, notes: lineup.link ?? "", scriptNote: lineup.scriptNote ?? "", kind: service.kind.rawValue, place: service.place,
+            sets: service.sets.map { SetBody(name: $0.name, minutes: $0.minutes) })
     }
 
     /// A Sunday from the server as the app keeps it: the service and its lineup. The reference link is the Sunday's `notes`.
@@ -474,14 +496,18 @@ extension ChurchState {
             let own = song(id)
             let key = KeyNames.normalized(s.key)
             let words = ReferenceLink.split(serverNotes: s.notes)
-            return LineupEntry(songID: id, key: key == own?.key ? nil : key, bpm: s.tempo == own?.bpm ? nil : s.tempo,
-                               time: s.timeSignature == own?.time ? nil : s.timeSignature, note: words.note, links: words.links,
-                               set: s.setIndex == 0 ? nil : s.setIndex, lineupSongID: s.id.uuidString)
+            return LineupEntry(
+                songID: id, key: key == own?.key ? nil : key, bpm: s.tempo == own?.bpm ? nil : s.tempo,
+                time: s.timeSignature == own?.time ? nil : s.timeSignature, note: words.note, links: words.links,
+                set: s.setIndex == 0 ? nil : s.setIndex, lineupSongID: s.id.uuidString)
         }
         let lineup = Lineup(entries: entries, scriptNote: d.scriptNote.isEmpty ? nil : d.scriptNote, link: d.notes.isEmpty ? nil : d.notes)
         let state = current.after(.pulled(publishedAt: d.publishedAt, firstPublishedAt: d.firstPublishedAt, songCount: d.songs.count))
-        return (Service(id: d.id.uuidString, date: d.serviceAt, lineup: state, assignments: assignments, kind: DateKind(rawValue: d.kind) ?? .service,
-                        place: d.place, sets: d.sets.map { GigSet(name: $0.name, minutes: $0.minutes) }), lineup)
+        return (
+            Service(
+                id: d.id.uuidString, date: d.serviceAt, lineup: state, assignments: assignments, kind: DateKind(rawValue: d.kind) ?? .service,
+                place: d.place, sets: d.sets.map { GigSet(name: $0.name, minutes: $0.minutes) }), lineup
+        )
     }
 
     mutating func renameService(_ old: String, to new: String) {
@@ -492,20 +518,21 @@ extension ChurchState {
         for i in (services ?? []).indices where services?[i].id == old { services?[i].id = new }
         if let l = lineups?.removeValue(forKey: old) { lineups?[new] = l }
         readyEvent(.dateRenamed(from: old, to: new))
-        sync?.move(.rename { (op: OutboxOp) -> OutboxOp in
-            switch op {
-            case .sunday(old): .sunday(new)
-            case .lineup(old): .lineup(new)
-            case .roles(old): .roles(new)
-            case .publish(old): .publish(new)
-            case .tempo(old, let s): .tempo(new, s)
-            case .ready(old, let s): .ready(new, s)
-            case .removeService(old): .removeService(new)
-            case .liveEnd(old): .liveEnd(new)
-            case .cantMake(old): .cantMake(new)
-            default: op
-            }
-        })
+        sync?.move(
+            .rename { (op: OutboxOp) -> OutboxOp in
+                switch op {
+                case .sunday(old): .sunday(new)
+                case .lineup(old): .lineup(new)
+                case .roles(old): .roles(new)
+                case .publish(old): .publish(new)
+                case .tempo(old, let s): .tempo(new, s)
+                case .ready(old, let s): .ready(new, s)
+                case .removeService(old): .removeService(new)
+                case .liveEnd(old): .liveEnd(new)
+                case .cantMake(old): .cantMake(new)
+                default: op
+                }
+            })
     }
 
     /// The server's lineup song ids, written onto the lineup the app has, matched by song and order.
@@ -532,13 +559,14 @@ extension ChurchState {
         readyEvent(.dateRemoved(id))
         sync?.cantMake?.remove(id)
         sync?.unavailable?[id] = nil
-        sync?.move(.discard { op in
-            switch op {
-            case .sunday(id): !keepingFirstSave
-            case .lineup(id), .roles(id), .publish(id), .tempo(id, _), .ready(id, _), .cantMake(id): true
-            default: false
-            }
-        })
+        sync?.move(
+            .discard { op in
+                switch op {
+                case .sunday(id): !keepingFirstSave
+                case .lineup(id), .roles(id), .publish(id), .tempo(id, _), .ready(id, _), .cantMake(id): true
+                default: false
+                }
+            })
     }
 
     // MARK: Pulling
@@ -606,10 +634,16 @@ extension ChurchState {
     /// send of this song's ink is still queued, which wins; a teammate's shared drawing goes beside the song, read-only; a tombstone takes the
     /// note's layer away from wherever it was. A note that is not a drawing (a typed note from a later screen) is left alone.
     mutating func applyNote(_ n: NoteDTO) {
-        if n.isGone { removeLineNote(withNoteID: n.id.uuidString, on: n.songID.uuidString) }
-        else if InkLayer.note(in: n.body) == nil { applyLineNote(n); return }
-        let songID = n.songID.uuidString, noteID = n.id.uuidString
-        var mine = ink?[songID] ?? [], theirs = sharedInk?[songID] ?? []
+        if n.isGone {
+            removeLineNote(withNoteID: n.id.uuidString, on: n.songID.uuidString)
+        } else if InkLayer.note(in: n.body) == nil {
+            applyLineNote(n)
+            return
+        }
+        let songID = n.songID.uuidString
+        let noteID = n.id.uuidString
+        var mine = ink?[songID] ?? []
+        var theirs = sharedInk?[songID] ?? []
         let pendingMine = hasPending(.ink(songID))
         theirs.removeAll { $0.noteID == noteID }
         if n.isGone {
@@ -633,22 +667,27 @@ extension ChurchState {
     /// A typed note from the server: this person's own (another device wrote or changed it) replaces theirs at its place, unless a send of this
     /// song's notes is still queued, which wins; a teammate's shared note goes beside the song, read-only.
     private mutating func applyLineNote(_ n: NoteDTO) {
-        let songID = n.songID.uuidString, noteID = n.id.uuidString
+        let songID = n.songID.uuidString
+        let noteID = n.id.uuidString
         var theirs = sharedLineNotes?[songID] ?? []
         theirs.removeAll { $0.noteID == noteID }
         if n.authorID == account?.user.id {
             guard !hasPending(.lineNote(songID)) else { return }
             var mine = lineNotes?[songID] ?? []
             mine.removeAll { $0.noteID == noteID || $0.sits(at: n.sectionIndex ?? 0, n.lineIndex ?? 0) }
-            mine.append(LineNote(section: n.sectionIndex ?? 0, line: n.lineIndex ?? 0, text: n.body, noteID: noteID,
-                                 lineupSongID: n.lineupSongID?.uuidString, shared: n.shared ? true : nil))
+            mine.append(
+                LineNote(
+                    section: n.sectionIndex ?? 0, line: n.lineIndex ?? 0, text: n.body, noteID: noteID,
+                    lineupSongID: n.lineupSongID?.uuidString, shared: n.shared ? true : nil))
             var all = lineNotes ?? [:]
             all[songID] = mine
             lineNotes = all
             return
         } else if let author = n.authorID {
-            theirs.append(LineNote(section: n.sectionIndex ?? 0, line: n.lineIndex ?? 0, text: n.body, noteID: noteID,
-                                   lineupSongID: n.lineupSongID?.uuidString, shared: true, author: name(of: author) ?? String(localized: "A teammate")))
+            theirs.append(
+                LineNote(
+                    section: n.sectionIndex ?? 0, line: n.lineIndex ?? 0, text: n.body, noteID: noteID,
+                    lineupSongID: n.lineupSongID?.uuidString, shared: true, author: name(of: author) ?? String(localized: "A teammate")))
         }
         var shared = sharedLineNotes ?? [:]
         shared[songID] = theirs.isEmpty ? nil : theirs
@@ -755,25 +794,31 @@ extension ChurchState {
 
     mutating func renamePost(_ old: String, to new: String) {
         movePost(old, .accepted)
-        if sync != nil { var renamed = sync?.renamedPosts ?? [:]; renamed[old] = new; sync?.renamedPosts = renamed }
+        if sync != nil {
+            var renamed = sync?.renamedPosts ?? [:]
+            renamed[old] = new
+            sync?.renamedPosts = renamed
+        }
         for i in (team?.posts ?? []).indices where team?.posts[i].id == old { team?.posts[i].id = new }
         if team?.reported.remove(old) != nil { team?.reported.insert(new) }
         if team?.removed.remove(old) != nil { team?.removed.insert(new) }
         if team?.closedAnnouncements.remove(old) != nil { team?.closedAnnouncements.insert(new) }
-        sync?.move(.rename { (op: OutboxOp) -> OutboxOp in
-            switch op {
-            case .post(old): .post(new)
-            case .removePost(old): .removePost(new)
-            case .report(old): .report(new)
-            default: op
-            }
-        })
+        sync?.move(
+            .rename { (op: OutboxOp) -> OutboxOp in
+                switch op {
+                case .post(old): .post(new)
+                case .removePost(old): .removePost(new)
+                case .report(old): .report(new)
+                default: op
+                }
+            })
     }
 
     func post(from d: PostDTO) -> Post {
         let wire = SongRequestWire.incoming(kind: d.kind, body: d.body)
-        return Post(id: d.id.uuidString, kind: wire.kind, author: d.authorName, authorKey: .account(d.authorID), body: wire.body, verse: d.verse,
-             createdAt: d.createdAt ?? .now, pinned: d.pinned)
+        return Post(
+            id: d.id.uuidString, kind: wire.kind, author: d.authorName, authorKey: .account(d.authorID), body: wire.body, verse: d.verse,
+            createdAt: d.createdAt ?? .now, pinned: d.pinned)
     }
 
     /// The leader's review list as the server just said it. A report this leader decided on that is still queued to go stays off it: the

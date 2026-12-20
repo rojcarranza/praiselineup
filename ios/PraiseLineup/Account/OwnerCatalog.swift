@@ -47,10 +47,20 @@ struct CatalogSongBody: Encodable, Equatable {
 
     /// The song as the server holds it, to send back with one thing changed.
     init(_ song: AdminCatalogSongDTO) {
-        title = song.title; artist = song.artist; writers = song.writers; copyright = song.copyright; publisher = song.publisher
-        ccliSongNumber = song.ccliSongNumber; chordpro = song.chordpro; key = song.key; tempo = song.tempo; timeSignature = song.timeSignature
-        licensor = song.licensor ?? ""; licenceReference = song.licenceReference ?? ""
-        licensedFrom = song.licensedFrom; licensedUntil = song.licensedUntil
+        title = song.title
+        artist = song.artist
+        writers = song.writers
+        copyright = song.copyright
+        publisher = song.publisher
+        ccliSongNumber = song.ccliSongNumber
+        chordpro = song.chordpro
+        key = song.key
+        tempo = song.tempo
+        timeSignature = song.timeSignature
+        licensor = song.licensor ?? ""
+        licenceReference = song.licenceReference ?? ""
+        licensedFrom = song.licensedFrom
+        licensedUntil = song.licensedUntil
     }
 
     /// A new catalog song read from a pasted chart, the way Paste chords reads one: the title, artist, key, tempo, time, copyright and

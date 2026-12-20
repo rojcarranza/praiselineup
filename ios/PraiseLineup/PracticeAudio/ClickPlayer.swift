@@ -82,12 +82,22 @@ final class ClickPlayer: @unchecked Sendable {
     /// The pattern's headroom keeps its loudest moments under full scale.
     var pattern: MetronomePattern {
         get { lock.withLock { storedPattern } }
-        set { lock.withLock { storedPattern = newValue; applyGain() } }
+        set {
+            lock.withLock {
+                storedPattern = newValue
+                applyGain()
+            }
+        }
     }
     /// The band that plays the song's beats in place of the pattern's hits (PLS-489); the count-in stays the pattern's. Change it only while stopped.
     var band: BandArranger? {
         get { lock.withLock { storedBand } }
-        set { lock.withLock { storedBand = newValue; applyGain() } }
+        set {
+            lock.withLock {
+                storedBand = newValue
+                applyGain()
+            }
+        }
     }
     /// The band's steps it plays over and over, a practice loop (PLS-751): past the range's end the band carries on from its start, with no gap.
     /// nil plays the song through. Change it only while stopped.
@@ -98,7 +108,12 @@ final class ClickPlayer: @unchecked Sendable {
     /// The volume as a gain, 0...1.
     var gain: Float {
         get { lock.withLock { storedGain } }
-        set { lock.withLock { storedGain = newValue; applyGain() } }
+        set {
+            lock.withLock {
+                storedGain = newValue
+                applyGain()
+            }
+        }
     }
     /// The song step the band's first step is, when the click resumes part way into the song.
     var bandStartTick: Int { lock.withLock { storedBandStartTick } }
@@ -164,14 +179,19 @@ final class ClickPlayer: @unchecked Sendable {
         while schedule.sampleTime(ofBeat: storedNextBeatIndex) < sampleTime {
             let position = schedule.beat(index: storedNextBeatIndex)
             let when = AVAudioTime(sampleTime: schedule.sampleTime(ofBeat: storedNextBeatIndex), atRate: sampleRate)
-            var hits = position.isCountIn ? storedPattern.countInHits(tick: position.beatInBar) : storedBand == nil ? storedPattern.hits(tick: position.beatInBar) : []
+            var hits =
+                position.isCountIn ? storedPattern.countInHits(tick: position.beatInBar) : storedBand == nil ? storedPattern.hits(tick: position.beatInBar) : []
             if let band = storedBand, !position.isCountIn {
                 var tick = storedNextBeatIndex - schedule.countInBeats + storedBandStartTick
                 if let loop = storedLoopTicks, tick >= loop.upperBound { tick = loop.lowerBound + (tick - loop.lowerBound) % loop.count }
                 let step = band.step(tick: tick, first: storedBandStartTick)
                 hits = step.drums
                 storedHitsHandedOver += lanes.schedule(step, at: when, tickSeconds: 60 / schedule.bpm)
-                if tick % band.ticksPerBar == 0 { lanes.prefetch(band, from: tick + 2 * band.ticksPerBar, to: tick + 3 * band.ticksPerBar, first: storedBandStartTick, tickSeconds: 60 / schedule.bpm, wait: false) }
+                if tick % band.ticksPerBar == 0 {
+                    lanes.prefetch(
+                        band, from: tick + 2 * band.ticksPerBar, to: tick + 3 * band.ticksPerBar, first: storedBandStartTick, tickSeconds: 60 / schedule.bpm,
+                        wait: false)
+                }
             }
             for hit in hits {
                 let lane = hit.voice.lane
@@ -281,7 +301,9 @@ final class ClickPlayer: @unchecked Sendable {
         let key = HitKey(voice: hit.voice, gain: hit.gain)
         if let buffer = buffers[key] { return buffer }
         let samples: [Float]
-        if let cached = voices[hit.voice] { samples = cached } else {
+        if let cached = voices[hit.voice] {
+            samples = cached
+        } else {
             samples = DrumKit.render(hit.voice, sampleRate: sampleRate)
             voices[hit.voice] = samples
         }

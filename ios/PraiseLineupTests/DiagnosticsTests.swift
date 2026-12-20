@@ -3,27 +3,28 @@
 // cap, which server answers finish a report, and an upload with no Authorization header.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-125 item 4: crash, hang, launch and disk-write reports go to our own server with no personal data.
 final class DiagnosticsTests: XCTestCase {
     /// Shaped like MetricKit's `MXDiagnosticPayload.jsonRepresentation()`, with the person's region in the metadata.
     private let diagnostic = """
-    {"version":"1.0.0","timeStampBegin":"2026-11-07 08:00:00","timeStampEnd":"2026-11-08 08:00:00",
-     "crashDiagnostics":[{"version":"1.0.0","callStackTree":{"callStackPerThread":true,"callStacks":[{"threadAttributed":true,"callStackRootFrames":[{"binaryUUID":"AB","offsetIntoBinaryTextSegment":4096,"sampleCount":1,"binaryName":"PraiseLineup","address":4300000000}]}]},
-       "diagnosticMetaData":{"appBuildVersion":"7","appVersion":"1.0","regionFormat":"NL","deviceType":"iPhone18,1","osVersion":"iPhone OS 27.0","exceptionType":1,"signal":11}}],
-     "hangDiagnostics":[{"version":"1.0.0","hangDuration":"2.1 sec","diagnosticMetaData":{"regionFormat":"NL","deviceType":"iPad16,3"}}],
-     "cpuExceptionDiagnostics":[{"version":"1.0.0","totalCPUTime":"90 sec"}],
-     "userName":"Roj"}
-    """
+        {"version":"1.0.0","timeStampBegin":"2026-11-07 08:00:00","timeStampEnd":"2026-11-08 08:00:00",
+         "crashDiagnostics":[{"version":"1.0.0","callStackTree":{"callStackPerThread":true,"callStacks":[{"threadAttributed":true,"callStackRootFrames":[{"binaryUUID":"AB","offsetIntoBinaryTextSegment":4096,"sampleCount":1,"binaryName":"PraiseLineup","address":4300000000}]}]},
+           "diagnosticMetaData":{"appBuildVersion":"7","appVersion":"1.0","regionFormat":"NL","deviceType":"iPhone18,1","osVersion":"iPhone OS 27.0","exceptionType":1,"signal":11}}],
+         "hangDiagnostics":[{"version":"1.0.0","hangDuration":"2.1 sec","diagnosticMetaData":{"regionFormat":"NL","deviceType":"iPad16,3"}}],
+         "cpuExceptionDiagnostics":[{"version":"1.0.0","totalCPUTime":"90 sec"}],
+         "userName":"Roj"}
+        """
 
     private let metric = """
-    {"version":"1.0.0","timeStampBegin":"2026-11-07","timeStampEnd":"2026-11-08",
-     "metaData":{"appBuildVersion":"7","regionFormat":"NL","deviceType":"iPhone18,1"},
-     "applicationLaunchMetrics":{"histogrammedTimeToFirstDrawKey":{"histogramNumBuckets":1}},
-     "diskIOMetrics":{"cumulativeLogicalWrites":"12 MB"},
-     "locationActivityMetrics":{"cumulativeBestAccuracyTime":"5 sec"}}
-    """
+        {"version":"1.0.0","timeStampBegin":"2026-11-07","timeStampEnd":"2026-11-08",
+         "metaData":{"appBuildVersion":"7","regionFormat":"NL","deviceType":"iPhone18,1"},
+         "applicationLaunchMetrics":{"histogrammedTimeToFirstDrawKey":{"histogramNumBuckets":1}},
+         "diskIOMetrics":{"cumulativeLogicalWrites":"12 MB"},
+         "locationActivityMetrics":{"cumulativeBestAccuracyTime":"5 sec"}}
+        """
 
     private func decode(_ data: Data?) throws -> [String: Any] {
         try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(data)) as? [String: Any])
@@ -169,7 +170,10 @@ final class DiagnosticsTests: XCTestCase {
 
     func testQueueKeepsTheNewestAndRefusesOversizedReports() throws {
         var queue = try queue()
-        for i in 0..<5 { queue.add(Data("\(i)".utf8)); usleep(20_000) }
+        for i in 0..<5 {
+            queue.add(Data("\(i)".utf8))
+            usleep(20_000)
+        }
         XCTAssertEqual(queue.pending().count, 3)
         let kept = try queue.pending().map { String(decoding: try Data(contentsOf: $0), as: UTF8.self) }
         XCTAssertEqual(kept, ["2", "3", "4"])
@@ -216,7 +220,10 @@ final class DiagnosticsTests: XCTestCase {
 final class DiagnosticsStubProtocol: URLProtocol {
     nonisolated(unsafe) static var requests: [URLRequest] = []
     nonisolated(unsafe) static var status = 202
-    static func reset(status: Int) { requests = []; self.status = status }
+    static func reset(status: Int) {
+        requests = []
+        self.status = status
+    }
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {

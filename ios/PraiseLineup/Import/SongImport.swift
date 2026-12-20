@@ -26,19 +26,25 @@ extension SongImport {
     /// `readers` files are read at once, each as `candidate(for:)` reads it alone, and they come back in the order listed. `isStopped` is asked before each file.
     /// `progress` hears how many files are read so far, 1 to the total, each count once and in order, on the thread that
     /// finished that file; the next count waits for it, so it only passes the count on.
-    static func read(_ picked: [URL], readers: Int = SongImport.readers, progress: (@Sendable (Int, Int) -> Void)? = nil, isStopped: @escaping @Sendable () -> Bool = { false }) -> [ImportCandidate] {
+    static func read(
+        _ picked: [URL], readers: Int = SongImport.readers, progress: (@Sendable (Int, Int) -> Void)? = nil,
+        isStopped: @escaping @Sendable () -> Bool = { false }
+    ) -> [ImportCandidate] {
         let groups = picked.map { root -> (root: URL, files: [URL]) in
             let scoped = root.startAccessingSecurityScopedResource()
             defer { if scoped { root.stopAccessingSecurityScopedResource() } }
             var isDirectory: ObjCBool = false
             guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory), isDirectory.boolValue else { return (root, [root]) }
             let inside = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
-            return (root, inside.filter { kind(of: $0) != .unknown }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending })
+            return (
+                root,
+                inside.filter { kind(of: $0) != .unknown }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+            )
         }
         let files = groups.flatMap(\.files)
         // Every picked file and folder stays open for reading until the last file is read.
         let scoped = groups.map(\.root).filter { $0.startAccessingSecurityScopedResource() }
-        defer { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }
+        defer { for url in scoped { url.stopAccessingSecurityScopedResource() } }
         let reading = FolderReading(count: files.count, progress: progress)
         // Each reader takes the next file no one has taken, so a slow picture holds up one reader, not the files after it.
         DispatchQueue.concurrentPerform(iterations: max(1, min(readers, files.count))) { _ in
@@ -84,14 +90,17 @@ extension SongImport {
         case .chordPro, .document:
             return chordProCandidate(url: url)
         case .unknown:
-            return ImportCandidate(url: url, kind: .unknown, problems: [String(localized: "Not a chord sheet the app can read (PDF, picture, ChordPro, OnSong, text, Word or RTF)")])
+            return ImportCandidate(
+                url: url, kind: .unknown,
+                problems: [String(localized: "Not a chord sheet the app can read (PDF, picture, ChordPro, OnSong, text, Word or RTF)")])
         }
     }
 
     /// A picture of a chord sheet; the review names it when nothing could be recognised.
     private static func pictureCandidate(url: URL, reading: PictureSheet.Reading?) -> ImportCandidate {
         guard let reading, reading.chordCount > 0 else {
-            return ImportCandidate(url: url, kind: kind(of: url), problems: [String(localized: "No chords recognised; the picture may be too small or blurred to read")])
+            return ImportCandidate(
+                url: url, kind: kind(of: url), problems: [String(localized: "No chords recognised; the picture may be too small or blurred to read")])
         }
         return pictureCandidate(url: url, kind: kind(of: url), reading: reading)
     }
@@ -100,7 +109,8 @@ extension SongImport {
     static func candidate(photo data: Data, name: String) -> ImportCandidate {
         let url = URL(fileURLWithPath: "/photos").appendingPathComponent(name)
         guard let reading = PictureSheet.read(imageData: data), reading.chordCount > 0 else {
-            return ImportCandidate(url: url, kind: .picture, problems: [String(localized: "No chords recognised; the photo may be too small or blurred to read")])
+            return ImportCandidate(
+                url: url, kind: .picture, problems: [String(localized: "No chords recognised; the photo may be too small or blurred to read")])
         }
         return pictureCandidate(url: url, kind: .picture, reading: reading)
     }
@@ -127,10 +137,11 @@ extension SongImport {
         // A sheet that prints no key line has the key of its first chord, as a pasted one does.
         var problems = reading.problems
         if reading.hasChart { problems.removeAll { $0.hasPrefix(ImportProblem.noKeyLine) } }
-        var c = ImportCandidate(url: url, kind: .songSelectPDF, title: reading.title.map(GodRule.text), writers: reading.writers,
-                                key: reading.writtenKey ?? (reading.hasChart ? reading.firstChordKey : nil),
-                                tempo: reading.tempo, time: reading.time, ccliNumber: reading.ccliNumber,
-                                sectionCount: reading.sections.count, chordCount: reading.chordCount, problems: problems)
+        var c = ImportCandidate(
+            url: url, kind: .songSelectPDF, title: reading.title.map(GodRule.text), writers: reading.writers,
+            key: reading.writtenKey ?? (reading.hasChart ? reading.firstChordKey : nil),
+            tempo: reading.tempo, time: reading.time, ccliNumber: reading.ccliNumber,
+            sectionCount: reading.sections.count, chordCount: reading.chordCount, problems: problems)
         if problems.isEmpty { c.song = song(from: reading) }
         return c
     }
@@ -152,8 +163,10 @@ extension SongImport {
         if let ccli = reading.ccliNumber { credits.append("CCLI Song #\(ccli)") }
         if let licence = reading.licence { credits.append(licence) }
         // SongSelect's own sheets are one song per CCLI number; any other sheet is one song per title, as it was before it was read by position.
-        return Song(id: songID(ccli: reading.sawTerms ? reading.ccliNumber : nil, title: title, prefix: reading.sawTerms ? "pdf" : "cho"), title: title, artist: reading.writers.joined(separator: ", "),
-                    key: libraryKey(writtenKey), time: reading.time ?? "4/4", bpm: reading.tempo ?? 80, credits: credits, chordPro: ChordPro.write(chart))
+        return Song(
+            id: songID(ccli: reading.sawTerms ? reading.ccliNumber : nil, title: title, prefix: reading.sawTerms ? "pdf" : "cho"), title: title,
+            artist: reading.writers.joined(separator: ", "),
+            key: libraryKey(writtenKey), time: reading.time ?? "4/4", bpm: reading.tempo ?? 80, credits: credits, chordPro: ChordPro.write(chart))
     }
 
     // MARK: ChordPro

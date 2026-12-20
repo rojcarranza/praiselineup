@@ -23,15 +23,17 @@ private struct ProfileNameForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: PLSpace.s5) {
-            PLTextField(label: "Name", placeholder: String(localized: "Your name"), text: $name, helper: "Everyone in your groups sees this name.",
-                        error: held ? WordFilter.nameMessage : nil)
-                .textContentType(.name).submitLabel(.done).autocorrectionDisabled()
-                .accessibilityIdentifier("profile-name")
-                .onChange(of: name) { _, new in
-                    held = false
-                    if new.count > ProfileName.limit { name = String(new.prefix(ProfileName.limit)) }
-                }
-                .onSubmit { if canSave { save() } }
+            PLTextField(
+                label: "Name", placeholder: String(localized: "Your name"), text: $name, helper: "Everyone in your groups sees this name.",
+                error: held ? WordFilter.nameMessage : nil
+            )
+            .textContentType(.name).submitLabel(.done).autocorrectionDisabled()
+            .accessibilityIdentifier("profile-name")
+            .onChange(of: name) { _, new in
+                held = false
+                if new.count > ProfileName.limit { name = String(new.prefix(ProfileName.limit)) }
+            }
+            .onSubmit { if canSave { save() } }
             if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger).accessibilityIdentifier("profile-failure") }
             PLButton(title: "Save name", size: .lg, full: true, action: save)
                 .disabled(!canSave)
@@ -45,7 +47,10 @@ private struct ProfileNameForm: View {
     }
 
     private func save() {
-        guard !WordFilter.isFiltered(trimmed) else { held = true; return }
+        guard !WordFilter.isFiltered(trimmed) else {
+            held = true
+            return
+        }
         Task { if await account.rename(to: trimmed) { saved() } }
     }
 }
@@ -76,14 +81,17 @@ struct AddYourNameSheet: View {
     @Environment(AccountModel.self) private var account
 
     var body: some View {
-        PLSheetContent(title: "Add your name", onClose: { account.answerName(false) }) {
-            VStack(alignment: .leading, spacing: PLSpace.s5) {
-                Text("Your group sees this name on dates, in the feed and on the member list.").plText(.callout, color: PLColor.textSecondary)
-                ProfileNameForm(saved: { account.answerName(true) })
-            }
-        } footer: {
-            EmptyView()
-        }
+        PLSheetContent(
+            title: "Add your name", onClose: { account.answerName(false) },
+            content: {
+                VStack(alignment: .leading, spacing: PLSpace.s5) {
+                    Text("Your group sees this name on dates, in the feed and on the member list.").plText(.callout, color: PLColor.textSecondary)
+                    ProfileNameForm(saved: { account.answerName(true) })
+                }
+            },
+            footer: {
+                EmptyView()
+            })
     }
 }
 

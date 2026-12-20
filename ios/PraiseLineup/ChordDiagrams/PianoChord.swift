@@ -2,7 +2,9 @@ import Foundation
 
 /// The instrument a chord's diagram is drawn for (PLS-332). Chosen in the chord sheet and remembered on the device; the diagram strip follows it.
 enum DiagramInstrument: String, CaseIterable, Identifiable {
-    case guitar = "Guitar", ukulele = "Ukulele", piano = "Piano"
+    case guitar = "Guitar"
+    case ukulele = "Ukulele"
+    case piano = "Piano"
     var id: String { rawValue }
 
     /// The bundled fingerings; nil for the piano, whose keys are worked out from the chord.
@@ -36,10 +38,12 @@ struct PianoChord: Equatable {
         var placed: [(key: Int, note: Note)]
         if let bass = chord.bass {
             let low = bass.pitchClass
-            placed = [(low, bass)] + spelled.map { s in
-                let up = (s.note.pitchClass - low + 12) % 12
-                return (low + (up == 0 ? 12 : up), s.note)
-            }
+            placed =
+                [(low, bass)]
+                + spelled.map { s in
+                    let up = (s.note.pitchClass - low + 12) % 12
+                    return (low + (up == 0 ? 12 : up), s.note)
+                }
         } else {
             let low = chord.root.pitchClass
             placed = spelled.map { s in

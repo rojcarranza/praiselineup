@@ -43,7 +43,7 @@ final class DeviceWordsUITests: UITestCase {
         shoot("privacy-policy")
         XCTAssertTrue(app.staticTexts["Just me stays on your device"].exists, "the policy says Just me stays on your device")
         XCTAssertTrue(app.words("Start over erases everything on this device.").firstMatch.exists, "the policy says Start over erases this device")
-        for device in ["phone", "iPad"] { // "phone" also finds "iPhone"
+        for device in ["phone", "iPad"] {  // "phone" also finds "iPhone"
             XCTAssertEqual(app.words(device).count, 0, "the policy names no \(device)")
         }
     }

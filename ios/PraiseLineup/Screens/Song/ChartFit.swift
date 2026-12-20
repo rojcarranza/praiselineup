@@ -55,8 +55,9 @@ struct ChartFitter {
         in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0,
         maxColumns: Int = 2, linesStayWhole: Bool = false, largest: CGFloat = ChartFitter.largestSize, shortPagesScroll: Bool = false
     ) -> ChartLayout {
-        var chosen = sizedLayout(in: area, smallest: smallest, columns: columns, fit: fit, fixedSize: fixedSize, tail: tail, pageInset: pageInset,
-                                 maxColumns: maxColumns, linesStayWhole: linesStayWhole, largest: largest)
+        var chosen = sizedLayout(
+            in: area, smallest: smallest, columns: columns, fit: fit, fixedSize: fixedSize, tail: tail, pageInset: pageInset,
+            maxColumns: maxColumns, linesStayWhole: linesStayWhole, largest: largest)
         if shortPagesScroll, chosen.isPaged, !pagesHold(chosen, in: CGSize(width: area.width, height: area.height - pageInset), tail: tail) {
             chosen = sizedLayout(
                 in: area, smallest: smallest, columns: columns, fit: false, fixedSize: smallest, tail: tail, pageInset: pageInset,
@@ -78,7 +79,10 @@ struct ChartFitter {
         }
     }
 
-    private func sizedLayout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat?, tail: CGFloat, pageInset: CGFloat, maxColumns: Int, linesStayWhole: Bool, largest: CGFloat) -> ChartLayout {
+    private func sizedLayout(
+        in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat?, tail: CGFloat, pageInset: CGFloat, maxColumns: Int,
+        linesStayWhole: Bool, largest: CGFloat
+    ) -> ChartLayout {
         let cap = max(maxColumns, 1)
         let options = [min(max(columns, 1), cap)]
         if !fit || fixedSize != nil {
@@ -100,7 +104,8 @@ struct ChartFitter {
             }
             if let best { return ChartLayout(size: best.size, pages: pages(size: best.size, count: best.cols, in: area, tail: tail)) }
             let cols = options.last ?? 1
-            return ChartLayout(size: smallest, pages: pages(size: smallest, count: cols, in: CGSize(width: area.width, height: area.height - pageInset), tail: tail))
+            return ChartLayout(
+                size: smallest, pages: pages(size: smallest, count: cols, in: CGSize(width: area.width, height: area.height - pageInset), tail: tail))
         }
         // Auto is two columns on every screen (PLS-585), three on a wide one where they give larger text, unless a word would break at
         // the smallest size or a column would be narrower than `minColumnSizes` text sizes, one column needs fewer pages, or the
@@ -124,10 +129,11 @@ struct ChartFitter {
     /// Every line of chords and words fits one row of the column, so no chord is left alone on a row of its own.
     func keepsLinesOnOneRow(size: CGFloat, width: CGFloat) -> Bool {
         sections.allSatisfy { section in
-            section.repeatOf != nil || section.lines.allSatisfy { line in
-                let hasChords = !lyricsOnly && line.hasChords
-                return BarRow(line, beatsPerBar: beatsPerBar) != nil || oneRowWidth(line, size: size, hasChords: hasChords) <= width
-            }
+            section.repeatOf != nil
+                || section.lines.allSatisfy { line in
+                    let hasChords = !lyricsOnly && line.hasChords
+                    return BarRow(line, beatsPerBar: beatsPerBar) != nil || oneRowWidth(line, size: size, hasChords: hasChords) <= width
+                }
         }
     }
 
@@ -178,10 +184,11 @@ struct ChartFitter {
         sections.allSatisfy { section in
             // A section's tag never wraps (PLS-585), so a name wider than the column is a word that would break.
             let tags = [section.label, section.repeatOf.map(ChartSectionModel.withoutCount)].compactMap { $0 }
-            return tags.allSatisfy { tagWidth($0, size) <= width } && section.lines.allSatisfy { line in
-                let hasChords = !lyricsOnly && line.hasChords
-                return ChartLineWrap.keepsWordsWhole(wrapItems(line.pieces(showingChords: hasChords), size: size, hasChords: hasChords), in: width)
-            }
+            return tags.allSatisfy { tagWidth($0, size) <= width }
+                && section.lines.allSatisfy { line in
+                    let hasChords = !lyricsOnly && line.hasChords
+                    return ChartLineWrap.keepsWordsWhole(wrapItems(line.pieces(showingChords: hasChords), size: size, hasChords: hasChords), in: width)
+                }
         }
     }
 
@@ -223,7 +230,10 @@ struct ChartFitter {
         repeat {
             var afterLast = rest
             let last = packPage(&afterLast, height: columnHeight, lastHeight: lastColumnHeight, count: count, width: width, size: size, overflow: false)
-            if afterLast.isEmpty { pages.append(last); break }
+            if afterLast.isEmpty {
+                pages.append(last)
+                break
+            }
             var afterFull = rest
             var full = packPage(&afterFull, height: columnHeight, lastHeight: columnHeight, count: count, width: width, size: size, overflow: false)
             if afterFull.isEmpty {
@@ -231,12 +241,15 @@ struct ChartFitter {
                 // goes on to the next page, or, when it holds only one, the page keeps that room and the rest carries over.
                 if full.reduce(0, { $0 + $1.count }) > 1, let column = full.lastIndex(where: { !$0.isEmpty }) {
                     afterFull.insert(full[column].removeLast(), at: 0)
-                    pages.append(full); rest = afterFull
+                    pages.append(full)
+                    rest = afterFull
                 } else {
-                    pages.append(last); rest = afterLast
+                    pages.append(last)
+                    rest = afterLast
                 }
             } else {
-                pages.append(full); rest = afterFull
+                pages.append(full)
+                rest = afterFull
             }
         } while !rest.isEmpty
         return pages
@@ -250,7 +263,9 @@ struct ChartFitter {
         let face = font(PLFont.faceName(family: style.family, weight: style.weight), style.size, .caption1)
         let rowGap = max(0, (style.lineHeight - style.size * 1.2) * scaled(1, .body))
         let lines = credits.reduce(CGFloat(0)) { total, credit in
-            let wrapped = (credit as NSString).boundingRect(with: CGSize(width: max(width, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: face], context: nil).height
+            let wrapped = (credit as NSString).boundingRect(
+                with: CGSize(width: max(width, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: face], context: nil
+            ).height
             let rows = max(1, (wrapped / face.lineHeight).rounded())
             return total + max(wrapped.rounded(.up), face.lineHeight.rounded(.up)) + (rows - 1) * rowGap
         }
@@ -270,42 +285,66 @@ struct ChartFitter {
 
     /// Takes sections from the front of `rest` into one page of `count` columns of `height` (the last of `lastHeight`). With
     /// `overflow` the last column takes everything left.
-    private func packPage(_ rest: inout [ChartSectionModel], height fullHeight: CGFloat, lastHeight: CGFloat, count: Int, width: CGFloat, size: CGFloat, overflow: Bool) -> [[ChartSectionModel]] {
+    private func packPage(
+        _ rest: inout [ChartSectionModel], height fullHeight: CGFloat, lastHeight: CGFloat, count: Int, width: CGFloat, size: CGFloat, overflow: Bool
+    ) -> [[ChartSectionModel]] {
         let gap = size * ChartSpacing.section
         var columns: [[ChartSectionModel]] = []
         var column: [ChartSectionModel] = []
         var used: CGFloat = 0
-        func close() { columns.append(column); column = []; used = 0 }
+        func close() {
+            columns.append(column)
+            column = []
+            used = 0
+        }
         while columns.count < count, let s = rest.first {
             let height = columns.count == count - 1 ? lastHeight : fullHeight
             let h = sectionHeight(s, size: size, width: width)
             let needed = (column.isEmpty ? 0 : gap) + h
             if used + needed <= height || overflow && columns.count == count - 1 {
-                column.append(s); used += needed; rest.removeFirst(); continue
+                column.append(s)
+                used += needed
+                rest.removeFirst()
+                continue
             }
             // A section that fits a column alone moves whole, unless that leaves this column under a third full: a short Intro or Chorus
             // then stood alone and the next section took the whole next column. That section is split instead, as when taller than a column.
             // Only into a column that has a next one on the same page: the last column's end is a page turn, and a section that fits a column never splits across one.
-            if !column.isEmpty, h <= height, used >= height * Self.mostlyEmpty || columns.count == count - 1 { close(); continue }
+            if !column.isEmpty, h <= height, used >= height * Self.mostlyEmpty || columns.count == count - 1 {
+                close()
+                continue
+            }
             // Taller than a column: take as many lines as fit, then continue in the next column.
             let room = height - used - (column.isEmpty ? 0 : gap)
-            var head = s; head.lines = []
-            var tailPart = s; tailPart.label = nil; tailPart.note = nil
+            var head = s
+            head.lines = []
+            var tailPart = s
+            tailPart.label = nil
+            tailPart.note = nil
             tailPart.continues = s.label ?? s.continues
             var headHeight: CGFloat = 0
             while let line = tailPart.lines.first {
-                var trial = head; trial.lines.append(line)
+                var trial = head
+                trial.lines.append(line)
                 let th = sectionHeight(trial, size: size, width: width)
                 if th > room, !head.lines.isEmpty || !column.isEmpty { break }
-                head = trial; headHeight = th; tailPart.lines.removeFirst(); tailPart.lineOffset += 1
+                head = trial
+                headHeight = th
+                tailPart.lines.removeFirst()
+                tailPart.lineOffset += 1
                 if th > room { break }
             }
             if head.lines.isEmpty {
                 // Not a line fits here: the whole section moves on, or stands alone in an empty column when nothing would hold it.
-                if column.isEmpty { column.append(s); rest.removeFirst() }
-                close(); continue
+                if column.isEmpty {
+                    column.append(s)
+                    rest.removeFirst()
+                }
+                close()
+                continue
             }
-            column.append(head); used += (column.count > 1 ? gap : 0) + headHeight
+            column.append(head)
+            used += (column.count > 1 ? gap : 0) + headHeight
             rest.removeFirst()
             if !tailPart.lines.isEmpty { rest.insert(tailPart, at: 0) }
             close()
@@ -349,7 +388,8 @@ struct ChartFitter {
     private func textWidth(_ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, asName: Bool = false) -> CGFloat {
         let width = MeasureCache.shared.width(text, name, size, style, traits.preferredContentSizeCategory, asDrawn: measuresAsDrawn, asName: asName) {
             let face = font(name, size, style)
-            let attributed = asName ? PLFont.sansAttributed(text, face: face, systemSize: scaled(size, style)) : NSAttributedString(string: text, attributes: [.font: face])
+            let attributed =
+                asName ? PLFont.sansAttributed(text, face: face, systemSize: scaled(size, style)) : NSAttributedString(string: text, attributes: [.font: face])
             guard measuresAsDrawn else { return asName ? attributed.size().width : (text as NSString).size(withAttributes: [.font: face]).width }
             // SwiftUI's Text takes its width from Core Text's line. NSString's differs from it in the last digits, so a width that lands on
             // a pixel stood on the next pixel in one measure and not the other: "well with my " at 25 pt.
@@ -363,18 +403,27 @@ struct ChartFitter {
         let spacing = size * ChartSpacing.line
         let chipHeight = lineHeight("Newsreader-MediumItalic", size * 0.72, .caption1) + 2
         if s.label != nil || (showNotes && s.note != nil) {
-            let tagH = s.label == nil ? 0 : tagHeight(size), noteH = showNotes && s.note != nil ? chipHeight : 0
+            let tagH = s.label == nil ? 0 : tagHeight(size)
+            let noteH = showNotes && s.note != nil ? chipHeight : 0
             if let label = s.label, showNotes, let note = s.note,
-               tagWidth(label, size) + PLSpace.s4 + textWidth(note, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 > width {
+                tagWidth(label, size) + PLSpace.s4 + textWidth(note, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 > width
+            {
                 h += tagH + spacing + noteH  // the note stands under a tag it does not fit beside
             } else {
                 h += max(tagH, noteH)
             }
         } else if let carried = s.continues {
-            h += tagWordsHeight(tag: carried, wordsWidth: textWidth(ChartSectionModel.continuedWord, "Figtree-SemiBold", size * 0.85, .body), icon: false, size: size, width: width)
+            h += tagWordsHeight(
+                tag: carried, wordsWidth: textWidth(ChartSectionModel.continuedWord, "Figtree-SemiBold", size * 0.85, .body), icon: false, size: size,
+                width: width)
         }
         if let again = s.repeatOf {
-            h += (h > 0 ? spacing : 0) + tagWordsHeight(tag: ChartSectionModel.withoutCount(again), wordsWidth: textWidth(ChartSectionModel.againWord(count: s.repeatCount), "Figtree-SemiBold", size * 0.85, .body), icon: true, size: size, width: width)
+            h +=
+                (h > 0 ? spacing : 0)
+                + tagWordsHeight(
+                    tag: ChartSectionModel.withoutCount(again),
+                    wordsWidth: textWidth(ChartSectionModel.againWord(count: s.repeatCount), "Figtree-SemiBold", size * 0.85, .body), icon: true, size: size,
+                    width: width)
             return h
         }
         for line in s.lines {
@@ -441,9 +490,13 @@ struct ChartFitter {
         }
         // The printed count ("x2") is one more child of the same flow, and PLFlowLayout wraps past width + 0.5.
         let extraWidth = row.extra.map { textWidth($0, "Figtree-Bold", size * 0.8, .body) }
-        var rows = 1, x: CGFloat = 0
+        var rows = 1
+        var x: CGFloat = 0
         for w in widths + (extraWidth.map { [$0] } ?? []) {
-            if x > 0 && x + w > width + 0.5 { rows += 1; x = 0 }
+            if x > 0 && x + w > width + 0.5 {
+                rows += 1
+                x = 0
+            }
             x += w + size * BarGrid.gap
         }
         return CGFloat(rows) * boxH + CGFloat(rows - 1) * size * BarGrid.gap + size * ChartSpacing.underChord
@@ -502,7 +555,10 @@ struct ChartFitter {
             if let noteWidth, let note = line.note {
                 items.append(ChartLineWrap.Item(width: noteWidth))
                 let noteFont = font("Newsreader-MediumItalic", size * 0.72, .caption1)
-                let wrapped = (note as NSString).boundingRect(with: CGSize(width: width - 16 - size * 0.6, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: noteFont], context: nil).height
+                let wrapped = (note as NSString).boundingRect(
+                    with: CGSize(width: width - 16 - size * 0.6, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin,
+                    attributes: [.font: noteFont], context: nil
+                ).height
                 heights.append(noteWidth > width ? chipHeight * (wrapped / noteFont.lineHeight).rounded() : chipHeight)
             }
             var rows: [Int: CGFloat] = [:]

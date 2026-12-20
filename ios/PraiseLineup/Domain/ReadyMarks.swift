@@ -48,7 +48,10 @@ struct ReadyMarks: Codable, Equatable {
             if let songs = next.byDate.removeValue(forKey: old) { next.byDate[new, default: []].formUnion(songs) }
         case .dateRemoved(let date): next.byDate[date] = nil
         case .songRenamed(let old, let new):
-            for (date, songs) in byDate where songs.contains(old) { next.byDate[date]?.remove(old); next.byDate[date]?.insert(new) }
+            for (date, songs) in byDate where songs.contains(old) {
+                next.byDate[date]?.remove(old)
+                next.byDate[date]?.insert(new)
+            }
         case .songForgotten(let song):
             for date in byDate.keys { next.remove(song, on: date) }
         case .migrated(let date, let songs):

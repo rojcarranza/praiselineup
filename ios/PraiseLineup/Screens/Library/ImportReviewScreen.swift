@@ -48,13 +48,18 @@ struct ImportReviewScreen: View {
                     }
                 }
                 if !review.unreadable.isEmpty {
-                    PLListGroup(header: String(localized: "Could not read fully (\(review.unreadable.count))"),
-                                footer: "These files are left out so no song is saved with its chords missing. Open them in the app that made them and save the chord sheet again, or type the song.",
-                                inset: false, separatorInset: 58) {
+                    PLListGroup(
+                        header: String(localized: "Could not read fully (\(review.unreadable.count))"),
+                        footer:
+                            "These files are left out so no song is saved with its chords missing. Open them in the app that made them and save the chord sheet again, or type the song.",
+                        inset: false, separatorInset: 58
+                    ) {
                         ForEach(review.unreadable) { file in
-                            PLListRow(icon: "circle-alert", tile: .warning, title: file.fileName,
-                                      subtitle: file.problems.joined(separator: " · "))
-                                .accessibilityElement(children: .combine)
+                            PLListRow(
+                                icon: "circle-alert", tile: .warning, title: file.fileName,
+                                subtitle: file.problems.joined(separator: " · ")
+                            )
+                            .accessibilityElement(children: .combine)
                         }
                     }
                 }
@@ -79,20 +84,35 @@ struct ImportReviewScreen: View {
         .holdsUnsavedWork(.importReview, !newSongs.isEmpty, in: gate)
         .plFullScreenCover(isPresented: Binding(get: { walk.phase != .reviewing }, set: { if !$0 { walk.skipToReview() } })) {
             NavigationStack {
-                PictureCheckScreen(songs: checkSongs, walk: walk,
-                                   onLooksRight: { walk.looksRight() },
-                                   onEdit: { walk.edit(); editing = $0 },
-                                   onSkip: { walk.skipToReview() })
-                    .plFullScreenCover(item: $editing) { item in
-                        NavigationStack {
-                            SongEditorScreen(songID: nil, starting: item.song, target: target, onSaved: { saved in
+                PictureCheckScreen(
+                    songs: checkSongs, walk: walk,
+                    onLooksRight: { walk.looksRight() },
+                    onEdit: {
+                        walk.edit()
+                        editing = $0
+                    },
+                    onSkip: { walk.skipToReview() }
+                )
+                .plFullScreenCover(item: $editing) { item in
+                    NavigationStack {
+                        SongEditorScreen(
+                            songID: nil, starting: item.song, target: target,
+                            onSaved: { saved in
                                 // The editor saved it: it leaves the check, and the walk goes on with the rest.
-                                if let i = review.songs.firstIndex(where: { $0.id == item.id }) { review.songs[i].song = saved; review.songs[i].savedByEditor = true; review.songs[i].picture = nil }
+                                if let i = review.songs.firstIndex(where: { $0.id == item.id }) {
+                                    review.songs[i].song = saved
+                                    review.songs[i].savedByEditor = true
+                                    review.songs[i].picture = nil
+                                }
                                 walk.editorSaved()
                                 editing = nil
-                            }, cancelsWith: { walk.editorCancelled(); editing = nil })
-                        }
+                            },
+                            cancelsWith: {
+                                walk.editorCancelled()
+                                editing = nil
+                            })
                     }
+                }
             }
         }
     }

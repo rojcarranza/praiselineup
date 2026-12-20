@@ -57,16 +57,19 @@ final class SyncEngine {
     /// this device; `unreachable` only when the server was not reached, so the sheet says so and offers Try again instead of saying no versions exist.
     func serverRevisions(of songID: String) async -> ServerVersions {
         // The versions are asked of the group the song belongs to, which is not the open group for a song of a parked group.
-        guard ChurchState.isServerID(songID), let song = store.song(songID), let group = store.parkedGroup(holdingSong: songID) ?? store.state.account?.church?.id else { return .notOnServer }
+        guard ChurchState.isServerID(songID), let song = store.song(songID),
+            let group = store.parkedGroup(holdingSong: songID) ?? store.state.account?.church?.id
+        else { return .notOnServer }
         let list: [RevisionDTO]
         do { list = try await api.value(.get, "churches/\(group.uuidString)/songs/\(songID)/revisions") } catch {
             return (error as? APIError)?.isOffline == false ? .notOnServer : .unreachable
         }
-        return .list(list.sorted { $0.version > $1.version }.map { dto in
-            var version = song
-            version.chordPro = dto.chordpro
-            return SongRevision(date: dto.savedAt, song: version, number: dto.version)
-        })
+        return .list(
+            list.sorted { $0.version > $1.version }.map { dto in
+                var version = song
+                version.chordPro = dto.chordpro
+                return SongRevision(date: dto.savedAt, song: version, number: dto.version)
+            })
     }
 
     /// A short pause so a burst of edits (a slider, typing) goes as one round.
@@ -88,14 +91,20 @@ final class SyncEngine {
     func syncLight() async { await sync(full: false) }
 
     /// One round: the group it is for, and whether it is a full refresh.
-    private struct Round { let group: UUID; let full: Bool }
+    private struct Round {
+        let group: UUID
+        let full: Bool
+    }
 
     private func sync(full: Bool) async {
         // A seeded test state (`-plState groups=2`) has no session on any server: a round would be refused and sign it out.
         guard store.isSynced, !LaunchState.current.hasNoServer, let group = store.state.account?.church?.id else { return }
         while let busy = current { await busy.value }
         // The round clears `current` itself, before it completes, so a waiter that wakes never sees a finished round and spins.
-        let round = Task { await self.round(Round(group: group, full: full)); self.current = nil }
+        let round = Task {
+            await self.round(Round(group: group, full: full))
+            self.current = nil
+        }
         current = round
         await round.value
     }
@@ -111,7 +120,11 @@ final class SyncEngine {
             // A blocked group holds its unsent changes: only the server's list can say the block is over, so ask that and nothing else.
             if own.on({ $0.openGroupBlocked }) == true {
                 try await account.refreshGroupList()
-                if own.on({ $0.openGroupBlocked }) == true { try await flushOthers(besides: round.group); status.after(.roundEnded(.idle)); return }
+                if own.on({ $0.openGroupBlocked }) == true {
+                    try await flushOthers(besides: round.group)
+                    status.after(.roundEnded(.idle))
+                    return
+                }
             }
             try await flush(own)
             try await sendAway(full: round.full)
@@ -126,15 +139,19 @@ final class SyncEngine {
             if !refusedInRound { own.on { $0.clearRefusal() } }
             status.after(.roundEnded(.idle))
         } catch let error as APIError {
-            if error.isUnauthorized { account.signOut(); status.after(.roundEnded(.idle)) }
-            else if error.isGroupBlocked {
+            if error.isUnauthorized {
+                account.signOut()
+                status.after(.roundEnded(.idle))
+            } else if error.isGroupBlocked {
                 own.on { $0.openGroupRefused() }
                 // A block on this group holds only this group's changes: the others still go.
                 try? await flushOthers(besides: round.group)
                 status.after(.roundEnded(.idle))
+            } else if error.isUpdateRequired {
+                status.after(.roundEnded(.updateRequired(error.minimumAppVersion)))
+            } else {
+                status.after(.roundEnded(error.isOffline ? .offline : .failed(error.message)))
             }
-            else if error.isUpdateRequired { status.after(.roundEnded(.updateRequired(error.minimumAppVersion))) }
-            else { status.after(.roundEnded(error.isOffline ? .offline : .failed(error.message))) }
         } catch {
             status.after(.roundEnded(.failed(error.localizedDescription)))
         }
@@ -147,10 +164,11 @@ final class SyncEngine {
     /// needs stops the round, as it does anywhere.
     private func flushOthers(besides group: UUID) async throws {
         for id in store.groupsWithWaitingChanges where id != group {
-            do { try await flush(GroupScope(store: store, id: id), countsForRound: false) }
-            catch let error as APIError where error.isUnauthorized || error.isUpdateRequired { throw error }
-            catch let error as APIError where error.isGroupBlocked { GroupScope(store: store, id: id).on { $0.openGroupRefused() } }
-            catch { continue }
+            do { try await flush(GroupScope(store: store, id: id), countsForRound: false) } catch let error as APIError
+                where error.isUnauthorized || error.isUpdateRequired
+            { throw error } catch let error as APIError where error.isGroupBlocked { GroupScope(store: store, id: id).on { $0.openGroupRefused() } } catch {
+                continue
+            }
         }
     }
 
@@ -163,7 +181,9 @@ final class SyncEngine {
             do {
                 try await send(op, in: g)
                 g.on { $0.finishSending() }
-            } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && !error.isGroupBlocked && (400..<500).contains(error.status ?? 0) {
+            } catch let error as APIError
+                where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && !error.isGroupBlocked && (400..<500).contains(error.status ?? 0)
+            {
                 if countsForRound { refusedInRound = true }
                 g.on { $0.refuseSending(because: error.message) }
             } catch {
@@ -187,22 +207,30 @@ final class SyncEngine {
         case .lineup(let id): _ = try await sendLineup(id, in: g)
         case .roles(let id):
             let sid = ChurchState.isServerID(id) ? id : try await sendSunday(id, in: g)
-            guard let roles = g.on({ s -> [RoleAssignmentDTO]? in
-                guard let service = s.state.services?.first(where: { $0.id == sid }) else { return nil }
-                return service.assignments.compactMap { role, person -> RoleAssignmentDTO? in
-                    switch person {
-                    case .account(let user): s.state.name(of: user) == nil ? nil : RoleAssignmentDTO(userID: user, roleName: role)
-                    case .name(let name):
-                        if let person = s.state.personID(of: name) { RoleAssignmentDTO(personID: person, roleName: role) }
-                        else { s.state.linkedMember(of: name).map { RoleAssignmentDTO(userID: $0, roleName: role) } }
+            guard
+                let roles = g.on({ s -> [RoleAssignmentDTO]? in
+                    guard let service = s.state.services?.first(where: { $0.id == sid }) else { return nil }
+                    return service.assignments.compactMap { role, person -> RoleAssignmentDTO? in
+                        switch person {
+                        case .account(let user): s.state.name(of: user) == nil ? nil : RoleAssignmentDTO(userID: user, roleName: role)
+                        case .name(let name):
+                            if let person = s.state.personID(of: name) {
+                                RoleAssignmentDTO(personID: person, roleName: role)
+                            } else {
+                                s.state.linkedMember(of: name).map { RoleAssignmentDTO(userID: $0, roleName: role) }
+                            }
+                        }
                     }
-                }
-            }) ?? nil else { return }
+                }) ?? nil
+            else { return }
             try await api.run(.put, "\(path)/sundays/\(sid)/roles", body: RolesBody(roles: roles))
         case .publish(let id):
             let sid = ChurchState.isServerID(id) ? id : try await sendLineup(id, in: g)
             let dto: SundayDTO = try await api.value(.post, "\(path)/sundays/\(sid)/publish")
-            g.on { $0.adoptLineupIDs(dto, for: sid); $0.serverPublished(sid) }
+            g.on {
+                $0.adoptLineupIDs(dto, for: sid)
+                $0.serverPublished(sid)
+            }
         case .tempo(let id, let songID):
             guard let (sid, lineupSongID, entry) = try await lineupSong(id, songID, in: g) else { return }
             let bpm = entry.bpm ?? g.on({ $0.song(songID)?.bpm }) ?? nil
@@ -231,7 +259,9 @@ final class SyncEngine {
             try await api.run(.post, "\(path)/posts/\(id)/report", body: ReportPostBody(reason: nil))
         case .resolveReport(let id):
             // A report the server no longer has needs no decision.
-            do { try await api.run(.patch, "\(path)/reports/\(id)", body: ResolveReportBody()) } catch let error as APIError where error.status == 404 { return }
+            do { try await api.run(.patch, "\(path)/reports/\(id)", body: ResolveReportBody()) } catch let error as APIError where error.status == 404 {
+                return
+            }
         case .block(let person):
             guard let uid = person.account else { return }
             let blocked = g.on { $0.isBlocked(person) } ?? false
@@ -248,7 +278,9 @@ final class SyncEngine {
             guard let sid = g.on({ $0.state.currentServiceID(id) }), ChurchState.isServerID(sid) else { return }
             // No position, a route this server does not have, or a leader no longer allowed to end it (403, 404, 409) is the end already,
             // and not a refusal worth a line in Settings.
-            do { try await api.run(.delete, "\(path)/sundays/\(sid)/live") } catch let error as APIError where [403, 404, 409].contains(error.status ?? 0) { return }
+            do { try await api.run(.delete, "\(path)/sundays/\(sid)/live") } catch let error as APIError where [403, 404, 409].contains(error.status ?? 0) {
+                return
+            }
         }
     }
 
@@ -309,7 +341,7 @@ final class SyncEngine {
         var existing: [NoteDTO]?
         for row in kind.rows {
             if let old = row.replacesNoteID {
-                do { try await api.run(.delete, "\(g.path)/notes/\(old)") } catch where gone(error) {}
+                do { try await api.run(.delete, "\(g.path)/notes/\(old)") } catch  where gone(error) {}
                 kind.clearReplacement(row)
             }
             var noteID = row.noteID
@@ -324,7 +356,7 @@ final class SyncEngine {
             }
             if row.isErased {
                 if let noteID {
-                    do { try await api.run(.delete, "\(g.path)/notes/\(noteID)") } catch where gone(error) {}
+                    do { try await api.run(.delete, "\(g.path)/notes/\(noteID)") } catch  where gone(error) {}
                 }
                 kind.forget(row)
                 continue
@@ -337,13 +369,16 @@ final class SyncEngine {
                     let dto: NoteDTO = try await api.value(.patch, "\(g.path)/notes/\(id)", body: NoteBody(body: body, shared: shared))
                     kind.record(row, dto)
                     continue
-                } catch where gone(error) {}
+                } catch  where gone(error) {}
             } else if let id = noteID {
-                do { try await api.run(.delete, "\(g.path)/notes/\(id)") } catch where gone(error) {}
+                do { try await api.run(.delete, "\(g.path)/notes/\(id)") } catch  where gone(error) {}
             }
             let place = kind.place(row)
-            let dto: NoteDTO = try await api.value(.post, notesPath, body: NoteBody(lineupSongID: lineupSongID.flatMap { UUID(uuidString: $0) },
-                                                                                     sectionIndex: place.section, lineIndex: place.line, body: body, shared: shared))
+            let dto: NoteDTO = try await api.value(
+                .post, notesPath,
+                body: NoteBody(
+                    lineupSongID: lineupSongID.flatMap { UUID(uuidString: $0) },
+                    sectionIndex: place.section, lineIndex: place.line, body: body, shared: shared))
             kind.record(row, dto)
         }
     }
@@ -367,7 +402,8 @@ final class SyncEngine {
     private func pullUnavailable(_ g: GroupScope) async {
         guard g.on({ $0.state.account?.church?.role.isLeader }) == true else { return }
         let cutoff = Date.now.addingTimeInterval(-86_400)
-        let dates = g.on { ($0.state.services ?? []).filter { $0.lineup.teamSees && $0.date >= cutoff && ChurchState.isServerID($0.id) }.prefix(8).map(\.id) } ?? []
+        let dates =
+            g.on { ($0.state.services ?? []).filter { $0.lineup.teamSees && $0.date >= cutoff && ChurchState.isServerID($0.id) }.prefix(8).map(\.id) } ?? []
         for id in dates {
             guard let list: [UnavailableDTO] = try? await api.value(.get, "\(g.path)/sundays/\(id)/unavailable") else { continue }
             g.on { $0.applyUnavailable(list, for: id) }
@@ -378,7 +414,8 @@ final class SyncEngine {
     /// that does not come keeps the list as it was.
     private func pullReports(_ g: GroupScope) async {
         guard g.on({ $0.state.account?.church?.role.isLeader }) == true,
-              let reports: [ReportDTO] = try? await api.value(.get, "\(g.path)/reports") else { return }
+            let reports: [ReportDTO] = try? await api.value(.get, "\(g.path)/reports")
+        else { return }
         g.on { $0.applyReports(reports) }
     }
 
@@ -414,7 +451,8 @@ final class SyncEngine {
             } catch let error as APIError where error.status == 404 {
                 starterPrefsMissing = true
                 return
-            } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
+            } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0)
+            {
                 refusedInRound = true
                 store.starterPrefRefused(id, because: error.message)
             }
@@ -443,25 +481,36 @@ final class SyncEngine {
     /// rota (PLS-327). A server without away dates leaves both as they were.
     private func pullAway(_ g: GroupScope) async {
         if !store.awayUnsent, let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
-        guard g.on({ $0.state.account?.church?.role.isLeader }) == true else { g.on { $0.clearGroupAway() }; return }
+        guard g.on({ $0.state.account?.church?.role.isLeader }) == true else {
+            g.on { $0.clearGroupAway() }
+            return
+        }
         guard let list: [MemberAwayDTO] = try? await api.value(.get, "\(g.path)/away") else { return }
         g.on { $0.applyGroupAway(list) }
     }
 
     /// Deletes a group song on the server. A song a date's lineup uses answers 409: it is archived instead, so it leaves the library and keeps playing there.
     private func sendRemoveSong(_ id: String, in g: GroupScope) async throws {
-        guard ChurchState.isServerID(id) else { g.on { $0.finishRemovingSong(id) }; return }
+        guard ChurchState.isServerID(id) else {
+            g.on { $0.finishRemovingSong(id) }
+            return
+        }
         do {
             try await api.run(.delete, "\(g.path)/songs/\(id)")
             g.on { $0.finishRemovingSong(id) }
         } catch let error as APIError where error.status == 404 {
             g.on { $0.finishRemovingSong(id) }
         } catch let error as APIError where error.isConflict {
-            guard let body = g.on({ s -> SongBody? in
-                guard var song = s.song(id), let version = s.state.sync?.songVersions[id] else { return nil }
-                song.archived = true
-                return s.state.songBody(song, baseVersion: version)
-            }) ?? nil else { g.on { $0.finishRemovingSong(id) }; return }
+            guard
+                let body = g.on({ s -> SongBody? in
+                    guard var song = s.song(id), let version = s.state.sync?.songVersions[id] else { return nil }
+                    song.archived = true
+                    return s.state.songBody(song, baseVersion: version)
+                }) ?? nil
+            else {
+                g.on { $0.finishRemovingSong(id) }
+                return
+            }
             do {
                 let dto: SongDTO = try await api.value(.put, "\(g.path)/songs/\(id)", body: body)
                 g.on { $0.applySaved(dto, replacing: id) }
@@ -491,7 +540,10 @@ final class SyncEngine {
         }
         guard var body = g.on({ $0.state.songBody(song, baseVersion: nil) }) else { return }
         // A bundled song a lineup uses becomes an ordinary church song, listed in the church's library, even one of the eight retired starter songs.
-        if bundled { body.source = "public_domain"; body.archived = nil }
+        if bundled {
+            body.source = "public_domain"
+            body.archived = nil
+        }
         body.clientID = g.on { $0.songClientID(for: id) }
         let dto: SongDTO = try await api.value(.post, "\(g.path)/songs", body: body)
         g.on { s in
@@ -508,15 +560,19 @@ final class SyncEngine {
     /// made since has overtaken.
     @discardableResult
     private func sendSunday(_ id: String, in g: GroupScope) async throws -> String {
-        guard var body = g.on({ s -> SundayBody? in
-            guard let service = s.state.services?.first(where: { $0.id == id }) ?? s.state.sync?.leavingSunday(id) else { return nil }
-            return s.state.sundayBody(service)
-        }) ?? nil else { return id }
+        guard
+            var body = g.on({ s -> SundayBody? in
+                guard let service = s.state.services?.first(where: { $0.id == id }) ?? s.state.sync?.leavingSunday(id) else { return nil }
+                return s.state.sundayBody(service)
+            }) ?? nil
+        else { return id }
         if ChurchState.isServerID(id) {
             let _: SundayDTO = try await api.value(.patch, "\(g.path)/sundays/\(id)", body: body)
             return id
         }
-        guard let teamID = g.on({ $0.state.account?.teamID }) ?? nil else { throw APIError(status: 400, message: String(localized: "This church has no team yet.")) }
+        guard let teamID = g.on({ $0.state.account?.teamID }) ?? nil else {
+            throw APIError(status: 400, message: String(localized: "This church has no team yet."))
+        }
         body.teamID = teamID
         body.clientID = g.on { $0.sundayClientID(for: id) }
         let dto: SundayDTO = try await api.value(.post, "\(g.path)/sundays", body: body)
@@ -538,18 +594,23 @@ final class SyncEngine {
     @discardableResult
     private func sendLineup(_ id: String, in g: GroupScope) async throws -> String {
         let sid = ChurchState.isServerID(id) ? id : try await sendSunday(id, in: g)
-        let unsent = g.on { s -> [String] in
-            s.swapOwnSongsForGroupCopies(in: sid)
-            return s.state.lineup(for: sid).entries.filter { !ChurchState.isServerID($0.songID) && s.song($0.songID)?.own != true }.map(\.songID)
-        } ?? []
+        let unsent =
+            g.on { s -> [String] in
+                s.swapOwnSongsForGroupCopies(in: sid)
+                return s.state.lineup(for: sid).entries.filter { !ChurchState.isServerID($0.songID) && s.song($0.songID)?.own != true }.map(\.songID)
+            } ?? []
         for songID in unsent { try await sendSong(songID, in: g) }
-        guard let (songs, keep) = g.on({ s -> ([LineupSongBody], Bool) in
-            let songs = s.state.lineup(for: sid).entries.compactMap { e -> LineupSongBody? in
-                guard let song = UUID(uuidString: e.songID) else { return nil }
-                return LineupSongBody(id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0, key: e.key, tempo: e.bpm, timeSignature: e.time, notes: ReferenceLink.serverNotes(note: e.note, links: e.links))
-            }
-            return (songs, s.state.services?.first { $0.id == sid }?.lineup.keepsPublishedOnSend == true)
-        }) else { return sid }
+        guard
+            let (songs, keep) = g.on({ s -> ([LineupSongBody], Bool) in
+                let songs = s.state.lineup(for: sid).entries.compactMap { e -> LineupSongBody? in
+                    guard let song = UUID(uuidString: e.songID) else { return nil }
+                    return LineupSongBody(
+                        id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0, key: e.key, tempo: e.bpm,
+                        timeSignature: e.time, notes: ReferenceLink.serverNotes(note: e.note, links: e.links))
+                }
+                return (songs, s.state.services?.first { $0.id == sid }?.lineup.keepsPublishedOnSend == true)
+            })
+        else { return sid }
         let body = LineupBody(songs: songs, keepPublished: keep ? true : nil)
         let dto: SundayDTO = try await api.value(.put, "\(g.path)/sundays/\(sid)/songs", body: body)
         g.on { $0.adoptLineupIDs(dto, for: sid) }
@@ -566,12 +627,15 @@ final class SyncEngine {
     }
 
     private func sendPost(_ id: String, in g: GroupScope) async throws {
-        guard !ChurchState.isServerID(id), let (wire, teamID) = g.on({ s -> ((kind: String, body: String), UUID)? in
-            guard let post = s.post(id), let teamID = s.state.account?.teamID else { return nil }
-            return (SongRequestWire.outgoing(post.kind, body: post.body), teamID)
-        }) ?? nil else { return }
-        let dto: PostDTO = try await api.value(.post, "\(g.path)/teams/\(teamID.uuidString)/posts",
-                                               body: PostBody(kind: wire.kind, body: wire.body, clientID: id))
+        guard !ChurchState.isServerID(id),
+            let (wire, teamID) = g.on({ s -> ((kind: String, body: String), UUID)? in
+                guard let post = s.post(id), let teamID = s.state.account?.teamID else { return nil }
+                return (SongRequestWire.outgoing(post.kind, body: post.body), teamID)
+            }) ?? nil
+        else { return }
+        let dto: PostDTO = try await api.value(
+            .post, "\(g.path)/teams/\(teamID.uuidString)/posts",
+            body: PostBody(kind: wire.kind, body: wire.body, clientID: id))
         g.on { $0.renamePost(id, to: dto.id.uuidString) }
     }
 
@@ -591,7 +655,8 @@ final class SyncEngine {
         }
         // Once per church: a phone that pulled before it knew events reads the ones added since, which `/changes` will not send again.
         if full, g.on({ $0.kind == .church && $0.state.sync?.eventsRead != true }) == true,
-           let events: [ChurchEventDTO] = try? await api.value(.get, "\(g.path)/events") {
+            let events: [ChurchEventDTO] = try? await api.value(.get, "\(g.path)/events")
+        {
             g.on { $0.applyEventList(events) }
         }
         if full {
@@ -618,8 +683,15 @@ final class SyncEngine {
 /// and everything else can only read it.
 struct SyncStatus: Equatable {
     /// `updateRequired` carries the oldest app version the server still serves, when it named one.
-    enum Outcome: Equatable { case idle, offline, updateRequired(String?), failed(String) }
-    enum Event: Equatable { case roundStarted, roundEnded(Outcome) }
+    enum Outcome: Equatable {
+        case idle, offline
+        case updateRequired(String?)
+        case failed(String)
+    }
+    enum Event: Equatable {
+        case roundStarted
+        case roundEnded(Outcome)
+    }
 
     /// How the last round ended; idle before the first round ends.
     private(set) var outcome: Outcome = .idle
@@ -628,7 +700,9 @@ struct SyncStatus: Equatable {
     mutating func after(_ event: Event) {
         switch event {
         case .roundStarted: isRunning = true
-        case .roundEnded(let ended): outcome = ended; isRunning = false
+        case .roundEnded(let ended):
+            outcome = ended
+            isRunning = false
         }
     }
 }

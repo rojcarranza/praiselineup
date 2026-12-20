@@ -51,8 +51,10 @@ enum GoogleSignIn {
         r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
-        let fields = [("grant_type", "authorization_code"), ("code", code), ("redirect_uri", redirectURI(clientID: clientID)),
-                      ("client_id", clientID), ("code_verifier", verifier)]
+        let fields = [
+            ("grant_type", "authorization_code"), ("code", code), ("redirect_uri", redirectURI(clientID: clientID)),
+            ("client_id", clientID), ("code_verifier", verifier),
+        ]
         r.httpBody = Data(fields.map { "\($0.0)=\($0.1.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")" }.joined(separator: "&").utf8)
         return r
     }
@@ -75,8 +77,11 @@ enum GoogleSignIn {
         func item(_ name: String) -> String? { items.first { $0.name == name }?.value }
         // "access_denied": the person said no on Google's page, which is the same as closing it.
         if item("error") == "access_denied" { return nil }
-        guard item("state") == state, let code = item("code") else { throw APIError(status: nil, message: String(localized: "Google did not send a sign-in. Try again.")) }
-        let data: Data, status: Int
+        guard item("state") == state, let code = item("code") else {
+            throw APIError(status: nil, message: String(localized: "Google did not send a sign-in. Try again."))
+        }
+        let data: Data
+        let status: Int
         do { (data, status) = try await transport(exchange(code: code, verifier: verifier, clientID: clientID)) } catch {
             throw APIError(status: nil, message: String(localized: "Could not reach Google. Check your connection and try again."))
         }

@@ -1,6 +1,7 @@
-import os
-import XCTest
 import PencilKit
+import XCTest
+import os
+
 @testable import PraiseLineup
 
 /// Shared setup for the sync test classes: a scratch directory, the ids the canned server answers use, the canned server
@@ -37,7 +38,8 @@ class SyncTestCase: XCTestCase {
         #"{"notes":"https:\/\/x.org","updatedAt":"2026-10-30T10:55:56Z","roles":[{"userID":"\#(other)","roleName":"Keys"}],"teamID":"\#(team)","id":"\#(sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"Pray first",\#(published ? #""publishedAt":"2026-10-30T10:56:00Z","# : "")"songs":[{"notes":"","tempo":80,"songID":"\#(song)","id":"\#(lineupSong)","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"}]}"#
     }
     func changesJSON(ready: [(String, Bool)] = []) -> String {
-        let marks = ready.map { #"{"lineupSongID":"\#(lineupSong)","userID":"\#($0.0)","ready":\#($0.1),"updatedAt":"2026-10-30T10:55:56Z"}"# }.joined(separator: ",")
+        let marks = ready.map { #"{"lineupSongID":"\#(lineupSong)","userID":"\#($0.0)","ready":\#($0.1),"updatedAt":"2026-10-30T10:55:56Z"}"# }.joined(
+            separator: ",")
         return #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sundayJSON())],"readyMarks":[\#(marks)],"songs":[\#(songJSON)]}"#
     }
 
@@ -46,10 +48,19 @@ class SyncTestCase: XCTestCase {
         SyncStub.routes = [
             "POST auth/test": { _ in (200, #"{"user":\#(user),"token":"tok"}"#) },
             "GET churches": { _ in (200, #"[{"name":"Probe Church","id":"\#(self.church)","role":"\#(role)","country":"NL"}]"#) },
-            "GET churches/\(church)/members": { _ in (200, #"[{"teamIDs":["\#(self.team)"],"role":"\#(role)","displayName":"Anna Probe","userID":"\#(self.me)"},{"teamIDs":["\#(self.team)"],"role":"member","displayName":"Daniel Bakker","userID":"\#(self.other)"}]"#) },
-            "GET churches/\(church)/teams": { _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)","\#(self.other)"],"id":"\#(self.team)"}]"#) },
+            "GET churches/\(church)/members": { _ in
+                (
+                    200,
+                    #"[{"teamIDs":["\#(self.team)"],"role":"\#(role)","displayName":"Anna Probe","userID":"\#(self.me)"},{"teamIDs":["\#(self.team)"],"role":"member","displayName":"Daniel Bakker","userID":"\#(self.other)"}]"#
+                )
+            },
+            "GET churches/\(church)/teams": { _ in
+                (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)","\#(self.other)"],"id":"\#(self.team)"}]"#)
+            },
             "GET churches/\(church)/invites": { _ in (200, "[]") },
-            "POST churches/\(church)/invites": { _ in (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#) },
+            "POST churches/\(church)/invites": { _ in
+                (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#)
+            },
             "GET me": { _ in (200, user) },
             "GET starter-songs": { _ in (200, "[]") },
             "GET churches/\(church)/changes": { _ in (200, changes ?? self.changesJSON()) },
@@ -68,7 +79,8 @@ class SyncTestCase: XCTestCase {
         let store = ChurchStore(directory: directory)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SyncStub.self]
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         await account.signInForTest(id: "anna", name: "Anna Probe")
         let engine = SyncEngine(store: store, account: account, clock: clock)
         return (store, account, engine)
@@ -79,8 +91,10 @@ class SyncTestCase: XCTestCase {
     let sam = "5E1B7A3C-0000-4000-8000-0000000000A2"
 
     func changesWithPeople() -> String {
-        let sunday = #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[{"personID":"\#(maya)","personName":"Maya Keys","roleName":"Keys"},{"userID":"\#(other)","roleName":"Drums"}],"teamID":"\#(team)","id":"\#(self.sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"","songs":[]}"#
-        let people = #"[{"id":"\#(maya)","displayName":"Maya Keys","updatedAt":"2026-10-30T10:55:56Z"},{"id":"\#(sam)","displayName":"Sam Drums","updatedAt":"2026-10-30T10:55:56Z"}]"#
+        let sunday =
+            #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[{"personID":"\#(maya)","personName":"Maya Keys","roleName":"Keys"},{"userID":"\#(other)","roleName":"Drums"}],"teamID":"\#(team)","id":"\#(self.sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"","songs":[]}"#
+        let people =
+            #"[{"id":"\#(maya)","displayName":"Maya Keys","updatedAt":"2026-10-30T10:55:56Z"},{"id":"\#(sam)","displayName":"Sam Drums","updatedAt":"2026-10-30T10:55:56Z"}]"#
         return #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sunday)],"readyMarks":[],"songs":[],"people":\#(people)}"#
     }
 
@@ -116,7 +130,8 @@ class SyncTestCase: XCTestCase {
             let rows = songs.enumerated().map { i, id in
                 #"{"notes":"","tempo":72,"songID":"\#(id)","id":"CCCCCCCC-0000-4000-8000-00000000000\#(i)","links":[],"key":"G","arrangement":[],"position":\#(i),"timeSignature":"3\/4"}"#
             }.joined(separator: ",")
-            return #"{"roles":[],"scriptNote":"","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(team)","songs":[\#(rows)]}"#
+            return
+                #"{"roles":[],"scriptNote":"","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(team)","songs":[\#(rows)]}"#
         }
         SyncStub.routes["POST churches/\(church)/sundays"] = { _ in (200, answer([])) }
         SyncStub.routes["PATCH churches/\(church)/sundays/\(newSunday)"] = { _ in (200, answer(saves.last ?? [])) }
@@ -169,7 +184,12 @@ func storedSunday(from body: Data, id: String, teamID: String? = nil) -> String 
 /// two, and the nightly's Thread Sanitizer run caught it reading `offline` while the next test wrote it. A route or `duringPicture` runs
 /// outside the lock, on the main actor, where it may change the stub itself.
 final class SyncStub: URLProtocol {
-    struct Call { var key: String; var query: String?; var body: Data; var appVersion: String? = nil }
+    struct Call {
+        var key: String
+        var query: String?
+        var body: Data
+        var appVersion: String? = nil
+    }
     private struct State {
         var routes: [String: (Data) -> (Int, String)] = [:]
         var log: [Call] = []
@@ -218,7 +238,11 @@ final class SyncStub: URLProtocol {
         if let stream = request.httpBodyStream {
             stream.open()
             var buffer = [UInt8](repeating: 0, count: 4096)
-            while stream.hasBytesAvailable { let n = stream.read(&buffer, maxLength: buffer.count); if n <= 0 { break }; body.append(buffer, count: n) }
+            while stream.hasBytesAvailable {
+                let n = stream.read(&buffer, maxLength: buffer.count)
+                if n <= 0 { break }
+                body.append(buffer, count: n)
+            }
             stream.close()
         }
         let key = "\(request.httpMethod ?? "GET") \(request.url!.path.dropFirst())"

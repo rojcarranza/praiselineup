@@ -4,6 +4,7 @@
 
 import Foundation
 import Testing
+
 @testable import PraiseLineup
 
 /// Intent (PLS-332, the captain's pick from the market research): "Tapping a chord shows the keyboard or ukulele shape as well as guitar,
@@ -70,7 +71,8 @@ import Testing
     /// and a slash chord with no slash shape plays the chord over the bass.
     @Test(arguments: [DiagramInstrument.guitar, .ukulele])
     func eachShapeSoundsTheKeyboardsChord(instrument: DiagramInstrument) throws {
-        let strings = try #require(Self.openStrings[instrument]), shapes = try #require(instrument.shapes)
+        let strings = try #require(Self.openStrings[instrument])
+        let shapes = try #require(instrument.shapes)
         for name in Self.chordNames {
             let chord = try #require(Chord.parse(name))
             let shape = try #require(shapes.shapes(for: chord).first, "\(instrument.rawValue) has no \(name)")

@@ -1,5 +1,5 @@
-import SwiftUI
 import PencilKit
+import SwiftUI
 
 extension View {
     /// Ink over a chart that reports its pieces' frames (PLChordChart with reportsInkFrames): what this person drew in this key, capo and view,
@@ -10,13 +10,17 @@ extension View {
     /// song header's badges, instead of drawing; Apple Pencil still draws there and ink already drawn there still shows.
     /// `paletteFloats` hears, each time Apple's tool picker shows, whether it floats over the page where a person can move it (an iPad's
     /// palette, an iPhone's pen button) rather than docking along an edge.
-    func inkLayer(songID: String, key: String, capo: Int, lyricsOnly: Bool, unit: CGFloat, draws: Bool, editable: Bool = true, shown: Bool = true,
-                  fingerPassesAbove: CGFloat = 0, paletteFloats: ((Bool) -> Void)? = nil) -> some View {
+    func inkLayer(
+        songID: String, key: String, capo: Int, lyricsOnly: Bool, unit: CGFloat, draws: Bool, editable: Bool = true, shown: Bool = true,
+        fingerPassesAbove: CGFloat = 0, paletteFloats: ((Bool) -> Void)? = nil
+    ) -> some View {
         overlayPreferenceValue(InkFramesKey.self) { anchors in
             if shown {
                 GeometryReader { geo in
-                    InkOverlay(songID: songID, key: key, capo: capo, lyricsOnly: lyricsOnly, unit: unit, frames: anchors.mapValues { geo[$0] }, draws: draws, editable: editable,
-                               fingerPassesAbove: fingerPassesAbove, paletteFloats: paletteFloats)
+                    InkOverlay(
+                        songID: songID, key: key, capo: capo, lyricsOnly: lyricsOnly, unit: unit, frames: anchors.mapValues { geo[$0] }, draws: draws,
+                        editable: editable,
+                        fingerPassesAbove: fingerPassesAbove, paletteFloats: paletteFloats)
                 }
             }
         }
@@ -41,18 +45,23 @@ private struct InkOverlay: View {
                 // Teammates' drawings sit under this person's own, and nothing drawn here can change them.
                 let theirs = shared.flatMap(\.groups)
                 let names = ListFormatter.localizedString(byJoining: shared.map(\.authorFirstName))
-                InkCanvas(groups: theirs, frames: frames, unit: unit, editable: false, fingerDraws: false,
-                          identifier: "song-ink-shared", label: String(localized: "\(names)'s drawing")) { _ in theirs }
+                InkCanvas(
+                    groups: theirs, frames: frames, unit: unit, editable: false, fingerDraws: false,
+                    identifier: "song-ink-shared", label: String(localized: "\(names)'s drawing")
+                ) { _ in theirs }
             }
             InkCanvas(groups: groups, frames: frames, unit: unit, editable: editable, fingerDraws: draws, fingerPassesAbove: fingerPassesAbove) { drawn in
                 let merged = InkMath.merge(groups, drawn: drawn, frames: frames)
                 store.drawInk(merged, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
                 return merged
             }
-            .stepping(InkStepping(canUndo: { store.canUndoInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) },
-                                  canRedo: { store.canRedoInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) },
-                                  undo: { store.undoInk(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) },
-                                  redo: { store.redoInk(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) }))
+            .stepping(
+                InkStepping(
+                    canUndo: { store.canUndoInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) },
+                    canRedo: { store.canRedoInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) },
+                    undo: { store.undoInk(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) },
+                    redo: { store.redoInk(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) })
+            )
             .palette(paletteFloats)
         }
     }
@@ -89,7 +98,10 @@ final class InkCanvasUIView: PKCanvasView {
     /// Set on this person's own canvas: Undo and Redo run the app's steps. A teammate's shared canvas keeps PencilKit's own.
     let steps = InkUndoManager()
     private var usesSteps = false
-    func useSteps(_ stepping: InkStepping?) { steps.stepping = stepping; usesSteps = stepping != nil }
+    func useSteps(_ stepping: InkStepping?) {
+        steps.stepping = stepping
+        usesSteps = stepping != nil
+    }
     override var undoManager: UndoManager? { usesSteps ? steps : super.undoManager }
 
     /// VoiceOver and tests can tell there is a drawing on the chart.
@@ -125,8 +137,16 @@ struct InkCanvas: UIViewRepresentable {
     /// Told whether Apple's tool picker floats each time it shows on this canvas (see `Coordinator.tellPalette`).
     var paletteFloats: ((Bool) -> Void)?
 
-    func stepping(_ stepping: InkStepping) -> InkCanvas { var c = self; c.stepping = stepping; return c }
-    func palette(_ floats: ((Bool) -> Void)?) -> InkCanvas { var c = self; c.paletteFloats = floats; return c }
+    func stepping(_ stepping: InkStepping) -> InkCanvas {
+        var c = self
+        c.stepping = stepping
+        return c
+    }
+    func palette(_ floats: ((Bool) -> Void)?) -> InkCanvas {
+        var c = self
+        c.paletteFloats = floats
+        return c
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -153,7 +173,9 @@ struct InkCanvas: UIViewRepresentable {
         canvas.drawingPolicy = fingerDraws ? .anyInput : .pencilOnly
         // The ink is drawn again when the chart is laid out differently or the ink changed somewhere else; ink this canvas drew itself is already on it.
         if c.shownFrames != frames || c.shownUnit != unit || c.emitted != groups {
-            c.shownFrames = frames; c.shownUnit = unit; c.emitted = groups
+            c.shownFrames = frames
+            c.shownUnit = unit
+            c.emitted = groups
             let drawing = InkMath.compose(groups, frames: frames, unit: unit)
             c.assigned = drawing.dataRepresentation()
             canvas.drawing = drawing
@@ -195,7 +217,10 @@ struct InkCanvas: UIViewRepresentable {
             guard let canvas, visible != pickerVisible else { return }
             pickerVisible = visible
             if visible {
-                if !observesPicker { picker.addObserver(self); observesPicker = true }
+                if !observesPicker {
+                    picker.addObserver(self)
+                    observesPicker = true
+                }
                 picker.addObserver(canvas)
                 picker.setVisible(true, forFirstResponder: canvas)
                 DispatchQueue.main.async { canvas.becomeFirstResponder() }

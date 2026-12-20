@@ -1,6 +1,7 @@
 // Also described together with `TunerFixtureTests`: see the comment at the top of `TunerFixtureTests.swift`.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-844 plan, piece 1: "a catalog of tunings, with A4 as a setting"): the fixed list of tunings the plan names, their strings read against
@@ -10,10 +11,12 @@ final class TuningsTests: XCTestCase {
 
     func testTheCatalogHoldsThePlansTunings() {
         let list = Tuning.catalog.map { "\($0.instrument.rawValue) \($0.name)" }
-        XCTAssertEqual(list, [
-            "guitar Standard", "guitar Drop D", "guitar Half step down", "guitar Whole step down", "guitar DADGAD", "guitar Open D", "guitar Open G",
-            "bass4 Standard", "bass4 Drop D", "bass4 Half step down", "bass5 Standard", "ukulele Standard (high G)", "ukulele Low G",
-        ])
+        XCTAssertEqual(
+            list,
+            [
+                "guitar Standard", "guitar Drop D", "guitar Half step down", "guitar Whole step down", "guitar DADGAD", "guitar Open D", "guitar Open G",
+                "bass4 Standard", "bass4 Drop D", "bass4 Half step down", "bass5 Standard", "ukulele Standard (high G)", "ukulele Low G",
+            ])
         XCTAssertEqual(Set(Tuning.catalog.map(\.id)).count, Tuning.catalog.count, "ids are unique")
     }
 
@@ -32,7 +35,9 @@ final class TuningsTests: XCTestCase {
     }
 
     func testEachInstrumentsFirstTuningIsItsStandard() {
-        for instrument in TunerInstrument.allCases where instrument != .chromatic { XCTAssertEqual(Tuning.standard(for: instrument).id, "\(instrument.rawValue).standard") }
+        for instrument in TunerInstrument.allCases where instrument != .chromatic {
+            XCTAssertEqual(Tuning.standard(for: instrument).id, "\(instrument.rawValue).standard")
+        }
     }
 
     func testReferencePitchMovesEveryString() {
@@ -56,7 +61,9 @@ final class TuningsTests: XCTestCase {
     func testAutoNamesTheStringOfTheChosenTuning() {
         let dropD = Tuning.named("guitar.dropD")!
         let reading = StringReading(frequency: dropD.frequency(ofString: 0, a4: 440) * pow(2, -20 / 1_200), tuning: dropD)
-        XCTAssertEqual(reading.name, "D"); XCTAssertEqual(reading.octave, 2); XCTAssertEqual(reading.centsText, "20 cents flat")
+        XCTAssertEqual(reading.name, "D")
+        XCTAssertEqual(reading.octave, 2)
+        XCTAssertEqual(reading.centsText, "20 cents flat")
     }
 
     func testOnlyABassesLowStringsNeedTheLongWindow() {

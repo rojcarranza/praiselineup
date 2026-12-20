@@ -5,7 +5,8 @@ import Foundation
 /// (the server has it and gave it its own id) and `refused` (the server turned it down for good: it stays on the leader's Schedule, marked
 /// Not sent, with Edit and Delete). Deleting an event that was refused or never went only drops it.
 enum EventDelivery: Codable, Hashable {
-    case queued, sending, sent, refused(String)
+    case queued, sending, sent
+    case refused(String)
 
     enum Event: Equatable {
         /// The first save of the event starts.
@@ -73,7 +74,12 @@ struct ChurchEvent: Codable, Hashable, Identifiable {
     }
 
     init(id: String, title: String, startsAt: Date, endsAt: Date? = nil, place: String = "", note: String = "") {
-        self.id = id; self.title = title; self.startsAt = startsAt; self.endsAt = endsAt; self.place = place; self.note = note
+        self.id = id
+        self.title = title
+        self.startsAt = startsAt
+        self.endsAt = endsAt
+        self.place = place
+        self.note = note
     }
 
     init(_ dto: ChurchEventDTO) {

@@ -1,5 +1,5 @@
-import XCTest
 import UIKit
+import XCTest
 
 /// Intent: Settings > Appearance offers three light mode themes, Volt by day by default. Tapping one recolors the app at once, the choice
 /// stays after the app is closed, an unknown saved theme falls back to Volt by day, and dark mode keeps its own colors.

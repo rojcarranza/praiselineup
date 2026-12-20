@@ -3,8 +3,9 @@
 // is gone, belongs to the key, capo and view it was drawn in, survives a relaunch with nothing queued while there is
 // no group, and a section split over two columns keeps its line numbers)
 
-import XCTest
 import PencilKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-107: ink drawn on a chart stays beside the word it was drawn by, whatever the layout does, and belongs to the key it was drawn in.
@@ -13,8 +14,10 @@ import PencilKit
 final class InkTests: XCTestCase {
     private func stroke(from a: CGPoint, to b: CGPoint) -> PKStroke {
         let ink = PKInk(.pen, color: .black)
-        let points = [PKStrokePoint(location: a, timeOffset: 0, size: CGSize(width: 3, height: 3), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2),
-                      PKStrokePoint(location: b, timeOffset: 0.1, size: CGSize(width: 3, height: 3), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)]
+        let points = [
+            PKStrokePoint(location: a, timeOffset: 0, size: CGSize(width: 3, height: 3), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2),
+            PKStrokePoint(location: b, timeOffset: 0.1, size: CGSize(width: 3, height: 3), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2),
+        ]
         return PKStroke(ink: ink, path: PKStrokePath(controlPoints: points, creationDate: .now))
     }
 
@@ -75,7 +78,9 @@ final class InkTests: XCTestCase {
         let frames: [InkFrames] = pages.map { page in
             var f: InkFrames = [:]
             for part in page.flatMap({ $0 }) {
-                for i in part.lines.indices { f[InkAnchor(section: part.origin, line: part.lineOffset + i, segment: 0)] = CGRect(x: 20, y: 40 + 30 * i, width: 200, height: 24) }
+                for i in part.lines.indices {
+                    f[InkAnchor(section: part.origin, line: part.lineOffset + i, segment: 0)] = CGRect(x: 20, y: 40 + 30 * i, width: 200, height: 24)
+                }
             }
             return f
         }
@@ -140,7 +145,10 @@ final class InkTests: XCTestCase {
         XCTAssertGreaterThan(parts.count, 1)
         XCTAssertTrue(parts.allSatisfy { $0.origin == 2 })
         var next = 0
-        for part in parts { XCTAssertEqual(part.lineOffset, next); next += part.lines.count }
+        for part in parts {
+            XCTAssertEqual(part.lineOffset, next)
+            next += part.lines.count
+        }
         XCTAssertEqual(next, 6)
     }
 }

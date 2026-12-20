@@ -52,7 +52,8 @@ struct StoreKitStorefront: PlusStorefront {
         switch try await product.purchase() {
         case .success(let verification):
             guard let receipt = await Self.accept(verification) else {
-                throw StoreProblem(message: String(localized: "The App Store could not confirm this purchase. You were not charged twice; try Restore purchase."))
+                throw StoreProblem(
+                    message: String(localized: "The App Store could not confirm this purchase. You were not charged twice; try Restore purchase."))
             }
             return .bought(receipt)
         case .userCancelled: return .cancelled

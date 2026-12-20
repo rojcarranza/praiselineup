@@ -74,7 +74,9 @@ enum DrumKit {
         var x = [Float](repeating: 0, count: n)
         for i in 0..<n {
             let t = Double(i) / r
-            let v = 0.5 * sin(2 * .pi * 190 * t) * env(t, 0.0005, 0.05) + 0.25 * sin(2 * .pi * 330 * t) * env(t, 0.0005, 0.03) + 1.6 * Double(z[i]) * env(t, 0.0005, 0.075)
+            let v =
+                0.5 * sin(2 * .pi * 190 * t) * env(t, 0.0005, 0.05) + 0.25 * sin(2 * .pi * 330 * t) * env(t, 0.0005, 0.03) + 1.6 * Double(z[i])
+                * env(t, 0.0005, 0.075)
             x[i] = Float(v)
         }
         return finish(x, r, 1)
@@ -94,7 +96,9 @@ enum DrumKit {
         var x = [Float](repeating: 0, count: n)
         for i in 0..<n {
             let t = Double(i) / r
-            let v = 0.6 * sin(2 * .pi * 1750 * t) * env(t, 0.0004, 0.01) + 0.4 * sin(2 * .pi * 760 * t) * env(t, 0.0004, 0.018) + 0.9 * Double(z[i]) * exp(-t / 0.003)
+            let v =
+                0.6 * sin(2 * .pi * 1750 * t) * env(t, 0.0004, 0.01) + 0.4 * sin(2 * .pi * 760 * t) * env(t, 0.0004, 0.018) + 0.9 * Double(z[i])
+                * exp(-t / 0.003)
             x[i] = Float(v)
         }
         return finish(x, r, 1)
@@ -115,7 +119,9 @@ enum DrumKit {
         var x = [Float](repeating: 0, count: n)
         for i in 0..<n {
             let t = Double(i) / r
-            let v = 0.6 * sin(2 * .pi * 2600 * t) * env(t, 0.0003, 0.012) + 0.4 * sin(2 * .pi * 3900 * t) * env(t, 0.0003, 0.008) + 0.8 * Double(z[i]) * exp(-t / 0.002)
+            let v =
+                0.6 * sin(2 * .pi * 2600 * t) * env(t, 0.0003, 0.012) + 0.4 * sin(2 * .pi * 3900 * t) * env(t, 0.0003, 0.008) + 0.8 * Double(z[i])
+                * exp(-t / 0.002)
             x[i] = Float(v)
         }
         return finish(x, r, 1)
@@ -139,15 +145,27 @@ enum DrumKit {
     }
 
     private static func biquad(_ x: [Float], _ r: Double, highpass: Bool, _ f0: Double, _ q: Double) -> [Float] {
-        let w = 2 * Double.pi * f0 / r, c = cos(w), al = sin(w) / (2 * q)
-        let b0 = highpass ? (1 + c) / 2 : al, b1 = highpass ? -(1 + c) : 0, b2 = highpass ? (1 + c) / 2 : -al
-        let a0 = 1 + al, a1 = -2 * c, a2 = 1 - al
+        let w = 2 * Double.pi * f0 / r
+        let c = cos(w)
+        let al = sin(w) / (2 * q)
+        let b0 = highpass ? (1 + c) / 2 : al
+        let b1 = highpass ? -(1 + c) : 0
+        let b2 = highpass ? (1 + c) / 2 : -al
+        let a0 = 1 + al
+        let a1 = -2 * c
+        let a2 = 1 - al
         var y = [Float](repeating: 0, count: x.count)
-        var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
+        var x1 = 0.0
+        var x2 = 0.0
+        var y1 = 0.0
+        var y2 = 0.0
         for i in 0..<x.count {
             let xi = Double(x[i])
             let v = (b0 * xi + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0
-            x2 = x1; x1 = xi; y2 = y1; y1 = v
+            x2 = x1
+            x1 = xi
+            y2 = y1
+            y1 = v
             y[i] = Float(v)
         }
         return y

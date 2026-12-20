@@ -61,7 +61,8 @@ enum LineNotes {
         let live = notes.indices.filter { notes[$0].deleted != true }
         let exact = live.filter { notes[$0].sits(at: section, line) }
         guard let lineCounts else { return exact }
-        return exact + live.filter { !notes[$0].sits(at: section, line) && resolved([notes[$0]], lineCounts: lineCounts).first?.sits(at: section, line) == true }
+        return exact
+            + live.filter { !notes[$0].sits(at: section, line) && resolved([notes[$0]], lineCounts: lineCounts).first?.sits(at: section, line) == true }
     }
 
     /// The words one note shows on the chart: a teammate's carries their first name.

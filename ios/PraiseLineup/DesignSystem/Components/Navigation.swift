@@ -50,8 +50,10 @@ struct PLNavBar<Leading: View, Trailing: View>: View {
 }
 
 extension PLNavBar where Leading == EmptyView {
-    init(title: String, eyebrow: String? = nil, large: Bool = true, backLabel: String? = nil, onBack: (() -> Void)? = nil,
-         @ViewBuilder trailing: @escaping () -> Trailing) {
+    init(
+        title: String, eyebrow: String? = nil, large: Bool = true, backLabel: String? = nil, onBack: (() -> Void)? = nil,
+        @ViewBuilder trailing: @escaping () -> Trailing
+    ) {
         self.init(title: title, eyebrow: eyebrow, large: large, backLabel: backLabel, onBack: onBack, leading: { EmptyView() }, trailing: trailing)
     }
 }
@@ -80,7 +82,9 @@ struct PLTabBar: View {
         HStack(spacing: 2) {
             ForEach(tabs) { t in
                 let on = t.id == selection
-                Button { selection = t.id } label: {
+                Button {
+                    selection = t.id
+                } label: {
                     VStack(spacing: 3) {
                         PLIcon(name: t.icon, size: 23, color: on ? PLColor.accent : PLColor.textPrimary)
                         Text(t.label).font(PLFont.sans(600, 11, relativeTo: .caption)).foregroundStyle(on ? PLColor.accent : PLColor.textPrimary)
@@ -132,8 +136,11 @@ struct PLSheetContent<Content: View, Footer: View>: View {
                 if footerInTitleRow { footer() }
                 if let onClose { PLIconButton(icon: "x", variant: .secondary, size: 32, label: "Close", action: onClose) }
             }
-            .padding(.leading, 20).padding(.trailing, PLSpace.s5).padding(.top, footerInTitleRow ? PLSpace.s5 : PLSpace.s8).padding(.bottom, footerInTitleRow ? PLSpace.s2 : PLSpace.s4)
-            ScrollView { content().padding(.horizontal, 20).padding(.top, PLSpace.s2).padding(.bottom, PLSpace.s4).frame(maxWidth: .infinity, alignment: .leading) }
+            .padding(.leading, 20).padding(.trailing, PLSpace.s5).padding(.top, footerInTitleRow ? PLSpace.s5 : PLSpace.s8).padding(
+                .bottom, footerInTitleRow ? PLSpace.s2 : PLSpace.s4)
+            ScrollView {
+                content().padding(.horizontal, 20).padding(.top, PLSpace.s2).padding(.bottom, PLSpace.s4).frame(maxWidth: .infinity, alignment: .leading)
+            }
             let f = footer()
             if Footer.self != EmptyView.self, !footerInTitleRow { f.padding(.horizontal, 20).padding(.top, PLSpace.s4) }
         }
@@ -164,10 +171,10 @@ extension View {
     func onKeyboardTop(_ perform: @escaping (CGFloat?) -> Void) -> some View {
         onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             #if PL_SHARE_EXTENSION
-            // A share extension has no UIApplication: its one screen is the main one.
-            let screenHeight: CGFloat? = UIScreen.main.bounds.height
+                // A share extension has no UIApplication: its one screen is the main one.
+                let screenHeight: CGFloat? = UIScreen.main.bounds.height
             #else
-            let screenHeight = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.bounds.height
+                let screenHeight = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.bounds.height
             #endif
             guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, let screen = screenHeight else { return }
             perform(end.minY < screen && end.maxY >= screen ? end.minY : nil)
@@ -300,7 +307,7 @@ extension View {
                 let open = { isPresented.wrappedValue = true }
                 MacSmoke.offer(site, [.init(open: open, close: { isPresented.wrappedValue = false })])
             }
-                .onDisappear { if MacSmoke.isOn { MacSmoke.withdraw(site) } }
+            .onDisappear { if MacSmoke.isOn { MacSmoke.withdraw(site) } }
         #else
             self
         #endif
@@ -313,7 +320,7 @@ extension View {
                 let close = { item.wrappedValue = nil }
                 MacSmoke.offer(site, items().map { one in .init(open: { item.wrappedValue = one }, close: close) })
             }
-                .onDisappear { if MacSmoke.isOn { MacSmoke.withdraw(site) } }
+            .onDisappear { if MacSmoke.isOn { MacSmoke.withdraw(site) } }
         #else
             self
         #endif
@@ -438,7 +445,9 @@ private struct RefreshThatSettles: ViewModifier {
                 refreshing = false
             }
             // The point of tolerance keeps a fractional offset at rest from counting as past the top.
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y < -$0.contentInsets.top - 1 } action: { _, now in
+            .onScrollGeometryChange(for: Bool.self) {
+                $0.contentOffset.y < -$0.contentInsets.top - 1
+            } action: { _, now in
                 pastTop = now
                 settle()
             }
@@ -464,7 +473,8 @@ private struct SheetDetents: ViewModifier {
         if followsKeyboard {
             content.modifier(KeyboardFittedDetent())
         } else {
-            content.presentationDetents(detent == .large ? [.large] : detent == .medium ? [.medium, .large] : detent == .tall ? [.height(470), .large] : [.height(360), .large])
+            content.presentationDetents(
+                detent == .large ? [.large] : detent == .medium ? [.medium, .large] : detent == .tall ? [.height(470), .large] : [.height(360), .large])
         }
     }
 }

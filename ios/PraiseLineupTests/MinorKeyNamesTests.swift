@@ -1,5 +1,6 @@
-import XCTest
 import PencilKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (issue #782, the bug this fixes): a key chosen for a minor-key song before the Key sheet offered minor keys was saved as a major
@@ -26,8 +27,9 @@ final class MinorKeyNamesTests: XCTestCase {
         let song = try kings(store)
         store.update(song.id) { $0.key = "G" }
         XCTAssertEqual(song.chartKey(store.prefs(song.id)), "Gm")
-        XCTAssertEqual(["Em", "Bm", "G", "D", "B7"].map(ChordDisplay(writtenKey: song.key, key: song.chartKey(store.prefs(song.id))).name(for:)),
-                       ["Gm", "Dm", "B♭", "F", "D7"], "the key named is not the one the chords are in")
+        XCTAssertEqual(
+            ["Em", "Bm", "G", "D", "B7"].map(ChordDisplay(writtenKey: song.key, key: song.chartKey(store.prefs(song.id))).name(for:)),
+            ["Gm", "Dm", "B♭", "F", "D7"], "the key named is not the one the chords are in")
         // The song's own key saved as "E" is the key it is written in, so the chart reads as the team's.
         store.update(song.id) { $0.key = "E" }
         XCTAssertEqual(song.chartKey(store.prefs(song.id)), "Em")
@@ -59,7 +61,8 @@ final class MinorKeyNamesTests: XCTestCase {
 
     func testADrawingKeptUnderAKeySavedAsAMajorNameShowsOnTheChartInThatMinorKey() {
         let store = ChurchStore(directory: nil)
-        let first = drawing(0), second = drawing(20)
+        let first = drawing(0)
+        let second = drawing(20)
         store.setInk([first], for: "three-kings", key: "G", capo: 0, lyricsOnly: false)
         XCTAssertEqual(store.ink("three-kings", key: "Gm", capo: 0, lyricsOnly: false)?.groups, [first], "the drawing does not show on the chart in Gm")
         XCTAssertNil(store.otherInk("three-kings", key: "Gm", capo: 0, lyricsOnly: false), "the chart offers the drawing as made in another key")
@@ -70,7 +73,8 @@ final class MinorKeyNamesTests: XCTestCase {
         XCTAssertNil(store.ink("three-kings", key: "Am", capo: 0, lyricsOnly: false))
         XCTAssertEqual(store.otherInk("three-kings", key: "Am", capo: 0, lyricsOnly: false).map { KeyNames.inMode($0.key, of: "Em") }, "Gm")
         // A teammate's drawing shared under "G" shows on the chart in Gm too.
-        store.setSharedInk([InkLayer(key: "G", capo: 0, lyricsOnly: false, groups: [first], noteID: "note-1", shared: true, author: "Anna Visser")], for: "three-kings")
+        store.setSharedInk(
+            [InkLayer(key: "G", capo: 0, lyricsOnly: false, groups: [first], noteID: "note-1", shared: true, author: "Anna Visser")], for: "three-kings")
         XCTAssertEqual(store.sharedInk("three-kings", key: "Gm", capo: 0, lyricsOnly: false).map(\.groups), [[first]])
     }
 
@@ -78,9 +82,17 @@ final class MinorKeyNamesTests: XCTestCase {
     /// folds them into one layer whose old note the outbox then deletes.
     func testDrawingsKeptUnderBothNamesOfOneKeyShowTogetherAndFoldIntoOne() {
         let store = ChurchStore(directory: nil)
-        let first = drawing(0), second = drawing(20), third = drawing(40)
-        store.mutate { $0.ink = ["three-kings": [InkLayer(key: "G", capo: 0, lyricsOnly: false, groups: [first], noteID: "note-g"),
-                                                 InkLayer(key: "Gm", capo: 0, lyricsOnly: false, groups: [second], noteID: "note-gm")]] }
+        let first = drawing(0)
+        let second = drawing(20)
+        let third = drawing(40)
+        store.mutate {
+            $0.ink = [
+                "three-kings": [
+                    InkLayer(key: "G", capo: 0, lyricsOnly: false, groups: [first], noteID: "note-g"),
+                    InkLayer(key: "Gm", capo: 0, lyricsOnly: false, groups: [second], noteID: "note-gm"),
+                ]
+            ]
+        }
         XCTAssertEqual(store.ink("three-kings", key: "Gm", capo: 0, lyricsOnly: false)?.groups, [second, first], "one of the two drawings is hidden")
         XCTAssertNil(store.otherInk("three-kings", key: "Gm", capo: 0, lyricsOnly: false))
 
@@ -100,17 +112,27 @@ final class MinorKeyNamesTests: XCTestCase {
     /// shared note teammates see rather than deleting it.
     func testFoldingDrawingsKeptUnderBothNamesKeepsTheShare() {
         let store = ChurchStore(directory: nil)
-        let first = drawing(0), second = drawing(20), third = drawing(40)
-        store.mutate { $0.ink = ["three-kings": [InkLayer(key: "G", capo: 0, lyricsOnly: false, groups: [first], noteID: "note-g",
-                                                          lineupSongID: "lineup-song-1", shared: true),
-                                                 InkLayer(key: "Gm", capo: 0, lyricsOnly: false, groups: [second], noteID: "note-gm")]] }
+        let first = drawing(0)
+        let second = drawing(20)
+        let third = drawing(40)
+        store.mutate {
+            $0.ink = [
+                "three-kings": [
+                    InkLayer(
+                        key: "G", capo: 0, lyricsOnly: false, groups: [first], noteID: "note-g",
+                        lineupSongID: "lineup-song-1", shared: true),
+                    InkLayer(key: "Gm", capo: 0, lyricsOnly: false, groups: [second], noteID: "note-gm"),
+                ]
+            ]
+        }
         let shown = store.ink("three-kings", key: "Gm", capo: 0, lyricsOnly: false)
         XCTAssertEqual(shown?.shared, true, "the Share switch reads off while teammates still see the drawing")
         XCTAssertEqual(shown?.groups, [first, second])
 
         store.setInk([first, second, third], for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
         let layers = store.inkLayers("three-kings")
-        let g = layers.first { $0.key == "G" }, gm = layers.first { $0.key == "Gm" }
+        let g = layers.first { $0.key == "G" }
+        let gm = layers.first { $0.key == "Gm" }
         XCTAssertEqual(g?.groups, [first, second, third], "the shared drawing was emptied, so its note is deleted for the team")
         XCTAssertEqual(g?.noteID, "note-g")
         XCTAssertEqual(g?.lineupSongID, "lineup-song-1")

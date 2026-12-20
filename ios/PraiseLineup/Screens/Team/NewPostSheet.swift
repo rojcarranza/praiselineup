@@ -48,7 +48,10 @@ struct NewPostSheet: View {
     private func postButton(_ title: String, size: PLButtonSize, full: Bool = false) -> some View {
         PLButton(title: title, size: size, full: full) {
             // PRD 6.1 G: a post with a filtered word is held back with a plain message, never sent.
-            guard !WordFilter.isFiltered(text) else { held = true; return }
+            guard !WordFilter.isFiltered(text) else {
+                held = true
+                return
+            }
             store.post(kind, body: text.trimmingCharacters(in: .whitespacesAndNewlines))
             onDone()
         }

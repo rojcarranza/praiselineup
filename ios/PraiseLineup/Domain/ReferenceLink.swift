@@ -4,9 +4,21 @@ import Foundation
 /// service's own app takes when it is installed and the browser when it is not. Nothing else is accepted, so a link never leads off to a
 /// stranger's site (PRD 6.1 D).
 struct ReferenceLink: Hashable, Identifiable {
-    enum Service: String { case spotify, appleMusic, youTube
-        var name: String { switch self { case .spotify: "Spotify"; case .appleMusic: "Apple Music"; case .youTube: "YouTube" } }
-        var icon: String { switch self { case .spotify, .appleMusic: "music-2"; case .youTube: "play" } }
+    enum Service: String {
+        case spotify, appleMusic, youTube
+        var name: String {
+            switch self {
+            case .spotify: "Spotify"
+            case .appleMusic: "Apple Music"
+            case .youTube: "YouTube"
+            }
+        }
+        var icon: String {
+            switch self {
+            case .spotify, .appleMusic: "music-2"
+            case .youTube: "play"
+            }
+        }
     }
 
     let service: Service
@@ -19,15 +31,18 @@ struct ReferenceLink: Hashable, Identifiable {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let spotify = SpotifyListen.parse(text) { return ReferenceLink(service: .spotify, url: spotify) }
         guard var parts = URLComponents(string: text), parts.scheme?.lowercased() == "https", let host = parts.host?.lowercased(), parts.user == nil,
-              parts.port == nil else { return nil }
+            parts.port == nil
+        else { return nil }
         let service: Service
         var keep: Set<String> = []
         switch host {
         case "music.apple.com":
-            service = .appleMusic; keep = ["i"]
+            service = .appleMusic
+            keep = ["i"]
             guard parts.path.count > 1 else { return nil }
         case "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com":
-            service = .youTube; keep = ["v", "list"]
+            service = .youTube
+            keep = ["v", "list"]
             let isWatch = parts.path == "/watch" && parts.queryItems?.contains { $0.name == "v" && !($0.value ?? "").isEmpty } == true
             let isOther = parts.path.hasPrefix("/playlist") || parts.path.hasPrefix("/shorts/") || parts.path.hasPrefix("/embed/")
             guard isWatch || (isOther && parts.path.count > 8) else { return nil }

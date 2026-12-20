@@ -1,6 +1,7 @@
 // Also described together with `LineNoteTests`: see the comment at the top of `LineNoteTests.swift`.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRD Q17, "a leader can share a note with the team on a setlist song"): a typed note on a group's song goes up as a song note only its
@@ -15,9 +16,11 @@ final class SyncLineNoteTests: SyncTestCase {
     /// The server's answer to a note's save: the body it was sent, stored under its own id for this author, at the place it was sent for.
     private func stored(from body: Data, id: String, authorID: String, section: Int? = nil, line: Int? = nil, lineupSongID: String? = nil) -> String {
         let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
-        var out: [String: Any] = ["id": id, "songID": song, "authorID": authorID, "sectionIndex": section ?? json["sectionIndex"] as? Int ?? 0,
-                                  "lineIndex": line ?? json["lineIndex"] as? Int ?? 0, "updatedAt": "2026-11-07T10:00:00Z",
-                                  "body": json["body"] as? String ?? "", "shared": json["shared"] as? Bool ?? false]
+        var out: [String: Any] = [
+            "id": id, "songID": song, "authorID": authorID, "sectionIndex": section ?? json["sectionIndex"] as? Int ?? 0,
+            "lineIndex": line ?? json["lineIndex"] as? Int ?? 0, "updatedAt": "2026-11-07T10:00:00Z",
+            "body": json["body"] as? String ?? "", "shared": json["shared"] as? Bool ?? false,
+        ]
         if let ls = lineupSongID ?? json["lineupSongID"] as? String { out["lineupSongID"] = ls }
         return String(decoding: try! JSONSerialization.data(withJSONObject: out), as: UTF8.self)
     }
@@ -29,7 +32,8 @@ final class SyncLineNoteTests: SyncTestCase {
     func testATypedNoteGoesUpAtItsPlaceAndComesBackOnThisPersonsOtherDevice() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        var posted: [[String: Any]] = [], answer = ""
+        var posted: [[String: Any]] = []
+        var answer = ""
         SyncStub.routes["GET \(notesPath)"] = { _ in (200, "[]") }
         SyncStub.routes["POST \(notesPath)"] = { body in
             posted.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
@@ -57,7 +61,8 @@ final class SyncLineNoteTests: SyncTestCase {
         XCTAssertEqual(store.state.ink?[song] ?? [], [], "a typed note is not a drawing")
 
         // A changed text patches the same note; a deleted one is deleted on the server and its tombstone takes it off the other device.
-        var patched: [String] = [], deleted = 0
+        var patched: [String] = []
+        var deleted = 0
         SyncStub.routes["PATCH churches/\(church)/notes/\(note1)"] = { body in
             patched.append((try! JSONSerialization.jsonObject(with: body) as! [String: Any])["body"] as! String)
             return (200, self.stored(from: body, id: self.note1, authorID: self.me, section: 0, line: 0))
@@ -69,7 +74,13 @@ final class SyncLineNoteTests: SyncTestCase {
         SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in
             deleted += 1
             SyncStub.routes["GET churches/\(self.church)/changes"] = { _ in
-                (200, self.changes(notes: #"{"id":"\#(self.note1)","songID":"\#(self.song)","sectionIndex":0,"lineIndex":0,"body":"","shared":false,"deletedAt":"2026-11-07T10:05:00Z"}"#))
+                (
+                    200,
+                    self.changes(
+                        notes:
+                            #"{"id":"\#(self.note1)","songID":"\#(self.song)","sectionIndex":0,"lineIndex":0,"body":"","shared":false,"deletedAt":"2026-11-07T10:05:00Z"}"#
+                    )
+                )
             }
             return (204, "")
         }
@@ -85,7 +96,8 @@ final class SyncLineNoteTests: SyncTestCase {
     func testALeaderSharesANoteOnALineupSongAndATeammateSeesItWithTheLeadersNameUntilItIsUnshared() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        var sharedSent: [Bool] = [], answer = ""
+        var sharedSent: [Bool] = []
+        var answer = ""
         SyncStub.routes["GET \(notesPath)"] = { _ in (200, "[]") }
         SyncStub.routes["POST \(notesPath)"] = { body in
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
@@ -119,7 +131,13 @@ final class SyncLineNoteTests: SyncTestCase {
 
         // Unshared, the server sends the teammate a tombstone and the note leaves their chart.
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in
-            (200, self.changes(notes: #"{"id":"\#(self.note1)","songID":"\#(self.song)","sectionIndex":1,"lineIndex":-1,"body":"","shared":false,"deletedAt":"2026-11-07T10:05:00Z"}"#))
+            (
+                200,
+                self.changes(
+                    notes:
+                        #"{"id":"\#(self.note1)","songID":"\#(self.song)","sectionIndex":1,"lineIndex":-1,"body":"","shared":false,"deletedAt":"2026-11-07T10:05:00Z"}"#
+                )
+            )
         }
         await teammate.2.syncNow()
         XCTAssertEqual(teammate.0.sharedLineNotes(song), [])
@@ -134,7 +152,10 @@ final class SyncLineNoteTests: SyncTestCase {
             store.removeLineNote(for: self.song, section: 0, line: 0)
             return (200, self.stored(from: body, id: self.note1, authorID: self.me))
         }
-        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted.append(self.note1); return (204, "") }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in
+            deleted.append(self.note1)
+            return (204, "")
+        }
         store.setLineNote("softly here", for: song, section: 0, line: 0)
         await engine.syncNow()
         await engine.syncNow()
@@ -150,7 +171,10 @@ final class SyncLineNoteTests: SyncTestCase {
         var deleted: [String] = []
         SyncStub.routes["GET \(notesPath)"] = { _ in (200, "[]") }
         SyncStub.routes["POST \(notesPath)"] = { body in (200, self.stored(from: body, id: self.note1, authorID: self.me)) }
-        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted.append(self.note1); return (204, "") }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in
+            deleted.append(self.note1)
+            return (204, "")
+        }
         store.setLineNote("was on line 3", for: song, section: 0, line: 2)
         await engine.syncNow()
         XCTAssertEqual(store.lineNote(song, section: 0, line: LineNote.heading)?.text, "was on line 3", "it shows on its section's heading")
@@ -178,13 +202,18 @@ final class SyncLineNoteTests: SyncTestCase {
     func testANoteDeletedAfterItsFirstSendLostItsAnswerIsDeletedOnTheServer() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        var serverNotes = "[]", deleted: [String] = []
+        var serverNotes = "[]"
+        var deleted: [String] = []
         SyncStub.routes["GET \(notesPath)"] = { _ in (200, serverNotes) }
         SyncStub.routes["POST \(notesPath)"] = { body in
             serverNotes = "[\(self.stored(from: body, id: self.note1, authorID: self.me))]"
             return (200, serverNotes)
         }
-        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted.append(self.note1); serverNotes = "[]"; return (204, "") }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in
+            deleted.append(self.note1)
+            serverNotes = "[]"
+            return (204, "")
+        }
         SyncStub.lostAnswers = ["POST \(notesPath)"]
         store.setLineNote("softly here", for: song, section: 0, line: 0)
         await engine.syncNow()

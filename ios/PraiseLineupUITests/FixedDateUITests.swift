@@ -5,8 +5,10 @@ import XCTest
 final class FixedDateUITests: UITestCase {
     func testSeededSundayFollowsTheFixedDate() {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-plState", "groups=2", "-smallestTextSize", "14", "-myPart", "Drums",
-                               "-appearance", "Light"]
+        app.launchArguments = [
+            "-plRoute", "sunday", "-plResetStore", "-plState", "groups=2", "-smallestTextSize", "14", "-myPart", "Drums",
+            "-appearance", "Light",
+        ]
         app.launch()
         // The gig is Friday 13 November; New Life's Sundays follow it: 15 and 22 November.
         let sunday = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sunday 15 November'")).firstMatch

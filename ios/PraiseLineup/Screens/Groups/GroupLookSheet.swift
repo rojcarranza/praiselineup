@@ -22,7 +22,9 @@ struct GroupLookSheet: View {
                     Text("Color").plText(.headline)
                     LazyVGrid(columns: columns, alignment: .leading, spacing: PLSpace.s4) {
                         ForEach(GroupColor.allCases, id: \.self) { color in
-                            Button { draft.color = color } label: {
+                            Button {
+                                draft.color = color
+                            } label: {
                                 Circle().fill(color.solid).frame(width: 40, height: 40)
                                     .overlay { if draft.color == color { PLIcon(name: "check", size: 17, color: color.glyph) } }
                                     .overlay { if draft.color == color { Circle().strokeBorder(PLColor.textPrimary, lineWidth: 2).padding(-4) } }
@@ -39,10 +41,15 @@ struct GroupLookSheet: View {
                     Text("Icon").plText(.headline)
                     LazyVGrid(columns: columns, alignment: .leading, spacing: PLSpace.s4) {
                         ForEach(GroupIcon.allCases, id: \.self) { icon in
-                            Button { draft.icon = icon } label: {
+                            Button {
+                                draft.icon = icon
+                            } label: {
                                 PLGroupGlyph(icon: icon, size: 22, color: draft.icon == icon ? draft.color.glyph : PLColor.textPrimary)
                                     .frame(width: 44, height: 44)
-                                    .background(draft.icon == icon ? draft.color.solid : PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(
+                                        draft.icon == icon ? draft.color.solid : PLColor.surfaceSunken,
+                                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    )
                                     .frame(width: 48, height: 48)
                             }
                             .buttonStyle(.plain)

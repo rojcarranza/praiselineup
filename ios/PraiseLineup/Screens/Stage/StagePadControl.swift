@@ -11,7 +11,9 @@ struct StagePadControl: View {
 
     var body: some View {
         let playing = pad.key
-        Button { pad.toggle(key: key) } label: {
+        Button {
+            pad.toggle(key: key)
+        } label: {
             HStack(spacing: 6) {
                 PLIcon(name: "audio-waveform", size: 13, color: playing == nil ? PLColor.textSecondary : PLColor.accentSoftText)
                 PLFont.sansText(Self.title(playing: playing), 600, 13, relativeTo: .footnote, typeSize: typeSize)

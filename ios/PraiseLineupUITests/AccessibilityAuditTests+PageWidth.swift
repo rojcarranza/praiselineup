@@ -56,7 +56,8 @@ extension AccessibilityAuditTests {
 
         // Half a screen at a time, in the margin beside the rows, until the note and the song's title have been in the open.
         let top = app.coordinate(withNormalizedOffset: .zero)
-        let start = top.withOffset(CGVector(dx: page.maxX + 8, dy: app.frame.height * 0.7)), end = top.withOffset(CGVector(dx: page.maxX + 8, dy: app.frame.height * 0.25))
+        let start = top.withOffset(CGVector(dx: page.maxX + 8, dy: app.frame.height * 0.7))
+        let end = top.withOffset(CGVector(dx: page.maxX + 8, dy: app.frame.height * 0.25))
         var shown = ""
         for _ in 0..<16 where !shown.contains("Creation") {
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
@@ -68,7 +69,8 @@ extension AccessibilityAuditTests {
 
     /// PREB-49: the page-width fix wraps the song page's long badge at the largest text size, and the taller header then cut the title to "Amazing Gra..." on a paged chart. Both show whole.
     func testSongTitleStaysWholeAboveAWrappedBadgeAtTheLargestTextSize() throws {
-        let app = launch(route: "song-grace", extra: ["-plState", "lyricsOnly=1,key=A", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let app = launch(
+            route: "song-grace", extra: ["-plState", "lyricsOnly=1,key=A", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
         XCTAssertTrue(app.buttons["Not the team key. Back to G"].waitForExistence(timeout: 10), "the song did not open in another key")
         let shown = try wordsOnScreen()
@@ -117,7 +119,8 @@ extension AccessibilityAuditTests {
             var missing = Self.words(in: shown.joined(separator: " "))
             // Most of a screen at a time, in the margin beside the rows, until every word has been in the open.
             let top = app.coordinate(withNormalizedOffset: .zero)
-            let from = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.8)), to = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.2))
+            let from = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.8))
+            let to = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.2))
             for _ in 0..<12 where !missing.isEmpty {
                 let shownNow = try wordsShown(in: page)
                 missing = missing.filter { word in !shownNow.contains { Self.reads($0, as: word) } }
@@ -229,15 +232,18 @@ extension AccessibilityAuditTests {
             ("song-holy", "Holy, Holy, Holy", ["4/4", "92 BPM"], "fit=0,size=48"),
         ]
         for page in states {
-            let app = launch(route: page.route, extra: ["-plState", page.state, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+            let app = launch(
+                route: page.route, extra: ["-plState", page.state, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             defer { app.terminate() }
             XCTAssertTrue(app.staticTexts[page.title].firstMatch.waitForExistence(timeout: 10), "\(page.route) did not open")
             // An iPad's sidebar lists the same song, so the song's page is the scroll view furthest right that holds its title.
-            let scroll = try XCTUnwrap(app.scrollViews.containing(.staticText, identifier: page.title).allElementsBoundByIndex.max { $0.frame.minX < $1.frame.minX })
+            let scroll = try XCTUnwrap(
+                app.scrollViews.containing(.staticText, identifier: page.title).allElementsBoundByIndex.max { $0.frame.minX < $1.frame.minX })
             let title = scroll.staticTexts[page.title]
             // The song page's margin on each side (SongScreen).
             let margin: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 32 : 20
-            let left = title.frame.minX, right = app.frame.maxX - margin
+            let left = title.frame.minX
+            let right = app.frame.maxX - margin
             var texts: [XCUIElementSnapshot] = []
             func walk(_ element: XCUIElementSnapshot) {
                 if element.elementType == .staticText { texts.append(element) }
@@ -260,7 +266,9 @@ extension AccessibilityAuditTests {
     /// A+ stops there, and the first A− makes the chart smaller.
     func testDisplaySheetSaysTheSizeTheChartDraws() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad's column holds the word at this size")
-        let app = launch(route: "song-well", extra: ["-plState", "fit=0,size=30,sheet=display", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let app = launch(
+            route: "song-well",
+            extra: ["-plState", "fit=0,size=30,sheet=display", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
         let size = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' points'")).firstMatch
         XCTAssertTrue(size.waitForExistence(timeout: 10), "the Display sheet did not open")
@@ -293,7 +301,8 @@ extension AccessibilityAuditTests {
         // Most of a screen at a time, in the margin beside the rows, to the foot of the page.
         let page = app.scrollViews.containing(.button, identifier: "Start stage mode").firstMatch
         let top = app.coordinate(withNormalizedOffset: .zero)
-        let from = top.withOffset(CGVector(dx: page.frame.minX + 6, dy: page.frame.height * 0.8)), to = top.withOffset(CGVector(dx: page.frame.minX + 6, dy: page.frame.height * 0.2))
+        let from = top.withOffset(CGVector(dx: page.frame.minX + 6, dy: page.frame.height * 0.8))
+        let to = top.withOffset(CGVector(dx: page.frame.minX + 6, dy: page.frame.height * 0.2))
         var last = CGFloat.infinity
         for _ in 0..<20 where abs(row.frame.minY - last) > 0.5 {
             last = row.frame.minY
@@ -319,7 +328,8 @@ extension AccessibilityAuditTests {
         for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
             XCUIDevice.shared.orientation = orientation
             for identity in ["leader", "member"] {
-                let app = launch(route: "schedule", extra: ["-plState", "me=\(identity)", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+                let app = launch(
+                    route: "schedule", extra: ["-plState", "me=\(identity)", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
                 defer { app.terminate() }
                 let bar = app.navigationBars["Schedule"]
                 let page = app.scrollViews.containing(.any, identifier: "service-n1").firstMatch
@@ -347,7 +357,8 @@ extension AccessibilityAuditTests {
                 var missing = Self.words(in: texts.map(\.label).joined(separator: " "))
                 // Most of a screen at a time, in the margin beside the cards, until every word has been in the open.
                 let top = app.coordinate(withNormalizedOffset: .zero)
-                let from = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.8)), to = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.2))
+                let from = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.8))
+                let to = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.2))
                 for _ in 0..<20 where !missing.isEmpty {
                     let shownNow = try wordsShown(in: page)
                     missing = missing.filter { word in !shownNow.contains { Self.reads($0, as: word) } }

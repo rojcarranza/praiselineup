@@ -3,6 +3,7 @@
 // device with Plus, the server refusing a delete with a 409 because a lineup uses the song archives it instead)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-277 / PRD 6.1 B): "A leader can delete a group song, and anyone can delete their own song, from Library or the song page; a song a
@@ -24,7 +25,9 @@ final class RemoveSongTests: SyncTestCase {
         XCTAssertEqual(store.removeSong(song), false, "deleted, not archived")
         XCTAssertFalse(store.songs.contains { $0.id == song }, "gone from the Library at once")
         XCTAssertEqual(store.outbox, [.removeSong(song)])
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.unusedChanges.replacingOccurrences(of: #""archived":false"#, with: #""archived":true,"deletedAt":"2026-10-30T11:00:00Z""#)) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, self.unusedChanges.replacingOccurrences(of: #""archived":false"#, with: #""archived":true,"deletedAt":"2026-10-30T11:00:00Z""#))
+        }
         await engine.syncNow()
         XCTAssertEqual(calls("DELETE \(songPath)"), 1)
         XCTAssertEqual(store.outbox, [])
@@ -32,18 +35,24 @@ final class RemoveSongTests: SyncTestCase {
     }
 
     func testAGroupSongASetlistUsesIsArchivedNotDeleted() async {
-        let (store, _, engine) = await signedIn()   // the published Sunday plays this song
+        let (store, _, engine) = await signedIn()  // the published Sunday plays this song
         await engine.syncNow()
         nonisolated(unsafe) var put: [String: Any] = [:]
         SyncStub.routes["PUT \(songPath)"] = { body in
             put = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
-            return (200, self.songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#).replacingOccurrences(of: #""version":1"#, with: #""version":2"#))
+            return (
+                200,
+                self.songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#).replacingOccurrences(
+                    of: #""version":1"#, with: #""version":2"#)
+            )
         }
         XCTAssertEqual(store.removeSong(song), true)
         XCTAssertFalse(store.songs.contains { $0.id == song }, "hidden from the Library")
         XCTAssertFalse(store.librarySongs.contains { $0.id == song })
         XCTAssertNotNil(store.song(song), "the setlist still finds it")
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changesJSON().replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, self.changesJSON().replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#))
+        }
         await engine.syncNow()
         XCTAssertEqual(put["archived"] as? Bool, true)
         XCTAssertEqual(calls("DELETE \(songPath)"), 0)
@@ -78,7 +87,9 @@ final class RemoveSongTests: SyncTestCase {
     // MARK: Own songs
 
     private func own(_ n: Int) -> Song {
-        Song(id: "mine-\(n)", title: "Song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la\n{end_of_verse}")
+        Song(
+            id: "mine-\(n)", title: "Song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90,
+            chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la\n{end_of_verse}")
     }
     private func makeStore() -> ChurchStore {
         ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-remove-\(UUID().uuidString)"))
@@ -109,8 +120,10 @@ final class RemoveSongTests: SyncTestCase {
 
     func testAnOwnSongDeletedHereIsDeletedOnTheOtherDeviceAndDoesNotComeBack() {
         let store = makeStore()
-        store.startJustMe(); store.grantPlus()
-        store.add(own(1)); store.add(own(2))
+        store.startJustMe()
+        store.grantPlus()
+        store.add(own(1))
+        store.add(own(2))
         let before = store.ownSongsForSync().first { $0.id == "mine-1" }!
         store.removeSong("mine-1")
         let sent = store.ownSongsForSync()
@@ -123,7 +136,6 @@ final class RemoveSongTests: SyncTestCase {
         store.mergeOwnSongs([OwnSongDTO(id: "mine-2", body: "{}", updatedAt: Date().addingTimeInterval(60), deleted: true)])
         XCTAssertNil(store.song("mine-2"))
     }
-
 
     /// Intent (PLS-492, group-song-removal): "A song the group still has never vanishes from one phone's Library." A removal the server refuses,
     /// as a 403 after a leader lost the role, shows the song again.
@@ -158,10 +170,13 @@ final class RemoveSongTests: SyncTestCase {
     func testRemovingAnOwnSongForgetsEverythingItOwnedSoANewSongWithTheSameTitleStartsClean() {
         let store = makeStore()
         store.startJustMe()
-        store.add(own(1)); store.add(own(2))
+        store.add(own(1))
+        store.add(own(2))
         store.mutate { state in
             for id in ["mine-1", "mine-2"] {
-                state.revisions = (state.revisions ?? [:]).merging([id: [SongRevision(date: .now, song: Song(id: id, title: "Old", artist: "", key: "G", time: "4/4", bpm: 90, chordPro: ""))]]) { _, n in n }
+                state.revisions = (state.revisions ?? [:]).merging([
+                    id: [SongRevision(date: .now, song: Song(id: id, title: "Old", artist: "", key: "G", time: "4/4", bpm: 90, chordPro: ""))]
+                ]) { _, n in n }
                 state.ink = (state.ink ?? [:]).merging([id: [InkLayer(key: "k", capo: 0, lyricsOnly: false)]]) { _, n in n }
                 state.sharedInk = (state.sharedInk ?? [:]).merging([id: [InkLayer(key: "k", capo: 0, lyricsOnly: false)]]) { _, n in n }
                 state.lineNotes = (state.lineNotes ?? [:]).merging([id: [LineNote(section: 0, line: 0, text: "slow")]]) { _, n in n }
@@ -172,11 +187,16 @@ final class RemoveSongTests: SyncTestCase {
         }
         XCTAssertEqual(store.removeSong("mine-1"), false)
         let s = store.state
-        XCTAssertNil(s.revisions?["mine-1"]); XCTAssertNil(s.ink?["mine-1"]); XCTAssertNil(s.sharedInk?["mine-1"])
-        XCTAssertNil(s.lineNotes?["mine-1"]); XCTAssertNil(s.sharedLineNotes?["mine-1"])
-        XCTAssertFalse(s.readyMarks.isReady("mine-1", on: "d-1")); XCTAssertNil(s.teamBpm["mine-1"])
+        XCTAssertNil(s.revisions?["mine-1"])
+        XCTAssertNil(s.ink?["mine-1"])
+        XCTAssertNil(s.sharedInk?["mine-1"])
+        XCTAssertNil(s.lineNotes?["mine-1"])
+        XCTAssertNil(s.sharedLineNotes?["mine-1"])
+        XCTAssertFalse(s.readyMarks.isReady("mine-1", on: "d-1"))
+        XCTAssertNil(s.teamBpm["mine-1"])
         XCTAssertNotNil(s.revisions?["mine-2"], "another song keeps its versions")
-        XCTAssertNotNil(s.ink?["mine-2"]); XCTAssertTrue(s.readyMarks.isReady("mine-2", on: "d-1"))
+        XCTAssertNotNil(s.ink?["mine-2"])
+        XCTAssertTrue(s.readyMarks.isReady("mine-2", on: "d-1"))
     }
 
     func testAnArchivedOwnSongKeepsItsDrawingsAndNotesBecauseASetlistStillPlaysIt() {
@@ -192,10 +212,13 @@ final class RemoveSongTests: SyncTestCase {
     /// Intent (PLS-529 change E): a removal that arrives from the other device through Plus sync forgets the song's marks as a removal here does.
     func testAnOwnSongDeletedOnTheOtherDeviceForgetsItsVersionsDrawingsAndNotes() {
         let store = makeStore()
-        store.startJustMe(); store.grantPlus()
+        store.startJustMe()
+        store.grantPlus()
         store.add(own(1))
         store.mutate { state in
-            state.revisions = ["mine-1": [SongRevision(date: .now, song: Song(id: "mine-1", title: "Old", artist: "", key: "G", time: "4/4", bpm: 90, chordPro: ""))]]
+            state.revisions = [
+                "mine-1": [SongRevision(date: .now, song: Song(id: "mine-1", title: "Old", artist: "", key: "G", time: "4/4", bpm: 90, chordPro: ""))]
+            ]
             state.ink = ["mine-1": [InkLayer(key: "k", capo: 0, lyricsOnly: false)]]
             state.lineNotes = ["mine-1": [LineNote(section: 0, line: 0, text: "slow")]]
             state.readyEvent(.marked(date: "d-1", song: "mine-1"))
@@ -203,16 +226,23 @@ final class RemoveSongTests: SyncTestCase {
         store.mergeOwnSongs([OwnSongDTO(id: "mine-1", body: "{}", updatedAt: Date().addingTimeInterval(60), deleted: true)])
         let s = store.state
         XCTAssertNil(store.song("mine-1"))
-        XCTAssertNil(s.revisions?["mine-1"]); XCTAssertNil(s.ink?["mine-1"]); XCTAssertNil(s.lineNotes?["mine-1"])
+        XCTAssertNil(s.revisions?["mine-1"])
+        XCTAssertNil(s.ink?["mine-1"])
+        XCTAssertNil(s.lineNotes?["mine-1"])
         XCTAssertFalse(s.readyMarks.isReady("mine-1", on: "d-1"))
     }
 
     /// A tombstone for an id a group song of this device uses must not remove that song or its marks: only an own song here is forgotten.
     func testATombstoneDoesNotForgetAGroupSongThatUsesTheSameId() {
         let store = makeStore()
-        store.startJustMe(); store.grantPlus()
-        var group = own(1); group.own = nil
-        store.mutate { $0.customSongs.append(group); $0.lineNotes = ["mine-1": [LineNote(section: 0, line: 0, text: "slow")]] }
+        store.startJustMe()
+        store.grantPlus()
+        var group = own(1)
+        group.own = nil
+        store.mutate {
+            $0.customSongs.append(group)
+            $0.lineNotes = ["mine-1": [LineNote(section: 0, line: 0, text: "slow")]]
+        }
         store.mergeOwnSongs([OwnSongDTO(id: "mine-1", body: "{}", updatedAt: Date().addingTimeInterval(60), deleted: true)])
         XCTAssertNotNil(store.song("mine-1"))
         XCTAssertNotNil(store.state.lineNotes?["mine-1"])

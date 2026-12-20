@@ -129,17 +129,33 @@ struct TunerTool: View {
     }
 
     private func status(_ target: StringReading?, inTune: Bool, held: Bool, flat: Bool, centsWords: String?, demo: Bool) -> some View {
-        let word: String, sub: String
+        let word: String
+        let sub: String
         if let target {
             word = inTune ? String(localized: "In tune") : StringReading.instruction(flat: flat)
-            sub = inTune ? (tuner.tuned.count == tuner.tuning.stringCount && !tuner.tuning.isChromatic ? String(localized: "All \(tuner.tuning.stringCount) strings in tune") : (tuner.tuning.isChromatic ? String(localized: "Play the next note") : String(localized: "Play the next string"))) : centsWords ?? target.centsText
+            sub =
+                inTune
+                ? (tuner.tuned.count == tuner.tuning.stringCount && !tuner.tuning.isChromatic
+                    ? String(localized: "All \(tuner.tuning.stringCount) strings in tune")
+                    : (tuner.tuning.isChromatic ? String(localized: "Play the next note") : String(localized: "Play the next string")))
+                : centsWords ?? target.centsText
         } else {
-            word = tuner.status == .listening ? (tuner.tuning.isChromatic ? String(localized: "Play a note") : String(localized: "Play a string")) : String(localized: "Not listening")
-            sub = tuner.status == .listening ? (tuner.lockedString.map { String(localized: "Tuning the \(tuner.tuning.pegName(ofString: $0)) string") } ?? String(localized: "Listening")) : " "
+            word =
+                tuner.status == .listening
+                ? (tuner.tuning.isChromatic ? String(localized: "Play a note") : String(localized: "Play a string")) : String(localized: "Not listening")
+            sub =
+                tuner.status == .listening
+                ? (tuner.lockedString.map { String(localized: "Tuning the \(tuner.tuning.pegName(ofString: $0)) string") } ?? String(localized: "Listening"))
+                : " "
         }
         let spoken: String = {
             guard let target else { return word }
-            let line = demo ? (tuner.tuning.isChromatic ? String(localized: "\(target.pegName), \(word.lowercased()), \(centsWords ?? target.centsText)") : String(localized: "\(target.pegName) string, \(word.lowercased()), \(centsWords ?? target.centsText)")) : (tuner.spoken.isEmpty ? word : tuner.spoken)
+            let line =
+                demo
+                ? (tuner.tuning.isChromatic
+                    ? String(localized: "\(target.pegName), \(word.lowercased()), \(centsWords ?? target.centsText)")
+                    : String(localized: "\(target.pegName) string, \(word.lowercased()), \(centsWords ?? target.centsText)"))
+                : (tuner.spoken.isEmpty ? word : tuner.spoken)
             return held ? String(localized: "Last reading: \(line)") : line
         }()
         let color: Color = inTune ? PLColor.accent : (target == nil ? PLColor.textSecondary : PLColor.palette("dawn-600"))
@@ -166,7 +182,9 @@ private struct TunerMeter: View {
         VStack(spacing: 2) {
             track.opacity(held ? 0.55 : 1)
             HStack {
-                Text("Flat"); Spacer(); Text("Sharp")
+                Text("Flat")
+                Spacer()
+                Text("Sharp")
             }
             .font(PLFont.sans(600, 12, relativeTo: .caption)).foregroundStyle(PLColor.textSecondary)
             .padding(.horizontal, 30)
@@ -223,10 +241,15 @@ private struct PitchTrail: View {
 
     var body: some View {
         Canvas { ctx, size in
-            let mid = size.height / 2, scale = (size.height / 2 - 4) / 50
+            let mid = size.height / 2
+            let scale = (size.height / 2 - 4) / 50
             let window = InTuneHold().window
-            ctx.fill(Path(roundedRect: CGRect(x: 0, y: mid - window * scale, width: size.width, height: window * 2 * scale), cornerRadius: 3), with: .color(PLColor.accentSoft))
-            var center = Path(); center.move(to: CGPoint(x: 0, y: mid)); center.addLine(to: CGPoint(x: size.width, y: mid))
+            ctx.fill(
+                Path(roundedRect: CGRect(x: 0, y: mid - window * scale, width: size.width, height: window * 2 * scale), cornerRadius: 3),
+                with: .color(PLColor.accentSoft))
+            var center = Path()
+            center.move(to: CGPoint(x: 0, y: mid))
+            center.addLine(to: CGPoint(x: size.width, y: mid))
             ctx.stroke(center, with: .color(PLColor.borderStrong), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
             guard let last = samples.last else { return }
             let point = { (s: TunerDisplay.Sample) in
@@ -248,8 +271,11 @@ private struct Chevron: Shape {
     let direction: CGFloat
     func path(in rect: CGRect) -> Path {
         var p = Path()
-        let a = direction > 0 ? rect.minX : rect.maxX, b = direction > 0 ? rect.maxX : rect.minX
-        p.move(to: CGPoint(x: a, y: rect.minY)); p.addLine(to: CGPoint(x: b, y: rect.midY)); p.addLine(to: CGPoint(x: a, y: rect.maxY))
+        let a = direction > 0 ? rect.minX : rect.maxX
+        let b = direction > 0 ? rect.maxX : rect.minX
+        p.move(to: CGPoint(x: a, y: rect.minY))
+        p.addLine(to: CGPoint(x: b, y: rect.midY))
+        p.addLine(to: CGPoint(x: a, y: rect.maxY))
         return p
     }
 }

@@ -18,8 +18,9 @@ final class ShotComparisonTests: UITestCase {
             let style = NSMutableParagraphStyle()
             style.lineBreakMode = .byWordWrapping
             let text = "Amazing grace, how sweet the sound,\nThat saved a wretch like me.\nI once was lost, but now am found,\nWas blind, but now I see."
-            text.draw(in: CGRect(x: 20, y: 90, width: size.width - 40, height: size.height - 120),
-                      withAttributes: [.font: UIFont.systemFont(ofSize: textSize), .paragraphStyle: style])
+            text.draw(
+                in: CGRect(x: 20, y: 90, width: size.width - 40, height: size.height - 120),
+                withAttributes: [.font: UIFont.systemFont(ofSize: textSize), .paragraphStyle: style])
         }
     }
 
@@ -55,9 +56,9 @@ final class ShotComparisonTests: UITestCase {
     }
 }
 
-private extension Data {
+extension Data {
     /// The same page drawn lower: the layout change a taller row above it would make.
-    func withTextShifted(by points: CGFloat, size: CGSize) throws -> Data {
+    fileprivate func withTextShifted(by points: CGFloat, size: CGSize) throws -> Data {
         let image = try XCTUnwrap(UIImage(data: self))
         let format = UIGraphicsImageRendererFormat()
         format.scale = 3

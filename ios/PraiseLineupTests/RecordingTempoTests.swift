@@ -1,23 +1,26 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Asking ReccoBeats for a recording's tempo (PLS-767 part 1: "any failure leaves timing as built", a miss asked again at most once a day).
 /// The answers are real readings for Praise You Anywhere by Brandon Lake (215.746 s), cut to the fields the app reads, with a live version added.
 final class RecordingTempoTests: XCTestCase {
-    private let search = Data("""
-    {"content":[
-     {"id":"live-1","trackTitle":"Praise You Anywhere - Live","artists":[{"name":"Brandon Lake"}],"durationMs":301000},
-     {"id":"1fa93810-7552-4cb8-ba7d-cc085d3aa2d9","trackTitle":"PRAISE YOU ANYWHERE","artists":[{"name":"Brandon Lake"}],"durationMs":215746},
-     {"id":"3daea57d-b593-48ee-9877-a860c3bc9a8e","trackTitle":"PRAISE YOU ANYWHERE","artists":[{"name":"Brandon Lake"}],"durationMs":215746},
-     {"id":"other-artist","trackTitle":"Praise You Anywhere","artists":[{"name":"A Choir"}],"durationMs":215000}
-    ]}
-    """.utf8)
-    private let features = Data("""
-    {"content":[
-     {"id":"3daea57d-b593-48ee-9877-a860c3bc9a8e","tempo":108.001},
-     {"id":"1fa93810-7552-4cb8-ba7d-cc085d3aa2d9","tempo":107.977}
-    ]}
-    """.utf8)
+    private let search = Data(
+        """
+        {"content":[
+         {"id":"live-1","trackTitle":"Praise You Anywhere - Live","artists":[{"name":"Brandon Lake"}],"durationMs":301000},
+         {"id":"1fa93810-7552-4cb8-ba7d-cc085d3aa2d9","trackTitle":"PRAISE YOU ANYWHERE","artists":[{"name":"Brandon Lake"}],"durationMs":215746},
+         {"id":"3daea57d-b593-48ee-9877-a860c3bc9a8e","trackTitle":"PRAISE YOU ANYWHERE","artists":[{"name":"Brandon Lake"}],"durationMs":215746},
+         {"id":"other-artist","trackTitle":"Praise You Anywhere","artists":[{"name":"A Choir"}],"durationMs":215000}
+        ]}
+        """.utf8)
+    private let features = Data(
+        """
+        {"content":[
+         {"id":"3daea57d-b593-48ee-9877-a860c3bc9a8e","tempo":108.001},
+         {"id":"1fa93810-7552-4cb8-ba7d-cc085d3aa2d9","tempo":107.977}
+        ]}
+        """.utf8)
     private let recording = RecordingTempo.Recording(title: "Praise You Anywhere", artist: "Brandon Lake", duration: 215.7)
 
     private func store() -> (RecordingTempo.Store, UserDefaults) {
@@ -44,8 +47,9 @@ final class RecordingTempoTests: XCTestCase {
     }
 
     func testTheRecordingsOwnTrackIsKeptAndAnotherVersionOrArtistIsNot() throws {
-        XCTAssertEqual(try RecordingTempo.candidates(from: search, for: recording),
-                       ["1fa93810-7552-4cb8-ba7d-cc085d3aa2d9", "3daea57d-b593-48ee-9877-a860c3bc9a8e"])
+        XCTAssertEqual(
+            try RecordingTempo.candidates(from: search, for: recording),
+            ["1fa93810-7552-4cb8-ba7d-cc085d3aa2d9", "3daea57d-b593-48ee-9877-a860c3bc9a8e"])
         // A length 4 s away is another version (beyond the 3 s the plan allows); 2.5 s away is the same one.
         XCTAssertEqual(try RecordingTempo.candidates(from: search, for: .init(title: "Praise You Anywhere", artist: "Brandon Lake", duration: 219.8)).count, 0)
         XCTAssertEqual(try RecordingTempo.candidates(from: search, for: .init(title: "Praise You Anywhere", artist: "Brandon Lake", duration: 218.2)).count, 2)
@@ -105,7 +109,10 @@ final class RecordingTempoTests: XCTestCase {
     }
 
     private func failure(_ body: () async throws -> Double?) async -> Bool {
-        do { _ = try await body(); return false } catch { return true }
+        do {
+            _ = try await body()
+            return false
+        } catch { return true }
     }
 
     /// PLS-767 part 1, "a failure must change nothing": every kind of failure throws, so the timer can tell it from a miss, and keeps nothing.
@@ -137,7 +144,10 @@ final class RecordingTempoTests: XCTestCase {
         let (store, _) = store()
         let noArtist = RecordingTempo.Recording(title: "Praise You Anywhere", artist: "", duration: 215.7)
         var sent = 0
-        let result = try await RecordingTempo.lookup(for: noArtist, store: store) { _ in sent += 1; return (self.search, self.response()) }
+        let result = try await RecordingTempo.lookup(for: noArtist, store: store) { _ in
+            sent += 1
+            return (self.search, self.response())
+        }
         XCTAssertNil(result)
         XCTAssertEqual(sent, 0)
         XCTAssertNil(store.entry(for: noArtist))

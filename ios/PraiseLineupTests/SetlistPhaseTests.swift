@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-374, the captain's decision): when a leader edits a published setlist, it returns to draft until the leader publishes
@@ -16,7 +17,8 @@ final class SetlistPhaseTests: SyncTestCase {
         XCTAssertEqual(SetlistPhase.draft.after(.edited(songCount: 0, keptForTeam: false)), .none, "an emptied setlist is no setlist, as the server reads it")
         XCTAssertEqual(SetlistPhase.published.after(.edited(songCount: 0, keptForTeam: false)), .none)
         XCTAssertEqual(SetlistPhase.publishing.after(edit), .publishing, "the waiting publish sends the setlist as it then stands")
-        XCTAssertEqual(SetlistPhase.publishing.after(.edited(songCount: 0, keptForTeam: false)), .none, "a setlist emptied while its publish waits is no setlist")
+        XCTAssertEqual(
+            SetlistPhase.publishing.after(.edited(songCount: 0, keptForTeam: false)), .none, "a setlist emptied while its publish waits is no setlist")
         XCTAssertEqual(SetlistPhase.draft.after(.publishTapped), .publishing)
         XCTAssertEqual(SetlistPhase.none.after(.publishTapped), .none, "there is nothing to publish")
         XCTAssertEqual(SetlistPhase.publishing.after(.serverPublished), .published)
@@ -27,9 +29,13 @@ final class SetlistPhaseTests: SyncTestCase {
     func testAPulledSetlistIsReadTheSameWayForEveryone() {
         XCTAssertEqual(SetlistPhase.none.after(.pulled(publishedAt: published, firstPublishedAt: published, songCount: 2)), .published)
         XCTAssertEqual(SetlistPhase.published.after(.pulled(publishedAt: nil, firstPublishedAt: nil, songCount: 2)), .draft, "another leader's edit shows here")
-        XCTAssertEqual(SetlistPhase.draft.after(.pulled(publishedAt: published, firstPublishedAt: published, songCount: 2)), .published, "another leader's publish shows here")
+        XCTAssertEqual(
+            SetlistPhase.draft.after(.pulled(publishedAt: published, firstPublishedAt: published, songCount: 2)), .published,
+            "another leader's publish shows here")
         XCTAssertEqual(SetlistPhase.draft.after(.pulled(publishedAt: nil, firstPublishedAt: nil, songCount: 0)), .none)
-        XCTAssertEqual(SetlistPhase.publishing.after(.pulled(publishedAt: nil, firstPublishedAt: nil, songCount: 2)), .publishing, "a publish still waiting is not undone by a pull")
+        XCTAssertEqual(
+            SetlistPhase.publishing.after(.pulled(publishedAt: nil, firstPublishedAt: nil, songCount: 2)), .publishing,
+            "a publish still waiting is not undone by a pull")
     }
 
     /// Intent (PLS-492, the captain's answer edited_badge = edited, change 21): after a leader edits a published setlist in a group on the
@@ -51,11 +57,17 @@ final class SetlistPhaseTests: SyncTestCase {
         XCTAssertEqual(SetlistPhase.publishingEdit.after(.edited(songCount: 2, keptForTeam: true)), .publishingEdit)
         XCTAssertEqual(SetlistPhase.publishingEdit.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .publishingEdit)
         XCTAssertEqual(SetlistPhase.editWaiting.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .editWaiting)
-        XCTAssertEqual(SetlistPhase.published.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .editWaiting, "another leader's edit shows here")
-        XCTAssertEqual(SetlistPhase.none.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .editWaiting, "a new phone or a second leader reads the same state")
+        XCTAssertEqual(
+            SetlistPhase.published.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .editWaiting, "another leader's edit shows here"
+        )
+        XCTAssertEqual(
+            SetlistPhase.none.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .editWaiting,
+            "a new phone or a second leader reads the same state")
         XCTAssertEqual(SetlistPhase.editWaiting.after(.pulled(publishedAt: published, firstPublishedAt: published, songCount: 2)), .published)
         XCTAssertEqual(SetlistPhase.draft.after(.pulled(publishedAt: nil, firstPublishedAt: nil, songCount: 2)), .draft)
-        XCTAssertEqual(SetlistPhase.publishing.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .publishing, "a publish still waiting is not undone by a pull")
+        XCTAssertEqual(
+            SetlistPhase.publishing.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .publishing,
+            "a publish still waiting is not undone by a pull")
         XCTAssertEqual(SetlistPhase.publishing.after(.publishRefused), .draft)
         let sees: [SetlistPhase: Bool] = [.none: false, .draft: false, .publishing: false, .published: true, .editWaiting: true, .publishingEdit: true]
         for (phase, expected) in sees { XCTAssertEqual(phase.teamSees, expected, "\(phase)") }
@@ -130,7 +142,10 @@ final class SetlistPhaseTests: SyncTestCase {
         SyncStub.routes["PATCH churches/\(church)/sundays/\(sunday)"] = { _ in (200, self.sundayJSON()) }
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs"] = { _ in (200, self.sundayJSON()) }
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/tempo"] = { _ in
-            (200, #"{"notes":"","tempo":90,"songID":"\#(self.song)","id":"\#(self.lineupSong)","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"}"#)
+            (
+                200,
+                #"{"notes":"","tempo":90,"songID":"\#(self.song)","id":"\#(self.lineupSong)","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"}"#
+            )
         }
         // Each save also clears the leader's own practice tempo or key for the song, which goes as their preferences.
         SyncStub.routes["PUT churches/\(church)/songs/\(song)/prefs"] = { _ in
@@ -210,7 +225,10 @@ final class SetlistPhaseTests: SyncTestCase {
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs"] = refused
         SyncStub.routes["POST churches/\(church)/sundays/\(sunday)/publish"] = refused
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/tempo"] = { _ in
-            (200, #"{"notes":"","tempo":90,"songID":"\#(self.song)","id":"\#(self.lineupSong)","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"}"#)
+            (
+                200,
+                #"{"notes":"","tempo":90,"songID":"\#(self.song)","id":"\#(self.lineupSong)","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"}"#
+            )
         }
         SyncStub.routes["PUT churches/\(church)/songs/\(song)/prefs"] = { _ in
             (200, #"{"songID":"\#(self.song)","capo":0,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true}"#)
@@ -220,9 +238,13 @@ final class SetlistPhaseTests: SyncTestCase {
         XCTAssertEqual(store.lineupSong(song)?.bpm, 90, "the member's chart and stage view play the tempo at once")
         XCTAssertEqual(store.thisSunday.lineup, .published)
         let sent = await requests { await engine.syncNow() }
-        XCTAssertEqual(sent.filter { !$0.hasPrefix("GET ") }, ["PUT churches/\(church)/songs/\(song)/prefs",
-                                                                "PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/tempo"],
-                       "only the member's own preferences and the team tempo go to the server")
+        XCTAssertEqual(
+            sent.filter { !$0.hasPrefix("GET ") },
+            [
+                "PUT churches/\(church)/songs/\(song)/prefs",
+                "PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/tempo",
+            ],
+            "only the member's own preferences and the team tempo go to the server")
         let tempo = try XCTUnwrap(SyncStub.log.last { $0.key.hasSuffix("/tempo") })
         XCTAssertEqual(try JSONSerialization.jsonObject(with: tempo.body) as? [String: Int], ["tempo": 90])
         XCTAssertNil(store.lastRefusal, "Settings has no refusal to show")
@@ -239,7 +261,10 @@ final class SetlistPhaseTests: SyncTestCase {
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs"] = { _ in (200, self.editWaitingJSON) }
         SyncStub.routes["POST churches/\(church)/sundays/\(sunday)/publish"] = { _ in (403, #"{"error":true,"reason":"Only leaders can publish"}"#) }
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in
-            (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(self.editWaitingJSON)],"readyMarks":[],"songs":[\#(self.songJSON)]}"#)
+            (
+                200,
+                #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(self.editWaitingJSON)],"readyMarks":[],"songs":[\#(self.songJSON)]}"#
+            )
         }
         store.saveLineup(lineup, for: sunday, publish: true)
         XCTAssertEqual(store.thisSunday.lineup, .publishingEdit)

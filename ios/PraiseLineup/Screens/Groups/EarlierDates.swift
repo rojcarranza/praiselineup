@@ -47,7 +47,9 @@ struct EarlierDatesScreen: View {
                 }
                 ForEach(months, id: \.id) { month in
                     PLListGroup(header: month.title, inset: false) {
-                        ForEach(month.dates) { date in LineupDateRow(date: date, earlier: true) { if let onOpen { onOpen(date) } else { opened = date.date.id } } }
+                        ForEach(month.dates) { date in
+                            LineupDateRow(date: date, earlier: true) { if let onOpen { onOpen(date) } else { opened = date.date.id } }
+                        }
                     }
                 }
             }
@@ -60,7 +62,11 @@ struct EarlierDatesScreen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    struct Month { let id: String; let title: String; let dates: [LineupDate] }
+    struct Month {
+        let id: String
+        let title: String
+        let dates: [LineupDate]
+    }
 
     /// The dates under one month heading, in the order given.
     static func months(_ dates: [LineupDate], thisYear: Int = Calendar.current.component(.year, from: PLClock.now)) -> [Month] {

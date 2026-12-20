@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent: the captain's pick on PLS-400 candidate 5 (Chart follow while the click plays): the five faults found there stay fixed. Turning Auto-scroll
@@ -55,7 +56,8 @@ final class ChartFollowTests: XCTestCase {
     func testAPagedChartDoesNotTurnAtOnceAfterThePillComesBack() {
         var follow = playing(timeline: false)
         _ = tick(&follow, at: 0)
-        follow.send(.pill(false)); follow.send(.pill(true))
+        follow.send(.pill(false))
+        follow.send(.pill(true))
         XCTAssertEqual(tick(&follow, at: 60, pace: paged), .none)
         XCTAssertEqual(tick(&follow, at: 61, pace: paged), .none)
     }
@@ -65,7 +67,10 @@ final class ChartFollowTests: XCTestCase {
         _ = tick(&follow, at: 0, pace: paged)
         var move = ChartFollow.Move.none
         var seconds = 0.0
-        while move == .none, seconds < 20 { seconds += 0.1; move = tick(&follow, at: seconds, pace: paged) }
+        while move == .none, seconds < 20 {
+            seconds += 0.1
+            move = tick(&follow, at: seconds, pace: paged)
+        }
         // Two lines at 4 s each.
         XCTAssertEqual(move, .nextPage)
         XCTAssertEqual(seconds, 8, accuracy: 0.15)
@@ -114,7 +119,7 @@ final class ChartFollowTests: XCTestCase {
     func testASwipeRestartsThePageClockOfATimedPageTurn() {
         var follow = playing(timeline: false)
         _ = tick(&follow, at: 0, pace: paged)
-        for i in 1...60 { _ = tick(&follow, at: Double(i) * 0.1, pace: paged) }   // 6 s of 8 s
+        for i in 1...60 { _ = tick(&follow, at: Double(i) * 0.1, pace: paged) }  // 6 s of 8 s
         follow.send(.swiped)
         XCTAssertEqual(follow.mode, .byTime)
         XCTAssertEqual(tick(&follow, at: 6.1, pace: paged), .none)
@@ -194,7 +199,8 @@ final class ChartFollowTests: XCTestCase {
         follow.send(.reset)
         XCTAssertEqual(follow.mode, .byChord)
         follow.send(.swiped)
-        follow.send(.click(false)); follow.send(.click(true))
+        follow.send(.click(false))
+        follow.send(.click(true))
         XCTAssertEqual(follow.mode, .byChord)
     }
 }

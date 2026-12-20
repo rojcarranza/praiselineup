@@ -2,6 +2,7 @@
 
 import AVFoundation
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-844 piece 3, the captain's "selecting what to tune ... is it electric, acoustic, ukulele"): the tuner is set to an instrument and one of its
@@ -128,14 +129,19 @@ final class TunerInstrumentTests: XCTestCase {
     /// How far each recording sits from the pitch in its file name, in cents, read from its spectrum (a 32,768-sample Hann window, the peak
     /// between two bins found by interpolation) apart from the tuner. The sample library's notes are not tuned to A = 440 Hz.
     static let recordedOffsets: [Bool: [Int: Double]] = [
-        false: [38: 4, 39: 0, 40: 6, 43: -12, 44: -11, 45: -10, 48: -10, 49: 5, 50: 5, 53: -12, 54: 2, 55: -1, 57: -5, 58: 1, 59: 9, 60: -4, 62: -3, 63: 4, 64: -2, 67: 0, 69: 11],
+        false: [
+            38: 4, 39: 0, 40: 6, 43: -12, 44: -11, 45: -10, 48: -10, 49: 5, 50: 5, 53: -12, 54: 2, 55: -1, 57: -5, 58: 1, 59: 9, 60: -4, 62: -3, 63: 4, 64: -2,
+            67: 0, 69: 11,
+        ],
         true: [23: 4, 26: 7, 27: 6, 28: 7, 32: 1, 33: 3, 37: 0, 38: 1, 42: -5, 43: 1],
     ]
     static func recorded(midi: Int, bass: Bool) -> [Float]? {
         let folder = TunerFixtureTests.folder
         let candidates = [folder, folder.appendingPathComponent("Tunings")].flatMap { dir in
-            ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".wav") && $0.hasPrefix(bass ? "bass_electronic" : "guitar_acoustic") && Int($0.dropLast(4).split(separator: "-")[1]) == midi }
-                .map { dir.appendingPathComponent($0) }
+            ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter {
+                $0.hasSuffix(".wav") && $0.hasPrefix(bass ? "bass_electronic" : "guitar_acoustic") && Int($0.dropLast(4).split(separator: "-")[1]) == midi
+            }
+            .map { dir.appendingPathComponent($0) }
         }
         // Instrument 030's notes at 59 and 64 sit an octave off their labels, and are not in the folder.
         return candidates.sorted { $0.lastPathComponent < $1.lastPathComponent }.first.map { TunerFixtureTests.load($0) }
@@ -145,7 +151,9 @@ final class TunerInstrumentTests: XCTestCase {
         var heardCount = 0
         for tuning in Tuning.catalog {
             for (index, midi) in tuning.notes.enumerated() {
-                let samples = try XCTUnwrap(Self.recorded(midi: midi, bass: tuning.instrument == .bass4 || tuning.instrument == .bass5), "\(tuning.id) string \(index): no recording of pitch \(midi)")
+                let samples = try XCTUnwrap(
+                    Self.recorded(midi: midi, bass: tuning.instrument == .bass4 || tuning.instrument == .bass5),
+                    "\(tuning.id) string \(index): no recording of pitch \(midi)")
                 let run = TunerFixtureTests.play(TunerFixtureTests.heard(samples, peak: nil), tuning: tuning)
                 let target = try XCTUnwrap(run.tuner.target, "\(tuning.id) string \(index)")
                 XCTAssertEqual(target.string, index, "\(tuning.id) string \(index): " + TunerFixtureTests.strip(run.frames))
@@ -167,7 +175,9 @@ final class TunerInstrumentTests: XCTestCase {
         func demo(_ id: String) throws -> StringReading {
             try XCTUnwrap(Tuner.demo(state: "demo", tuning: try XCTUnwrap(Tuning.catalog.first { $0.id == id })), id).target
         }
-        let bass = try demo("bass4.standard"), ukulele = try demo("ukulele.standard"), guitar = try demo("guitar.standard")
+        let bass = try demo("bass4.standard")
+        let ukulele = try demo("ukulele.standard")
+        let guitar = try demo("guitar.standard")
         XCTAssertEqual(["\(bass.name)\(bass.octave)", "\(ukulele.name)\(ukulele.octave)", "\(guitar.name)\(guitar.octave)"], ["A1", "C4", "A2"])
         XCTAssertEqual([bass.string, ukulele.string, guitar.string], [1, 1, 1])
         let chromatic = try XCTUnwrap(Tuner.demo(state: "demo", tuning: .chromatic)).target

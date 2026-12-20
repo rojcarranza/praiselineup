@@ -1,5 +1,5 @@
-import SwiftUI
 import MusicKit
+import SwiftUI
 
 /// Under a group's setlist: a button that opens the new releases of the artists in the group's songs, read from Apple Music's catalog.
 /// Nothing shows while no song names an artist.
@@ -27,7 +27,11 @@ struct NewReleasesSheet: View {
     @State private var phase: Phase = .working
     @State private var tries = 0
 
-    enum Phase: Equatable { case working, done(NewReleases), failed }
+    enum Phase: Equatable {
+        case working
+        case done(NewReleases)
+        case failed
+    }
 
     var body: some View {
         PLSheetContent(title: "New releases", onClose: onClose) {
@@ -35,7 +39,9 @@ struct NewReleasesSheet: View {
                 switch apple.access {
                 case .denied:
                     Text("Apple Music is off for PraiseLineup. Turn it on in Settings to see new releases.").plText(.callout, color: PLColor.textSecondary)
-                    PLButton(title: "Open Settings", variant: .secondary, full: true) { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+                    PLButton(title: "Open Settings", variant: .secondary, full: true) {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
                 case .unknown, .notAsked, .ready, .noSubscription, .unreadable:
                     content
                 }
@@ -57,18 +63,25 @@ struct NewReleasesSheet: View {
             }
             .accessibilityElement(children: .combine)
         case .failed:
-            Text("Could not reach Apple Music. Check your connection and try again.").plText(.callout, color: PLColor.danger).accessibilityIdentifier("new-releases-problem")
+            Text("Could not reach Apple Music. Check your connection and try again.").plText(.callout, color: PLColor.danger).accessibilityIdentifier(
+                "new-releases-problem")
         case .done(let result):
-            Text("Releases from the last \(ArtistReleases.recentDays) days by \(ListFormatter.localizedString(byJoining: artists)). Only these artist names went to Apple Music.")
-                .plText(.footnote, color: PLColor.textSecondary)
+            Text(
+                "Releases from the last \(ArtistReleases.recentDays) days by \(ListFormatter.localizedString(byJoining: artists)). Only these artist names went to Apple Music."
+            )
+            .plText(.footnote, color: PLColor.textSecondary)
             if result.releases.isEmpty {
                 Text("Nothing new from these artists.").plText(.callout).accessibilityIdentifier("new-releases-empty")
             } else {
                 PLListGroup(inset: false) {
                     ForEach(result.releases) { release in
-                        Button { if let url = release.url { openURL(url) } } label: { ReleaseRow(release: release) }
-                            .buttonStyle(PLRowPressStyle())
-                            .accessibilityIdentifier("new-release-\(release.id)")
+                        Button {
+                            if let url = release.url { openURL(url) }
+                        } label: {
+                            ReleaseRow(release: release)
+                        }
+                        .buttonStyle(PLRowPressStyle())
+                        .accessibilityIdentifier("new-release-\(release.id)")
                     }
                 }
             }
@@ -99,8 +112,10 @@ private struct ReleaseRow: View {
             PLIcon(name: "music-2", size: 16, color: PLColor.accent)
             VStack(alignment: .leading, spacing: 2) {
                 Text(release.title).plText(.body)
-                Text("\(release.artist) · \(release.kind == .single ? String(localized: "Single") : String(localized: "Album")) · \(release.date.formatted(date: .abbreviated, time: .omitted))")
-                    .plText(.footnote, color: PLColor.textSecondary)
+                Text(
+                    "\(release.artist) · \(release.kind == .single ? String(localized: "Single") : String(localized: "Album")) · \(release.date.formatted(date: .abbreviated, time: .omitted))"
+                )
+                .plText(.footnote, color: PLColor.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

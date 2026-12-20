@@ -9,12 +9,18 @@ final class WindowAccumulator: @unchecked Sendable {
     private var windowsMade = 0
 
     /// A hop equal to the size gives whole windows that do not overlap.
-    init(size: Int = PitchDetector.windowSize, hop: Int? = nil) { self.size = size; self.hop = hop ?? size }
+    init(size: Int = PitchDetector.windowSize, hop: Int? = nil) {
+        self.size = size
+        self.hop = hop ?? size
+    }
 
     /// The sample count at the end of the window `next()` last returned.
     var endSample: Int { (windowsMade - 1) * hop + size }
 
-    func reset() { samples.removeAll(keepingCapacity: true); windowsMade = 0 }
+    func reset() {
+        samples.removeAll(keepingCapacity: true)
+        windowsMade = 0
+    }
 
     func append(_ pointer: UnsafePointer<Float>, count: Int) {
         samples.append(contentsOf: UnsafeBufferPointer(start: pointer, count: count))
@@ -29,8 +35,12 @@ final class WindowAccumulator: @unchecked Sendable {
     }
 
     static func rms<S: Sequence>(_ values: S) -> Float where S.Element == Float {
-        var sum: Float = 0, count = 0
-        for v in values { sum += v * v; count += 1 }
+        var sum: Float = 0
+        var count = 0
+        for v in values {
+            sum += v * v
+            count += 1
+        }
         return count == 0 ? 0 : (sum / Float(count)).squareRoot()
     }
 }
@@ -52,7 +62,9 @@ final class WindowListener: @unchecked Sendable {
     /// `strum` opens the strum check: each window also looks for a strum of all the tuning's strings.
     init(sampleRate: Double, tuning: Tuning, a4: Double, strum: Bool = false) {
         self.sampleRate = sampleRate
-        self.strum = strum && !tuning.isChromatic ? StrumCapture(strings: tuning.notes.indices.map { tuning.frequency(ofString: $0, a4: a4) }, sampleRate: sampleRate) : nil
+        self.strum =
+            strum && !tuning.isChromatic
+            ? StrumCapture(strings: tuning.notes.indices.map { tuning.frequency(ofString: $0, a4: a4) }, sampleRate: sampleRate) : nil
         windows = WindowAccumulator(size: tuning.windowSize, hop: Tuning.hop)
         var detector = PitchDetector(sampleRate: sampleRate, range: tuning.searchRange(a4: a4))
         detector.threshold = Self.threshold
@@ -72,8 +84,9 @@ final class WindowListener: @unchecked Sendable {
         // The detector reads against the floor as it stood: this window teaches the room only when it finds no pitch.
         let frequency = detector.frequency(in: window, floor: room.floor)
         let floor = room.update(level: level, pitched: frequency != nil)
-        var heard = Heard(frequency: frequency, level: level,
-                          fresh: WindowAccumulator.rms(window.suffix(Tuning.hop)), floor: floor, at: Double(windows.endSample) / sampleRate)
+        var heard = Heard(
+            frequency: frequency, level: level,
+            fresh: WindowAccumulator.rms(window.suffix(Tuning.hop)), floor: floor, at: Double(windows.endSample) / sampleRate)
         heard.strum = strum?.window(heard, endSample: windows.endSample, hop: Tuning.hop)
         return heard
     }

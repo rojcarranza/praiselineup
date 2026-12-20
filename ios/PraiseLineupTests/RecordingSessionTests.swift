@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-400 candidate 8: each song's recording has its own phase, and both players report to one session.
@@ -24,15 +25,24 @@ final class RecordingSessionTests: XCTestCase {
         func canPlayCatalog() async -> Bool { true }
         func search(title: String) async throws -> [AppleMusicTrack] { [] }
         func play(_ track: AppleMusicTrack) async throws {
-            if holdNext { holdNext = false; await withCheckedContinuation { gate = $0 } }
-            if failNext { failNext = false; throw CocoaError(.fileNoSuchFile) }
+            if holdNext {
+                holdNext = false
+                await withCheckedContinuation { gate = $0 }
+            }
+            if failNext {
+                failNext = false
+                throw CocoaError(.fileNoSuchFile)
+            }
             queued.append(track.id)
             playing = true
         }
         func pause() { playing = false }
         func resume() { playing = true }
         func seek(to seconds: TimeInterval) {}
-        func stop() { playing = false; stops += 1 }
+        func stop() {
+            playing = false
+            stops += 1
+        }
         /// Waits until a held start is waiting at the gate.
         func held() async { while gate == nil { await Task.yield() } }
     }
@@ -53,7 +63,8 @@ final class RecordingSessionTests: XCTestCase {
 
     // Intent: one song's error shows on that song only (it showed on every song).
     func testAFailureBelongsToItsSong() async {
-        let service = Service(); service.failNext = true
+        let service = Service()
+        service.failNext = true
         let apple = AppleMusicPlayback(service: service)
         await apple.play(track, songID: "a")
         XCTAssertNotNil(apple.session.phase(for: "a").message)
@@ -220,7 +231,9 @@ final class RecordingSessionTests: XCTestCase {
         let remembered = RememberedRecordings(defaults: defaults)
         remembered.setAppleTrack(track, for: "a")
         XCTAssertEqual(RecordingSession.source(for: "a", spotifyConnected: false, appleReady: true, remembered: remembered), .appleMusic(track))
-        XCTAssertNil(RecordingSession.source(for: "a", spotifyConnected: true, appleReady: true, remembered: remembered), "connected Spotify without a Spotify pick plays nothing, as before")
+        XCTAssertNil(
+            RecordingSession.source(for: "a", spotifyConnected: true, appleReady: true, remembered: remembered),
+            "connected Spotify without a Spotify pick plays nothing, as before")
         XCTAssertNil(RecordingSession.source(for: "a", spotifyConnected: false, appleReady: false, remembered: remembered))
         remembered.setTrack(SpotifyTrack(uri: "spotify:track:x", title: "S", artist: "A"), for: "a")
         XCTAssertEqual(RecordingSession.source(for: "a", spotifyConnected: true, appleReady: true, remembered: remembered), .spotify(uri: "spotify:track:x"))
@@ -230,15 +243,24 @@ final class RecordingSessionTests: XCTestCase {
 
     private func session(pauses: Pauses) -> RecordingSession {
         let session = RecordingSession()
-        session.register(.spotify, stop: { pauses.stops.append("stop"); session.handle(.stopped(.spotify)) }, pause: { pauses.pauses.append("pause") })
+        session.register(
+            .spotify,
+            stop: {
+                pauses.stops.append("stop")
+                session.handle(.stopped(.spotify))
+            }, pause: { pauses.pauses.append("pause") })
         return session
     }
 
-    final class Pauses { var stops: [String] = []; var pauses: [String] = [] }
+    final class Pauses {
+        var stops: [String] = []
+        var pauses: [String] = []
+    }
 
     // Intent: a start still in flight when the person moves to another song is stopped, so it never sounds under the new song.
     func testShownAnotherSongStopsAStartInFlight() {
-        let calls = Pauses(); let session = session(pauses: calls)
+        let calls = Pauses()
+        let session = session(pauses: calls)
         let start = session.handle(.start(songID: "a", service: .spotify))
         session.handle(.shown(songID: "b"))
         XCTAssertEqual(calls.stops, ["stop"])
@@ -248,8 +270,10 @@ final class RecordingSessionTests: XCTestCase {
 
     // Intent: a recording that plays pauses when its song leaves the screen, stays that song's, and does not pause for its own song.
     func testShownAnotherSongPausesAPlayingRecording() {
-        let calls = Pauses(); let session = session(pauses: calls)
-        session.handle(.start(songID: "a", service: .spotify)); session.handle(.playing(.spotify))
+        let calls = Pauses()
+        let session = session(pauses: calls)
+        session.handle(.start(songID: "a", service: .spotify))
+        session.handle(.playing(.spotify))
         session.handle(.shown(songID: "a"))
         XCTAssertEqual(calls.pauses, [])
         session.handle(.shown(songID: "b"))
@@ -262,10 +286,12 @@ final class RecordingSessionTests: XCTestCase {
     // Intent (PLS-786, the captain's light_rules answer): the click track pauses a streamed recording that plays, stops one still starting, and
     // does nothing when no recording plays, while the song stays the recording's.
     func testTheClickPausesAPlayingRecordingAndStopsAStartInFlight() {
-        let calls = Pauses(); let session = session(pauses: calls)
+        let calls = Pauses()
+        let session = session(pauses: calls)
         session.handle(.clickSounds)
         XCTAssertEqual(calls.stops + calls.pauses, [], "no recording plays")
-        session.handle(.start(songID: "a", service: .spotify)); session.handle(.playing(.spotify))
+        session.handle(.start(songID: "a", service: .spotify))
+        session.handle(.playing(.spotify))
         session.handle(.clickSounds)
         XCTAssertEqual(calls.pauses, ["pause"])
         XCTAssertEqual(session.phase(for: "a"), .playing, "the recording stays the song's, paused, so Play picks it up")
@@ -276,9 +302,11 @@ final class RecordingSessionTests: XCTestCase {
 
     // Intent: nothing playing means nothing to pause or stop.
     func testShownWithNothingPlayingDoesNothing() {
-        let calls = Pauses(); let session = session(pauses: calls)
+        let calls = Pauses()
+        let session = session(pauses: calls)
         session.handle(.shown(songID: "b"))
-        session.handle(.start(songID: "a", service: .spotify)); session.handle(.failed(start: 1, service: .spotify, .message("x")))
+        session.handle(.start(songID: "a", service: .spotify))
+        session.handle(.failed(start: 1, service: .spotify, .message("x")))
         session.handle(.shown(songID: "b"))
         XCTAssertEqual(calls.stops + calls.pauses, [])
     }
@@ -301,9 +329,13 @@ final class RecordingSessionTests: XCTestCase {
         let remembered = RememberedRecordings(defaults: UserDefaults(suiteName: "RecordingSessionTests-\(UUID().uuidString)")!)
         remembered.setAppleTrack(track, for: "a")
         remembered.setMode(.singAlong, for: "a")
-        XCTAssertEqual(RecordingSession.choice(for: "a", spotifyConnected: false, appleReady: true, remembered: remembered), .init(source: .appleMusic(track), mode: .recording))
+        XCTAssertEqual(
+            RecordingSession.choice(for: "a", spotifyConnected: false, appleReady: true, remembered: remembered),
+            .init(source: .appleMusic(track), mode: .recording))
         remembered.setAppleTrack(other, for: "a", mode: .singAlong)
-        XCTAssertEqual(RecordingSession.choice(for: "a", spotifyConnected: false, appleReady: true, remembered: remembered), .init(source: .appleMusic(other), mode: .singAlong))
+        XCTAssertEqual(
+            RecordingSession.choice(for: "a", spotifyConnected: false, appleReady: true, remembered: remembered),
+            .init(source: .appleMusic(other), mode: .singAlong))
     }
 
     // Intent: the stage button acts on the player the session names and says which version it plays.
@@ -315,8 +347,12 @@ final class RecordingSessionTests: XCTestCase {
         session.handle(.start(songID: "a", service: .appleMusic, mode: .singAlong))
         XCTAssertEqual(session.control(for: "a", choice: choice, paused: true)?.label, .starting)
         session.handle(.playing(.appleMusic))
-        XCTAssertEqual(session.control(for: "a", choice: choice, paused: false), .init(action: .toggle(.appleMusic), label: .pause, mode: .singAlong), "Spotify is the setting, Apple Music plays: the tap reaches Apple Music")
-        XCTAssertEqual(session.control(for: "a", choice: nil, paused: true), .init(action: .toggle(.appleMusic), label: .play, mode: .singAlong), "a playing recording shows its control with no pick left")
+        XCTAssertEqual(
+            session.control(for: "a", choice: choice, paused: false), .init(action: .toggle(.appleMusic), label: .pause, mode: .singAlong),
+            "Spotify is the setting, Apple Music plays: the tap reaches Apple Music")
+        XCTAssertEqual(
+            session.control(for: "a", choice: nil, paused: true), .init(action: .toggle(.appleMusic), label: .play, mode: .singAlong),
+            "a playing recording shows its control with no pick left")
         session.handle(.linkLost(.appleMusic))
         XCTAssertEqual(session.control(for: "a", choice: choice, paused: true)?.label, .playAgain)
         XCTAssertNil(session.control(for: "b", choice: nil, paused: true))
@@ -328,7 +364,8 @@ final class RecordingSessionTests: XCTestCase {
         session.handle(.movedOn(.spotify))
         XCTAssertFalse(session.movedOn, "nothing plays")
         for end: RecordingSession.Event in [.stopped(.spotify), .linkLost(.spotify), .start(songID: "b", service: .spotify)] {
-            session.handle(.start(songID: "a", service: .spotify)); session.handle(.playing(.spotify))
+            session.handle(.start(songID: "a", service: .spotify))
+            session.handle(.playing(.spotify))
             session.handle(.movedOn(.appleMusic))
             XCTAssertFalse(session.movedOn, "another player's word is not heard")
             session.handle(.movedOn(.spotify))
@@ -336,7 +373,9 @@ final class RecordingSessionTests: XCTestCase {
             session.handle(end)
             XCTAssertFalse(session.movedOn)
         }
-        session.handle(.start(songID: "a", service: .spotify)); session.handle(.playing(.spotify)); session.handle(.movedOn(.spotify))
+        session.handle(.start(songID: "a", service: .spotify))
+        session.handle(.playing(.spotify))
+        session.handle(.movedOn(.spotify))
         session.handle(.movedOnSettled(.spotify))
         XCTAssertFalse(session.movedOn)
     }

@@ -50,7 +50,8 @@ struct GroupGettingStartedCard: View {
         case .choosePlayers: return String(localized: "Fill the parts for a Sunday.")
         case .planDate: return String(localized: "Pick a date, a place and its sets.")
         case .buildSetlist: return String(localized: "Pick the songs, in order.")
-        case .publish: return band ? String(localized: "The band sees the setlist once you publish.") : String(localized: "The team sees the setlist once you publish.")
+        case .publish:
+            return band ? String(localized: "The band sees the setlist once you publish.") : String(localized: "The team sees the setlist once you publish.")
         case .seeSchedule: return String(localized: "Your parts are on the Schedule.")
         case .openSong: return String(localized: "See the chart your leader chose.")
         case .markReady: return String(localized: "Tell your leader when you know it.")
@@ -118,7 +119,11 @@ struct GroupGettingStartedCard: View {
     private func go(_ step: GroupGuideStep) {
         switch step {
         case .invite: openSection(.team) { store.pendingMembers = true }
-        case .addSongs: openSection(.library) { store.pendingAddSong = true; store.pendingAddGroup = store.account?.church?.id }
+        case .addSongs:
+            openSection(.library) {
+                store.pendingAddSong = true
+                store.pendingAddGroup = store.account?.church?.id
+            }
         case .choosePlayers, .planDate, .seeSchedule: onRoute(.schedule)
         case .buildSetlist, .publish: onRoute(.lineupEditor)
         case .openSong: if let first = store.lineup.first { onRoute(.song(first.id)) }
@@ -137,13 +142,21 @@ struct GroupWhereThingsSheet: View {
         let band = store.words.isBand
         PLSheetContent(title: "Where things are", onClose: onClose) {
             PLListGroup(inset: false) {
-                PLListRow(icon: "sun", title: store.words.homeTab,
-                          subtitle: band ? String(localized: "The next gig: who plays, the setlist and stage mode.") : String(localized: "This Sunday: who plays, the setlist and stage mode."), wholeWords: true)
+                PLListRow(
+                    icon: "sun", title: store.words.homeTab,
+                    subtitle: band
+                        ? String(localized: "The next gig: who plays, the setlist and stage mode.")
+                        : String(localized: "This Sunday: who plays, the setlist and stage mode."), wholeWords: true)
                 PLListRow(icon: "library-big", title: "Library", subtitle: "Every song. Search, add your own and open a chart.", wholeWords: true)
                 PLListRow(icon: "audio-lines", title: "Tools", subtitle: "A metronome and a tuner.", wholeWords: true)
-                PLListRow(icon: "users", title: store.words.groupTab,
-                          subtitle: band ? String(localized: "Notes, the schedule and the members of your band. Invite people here.") : String(localized: "The feed, the schedule and the members of your team. Invite people here."), wholeWords: true)
-                PLListRow(icon: "settings", title: "Settings", subtitle: "Text size, My part and Songbook. Tap your name at the top of the page, or use the sidebar on iPad.", wholeWords: true)
+                PLListRow(
+                    icon: "users", title: store.words.groupTab,
+                    subtitle: band
+                        ? String(localized: "Notes, the schedule and the members of your band. Invite people here.")
+                        : String(localized: "The feed, the schedule and the members of your team. Invite people here."), wholeWords: true)
+                PLListRow(
+                    icon: "settings", title: "Settings",
+                    subtitle: "Text size, My part and Songbook. Tap your name at the top of the page, or use the sidebar on iPad.", wholeWords: true)
             }
         } footer: {
             EmptyView()

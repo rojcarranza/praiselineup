@@ -17,16 +17,22 @@ struct ShotGrey {
     /// indicator sits in at the bottom (it changes grey between runs), both in points; `scale` is the screen's scale.
     static func reduce(png: Data, statusBarPoints: CGFloat, homeIndicatorPoints: CGFloat = 22, scale: CGFloat) -> ShotGrey? {
         guard let source = CGImageSourceCreateWithData(png as CFData, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        let w = image.width, h = image.height
+        let w = image.width
+        let h = image.height
         var full = [UInt8](repeating: 0, count: w * h)
         let drawn = full.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
-                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            else { return false }
             context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
             return true
         }
         guard drawn else { return nil }
-        let f = factor, rw = w / f, rh = h / f
+        let f = factor
+        let rw = w / f
+        let rh = h / f
         let maskedRows = Int((statusBarPoints * scale / CGFloat(f)).rounded(.up))
         var out = [UInt8](repeating: masked, count: rw * rh)
         let bottomRows = Int((homeIndicatorPoints * scale / CGFloat(f)).rounded(.up))
@@ -43,11 +49,15 @@ struct ShotGrey {
     /// Reads a reduced picture back from the PNG `png()` wrote.
     static func read(png: Data) -> ShotGrey? {
         guard let source = CGImageSourceCreateWithData(png as CFData, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        let w = image.width, h = image.height
+        let w = image.width
+        let h = image.height
         var pixels = [UInt8](repeating: 0, count: w * h)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
-                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            else { return false }
             context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
             return true
         }
@@ -58,8 +68,9 @@ struct ShotGrey {
     func png() -> Data? {
         var copy = pixels
         let image: CGImage? = copy.withUnsafeMutableBytes { buffer in
-            CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
-                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)?.makeImage()
+            CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)?.makeImage()
         }
         guard let image else { return nil }
         let data = NSMutableData()
@@ -85,7 +96,8 @@ struct ShotVerdict {
         guard sameSize else { return "the picture is a different size from the approved one" }
         let percent = String(format: "%.2f", Double(changed) / Double(max(total, 1)) * 100)
         guard let box else { return "identical" }
-        return "\(changed) of \(total) reduced pixels differ (\(percent) percent, over \(String(format: "%.2f", ShotComparison.allowedFraction * 100)) allowed), inside x \(Int(box.minX))...\(Int(box.maxX)), y \(Int(box.minY))...\(Int(box.maxY))"
+        return
+            "\(changed) of \(total) reduced pixels differ (\(percent) percent, over \(String(format: "%.2f", ShotComparison.allowedFraction * 100)) allowed), inside x \(Int(box.minX))...\(Int(box.maxX)), y \(Int(box.minY))...\(Int(box.maxY))"
     }
 }
 
@@ -102,7 +114,10 @@ enum ShotComparison {
         }
         var changed = 0
         var diff = [UInt8](repeating: 0, count: total)
-        var minX = Int.max, minY = Int.max, maxX = -1, maxY = -1
+        var minX = Int.max
+        var minY = Int.max
+        var maxX = -1
+        var maxY = -1
         for y in 0..<new.height {
             for x in 0..<new.width {
                 let i = y * new.width + x
@@ -110,7 +125,10 @@ enum ShotComparison {
                 diff[i] = UInt8(min(255, d * 4))
                 if d > level {
                     changed += 1
-                    minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+                    minX = min(minX, x)
+                    maxX = max(maxX, x)
+                    minY = min(minY, y)
+                    maxY = max(maxY, y)
                 }
             }
         }

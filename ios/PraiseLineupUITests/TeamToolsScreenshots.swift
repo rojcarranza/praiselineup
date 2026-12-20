@@ -48,7 +48,8 @@ final class TeamToolsScreenshots: UITestCase {
             for variant in run.variants(dark: shot.dark, steady: shot.steady) {
                 XCUIDevice.shared.orientation = .portrait
                 let app = XCUIApplication()
-                var args = ["-plRoute", shot.route, "-plResetStore", "-plSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords"]
+                var args =
+                    ["-plRoute", shot.route, "-plResetStore", "-plSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords"]
                     + run.arguments(dark: shot.dark, variant: variant) + shot.extra
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
                 app.launchArguments = args

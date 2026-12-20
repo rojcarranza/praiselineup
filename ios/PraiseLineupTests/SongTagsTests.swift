@@ -2,6 +2,7 @@
 // (`SongTagsTests`)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain, PLS-330): "Song tags and themes. Tags such as Communion, Christmas or Fast, and a Library filter for them when
@@ -59,10 +60,11 @@ final class SongTagsTests: XCTestCase {
         let body = store.state.songBody(song, baseVersion: nil)
 
         let id = UUID()
-        let stored = SongDTO(id: id, starter: false, title: body.title, artist: body.artist ?? "", writers: body.writers ?? "", copyright: body.copyright,
-                             publisher: "", ccliSongNumber: body.ccliSongNumber, chordpro: body.chordpro, key: body.key, tempo: body.tempo,
-                             timeSignature: body.timeSignature ?? "4/4", stageNote: body.stageNote ?? "", feel: body.feel ?? "", countIn: body.countIn ?? true,
-                             archived: false, version: 1, deletedAt: nil)
+        let stored = SongDTO(
+            id: id, starter: false, title: body.title, artist: body.artist ?? "", writers: body.writers ?? "", copyright: body.copyright,
+            publisher: "", ccliSongNumber: body.ccliSongNumber, chordpro: body.chordpro, key: body.key, tempo: body.tempo,
+            timeSignature: body.timeSignature ?? "4/4", stageNote: body.stageNote ?? "", feel: body.feel ?? "", countIn: body.countIn ?? true,
+            archived: false, version: 1, deletedAt: nil)
         XCTAssertTrue(body.isSaved(in: stored))
         store.mutate { $0.upsertSong(stored) }
         XCTAssertEqual(store.song(id.uuidString)?.tags, ["Communion"])
@@ -74,8 +76,10 @@ final class SongTagsTests: XCTestCase {
             let lines = tags.map { "{tag: \($0)}" }.joined(separator: "\n")
             return Song(id: id, title: id, artist: "", key: "G", time: "4/4", bpm: 80, chordPro: "{title: \(id)}\n\(lines)\n\n[G]Words")
         }
-        let songs = [song("When I Survey", ["Communion", "Slow"]), song("Joy to the World", ["Christmas", "Fast"]),
-                     song("Here Is Love", ["communion", "Fast"]), song("Be Thou My Vision", [])]
+        let songs = [
+            song("When I Survey", ["Communion", "Slow"]), song("Joy to the World", ["Christmas", "Fast"]),
+            song("Here Is Love", ["communion", "Fast"]), song("Be Thou My Vision", []),
+        ]
         let tags = SongTags.all(in: songs)
         XCTAssertEqual(tags, ["Christmas", "Communion", "Fast", "Slow"], "each tag once, in the first song's spelling, in order")
 

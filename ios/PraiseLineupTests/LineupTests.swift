@@ -1,6 +1,7 @@
 // the lineup (built, reordered, published; a lineup tempo or key leaves the song's own alone)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain's plan PRE-9, piece 6 done-when): "a lineup can be built, reordered and published, and a lineup tempo leaves
@@ -14,7 +15,7 @@ final class LineupTests: XCTestCase {
 
     func testALineupIsBuiltReorderedAndPublished() {
         let (store, dir) = makeStore()
-        let service = store.services[2] // 15 November, no lineup yet
+        let service = store.services[2]  // 15 November, no lineup yet
         XCTAssertEqual(service.lineup, SetlistPhase.none)
         XCTAssertTrue(store.lineup(for: service.id).entries.isEmpty)
         var lineup = Lineup(entries: [LineupEntry(songID: "grace"), LineupEntry(songID: "holy")], scriptNote: "Pray after Amazing Grace.")
@@ -58,7 +59,12 @@ final class LineupTests: XCTestCase {
         XCTAssertEqual(store.thisSunday.lineup, .published, "a tempo saved for the team keeps the lineup published")
 
         // The song's own team tempo still changes in the library, and a lineup song without its own tempo follows it.
-        store.mutate { $0.customSongs.append(Song(id: "group-groove", title: "Group groove", artist: "Anna", key: "E", time: "4/4", bpm: 92, chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}")) }
+        store.mutate {
+            $0.customSongs.append(
+                Song(
+                    id: "group-groove", title: "Group groove", artist: "Anna", key: "E", time: "4/4", bpm: 92,
+                    chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}"))
+        }
         var current = store.lineup(for: store.thisSunday.id)
         current.entries.append(LineupEntry(songID: "group-groove"))
         store.saveLineup(current, for: store.thisSunday.id)

@@ -119,7 +119,10 @@ struct ChordTimeline: Equatable {
                 entries[firstEntry].opensSection = true
                 sectionStarts[section.origin] = entries[firstEntry].start
             }
-            if let label = section.label, length[label] == nil, start > first { length[label] = start - first; starts[label] = first }
+            if let label = section.label, length[label] == nil, start > first {
+                length[label] = start - first
+                starts[label] = first
+            }
         }
         guard !entries.isEmpty else { return nil }
     }
@@ -147,7 +150,10 @@ struct ChordTimeline: Equatable {
             var offset = 0
             while offset + replay.length <= entry.beats, replay.length > 0 {
                 for (n, inner) in source.enumerated() {
-                    out.append(Played(chord: inner.chord, start: entry.start + offset + inner.start - replay.from, beats: inner.beats, opensSection: offset == 0 && n == 0))
+                    out.append(
+                        Played(
+                            chord: inner.chord, start: entry.start + offset + inner.start - replay.from, beats: inner.beats, opensSection: offset == 0 && n == 0
+                        ))
                 }
                 offset += replay.length
             }
@@ -166,7 +172,8 @@ struct ChordTimeline: Equatable {
     /// The entry sounding on song beat `beat`; nil before the song and after its last beat.
     func entry(atBeat beat: Int) -> Entry? {
         guard beat >= 0, beat < totalBeats else { return nil }
-        var low = 0, high = entries.count - 1
+        var low = 0
+        var high = entries.count - 1
         while low < high {
             let mid = (low + high + 1) / 2
             if entries[mid].start <= beat { low = mid } else { high = mid - 1 }

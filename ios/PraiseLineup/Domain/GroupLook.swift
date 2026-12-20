@@ -25,14 +25,18 @@ extension GroupLook {
             if let first = waiting.first(where: { $0.kind == kind }) { give(color, to: first) }
         }
         for church in waiting where looks[church.id] == nil {
-            give(GroupColor.automaticOrder.first { !taken.contains($0) } ?? GroupColor.automaticOrder[taken.count % GroupColor.automaticOrder.count], to: church)
+            give(
+                GroupColor.automaticOrder.first { !taken.contains($0) } ?? GroupColor.automaticOrder[taken.count % GroupColor.automaticOrder.count], to: church)
         }
         return looks
     }
 }
 
 /// `PUT churches/{id}/look`: this person's own icon and colour for a group.
-struct GroupLookBody: Encodable { var icon: String; var color: String }
+struct GroupLookBody: Encodable {
+    var icon: String
+    var color: String
+}
 
 extension ChurchStore {
     /// A group's look for this person; a group this phone does not know shows as a church's default.
@@ -50,9 +54,11 @@ extension ChurchStore {
     func applyLook(_ look: GroupLook, to id: UUID) {
         mutate { state in
             if state.account?.church?.id == id {
-                state.account?.church?.icon = look.icon.rawValue; state.account?.church?.color = look.color.rawValue
+                state.account?.church?.icon = look.icon.rawValue
+                state.account?.church?.color = look.color.rawValue
             } else {
-                state.parked?[id.uuidString]?.church.icon = look.icon.rawValue; state.parked?[id.uuidString]?.church.color = look.color.rawValue
+                state.parked?[id.uuidString]?.church.icon = look.icon.rawValue
+                state.parked?[id.uuidString]?.church.color = look.color.rawValue
             }
         }
     }

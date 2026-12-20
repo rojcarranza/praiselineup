@@ -4,9 +4,19 @@ import SwiftUI
 enum PLPostKind {
     case announcement, post, songRequest
     var label: String {
-        switch self { case .announcement: String(localized: "Announcement"); case .post: String(localized: "Post"); case .songRequest: String(localized: "Song request") }
+        switch self {
+        case .announcement: String(localized: "Announcement")
+        case .post: String(localized: "Post")
+        case .songRequest: String(localized: "Song request")
+        }
     }
-    var icon: String { switch self { case .announcement: "megaphone"; case .post: "sticky-note"; case .songRequest: "music-2" } }
+    var icon: String {
+        switch self {
+        case .announcement: "megaphone"
+        case .post: "sticky-note"
+        case .songRequest: "music-2"
+        }
+    }
     var color: Color { self == .announcement ? PLColor.warningSoftText : PLColor.textSecondary }
 }
 
@@ -20,6 +30,8 @@ struct PLPostCard: View {
     var role: String?
     var time: String?
     var title: String?
+    // The label is what callers write, and `body` is taken by View.
+    // swift-format-ignore: AlwaysUseLowerCamelCase
     var body_: String?
     var verse: String?
     var pinned = false
@@ -36,9 +48,12 @@ struct PLPostCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let onMenu {
-                    Button(action: onMenu) { PLIcon(name: "ellipsis", size: 20, color: PLColor.textSecondary).frame(width: PLLayout.hitMin, height: PLLayout.hitMin).contentShape(Rectangle()) }
-                        .buttonStyle(.plain).accessibilityLabel("More")
-                        .padding(.vertical, -PLSpace.s4)
+                    Button(action: onMenu) {
+                        PLIcon(name: "ellipsis", size: 20, color: PLColor.textSecondary).frame(width: PLLayout.hitMin, height: PLLayout.hitMin).contentShape(
+                            Rectangle())
+                    }
+                    .buttonStyle(.plain).accessibilityLabel("More")
+                    .padding(.vertical, -PLSpace.s4)
                 }
             }
             HStack(spacing: 6) {
@@ -48,7 +63,7 @@ struct PLPostCard: View {
             .accessibilityElement(children: .combine)
             if let title { plLocalized(title).plText(.displayS).accessibilityAddTraits(.isHeader) }
             if let verse { Text(verse).font(PLFont.display(18, italic: true, relativeTo: .body)).foregroundStyle(PLColor.textPrimary) }
-            if let body_ { Text(body_).plText(.body) }
+            if let text = body_ { Text(text).plText(.body) }
         }
         .padding(PLSpace.s6)
         .background(PLColor.surfaceCard, in: shape)

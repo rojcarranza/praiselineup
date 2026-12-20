@@ -42,8 +42,10 @@ struct KeyDetectionSheet: View {
 
     private var start: some View {
         VStack(alignment: .leading, spacing: PLSpace.s4) {
-            Text("Play the recording near this device, or pick a copy of it. PraiseLineup matches your chart against it in all 12 keys. It guesses, so check the answer before you use it.")
-                .plText(.callout, color: PLColor.textSecondary)
+            Text(
+                "Play the recording near this device, or pick a copy of it. PraiseLineup matches your chart against it in all 12 keys. It guesses, so check the answer before you use it."
+            )
+            .plText(.callout, color: PLColor.textSecondary)
             PLButton(title: "Listen", size: .lg, icon: "mic", full: true) { Task { await detection.listen() } }
                 .accessibilityIdentifier("key-detect-listen")
             fileButton
@@ -59,9 +61,12 @@ struct KeyDetectionSheet: View {
         VStack(alignment: .leading, spacing: PLSpace.s4) {
             Text("Listening… \(Int(detection.heard)) seconds").plText(.headline)
             ProgressView(value: min(detection.heard, KeyDetection.maximumSeconds), total: KeyDetection.maximumSeconds)
-            Text(detection.canFinish ? "That is enough. Stop to see the key, or keep listening for a surer answer."
-                                     : "Keep the recording playing. Ten seconds is the least.")
-                .plText(.callout, color: PLColor.textSecondary)
+            Text(
+                detection.canFinish
+                    ? "That is enough. Stop to see the key, or keep listening for a surer answer."
+                    : "Keep the recording playing. Ten seconds is the least."
+            )
+            .plText(.callout, color: PLColor.textSecondary)
             PLButton(title: "Show the key", size: .lg, full: true) { detection.finish() }
                 .disabled(!detection.canFinish).accessibilityIdentifier("key-detect-finish")
             PLButton(title: "Cancel", variant: .secondary, full: true) { detection.reset() }
@@ -94,7 +99,8 @@ struct KeyDetectionSheet: View {
                 .plText(.callout, color: PLColor.textSecondary)
             ForEach(estimate.candidates.prefix(3), id: \.key) { candidate in
                 PLButton(title: "Use \(candidate.key)", variant: candidate == estimate.best ? .filled : .secondary, full: true) {
-                    use(candidate.key); close()
+                    use(candidate.key)
+                    close()
                 }
                 .accessibilityIdentifier("key-detect-use-\(candidate.key)")
             }

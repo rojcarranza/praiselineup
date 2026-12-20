@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 23, answer badge_count with-a-part): a date's badge and its role rows count the same people. The rota gives

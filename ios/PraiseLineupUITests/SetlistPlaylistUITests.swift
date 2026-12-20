@@ -22,8 +22,10 @@ final class SetlistPlaylistUITests: UITestCase {
 
     private func launch(route: String, state: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
-                               "-plState", (["appleMusic=demo", "announce=0", "appleLink=well"] + state).joined(separator: ",")]
+        app.launchArguments = [
+            "-plRoute", route, "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
+            "-plState", (["appleMusic=demo", "announce=0", "appleLink=well"] + state).joined(separator: ","),
+        ]
         app.launch()
         return app
     }
@@ -50,11 +52,13 @@ final class SetlistPlaylistUITests: UITestCase {
         XCTAssertTrue(element(app, "playlist-song-well").label.contains("From the leader's link"), "It Is Well did not use the leader's link")
         XCTAssertTrue(element(app, "playlist-song-holy").label.contains("Found by title"))
         XCTAssertTrue(element(app, "playlist-song-fount").label.contains("Not found in Apple Music"), "Come Thou Fount was not named as missing")
-        Thread.sleep(forTimeInterval: 1); shoot("playlist-made")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("playlist-made")
         element(app, "playlist-done").tap()
         XCTAssertTrue(make.waitForExistence(timeout: 5))
         XCTAssertEqual(make.label, "Update Apple Music playlist", "a second tap would make a second playlist")
-        Thread.sleep(forTimeInterval: 1); shoot("sunday-setlist-update")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("sunday-setlist-update")
     }
 
     // Intent: a band's date page makes the same playlist, its songs set by set.
@@ -65,12 +69,14 @@ final class SetlistPlaylistUITests: UITestCase {
         open.tap()
         XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].waitForExistence(timeout: 10))
         // One swipe brings the setlist's end into view; the parts below it would take the rest of a scroll to the end.
-        app.swipeUp(); Thread.sleep(forTimeInterval: 1)
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 1)
         shoot("date-page-end")
         let make = element(app, "setlist-playlist")
         XCTAssertTrue(make.waitForExistence(timeout: 5), "no playlist button on the date page")
         make.tap()
         XCTAssertTrue(element(app, "playlist-open").waitForExistence(timeout: 10), "the playlist was not made")
-        Thread.sleep(forTimeInterval: 1); shoot("date-page-playlist")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("date-page-playlist")
     }
 }

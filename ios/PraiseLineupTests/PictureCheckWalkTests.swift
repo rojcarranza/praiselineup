@@ -1,5 +1,6 @@
-import XCTest
 import CoreGraphics
+import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-400's picture check walk): the check page counts the songs it began with, an editor-saved song is not called

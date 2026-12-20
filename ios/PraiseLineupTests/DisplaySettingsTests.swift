@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 final class DisplaySettingsTests: XCTestCase {
@@ -10,7 +11,10 @@ final class DisplaySettingsTests: XCTestCase {
         XCTAssertEqual(first.stageAppearance, .sameAsApp)
         XCTAssertEqual(first.smallestTextSize, 14)
         XCTAssertEqual(first.myPart, .chords)
-        first.appearance = .dark; first.stageAppearance = .light; first.smallestTextSize = 16; first.myPart = .drums
+        first.appearance = .dark
+        first.stageAppearance = .light
+        first.smallestTextSize = 16
+        first.myPart = .drums
         let second = DisplaySettings(defaults: suite)
         XCTAssertEqual(second.appearance, .dark)
         XCTAssertEqual(second.stageAppearance, .light)

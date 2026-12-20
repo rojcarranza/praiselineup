@@ -48,14 +48,16 @@ struct PraiseLineupShortcuts: AppShortcutsProvider {
 enum WidgetSnapshot {
     static func make(from store: ChurchStore) -> ThisSundaySnapshot {
         if store.isJustMe {
-            return ThisSundaySnapshot(groupName: store.setlist.name, isPractice: true, date: nil, place: "",
-                                      songs: store.setlistSongs.map { .init(title: $0.title, key: $0.key) })
+            return ThisSundaySnapshot(
+                groupName: store.setlist.name, isPractice: true, date: nil, place: "",
+                songs: store.setlistSongs.map { .init(title: $0.title, key: $0.key) })
         }
         let sunday = store.thisSunday
         // A member sees the songs once the leader has published them, as This Sunday does.
         let visible = store.isLeader || sunday.lineup.teamSees
-        return ThisSundaySnapshot(groupName: store.teamName, isPractice: false, date: sunday.date, place: sunday.place,
-                                  songs: visible ? store.lineup.map { .init(title: $0.title, key: $0.key) } : [])
+        return ThisSundaySnapshot(
+            groupName: store.teamName, isPractice: false, date: sunday.date, place: sunday.place,
+            songs: visible ? store.lineup.map { .init(title: $0.title, key: $0.key) } : [])
     }
 
     static func publish(_ snapshot: ThisSundaySnapshot) {

@@ -73,7 +73,8 @@ enum PadSound {
                 // The swell: 1 at its top, 1 - depth at its foot, the two channels a quarter turn apart.
                 sine(turnsPerLoop: Double(v.swells), phase: v.phase + Double(channel) * 0.25, turns: &turns, into: &swell)
                 swell.withUnsafeMutableBufferPointer { s in
-                    var half = v.depth / 2, middle = 1 - v.depth / 2
+                    var half = v.depth / 2
+                    var middle = 1 - v.depth / 2
                     vDSP_vsmsa(s.baseAddress!, 1, &half, &middle, s.baseAddress!, 1, n)
                     voice.withUnsafeBufferPointer { a in
                         channels[channel].withUnsafeMutableBufferPointer { c in
@@ -103,7 +104,8 @@ enum PadSound {
     /// double precision so a high partial keeps its pitch to the loop's end.
     private nonisolated static func sine(turnsPerLoop: Double, phase: Double, turns: inout [Double], into out: inout [Float]) {
         let count = turns.count
-        var start = phase, step = turnsPerLoop / Double(count)
+        var start = phase
+        var step = turnsPerLoop / Double(count)
         turns.withUnsafeMutableBufferPointer { t in
             vDSP_vrampD(&start, &step, t.baseAddress!, 1, vDSP_Length(count))
             vDSP_vfracD(t.baseAddress!, 1, t.baseAddress!, 1, vDSP_Length(count))

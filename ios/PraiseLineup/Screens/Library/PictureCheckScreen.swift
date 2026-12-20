@@ -29,7 +29,10 @@ struct PictureCheckScreen: View {
                 Text("Check this against the picture. Chords the app was not sure of are marked; nothing is saved until you save the import.")
                     .plText(.body, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
                 if sizeClass == .regular {
-                    HStack(alignment: .top, spacing: PLSpace.s5) { pictures.frame(maxWidth: .infinity); chart.frame(maxWidth: .infinity) }
+                    HStack(alignment: .top, spacing: PLSpace.s5) {
+                        pictures.frame(maxWidth: .infinity)
+                        chart.frame(maxWidth: .infinity)
+                    }
                 } else {
                     pictures
                     chart
@@ -49,7 +52,7 @@ struct PictureCheckScreen: View {
                 PLButton(title: "Edit", variant: .secondary, size: .lg, icon: "pencil", full: true) { onEdit(item) }
                     .accessibilityIdentifier("check-edit")
                 PLButton(title: walk.index + 1 < songs.count ? "Looks right" : "Continue", size: .lg, icon: "check", full: true, action: onLooksRight)
-                .accessibilityIdentifier("check-looks-right")
+                    .accessibilityIdentifier("check-looks-right")
             }
             .padding(.horizontal, PLLayout.screenMargin).padding(.vertical, PLSpace.s4)
             .background(PLColor.bgApp.opacity(0.94))
@@ -77,20 +80,25 @@ struct PictureCheckScreen: View {
                 PLFont.sansText(String(localized: "\(item.song.title) · Key \(item.song.key)"), .headline, typeSize: typeSize).plText(.headline).lineLimit(2)
                 Spacer(minLength: 0)
             }
-            Text(unsure.isEmpty ? String(localized: "The app was sure of every chord.") : String(localized: "\(unsure.count) chords marked in orange to check."))
-                .plText(.footnote, color: unsure.isEmpty ? PLColor.textSecondary : PLColor.warningSoftText)
-                .accessibilityIdentifier("check-unsure-count")
-            ScrollView(.horizontal, showsIndicators: false) { VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, section in
+            Text(
+                unsure.isEmpty ? String(localized: "The app was sure of every chord.") : String(localized: "\(unsure.count) chords marked in orange to check.")
+            )
+            .plText(.footnote, color: unsure.isEmpty ? PLColor.textSecondary : PLColor.warningSoftText)
+            .accessibilityIdentifier("check-unsure-count")
+            ScrollView(.horizontal, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    if let label = section.label { Text(label).plText(.overline, color: PLColor.accent).padding(.bottom, 4) }
-                    ForEach(Array(section.lines.enumerated()), id: \.offset) { _, line in
-                        if let chords = line.chords { Text(chords).font(PLText.mono.font).fixedSize() }
-                        if !line.words.isEmpty { Text(line.words).font(PLText.mono.font).foregroundStyle(PLColor.textPrimary).fixedSize() }
+                    ForEach(Array(rows.enumerated()), id: \.offset) { _, section in
+                        VStack(alignment: .leading, spacing: 0) {
+                            if let label = section.label { Text(label).plText(.overline, color: PLColor.accent).padding(.bottom, 4) }
+                            ForEach(Array(section.lines.enumerated()), id: \.offset) { _, line in
+                                if let chords = line.chords { Text(chords).font(PLText.mono.font).fixedSize() }
+                                if !line.words.isEmpty { Text(line.words).font(PLText.mono.font).foregroundStyle(PLColor.textPrimary).fixedSize() }
+                            }
+                        }
+                        .padding(.bottom, PLSpace.s3)
                     }
                 }
-                .padding(.bottom, PLSpace.s3)
-            } } }
+            }
         }
         .padding(PLSpace.s4)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -100,32 +108,42 @@ struct PictureCheckScreen: View {
 
 /// A chart as chords-above-words rows in a fixed-width font, the chords the reader was unsure of in orange.
 enum PictureCheckChart {
-    struct Row { var chords: AttributedString?; var words: String }
-    struct Section { var label: String?; var lines: [Row] }
+    struct Row {
+        var chords: AttributedString?
+        var words: String
+    }
+    struct Section {
+        var label: String?
+        var lines: [Row]
+    }
 
     /// `unsure` holds positions of chords in reading order, counted across the whole chart.
     static func sections(of chart: ChordProSong, unsure: Set<Int>) -> [Section] {
         var order = 0
         return chart.sections.map { section in
-            Section(label: section.label, lines: section.lines.map { line in
-                var words = "", chordText = AttributedString(), chordLength = 0
-                for segment in line.segments {
-                    if let chord = segment.chord {
-                        // The chord sits over the letter its segment starts on, with a blank after the chord before it.
-                        let at = max(words.count, chordLength > 0 ? chordLength + 1 : 0)
-                        if words.count < at { words += String(repeating: " ", count: at - words.count) }
-                        chordText += AttributedString(String(repeating: " ", count: at - chordLength))
-                        var name = AttributedString(chord)
-                        name.foregroundColor = unsure.contains(order) ? PLColor.warningSoftText : PLColor.accent
-                        if unsure.contains(order) { name.backgroundColor = PLColor.warningSoft }
-                        chordText += name
-                        chordLength = at + chord.count
-                        order += 1
+            Section(
+                label: section.label,
+                lines: section.lines.map { line in
+                    var words = ""
+                    var chordText = AttributedString()
+                    var chordLength = 0
+                    for segment in line.segments {
+                        if let chord = segment.chord {
+                            // The chord sits over the letter its segment starts on, with a blank after the chord before it.
+                            let at = max(words.count, chordLength > 0 ? chordLength + 1 : 0)
+                            if words.count < at { words += String(repeating: " ", count: at - words.count) }
+                            chordText += AttributedString(String(repeating: " ", count: at - chordLength))
+                            var name = AttributedString(chord)
+                            name.foregroundColor = unsure.contains(order) ? PLColor.warningSoftText : PLColor.accent
+                            if unsure.contains(order) { name.backgroundColor = PLColor.warningSoft }
+                            chordText += name
+                            chordLength = at + chord.count
+                            order += 1
+                        }
+                        words += segment.text
                     }
-                    words += segment.text
-                }
-                return Row(chords: line.hasChords ? chordText : nil, words: words)
-            })
+                    return Row(chords: line.hasChords ? chordText : nil, words: words)
+                })
         }
     }
 }

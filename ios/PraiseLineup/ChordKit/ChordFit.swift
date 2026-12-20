@@ -22,6 +22,7 @@ enum ChordFit {
         // An order the chart no longer fits was planned as none: the recording's order takes its place, and when the recording sings the chart as
         // written the line goes, so the chart is left as one that never had it.
         let stale = chart.order != nil && sections.fitting(chart.order) == nil
-        return .timed(.init(lines: plan.lines, setsOrder: plan.order != nil || stale, order: plan.order, tempo: plan.tempo, chords: plan.chords, timedChords: plan.timed))
+        return .timed(
+            .init(lines: plan.lines, setsOrder: plan.order != nil || stale, order: plan.order, tempo: plan.tempo, chords: plan.chords, timedChords: plan.timed))
     }
 }

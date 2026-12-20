@@ -28,7 +28,8 @@ struct Note: Hashable {
 
     /// "F♯" or "B♭"; `ascii` gives the ChordPro form "F#" and "Bb".
     func name(ascii: Bool = false) -> String {
-        let sharp = ascii ? "#" : "♯", flat = ascii ? "b" : "♭"
+        let sharp = ascii ? "#" : "♯"
+        let flat = ascii ? "b" : "♭"
         return letter.name + String(repeating: accidental > 0 ? sharp : flat, count: abs(accidental))
     }
 

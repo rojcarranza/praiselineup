@@ -36,8 +36,10 @@ struct TunerHeadstock: View {
                 .accessibilityHidden(true)
             ForEach(0..<tuning.stringCount, id: \.self) { i in
                 let peg = layout.peg(ofString: i)
-                TunerStringButton(tuning: tuning, index: i, lit: activeString == i, locked: tuner.lockedString == i, tuned: tuner.tuned.contains(i)) { tuner.lock(to: i) }
-                    .offset(x: peg.left ? 0 : 256, y: postY(i) - 22)
+                TunerStringButton(tuning: tuning, index: i, lit: activeString == i, locked: tuner.lockedString == i, tuned: tuner.tuned.contains(i)) {
+                    tuner.lock(to: i)
+                }
+                .offset(x: peg.left ? 0 : 256, y: postY(i) - 22)
             }
         }
         .frame(width: 300, height: height)
@@ -47,29 +49,42 @@ struct TunerHeadstock: View {
     }
 
     private func draw(_ ctx: GraphicsContext) {
-        let line = PLColor.borderStrong, dim = PLColor.textTertiary
+        let line = PLColor.borderStrong
+        let dim = PLColor.textTertiary
         var body = Path()
         if twoSided {
-            body.move(to: CGPoint(x: 92, y: 16)); body.addQuadCurve(to: CGPoint(x: 208, y: 16), control: CGPoint(x: 150, y: -4))
-            body.addLine(to: CGPoint(x: 222, y: 36)); body.addQuadCurve(to: CGPoint(x: 196, y: 218), control: CGPoint(x: 228, y: 120))
-            body.addLine(to: CGPoint(x: 104, y: 218)); body.addQuadCurve(to: CGPoint(x: 78, y: 36), control: CGPoint(x: 72, y: 120)); body.closeSubpath()
+            body.move(to: CGPoint(x: 92, y: 16))
+            body.addQuadCurve(to: CGPoint(x: 208, y: 16), control: CGPoint(x: 150, y: -4))
+            body.addLine(to: CGPoint(x: 222, y: 36))
+            body.addQuadCurve(to: CGPoint(x: 196, y: 218), control: CGPoint(x: 228, y: 120))
+            body.addLine(to: CGPoint(x: 104, y: 218))
+            body.addQuadCurve(to: CGPoint(x: 78, y: 36), control: CGPoint(x: 72, y: 120))
+            body.closeSubpath()
         } else {
-            body.move(to: CGPoint(x: 112, y: 16)); body.addQuadCurve(to: CGPoint(x: 188, y: 20), control: CGPoint(x: 150, y: -6))
+            body.move(to: CGPoint(x: 112, y: 16))
+            body.addQuadCurve(to: CGPoint(x: 188, y: 20), control: CGPoint(x: 150, y: -6))
             body.addQuadCurve(to: CGPoint(x: 178, y: 56), control: CGPoint(x: 196, y: 34))
-            body.addLine(to: CGPoint(x: 176, y: nutY + 2)); body.addLine(to: CGPoint(x: 124, y: nutY + 2))
-            body.addLine(to: CGPoint(x: 116, y: 50)); body.addQuadCurve(to: CGPoint(x: 112, y: 16), control: CGPoint(x: 108, y: 30)); body.closeSubpath()
+            body.addLine(to: CGPoint(x: 176, y: nutY + 2))
+            body.addLine(to: CGPoint(x: 124, y: nutY + 2))
+            body.addLine(to: CGPoint(x: 116, y: 50))
+            body.addQuadCurve(to: CGPoint(x: 112, y: 16), control: CGPoint(x: 108, y: 30))
+            body.closeSubpath()
         }
-        ctx.fill(body, with: .color(PLColor.surfaceSunken)); ctx.stroke(body, with: .color(line), lineWidth: 1.5)
+        ctx.fill(body, with: .color(PLColor.surfaceSunken))
+        ctx.stroke(body, with: .color(line), lineWidth: 1.5)
         ctx.fill(Path(roundedRect: CGRect(x: twoSided ? 102 : 122, y: nutY - 2, width: twoSided ? 96 : 56, height: 6), cornerRadius: 2), with: .color(line))
         for i in 0..<tuning.stringCount {
-            let peg = layout.peg(ofString: i), y = postY(i), px = postX(i)
+            let peg = layout.peg(ofString: i)
+            let y = postY(i)
+            let px = postX(i)
             let left = peg.left
             // The shaft runs from the post out to the tuning key; the key's knob sits under its string's button.
             let shaft = twoSided ? CGRect(x: left ? 58 : 198, y: y - 3, width: 44, height: 6) : CGRect(x: 66, y: y - 3, width: px - 66, height: 6)
             ctx.fill(Path(roundedRect: shaft, cornerRadius: 3), with: .color(line))
             ctx.fill(Path(ellipseIn: CGRect(x: left ? 47 : 227, y: y - 9, width: 26, height: 18)), with: .color(dim))
             let post = Path(ellipseIn: CGRect(x: px - 7, y: y - 7, width: 14, height: 14))
-            ctx.fill(post, with: .color(PLColor.surfaceCard)); ctx.stroke(post, with: .color(line), lineWidth: 1.5)
+            ctx.fill(post, with: .color(PLColor.surfaceCard))
+            ctx.stroke(post, with: .color(line), lineWidth: 1.5)
         }
         let count = CGFloat(max(1, tuning.stringCount - 1))
         for i in 0..<tuning.stringCount {
@@ -77,7 +92,9 @@ struct TunerHeadstock: View {
             let color = isLit ? (inTune ? PLColor.accent : TunerStrumColor.off) : dim
             let width = 2.8 - 1.8 * CGFloat(i) / count + (isLit ? 1 : 0)
             var s = Path()
-            s.move(to: CGPoint(x: postX(i), y: postY(i))); s.addLine(to: CGPoint(x: nutX(i), y: nutY)); s.addLine(to: CGPoint(x: nutX(i), y: nutY + 20))
+            s.move(to: CGPoint(x: postX(i), y: postY(i)))
+            s.addLine(to: CGPoint(x: nutX(i), y: nutY))
+            s.addLine(to: CGPoint(x: nutX(i), y: nutY + 20))
             ctx.stroke(s, with: .color(color), lineWidth: width)
         }
     }
@@ -112,7 +129,11 @@ struct TunerStringButton: View {
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: tuned ? String(localized: "\(tuning.pegName(ofString: index)) string, in tune") : String(localized: "\(tuning.pegName(ofString: index)) string")))
+        .accessibilityLabel(
+            Text(
+                verbatim: tuned
+                    ? String(localized: "\(tuning.pegName(ofString: index)) string, in tune") : String(localized: "\(tuning.pegName(ofString: index)) string"))
+        )
         .accessibilityValue(locked ? "Locked" : "")
         .accessibilityHint("Tunes this string only")
         .accessibilityIdentifier("tuner-string-\(index)")

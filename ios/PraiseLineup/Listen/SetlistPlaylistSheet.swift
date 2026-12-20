@@ -1,5 +1,5 @@
-import SwiftUI
 import MusicKit
+import SwiftUI
 
 /// Under a date's setlist (PLS-333): one tap makes the setlist's playlist in the person's own Apple Music, or updates the one this device
 /// made for the date before. Nothing shows while the setlist is empty.
@@ -15,13 +15,16 @@ struct SetlistPlaylistButton: View {
         if let service = store.service(serviceID), !store.lineup(for: serviceID).entries.isEmpty {
             // Read from what is saved each time the button draws, so a change of date never keeps the last date's word.
             let made = closes >= 0 && playlists.id(for: serviceID) != nil
-            PLButton(title: made ? "Update Apple Music playlist" : "Make Apple Music playlist", variant: .secondary, icon: "list-music", full: true) { showing = true }
-                .accessibilityIdentifier("setlist-playlist")
-                .onChange(of: showing) { _, open in if !open { closes += 1 } }
-                .plSheet(isPresented: $showing, detent: .large) {
-                    SetlistPlaylistSheet(setlist: SetlistPlaylist.of(service, lineup: store.lineup(for: serviceID), group: store.churchName) { store.song($0)?.title },
-                                         onClose: { showing = false })
-                }
+            PLButton(title: made ? "Update Apple Music playlist" : "Make Apple Music playlist", variant: .secondary, icon: "list-music", full: true) {
+                showing = true
+            }
+            .accessibilityIdentifier("setlist-playlist")
+            .onChange(of: showing) { _, open in if !open { closes += 1 } }
+            .plSheet(isPresented: $showing, detent: .large) {
+                SetlistPlaylistSheet(
+                    setlist: SetlistPlaylist.of(service, lineup: store.lineup(for: serviceID), group: store.churchName) { store.song($0)?.title },
+                    onClose: { showing = false })
+            }
         }
     }
 }
@@ -38,7 +41,11 @@ struct SetlistPlaylistSheet: View {
     /// Each run is the sheet's own task, so closing the sheet stops it; Try again and Apple's offer start the next one.
     @State private var attempt = 0
 
-    enum Phase: Equatable { case checking, blocked, working, done(SetlistPlaylist.Result), failed(String) }
+    enum Phase: Equatable {
+        case checking, blocked, working
+        case done(SetlistPlaylist.Result)
+        case failed(String)
+    }
 
     var body: some View {
         PLSheetContent(title: "Apple Music playlist", onClose: onClose) {
@@ -51,7 +58,9 @@ struct SetlistPlaylistSheet: View {
                 case .noSubscription:
                     Text("Saving songs to a playlist needs an Apple Music subscription.").plText(.callout, color: PLColor.textSecondary)
                 case .unreadable:
-                    Text("Apple Music did not say whether you have a subscription. Check your connection, open the Music app to accept any terms it shows, then try again.").plText(.callout, color: PLColor.textSecondary)
+                    Text(
+                        "Apple Music did not say whether you have a subscription. Check your connection, open the Music app to accept any terms it shows, then try again."
+                    ).plText(.callout, color: PLColor.textSecondary)
                 case .unknown, .notAsked, .ready:
                     progress
                 }
@@ -129,7 +138,10 @@ struct SetlistPlaylistSheet: View {
         await apple.refreshAccess()
         if apple.access == .notAsked { await apple.requestAccess() }
         guard !Task.isCancelled else { return }
-        guard apple.access == .ready else { phase = .blocked; return }
+        guard apple.access == .ready else {
+            phase = .blocked
+            return
+        }
         await make()
     }
 
@@ -140,7 +152,11 @@ struct SetlistPlaylistSheet: View {
         } catch SetlistPlaylist.Failure.nothingFound {
             phase = .failed(String(localized: "Apple Music has none of these songs, so no playlist was made."))
         } catch {
-            phase = .failed(String(localized: "Apple Music could not save the playlist. Check your connection, and that Sync Library is on in Settings › Apps › Music, then try again."))
+            phase = .failed(
+                String(
+                    localized:
+                        "Apple Music could not save the playlist. Check your connection, and that Sync Library is on in Settings › Apps › Music, then try again."
+                ))
         }
     }
 

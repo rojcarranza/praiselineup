@@ -1,7 +1,8 @@
 // Also described together with `ListenFixesTests`: see the comment at the top of `ListenFixesTests.swift`.
 
-import XCTest
 import CryptoKit
+import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-64 piece two: Connect Spotify with a device-only PKCE sign-in, search the song's recording, remember the pick, change nothing on the server.
@@ -11,9 +12,11 @@ final class SpotifyAccountTests: XCTestCase {
 
     private func json(_ object: Any) -> Data { try! JSONSerialization.data(withJSONObject: object) }
     private func body(_ r: URLRequest) -> [String: String] {
-        Dictionary(uniqueKeysWithValues: String(decoding: r.httpBody ?? Data(), as: UTF8.self).split(separator: "&").map { p in
-            let kv = p.split(separator: "=", maxSplits: 1).map(String.init); return (kv[0], kv[1].removingPercentEncoding ?? kv[1])
-        })
+        Dictionary(
+            uniqueKeysWithValues: String(decoding: r.httpBody ?? Data(), as: UTF8.self).split(separator: "&").map { p in
+                let kv = p.split(separator: "=", maxSplits: 1).map(String.init)
+                return (kv[0], kv[1].removingPercentEncoding ?? kv[1])
+            })
     }
 
     // Intent: PKCE needs no client secret: the challenge is base64url(SHA-256(verifier)) with no padding. The RFC 7636 appendix B pair proves it.
@@ -38,11 +41,13 @@ final class SpotifyAccountTests: XCTestCase {
     func testConnectStoresTokensAndNamesTheAccount() async {
         let storage = MemorySpotifyStorage()
         var sent: [URLRequest] = []
-        let account = SpotifyAccount(clientID: "cid", storage: storage, transport: { r in
-            sent.append(r)
-            if r.url!.host == "accounts.spotify.com" { return (self.json(["access_token": "A1", "refresh_token": "R1", "expires_in": 3600]), 200) }
-            return (self.json(["id": "u1", "display_name": "Roj", "product": "premium"]), 200)
-        }, now: { self.t0 })
+        let account = SpotifyAccount(
+            clientID: "cid", storage: storage,
+            transport: { r in
+                sent.append(r)
+                if r.url!.host == "accounts.spotify.com" { return (self.json(["access_token": "A1", "refresh_token": "R1", "expires_in": 3600]), 200) }
+                return (self.json(["id": "u1", "display_name": "Roj", "product": "premium"]), 200)
+            }, now: { self.t0 })
         await account.connect { url in
             let state = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
             return URL(string: "praiselineup-spotify://callback?code=THECODE&state=\(state)")!
@@ -60,9 +65,11 @@ final class SpotifyAccountTests: XCTestCase {
     // Intent: an account Spotify refuses (not on the app's list of five) gets a plain refusal and nothing is kept.
     func testAccountNotOnTheListIsRefused() async {
         let storage = MemorySpotifyStorage()
-        let account = SpotifyAccount(clientID: "cid", storage: storage, transport: { r in
-            r.url!.host == "accounts.spotify.com" ? (self.json(["access_token": "A", "refresh_token": "R", "expires_in": 3600]), 200) : (Data(), 403)
-        }, now: { self.t0 })
+        let account = SpotifyAccount(
+            clientID: "cid", storage: storage,
+            transport: { r in
+                r.url!.host == "accounts.spotify.com" ? (self.json(["access_token": "A", "refresh_token": "R", "expires_in": 3600]), 200) : (Data(), 403)
+            }, now: { self.t0 })
         await account.connect { url in
             let state = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
             return URL(string: "praiselineup-spotify://callback?code=c&state=\(state)")!
@@ -74,7 +81,12 @@ final class SpotifyAccountTests: XCTestCase {
 
     // Intent: a sign-in returned with the wrong state is not trusted.
     func testWrongStateIsRejected() async {
-        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(), transport: { _ in XCTFail("no request"); return (Data(), 500) })
+        let account = SpotifyAccount(
+            clientID: "cid", storage: MemorySpotifyStorage(),
+            transport: { _ in
+                XCTFail("no request")
+                return (Data(), 500)
+            })
         await account.connect { _ in URL(string: "praiselineup-spotify://callback?code=c&state=forged")! }
         XCTAssertFalse(account.isConnected)
     }
@@ -84,8 +96,14 @@ final class SpotifyAccountTests: XCTestCase {
         var clock = t0
         var answers: [(Data, Int)] = [(json(["access_token": "A2", "expires_in": 3600]), 200), (Data(), 400), (json(["error": "invalid_grant"]), 400)]
         var sent: [URLRequest] = []
-        let storage = MemorySpotifyStorage(tokens: SpotifyTokens(accessToken: "A1", refreshToken: "R1", expiresAt: t0.addingTimeInterval(3600), signedInAt: t0, displayName: "Roj"))
-        let account = SpotifyAccount(clientID: "cid", storage: storage, transport: { r in sent.append(r); return answers.removeFirst() }, now: { clock })
+        let storage = MemorySpotifyStorage(
+            tokens: SpotifyTokens(accessToken: "A1", refreshToken: "R1", expiresAt: t0.addingTimeInterval(3600), signedInAt: t0, displayName: "Roj"))
+        let account = SpotifyAccount(
+            clientID: "cid", storage: storage,
+            transport: { r in
+                sent.append(r)
+                return answers.removeFirst()
+            }, now: { clock })
         var token = try await account.validAccessToken()
         XCTAssertEqual(token, "A1")
         XCTAssertTrue(sent.isEmpty)
@@ -97,9 +115,15 @@ final class SpotifyAccountTests: XCTestCase {
         XCTAssertEqual(storage.tokens?.refreshToken, "R1")
         // A 400 that does not say the refresh token is bad (a hiccup) keeps the person signed in.
         clock = t0.addingTimeInterval(7300)
-        do { _ = try await account.validAccessToken(); XCTFail("expected a failure") } catch { XCTAssertNotEqual(error as? SpotifyFailure, .signedOut) }
+        do {
+            _ = try await account.validAccessToken()
+            XCTFail("expected a failure")
+        } catch { XCTAssertNotEqual(error as? SpotifyFailure, .signedOut) }
         XCTAssertTrue(account.isConnected)
-        do { _ = try await account.validAccessToken(); XCTFail("expected sign-out") } catch { XCTAssertEqual(error as? SpotifyFailure, .signedOut) }
+        do {
+            _ = try await account.validAccessToken()
+            XCTFail("expected sign-out")
+        } catch { XCTAssertEqual(error as? SpotifyFailure, .signedOut) }
         XCTAssertFalse(account.isConnected)
         XCTAssertNil(storage.tokens)
     }
@@ -107,9 +131,12 @@ final class SpotifyAccountTests: XCTestCase {
     // Intent: a sign-in that comes back without a refresh token would end after an hour, so it is not kept.
     func testSignInWithoutARefreshTokenIsNotKept() async {
         let storage = MemorySpotifyStorage()
-        let account = SpotifyAccount(clientID: "cid", storage: storage, transport: { r in
-            r.url!.host == "accounts.spotify.com" ? (self.json(["access_token": "A", "expires_in": 3600]), 200) : (self.json(["id": "u", "product": "premium"]), 200)
-        })
+        let account = SpotifyAccount(
+            clientID: "cid", storage: storage,
+            transport: { r in
+                r.url!.host == "accounts.spotify.com"
+                    ? (self.json(["access_token": "A", "expires_in": 3600]), 200) : (self.json(["id": "u", "product": "premium"]), 200)
+            })
         await account.connect { url in
             let state = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
             return URL(string: "praiselineup-spotify://callback?code=c&state=\(state)")!
@@ -121,9 +148,12 @@ final class SpotifyAccountTests: XCTestCase {
     // Intent: nothing about Spotify reaches the server: connecting and disconnecting leave the sync outbox empty.
     func testConnectingLeavesTheOutboxEmpty() async {
         let store = ChurchStore(reset: true)
-        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(), transport: { r in
-            r.url!.host == "accounts.spotify.com" ? (self.json(["access_token": "A", "refresh_token": "R", "expires_in": 3600]), 200) : (self.json(["id": "u", "product": "premium"]), 200)
-        })
+        let account = SpotifyAccount(
+            clientID: "cid", storage: MemorySpotifyStorage(),
+            transport: { r in
+                r.url!.host == "accounts.spotify.com"
+                    ? (self.json(["access_token": "A", "refresh_token": "R", "expires_in": 3600]), 200) : (self.json(["id": "u", "product": "premium"]), 200)
+            })
         await account.connect { url in
             let state = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
             return URL(string: "praiselineup-spotify://callback?code=c&state=\(state)")!
@@ -141,14 +171,17 @@ final class SpotifyAccountTests: XCTestCase {
         XCTAssertEqual(q["type"], "track")
         XCTAssertEqual(q["limit"], "10")
         XCTAssertEqual(r.value(forHTTPHeaderField: "Authorization"), "Bearer T")
-        let items = (0..<12).map { i in ["uri": "spotify:track:id\(i)", "name": "Who You Say I Am", "artists": [["name": "Hillsong Worship"], ["name": "Ben Fielding"]]] as [String: Any] }
+        let items = (0..<12).map { i in
+            ["uri": "spotify:track:id\(i)", "name": "Who You Say I Am", "artists": [["name": "Hillsong Worship"], ["name": "Ben Fielding"]]] as [String: Any]
+        }
         let tracks = SpotifySearch.tracks(from: json(["tracks": ["items": items + [["uri": "spotify:episode:x", "name": "no"]]]]))
         XCTAssertEqual(tracks.count, 10)
         XCTAssertEqual(tracks[0], SpotifyTrack(uri: "spotify:track:id0", title: "Who You Say I Am", artist: "Hillsong Worship, Ben Fielding"))
         XCTAssertEqual(tracks[0].link?.absoluteString, "https://open.spotify.com/track/id0")
         XCTAssertTrue(SpotifySearch.tracks(from: Data("nonsense".utf8)).isEmpty)
         // Its length rides along, so chord timing can tell one performer's versions of a song apart.
-        let long = SpotifySearch.tracks(from: json(["tracks": ["items": [["uri": "spotify:track:a", "name": "T", "artists": [["name": "A"]], "duration_ms": 271_500]]]]))
+        let long = SpotifySearch.tracks(
+            from: json(["tracks": ["items": [["uri": "spotify:track:a", "name": "T", "artists": [["name": "A"]], "duration_ms": 271_500]]]]))
         XCTAssertEqual(long.first?.duration, 271.5)
     }
 

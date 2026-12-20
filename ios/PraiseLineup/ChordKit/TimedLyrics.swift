@@ -25,8 +25,11 @@ struct TimedLyrics: Equatable {
             var stamps: [TimeInterval] = []
             while rest.first == "[", let close = rest.firstIndex(of: "]") {
                 let tag = rest[rest.index(after: rest.startIndex)..<close]
-                if let time = Self.stamp(tag) { stamps.append(time) }
-                else if tag.lowercased().hasPrefix("offset:"), let ms = Double(tag.dropFirst(7).trimmingCharacters(in: .whitespaces)) { offset = ms / 1000 }
+                if let time = Self.stamp(tag) {
+                    stamps.append(time)
+                } else if tag.lowercased().hasPrefix("offset:"), let ms = Double(tag.dropFirst(7).trimmingCharacters(in: .whitespaces)) {
+                    offset = ms / 1000
+                }
                 rest = rest[rest.index(after: close)...]
             }
             let text = rest.trimmingCharacters(in: .whitespaces)

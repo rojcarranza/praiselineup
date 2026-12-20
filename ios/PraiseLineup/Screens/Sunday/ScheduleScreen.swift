@@ -48,10 +48,13 @@ struct ScheduleList: View {
         VStack(spacing: PLSpace.s5) {
             // Add service goes under the month where they do not fit on one line, since beside it a word broke to share the width (PREB-54).
             PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s3) {
-                Text(store.words.isBand ? String(localized: "\(services.count) dates · you play on \(mineCount)")
-                     : String(localized: "You serve \(mineCount) of \(services.count)"))
-                    .font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                Text(
+                    store.words.isBand
+                        ? String(localized: "\(services.count) dates · you play on \(mineCount)")
+                        : String(localized: "You serve \(mineCount) of \(services.count)")
+                )
+                .font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
                 if store.isLeader, store.words.isBand {
                     PLButton(title: "Plan a gig", variant: .tinted, size: .sm, icon: "plus") { planning = true }.accessibilityIdentifier("plan-a-gig")
                 } else if store.isLeader {
@@ -86,12 +89,20 @@ struct ScheduleList: View {
                             case .event(let event):
                                 ChurchEventRow(event: event) { openEvent = event.id }
                             case .service(let service):
-                            let toggle = { withAnimation(PLMotion.easeOutFast) { var ids = openIDs; if !ids.insert(service.id).inserted { ids.remove(service.id) }; opened = ids } }
-                            if openIDs.contains(service.id) {
-                                ServiceCard(service: service, onEdit: { editing = service }, onRemove: { removing = service }, onCantMakeIt: { cantMakeIt = service }, onFold: toggle, onOpen: opensDatesByRoute ? nil : { openedDate = service.id })
-                            } else {
-                                ServiceRow(service: service, onOpen: toggle, onEdit: { editing = service }, onRemove: { removing = service })
-                            }
+                                let toggle = {
+                                    withAnimation(PLMotion.easeOutFast) {
+                                        var ids = openIDs
+                                        if !ids.insert(service.id).inserted { ids.remove(service.id) }
+                                        opened = ids
+                                    }
+                                }
+                                if openIDs.contains(service.id) {
+                                    ServiceCard(
+                                        service: service, onEdit: { editing = service }, onRemove: { removing = service },
+                                        onCantMakeIt: { cantMakeIt = service }, onFold: toggle, onOpen: opensDatesByRoute ? nil : { openedDate = service.id })
+                                } else {
+                                    ServiceRow(service: service, onOpen: toggle, onEdit: { editing = service }, onRemove: { removing = service })
+                                }
                             }
                         }
                     }
@@ -112,7 +123,13 @@ struct ScheduleList: View {
         .navigationDestination(item: $planned) { LineupEditorScreen(serviceID: $0.id) }
         .plSheet(isPresented: $markingAway, detent: .large) { AwayDatesSheet(onClose: { markingAway = false }) }
         .plSheet(item: $editing, detent: .large, smokeItems: Array(store.services.prefix(1))) { service in
-            AssignSheet(service: service, onClose: { editing = nil }, onRemove: { store.removeService(service.id); editing = nil }) { assignments in
+            AssignSheet(
+                service: service, onClose: { editing = nil },
+                onRemove: {
+                    store.removeService(service.id)
+                    editing = nil
+                }
+            ) { assignments in
                 store.assign(assignments, to: service.id)
                 editing = nil
             }
@@ -143,19 +160,35 @@ struct ScheduleList: View {
 }
 
 /// The dates under one month heading, in order. The year joins the heading when it is not this year's.
-private struct MonthGroup { let id: String; let title: String; let items: [ScheduleItem] }
+private struct MonthGroup {
+    let id: String
+    let title: String
+    let items: [ScheduleItem]
+}
 
 /// What the schedule lists: a date, or a church event (PLS-309) between the dates by its time.
 private enum ScheduleItem: Identifiable {
-    case service(Service), event(ChurchEvent)
-    var id: String { switch self { case .service(let s): s.id; case .event(let e): "event-\(e.id)" } }
-    var date: Date { switch self { case .service(let s): s.date; case .event(let e): e.startsAt } }
+    case service(Service)
+    case event(ChurchEvent)
+    var id: String {
+        switch self {
+        case .service(let s): s.id
+        case .event(let e): "event-\(e.id)"
+        }
+    }
+    var date: Date {
+        switch self {
+        case .service(let s): s.date
+        case .event(let e): e.startsAt
+        }
+    }
 }
 
 /// Months and years are read in the calendar that writes the month's name, so an English phone set to the Japanese or Buddhist
 /// calendar reads "January 2027", not "January 9" or "January 2570" (issue #459).
 private func monthGroups(_ items: [ScheduleItem]) -> [MonthGroup] {
-    let calendar = Service.displayCalendar, thisYear = calendar.component(.year, from: PLClock.now)
+    let calendar = Service.displayCalendar
+    let thisYear = calendar.component(.year, from: PLClock.now)
     var groups: [MonthGroup] = []
     // Dates keep their own order; an event goes before the first date that starts after it (a stable sort by time).
     for item in items.enumerated().sorted(by: { ($0.element.date, $0.offset) < ($1.element.date, $1.offset) }).map(\.element) {
@@ -211,11 +244,15 @@ private struct ServiceRow: View {
                 Button(store.words.removeMenuItem(service.kind), systemImage: "trash", role: .destructive, action: onRemove)
             }
         }
-        .accessibilityLabel([service.longDate, service.time,
-                             open > 0 ? String(localized: "\(open) open") : nil,
-                             away.isEmpty ? nil : String(localized: "\(away.count) can't make it"),
-                             marked.isEmpty ? nil : String(localized: "\(marked.count) away"),
-                             mine ? String(localized: "you play") : nil].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel(
+            [
+                service.longDate, service.time,
+                open > 0 ? String(localized: "\(open) open") : nil,
+                away.isEmpty ? nil : String(localized: "\(away.count) can't make it"),
+                marked.isEmpty ? nil : String(localized: "\(marked.count) away"),
+                mine ? String(localized: "you play") : nil,
+            ].compactMap { $0 }.joined(separator: ", ")
+        )
         .accessibilityHint("Shows who plays")
         .accessibilityIdentifier("service-\(service.id)")
     }
@@ -253,7 +290,10 @@ private struct ServiceCard: View {
                 // date and a badge broke their words to share the width (PREB-54).
                 PLBesideOrUnder(spacing: 10, underSpacing: PLSpace.s3, alignment: .top) {
                     VStack(alignment: .leading, spacing: 6) {
-                        if service.kind != .service { Text(service.place.isEmpty ? service.kind.title : "\(service.kind.title) · \(service.place)").plText(.overline, color: PLColor.accent) }
+                        if service.kind != .service {
+                            Text(service.place.isEmpty ? service.kind.title : "\(service.kind.title) · \(service.place)").plText(
+                                .overline, color: PLColor.accent)
+                        }
                         Button(action: onFold) {
                             HStack(spacing: 8) {
                                 Text(service.shortDate).plText(.displayS)
@@ -271,7 +311,9 @@ private struct ServiceCard: View {
                             case .draft: PLBadge(text: "Setlist draft", tone: .warning)
                             case .none: PLBadge(text: "No setlist yet")
                             }
-                            if service.openRoles(in: store.parts) > 0 { PLBadge(text: String(localized: "\(service.openRoles(in: store.parts)) open"), tone: .warning, icon: "user-round-x") }
+                            if service.openRoles(in: store.parts) > 0 {
+                                PLBadge(text: String(localized: "\(service.openRoles(in: store.parts)) open"), tone: .warning, icon: "user-round-x")
+                            }
                             if !away.isEmpty { PLBadge(text: String(localized: "\(away.count) can't make it"), tone: .warning, icon: "user-round-x") }
                             if !marked.isEmpty { PLBadge(text: String(localized: "\(marked.count) away"), tone: .warning, icon: "calendar-x") }
                         }
@@ -281,7 +323,8 @@ private struct ServiceCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if store.isLeader {
                         PLButton(title: store.words.isBand ? "Parts" : "Edit", variant: .secondary, size: .sm, icon: "pencil", action: onEdit)
-                            .accessibilityLabel(store.words.isBand ? String(localized: "Parts for \(service.longDate)") : String(localized: "Edit \(service.longDate)"))
+                            .accessibilityLabel(
+                                store.words.isBand ? String(localized: "Parts for \(service.longDate)") : String(localized: "Edit \(service.longDate)"))
                     } else if mine {
                         PLBadge(text: "You're on", tone: .solid, icon: "check")
                     }
@@ -309,9 +352,12 @@ private struct ServiceCard: View {
                 // On the server only a published date takes the notice: members see no other.
                 if !store.isLeader && mine && (!store.isSynced || service.lineup.teamSees) {
                     let leader = store.leaderToTell(about: service)
-                    PLButton(title: store.cantMake(service) ? String(localized: "You told \(leader) you can't make it. Undo") : String(localized: "Can't make it? Tell \(leader)"),
-                             variant: .plain, size: .sm, action: onCantMakeIt)
-                        .frame(maxWidth: .infinity)
+                    PLButton(
+                        title: store.cantMake(service)
+                            ? String(localized: "You told \(leader) you can't make it. Undo") : String(localized: "Can't make it? Tell \(leader)"),
+                        variant: .plain, size: .sm, action: onCantMakeIt
+                    )
+                    .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -356,8 +402,12 @@ struct RoleRow: View {
                 } else if let person, away {
                     PLBesideOrUnder(spacing: 6, underSpacing: PLSpace.s2, underAlignment: .trailing) {
                         PLIcon(name: "calendar-x", size: 15, color: PLColor.warningSoftText)
-                        Text(mine ? String(localized: "You're away") : String(localized: "\(String(person.split(separator: " ").first ?? Substring(person))) is away"))
-                            .font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.warningSoftText)
+                        Text(
+                            mine
+                                ? String(localized: "You're away")
+                                : String(localized: "\(String(person.split(separator: " ").first ?? Substring(person))) is away")
+                        )
+                        .font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.warningSoftText)
                     }
                 } else if let person {
                     PLBesideOrUnder(spacing: 8, underSpacing: PLSpace.s2, underAlignment: .trailing) {
@@ -377,11 +427,14 @@ struct RoleRow: View {
         .contentShape(Rectangle())
         if let onTap {
             Button(action: onTap) { row }.buttonStyle(PLPressStyle(dims: false))
-                .accessibilityLabel("\(plLocalizedString(role)), \(person.map { mine ? String(localized: "you") : $0 } ?? String(localized: "unassigned"))\(awayWords)")
+                .accessibilityLabel(
+                    "\(plLocalizedString(role)), \(person.map { mine ? String(localized: "you") : $0 } ?? String(localized: "unassigned"))\(awayWords)"
+                )
                 .accessibilityHint("Choose who plays \(plLocalizedString(role).lowercased())")
         } else {
             row.accessibilityElement(children: .combine)
-                .accessibilityLabel("\(plLocalizedString(role)), \(person.map { mine ? String(localized: "you") : $0 } ?? String(localized: "unassigned"))\(awayWords)")
+                .accessibilityLabel(
+                    "\(plLocalizedString(role)), \(person.map { mine ? String(localized: "you") : $0 } ?? String(localized: "unassigned"))\(awayWords)")
         }
     }
 
@@ -431,7 +484,9 @@ struct AssignSheet: View {
             }
         } footer: {
             VStack(spacing: PLSpace.s4) {
-                PLButton(title: store.words.isBand ? String(localized: "Save and notify the band") : String(localized: "Save and notify team"), full: true) { onSave(assignments) }
+                PLButton(title: store.words.isBand ? String(localized: "Save and notify the band") : String(localized: "Save and notify team"), full: true) {
+                    onSave(assignments)
+                }
                 if !captionScrolls { caption }
             }
         }
@@ -471,7 +526,10 @@ struct AddRoleRow: View {
                 PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s3) {
                     PLTextField(placeholder: store.words.isBand ? "Such as Sax" : "Such as Devotion", text: $name).focused($focused)
                     PLButton(title: "Add", variant: .tinted, size: .sm, icon: "plus") {
-                        if store.addRole(name) { name = ""; open = false }
+                        if store.addRole(name) {
+                            name = ""
+                            open = false
+                        }
                     }
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).accessibilityIdentifier("add-role-confirm")
                 }
@@ -544,7 +602,10 @@ struct PartsPicker: View {
             .frame(minHeight: PLLayout.hitMin).contentShape(Capsule())
         }
         .buttonStyle(PLPressStyle(dims: false))
-        .accessibilityLabel(person.map { cannot ? "\($0), " + String(localized: "can't make it") : away ? "\($0), " + String(localized: "away") : $0 } ?? String(localized: "Unassigned"))
+        .accessibilityLabel(
+            person.map { cannot ? "\($0), " + String(localized: "can't make it") : away ? "\($0), " + String(localized: "away") : $0 }
+                ?? String(localized: "Unassigned")
+        )
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -562,8 +623,11 @@ private struct RemoveServiceDialog: ViewModifier {
     @Environment(ChurchStore.self) private var store
 
     func body(content: Content) -> some View {
-        content.confirmationDialog(service.map { String(localized: "Remove \($0.longDate)?") } ?? String(localized: "Remove this date?"), isPresented: Binding(get: { service != nil }, set: { if !$0 { service = nil } }),
-                                   titleVisibility: .visible, presenting: service) { service in
+        content.confirmationDialog(
+            service.map { String(localized: "Remove \($0.longDate)?") } ?? String(localized: "Remove this date?"),
+            isPresented: Binding(get: { service != nil }, set: { if !$0 { service = nil } }),
+            titleVisibility: .visible, presenting: service
+        ) { service in
             Button("Remove for good", role: .destructive) {
                 if let onRemove { onRemove(service) } else { store.removeService(service.id) }
             }

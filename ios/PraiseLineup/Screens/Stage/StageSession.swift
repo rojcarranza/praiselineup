@@ -30,7 +30,10 @@ final class StageSession {
     func follow(count newCount: Int, index newIndex: Int, sameSong: Bool) {
         count = max(newCount, 0)
         index = min(max(newIndex, 0), max(count - 1, 0))
-        if !sameSong { page = 0; movedAt = Date() }
+        if !sameSong {
+            page = 0
+            movedAt = Date()
+        }
     }
 
     var hasNext: Bool { index + 1 < count }
@@ -39,17 +42,36 @@ final class StageSession {
 
     /// Next page, or the next song from its first page; stays on the last page of the last song.
     func advance() {
-        if !isLastPage { page += 1; moves += 1 } else if hasNext { index += 1; page = 0; movedAt = Date(); moves += 1 }
+        if !isLastPage {
+            page += 1
+            moves += 1
+        } else if hasNext {
+            index += 1
+            page = 0
+            movedAt = Date()
+            moves += 1
+        }
     }
 
     /// Previous page, or the previous song from its first page; stays on the first page of the first song.
     func back() {
-        if page > 0 { page -= 1; moves += 1 } else if hasPrevious { index -= 1; page = 0; movedAt = Date(); moves += 1 }
+        if page > 0 {
+            page -= 1
+            moves += 1
+        } else if hasPrevious {
+            index -= 1
+            page = 0
+            movedAt = Date()
+            moves += 1
+        }
     }
 
     func go(to i: Int) {
         guard (0..<count).contains(i), i != index else { return }
-        index = i; page = 0; movedAt = Date(); moves += 1
+        index = i
+        page = 0
+        movedAt = Date()
+        moves += 1
     }
 
     /// The leader's place (follow-the-leader): another song opens on the page asked for, which the fit trims to the song's last page once it
@@ -57,7 +79,10 @@ final class StageSession {
     /// last. Not a move of this person's own.
     func jump(index target: Int, page: Int, sameSong: Bool) {
         guard (0..<count).contains(target) else { return }
-        if target != index { index = target; movedAt = Date() }
+        if target != index {
+            index = target
+            movedAt = Date()
+        }
         self.page = sameSong ? min(max(page, 0), max(pageCount - 1, 0)) : max(page, 0)
     }
 
@@ -75,7 +100,10 @@ final class StageSession {
 
     func handle(_ key: UIKeyboardHIDUsage) -> Bool {
         guard let move = Self.move(for: key) else { return false }
-        switch move { case .next: advance(); case .previous: back() }
+        switch move {
+        case .next: advance()
+        case .previous: back()
+        }
         return true
     }
 }
@@ -92,7 +120,10 @@ final class StageRun {
         var songIDs: [String]
     }
 
-    enum Phase: Equatable { case closed, playing(Play) }
+    enum Phase: Equatable {
+        case closed
+        case playing(Play)
+    }
     enum Refusal: Equatable { case noSongs, firstRun, alreadyPlaying }
     enum Answer: Equatable {
         case none
@@ -116,8 +147,14 @@ final class StageRun {
     @discardableResult
     func start(dateID: String?, songIDs: [String], firstRun: Bool = false, index: Int = 0, practice: Bool = false) -> Answer {
         if isPlaying { return .refused(.alreadyPlaying) }
-        if firstRun { phase = .closed; return .refused(.firstRun) }
-        if songIDs.isEmpty { phase = .closed; return .refused(.noSongs) }
+        if firstRun {
+            phase = .closed
+            return .refused(.firstRun)
+        }
+        if songIDs.isEmpty {
+            phase = .closed
+            return .refused(.noSongs)
+        }
         session = StageSession(count: songIDs.count, start: index)
         isPractice = practice
         phase = .playing(Play(dateID: dateID, songIDs: songIDs))

@@ -38,7 +38,10 @@ extension ChurchStore {
     /// `FirstSongs`). A Songbook switch already set, on or off, keeps its value, so no existing player loses a song.
     /// `starterSongs: true` starts with every Songbook song on, as installs did before (PLS-435); tests and pictures that need songs use it.
     func startJustMe(starterSongs: Bool = false) {
-        mutate { $0.justMe = true; if starterSongs, $0.showStarterSongs == nil { $0.showStarterSongs = true } }
+        mutate {
+            $0.justMe = true
+            if starterSongs, $0.showStarterSongs == nil { $0.showStarterSongs = true }
+        }
     }
 
     /// Plus is on: the App Store holds the purchase (or restored it), or a launch argument set it for a picture.
@@ -53,7 +56,8 @@ extension ChurchStore {
     func ownSongsForSync() -> [OwnSongDTO] {
         let kept = state.customSongs.filter { $0.own == true }.compactMap { song -> OwnSongDTO? in
             guard let body = try? JSONEncoder().encode(song) else { return nil }
-            return OwnSongDTO(id: song.id, body: String(decoding: body, as: UTF8.self), updatedAt: song.changedAt ?? Date(timeIntervalSince1970: 1), deleted: false)
+            return OwnSongDTO(
+                id: song.id, body: String(decoding: body, as: UTF8.self), updatedAt: song.changedAt ?? Date(timeIntervalSince1970: 1), deleted: false)
         }
         let gone = (state.deletedOwnSongs ?? [:]).map { OwnSongDTO(id: $0.key, body: "{}", updatedAt: $0.value, deleted: true) }
         return kept + gone.sorted { $0.id < $1.id }
@@ -127,12 +131,19 @@ extension ChurchStore {
                 let deletedHere = state.deletedOwnSongs?[item.id]
                 let localTime = local.flatMap { state.customSongs[$0].changedAt } ?? deletedHere ?? Date(timeIntervalSince1970: local == nil ? 0 : 1)
                 guard item.updatedAt > localTime else { continue }
-                if item.deleted { if local != nil { state.forgetSong(item.id) }; continue }
+                if item.deleted {
+                    if local != nil { state.forgetSong(item.id) }
+                    continue
+                }
                 state.deletedOwnSongs?[item.id] = nil
                 guard var song = try? JSONDecoder().decode(Song.self, from: Data(item.body.utf8)) else { continue }
                 song.own = true
                 song.changedAt = item.updatedAt
-                if let local { state.customSongs[local] = song } else if !state.customSongs.contains(where: { $0.id == song.id }) { state.customSongs.append(song) }
+                if let local {
+                    state.customSongs[local] = song
+                } else if !state.customSongs.contains(where: { $0.id == song.id }) {
+                    state.customSongs.append(song)
+                }
             }
         }
     }

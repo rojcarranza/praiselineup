@@ -13,7 +13,10 @@ struct PeopleWithoutAppSection: View {
     var body: some View {
         let people = store.peopleWithoutApp
         if store.isSynced, store.isLeader || !people.isEmpty {
-            PLListGroup(header: "Not on the app yet", footer: store.isLeader ? "They show when you assign a role. Invite them, and when they join their dates move to them." : nil, inset: false) {
+            PLListGroup(
+                header: "Not on the app yet",
+                footer: store.isLeader ? "They show when you assign a role. Invite them, and when they join their dates move to them." : nil, inset: false
+            ) {
                 ForEach(people) { person in
                     PLListRow(title: person.displayName, subtitle: "Not on the app") {
                         if store.isLeader {
@@ -33,7 +36,9 @@ struct PeopleWithoutAppSection: View {
                     .accessibilityIdentifier("person-\(person.displayName)")
                 }
                 if store.isLeader {
-                    Button { adding = true } label: {
+                    Button {
+                        adding = true
+                    } label: {
                         PLListRow(title: "Add a person", accessory: .chevron)
                     }
                     .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("add-person")
@@ -60,9 +65,11 @@ private struct AddPersonSheet: View {
     var body: some View {
         PLSheetContent(title: "Add a person", onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
-                PLTextField(label: "Name", placeholder: store.words.isBand ? "Such as Maya on keys" : "Such as Maya Jansen", text: $name,
-                            helper: "For someone who plays or sings but does not use the app. You can put them on any role, and they are not told in the app.")
-                    .autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("person-name")
+                PLTextField(
+                    label: "Name", placeholder: store.words.isBand ? "Such as Maya on keys" : "Such as Maya Jansen", text: $name,
+                    helper: "For someone who plays or sings but does not use the app. You can put them on any role, and they are not told in the app."
+                )
+                .autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("person-name")
                 if !trimmed.isEmpty, !store.canAddPerson(trimmed) {
                     Text("Someone here already has that name.").plText(.subhead, color: PLColor.danger)
                 }
@@ -107,7 +114,8 @@ private struct EditPersonSheet: View {
                 }
                 if !members.isEmpty {
                     VStack(alignment: .leading, spacing: PLSpace.s4) {
-                        Text("Joined already? Link them to their member. Every date they have moves to the member.").plText(.subhead, color: PLColor.textSecondary)
+                        Text("Joined already? Link them to their member. Every date they have moves to the member.").plText(
+                            .subhead, color: PLColor.textSecondary)
                         PLListGroup(inset: false) {
                             ForEach(members, id: \.userID) { member in
                                 PLListRow(title: member.displayName, accessory: picked == member ? .check : .none, action: { picked = member })
@@ -129,6 +137,9 @@ private struct EditPersonSheet: View {
             }
             .disabled(account.busy).accessibilityIdentifier("remove-person")
         }
-        .onAppear { name = person.displayName; account.failure = nil }
+        .onAppear {
+            name = person.displayName
+            account.failure = nil
+        }
     }
 }

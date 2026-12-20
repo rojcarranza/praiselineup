@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-765, the approved plan from PLS-764): Library opens on the person's libraries with one search across them, behind a switch
@@ -8,7 +9,9 @@ import XCTest
 final class LibraryHomeTests: XCTestCase {
     private func song(_ id: String, _ title: String, added: Date? = nil) -> LibrarySong {
         var s = SampleChurch.allStarters[0]
-        s.id = id; s.title = title; s.addedAt = added
+        s.id = id
+        s.title = title
+        s.addedAt = added
         return LibrarySong(song: s, owner: .mine, groupID: nil)
     }
 
@@ -26,7 +29,10 @@ final class LibraryHomeTests: XCTestCase {
     }
 
     func testAToZSectionsAreInLetterOrderAndTheNumberGroupComesLast() {
-        let songs = [song("1", "10,000 Reasons"), song("2", "Great Is Thy Faithfulness"), song("3", "Be Thou My Vision"), song("4", "‘Tis So Sweet"), song("5", "Amazing Grace")]
+        let songs = [
+            song("1", "10,000 Reasons"), song("2", "Great Is Thy Faithfulness"), song("3", "Be Thou My Vision"), song("4", "‘Tis So Sweet"),
+            song("5", "Amazing Grace"),
+        ]
         let sections = LibraryHome.sections(aToZ(songs))
         XCTAssertEqual(sections.map(\.letter), ["A", "B", "G", "T", "#"])
         XCTAssertEqual(sections.first { $0.letter == "T" }?.songs.map(\.id), ["4"], "a leading quote does not take a song out of its letter")
@@ -47,7 +53,8 @@ final class LibraryHomeTests: XCTestCase {
     func testASearchKeepsTheLibrarysAToZOrder() {
         let model = LibraryModel(songs: [song("1", "Psalm 100"), song("2", "Amazing Grace"), song("3", "Psalm 9")], chips: ["All"]) { _, _ in true }
         XCTAssertEqual(model.rows(in: "All", query: "psalm", picked: [], alphabetical: true).map(\.song.title), ["Psalm 9", "Psalm 100"])
-        XCTAssertEqual(model.rows(in: "All", query: "psalm", picked: []).map(\.song.title), ["Psalm 100", "Psalm 9"], "without A to Z a tab keeps the store's order")
+        XCTAssertEqual(
+            model.rows(in: "All", query: "psalm", picked: []).map(\.song.title), ["Psalm 100", "Psalm 9"], "without A to Z a tab keeps the store's order")
         XCTAssertEqual(model.count(in: "All"), 3)
         XCTAssertEqual(model.song(id: "3")?.song.title, "Psalm 9")
         XCTAssertNil(model.song(id: "gone"))
@@ -55,7 +62,10 @@ final class LibraryHomeTests: XCTestCase {
 
     func testRecentlyAddedListsNewestFirstAndSongsWithoutADateComeAfter() {
         let day = { (n: Int) in Date(timeIntervalSince1970: 1_700_000_000 + Double(n) * 86_400) }
-        let songs = [song("old", "Old", added: day(1)), song("none-a", "None A"), song("new", "New", added: day(9)), song("none-b", "None B"), song("mid", "Mid", added: day(5))]
+        let songs = [
+            song("old", "Old", added: day(1)), song("none-a", "None A"), song("new", "New", added: day(9)), song("none-b", "None B"),
+            song("mid", "Mid", added: day(5)),
+        ]
         XCTAssertEqual(LibraryHome.recentlyAdded(songs).map(\.id), ["new", "mid", "old", "none-b", "none-a"])
     }
 
@@ -71,7 +81,8 @@ final class LibraryHomeTests: XCTestCase {
     func testRecentlyOpenedIsKeptOnThisDeviceAndComesBack() {
         let defaults = UserDefaults(suiteName: "pl-recently-\(UUID().uuidString)")!
         let first = RecentlyOpened(defaults: defaults)
-        first.opened("a"); first.opened("b")
+        first.opened("a")
+        first.opened("b")
         XCTAssertEqual(RecentlyOpened(defaults: defaults).ids, ["b", "a"])
     }
 
@@ -82,7 +93,8 @@ final class LibraryHomeTests: XCTestCase {
         let defaults = UserDefaults(suiteName: suite)!
         addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
         let recent = RecentlyOpened(defaults: defaults)
-        recent.opened("mighty-fortress"); recent.opened("all-hail")
+        recent.opened("mighty-fortress")
+        recent.opened("all-hail")
         recent.forgetAll()
         XCTAssertEqual(recent.ids, [], "the list on screen still names the charts")
         XCTAssertEqual(RecentlyOpened(defaults: defaults).ids, [], "the charts opened last come back on the next launch")
@@ -104,13 +116,15 @@ final class LibraryHomeTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = ChurchStore(directory: dir, reset: true)
         var typed = SampleChurch.allStarters[0]
-        typed.id = "typed-new"; typed.starter = false
+        typed.id = "typed-new"
+        typed.starter = false
         XCTAssertTrue(store.add(typed))
         let added = try XCTUnwrap(store.state.customSongs.first { $0.id == "typed-new" }?.addedAt)
 
         // An edit is saved as a song built without a date (Edit song, a restored revision); the song keeps the day it was added.
         var edited = typed
-        edited.title = "Fixed typo"; edited.addedAt = nil
+        edited.title = "Fixed typo"
+        edited.addedAt = nil
         store.saveEdited(edited)
         XCTAssertEqual(store.state.customSongs.first { $0.id == "typed-new" }?.addedAt, added, "an edit keeps the song's place in Recently added")
     }

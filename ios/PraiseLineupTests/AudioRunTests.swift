@@ -7,6 +7,7 @@
 import AVFoundation
 import Foundation
 import Testing
+
 @testable import PraiseLineup
 
 /// PLS-492 change 26, "Audio run". Source: the captain's answer `resume: carry-on` - after a phone call ends, the click carries on by itself where iOS allows it, as the pad does; otherwise it stays stopped until tapped. Every sound reads as
@@ -42,8 +43,10 @@ struct AudioRunTests {
     @Test func oneInterruptionReachesEveryHolderAndListener() {
         var calls: [String] = []
         let session = PlaybackSession(activate: { _ in calls.append("play") }, deactivate: { calls.append("inactive") }, listen: { calls.append("record") })
-        let click = NSObject(), tuner = NSObject()
-        var clickSaw: [AudioRunEvent] = [], tunerSaw: [AudioRunEvent] = []
+        let click = NSObject()
+        let tuner = NSObject()
+        var clickSaw: [AudioRunEvent] = []
+        var tunerSaw: [AudioRunEvent] = []
         session.claim(by: click, onSystemEvent: { clickSaw.append($0) })
         session.startListening(by: tuner, onSystemEvent: { tunerSaw.append($0) })
         session.interruptionBegan()
@@ -83,7 +86,8 @@ struct AudioRunTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
         let offline = AVAudioEngine()
-        try offline.enableManualRenderingMode(.offline, format: #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2)), maximumFrameCount: 4_096)
+        try offline.enableManualRenderingMode(
+            .offline, format: #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2)), maximumFrameCount: 4_096)
         return MetronomeEngine(defaults: defaults, engine: offline, managesSession: false)
     }
 

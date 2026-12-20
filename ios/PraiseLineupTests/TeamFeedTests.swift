@@ -1,6 +1,7 @@
 // the feed rules
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (captain's plan PRE-9, piece 4): report and block hide posts; joining with a 6-character code; who you are survives a
@@ -9,7 +10,7 @@ import XCTest
 @MainActor
 final class TeamFeedTests: XCTestCase {
     private var dir: URL!
-    private let now = Date(timeIntervalSince1970: 1_761_739_200) // 29 October 2025, 12:00 UTC
+    private let now = Date(timeIntervalSince1970: 1_761_739_200)  // 29 October 2025, 12:00 UTC
 
     override func setUp() async throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-team-\(UUID().uuidString)", isDirectory: true)
@@ -48,7 +49,8 @@ final class TeamFeedTests: XCTestCase {
         XCTAssertEqual(back.body, "Goodness of God")
 
         let plain = SongRequestWire.outgoing(.post, body: "Hello")
-        XCTAssertEqual(plain.kind, "post"); XCTAssertEqual(plain.body, "Hello")
+        XCTAssertEqual(plain.kind, "post")
+        XCTAssertEqual(plain.body, "Hello")
         XCTAssertEqual(SongRequestWire.incoming(kind: "post", body: "Hello").kind, .post)
         XCTAssertEqual(SongRequestWire.incoming(kind: "announcement", body: "[song request] x").kind, .announcement, "only a post can be a request")
         XCTAssertEqual(SongRequestWire.incoming(kind: "devotion", body: "Pray").kind, .post, "kinds from before generic posts still read as posts")
@@ -56,7 +58,7 @@ final class TeamFeedTests: XCTestCase {
 
     func testPinnedAnnouncementLeadsThenNewestFirst() {
         let store = ChurchStore(directory: dir)
-        let today = Date() // the sample posts are dated from when the store was made
+        let today = Date()  // the sample posts are dated from when the store was made
         store.post(.post, body: "New thought.", at: today, id: "d1")
         let feed = store.feed()
         XCTAssertEqual(feed.first?.kind, .announcement)
@@ -70,23 +72,24 @@ final class TeamFeedTests: XCTestCase {
     /// `try?`, so one key it cannot read would lose everything on the device.
     func testAStoreSavedBeforeGenericPostsReadsEveryPostAsAPostAndKeepsTheVerse() throws {
         let saved = #"""
-        {"customSongs":[],"memberName":"Anna Visser","prefs":{},"ready":[],"teamBpm":{"amazing-grace":76},
-         "team":{"blocked":[],"posts":[
-          {"author":"Anna Visser","body":"Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week.","createdAt":815346571.343091,"id":"sample-announcement","keep":false,"kind":"announcement","pinned":true,"praying":0},
-          {"author":"Esther de Vries","body":"Please pray for my mum's surgery on Thursday.","createdAt":815339371.343091,"id":"sample-prayer","keep":false,"kind":"prayer","pinned":false,"praying":5},
-          {"author":"Daniel Bakker","body":"A thought for this week as we learn Be Thou My Vision together.","createdAt":815256571.343091,"id":"sample-devotion","keep":false,"kind":"devotion","pinned":false,"praying":0,"verse":"“Behold, I am making all things new.” Revelation 21:5"},
-          {"author":"Anna Visser","body":"Pray for our new bassist.","createdAt":780786571.343091,"expiresAt":783378571.343091,"id":"post-1A2B3C4D","keep":false,"kind":"prayer","pinned":false,"praying":0}
-         ],"prayed":["sample-prayer"],"removed":[],"reported":[]},
-         "sync":{"churchID":"E880D9ED-9385-4F35-9923-A58B20F4C554","outbox":[{"post":{"_0":"post-1A2B3C4D"}},{"praying":{"_0":"sample-prayer"}},{"keep":{"_0":"post-1A2B3C4D"}}],
-          "songVersions":{},"readyMarks":{},"conflicts":[],"starters":[],"adopted":[]}}
-        """#
+            {"customSongs":[],"memberName":"Anna Visser","prefs":{},"ready":[],"teamBpm":{"amazing-grace":76},
+             "team":{"blocked":[],"posts":[
+              {"author":"Anna Visser","body":"Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week.","createdAt":815346571.343091,"id":"sample-announcement","keep":false,"kind":"announcement","pinned":true,"praying":0},
+              {"author":"Esther de Vries","body":"Please pray for my mum's surgery on Thursday.","createdAt":815339371.343091,"id":"sample-prayer","keep":false,"kind":"prayer","pinned":false,"praying":5},
+              {"author":"Daniel Bakker","body":"A thought for this week as we learn Be Thou My Vision together.","createdAt":815256571.343091,"id":"sample-devotion","keep":false,"kind":"devotion","pinned":false,"praying":0,"verse":"“Behold, I am making all things new.” Revelation 21:5"},
+              {"author":"Anna Visser","body":"Pray for our new bassist.","createdAt":780786571.343091,"expiresAt":783378571.343091,"id":"post-1A2B3C4D","keep":false,"kind":"prayer","pinned":false,"praying":0}
+             ],"prayed":["sample-prayer"],"removed":[],"reported":[]},
+             "sync":{"churchID":"E880D9ED-9385-4F35-9923-A58B20F4C554","outbox":[{"post":{"_0":"post-1A2B3C4D"}},{"praying":{"_0":"sample-prayer"}},{"keep":{"_0":"post-1A2B3C4D"}}],
+              "songVersions":{},"readyMarks":{},"conflicts":[],"starters":[],"adopted":[]}}
+            """#
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try Data(saved.utf8).write(to: dir.appendingPathComponent("church.json"))
 
         let store = ChurchStore(directory: dir)
         XCTAssertEqual(store.state.teamBpm["amazing-grace"], 76, "the rest of the store is still there")
-        XCTAssertEqual(store.feed().map(\.id), ["sample-announcement", "sample-prayer", "sample-devotion", "post-1A2B3C4D"],
-                       "nothing expired, the announcement still leads")
+        XCTAssertEqual(
+            store.feed().map(\.id), ["sample-announcement", "sample-prayer", "sample-devotion", "post-1A2B3C4D"],
+            "nothing expired, the announcement still leads")
         XCTAssertEqual(store.feed().map(\.kind), [.announcement, .post, .post, .post], "a prayer request and a devotion are posts")
         XCTAssertEqual(store.post("sample-devotion")?.verse, "“Behold, I am making all things new.” Revelation 21:5")
         XCTAssertEqual(store.outbox, [.post("post-1A2B3C4D"), .praying("sample-prayer"), .keep("post-1A2B3C4D")])
@@ -156,7 +159,8 @@ final class TeamFeedTests: XCTestCase {
         XCTAssertEqual(post(3 * 3_600).timeLabel(now: now), "3h")
         XCTAssertEqual(post(26 * 3_600).timeLabel(now: now), "Yesterday")
         let weekday = post(3 * 86_400).timeLabel(now: now)
-        XCTAssertFalse(weekday.isEmpty); XCTAssertFalse(weekday.contains("h"), "a few days ago shows the weekday: \(weekday)")
+        XCTAssertFalse(weekday.isEmpty)
+        XCTAssertFalse(weekday.contains("h"), "a few days ago shows the weekday: \(weekday)")
     }
 
     /// Intent (the design's Team feed, PRD 7.5): the sample posts read "1h", "3h" and "Yesterday". The bug: a devotion dated 26 hours back

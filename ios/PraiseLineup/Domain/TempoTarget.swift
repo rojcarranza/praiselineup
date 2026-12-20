@@ -94,14 +94,16 @@ extension ChurchStore {
             if let i {
                 state.customSongs[i].bpm = bpm
                 if own { state.customSongs[i].changedAt = Self.now() }
-            } else { state.teamBpm[songID] = bpm }
+            } else {
+                state.teamBpm[songID] = bpm
+            }
         }
         update(songID) { $0.practiceBpm = nil }
         if i != nil, !own { enqueue(.song(songID)) }
     }
 }
 
-private extension TempoPlace {
+extension TempoPlace {
     /// The date a place names; nil for the Library and for This Sunday, which is whichever date that is now.
-    var dateID: String? { if case .date(let id) = self { id } else { nil } }
+    fileprivate var dateID: String? { if case .date(let id) = self { id } else { nil } }
 }

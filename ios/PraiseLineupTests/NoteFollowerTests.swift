@@ -3,6 +3,7 @@
 // Also described together with `TunerFixtureTests`: see the comment at the top of `TunerFixtureTests.swift`.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-844, "the tuner is not accurate for acoustic guitar", "the measurement disappears faster"): the note follower keeps one string through
@@ -69,7 +70,9 @@ final class NoteFollowerTests: XCTestCase {
     func testAFreshPluckOfAnotherStringTakesOverOnceItSettles() throws {
         var follower = NoteFollower(strings: strings)
         play(&follower, hz(1), from: 0, count: 20)
-        XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(window(&follower, hz(3), at: 0.5, fresh: 0.06)).frequency, hz(1)), 0, accuracy: 1, "still the A until the G settles")
+        XCTAssertEqual(
+            NoteFollower.cents(try XCTUnwrap(window(&follower, hz(3), at: 0.5, fresh: 0.06)).frequency, hz(1)), 0, accuracy: 1,
+            "still the A until the G settles")
         let shown = play(&follower, hz(3), from: 0.51, count: 15)
         XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(3)), 0, accuracy: 1)
     }
@@ -112,11 +115,18 @@ final class NoteFollowerTests: XCTestCase {
         var shown: FollowedNote?
         for (i, level) in [Float(0.016), 0.017, 0.017, 0.017].enumerated() { shown = window(&follower, hz(5), at: 0.3 + Double(i) * 0.01, level: level) }
         XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(5)), 0, accuracy: 1, "the high E took over at 0.33 s")
-        let tookOver = 0.33, end = tookOver + NoteFollower.sharedSeconds
+        let tookOver = 0.33
+        let end = tookOver + NoteFollower.sharedSeconds
         var time = tookOver + 0.01
-        while time < end - 0.02 { shown = window(&follower, hz(1), at: time, level: 0.012); time += 0.01 }
+        while time < end - 0.02 {
+            shown = window(&follower, hz(1), at: time, level: 0.012)
+            time += 0.01
+        }
         XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(5)), 0, accuracy: 1, "within the shared period of the takeover")
-        while time < end + 0.15 { shown = window(&follower, hz(1), at: time, level: 0.012); time += 0.01 }
+        while time < end + 0.15 {
+            shown = window(&follower, hz(1), at: time, level: 0.012)
+            time += 0.01
+        }
         XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(shown).frequency, hz(1)), 0, accuracy: 1, "the A once the shared period has passed")
     }
 
@@ -126,7 +136,8 @@ final class NoteFollowerTests: XCTestCase {
         var third: FollowedNote?
         for i in 0..<3 { third = window(&follower, hz(4), at: 0.3 + Double(i) * 0.01) }
         XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(third).frequency, hz(1)), 0, accuracy: 1, "the third stray window still shows the A")
-        XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(window(&follower, hz(1), at: 0.33)).frequency, hz(1)), 0, accuracy: 1, "three stray readings changed nothing")
+        XCTAssertEqual(
+            NoteFollower.cents(try XCTUnwrap(window(&follower, hz(1), at: 0.33)).frequency, hz(1)), 0, accuracy: 1, "three stray readings changed nothing")
         for i in 0..<4 { _ = window(&follower, hz(4), at: 0.4 + Double(i) * 0.01) }
         XCTAssertEqual(NoteFollower.cents(try XCTUnwrap(window(&follower, hz(4), at: 0.45)).frequency, hz(4)), 0, accuracy: 1)
     }

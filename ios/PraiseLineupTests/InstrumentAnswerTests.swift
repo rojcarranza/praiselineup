@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-435, the captain: Just me "don't ask if im guitar player, pianist or ukulele, drums etc"; PLS-600: Bass stays Bass): each answer on

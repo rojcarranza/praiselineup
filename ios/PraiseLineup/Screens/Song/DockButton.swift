@@ -36,7 +36,10 @@ struct DockButton: View {
             .lineLimit(1).minimumScaleFactor(0.5)
             .frame(maxWidth: .infinity, minHeight: 50)
             // A large label nearly fills its button, and a capsule's curve would leave its first and last letters off the colour.
-            .background(active ? PLColor.accentFill : .clear, in: typeSize.isAccessibilitySize ? AnyShape(RoundedRectangle(cornerRadius: 14, style: .continuous)) : AnyShape(Capsule()))
+            .background(
+                active ? PLColor.accentFill : .clear,
+                in: typeSize.isAccessibilitySize ? AnyShape(RoundedRectangle(cornerRadius: 14, style: .continuous)) : AnyShape(Capsule())
+            )
             .contentShape(Capsule())
         }
         .buttonStyle(PLPressStyle(dims: false))
@@ -71,7 +74,8 @@ private struct DockLines: Layout {
     var padding: CGFloat = 3
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = idealWidth(subviews), scale = factor(width, proposal.width)
+        let width = idealWidth(subviews)
+        let scale = factor(width, proposal.width)
         return CGSize(width: width * scale, height: height(subviews) * scale)
     }
 
@@ -86,7 +90,9 @@ private struct DockLines: Layout {
                 part.place(at: CGPoint(x: bounds.midX, y: top + line.height * scale / 2), anchor: .center, proposal: size)
             } else {
                 let baseline = letter.dimensions(in: .unspecified)[VerticalAlignment.lastTextBaseline] * scale
-                part.place(at: CGPoint(x: bounds.midX, y: top + baseline - part.dimensions(in: size)[VerticalAlignment.lastTextBaseline]), anchor: .top, proposal: size)
+                part.place(
+                    at: CGPoint(x: bounds.midX, y: top + baseline - part.dimensions(in: size)[VerticalAlignment.lastTextBaseline]), anchor: .top, proposal: size
+                )
             }
             top += (line.height + spacing) * scale
         }

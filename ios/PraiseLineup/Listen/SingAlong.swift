@@ -24,7 +24,8 @@ struct SingAlongKey: Equatable {
 
     private static let note = "([A-Ga-g][b#♭♯]?m?)"
     /// "Key of G", "Key in Eb-F": the note may be lower case after "of" or "in".
-    private static let ofKey = try! NSRegularExpression(pattern: #"\bkey\s+(?:of|in)\s+\#(note)(?:\s*[-–/]\s*\#(note))?(?![A-Za-z])"#, options: .caseInsensitive)
+    private static let ofKey = try! NSRegularExpression(
+        pattern: #"\bkey\s+(?:of|in)\s+\#(note)(?:\s*[-–/]\s*\#(note))?(?![A-Za-z])"#, options: .caseInsensitive)
     /// "Key - Bb", "Key: C": the note is upper case, so "Key Performance Track" names no key.
     private static let dashKey = try! NSRegularExpression(pattern: #"\b(?i:key)\s*[-:–]\s*([A-G][b#♭♯]?m?)(?:\s*[-–/]\s*([A-G][b#♭♯]?m?))?(?![A-Za-z])"#)
     private static let band = try! NSRegularExpression(pattern: #"\b(High|Medium|Low|Original|Female|Male)\s+key\b"#, options: .caseInsensitive)
@@ -60,7 +61,11 @@ struct SingAlongKey: Equatable {
 }
 
 /// How a version's key compares with the key the chart shows.
-enum SingAlongMatch: Int { case chartKey = 0, singerKey = 1, other = 2 }
+enum SingAlongMatch: Int {
+    case chartKey = 0
+    case singerKey = 1
+    case other = 2
+}
 
 /// One version in the sing-along list.
 struct SingAlongResult<Track: SingAlongCandidate>: Identifiable {
@@ -90,7 +95,9 @@ enum SingAlong {
     }
 
     /// `gather`, and how many of the three failed: with none found, a failed search is not "no version found".
-    static func gatherCounting<Track: Sendable>(_ queries: [String], fetch: @escaping @Sendable (String) async throws -> [Track]) async throws -> (lists: [[Track]], failed: Int) {
+    static func gatherCounting<Track: Sendable>(_ queries: [String], fetch: @escaping @Sendable (String) async throws -> [Track]) async throws -> (
+        lists: [[Track]], failed: Int
+    ) {
         precondition(queries.count == 3)
         async let first = attempt(queries[0], fetch)
         async let second = attempt(queries[1], fetch)
@@ -115,7 +122,8 @@ enum SingAlong {
 
     /// Merges the lists: duplicates dropped, only titles holding the song's title kept, versions in the chart's key first, then a singer's key,
     /// then titles that say they are a sing-along version, at most 10. `singerKeys` are the keys the song lists for its singers.
-    static func merge<Track: SingAlongCandidate>(_ lists: [[Track]], songTitle: String, chartKey: String, singerKeys: [String] = []) -> [SingAlongResult<Track>] {
+    static func merge<Track: SingAlongCandidate>(_ lists: [[Track]], songTitle: String, chartKey: String, singerKeys: [String] = []) -> [SingAlongResult<Track>]
+    {
         let wanted = fold(songTitle)
         let chart = KeyNames.normalized(chartKey)
         let singers = Set(singerKeys.map(KeyNames.normalized))
@@ -127,7 +135,10 @@ enum SingAlong {
             let match: SingAlongMatch = keys.contains(chart) ? .chartKey : keys.contains { singers.contains($0) } ? .singerKey : .other
             return SingAlongResult(track: track, key: key, match: match)
         }
-        func says(_ r: SingAlongResult<Track>) -> Bool { let t = r.track.title.lowercased(); return markers.contains { t.contains($0) } }
+        func says(_ r: SingAlongResult<Track>) -> Bool {
+            let t = r.track.title.lowercased()
+            return markers.contains { t.contains($0) }
+        }
         // A stable sort: ties keep the order the searches gave.
         let ordered = results.enumerated().sorted { a, b in
             if a.element.match != b.element.match { return a.element.match.rawValue < b.element.match.rawValue }

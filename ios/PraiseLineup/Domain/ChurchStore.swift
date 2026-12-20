@@ -270,13 +270,20 @@ final class ChurchStore {
         _state.exchangeOpenGroup(with: id)
         rowsSwapped = false
         // A read leaves the rows and the file as they were; a write is saved once and announced once.
-        if wrote { libraryWrites &+= 1; withMutation(keyPath: \ChurchStore.state) {}; save() }
+        if wrote {
+            libraryWrites &+= 1
+            withMutation(keyPath: \ChurchStore.state) {}
+            save()
+        }
         return answer
     }
 
     func save() {
         // A write while another group's rows stand here is saved once, by `inGroup`, when they are back.
-        if rowsSwapped { wrote = true; return }
+        if rowsSwapped {
+            wrote = true
+            return
+        }
         guard let fileURL, writesFile else { return }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -324,18 +331,27 @@ final class ChurchStore {
     /// group the Church or Band tab that sits beside it (PLS-493).
     var libraryNamesTaken: [String] {
         let groupTab = isJustMe || hasSeveralGroups ? [] : [words.libraryChip]
-        return ["All", "Songbook", plLocalizedString("All"), plLocalizedString("Songbook")] + groupTab + groups.flatMap { [$0.church.name, tagName(of: $0.id)] }
+        return ["All", "Songbook", plLocalizedString("All"), plLocalizedString("Songbook")] + groupTab
+            + groups.flatMap { [$0.church.name, tagName(of: $0.id)] }
     }
     /// Saves the name; the answer says why it was refused. Empty text goes back to "Mine".
     @discardableResult func setLibraryName(_ raw: String) -> LibraryName.Result {
         let result = LibraryName.check(raw, taken: libraryNamesTaken)
-        if case .name(let name) = result { mutate { $0.libraryName = name; $0.libraryNameHintSeen = true } }
+        if case .name(let name) = result {
+            mutate {
+                $0.libraryName = name
+                $0.libraryNameHintSeen = true
+            }
+        }
         return result
     }
 
     /// Turns the switch on or off here. Signed in, it stays marked unsent until the server has it.
     func setShowStarterSongs(_ on: Bool) {
-        mutate { $0.showStarterSongs = on; $0.starterSongsUnsent = $0.account != nil ? true : nil }
+        mutate {
+            $0.showStarterSongs = on
+            $0.starterSongsUnsent = $0.account != nil ? true : nil
+        }
     }
 
     /// The server's answer for the signed-in person wins, unless a change made here is still waiting to be sent.
@@ -436,14 +452,19 @@ final class ChurchStore {
             return Member(name: state.account?.user.displayName ?? state.memberName ?? String(localized: "You"), role: "Member")
         }
         if let account = state.account {
-            return Member(name: account.user.displayName, role: account.church?.role.detail(in: kind, part: account.members.first { $0.userID == account.user.id }?.part) ?? "Member",
-                          key: account.church == nil ? nil : .account(account.user.id))
+            return Member(
+                name: account.user.displayName,
+                role: account.church?.role.detail(in: kind, part: account.members.first { $0.userID == account.user.id }?.part) ?? "Member",
+                key: account.church == nil ? nil : .account(account.user.id))
         }
         return SampleChurch.people.first { $0.name == state.memberName } ?? SampleChurch.people[0]
     }
     var isLeader: Bool { me.isLeader }
 
-    func setMe(_ name: String) { state.memberName = name; save() }
+    func setMe(_ name: String) {
+        state.memberName = name
+        save()
+    }
 
     /// The services in date order; the sample schedule until a leader changes it.
     var services: [Service] { state.serviceList() }
@@ -512,7 +533,8 @@ final class ChurchStore {
     /// The key a mix is played in: one of the two songs' keys. A key neither song has falls back to the first song's.
     static func combineKey(_ key: String, first: Song, second: Song) -> String { key == first.key || key == second.key ? key : first.key }
 
-    static func combined(name: String, first: Song, second: Song, picks: [CombinePick], key: String, id: String = "mix-\(UUID().uuidString.prefix(8))") -> Song {
+    static func combined(name: String, first: Song, second: Song, picks: [CombinePick], key: String, id: String = "mix-\(UUID().uuidString.prefix(8))") -> Song
+    {
         let songs = [first.id: first, second.id: second]
         var chart = ChordProSong()
         var sectionsOut: [ChartSectionModel] = []
@@ -521,16 +543,19 @@ final class ChurchStore {
             let parsed = song.chart
             guard parsed.sections.indices.contains(pick.sectionIndex) else { continue }
             var section = parsed.sections[pick.sectionIndex]
-            if let again = section.repeatTarget, let source = parsed.sections.first(where: { $0.label.map(ChartSectionModel.withoutCount) == again }) { section = source }
+            if let again = section.repeatTarget, let source = parsed.sections.first(where: { $0.label.map(ChartSectionModel.withoutCount) == again }) {
+                section = source
+            }
             let t = Transposition(from: KeyNames.note(song.key), to: KeyNames.note(key))
             sectionsOut.append(ChordPro.transposed(section, by: t))
         }
         chart.sections = sectionsOut
         let time = first.time == second.time ? first.time : first.time
-        return Song(id: id, title: name, artist: [first.artist, second.artist].joined(separator: " / "), key: key, time: time, bpm: first.bpm,
-                    starter: false, combined: true,
-                    credits: ["Combined from \(first.title) and \(second.title)"] + first.credits + second.credits.filter { !first.credits.contains($0) },
-                    chordPro: ChordPro.write(chart), countInBars: first.countInBars)
+        return Song(
+            id: id, title: name, artist: [first.artist, second.artist].joined(separator: " / "), key: key, time: time, bpm: first.bpm,
+            starter: false, combined: true,
+            credits: ["Combined from \(first.title) and \(second.title)"] + first.credits + second.credits.filter { !first.credits.contains($0) },
+            chordPro: ChordPro.write(chart), countInBars: first.countInBars)
     }
 }
 

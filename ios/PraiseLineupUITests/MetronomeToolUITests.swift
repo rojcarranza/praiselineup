@@ -16,7 +16,8 @@ final class MetronomeToolUITests: UITestCase {
 
     private func launch(_ route: String, me: String, reset: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "me=\(me)"]
+        app.launchArguments =
+            ["-plRoute", route, "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "me=\(me)"]
             + (reset ? ["-plResetStore"] : [])
         app.launch()
         return app
@@ -87,8 +88,10 @@ final class MetronomeToolUITests: UITestCase {
     /// iPad's sidebar as on an iPhone's tabs.
     func testAJustMePlayersLineupSidePlaysTheirOwnSetlist() {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-plResetStore", "-showStarterSongs", "1",
-                               "-smallestTextSize", "14"]
+        app.launchArguments = [
+            "-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-plResetStore", "-showStarterSongs", "1",
+            "-smallestTextSize", "14",
+        ]
         app.launch()
         XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10), "the metronome did not open on Free")
         let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
@@ -128,8 +131,10 @@ final class MetronomeToolUITests: UITestCase {
     /// from the Library plays the saved tempo. StarterLibrary.json charts A Mighty Fortress Is Our God at 84.
     func testAJustMePlayersSaveForTeamOnTheirSetlistNeverWritesToTheSampleChurchsDate() {
         var app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-plResetStore", "-showStarterSongs", "1",
-                               "-smallestTextSize", "14"]
+        app.launchArguments = [
+            "-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-plResetStore", "-showStarterSongs", "1",
+            "-smallestTextSize", "14",
+        ]
         app.launch()
         XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10), "the metronome did not open on Free")
         app.section("Practice").tap()
@@ -156,7 +161,10 @@ final class MetronomeToolUITests: UITestCase {
         app.terminate()
 
         app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-mighty-fortress", "-plSilentAudio", "-myPart", "Drums", "-plState", "justMe=1", "-showStarterSongs", "1", "-smallestTextSize", "14"]
+        app.launchArguments = [
+            "-plRoute", "song-mighty-fortress", "-plSilentAudio", "-myPart", "Drums", "-plState", "justMe=1", "-showStarterSongs", "1", "-smallestTextSize",
+            "14",
+        ]
         app.launch()
         XCTAssertEqual(panelTempo(app), "85", "Save for team on a Just me setlist song did not save the song's own tempo on this phone")
         shoot("justme-save-for-team-library-chart")
@@ -166,8 +174,10 @@ final class MetronomeToolUITests: UITestCase {
     /// Change opens Choose a lineup, a past date plays its own songs and offers no Save for team, and a date of another group opens that group.
     func testAPastLineupCanBeChosenAndPlaysItsOwnSongsWithoutSaveForTeam() {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "tools-metronome", "-plSilentAudio", "-plResetStore", "-plState", "groups=2,earlier=1,me=leader",
-                               "-smallestTextSize", "14", "-myPart", "Drums", "-showStarterSongs", "1"]
+        app.launchArguments = [
+            "-plRoute", "tools-metronome", "-plSilentAudio", "-plResetStore", "-plState", "groups=2,earlier=1,me=leader",
+            "-smallestTextSize", "14", "-myPart", "Drums", "-showStarterSongs", "1",
+        ]
         app.launch()
         // The next date of this set-up has no songs, so the page opens on Free.
         XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10))
@@ -203,8 +213,10 @@ final class MetronomeToolUITests: UITestCase {
     /// songs, so after an earlier date a person can go back to it without switching to Free and reopening the page.
     func testTheNextDateWithNoSongsIsPickableAgainAfterAnEarlierDate() {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "tools-metronome", "-plSilentAudio", "-plResetStore", "-plState", "groups=2,earlier=1,me=leader",
-                               "-smallestTextSize", "14", "-myPart", "Drums", "-showStarterSongs", "1"]
+        app.launchArguments = [
+            "-plRoute", "tools-metronome", "-plSilentAudio", "-plResetStore", "-plState", "groups=2,earlier=1,me=leader",
+            "-smallestTextSize", "14", "-myPart", "Drums", "-showStarterSongs", "1",
+        ]
         app.launch()
         XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10), "the next date has no songs, so the page opens on Free")
         let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }

@@ -1,23 +1,24 @@
 import AVFoundation
 import XCTest
+
 @testable import PraiseLineup
 
 /// Chord lights on the beat (PRD 6.3, Q16): beats per chord entered once in the song editor, and the chord sounding found from the click's beat.
 final class ChordTimelineTests: XCTestCase {
     private let amazing = """
-    {title: Amazing Grace}
-    {time: 3/4}
-    {start_of_verse: Verse 1}
-    A[G]mazing [G7]grace, how [C]sweet the [G]sound
-    {x_beats: 3 3 6 3}
-    That [G]saved a [Em]wretch like [D]me
-    {x_beats: 3 6 3}
-    {end_of_verse}
-    {start_of_chorus: Chorus}
-    [C]Praise [G]Him
-    {end_of_chorus}
-    {chorus: Chorus (2x)}
-    """
+        {title: Amazing Grace}
+        {time: 3/4}
+        {start_of_verse: Verse 1}
+        A[G]mazing [G7]grace, how [C]sweet the [G]sound
+        {x_beats: 3 3 6 3}
+        That [G]saved a [Em]wretch like [D]me
+        {x_beats: 3 6 3}
+        {end_of_verse}
+        {start_of_chorus: Chorus}
+        [C]Praise [G]Him
+        {end_of_chorus}
+        {chorus: Chorus (2x)}
+        """
 
     private func timeline(_ text: String, beatsPerBar: Int = 3) -> ChordTimeline? {
         ChordTimeline(sections: ChordPro.parse(text).sections.anchoredToChart, beatsPerBar: beatsPerBar)
@@ -40,7 +41,8 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertEqual(t.entries.prefix(7).map(\.beats), [3, 3, 6, 3, 3, 6, 3])
         XCTAssertEqual(t.entries.prefix(7).map(\.start), [0, 3, 6, 12, 15, 18, 24])
         // The chorus: guessed from its words (a bar of 3 has no half, so each of its two chords gets a bar), then "Chorus (2x)" plays it twice with no chord to light.
-        XCTAssertEqual(t.entries[7].beats, 3); XCTAssertEqual(t.entries[8].beats, 3)
+        XCTAssertEqual(t.entries[7].beats, 3)
+        XCTAssertEqual(t.entries[8].beats, 3)
         XCTAssertNil(t.entries[9].anchor)
         XCTAssertEqual(t.entries[9].beats, 12)
         XCTAssertEqual(t.totalBeats, 27 + 6 + 12)
@@ -70,9 +72,9 @@ final class ChordTimelineTests: XCTestCase {
         let t = try XCTUnwrap(timeline(amazing))
         func chord(_ beat: Int) -> Int? { t.entry(atBeat: beat)?.anchor?.segment }
         // "A" is the line's first segment and has no chord, so [G] is segment 1.
-        XCTAssertEqual(chord(0), 1)   // A[G]mazing
+        XCTAssertEqual(chord(0), 1)  // A[G]mazing
         XCTAssertEqual(chord(2), 1)
-        XCTAssertEqual(chord(3), 2)   // G7
+        XCTAssertEqual(chord(3), 2)  // G7
         XCTAssertEqual(chord(11), 3)  // C holds six beats
         XCTAssertEqual(t.entry(atBeat: 12)?.anchor, InkAnchor(section: 0, line: 0, segment: 4))
         XCTAssertEqual(t.entry(atBeat: 15)?.anchor, InkAnchor(section: 0, line: 1, segment: 1))
@@ -109,7 +111,8 @@ final class ChordTimelineTests: XCTestCase {
     // MARK: The click's beat
 
     func testSongBeatCountsLightsAfterTheCountIn() {
-        let four = Meter(time: "4/4"), six = Meter(time: "6/8")
+        let four = Meter(time: "4/4")
+        let six = Meter(time: "6/8")
         // The click plays a step a beat: one bar of count-in is 4 steps.
         XCTAssertEqual(MetronomeEngine.songBeat(index: 4, countInTicks: 4, meter: four, sound: .click), 0)
         XCTAssertEqual(MetronomeEngine.songBeat(index: 9, countInTicks: 4, meter: four, sound: .click), 5)
@@ -203,7 +206,9 @@ final class ChordTimelineTests: XCTestCase {
         draft.clearBeats(section: 0, line: 0)
         XCTAssertFalse(draft.text.contains("x_beats"))
         // It reaches the saved chart, so every device and the song page read the same beats.
-        draft.title = "T"; draft.writers = "W"; draft.copyright = "C"
+        draft.title = "T"
+        draft.writers = "W"
+        draft.copyright = "C"
         draft.setBeats(section: 0, line: 1, chord: 0, to: 4)
         XCTAssertEqual(draft.song(existing: nil, id: "t").chart.sections[0].lines[1].beats, [4])
     }
@@ -224,14 +229,14 @@ final class ChordTimelineTests: XCTestCase {
 
     /// Praise You Anywhere as typed from the screenshot of the captain's chart: a dash row with no bar lines, and a lyric line with no chord.
     private let praise = """
-    {start_of_verse: Intro}
-    [B] – [Ema9] –
-    {end_of_verse}
-    {start_of_verse: Verse 2}
-    Sometimes you've gotta [B]shout it
-    From the mountain, louder in the valley
-    {end_of_verse}
-    """
+        {start_of_verse: Intro}
+        [B] – [Ema9] –
+        {end_of_verse}
+        {start_of_verse: Verse 2}
+        Sometimes you've gotta [B]shout it
+        From the mountain, louder in the valley
+        {end_of_verse}
+        """
 
     func testARowOfDashesWithNoBarLinesIsOneBoxABar() throws {
         let t = try XCTUnwrap(timeline(praise, beatsPerBar: 4))
@@ -250,7 +255,8 @@ final class ChordTimelineTests: XCTestCase {
         let bars = try XCTUnwrap(timeline("{start_of_verse}\n| [C] / / / | [D] / / / |\n{x_beats: 6 2}\n{end_of_verse}", beatsPerBar: 4))
         XCTAssertEqual(bars.entries.map(\.beats), [6, 2])
         XCTAssertEqual(ChordPro.parse(ChordPro.write(ChordPro.parse(intro))).sections[0].lines[0].beats, [16, 12], "round trip")
-        XCTAssertNil(ChordPro.parse("{start_of_verse}\n| [C] / / / | [D] / / / |\n{x_beats: 6}\n{end_of_verse}").sections[0].lines[0].beats, "one number for two chords")
+        XCTAssertNil(
+            ChordPro.parse("{start_of_verse}\n| [C] / / / | [D] / / / |\n{x_beats: 6}\n{end_of_verse}").sections[0].lines[0].beats, "one number for two chords")
     }
 
     func testBeatsReachBeyondThirtyTwo() {
@@ -266,7 +272,9 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertEqual(shout.chord, "B")
         XCTAssertEqual(shout.beats, 12 + 12, "its own line plus the chordless line, whose length is not lost")
         XCTAssertEqual(t.totalBeats, 16 + 24)
-        XCTAssertNil(timeline("{start_of_verse}\nWords first\n[C]then a chord\n{end_of_verse}", beatsPerBar: 4)?.entries.first.flatMap { $0.start == 0 ? nil : $0 }, "words before any chord add no time")
+        XCTAssertNil(
+            timeline("{start_of_verse}\nWords first\n[C]then a chord\n{end_of_verse}", beatsPerBar: 4)?.entries.first.flatMap { $0.start == 0 ? nil : $0 },
+            "words before any chord add no time")
     }
 
     func testBeatsUnderASungLineWithAHeldBeatCountEveryBracketedChord() throws {
@@ -281,7 +289,8 @@ final class ChordTimelineTests: XCTestCase {
     }
 
     func testALineWithNoChordAfterARepeatDoesNotPlayTheRepeatAgain() throws {
-        let text = "{start_of_chorus: Chorus}\n[C]Praise [G]Him\n{x_beats: 2 4}\n{end_of_chorus}\n{chorus: Chorus (2x)}\n{start_of_verse: Verse 3}\nHoly holy holy\n{end_of_verse}"
+        let text =
+            "{start_of_chorus: Chorus}\n[C]Praise [G]Him\n{x_beats: 2 4}\n{end_of_chorus}\n{chorus: Chorus (2x)}\n{start_of_verse: Verse 3}\nHoly holy holy\n{end_of_verse}"
         let t = try XCTUnwrap(timeline(text, beatsPerBar: 4))
         XCTAssertEqual(t.entries[2].beats, 12, "the repeat plays the 6-beat chorus twice")
         XCTAssertEqual(t.played.map(\.chord), ["C", "G", "C", "G", "C", "G", nil], "the chorus three times in all: once, then twice for the repeat")
@@ -292,7 +301,8 @@ final class ChordTimelineTests: XCTestCase {
     }
 
     func testALineWithNoChordOpeningASectionLeavesTheSectionBeforeItsOwnLength() throws {
-        let text = "{start_of_chorus: Chorus}\n[C]Praise [G]Him\n{x_beats: 2 4}\n{end_of_chorus}\n{start_of_verse: Verse 2}\nHoly holy holy\n{end_of_verse}\n{chorus: Chorus}"
+        let text =
+            "{start_of_chorus: Chorus}\n[C]Praise [G]Him\n{x_beats: 2 4}\n{end_of_chorus}\n{start_of_verse: Verse 2}\nHoly holy holy\n{end_of_verse}\n{chorus: Chorus}"
         let t = try XCTUnwrap(timeline(text, beatsPerBar: 4))
         XCTAssertEqual(t.entries.prefix(2).map(\.end), [2, 6], "the chorus still ends on beat 6")
         let verse = t.entries[2]

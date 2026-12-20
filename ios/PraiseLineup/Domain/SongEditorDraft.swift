@@ -112,8 +112,10 @@ struct SongEditorDraft: Equatable {
                 let chords = line.segments.compactMap(\.chord)
                 guard !chords.isEmpty, BarRow(line, beatsPerBar: beatsPerBar) == nil else { continue }
                 let entered = line.beats.flatMap { $0.count == chords.count ? $0 : nil }
-                out.append(BeatsLine(section: s, line: l, sectionLabel: section.label, lyrics: line.lyrics.trimmingCharacters(in: .whitespaces), chords: chords,
-                                     beats: entered ?? BeatGuess.beats(for: line, beatsPerBar: beatsPerBar), entered: entered != nil))
+                out.append(
+                    BeatsLine(
+                        section: s, line: l, sectionLabel: section.label, lyrics: line.lyrics.trimmingCharacters(in: .whitespaces), chords: chords,
+                        beats: entered ?? BeatGuess.beats(for: line, beatsPerBar: beatsPerBar), entered: entered != nil))
             }
         }
         return out
@@ -122,7 +124,8 @@ struct SongEditorDraft: Equatable {
     /// Sets how many beats chord `index` of the line plays; the other chords of the line keep theirs, or the guess if none were entered.
     mutating func setBeats(section: Int, line: Int, chord index: Int, to beats: Int) {
         guard let current = beatsLines.first(where: { $0.section == section && $0.line == line }), current.beats.indices.contains(index),
-              ChordPro.beatsRange.contains(beats) else { return }
+            ChordPro.beatsRange.contains(beats)
+        else { return }
         var all = current.beats
         all[index] = beats
         text = ChordPro.settingBeats(in: text, section: section, line: line, to: all)
@@ -281,21 +284,23 @@ struct SongEditorDraft: Equatable {
             lines += licence.isEmpty && !ccli.isEmpty ? [SampleChurch.ccliLicence] : licence
             credits = lines
         }
-        return Song(id: id, title: title.trimmingCharacters(in: .whitespaces), artist: writers, key: key, time: time, bpm: bpm,
-                    starter: false, combined: existing?.combined ?? false, credits: credits, chordPro: chordPro,
-                    stageNote: existing?.stageNote, feel: existing?.feel, subdivision: existing?.subdivision, countInBars: existing?.countInBars ?? 1, archived: existing?.archived)
+        return Song(
+            id: id, title: title.trimmingCharacters(in: .whitespaces), artist: writers, key: key, time: time, bpm: bpm,
+            starter: false, combined: existing?.combined ?? false, credits: credits, chordPro: chordPro,
+            stageNote: existing?.stageNote, feel: existing?.feel, subdivision: existing?.subdivision, countInBars: existing?.countInBars ?? 1,
+            archived: existing?.archived)
     }
 
     /// PRD 7.5's Amazing Grace, as `-plState editor=sample` pastes it for pictures.
     static let sampleChordPro = """
-    {title: Amazing Grace}
-    {lyricist: John Newton}
-    {key: G}
-    {tempo: 72}
-    {time: 3/4}
-    {start_of_verse}
-    A[G]mazing [G7]grace, how [C]sweet the [G]sound
-    That [G]saved a [Em]wretch like [D]me
-    {end_of_verse}
-    """
+        {title: Amazing Grace}
+        {lyricist: John Newton}
+        {key: G}
+        {tempo: 72}
+        {time: 3/4}
+        {start_of_verse}
+        A[G]mazing [G7]grace, how [C]sweet the [G]sound
+        That [G]saved a [Em]wretch like [D]me
+        {end_of_verse}
+        """
 }

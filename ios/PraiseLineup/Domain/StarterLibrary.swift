@@ -17,8 +17,9 @@ enum StarterLibrary {
     static func load(_ url: URL?) -> [Song] {
         guard let url, let data = try? Data(contentsOf: url), let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return [] }
         return entries.map {
-            Song(id: $0.id, title: $0.title, artist: $0.artist, key: $0.key, time: $0.time, bpm: $0.bpm, starter: true,
-                 credits: $0.credits, chordPro: $0.chordPro, feel: nil, subdivision: "8ths", countInBars: 1)
+            Song(
+                id: $0.id, title: $0.title, artist: $0.artist, key: $0.key, time: $0.time, bpm: $0.bpm, starter: true,
+                credits: $0.credits, chordPro: $0.chordPro, feel: nil, subdivision: "8ths", countInBars: 1)
         }
     }
 }

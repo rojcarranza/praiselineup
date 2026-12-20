@@ -38,14 +38,23 @@ struct ParkedGroup: Codable {
     /// The person this group was parked for. nil on a store saved before: it then belongs to whoever is signed in.
     var owner: UUID?
 
-    init(church: ChurchDTO, teamID: UUID? = nil, teamName: String? = nil, members: [MemberDTO] = [], inviteCode: String? = nil,
-         songs: [Song] = [], services: [Service]? = nil, lineups: [String: Lineup]? = nil, readyMarks: ReadyMarks? = nil, ready: Set<String>? = nil,
-         teamBpm: [String: Int] = [:], dismissedAnnouncement: String? = nil, team: TeamState? = nil, sync: SyncState? = nil,
-         dates: [GroupDate] = [], sharedInk: [String: [InkLayer]]? = nil, owner: UUID? = nil) {
-        self.church = church; self.teamID = teamID; self.teamName = teamName; self.members = members; self.inviteCode = inviteCode
-        rows = GroupRows(songs: songs, services: services, lineups: lineups, readyMarks: readyMarks, teamBpm: teamBpm,
-                         dismissedAnnouncement: dismissedAnnouncement, team: team, sync: sync, sharedInk: sharedInk)
-        self.ready = ready; self.dates = dates; self.owner = owner
+    init(
+        church: ChurchDTO, teamID: UUID? = nil, teamName: String? = nil, members: [MemberDTO] = [], inviteCode: String? = nil,
+        songs: [Song] = [], services: [Service]? = nil, lineups: [String: Lineup]? = nil, readyMarks: ReadyMarks? = nil, ready: Set<String>? = nil,
+        teamBpm: [String: Int] = [:], dismissedAnnouncement: String? = nil, team: TeamState? = nil, sync: SyncState? = nil,
+        dates: [GroupDate] = [], sharedInk: [String: [InkLayer]]? = nil, owner: UUID? = nil
+    ) {
+        self.church = church
+        self.teamID = teamID
+        self.teamName = teamName
+        self.members = members
+        self.inviteCode = inviteCode
+        rows = GroupRows(
+            songs: songs, services: services, lineups: lineups, readyMarks: readyMarks, teamBpm: teamBpm,
+            dismissedAnnouncement: dismissedAnnouncement, team: team, sync: sync, sharedInk: sharedInk)
+        self.ready = ready
+        self.dates = dates
+        self.owner = owner
     }
 
     private enum Keys: String, CodingKey {
@@ -67,16 +76,17 @@ struct ParkedGroup: Codable {
         if let saved = try c.decodeIfPresent(GroupRows.self, forKey: .rows) {
             rows = saved
         } else {
-            rows = GroupRows(songs: try c.decodeIfPresent([Song].self, forKey: .songs) ?? [],
-                             services: try c.decodeIfPresent([Service].self, forKey: .services),
-                             lineups: try c.decodeIfPresent([String: Lineup].self, forKey: .lineups),
-                             readyMarks: try c.decodeIfPresent(ReadyMarks.self, forKey: .readyMarks),
-                             teamBpm: try c.decodeIfPresent([String: Int].self, forKey: .teamBpm) ?? [:],
-                             dismissedAnnouncement: try c.decodeIfPresent(String.self, forKey: .dismissedAnnouncement),
-                             team: try c.decodeIfPresent(TeamState.self, forKey: .team),
-                             sync: try c.decodeIfPresent(SyncState.self, forKey: .sync),
-                             sharedInk: try c.decodeIfPresent([String: [InkLayer]].self, forKey: .sharedInk),
-                             sharedLineNotes: try c.decodeIfPresent([String: [LineNote]].self, forKey: .sharedLineNotes))
+            rows = GroupRows(
+                songs: try c.decodeIfPresent([Song].self, forKey: .songs) ?? [],
+                services: try c.decodeIfPresent([Service].self, forKey: .services),
+                lineups: try c.decodeIfPresent([String: Lineup].self, forKey: .lineups),
+                readyMarks: try c.decodeIfPresent(ReadyMarks.self, forKey: .readyMarks),
+                teamBpm: try c.decodeIfPresent([String: Int].self, forKey: .teamBpm) ?? [:],
+                dismissedAnnouncement: try c.decodeIfPresent(String.self, forKey: .dismissedAnnouncement),
+                team: try c.decodeIfPresent(TeamState.self, forKey: .team),
+                sync: try c.decodeIfPresent(SyncState.self, forKey: .sync),
+                sharedInk: try c.decodeIfPresent([String: [InkLayer]].self, forKey: .sharedInk),
+                sharedLineNotes: try c.decodeIfPresent([String: [LineNote]].self, forKey: .sharedLineNotes))
         }
     }
 
@@ -94,16 +104,46 @@ struct ParkedGroup: Codable {
     }
 
     // The rows by their old names, so the code that reads a parked group's songs or sync row is unchanged.
-    var songs: [Song] { get { rows.songs } set { rows.songs = newValue } }
-    var services: [Service]? { get { rows.services } set { rows.services = newValue } }
-    var lineups: [String: Lineup]? { get { rows.lineups } set { rows.lineups = newValue } }
-    var readyMarks: ReadyMarks? { get { rows.readyMarks } set { rows.readyMarks = newValue } }
-    var teamBpm: [String: Int] { get { rows.teamBpm } set { rows.teamBpm = newValue } }
-    var dismissedAnnouncement: String? { get { rows.dismissedAnnouncement } set { rows.dismissedAnnouncement = newValue } }
-    var team: TeamState? { get { rows.team } set { rows.team = newValue } }
-    var sync: SyncState? { get { rows.sync } set { rows.sync = newValue } }
-    var sharedInk: [String: [InkLayer]]? { get { rows.sharedInk } set { rows.sharedInk = newValue } }
-    var sharedLineNotes: [String: [LineNote]]? { get { rows.sharedLineNotes } set { rows.sharedLineNotes = newValue } }
+    var songs: [Song] {
+        get { rows.songs }
+        set { rows.songs = newValue }
+    }
+    var services: [Service]? {
+        get { rows.services }
+        set { rows.services = newValue }
+    }
+    var lineups: [String: Lineup]? {
+        get { rows.lineups }
+        set { rows.lineups = newValue }
+    }
+    var readyMarks: ReadyMarks? {
+        get { rows.readyMarks }
+        set { rows.readyMarks = newValue }
+    }
+    var teamBpm: [String: Int] {
+        get { rows.teamBpm }
+        set { rows.teamBpm = newValue }
+    }
+    var dismissedAnnouncement: String? {
+        get { rows.dismissedAnnouncement }
+        set { rows.dismissedAnnouncement = newValue }
+    }
+    var team: TeamState? {
+        get { rows.team }
+        set { rows.team = newValue }
+    }
+    var sync: SyncState? {
+        get { rows.sync }
+        set { rows.sync = newValue }
+    }
+    var sharedInk: [String: [InkLayer]]? {
+        get { rows.sharedInk }
+        set { rows.sharedInk = newValue }
+    }
+    var sharedLineNotes: [String: [LineNote]]? {
+        get { rows.sharedLineNotes }
+        set { rows.sharedLineNotes = newValue }
+    }
 }
 
 /// One coming date of one group, as Lineup lists it.
@@ -134,7 +174,9 @@ struct GroupInfo: Identifiable, Hashable {
     var summary: String {
         // A group this phone has not read the members of yet has none listed: no count is better than "0 people".
         let size = members == 0 ? nil : String(localized: "\(members) people")
-        return [church.kind == .band ? String(localized: "Band") : String(localized: "Church"), size, myPart.map { plRoleText($0).lowercased() }].compactMap { $0 }.joined(separator: " · ")
+        return [church.kind == .band ? String(localized: "Band") : String(localized: "Church"), size, myPart.map { plRoleText($0).lowercased() }].compactMap {
+            $0
+        }.joined(separator: " · ")
     }
 }
 
@@ -154,9 +196,12 @@ struct LineupDate: Identifiable, Hashable {
     var kindTag: String { group.church.kind == .band ? String(localized: "Band") : String(localized: "Church") }
     /// "Riverside · 5 songs · you: keys", under a past date; the song count is left out when this phone does not know it.
     var earlierSubtitle: String {
-        [group.church.name, date.songs.map { String(localized: "\($0) songs") }, date.myPart.map { String(localized: "you: \(plRoleText($0).lowercased())") }].compactMap { $0 }.joined(separator: " · ")
+        [group.church.name, date.songs.map { String(localized: "\($0) songs") }, date.myPart.map { String(localized: "you: \(plRoleText($0).lowercased())") }]
+            .compactMap { $0 }.joined(separator: " · ")
     }
-    var subtitle: String { [group.church.name, date.myPart.map { String(localized: "you: \(plRoleText($0).lowercased())") }].compactMap { $0 }.joined(separator: " · ") }
+    var subtitle: String {
+        [group.church.name, date.myPart.map { String(localized: "you: \(plRoleText($0).lowercased())") }].compactMap { $0 }.joined(separator: " · ")
+    }
 }
 
 extension ChurchState {
@@ -166,15 +211,24 @@ extension ChurchState {
         var rows = GroupRows()
         rows.songs = customSongs.filter { $0.own != true }
         customSongs.removeAll { $0.own != true }
-        rows.services = services; services = nil
-        rows.lineups = lineups; lineups = nil
-        rows.readyMarks = readyByDate; readyByDate = nil
-        rows.teamBpm = teamBpm; teamBpm = [:]
-        rows.dismissedAnnouncement = dismissedAnnouncement; dismissedAnnouncement = nil
-        rows.team = team; team = TeamState()
-        rows.sync = sync; sync = nil
-        rows.sharedInk = sharedInk; sharedInk = nil
-        rows.sharedLineNotes = sharedLineNotes; sharedLineNotes = nil
+        rows.services = services
+        services = nil
+        rows.lineups = lineups
+        lineups = nil
+        rows.readyMarks = readyByDate
+        readyByDate = nil
+        rows.teamBpm = teamBpm
+        teamBpm = [:]
+        rows.dismissedAnnouncement = dismissedAnnouncement
+        dismissedAnnouncement = nil
+        rows.team = team
+        team = TeamState()
+        rows.sync = sync
+        sync = nil
+        rows.sharedInk = sharedInk
+        sharedInk = nil
+        rows.sharedLineNotes = sharedLineNotes
+        sharedLineNotes = nil
         return rows
     }
 
@@ -198,14 +252,23 @@ extension ChurchState {
     /// `keepingTypedSongs`: songs typed on this phone before there was a group stay, for the group a sign-in finds to take (`syncChurch`).
     mutating func clearRows(team next: TeamState = TeamState(), keepingTypedSongs: Bool = false) {
         customSongs.removeAll { sync?.songVersions[$0.id] != nil || (!keepingTypedSongs && $0.own != true) }
-        services = nil; lineups = nil; readyEvent(.cleared); teamBpm = [:]; dismissedAnnouncement = nil
-        team = next; sync = nil; sharedInk = nil; sharedLineNotes = nil
+        services = nil
+        lineups = nil
+        readyEvent(.cleared)
+        teamBpm = [:]
+        dismissedAnnouncement = nil
+        team = next
+        sync = nil
+        sharedInk = nil
+        sharedLineNotes = nil
     }
 
     /// Moves the open group's rows into `parked`, leaving the fields for the next group to fill.
     mutating func parkOpenGroup(keepingSend: Bool = false) {
         guard let account, let church = account.church else { return }
-        var group = ParkedGroup(church: church, teamID: account.teamID, teamName: account.teamName, members: account.members, inviteCode: account.inviteCode, owner: account.user.id)
+        var group = ParkedGroup(
+            church: church, teamID: account.teamID, teamName: account.teamName, members: account.members, inviteCode: account.inviteCode, owner: account.user.id
+        )
         group.rows = takeRows()
         // A change on its way does not leave with the group as if it were still on its way: it waits again. Opening another group while a
         // round sends it (`keepingSend`) leaves it on its way: the round owns the group and finishes or refuses it there.
@@ -232,9 +295,16 @@ extension ChurchState {
         let mine = (church: church, teamID: account.teamID, teamName: account.teamName, members: account.members, inviteCode: account.inviteCode)
         let rows = takeRows()
         putRows(other.rows)
-        self.account?.church = other.church; self.account?.teamID = other.teamID; self.account?.teamName = other.teamName
-        self.account?.members = other.members; self.account?.inviteCode = other.inviteCode
-        other.church = mine.church; other.teamID = mine.teamID; other.teamName = mine.teamName; other.members = mine.members; other.inviteCode = mine.inviteCode
+        self.account?.church = other.church
+        self.account?.teamID = other.teamID
+        self.account?.teamName = other.teamName
+        self.account?.members = other.members
+        self.account?.inviteCode = other.inviteCode
+        other.church = mine.church
+        other.teamID = mine.teamID
+        other.teamName = mine.teamName
+        other.members = mine.members
+        other.inviteCode = mine.inviteCode
         other.rows = rows
         parked?[id.uuidString] = other
         return true
@@ -245,7 +315,10 @@ extension ChurchState {
         guard let group = parked?[id.uuidString] else { return }
         // A group listed but never opened has empty rows. The open fields already hold this group's own (a store saved before a session
         // ended kept them there), so an empty copy never overwrites them.
-        if group.rows == GroupRows(), sync?.churchID == id { parked?[id.uuidString] = nil; return }
+        if group.rows == GroupRows(), sync?.churchID == id {
+            parked?[id.uuidString] = nil
+            return
+        }
         putRows(group.rows)
         parked?[id.uuidString] = nil
     }
@@ -264,16 +337,18 @@ extension ChurchStore {
     var calendarGroups: [CalendarGroup] {
         // A parked group's schedule is the dates sync keeps fresh for it (its saved services are a snapshot from when it was parked).
         let parkedGroups = state.visibleParked.values.sorted { $0.church.id.uuidString < $1.church.id.uuidString }.map { group in
-            CalendarGroup(services: group.dates.compactMap { date -> Service? in
-                let parts = date.myParts ?? date.myPart.map { [$0] } ?? []
-                guard !parts.isEmpty else { return nil }
-                return Service(id: date.id, date: date.date, assignments: Dictionary(parts.map { ($0, me.key) }, uniquingKeysWith: { first, _ in first }))
-            }, team: group.teamName ?? SampleChurch.teamName,
-               events: group.church.kind == .church ? (group.sync?.events ?? []) : [], church: group.church.name,
-               renamedKeys: CalendarGroup.keys(services: group.sync?.renamedServices, events: group.sync?.renamedEvents))
+            CalendarGroup(
+                services: group.dates.compactMap { date -> Service? in
+                    let parts = date.myParts ?? date.myPart.map { [$0] } ?? []
+                    guard !parts.isEmpty else { return nil }
+                    return Service(id: date.id, date: date.date, assignments: Dictionary(parts.map { ($0, me.key) }, uniquingKeysWith: { first, _ in first }))
+                }, team: group.teamName ?? SampleChurch.teamName,
+                events: group.church.kind == .church ? (group.sync?.events ?? []) : [], church: group.church.name,
+                renamedKeys: CalendarGroup.keys(services: group.sync?.renamedServices, events: group.sync?.renamedEvents))
         }
-        let open = CalendarGroup(services: services, team: teamName, events: churchEvents, church: churchName,
-                                 renamedKeys: CalendarGroup.keys(services: state.sync?.renamedServices, events: state.sync?.renamedEvents))
+        let open = CalendarGroup(
+            services: services, team: teamName, events: churchEvents, church: churchName,
+            renamedKeys: CalendarGroup.keys(services: state.sync?.renamedServices, events: state.sync?.renamedEvents))
         return [open] + parkedGroups
     }
 
@@ -286,14 +361,20 @@ extension ChurchStore {
     /// Queues a change about a song to the group the song belongs to: a tempo, drawing or note on a parked group's song waits in that
     /// group's outbox, and goes to that group's address, never the open group's.
     func enqueue(_ op: OutboxOp, forSong id: String) {
-        if let group = parkedGroup(holdingSong: id) { inGroup(group) { $0.enqueue(op) }; onOutboxChange?() } else { enqueue(op) }
+        if let group = parkedGroup(holdingSong: id) {
+            inGroup(group) { $0.enqueue(op) }
+            onOutboxChange?()
+        } else {
+            enqueue(op)
+        }
     }
 
     /// Every group this person is in: the open one and the parked ones, by name.
     var groups: [GroupInfo] {
         var all: [GroupInfo] = []
         if let account = state.account, let church = account.church {
-            all.append(GroupInfo(church: church, members: account.members.count, myPart: account.members.first { $0.userID == account.user.id }?.part, isOpen: true))
+            all.append(
+                GroupInfo(church: church, members: account.members.count, myPart: account.members.first { $0.userID == account.user.id }?.part, isOpen: true))
         }
         for group in state.visibleParked.values {
             let me = state.account?.user.id
@@ -308,7 +389,9 @@ extension ChurchStore {
     /// Opens another group of this person's: the open one's rows park, this one's come back.
     func open(group id: UUID) {
         guard let account = state.account, account.church?.id != id, let group = state.visibleParked[id.uuidString] else { return }
-        setAccount(AccountSnapshot(user: account.user, church: group.church, teamID: group.teamID, teamName: group.teamName, members: group.members, inviteCode: group.inviteCode))
+        setAccount(
+            AccountSnapshot(
+                user: account.user, church: group.church, teamID: group.teamID, teamName: group.teamName, members: group.members, inviteCode: group.inviteCode))
     }
 
     /// The group a tapped push is about: the one that holds its date, else the one whose team it names; nil when neither is this person's.
@@ -341,7 +424,10 @@ extension ChurchStore {
             .sorted { $0.date.date != $1.date.date ? $0.date.date > $1.date.date : $0.group.church.name < $1.group.church.name }
         if let perGroup {
             var seen: [UUID: Int] = [:]
-            all = all.filter { seen[$0.group.id, default: 0] += 1; return seen[$0.group.id]! <= perGroup }
+            all = all.filter {
+                seen[$0.group.id, default: 0] += 1
+                return seen[$0.group.id]! <= perGroup
+            }
         }
         return all
     }
@@ -354,8 +440,9 @@ extension ChurchStore {
             if group.isOpen {
                 dates = (state.services ?? []).map { service in
                     let songs = state.lineup(for: service.id).entries.compactMap { song($0.songID) }
-                    return GroupDate(id: service.id, groupID: group.id, date: service.date, myPart: myPart(in: service), kind: service.kind,
-                                     songs: songs.count, ready: state.readyMarks.count(of: songs.map(\.id), on: service.id))
+                    return GroupDate(
+                        id: service.id, groupID: group.id, date: service.date, myPart: myPart(in: service), kind: service.kind,
+                        songs: songs.count, ready: state.readyMarks.count(of: songs.map(\.id), on: service.id))
                 }
             } else {
                 dates = state.visibleParked[group.id.uuidString]?.dates ?? []
@@ -410,7 +497,11 @@ extension ChurchStore {
     /// A person the server took out of a group leaves its member list here at once; the next refresh reads the server's own list.
     func removeMember(_ userID: UUID, from id: UUID) {
         mutate { state in
-            if state.account?.church?.id == id { state.account?.members.removeAll { $0.userID == userID } } else { state.parked?[id.uuidString]?.members.removeAll { $0.userID == userID } }
+            if state.account?.church?.id == id {
+                state.account?.members.removeAll { $0.userID == userID }
+            } else {
+                state.parked?[id.uuidString]?.members.removeAll { $0.userID == userID }
+            }
         }
     }
 
@@ -423,12 +514,13 @@ extension ChurchStore {
             let usedHere = Set((state.parked?[id.uuidString]?.lineups ?? [:]).values.flatMap { $0.entries.map(\.songID) })
             let live = dtos.filter { !$0.starter && $0.deletedAt == nil && (!$0.archived || usedHere.contains($0.id.uuidString)) }
             // A song this person changed or removed in the parked group and has not sent yet stays as they left it (and keeps its version).
-            let unsent = Set((state.parked?[id.uuidString]?.sync?.outbox ?? []).compactMap { op -> String? in
-                switch op {
-                case .song(let song), .removeSong(let song): song
-                default: nil
-                }
-            })
+            let unsent = Set(
+                (state.parked?[id.uuidString]?.sync?.outbox ?? []).compactMap { op -> String? in
+                    switch op {
+                    case .song(let song), .removeSong(let song): song
+                    default: nil
+                    }
+                })
             let held = (state.parked?[id.uuidString]?.songs ?? []).filter { unsent.contains($0.id) }
             var songs = live.filter { !unsent.contains($0.id.uuidString) }.map { state.song(from: $0) }
             songs += held
@@ -454,8 +546,14 @@ extension ChurchStore {
                 state.groupGuide?[id] = nil
             }
             for church in churches.map { state.keepingLook($0) } {
-                if state.account?.church?.id == church.id { state.account?.church?.handle(.listed(blocked: church.blocked)); continue }
-                if state.parked?[church.id.uuidString] != nil { state.parked?[church.id.uuidString]?.church = church; continue }
+                if state.account?.church?.id == church.id {
+                    state.account?.church?.handle(.listed(blocked: church.blocked))
+                    continue
+                }
+                if state.parked?[church.id.uuidString] != nil {
+                    state.parked?[church.id.uuidString]?.church = church
+                    continue
+                }
                 var all = state.parked ?? [:]
                 all[church.id.uuidString] = ParkedGroup(church: church, owner: state.account?.user.id)
                 state.parked = all
@@ -494,7 +592,11 @@ extension ChurchState {
         guard let church = account?.church else { return }
         groupGuide?[church.id.uuidString] = nil
         clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)))
-        account?.church = nil; account?.teamID = nil; account?.teamName = nil; account?.members = []; account?.inviteCode = nil
+        account?.church = nil
+        account?.teamID = nil
+        account?.teamName = nil
+        account?.members = []
+        account?.inviteCode = nil
         move(.lostOpenGroup)
     }
 }
@@ -502,7 +604,10 @@ extension ChurchState {
 // MARK: Library and Add song
 
 /// Where Add song puts a new song.
-enum AddTarget: Hashable { case mine, group(UUID) }
+enum AddTarget: Hashable {
+    case mine
+    case group(UUID)
+}
 
 extension ChurchStore {
     /// Adds a song to the target a run or editor took when it started. `add(_:)` reads the store's own target, so it is set just before the save.
@@ -557,7 +662,8 @@ extension ChurchStore {
         let open = state.account?.church?.name ?? ""
         let openID = state.account?.church?.id
         return state.listedSongs.map { song -> LibrarySong in
-            let mine = song.own == true, group = !mine && !song.starter && !song.isCatalog
+            let mine = song.own == true
+            let group = !mine && !song.starter && !song.isCatalog
             let owner: LibraryOwner = mine ? .mine : song.starter ? .starter : song.isCatalog ? .catalog : .group(open)
             return LibrarySong(song: song, owner: owner, groupID: group ? openID : nil)
         }.ownFirst()
@@ -614,7 +720,8 @@ extension ChurchStore {
     /// The open group's copy of a song of this person's, while the group still lists it; nil for any other song.
     func groupCopy(of songID: String) -> Song? {
         guard let group = state.account?.church?.id, let own = state.customSongs.first(where: { $0.id == songID && $0.own == true }),
-              let linked = own.groupCopies?[group.uuidString] else { return nil }
+            let linked = own.groupCopies?[group.uuidString]
+        else { return nil }
         let id = state.currentSongID(linked)
         return state.customSongs.first { $0.id == id && $0.own != true && $0.archived != true }
     }
@@ -673,53 +780,72 @@ extension ChurchStore {
     /// Friday's gig above Sunday's service (PRD journey 12) whatever day of the week it runs.
     func seedTwoGroups(now: Date = PLClock.now) {
         let me = UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!
-        let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!, bandID = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
-        let churchTeam = UUID(uuidString: "3B0481C8-C4FA-45E4-A5F3-32083E14130E")!, bandTeam = UUID(uuidString: "7E0481C8-C4FA-45E4-A5F3-32083E14130E")!
+        let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!
+        let bandID = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
+        let churchTeam = UUID(uuidString: "3B0481C8-C4FA-45E4-A5F3-32083E14130E")!
+        let bandTeam = UUID(uuidString: "7E0481C8-C4FA-45E4-A5F3-32083E14130E")!
         let calendar = Calendar.current
         /// The first `weekday` after the day of `after` (today unless given), `weeks` weeks on.
         func next(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0, after: Date? = nil) -> Date {
             let start = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) ?? now
-            let day = calendar.nextDate(after: calendar.startOfDay(for: after ?? now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime) ?? start
+            let day =
+                calendar.nextDate(after: calendar.startOfDay(for: after ?? now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime) ?? start
             let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
             return calendar.date(byAdding: .day, value: 7 * weeks, to: at) ?? at
         }
         let newLife = ChurchDTO(id: churchID, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
         let wanderers = ChurchDTO(id: bandID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
-        let sam = UUID(), anna = UUID()
+        let sam = UUID()
+        let anna = UUID()
         // Test seed: `repro=same-name` names this person and a second member of New Life "Member", as the server names everyone whose
         // sign-in carried no name (PLS-587): the second plays keys on the coming Sunday, and each has a post on the feed.
         let sameName = LaunchState.current["repro"] == "same-name"
         let other = UUID(uuidString: "0DDD0DDD-4019-42AF-B2B2-5CA463ED2D9A")!
         let myName = sameName ? "Member" : "Ruth Jansen"
         let user = UserDTO(id: me, displayName: myName, ageConfirmed16: true)
-        var churchMembers = [MemberDTO(userID: anna, displayName: "Anna Visser", role: .leader, teamIDs: [churchTeam], part: "Keys"),
-                             MemberDTO(userID: me, displayName: myName, role: .member, teamIDs: [churchTeam], part: "Drums")]
+        var churchMembers = [
+            MemberDTO(userID: anna, displayName: "Anna Visser", role: .leader, teamIDs: [churchTeam], part: "Keys"),
+            MemberDTO(userID: me, displayName: myName, role: .member, teamIDs: [churchTeam], part: "Drums"),
+        ]
         if sameName { churchMembers.append(MemberDTO(userID: other, displayName: "Member", role: .member, teamIDs: [churchTeam], part: "Keys")) }
-        let bandMembers = [MemberDTO(userID: sam, displayName: "Sam Mulder", role: .churchAdmin, teamIDs: [bandTeam], part: "Guitar"),
-                           MemberDTO(userID: UUID(), displayName: "Lotte Smit", role: .member, teamIDs: [bandTeam], part: "Vocals"),
-                           MemberDTO(userID: UUID(), displayName: "Bram de Wit", role: .member, teamIDs: [bandTeam], part: "Bass"),
-                           MemberDTO(userID: me, displayName: myName, role: .member, teamIDs: [bandTeam], part: "Drums")]
-        let churchSong = Song(id: "11111111-1111-1111-1111-111111111111", title: "Great Is Thy Faithfulness", artist: "Thomas Chisholm", key: "D", time: "4/4", bpm: 72,
-                              chordPro: "{start_of_verse: Verse 1}\n[D]Great is Thy [G]faithfulness, O God my [D]Father\n{end_of_verse}")
-        let bandSong = Song(id: "22222222-2222-2222-2222-222222222222", title: "House of the Rising Sun", artist: "Traditional", key: "Am", time: "6/8", bpm: 76,
-                            chordPro: "{start_of_verse: Verse 1}\nThere is a [Am]house in New [C]Orleans\n{end_of_verse}")
-        let mine = Song(id: "own-wayfaring", title: "Wayfaring Stranger (my version)", artist: "Traditional", key: "Em", time: "4/4", bpm: 72,
-                        chordPro: "{start_of_verse: Verse 1}\nI'm a [Em]poor wayfaring [Am]stranger\n{end_of_verse}", own: true)
+        let bandMembers = [
+            MemberDTO(userID: sam, displayName: "Sam Mulder", role: .churchAdmin, teamIDs: [bandTeam], part: "Guitar"),
+            MemberDTO(userID: UUID(), displayName: "Lotte Smit", role: .member, teamIDs: [bandTeam], part: "Vocals"),
+            MemberDTO(userID: UUID(), displayName: "Bram de Wit", role: .member, teamIDs: [bandTeam], part: "Bass"),
+            MemberDTO(userID: me, displayName: myName, role: .member, teamIDs: [bandTeam], part: "Drums"),
+        ]
+        let churchSong = Song(
+            id: "11111111-1111-1111-1111-111111111111", title: "Great Is Thy Faithfulness", artist: "Thomas Chisholm", key: "D", time: "4/4", bpm: 72,
+            chordPro: "{start_of_verse: Verse 1}\n[D]Great is Thy [G]faithfulness, O God my [D]Father\n{end_of_verse}")
+        let bandSong = Song(
+            id: "22222222-2222-2222-2222-222222222222", title: "House of the Rising Sun", artist: "Traditional", key: "Am", time: "6/8", bpm: 76,
+            chordPro: "{start_of_verse: Verse 1}\nThere is a [Am]house in New [C]Orleans\n{end_of_verse}")
+        let mine = Song(
+            id: "own-wayfaring", title: "Wayfaring Stranger (my version)", artist: "Traditional", key: "Em", time: "4/4", bpm: 72,
+            chordPro: "{start_of_verse: Verse 1}\nI'm a [Em]poor wayfaring [Am]stranger\n{end_of_verse}", own: true)
         var sync = SyncState(churchID: churchID)
         sync.songVersions[churchSong.id] = 1
         var band = ParkedGroup(church: wanderers, teamID: bandTeam, teamName: "The Wanderers", members: bandMembers)
         band.songs = [bandSong]
         let gig = next(6, hour: 20, minute: 30)
-        band.dates = [GroupDate(id: "gig-1", groupID: bandID, date: gig, myPart: "Drums", kind: .gig, songs: 6, ready: 2),
-                      GroupDate(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums", kind: .rehearsal, songs: 4, ready: 0),
-                      GroupDate(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums", kind: .gig, songs: 0, ready: 0)]
-        band.services = [Service(id: "gig-1", date: gig, assignments: ["Drums": .account(me)], kind: .gig, place: "The Rusty Anchor"),
-                         Service(id: "reh-1", date: band.dates[1].date, kind: .rehearsal),
-                         Service(id: "gig-2", date: band.dates[2].date, kind: .gig)]
+        band.dates = [
+            GroupDate(id: "gig-1", groupID: bandID, date: gig, myPart: "Drums", kind: .gig, songs: 6, ready: 2),
+            GroupDate(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums", kind: .rehearsal, songs: 4, ready: 0),
+            GroupDate(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums", kind: .gig, songs: 0, ready: 0),
+        ]
+        band.services = [
+            Service(id: "gig-1", date: gig, assignments: ["Drums": .account(me)], kind: .gig, place: "The Rusty Anchor"),
+            Service(id: "reh-1", date: band.dates[1].date, kind: .rehearsal),
+            Service(id: "gig-2", date: band.dates[2].date, kind: .gig),
+        ]
         band.sync = SyncState(churchID: bandID)
         band.sync?.songVersions[bandSong.id] = 1
-        var sundays = [Service(id: "sun-1", date: next(1, hour: 10, after: gig), assignments: sameName ? ["Drums": .account(me), "Keys": .account(other)] : ["Drums": .account(me)]),
-                       Service(id: "sun-2", date: next(1, hour: 10, weeks: 1, after: gig))]
+        var sundays = [
+            Service(
+                id: "sun-1", date: next(1, hour: 10, after: gig),
+                assignments: sameName ? ["Drums": .account(me), "Keys": .account(other)] : ["Drums": .account(me)]),
+            Service(id: "sun-2", date: next(1, hour: 10, weeks: 1, after: gig)),
+        ]
         // Test seed: `repro=church-*` puts New Life's Sunday today at 10:00 with nobody assigned, so it tops Lineup
         // as in the report; `church-songs` gives it one song, `church-missing` one song id the library does not hold.
         var lineups: [String: Lineup]?
@@ -729,12 +855,16 @@ extension ChurchStore {
             if repro == "church-missing" { lineups = ["sun-1": Lineup(entries: [LineupEntry(songID: "33333333-3333-3333-3333-333333333333")])] }
             if repro == "church-serving" { sundays[0].assignments = ["Drums": .account(me)] }
         }
-        let feed = sameName ? TeamState(posts: [
-            Post(id: "0DDD0001-4019-42AF-B2B2-5CA463ED2D9A", kind: .post, author: "Member", authorKey: .account(other), body: "See you Sunday",
-                 createdAt: now.addingTimeInterval(-3_600)),
-            Post(id: "0DDD0002-4019-42AF-B2B2-5CA463ED2D9A", kind: .post, author: "Member", authorKey: .account(me), body: "Thank you all for tonight",
-                 createdAt: now.addingTimeInterval(-7_200)),
-        ]) : nil
+        let feed =
+            sameName
+            ? TeamState(posts: [
+                Post(
+                    id: "0DDD0001-4019-42AF-B2B2-5CA463ED2D9A", kind: .post, author: "Member", authorKey: .account(other), body: "See you Sunday",
+                    createdAt: now.addingTimeInterval(-3_600)),
+                Post(
+                    id: "0DDD0002-4019-42AF-B2B2-5CA463ED2D9A", kind: .post, author: "Member", authorKey: .account(me), body: "Thank you all for tonight",
+                    createdAt: now.addingTimeInterval(-7_200)),
+            ]) : nil
         mutate {
             $0.justMe = true
             $0.account = AccountSnapshot(user: user, church: newLife, teamID: churchTeam, teamName: "Sunday band", members: churchMembers)
@@ -752,7 +882,9 @@ extension ChurchStore {
     func seedEarlierDates(now: Date = PLClock.now) {
         let calendar = Calendar.current
         func last(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0) -> Date {
-            let day = calendar.nextDate(after: calendar.startOfDay(for: now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime, direction: .backward) ?? now
+            let day =
+                calendar.nextDate(
+                    after: calendar.startOfDay(for: now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime, direction: .backward) ?? now
             let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
             return calendar.date(byAdding: .day, value: -7 * weeks, to: at) ?? at
         }

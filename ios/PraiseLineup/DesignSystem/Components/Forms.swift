@@ -15,7 +15,9 @@ struct PLSwitch: View {
 struct PLToggleStyle: ToggleStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
             Capsule().fill(configuration.isOn ? PLColor.accent : PLColor.borderStrong)
                 .frame(width: 51, height: 31)
                 .overlay(alignment: configuration.isOn ? .trailing : .leading) {
@@ -105,32 +107,38 @@ struct PLSegmentedControl<Value: Hashable>: View {
         // The design sets one line of equal widths: at the default text size a long option ("Announcement" in a third of an
         // iPhone) shrinks a little instead of breaking. Larger text sizes give each option the room its label needs.
         PLFitRow(whenTooWide: scrolls ? .wrap : .stack, alwaysEqual: typeSize <= .large) { buttons(fixed: false) }
-        .padding(2)
-        .background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(2)
+            .background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     @ViewBuilder private func buttons(fixed: Bool) -> some View {
-            ForEach(options) { o in
-                let on = o.value == selection
-                Button { selection = o.value } label: {
-                    // Every option holds the room of its selected weight, so picking one never changes how the row is laid out.
-                    ZStack {
-                        optionLabel(o, weight: 600).hidden()
-                        optionLabel(o, weight: on ? 600 : 500)
-                    }
-                    .lineLimit(typeSize <= .large ? 1 : nil).minimumScaleFactor(0.8)
-                    .foregroundStyle(PLColor.textPrimary)
-                    .frame(maxWidth: .infinity, minHeight: compact ? 28 : 34)
-                    .padding(.horizontal, PLSpace.s5)
-                    .background { if on { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(PLColor.surfaceRaised).shadow(color: .black.opacity(0.12), radius: 1.5, y: 1) } }
-                    .contentShape(Rectangle())
+        ForEach(options) { o in
+            let on = o.value == selection
+            Button {
+                selection = o.value
+            } label: {
+                // Every option holds the room of its selected weight, so picking one never changes how the row is laid out.
+                ZStack {
+                    optionLabel(o, weight: 600).hidden()
+                    optionLabel(o, weight: on ? 600 : 500)
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-                .modifier(SpokenLabel(spoken: o.spoken))
-                .contextMenu { if let rename = o.rename { Button("Rename", systemImage: "pencil", action: rename) } }
-                .fixedSize(horizontal: fixed, vertical: false)
+                .lineLimit(typeSize <= .large ? 1 : nil).minimumScaleFactor(0.8)
+                .foregroundStyle(PLColor.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: compact ? 28 : 34)
+                .padding(.horizontal, PLSpace.s5)
+                .background {
+                    if on {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(PLColor.surfaceRaised).shadow(color: .black.opacity(0.12), radius: 1.5, y: 1)
+                    }
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+            .modifier(SpokenLabel(spoken: o.spoken))
+            .contextMenu { if let rename = o.rename { Button("Rename", systemImage: "pencil", action: rename) } }
+            .fixedSize(horizontal: fixed, vertical: false)
+        }
     }
 }
 
@@ -179,7 +187,8 @@ struct PLFitRow: Layout {
 
     /// Each label gets what it needs, or an even share of what the longer labels leave if that is more.
     private func shares(of room: CGFloat, needed: [CGFloat]) -> [CGFloat] {
-        var left = room, count = CGFloat(needed.count)
+        var left = room
+        var count = CGFloat(needed.count)
         for width in needed.sorted(by: >) where width > left / max(count, 1) {
             left -= width
             count -= 1
@@ -251,15 +260,19 @@ struct PLBesideOrUnder: Layout {
             let only = subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)) ?? .zero
             return (only, [CGRect(origin: .zero, size: only)])
         }
-        let firstIdeal = subviews[0].sizeThatFits(.unspecified), secondIdeal = subviews[1].sizeThatFits(.unspecified)
+        let firstIdeal = subviews[0].sizeThatFits(.unspecified)
+        let secondIdeal = subviews[1].sizeThatFits(.unspecified)
         if firstIdeal.width + spacing + secondIdeal.width <= width ?? .infinity {
             let first = subviews[0].sizeThatFits(ProposedViewSize(width: width.map { $0 - spacing - secondIdeal.width }, height: nil))
             let height = max(first.height, secondIdeal.height)
             func y(_ size: CGSize) -> CGFloat { alignment == .top ? 0 : (height - size.height) / 2 }
-            return (CGSize(width: first.width + spacing + secondIdeal.width, height: height), [
-                CGRect(origin: CGPoint(x: 0, y: y(first)), size: first),
-                CGRect(origin: CGPoint(x: first.width + spacing, y: y(secondIdeal)), size: secondIdeal),
-            ])
+            return (
+                CGSize(width: first.width + spacing + secondIdeal.width, height: height),
+                [
+                    CGRect(origin: CGPoint(x: 0, y: y(first)), size: first),
+                    CGRect(origin: CGPoint(x: first.width + spacing, y: y(secondIdeal)), size: secondIdeal),
+                ]
+            )
         }
         let first = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
         let second = subviews[1].sizeThatFits(ProposedViewSize(width: min(width ?? .infinity, secondIdeal.width), height: nil))
@@ -271,10 +284,13 @@ struct PLBesideOrUnder: Layout {
             default: 0
             }
         }
-        return (CGSize(width: total, height: first.height + underSpacing + second.height), [
-            CGRect(origin: CGPoint(x: x(first), y: 0), size: first),
-            CGRect(origin: CGPoint(x: x(second), y: first.height + underSpacing), size: second),
-        ])
+        return (
+            CGSize(width: total, height: first.height + underSpacing + second.height),
+            [
+                CGRect(origin: CGPoint(x: x(first), y: 0), size: first),
+                CGRect(origin: CGPoint(x: x(second), y: first.height + underSpacing), size: second),
+            ]
+        )
     }
 }
 
@@ -382,8 +398,13 @@ struct PLSearchField: View {
             PLIcon(name: "search", size: 17, color: PLColor.textSecondary)
             field
             if !text.isEmpty {
-                Button { text = "" } label: { PLIcon(name: "circle-x", size: 17, color: PLColor.textSecondary).frame(width: PLLayout.hitMin, height: PLLayout.hitMin).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).accessibilityLabel("Clear")
+                Button {
+                    text = ""
+                } label: {
+                    PLIcon(name: "circle-x", size: 17, color: PLColor.textSecondary).frame(width: PLLayout.hitMin, height: PLLayout.hitMin).contentShape(
+                        Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityLabel("Clear")
             }
         }
         .padding(.leading, 10)
@@ -413,7 +434,8 @@ struct PLStepper: View {
             round("minus", "Decrease", disabled: value <= range.lowerBound) { value -= 1 }
             VStack(spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(signed && value > 0 ? "+\(value)" : "\(value)").font(PLFont.sans(600, 22, relativeTo: .title2)).monospacedDigit().foregroundStyle(PLColor.textPrimary)
+                    Text(signed && value > 0 ? "+\(value)" : "\(value)").font(PLFont.sans(600, 22, relativeTo: .title2)).monospacedDigit().foregroundStyle(
+                        PLColor.textPrimary)
                     if let unit { plLocalized(unit).font(PLFont.sans(500, 12, relativeTo: .caption)).foregroundStyle(PLColor.textSecondary) }
                 }
                 if let caption { plLocalized(caption).plText(.caption2, color: PLColor.textSecondary) }

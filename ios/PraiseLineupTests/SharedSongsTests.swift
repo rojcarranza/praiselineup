@@ -3,6 +3,7 @@
 // never written over (`SharedSongsTests`)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PLS-649, "Import a chord page shared from Safari or Chrome"): the share panel waits for Save, hands the song to the app through
@@ -11,7 +12,9 @@ import XCTest
 @MainActor
 final class SharedSongsTests: XCTestCase {
     private var folder: URL!
-    private let song = Song(id: "cho-amazinggrace", title: "Amazing Grace", artist: "John Newton", key: "G", time: "4/4", bpm: 80, chordPro: "{title: Amazing Grace}\n[G]Amazing grace")
+    private let song = Song(
+        id: "cho-amazinggrace", title: "Amazing Grace", artist: "John Newton", key: "G", time: "4/4", bpm: 80,
+        chordPro: "{title: Amazing Grace}\n[G]Amazing grace")
 
     override func setUp() async throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("pl-shared-\(UUID().uuidString)", isDirectory: true)
@@ -40,7 +43,8 @@ final class SharedSongsTests: XCTestCase {
         panel.handle(.read(song, heldIn: []))
         panel.handle(.pick(.group(group)))
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        XCTAssertEqual(panel.handle(.save, now: now), [.hand(SharedSongFile(song: song, target: .group(group), savedAt: now)), .remember(.group(group)), .close])
+        XCTAssertEqual(
+            panel.handle(.save, now: now), [.hand(SharedSongFile(song: song, target: .group(group), savedAt: now)), .remember(.group(group)), .close])
         XCTAssertEqual(panel.state, .saved)
         XCTAssertEqual(panel.handle(.save), [], "a second tap saves nothing more")
     }
@@ -76,8 +80,9 @@ final class SharedSongsTests: XCTestCase {
 
     func testTheLastPickIsTickedOnlyWhileItIsOnOffer() {
         let group = UUID()
-        let snapshot = AddToSnapshot(libraryName: "Mine", groups: [.init(id: group, name: "City Church", isBand: false, icon: "church", color: "green")],
-                                     asksWhere: true, held: [])
+        let snapshot = AddToSnapshot(
+            libraryName: "Mine", groups: [.init(id: group, name: "City Church", isBand: false, icon: "church", color: "green")],
+            asksWhere: true, held: [])
         XCTAssertEqual(snapshot.valid(.group(group)), .group(group))
         XCTAssertEqual(snapshot.valid(.group(UUID())), .mine, "a group the person no longer leads falls back to their own songs")
         XCTAssertEqual(snapshot.valid(nil), .mine)

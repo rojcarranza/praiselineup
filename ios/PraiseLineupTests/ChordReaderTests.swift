@@ -9,6 +9,7 @@
 
 import Foundation
 import Testing
+
 @testable import PraiseLineup
 
 /// Intent (PLS-463, the captain: "There are chords in the chart that's incorrect ... let's validate all the chord charts"): a chart can write
@@ -24,16 +25,20 @@ import Testing
                 let chord = try #require(Chord.parse(root + spelling), "\(root)\(spelling) is not read as a chord")
                 #expect(chord.bass == nil, "\(root)\(spelling) reads a slash inside its quality as a bass note")
                 let quality = try #require(ChordQuality.read(chord.quality), "\(root)\(spelling) has no reading")
-                #expect(quality.pitchClasses == Set(kind.notes), "\(root)\(spelling) reads as \(quality.pitchClasses.sorted()), not \(kind.notes) (\(kind.name))")
+                #expect(
+                    quality.pitchClasses == Set(kind.notes), "\(root)\(spelling) reads as \(quality.pitchClasses.sorted()), not \(kind.notes) (\(kind.name))")
                 #expect(quality.optional == Set(kind.mayLeaveOut), "\(root)\(spelling) may leave out \(quality.optional.sorted()), not \(kind.mayLeaveOut)")
-                #expect(ChordKinds.kind(of: quality)?.suffix == kind.chordsDbSuffix, "\(root)\(spelling) is filed under \(ChordKinds.kind(of: quality)?.suffix ?? "nothing")")
+                #expect(
+                    ChordKinds.kind(of: quality)?.suffix == kind.chordsDbSuffix,
+                    "\(root)\(spelling) is filed under \(ChordKinds.kind(of: quality)?.suffix ?? "nothing")")
                 #expect(chord.name(ascii: true) == chord.root.name(ascii: true) + spelling, "the chart's text stays as written")
             }
         }
     }
 
     @Test func aSlashThatIsNotANoteBelongsToTheQuality() throws {
-        let sixNine = try #require(Chord.parse("C6/9")), minorMajor = try #require(Chord.parse("Am/maj7"))
+        let sixNine = try #require(Chord.parse("C6/9"))
+        let minorMajor = try #require(Chord.parse("Am/maj7"))
         #expect(sixNine.quality == "6/9" && sixNine.bass == nil)
         #expect(minorMajor.quality == "m/maj7" && minorMajor.bass == nil && minorMajor.isMinor)
         let slash = try #require(Chord.parse("G7/B"))

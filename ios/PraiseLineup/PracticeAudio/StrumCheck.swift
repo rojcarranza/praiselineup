@@ -61,7 +61,8 @@ enum StrumAnalyzer {
         vDSP_hann_window(&window, vDSP_Length(count), Int32(vDSP_HANN_NORM))
         var padded = [Float](repeating: 0, count: n)
         vDSP_vmul(samples, 1, window, 1, &padded, 1, vDSP_Length(count))
-        var real = [Float](repeating: 0, count: n / 2), imaginary = [Float](repeating: 0, count: n / 2)
+        var real = [Float](repeating: 0, count: n / 2)
+        var imaginary = [Float](repeating: 0, count: n / 2)
         var magnitudes = [Float](repeating: 0, count: n / 2)
         real.withUnsafeMutableBufferPointer { r in
             imaginary.withUnsafeMutableBufferPointer { i in
@@ -81,7 +82,9 @@ enum StrumAnalyzer {
             // The second partial stands in for a weak fundamental, unless it sits on another string's pitch (Drop D's low D is the D an octave up):
             // that peak would be the other string's, so this one reads Not heard.
             let onAnotherString = strings.enumerated().contains { $0.offset != index && abs(1_200 * log2(target * 2 / $0.element)) <= reach }
-            if !onAnotherString, let found = peak(near: target * 2, in: magnitudes, binWidth: binWidth, loudest: loudest) { return StringStrum(cents: 1_200 * log2(found / (target * 2))) }
+            if !onAnotherString, let found = peak(near: target * 2, in: magnitudes, binWidth: binWidth, loudest: loudest) {
+                return StringStrum(cents: 1_200 * log2(found / (target * 2)))
+            }
             return StringStrum(cents: nil)
         }
     }
@@ -89,7 +92,8 @@ enum StrumAnalyzer {
     /// The frequency of the clear peak within `reach` cents of `target`, or nil.
     private static func peak(near target: Double, in magnitudes: [Float], binWidth: Double, loudest: Float) -> Double? {
         let ratio = pow(2, reach / 1_200)
-        let low = Int((target / ratio / binWidth).rounded(.up)), high = Int((target * ratio / binWidth).rounded(.down))
+        let low = Int((target / ratio / binWidth).rounded(.up))
+        let high = Int((target * ratio / binWidth).rounded(.down))
         guard low > 1, high < magnitudes.count - 1 else { return nil }
         var best = low
         for bin in low...high where magnitudes[bin] > magnitudes[best] { best = bin }
@@ -97,7 +101,9 @@ enum StrumAnalyzer {
         guard best > low, best < high, magnitudes[best] > loudest * floorBelowLoudest else { return nil }
         let around = magnitudes[max(1, Int(target / 1.25 / binWidth))...min(magnitudes.count - 1, Int(target * 1.25 / binWidth))].sorted()
         guard let median = around.isEmpty ? nil : around[around.count / 2], magnitudes[best] > median * prominence else { return nil }
-        let a = log(max(magnitudes[best - 1], 1e-12)), b = log(magnitudes[best]), c = log(max(magnitudes[best + 1], 1e-12))
+        let a = log(max(magnitudes[best - 1], 1e-12))
+        let b = log(magnitudes[best])
+        let c = log(max(magnitudes[best + 1], 1e-12))
         let denominator = a - 2 * b + c
         let shift = denominator != 0 ? Double((a - c) / (2 * denominator)) : 0
         return (Double(best) + max(-0.5, min(0.5, shift))) * binWidth
@@ -120,7 +126,10 @@ final class StrumCapture: @unchecked Sendable {
     /// guess would count its first window as a strum.
     private var seeded = false
 
-    init(strings: [Double], sampleRate: Double) { self.strings = strings; self.sampleRate = sampleRate }
+    init(strings: [Double], sampleRate: Double) {
+        self.strings = strings
+        self.sampleRate = sampleRate
+    }
 
     func append(_ pointer: UnsafePointer<Float>, count: Int) {
         samples.append(contentsOf: UnsafeBufferPointer(start: pointer, count: count))
@@ -135,7 +144,10 @@ final class StrumCapture: @unchecked Sendable {
     /// After each window: its facts, and the index of its last sample. Returns the strum's reading once there is one.
     func window(_ heard: Heard, endSample: Int, hop: Int) -> [StringStrum]? {
         defer { lastFresh = heard.fresh }
-        guard seeded else { seeded = true; return nil }
+        guard seeded else {
+            seeded = true
+            return nil
+        }
         if heard.isSounding, heard.fresh > max(lastFresh * NoteFollower.pluckRatio, heard.floor) { onset = endSample - hop }
         guard let onset else { return nil }
         let start = onset + Int(sampleRate * Self.skip)

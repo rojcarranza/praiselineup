@@ -35,7 +35,8 @@ extension ChurchStore {
     func setLineNote(_ text: String, for songID: String, section: Int, line: Int) {
         let cleaned = LineNotes.cleaned(text)
         guard !cleaned.isEmpty else { return removeLineNote(for: songID, section: section, line: line) }
-        let counts = lineCounts(songID), sent = sendsLineNotes(songID)
+        let counts = lineCounts(songID)
+        let sent = sendsLineNotes(songID)
         updateLineNotes(songID) { notes in
             let here = LineNotes.shownAt(notes, section: section, line: line, lineCounts: counts)
             if let i = here.first ?? notes.firstIndex(where: { $0.sits(at: section, line) }) {
@@ -52,7 +53,8 @@ extension ChurchStore {
     /// Deletes this person's notes at a place. One the server has, or may be making from a send under way, stays, marked, until the server
     /// has deleted it.
     func removeLineNote(for songID: String, section: Int, line: Int) {
-        let counts = lineCounts(songID), sent = sendsLineNotes(songID)
+        let counts = lineCounts(songID)
+        let sent = sendsLineNotes(songID)
         updateLineNotes(songID) { notes in
             Self.drop(LineNotes.shownAt(notes, section: section, line: line, lineCounts: counts), from: &notes, sent: sent)
         }

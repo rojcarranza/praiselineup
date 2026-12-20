@@ -30,14 +30,17 @@ enum SongParts {
             sequence = sections.firstPlayed(in: existing)
         } else {
             let written = ChordTiming.chartWords(of: sections, beatsPerBar: bar)
-            sequence = (ChordTiming.isOrderable(sections) ? ChordTiming.sungOrder(sections: sections, wordRanges: written.ranges, chart: written.words, sung: lyrics.words) : nil)
+            sequence =
+                (ChordTiming.isOrderable(sections)
+                    ? ChordTiming.sungOrder(sections: sections, wordRanges: written.ranges, chart: written.words, sung: lyrics.words) : nil)
                 ?? Array(sections.indices)
         }
         let played = sequence.map { sections[$0] }
         let (chart, _, ranges) = ChordTiming.chartWords(of: played, beatsPerBar: bar)
         let allSung = lyrics.words
         // The words a section is sung again with are read as its later times, and left out when matching the first.
-        let passes = existing != nil || ChordTiming.isOrderable(played) ? ChordTiming.laterPasses(sections: played, wordRanges: ranges, chart: chart, sung: allSung) : []
+        let passes =
+            existing != nil || ChordTiming.isOrderable(played) ? ChordTiming.laterPasses(sections: played, wordRanges: ranges, chart: chart, sung: allSung) : []
         var skipped = Set<Int>()
         for pass in passes { skipped.formUnion(pass.from..<(pass.from + pass.count)) }
         let sung = allSung.indices.filter { !skipped.contains($0) }.map { allSung[$0] }
@@ -64,17 +67,17 @@ enum SongPartsSource {
     }
 
     static let demoLRC = """
-    [00:10.00]Amazing grace, how sweet the sound
-    [00:16.00]That saved a wretch like me
-    [00:22.00]I once was lost, but now am found
-    [00:28.00]Was blind, but now I see
-    [00:40.00]'Twas grace that taught my heart to fear
-    [00:46.00]And grace my fears relieved
-    [00:52.00]How precious did that grace appear
-    [00:58.00]The hour I first believed
-    [01:10.00]Through many dangers, toils and snares
-    [01:16.00]I have already come
-    [01:22.00]'Tis grace hath brought me safe thus far
-    [01:28.00]And grace will lead me home
-    """
+        [00:10.00]Amazing grace, how sweet the sound
+        [00:16.00]That saved a wretch like me
+        [00:22.00]I once was lost, but now am found
+        [00:28.00]Was blind, but now I see
+        [00:40.00]'Twas grace that taught my heart to fear
+        [00:46.00]And grace my fears relieved
+        [00:52.00]How precious did that grace appear
+        [00:58.00]The hour I first believed
+        [01:10.00]Through many dangers, toils and snares
+        [01:16.00]I have already come
+        [01:22.00]'Tis grace hath brought me safe thus far
+        [01:28.00]And grace will lead me home
+        """
 }

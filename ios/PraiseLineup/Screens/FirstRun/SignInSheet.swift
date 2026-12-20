@@ -45,7 +45,9 @@ final class SignInRequest {
         } else {
             do {
                 guard let credential = try await AppleSignIn.request(using: authorization) else { return false }
-                await account.signIn(identityToken: credential.identityToken, displayName: credential.displayName, nonce: credential.nonce, authorizationCode: credential.authorizationCode, existingOnly: existingOnly)
+                await account.signIn(
+                    identityToken: credential.identityToken, displayName: credential.displayName, nonce: credential.nonce,
+                    authorizationCode: credential.authorizationCode, existingOnly: existingOnly)
             } catch {
                 account.failure = error.localizedDescription
                 return false
@@ -62,7 +64,8 @@ final class SignInRequest {
             let clientID = GoogleSignIn.buildClientID
             do {
                 let credential = try await GoogleSignIn.request(clientID: clientID) { url in
-                    try await web.authenticate(using: url, callback: .customScheme(GoogleSignIn.callbackScheme(clientID: clientID)), additionalHeaderFields: [:])
+                    try await web.authenticate(
+                        using: url, callback: .customScheme(GoogleSignIn.callbackScheme(clientID: clientID)), additionalHeaderFields: [:])
                 }
                 guard let credential else { return false }
                 await account.signIn(google: credential, existingOnly: existingOnly)
@@ -98,7 +101,8 @@ extension SignInRequest {
             let clientID = GoogleSignIn.buildClientID
             do {
                 let credential = try await GoogleSignIn.request(clientID: clientID) { url in
-                    try await web.authenticate(using: url, callback: .customScheme(GoogleSignIn.callbackScheme(clientID: clientID)), additionalHeaderFields: [:])
+                    try await web.authenticate(
+                        using: url, callback: .customScheme(GoogleSignIn.callbackScheme(clientID: clientID)), additionalHeaderFields: [:])
                 }
                 guard let credential else { return }
                 await account.link(google: credential)
@@ -119,8 +123,10 @@ private struct SignInSheetPresenter: ViewModifier {
     @Environment(\.dynamicTypeSize) private var textSize
 
     func body(content: Content) -> some View {
-        content.plSheet(isPresented: Binding(get: { request.isPresented }, set: { if !$0 { request.finish(false) } }),
-                        detent: textSize.isAccessibilitySize ? .large : .auto, smokeOpen: request.present) {
+        content.plSheet(
+            isPresented: Binding(get: { request.isPresented }, set: { if !$0 { request.finish(false) } }),
+            detent: textSize.isAccessibilitySize ? .large : .auto, smokeOpen: request.present
+        ) {
             SignInSheet(request: request)
         }
     }
@@ -138,8 +144,10 @@ private struct SignInSheet: View {
         PLSheetContent(title: "Sign in", onClose: { request.finish(false) }) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 // Apple and Google sign-ins are separate accounts on the server, so the sheet says so before the person picks one.
-                Text("Use the same sign-in on each of your devices. An Apple sign-in and a Google sign-in are separate accounts until you link them in Settings.")
-                    .plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "Use the same sign-in on each of your devices. An Apple sign-in and a Google sign-in are separate accounts until you link them in Settings."
+                )
+                .plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: PLSpace.s4) {
                     AppleButton { go(.apple) }.accessibilityIdentifier("sign-in-apple")
                     GoogleButton { go(.google) }.accessibilityIdentifier("sign-in-google")
@@ -159,10 +167,11 @@ private struct SignInSheet: View {
         Task {
             working = true
             defer { working = false }
-            let signedIn = switch provider {
-            case .apple: await SignInRequest.apple(account, authorization, existingOnly: request.existingOnly)
-            case .google: await SignInRequest.google(account, webAuthentication, existingOnly: request.existingOnly)
-            }
+            let signedIn =
+                switch provider {
+                case .apple: await SignInRequest.apple(account, authorization, existingOnly: request.existingOnly)
+                case .google: await SignInRequest.google(account, webAuthentication, existingOnly: request.existingOnly)
+                }
             if signedIn { request.finish(true) }
         }
     }
@@ -209,7 +218,11 @@ private struct GoogleButton: View {
             .foregroundStyle(dark ? Color(red: 0xE3 / 255, green: 0xE3 / 255, blue: 0xE3 / 255) : Color(red: 0x1F / 255, green: 0x1F / 255, blue: 0x1F / 255))
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(dark ? Color(red: 0x13 / 255, green: 0x13 / 255, blue: 0x14 / 255) : .white, in: Capsule())
-            .overlay(Capsule().strokeBorder(dark ? Color(red: 0x8E / 255, green: 0x91 / 255, blue: 0x8F / 255) : Color(red: 0x74 / 255, green: 0x77 / 255, blue: 0x75 / 255), lineWidth: 1))
+            .overlay(
+                Capsule().strokeBorder(
+                    dark ? Color(red: 0x8E / 255, green: 0x91 / 255, blue: 0x8F / 255) : Color(red: 0x74 / 255, green: 0x77 / 255, blue: 0x75 / 255),
+                    lineWidth: 1)
+            )
             .contentShape(Capsule())
         }
         .buttonStyle(PLPressStyle(dims: true))

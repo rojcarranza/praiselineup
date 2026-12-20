@@ -41,7 +41,8 @@ enum SongTags {
 
     /// The examples under the editor's tag field: a church group reads faith words, and a band and Just me read others.
     static func examples(church: Bool) -> String {
-        church ? String(localized: "Such as Communion, Christmas or Fast. The Library shows songs by tag when you plan.")
-               : String(localized: "Such as Opener, Ballad or Fast. The Library shows songs by tag when you plan.")
+        church
+            ? String(localized: "Such as Communion, Christmas or Fast. The Library shows songs by tag when you plan.")
+            : String(localized: "Such as Opener, Ballad or Fast. The Library shows songs by tag when you plan.")
     }
 }

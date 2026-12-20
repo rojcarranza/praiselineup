@@ -9,6 +9,7 @@
 // Sing along opens Listen on the Sing-along choice when the song has no pick.
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-490: Listen plays a sing-along version of a song from the person's own Spotify or Apple Music, picked once per song.
@@ -23,7 +24,8 @@ final class SingAlongTests: XCTestCase {
         let recording = SpotifyTrack(uri: "spotify:track:rec", title: "Way Maker", artist: "Sinach")
         let singAlong = SpotifyTrack(uri: "spotify:track:sing", title: "Way Maker (Instrumental)", artist: "Will Morrison")
         let appleRecording = AppleMusicTrack(id: "1", title: "Way Maker", artist: "Sinach", duration: 300)
-        let appleSingAlong = AppleMusicTrack(id: "2", title: "Way Maker (Medium Key - G) [Performance Backing Track]", artist: "Primotrax Worship", duration: 290)
+        let appleSingAlong = AppleMusicTrack(
+            id: "2", title: "Way Maker (Medium Key - G) [Performance Backing Track]", artist: "Primotrax Worship", duration: 290)
         recordings.setTrack(recording, for: "way")
         recordings.setSingAlongTrack(singAlong, for: "way")
         recordings.setAppleTrack(appleRecording, for: "way")
@@ -63,7 +65,8 @@ final class SingAlongTests: XCTestCase {
         let recordings = store()
         let rec = AppleMusicTrack(id: "1", title: "Way Maker", artist: "Sinach", duration: 300)
         let sing = AppleMusicTrack(id: "2", title: "Way Maker (Instrumental)", artist: "Will Morrison", duration: 280)
-        recordings.setAppleTrack(rec, for: "way"); recordings.setAppleSingAlongTrack(sing, for: "way")
+        recordings.setAppleTrack(rec, for: "way")
+        recordings.setAppleSingAlongTrack(sing, for: "way")
         func source() -> RecordingSession.Source? { RecordingSession.source(for: "way", spotifyConnected: false, appleReady: true, remembered: recordings) }
         XCTAssertEqual(source(), .appleMusic(rec))
         recordings.setMode(.singAlong, for: "way")
@@ -108,10 +111,14 @@ final class SingAlongTests: XCTestCase {
     // Intent: the three searches merge into one list of titles that hold the song's title, in the chart's key first, at most 10.
     func testMergeKeepsTheSongSortsYourKeyFirstAndCaps() {
         let instrumental = [track("a", "Goodness of God (Instrumental)"), track("b", "Goodness of God (Live)"), track("z", "Way Maker (Instrumental)")]
-        let backing = [track("c", "Goodness of God (High Key - B - with Backing Vocals) [Performance Backing Track]"),
-                       track("d", "Goodness of God (Medium Key - Ab - without Backing Vocals) [Performance Backing Track]"),
-                       track("a", "Goodness of God (Instrumental)")]
-        let karaoke = [track("e", "Goodness of God (Low Key - F - with Backing Vocals) [Performance Backing Track]"), track("f", "Goodness Of God - Karaoke Version")]
+        let backing = [
+            track("c", "Goodness of God (High Key - B - with Backing Vocals) [Performance Backing Track]"),
+            track("d", "Goodness of God (Medium Key - Ab - without Backing Vocals) [Performance Backing Track]"),
+            track("a", "Goodness of God (Instrumental)"),
+        ]
+        let karaoke = [
+            track("e", "Goodness of God (Low Key - F - with Backing Vocals) [Performance Backing Track]"), track("f", "Goodness Of God - Karaoke Version"),
+        ]
         let merged = SingAlong.merge([instrumental, backing, karaoke], songTitle: "Goodness of God", chartKey: "A♭", singerKeys: ["F"])
         XCTAssertEqual(merged.map(\.id), ["spotify:track:d", "spotify:track:e", "spotify:track:a", "spotify:track:c", "spotify:track:f", "spotify:track:b"])
         XCTAssertEqual(merged.map(\.match), [.chartKey, .singerKey, .other, .other, .other, .other])

@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum ToolSegment: String, CaseIterable, Hashable {
-    case metronome = "Metronome", tuner = "Tuner"
+    case metronome = "Metronome"
+    case tuner = "Tuner"
 
     /// The name `-plRoute tools-<route>` uses.
     var route: String { rawValue.lowercased() }
@@ -52,7 +53,15 @@ struct ToolsScreen: View {
                 tuner.stop()
             }
         }
-        .onAppear { shown = true; tuner.adoptPart(settings.plays); tuner.showDemoState() }
-        .onDisappear { shown = false; tuner.stop(); MetronomeEngine.shared.stop(for: .tools) }
+        .onAppear {
+            shown = true
+            tuner.adoptPart(settings.plays)
+            tuner.showDemoState()
+        }
+        .onDisappear {
+            shown = false
+            tuner.stop()
+            MetronomeEngine.shared.stop(for: .tools)
+        }
     }
 }

@@ -5,7 +5,7 @@ Run from the repository root:  python3 ios/Tools/generate_tokens.py
 PraiseLineupTests/DesignTokenParityTests.swift re-reads the CSS and fails when the
 generated file is stale or edited by hand.
 """
-import re, sys, pathlib
+import re, subprocess, sys, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CSS = ROOT / "design-system/delivered/tokens"
@@ -195,4 +195,6 @@ o.append("    ]\n\n    static let chart: [String: Double] = [\n")
 for k, v in chart.items(): o.append(f'        "{k}": {n(v)},\n')
 o.append("    ]\n}\n")
 OUT.write_text("".join(o))
+# The repository's own .swift-format rules apply to this file too, so a regeneration leaves the committed file as it was.
+subprocess.run(["xcrun", "swift-format", "format", "--in-place", str(OUT)], check=True, cwd=ROOT)
 print(len(light_themes), "light themes");print("wrote", OUT.relative_to(ROOT), len(palette), "palette", len(light), "aliases", len(types), "type styles", len(shadows), "shadows")

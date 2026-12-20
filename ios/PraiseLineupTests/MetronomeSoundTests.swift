@@ -1,8 +1,9 @@
 // the sounds (the new click at least 5 dB louder than the old, nothing past full scale, every drum hit on its
 // scheduled sample over 10 minutes)
 
-import XCTest
 import AVFoundation
+import XCTest
+
 @testable import PraiseLineup
 
 /// PLS-67: the metronome's sound choice, drum beats and volume.
@@ -15,7 +16,9 @@ final class MetronomeSoundTests: XCTestCase {
     /// here as the reference the new click is measured against.
     private func previousClick(accent: Bool) -> [Float] {
         let frames = Int(0.04 * sampleRate)
-        let attack = 0.002 * sampleRate, decay = 0.006 * sampleRate, release = 0.004 * sampleRate
+        let attack = 0.002 * sampleRate
+        let decay = 0.006 * sampleRate
+        let release = 0.004 * sampleRate
         return (0..<frames).map { i in
             let t = Double(i)
             let envelope = min(t / attack, 1) * exp(-max(t - attack, 0) / decay) * min(Double(frames - i) / release, 1)
@@ -45,13 +48,27 @@ final class MetronomeSoundTests: XCTestCase {
 
     /// How loud a phone speaker plays it: the energy over a 400 Hz high-pass, in decibels.
     private func loudness(_ x: [Float]) -> Double {
-        let w = 2 * Double.pi * 400 / sampleRate, c = cos(w), al = sin(w) / (2 * 0.707)
-        let b0 = (1 + c) / 2, b1 = -(1 + c), b2 = b0, a0 = 1 + al, a1 = -2 * c, a2 = 1 - al
-        var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0, energy = 0.0
+        let w = 2 * Double.pi * 400 / sampleRate
+        let c = cos(w)
+        let al = sin(w) / (2 * 0.707)
+        let b0 = (1 + c) / 2
+        let b1 = -(1 + c)
+        let b2 = b0
+        let a0 = 1 + al
+        let a1 = -2 * c
+        let a2 = 1 - al
+        var x1 = 0.0
+        var x2 = 0.0
+        var y1 = 0.0
+        var y2 = 0.0
+        var energy = 0.0
         for sample in x {
             let xi = Double(sample)
             let y = (b0 * xi + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0
-            x2 = x1; x1 = xi; y2 = y1; y1 = y
+            x2 = x1
+            x1 = xi
+            y2 = y1
+            y1 = y
             energy += y * y
         }
         return 10 * log10(energy / Double(x.count))
@@ -77,8 +94,10 @@ final class MetronomeSoundTests: XCTestCase {
                     rig.player.pattern = MetronomePattern(sound: sound, meter: meter)
                     rig.player.gain = MetronomeEngine.gain(volume: 1)
                     let ticks = Double(meter.ticksPerBeat(for: sound))
-                    try rig.start(ClickSchedule(bpm: bpm * ticks, beatsPerBar: meter.ticksPerBar(for: sound), countInBars: 1, sampleRate: sampleRate,
-                                                startSampleTime: Int64(ClickPlayer.startDelay * sampleRate)))
+                    try rig.start(
+                        ClickSchedule(
+                            bpm: bpm * ticks, beatsPerBar: meter.ticksPerBar(for: sound), countInBars: 1, sampleRate: sampleRate,
+                            startSampleTime: Int64(ClickPlayer.startDelay * sampleRate)))
                     try rig.render(seconds: 20)
                     let peak = rig.samples.reduce(0) { max($0, abs($1)) }
                     XCTAssertLessThanOrEqual(peak, 1.0, "\(sound) in \(time) at \(bpm) peaks at \(peak)")
@@ -90,11 +109,13 @@ final class MetronomeSoundTests: XCTestCase {
 
     // Intent: PLS-67 question 5, "a volume slider beside the sound choice": the slider's setting is the gain the mixer applies.
     func testVolumeSetsTheMixerGain() throws {
-        let quiet = try OfflineClick(sampleRate: sampleRate, keepsSamples: true), loud = try OfflineClick(sampleRate: sampleRate, keepsSamples: true)
+        let quiet = try OfflineClick(sampleRate: sampleRate, keepsSamples: true)
+        let loud = try OfflineClick(sampleRate: sampleRate, keepsSamples: true)
         quiet.player.gain = MetronomeEngine.gain(volume: 0.5)
         loud.player.gain = MetronomeEngine.gain(volume: 1)
         for rig in [quiet, loud] {
-            try rig.start(ClickSchedule(bpm: 100, beatsPerBar: 4, countInBars: 0, sampleRate: sampleRate, startSampleTime: Int64(ClickPlayer.startDelay * sampleRate)))
+            try rig.start(
+                ClickSchedule(bpm: 100, beatsPerBar: 4, countInBars: 0, sampleRate: sampleRate, startSampleTime: Int64(ClickPlayer.startDelay * sampleRate)))
             try rig.render(seconds: 3)
         }
         let ratio = quiet.samples.reduce(0) { max($0, abs($1)) } / loud.samples.reduce(0) { max($0, abs($1)) }
@@ -139,8 +160,9 @@ final class MetronomeSoundTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
         defer { defaults.removePersistentDomain(forName: suite) }
         let offline = AVAudioEngine()
-        try offline.enableManualRenderingMode(.offline, format: XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)),
-                                              maximumFrameCount: 4_096)
+        try offline.enableManualRenderingMode(
+            .offline, format: XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)),
+            maximumFrameCount: 4_096)
         let engine = MetronomeEngine(defaults: defaults, engine: offline, managesSession: false)
         engine.sound = .drums
         XCTAssertEqual(engine.playingSound, .drums)
@@ -192,14 +214,18 @@ final class MetronomeSoundTests: XCTestCase {
         XCTAssertEqual((0..<6).map { voices(.drums, "3/4", $0) }, [[.kick, .hat], [.hat], [.snare, .hat], [.hat], [.snare, .hat], [.hat]])
         XCTAssertEqual((0..<4).map { voices(.drums, "2/4", $0) }, [[.kick, .hat], [.hat], [.snare, .hat], [.hat]])
         XCTAssertEqual((0..<6).map { voices(.drums, "6/8", $0) }, [[.kick, .hat], [.hat], [.hat], [.snare, .hat], [.hat], [.hat]])
-        XCTAssertEqual((0..<8).map { voices(.soft, "4/4", $0) }, [[.kick, .shaker], [.shaker], [.side, .shaker], [.shaker], [.kick, .shaker], [.shaker], [.side, .shaker], [.shaker]])
+        XCTAssertEqual(
+            (0..<8).map { voices(.soft, "4/4", $0) },
+            [[.kick, .shaker], [.shaker], [.side, .shaker], [.shaker], [.kick, .shaker], [.shaker], [.side, .shaker], [.shaker]])
         XCTAssertEqual((0..<6).map { voices(.soft, "6/8", $0) }, [[.kick, .shaker], [.shaker], [.shaker], [.side, .shaker], [.shaker], [.shaker]])
     }
 
     // Intent: the captain's count-in report: every sound counts in a full bar of drumsticks in the song's meter, the first
     // a little louder. A drum beat steps in eighths so it sticks on the beats; the click steps once a beat; 6/8 sticks every eighth.
     func testCountInsAreSticksForEverySound() {
-        func countIn(_ sound: MetronomeSound, _ time: String, _ tick: Int) -> [Hit] { MetronomePattern(sound: sound, meter: Meter(time: time)).countInHits(tick: tick) }
+        func countIn(_ sound: MetronomeSound, _ time: String, _ tick: Int) -> [Hit] {
+            MetronomePattern(sound: sound, meter: Meter(time: time)).countInHits(tick: tick)
+        }
         XCTAssertEqual(countIn(.drums, "4/4", 0), [Hit(voice: .sticks, gain: 0.7)])
         XCTAssertEqual(countIn(.drums, "4/4", 1), [])
         XCTAssertEqual(countIn(.soft, "4/4", 2), [Hit(voice: .sticks, gain: 0.5)])
@@ -221,8 +247,9 @@ final class MetronomeSoundTests: XCTestCase {
     @MainActor func testLiveCountInReachesTheOutputInFull() throws {
         // A Mac in a dark wake takes no sound in: opening its output aborts the app 9 s later (PLS-826). The scheme's pre-action
         // (Tools/audio_output_probe.py) sets this when a silent clip on the Mac did not finish; the in-memory twin below still runs.
-        try XCTSkipIf(UserDefaults.standard.bool(forKey: "plMacOutputStalled"),
-                      "the Mac's audio output takes nothing in (a dark wake): opening it would abort the app after 9 s")
+        try XCTSkipIf(
+            UserDefaults.standard.bool(forKey: "plMacOutputStalled"),
+            "the Mac's audio output takes nothing in (a dark wake): opening it would abort the app after 9 s")
         assertCountInReachesTheTap(makeEngine: { AVAudioEngine() }, managesSession: true)
     }
 
@@ -232,8 +259,10 @@ final class MetronomeSoundTests: XCTestCase {
         assertCountInReachesTheTap(makeEngine: { SilentAudioEngine() }, managesSession: false)
     }
 
-    @MainActor private func assertCountInReachesTheTap(makeEngine: () -> AVAudioEngine, managesSession: Bool,
-                                                       file: StaticString = #filePath, line: UInt = #line) {
+    @MainActor private func assertCountInReachesTheTap(
+        makeEngine: () -> AVAudioEngine, managesSession: Bool,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
         for sound in MetronomeSound.allCases {
             let engine = makeEngine()
             let suite = "count-in-live-\(sound.rawValue)"
@@ -281,7 +310,8 @@ final class MetronomeSoundTests: XCTestCase {
         let meter = Meter(time: "4/4")
         let rig = try OfflineClick(sampleRate: sampleRate, keepsSamples: true)
         rig.player.pattern = MetronomePattern(sound: .drums, meter: meter)
-        var schedule = ClickSchedule(bpm: 120, beatsPerBar: 8, countInBars: 0, sampleRate: sampleRate, startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
+        var schedule = ClickSchedule(
+            bpm: 120, beatsPerBar: 8, countInBars: 0, sampleRate: sampleRate, startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
         try rig.start(schedule)
         try rig.render(seconds: 4)
         schedule.bpm = 180
@@ -292,13 +322,16 @@ final class MetronomeSoundTests: XCTestCase {
         XCTAssertGreaterThan(rig.samples.suffix(Int(sampleRate)).reduce(0) { max($0, abs($1)) }, 0.1, "the beat carried on")
     }
 
-    private func assertHitsLand(sound: MetronomeSound, time: String, bpm: Double, countInBars: Int, seconds: Double,
-                                file: StaticString = #filePath, line: UInt = #line) throws {
+    private func assertHitsLand(
+        sound: MetronomeSound, time: String, bpm: Double, countInBars: Int, seconds: Double,
+        file: StaticString = #filePath, line: UInt = #line
+    ) throws {
         let meter = Meter(time: time)
         let pattern = MetronomePattern(sound: sound, meter: meter)
         let ticksPerBeat = Double(meter.ticksPerBeat(for: sound))
-        let schedule = ClickSchedule(bpm: bpm * ticksPerBeat, beatsPerBar: meter.ticksPerBar(for: sound), countInBars: countInBars,
-                                     sampleRate: sampleRate, startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
+        let schedule = ClickSchedule(
+            bpm: bpm * ticksPerBeat, beatsPerBar: meter.ticksPerBar(for: sound), countInBars: countInBars,
+            sampleRate: sampleRate, startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
         let rig = try OfflineClick(sampleRate: sampleRate, keepsSamples: true)
         rig.player.pattern = pattern
         try rig.start(schedule)
@@ -306,7 +339,8 @@ final class MetronomeSoundTests: XCTestCase {
 
         var expected = [Float](repeating: 0, count: rig.samples.count)
         var voices: [DrumKit.Voice: [Float]] = [:]
-        var index = 0, hitCount = 0
+        var index = 0
+        var hitCount = 0
         while schedule.sampleTime(ofBeat: index) < Int64(expected.count) {
             let position = schedule.beat(index: index)
             let at = Int(schedule.sampleTime(ofBeat: index))
@@ -319,8 +353,12 @@ final class MetronomeSoundTests: XCTestCase {
             index += 1
         }
         // The engine's mixer places a mono voice in the stereo output at a fixed level; find it, then compare.
-        var dot = 0.0, norm = 0.0
-        for i in 0..<expected.count { dot += Double(rig.samples[i]) * Double(expected[i]); norm += Double(expected[i]) * Double(expected[i]) }
+        var dot = 0.0
+        var norm = 0.0
+        for i in 0..<expected.count {
+            dot += Double(rig.samples[i]) * Double(expected[i])
+            norm += Double(expected[i]) * Double(expected[i])
+        }
         let level = Float(dot / norm)
         XCTAssertGreaterThan(level, 0.4, "the mix is missing hits", file: file, line: line)
         var worst: Float = 0
@@ -334,12 +372,19 @@ private final class LiveTap: @unchecked Sendable {
     private let lock = NSLock()
     private var samples: [Float] = []
     private var rate = 48_000.0
-    var block: AVAudioNodeTapBlock { { [self] buffer, _ in
-        lock.lock(); defer { lock.unlock() }
-        rate = buffer.format.sampleRate
-        samples.append(contentsOf: UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
-    } }
-    func result() -> ([Float], Double) { lock.lock(); defer { lock.unlock() }; return (samples, rate) }
+    var block: AVAudioNodeTapBlock {
+        { [self] buffer, _ in
+            lock.lock()
+            defer { lock.unlock() }
+            rate = buffer.format.sampleRate
+            samples.append(contentsOf: UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
+        }
+    }
+    func result() -> ([Float], Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        return (samples, rate)
+    }
 
     /// Times in seconds where a hit starts: the first sample over 2% of the peak after 10 ms of quiet.
     static func onsets(_ samples: [Float], rate: Double) -> [Double] {
@@ -350,7 +395,9 @@ private final class LiveTap: @unchecked Sendable {
             if abs(x) > threshold {
                 if quiet >= Int(rate * 0.01) { out.append(Double(i) / rate) }
                 quiet = 0
-            } else { quiet += 1 }
+            } else {
+                quiet += 1
+            }
         }
         return out
     }

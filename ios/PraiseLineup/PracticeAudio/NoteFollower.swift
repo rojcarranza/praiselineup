@@ -101,11 +101,13 @@ struct NoteFollower {
         lastFresh = heard.fresh
         if plucked { state = .settling(since: heard.at, readings: [], kept: shown) }
         let reading = heard.isClear ? heard.frequency : nil
-        if let reading { state = after(reading, level: heard.level, at: heard.at) }
-        else if heard.isClear, case .following(let recent, let stray, let peak, let trough, let arriving, let sharedUntil) = state {
+        if let reading {
+            state = after(reading, level: heard.level, at: heard.at)
+        } else if heard.isClear, case .following(let recent, let stray, let peak, let trough, let arriving, let sharedUntil) = state {
             let ring = Self.ring(peak: peak, trough: trough, arriving: arriving, level: heard.level)
-            state = .following(recent: recent, stray: stray, peak: ring.peak, trough: ring.trough, arriving: ring.arriving,
-                               sharedUntil: ring.arriving == 0 ? sharedUntil : -.infinity)
+            state = .following(
+                recent: recent, stray: stray, peak: ring.peak, trough: ring.trough, arriving: ring.arriving,
+                sharedUntil: ring.arriving == 0 ? sharedUntil : -.infinity)
         }
         guard let shown else { return nil }
         let evidence: FollowedNote.Evidence
@@ -154,7 +156,8 @@ struct NoteFollower {
             let sharedUntil = arriving == 0 ? until : -.infinity
             let note = Self.median(recent) ?? frequency
             if Self.cents(frequency, note) < Self.agreeCents {
-                return .following(recent: Array((recent + [frequency]).suffix(5)), stray: [], peak: peak, trough: trough, arriving: arriving, sharedUntil: sharedUntil)
+                return .following(
+                    recent: Array((recent + [frequency]).suffix(5)), stray: [], peak: peak, trough: trough, arriving: arriving, sharedUntil: sharedUntil)
             }
             if arriving == 0, [2.0, 3.0, 4.0, 1.5].contains(where: { Self.cents(frequency / $0, note) < Self.agreeCents }) {
                 return .following(recent: recent, stray: [], peak: peak, trough: trough, arriving: 0, sharedUntil: sharedUntil)
@@ -164,12 +167,15 @@ struct NoteFollower {
             }
             stray = Array((stray + [frequency]).suffix(4))
             // A string dying away reads as noise and its overtones: a new pitch with no pluck must be nearly as loud as the note was.
-            guard stray.count == 4, level > peak * Self.takeoverLevel, let middle = Self.median(stray), stray.allSatisfy({ Self.cents($0, middle) < Self.agreeCents }) else {
+            guard stray.count == 4, level > peak * Self.takeoverLevel, let middle = Self.median(stray),
+                stray.allSatisfy({ Self.cents($0, middle) < Self.agreeCents })
+            else {
                 return .following(recent: recent, stray: stray, peak: peak, trough: trough, arriving: arriving, sharedUntil: sharedUntil)
             }
             let next = explained(middle)
-            return .following(recent: [next], stray: [], peak: level, trough: level, arriving: 0,
-                              sharedUntil: arriving > 0 ? time + Self.sharedSeconds : -.infinity)
+            return .following(
+                recent: [next], stray: [], peak: level, trough: level, arriving: 0,
+                sharedUntil: arriving > 0 ? time + Self.sharedSeconds : -.infinity)
         }
     }
 

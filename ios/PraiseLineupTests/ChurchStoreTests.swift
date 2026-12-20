@@ -1,6 +1,7 @@
 // the store (including the schedule)
 
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRE-9 piece 2, done when): "a practice tempo leaves the team tempo unchanged"; Mark ready and song settings are kept
@@ -13,8 +14,9 @@ final class ChurchStoreTests: XCTestCase {
     }
 
     /// A song the group's leaders keep: not a starter song, not one person's own.
-    private static let groupGroove = Song(id: "group-groove", title: "Group groove", artist: "Anna", key: "E", time: "4/4", bpm: 72,
-                                          chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}")
+    private static let groupGroove = Song(
+        id: "group-groove", title: "Group groove", artist: "Anna", key: "E", time: "4/4", bpm: 72,
+        chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}")
 
     func testPracticeTempoLeavesTheTeamTempoUnchanged() {
         let (store, dir) = makeStore()
@@ -34,10 +36,14 @@ final class ChurchStoreTests: XCTestCase {
     /// there keeps it as their practice tempo; and a group's starter song offers none, since a leader's save would stay on their phone, as Edit chart
     /// already refuses starter songs. A chart opened from This Sunday offers the date's tempo while the song is still on the date.
     func testTempoTargetNamesWhereSaveForTeamWritesForEachPlaceAndRole() {
-        let mine = Song(id: "own-groove", title: "Ruth's groove", artist: "Ruth Jansen", key: "E", time: "4/4", bpm: 96,
-                        chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}", own: true)
+        let mine = Song(
+            id: "own-groove", title: "Ruth's groove", artist: "Ruth Jansen", key: "E", time: "4/4", bpm: 96,
+            chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}", own: true)
         let (store, _) = makeStore()
-        store.mutate { $0.customSongs.append(Self.groupGroove); $0.customSongs.append(mine) }
+        store.mutate {
+            $0.customSongs.append(Self.groupGroove)
+            $0.customSongs.append(mine)
+        }
         let group = Self.groupGroove.id
         XCTAssertEqual(store.tempoTarget(for: group, from: .library), .groupSong, "the leader saves a group song's tempo for the team")
         XCTAssertEqual(store.tempoTarget(for: "grace", from: .library), .notOffered, "a starter song in a group is not offered, as Edit chart does")
@@ -70,19 +76,33 @@ final class ChurchStoreTests: XCTestCase {
         let (store, dir) = makeStore()
         XCTAssertFalse(store.isReady("holy"))
         store.setReady(true, for: "holy")
-        store.update("holy") { $0.key = "E"; $0.capo = 2; $0.lyricsOnly = true; $0.showNotes = false; $0.fit = false; $0.size = 20; $0.columns = 2 }
+        store.update("holy") {
+            $0.key = "E"
+            $0.capo = 2
+            $0.lyricsOnly = true
+            $0.showNotes = false
+            $0.fit = false
+            $0.size = 20
+            $0.columns = 2
+        }
         let again = ChurchStore(directory: dir)
         XCTAssertTrue(again.isReady("holy"))
         let p = again.prefs("holy")
-        XCTAssertEqual(p.key, "E"); XCTAssertEqual(p.capo, 2); XCTAssertEqual(p.lyricsOnly, true); XCTAssertFalse(p.showNotes)
-        XCTAssertFalse(p.fit); XCTAssertEqual(p.size, 20); XCTAssertEqual(p.columns, 2)
+        XCTAssertEqual(p.key, "E")
+        XCTAssertEqual(p.capo, 2)
+        XCTAssertEqual(p.lyricsOnly, true)
+        XCTAssertFalse(p.showNotes)
+        XCTAssertFalse(p.fit)
+        XCTAssertEqual(p.size, 20)
+        XCTAssertEqual(p.columns, 2)
         XCTAssertEqual(ChurchStore(directory: dir, reset: true).prefs("holy"), SongPrefs(), "-plResetStore starts clean")
     }
 
     /// Library fixes (PLS-492 combine-key): a mix is in one of the two songs' keys, never a key a changed song left behind.
     func testTheCombineKeyIsAlwaysOneOfTheTwoSongsKeys() {
         let (store, _) = makeStore()
-        let grace = store.song("grace")!, well = store.song("well")!
+        let grace = store.song("grace")!
+        let well = store.song("well")!
         XCTAssertNotEqual(grace.key, well.key)
         XCTAssertEqual(ChurchStore.combineKey(well.key, first: grace, second: well), well.key)
         XCTAssertEqual(ChurchStore.combineKey(grace.key, first: grace, second: well), grace.key)
@@ -109,16 +129,24 @@ final class ChurchStoreTests: XCTestCase {
         var gone = store.song("grace")!
         gone.archived = true
         var draft = SongEditorDraft()
-        draft.title = gone.title; draft.key = gone.key; draft.time = gone.time; draft.bpm = gone.bpm; draft.text = gone.chordPro
+        draft.title = gone.title
+        draft.key = gone.key
+        draft.time = gone.time
+        draft.bpm = gone.bpm
+        draft.text = gone.chordPro
         XCTAssertEqual(draft.song(existing: gone, id: gone.id).archived, true)
     }
 
     func testCombinedSongKeepsCreditsAndMovesSectionsIntoOneKey() {
         let (store, _) = makeStore()
-        let grace = store.song("grace")!, well = store.song("well")!
-        let mix = ChurchStore.combined(name: "Amazing Grace with It Is Well chorus", first: grace, second: well,
-                                       picks: [.init(songID: "grace", sectionIndex: 0), .init(songID: "well", sectionIndex: 1),
-                                               .init(songID: "grace", sectionIndex: 1), .init(songID: "well", sectionIndex: 1)], key: "G")
+        let grace = store.song("grace")!
+        let well = store.song("well")!
+        let mix = ChurchStore.combined(
+            name: "Amazing Grace with It Is Well chorus", first: grace, second: well,
+            picks: [
+                .init(songID: "grace", sectionIndex: 0), .init(songID: "well", sectionIndex: 1),
+                .init(songID: "grace", sectionIndex: 1), .init(songID: "well", sectionIndex: 1),
+            ], key: "G")
         XCTAssertTrue(mix.combined)
         XCTAssertEqual(mix.key, "G")
         XCTAssertEqual(mix.artist, "John Newton / Horatio Spafford")
@@ -137,38 +165,47 @@ final class ChurchStoreTests: XCTestCase {
     /// assignments, an added service and a dismissed announcement are kept on the device (assumption 8) and reset with the store.
     func testReadyCountAndScheduleChangesPersist() {
         let (store, dir) = makeStore()
-        XCTAssertEqual(store.me.name, "Anna Visser"); XCTAssertTrue(store.isLeader)
+        XCTAssertEqual(store.me.name, "Anna Visser")
+        XCTAssertTrue(store.isLeader)
         XCTAssertEqual(store.lineup.map(\.id), SampleChurch.lineup)
         XCTAssertEqual(store.lineup.filter { store.isReady($0.id) }.count, 0)
         store.setReady(true, for: "holy")
         XCTAssertEqual(store.lineup.filter { store.isReady($0.id) }.count, 1, "the ring counts the song just marked ready")
         XCTAssertFalse(store.readyForSunday)
         for id in SampleChurch.lineup { store.setReady(true, for: id) }
-        XCTAssertTrue(store.readyForSunday); XCTAssertTrue(store.isTeammateReady(store.me))
+        XCTAssertTrue(store.readyForSunday)
+        XCTAssertTrue(store.isTeammateReady(store.me))
 
         let n15 = store.services[2]
-        XCTAssertEqual(n15.openRoles(in: store.parts), 1); XCTAssertNil(n15.member(for: ServiceRole.bass.rawValue))
+        XCTAssertEqual(n15.openRoles(in: store.parts), 1)
+        XCTAssertNil(n15.member(for: ServiceRole.bass.rawValue))
         store.assign(n15.assignments.merging([ServiceRole.bass.rawValue: "Sam Mulder"]) { $1 }, to: n15.id)
         store.setMe("Daniel Bakker")
         store.dismissAnnouncement()
         let added = store.addService()
 
         let again = ChurchStore(directory: dir)
-        XCTAssertEqual(again.services[2].member(for: ServiceRole.bass.rawValue), "Sam Mulder"); XCTAssertEqual(again.services[2].openRoles(in: again.parts), 0)
-        XCTAssertEqual(again.me.name, "Daniel Bakker"); XCTAssertFalse(again.isLeader)
+        XCTAssertEqual(again.services[2].member(for: ServiceRole.bass.rawValue), "Sam Mulder")
+        XCTAssertEqual(again.services[2].openRoles(in: again.parts), 0)
+        XCTAssertEqual(again.me.name, "Daniel Bakker")
+        XCTAssertFalse(again.isLeader)
         XCTAssertEqual(again.myRoles(in: again.thisSunday), [ServiceRole.keys.rawValue])
         XCTAssertFalse(again.showsAnnouncement)
-        XCTAssertEqual(again.services.last?.id, added.id); XCTAssertEqual(again.services.count, SampleChurch.schedule.count + 1)
+        XCTAssertEqual(again.services.last?.id, added.id)
+        XCTAssertEqual(again.services.count, SampleChurch.schedule.count + 1)
         XCTAssertEqual(Calendar.current.dateComponents([.day], from: SampleChurch.schedule.last!.date, to: added.date).day, 7, "the Sunday after the last one")
-        XCTAssertEqual(added.openRoles(in: again.parts), ServiceRole.allCases.count); XCTAssertEqual(added.lineup, .none)
+        XCTAssertEqual(added.openRoles(in: again.parts), ServiceRole.allCases.count)
+        XCTAssertEqual(added.lineup, .none)
 
         again.unscheduleMeThisSunday()
         XCTAssertTrue(again.myRoles(in: again.thisSunday).isEmpty)
         XCTAssertEqual(again.nextServiceOfMine?.shortDate, "Sun 15 Nov", "Daniel is next on the 15th")
 
         let fresh = ChurchStore(directory: dir, reset: true)
-        XCTAssertEqual(fresh.me.name, "Anna Visser"); XCTAssertEqual(fresh.services.count, SampleChurch.schedule.count)
-        XCTAssertTrue(fresh.showsAnnouncement); XCTAssertEqual(fresh.lineup.filter { fresh.isReady($0.id) }.count, 0)
+        XCTAssertEqual(fresh.me.name, "Anna Visser")
+        XCTAssertEqual(fresh.services.count, SampleChurch.schedule.count)
+        XCTAssertTrue(fresh.showsAnnouncement)
+        XCTAssertEqual(fresh.lineup.filter { fresh.isReady($0.id) }.count, 0)
     }
 
     // MARK: Closed announcements (kept by post id)
@@ -176,7 +213,11 @@ final class ChurchStoreTests: XCTestCase {
     private func syncedStore() -> (ChurchStore, URL) {
         let (store, dir) = makeStore()
         let church = ChurchDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: .leader, kind: .church)
-        store.mutate { $0.account = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true), church: church); $0.sync = SyncState(churchID: church.id); $0.team = TeamState() }
+        store.mutate {
+            $0.account = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true), church: church)
+            $0.sync = SyncState(churchID: church.id)
+            $0.team = TeamState()
+        }
         return (store, dir)
     }
 
@@ -230,7 +271,8 @@ final class ChurchStoreTests: XCTestCase {
     func testAFeedSavedBeforeReadsWithNoClosedAnnouncements() throws {
         let old = #"{"posts":[],"reported":["r"],"removed":[],"blocked":[]}"#
         let team = try JSONDecoder().decode(TeamState.self, from: Data(old.utf8))
-        XCTAssertEqual(team.reported, ["r"]); XCTAssertTrue(team.closedAnnouncements.isEmpty)
+        XCTAssertEqual(team.reported, ["r"])
+        XCTAssertTrue(team.closedAnnouncements.isEmpty)
     }
 
     /// Intent (PLS-529 change I): a session ends and the same person signs in again to the church: the closed announcement stays closed.

@@ -81,7 +81,9 @@ final class LineNoteUITests: UITestCase {
         let row = heading.frame.union(note.frame)
         let sheetTitle = app.staticTexts["Note on Verse 2"]
         let origin = app.coordinate(withNormalizedOffset: .zero)
-        for (place, point) in [("right of its note", CGVector(dx: row.maxX + 40, dy: row.midY)), ("above its words", CGVector(dx: row.minX + 8, dy: row.minY - 5))] {
+        for (place, point) in [
+            ("right of its note", CGVector(dx: row.maxX + 40, dy: row.midY)), ("above its words", CGVector(dx: row.minX + 8, dy: row.minY - 5)),
+        ] {
             XCTAssertLessThan(point.dx, app.frame.maxX - 30, "the tap \(place) would land off the chart")
             shot(app, "heading-tap-\(place.replacingOccurrences(of: " ", with: "-"))")
             origin.withOffset(point).tap()

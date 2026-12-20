@@ -37,7 +37,7 @@ enum AppleSignIn {
         request.nonce = hashedNonce(nonce)
         do {
             guard case .appleID(let credential) = try await controller.performRequests([request]),
-                  let data = credential.identityToken, let token = String(data: data, encoding: .utf8)
+                let data = credential.identityToken, let token = String(data: data, encoding: .utf8)
             else { throw APIError(status: nil, message: "Apple did not send a sign-in. Try again.") }
             let name = credential.fullName.map { PersonNameComponentsFormatter().string(from: $0) }
             let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }

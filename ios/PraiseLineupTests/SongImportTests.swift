@@ -6,6 +6,7 @@
 import PDFKit
 import UIKit
 import XCTest
+
 @testable import PraiseLineup
 
 /// Intent (PRE-9 piece 5, done when): "a test on this Mac reads all 193 files in the Worship Chords folder where they are, without
@@ -44,12 +45,17 @@ final class SongImportTests: XCTestCase {
     func testEverySongSelectFileInPlaceBecomesACompleteChart() throws {
         let files = try worshipChordsFiles()
         XCTAssertGreaterThanOrEqual(files.count, 193, "every file of the folder is read where it is")
-        var languages = Set<String>(), noLayout: [String] = [], incomplete: [String] = []
+        var languages = Set<String>()
+        var noLayout: [String] = []
+        var incomplete: [String] = []
         for file in files {
             let reading = RealSheets.reading(of: file)
             if !reading.isSongSelectLayout { noLayout.append(reading.fileName) }
             if let language = reading.footerLanguage { languages.insert(language) }
-            guard reading.isComplete, reading.isSongSelectLayout else { incomplete.append(reading.fileName); continue }
+            guard reading.isComplete, reading.isSongSelectLayout else {
+                incomplete.append(reading.fileName)
+                continue
+            }
             XCTAssertNotNil(reading.title, reading.fileName)
             XCTAssertNotNil(reading.writtenKey, reading.fileName)
             XCTAssertNotNil(reading.ccliNumber, reading.fileName)
@@ -76,13 +82,15 @@ final class SongImportTests: XCTestCase {
         // One song per CCLI number the complete SongSelect sheets print, and one for each other chord sheet.
         let numbers = Set(files.map(RealSheets.reading(of:)).filter { $0.isComplete && $0.isSongSelectLayout }.compactMap(\.ccliNumber))
         XCTAssertEqual(Set(review.songs.map(\.song.id).filter { $0.hasPrefix("ccli-") }), Set(numbers.map { "ccli-\($0)" }), "one song per CCLI number")
-        XCTAssertEqual(review.songs.filter { !$0.song.id.hasPrefix("ccli-") }.flatMap(\.files).sorted(), Self.otherChordSheets.sorted(),
-                       "the sheets with no CCLI footer or key line read as any other chord sheet")
+        XCTAssertEqual(
+            review.songs.filter { !$0.song.id.hasPrefix("ccli-") }.flatMap(\.files).sorted(), Self.otherChordSheets.sorted(),
+            "the sheets with no CCLI footer or key line read as any other chord sheet")
         let songCount = numbers.count + Self.otherChordSheets.count
         XCTAssertEqual(review.songs.count, songCount)
         XCTAssertEqual(Set(review.songs.map(\.song.id)).count, songCount)
-        XCTAssertEqual(review.unreadable.map(\.fileName).sorted(), Self.notCompleteSongSelect.filter { !Self.otherChordSheets.contains($0) },
-                       "named in the review list, never saved")
+        XCTAssertEqual(
+            review.unreadable.map(\.fileName).sorted(), Self.notCompleteSongSelect.filter { !Self.otherChordSheets.contains($0) },
+            "named in the review list, never saved")
         XCTAssertEqual(review.alreadyCount, 0)
         XCTAssertTrue(review.songs.contains { $0.otherKeys.count >= 1 && $0.files.count >= 2 }, "several keys of one song become one song")
         for song in review.newSongs where song.id.hasPrefix("ccli-") {
@@ -90,13 +98,13 @@ final class SongImportTests: XCTestCase {
             XCTAssertFalse(song.chart.chords.isEmpty, song.title)
             XCTAssertTrue(song.credits.contains { $0.hasPrefix("CCLI Song #") }, song.title)
         }
-        review.newSongs.forEach { store.add($0) }
+        for song in review.newSongs { store.add(song) }
         XCTAssertEqual(store.songs.count, before + songCount)
         // Importing again reads the files again, so a sheet read differently the second time would show here as a new song.
         let again = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
         XCTAssertEqual(again.alreadyCount, songCount, "every song is already in the library")
         XCTAssertTrue(again.newSongs.isEmpty, "importing again adds none")
-        again.newSongs.forEach { store.add($0) }
+        for song in again.newSongs { store.add(song) }
         XCTAssertEqual(store.songs.count, before + songCount)
     }
 
@@ -125,9 +133,10 @@ final class SongImportTests: XCTestCase {
 
     // PREB-69: importing again after sync must not save a second copy; a synced song has a UUID id, so its CCLI number is what matches.
     private func syncedDTO(id: UUID, title: String, ccli: String) -> SongDTO {
-        SongDTO(id: id, starter: false, title: title, artist: "", writers: "Test Writer", copyright: "© Test", publisher: "", ccliSongNumber: ccli,
-                chordpro: "{title: \(title)}\n{key: C}\n[C]Words", key: "C", tempo: 80, timeSignature: "4/4", stageNote: "", feel: "",
-                countIn: true, archived: false, version: 1, deletedAt: nil)
+        SongDTO(
+            id: id, starter: false, title: title, artist: "", writers: "Test Writer", copyright: "© Test", publisher: "", ccliSongNumber: ccli,
+            chordpro: "{title: \(title)}\n{key: C}\n[C]Words", key: "C", tempo: 80, timeSignature: "4/4", stageNote: "", feel: "",
+            countIn: true, archived: false, version: 1, deletedAt: nil)
     }
 
     func testAFolderSongAlreadySyncedUnderAServerIDIsReportedAsInTheLibraryAndSavedOnce() throws {
@@ -141,7 +150,7 @@ final class SongImportTests: XCTestCase {
         XCTAssertEqual(review.newSongs.count, songCount - 1)
         XCTAssertEqual(review.alreadyCount, 1)
         XCTAssertEqual(review.songs.filter(\.alreadyInLibrary).map(\.song.id), ["ccli-7269101"])
-        review.newSongs.forEach { store.add($0) }
+        for song in review.newSongs { store.add(song) }
         XCTAssertEqual(store.songs.count, before + songCount)
         XCTAssertEqual(store.songs.filter { SongImport.ccliNumber(of: $0) == "7269101" }.count, 1, "no second Alleluia")
     }
@@ -176,27 +185,29 @@ final class SongImportTests: XCTestCase {
     func testImportedChordProFileKeepsTitleWritersCopyrightAndCCLINumber() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString).cho")
         let text = """
-        {title: Morning Song}
-        {artist: Jane Writer}
-        {composer: Jane Writer}
-        {lyricist: John Poet}
-        {copyright: © 2024 Example Music}
-        {ccli: 1234567}
-        {key: G}
-        {tempo: 96}
-        {time: 3/4}
+            {title: Morning Song}
+            {artist: Jane Writer}
+            {composer: Jane Writer}
+            {lyricist: John Poet}
+            {copyright: © 2024 Example Music}
+            {ccli: 1234567}
+            {key: G}
+            {tempo: 96}
+            {time: 3/4}
 
-        {start_of_verse: Verse 1}
-        [G]Morning [D]light on the [Em]hills
-        {end_of_verse}
-        """
+            {start_of_verse: Verse 1}
+            [G]Morning [D]light on the [Em]hills
+            {end_of_verse}
+            """
         try text.write(to: file, atomically: true, encoding: .utf8)
         let candidate = SongImport.candidate(for: file)
         XCTAssertTrue(candidate.isComplete, candidate.problems.joined(separator: ", "))
         let song = try XCTUnwrap(candidate.song)
         XCTAssertEqual(song.id, "ccli-1234567")
         XCTAssertEqual(song.title, "Morning Song")
-        XCTAssertEqual(song.key, "G"); XCTAssertEqual(song.bpm, 96); XCTAssertEqual(song.time, "3/4")
+        XCTAssertEqual(song.key, "G")
+        XCTAssertEqual(song.bpm, 96)
+        XCTAssertEqual(song.time, "3/4")
         XCTAssertEqual(song.chart.meta["artist"], "Jane Writer")
         XCTAssertEqual(song.chart.meta["composer"], "Jane Writer")
         XCTAssertEqual(song.chart.meta["lyricist"], "John Poet")
@@ -209,17 +220,17 @@ final class SongImportTests: XCTestCase {
     // MARK: Other chord sheets (PLS-4 piece 5): "we should support different format of files that has chords and lyrics"
 
     private static let amazingGrace = """
-    Amazing Grace
-    John Newton
-    Key: G
-    Tempo: 72
+        Amazing Grace
+        John Newton
+        Key: G
+        Tempo: 72
 
-    Verse 1
-    G         G7        C      G
-    Amazing grace, how sweet the sound
-    Em       D
-    That saved a wretch like me
-    """
+        Verse 1
+        G         G7        C      G
+        Amazing grace, how sweet the sound
+        Em       D
+        That saved a wretch like me
+        """
 
     private func write(_ name: String, _ text: String) throws -> URL {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)", isDirectory: true)
@@ -262,7 +273,12 @@ final class SongImportTests: XCTestCase {
         try assertAmazingGrace(SongImport.candidate(for: rtf))
         // A small .docx written the way Word does: a deflated zip holding word/document.xml, one paragraph per line.
         let docx = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString).docx")
-        try XCTUnwrap(Data(base64Encoded: "UEsDBBQAAAAIADW6Yl3muHRrXAAAAGIAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbBXMTQqAIBBA4auE+xxr0SJKL9EFRKYfylGcIer22fLxwZvcE6/mxsJHoll12ihnp+XNyE0V4lntInkE4LBj9KxTRqqyphK91CwbZB9OvyH0xgwQEgmStPI/FNgPUEsDBBQAAAAIADW6Yl2on6WZFQEAAFUDAAARAAAAd29yZC9kb2N1bWVudC54bWydk0tPAyEUhf/KDWstbRfWTDrTGB+TaOKqusfhtkwcuIRLi/XXyzSduHFhYHF4ng+Sc1lvvuwARwzck6vFYjYXgK4j3bt9Ld62T9e3Ajgqp9VADmtxQhabZp0qTd3BoouQAY6rVAsTo6+k5M6gVTwjjy7v7ShYFfM07GWioH2gDpkz3w5yOZ/fSKt6J0bkB+nT2PtRwihnesVedflqH5AxHFE0d1Z9ZwC0IW+sZT7XjBrO6v+FeCbj4BVTJFcGeMFTBW2Zd4vWUwWrZZm9zPWeQ0ZYlJlbmFq7mkb3l4Uy4pThfszwCgwl4IQYIRoEpoPTZdxHe3neQ2E2RkVgdUQNClLA2BkY+k8E+1elyalq5e+PaH4AUEsBAhQDFAAAAAgANbpiXea4dGtcAAAAYgAAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAA1umJdqJ+lmRUBAABVAwAAEQAAAAAAAAAAAAAAgAGNAAAAd29yZC9kb2N1bWVudC54bWxQSwUGAAAAAAIAAgCAAAAA0QEAAAAA")).write(to: docx)
+        try XCTUnwrap(
+            Data(
+                base64Encoded:
+                    "UEsDBBQAAAAIADW6Yl3muHRrXAAAAGIAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbBXMTQqAIBBA4auE+xxr0SJKL9EFRKYfylGcIer22fLxwZvcE6/mxsJHoll12ihnp+XNyE0V4lntInkE4LBj9KxTRqqyphK91CwbZB9OvyH0xgwQEgmStPI/FNgPUEsDBBQAAAAIADW6Yl2on6WZFQEAAFUDAAARAAAAd29yZC9kb2N1bWVudC54bWydk0tPAyEUhf/KDWstbRfWTDrTGB+TaOKqusfhtkwcuIRLi/XXyzSduHFhYHF4ng+Sc1lvvuwARwzck6vFYjYXgK4j3bt9Ld62T9e3Ajgqp9VADmtxQhabZp0qTd3BoouQAY6rVAsTo6+k5M6gVTwjjy7v7ShYFfM07GWioH2gDpkz3w5yOZ/fSKt6J0bkB+nT2PtRwihnesVedflqH5AxHFE0d1Z9ZwC0IW+sZT7XjBrO6v+FeCbj4BVTJFcGeMFTBW2Zd4vWUwWrZZm9zPWeQ0ZYlJlbmFq7mkb3l4Uy4pThfszwCgwl4IQYIRoEpoPTZdxHe3neQ2E2RkVgdUQNClLA2BkY+k8E+1elyalq5e+PaH4AUEsBAhQDFAAAAAgANbpiXea4dGtcAAAAYgAAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAA1umJdqJ+lmRUBAABVAwAAEQAAAAAAAAAAAAAAgAGNAAAAd29yZC9kb2N1bWVudC54bWxQSwUGAAAAAAIAAgCAAAAA0QEAAAAA"
+            )
+        ).write(to: docx)
         XCTAssertEqual(SongImport.kind(of: docx), .document)
         try assertAmazingGrace(SongImport.candidate(for: docx))
     }

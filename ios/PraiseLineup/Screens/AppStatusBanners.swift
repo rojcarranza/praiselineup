@@ -12,8 +12,14 @@ struct AppStatusBanners: View {
         if status.maintenanceMessage != nil || !announcements.isEmpty || store.openGroupBlocked {
             VStack(spacing: PLSpace.s3) {
                 if store.openGroupBlocked {
-                    PLBanner(tone: .danger, title: "This group is blocked", message: String(localized: "\(store.churchName) cannot sync. Its songs and any changes you have not sent stay on this \(plDeviceName), and nothing sends until the block ends. You can leave the group from Team."))
-                        .accessibilityIdentifier("group-blocked-banner")
+                    PLBanner(
+                        tone: .danger, title: "This group is blocked",
+                        message: String(
+                            localized:
+                                "\(store.churchName) cannot sync. Its songs and any changes you have not sent stay on this \(plDeviceName), and nothing sends until the block ends. You can leave the group from Team."
+                        )
+                    )
+                    .accessibilityIdentifier("group-blocked-banner")
                 }
                 if let message = status.maintenanceMessage {
                     PLBanner(tone: .info, title: "Maintenance", message: message)

@@ -51,6 +51,9 @@ extension ChurchStore {
 
     /// The server refused the settings: the change is dropped, as a group song's refused change is, and Settings' sync line says why.
     func starterPrefRefused(_ id: String, because message: String) {
-        mutate { $0.dropStarterPrefsMark(id); $0.sync?.lastRefusal = message }
+        mutate {
+            $0.dropStarterPrefsMark(id)
+            $0.sync?.lastRefusal = message
+        }
     }
 }

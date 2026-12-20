@@ -17,11 +17,13 @@ struct GroupsTab: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            GroupsScreen(onOpen: { id in
-                store.open(group: id)
-                show(id)
-                Task { await account.refresh() }
-            }, onGroups: onGroups)
+            GroupsScreen(
+                onOpen: { id in
+                    store.open(group: id)
+                    show(id)
+                    Task { await account.refresh() }
+                }, onGroups: onGroups
+            )
             .navigationDestination(for: UUID.self) { _ in TeamScreen() }
         }
         // A tapped report push: the root view opened its group, so show that group's page, which takes the push to Members.
@@ -54,11 +56,13 @@ struct GroupsScreen: View {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 PLListGroup(inset: false) {
                     ForEach(store.groups) { group in
-                        PLListRow(look: store.look(of: group.id), title: group.church.name, subtitle: group.summary,
-                                  accessory: .chevron) { onOpen(group.id) }
-                            .contextMenu { Button("Icon and color", systemImage: "paintpalette") { changingLook = LookTarget(id: group.id) } }
-                            .accessibilityIdentifier("group-\(group.id)")
-                            .accessibilityAction(named: "Icon and color") { changingLook = LookTarget(id: group.id) }
+                        PLListRow(
+                            look: store.look(of: group.id), title: group.church.name, subtitle: group.summary,
+                            accessory: .chevron
+                        ) { onOpen(group.id) }
+                        .contextMenu { Button("Icon and color", systemImage: "paintpalette") { changingLook = LookTarget(id: group.id) } }
+                        .accessibilityIdentifier("group-\(group.id)")
+                        .accessibilityAction(named: "Icon and color") { changingLook = LookTarget(id: group.id) }
                     }
                 }
                 PlayWithOthersCard(onGroups: onGroups)
@@ -98,14 +102,26 @@ struct LeaveGroupSheet: View {
                     if isLast {
                         PLListRow(icon: "calendar", tile: .dawn, title: "Its songs, dates and feed are deleted")
                     } else {
-                        PLListRow(icon: "users", title: store.words.isBand ? String(localized: "Songs you added stay with the band") : String(localized: "Songs you added stay with the church"), subtitle: "They remain its copies.")
+                        PLListRow(
+                            icon: "users",
+                            title: store.words.isBand
+                                ? String(localized: "Songs you added stay with the band") : String(localized: "Songs you added stay with the church"),
+                            subtitle: "They remain its copies.")
                         PLListRow(icon: "calendar", tile: .dawn, title: String(localized: "Its songs, dates and feed leave this \(plDeviceWord)"))
                     }
                 }
                 if isLast {
-                    Text(store.words.isBand ? String(localized: "You are the last person in this band. Leaving deletes it for good.") : String(localized: "You are the last person in this church. Leaving deletes it for good.")).plText(.subhead, color: PLColor.textSecondary)
+                    Text(
+                        store.words.isBand
+                            ? String(localized: "You are the last person in this band. Leaving deletes it for good.")
+                            : String(localized: "You are the last person in this church. Leaving deletes it for good.")
+                    ).plText(.subhead, color: PLColor.textSecondary)
                 } else if mustHandOver {
-                    Text(store.words.isBand ? String(localized: "You are the band's only admin. Hand it to another member first, from Settings, then leave.") : String(localized: "You are the church's only admin. Hand it to another member first, from Settings, then leave.")).plText(.subhead, color: PLColor.textSecondary)
+                    Text(
+                        store.words.isBand
+                            ? String(localized: "You are the band's only admin. Hand it to another member first, from Settings, then leave.")
+                            : String(localized: "You are the church's only admin. Hand it to another member first, from Settings, then leave.")
+                    ).plText(.subhead, color: PLColor.textSecondary)
                 } else {
                     Text("Join again any time with a new code.").plText(.subhead, color: PLColor.textSecondary)
                 }
@@ -113,8 +129,14 @@ struct LeaveGroupSheet: View {
             }
         } footer: {
             VStack(spacing: PLSpace.s3) {
-                PLButton(title: mustHandOver ? "Hand over first" : isLast ? "Delete and leave" : "Leave", variant: mustHandOver ? .secondary : .destructive, size: .lg, full: true) {
-                    if mustHandOver { onClose(); return }
+                PLButton(
+                    title: mustHandOver ? "Hand over first" : isLast ? "Delete and leave" : "Leave", variant: mustHandOver ? .secondary : .destructive,
+                    size: .lg, full: true
+                ) {
+                    if mustHandOver {
+                        onClose()
+                        return
+                    }
                     Task { if await account.leaveChurch() { onClose() } }
                 }
                 .disabled(account.busy).accessibilityIdentifier("leave-confirm")

@@ -43,8 +43,14 @@ struct SundayScreen: View {
                     if store.showsGroupGuide { GroupGettingStartedCard(onRoute: onOpen, onStage: onStage) }
                     if service.kind != .service { DateFacts(service: service) }
                     if case .updateRequired = sync.status.outcome {
-                        PLBanner(tone: .danger, title: "Update the app", message: String(localized: "This version is too old to sync. Your songs and setlist stay on this \(plDeviceName); update PraiseLineup to share changes again."))
-                            .accessibilityIdentifier("update-required-banner")
+                        PLBanner(
+                            tone: .danger, title: "Update the app",
+                            message: String(
+                                localized:
+                                    "This version is too old to sync. Your songs and setlist stay on this \(plDeviceName); update PraiseLineup to share changes again."
+                            )
+                        )
+                        .accessibilityIdentifier("update-required-banner")
                     } else if connectivity.isOffline {
                         PLBanner(tone: .offline, title: "Offline", message: String(localized: "Showing the setlist saved on this \(plDeviceName)."))
                     }
@@ -70,8 +76,11 @@ struct SundayScreen: View {
         PLCard {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text("Nothing planned").plText(.headline)
-                Text(store.isLeader ? "Plan a gig or a rehearsal with a place and its sets, then build the setlist and tell the band."
-                     : "Your leader hasn't planned a gig or a rehearsal yet.").plText(.subhead, color: PLColor.textSecondary)
+                Text(
+                    store.isLeader
+                        ? "Plan a gig or a rehearsal with a place and its sets, then build the setlist and tell the band."
+                        : "Your leader hasn't planned a gig or a rehearsal yet."
+                ).plText(.subhead, color: PLColor.textSecondary)
                 if store.isLeader { PLButton(title: "Plan a gig", variant: .tinted, icon: "plus") { onOpen(.schedule) }.accessibilityIdentifier("plan-a-gig") }
             }
         }
@@ -86,23 +95,34 @@ struct SundayScreen: View {
             PLBanner(tone: .announcement, title: String(localized: "From \(leaderFirst)"), message: announcement.text, onClose: { store.dismissAnnouncement() })
         } else if !roles.isEmpty {
             let roleList = ListFormatter.localizedString(byJoining: roles.map(plLocalizedString))
-            let message = store.isSynced ? String(localized: "\(roleList), service \(store.thisSunday.time).")
+            let message =
+                store.isSynced
+                ? String(localized: "\(roleList), service \(store.thisSunday.time).")
                 : String(localized: "\(roleList) · run-through \(SampleChurch.runThrough), service \(store.thisSunday.time).")
-            PLBanner(tone: .scheduled, title: store.words.isBand ? String(localized: "You're scheduled this gig") : String(localized: "You're scheduled this Sunday"),
-                     message: message) {
+            PLBanner(
+                tone: .scheduled,
+                title: store.words.isBand ? String(localized: "You're scheduled this gig") : String(localized: "You're scheduled this Sunday"),
+                message: message
+            ) {
                 seeSchedule
             }
         } else {
             let next = store.nextServiceOfMine.map { Self.nextLine($0.shortDate, roles: store.myRoles(in: $0)) } ?? ""
             let message = [next, String(localized: "You can still practise the setlist.")].filter { !$0.isEmpty }.joined(separator: " ")
-            PLBanner(tone: .unscheduled, title: store.words.isBand ? String(localized: "You're not scheduled this gig") : String(localized: "You're not scheduled this Sunday"), message: message) {
+            PLBanner(
+                tone: .unscheduled,
+                title: store.words.isBand ? String(localized: "You're not scheduled this gig") : String(localized: "You're not scheduled this Sunday"),
+                message: message
+            ) {
                 seeSchedule
             }
         }
     }
 
     private var seeSchedule: some View {
-        Button { onOpen(.schedule) } label: {
+        Button {
+            onOpen(.schedule)
+        } label: {
             Text("See schedule").font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
                 .padding(.top, 4).frame(minHeight: PLLayout.hitMin, alignment: .leading).contentShape(Rectangle())
         }
@@ -132,10 +152,20 @@ struct SundayScreen: View {
                 ringAndWords {
                     PLProgressRing(value: mine, total: songs.count, size: 56, label: songsReadyText(mine, of: songs.count))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(left == 0 ? (store.words.isBand ? String(localized: "You're ready for the gig") : String(localized: "You're ready for Sunday")) : String(localized: "\(left) songs left to practise")).plText(.headline)
-                        Text(roles.isEmpty ? (store.words.isBand ? String(localized: "\(store.teamName) · not playing this gig") : String(localized: "\(store.teamName) · not playing this week"))
-                             : playing.isEmpty ? String(localized: "\(store.teamName) · you're leading") : String(localized: "\(store.teamName) · you're on \(playing)"))
-                            .plText(.subhead, color: PLColor.textSecondary)
+                        Text(
+                            left == 0
+                                ? (store.words.isBand ? String(localized: "You're ready for the gig") : String(localized: "You're ready for Sunday"))
+                                : String(localized: "\(left) songs left to practise")
+                        ).plText(.headline)
+                        Text(
+                            roles.isEmpty
+                                ? (store.words.isBand
+                                    ? String(localized: "\(store.teamName) · not playing this gig")
+                                    : String(localized: "\(store.teamName) · not playing this week"))
+                                : playing.isEmpty
+                                    ? String(localized: "\(store.teamName) · you're leading") : String(localized: "\(store.teamName) · you're on \(playing)")
+                        )
+                        .plText(.subhead, color: PLColor.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -174,7 +204,9 @@ struct SundayScreen: View {
                 Text("Setlist · \(songs.count) songs").font(PLFont.sans(600, 13, relativeTo: .footnote))
                     .foregroundStyle(PLColor.textSecondary).accessibilityAddTraits(.isHeader).frame(maxWidth: .infinity, alignment: .leading)
                 if store.isLeader && !songs.isEmpty {
-                    Button { onOpen(.lineupEditor) } label: {
+                    Button {
+                        onOpen(.lineupEditor)
+                    } label: {
                         HStack(spacing: 4) {
                             PLIcon(name: "pencil", size: 14, color: PLColor.accent)
                             Text("Edit setlist").font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
@@ -214,12 +246,14 @@ struct SundayScreen: View {
                 let entries = lineup.entries(inSet: set, of: service.setCount)
                 let songs = entries.compactMap { store.lineupSong($0) }
                 VStack(alignment: .leading, spacing: 6) {
-                    PLSetHeader(set: set + 1, name: service.setName(set), count: songs.count,
-                                planned: service.setMinutes(set), estimate: Self.minutes(of: songs))
+                    PLSetHeader(
+                        set: set + 1, name: service.setName(set), count: songs.count,
+                        planned: service.setMinutes(set), estimate: Self.minutes(of: songs))
                     PLListGroup(inset: false) {
                         ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in songRow(i, song, drums: drums) }
                         if songs.isEmpty {
-                            Text("No songs in this set yet.").plText(.subhead, color: PLColor.textSecondary).padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
+                            Text("No songs in this set yet.").plText(.subhead, color: PLColor.textSecondary).padding(PLSpace.s6).frame(
+                                maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
@@ -243,9 +277,11 @@ struct SundayScreen: View {
     }
 
     private func plainSongRow(_ i: Int, _ song: Song, drums: Bool) -> some View {
-        PLSongRow(index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
-                  keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
-                  ready: store.isReady(song.id), keyLabel: drums ? String(localized: "\(song.bpm) beats per minute") : nil) { onOpen(.song(song.id)) }.progress(store.shownProgress(song.id))
+        PLSongRow(
+            index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
+            keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
+            ready: store.isReady(song.id), keyLabel: drums ? String(localized: "\(song.bpm) beats per minute") : nil
+        ) { onOpen(.song(song.id)) }.progress(store.shownProgress(song.id))
             .accessibilityIdentifier("song-\(song.id)")
     }
 
@@ -255,10 +291,12 @@ struct SundayScreen: View {
     /// The empty setlist's line, a whole sentence for each kind of group and each reader.
     private var emptyLineupText: String {
         if store.isLeader {
-            return store.words.isBand ? String(localized: "Add this gig's songs from the library and publish them to the band.")
+            return store.words.isBand
+                ? String(localized: "Add this gig's songs from the library and publish them to the band.")
                 : String(localized: "Add this Sunday's songs from the library and publish them to the team.")
         }
-        return store.words.isBand ? String(localized: "\(leaderFirst) hasn't published this gig's songs yet.")
+        return store.words.isBand
+            ? String(localized: "\(leaderFirst) hasn't published this gig's songs yet.")
             : String(localized: "\(leaderFirst) hasn't published this Sunday's songs yet.")
     }
 
@@ -276,12 +314,14 @@ struct SundayScreen: View {
     }
 
     private var editTeam: some View {
-        Button { onOpen(.schedule) } label: {
+        Button {
+            onOpen(.schedule)
+        } label: {
             HStack(spacing: 4) {
                 PLIcon(name: "pencil", size: 14, color: PLColor.accent)
                 Text("Edit team").font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
             }
-            .fixedSize(horizontal: true, vertical: false) // never squeezed to a sliver; the count beside it wraps instead
+            .fixedSize(horizontal: true, vertical: false)  // never squeezed to a sliver; the count beside it wraps instead
             .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
         }
         .buttonStyle(PLPressStyle()).accessibilityLabel("Edit team")
@@ -299,7 +339,8 @@ struct SundayScreen: View {
                         HStack(alignment: .top, spacing: 12) {
                             PLIcon(name: "scroll-text", size: 20, color: PLColor.accent)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("\(leaderFirst)'s script note").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.accentSoftText)
+                                Text("\(leaderFirst)'s script note").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(
+                                    PLColor.accentSoftText)
                                 Text(note).plText(.subhead)
                             }
                         }
@@ -318,7 +359,7 @@ struct SundayScreen: View {
                                     Text(link.host() ?? link.absoluteString).plText(.footnote, color: PLColor.textSecondary).lineLimit(1)
                                 }
                             }
-                            .multilineTextAlignment(.leading) // a Link centres its lines, and "Reference link" takes two in the iPad's column
+                            .multilineTextAlignment(.leading)  // a Link centres its lines, and "Reference link" takes two in the iPad's column
                             .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
                         }
                         .accessibilityLabel("Reference link, \(link.host() ?? link.absoluteString)")
@@ -361,9 +402,13 @@ private struct TeamLine: Layout {
         // The ready mark stands a little below an avatar, so a line under the avatars starts clear of it.
         let lineY = beside ? 0 : avatars.height + PLSpace.s2
 
-        var frames = [CGRect(x: 0, y: beside ? (lineHeight - avatars.height) / 2 : 0, width: avatars.width, height: avatars.height),
-                      CGRect(x: countX, y: lineY + (lineHeight - countHeight) / 2, width: countWidth, height: countHeight)]
-        if let button { frames.append(CGRect(x: width - button.width, y: lineY + (lineHeight - button.height) / 2, width: button.width, height: button.height)) }
+        var frames = [
+            CGRect(x: 0, y: beside ? (lineHeight - avatars.height) / 2 : 0, width: avatars.width, height: avatars.height),
+            CGRect(x: countX, y: lineY + (lineHeight - countHeight) / 2, width: countWidth, height: countHeight),
+        ]
+        if let button {
+            frames.append(CGRect(x: width - button.width, y: lineY + (lineHeight - button.height) / 2, width: button.width, height: button.height))
+        }
         return frames
     }
 }
