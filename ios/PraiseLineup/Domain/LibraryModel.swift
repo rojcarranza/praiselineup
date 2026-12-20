@@ -13,14 +13,46 @@ final class LibraryModel {
     private let rowsByChip: [String: [Int]]
     private let indexByID: [String: Int]
     private var tagsByChip: [String: [String]] = [:]
-    private var alphabeticalByChip: [String: [Int]] = [:]
-    private lazy var alphabeticalRank: [Int] = {
+    /// What a first search reads, built on first use or ahead of it by `warm()` (below).
+    private var built: SearchIndex?
+    private var warming = false
+    private var searchIndex: SearchIndex {
+        if let built { return built }
+        let index = Self.buildIndex(all, rowsByChip)
+        built = index
+        return index
+    }
+    private var textBytes: [[UInt8]] { searchIndex.textBytes }
+    private var alphabeticalRank: [Int] { searchIndex.rank }
+
+    /// UTF-8 of each song's folded text (searched by bytes: `String.contains` took 10 µs a song, 54 ms a letter at 5,000 songs), each song's
+    /// place A to Z and each tab's songs in that order. Building it costs about 10 µs a song, which a person's first letter after a store
+    /// write paid at 5,000 songs: the store builds a new model per write, so this is built once per model, beside the first letter.
+    private struct SearchIndex: Sendable {
+        let textBytes: [[UInt8]]
+        let rank: [Int]
+        let alphabetical: [String: [Int]]
+    }
+
+    private nonisolated static func buildIndex(_ all: [LibrarySong], _ rowsByChip: [String: [Int]]) -> SearchIndex {
         var rank = [Int](repeating: 0, count: all.count)
         for (position, i) in LibraryHome.alphabeticalOrder(all).enumerated() { rank[i] = position }
-        return rank
-    }()
-    /// UTF-8 of each song's folded text, searched by bytes: `String.contains` took 10 µs a song, 54 ms a letter at 5,000 songs.
-    private lazy var textBytes: [[UInt8]] = all.map { Array(Self.searchText(of: $0.song).utf8) }
+        return SearchIndex(
+            textBytes: all.map { Array(searchText(of: $0.song).utf8) }, rank: rank,
+            alphabetical: rowsByChip.mapValues { $0.sorted { rank[$0] < rank[$1] } })
+    }
+
+    /// Builds the search index off the main thread, so the first letter typed finds it ready (PLS-1192: at 5,000 songs it was built inside that
+    /// letter's 0.166 s). A letter typed before it is done builds the same index itself, so the answer never depends on this having run.
+    func warm() async {
+        guard built == nil, !warming else { return }
+        warming = true
+        defer { warming = false }
+        let songs = all
+        let rows = rowsByChip
+        let index = await Task.detached(priority: .utility) { Self.buildIndex(songs, rows) }.value
+        if built == nil { built = index }
+    }
     private lazy var tagKeys: [Set<String>] = all.map { Set($0.song.tags.map(SongTags.key)) }
 
     /// `chips` and `rows(for:)` come from the store, which knows which tab holds which song; this holds them.
@@ -93,19 +125,15 @@ final class LibraryModel {
     }
 
     private func alphabeticalIndices(in chip: String) -> [Int] {
-        if let known = alphabeticalByChip[chip] { return known }
-        let rank = alphabeticalRank
-        let sorted = (rowsByChip[chip] ?? []).sorted { rank[$0] < rank[$1] }
-        alphabeticalByChip[chip] = sorted
-        return sorted
+        searchIndex.alphabetical[chip] ?? []
     }
 
     /// Case folded and composed, so "é" typed as one character finds a title that stores it as "e" and an accent (a Mac file name, Hangul),
     /// which a byte search would otherwise miss.
-    private static func fold(_ text: String) -> String {
+    private nonisolated static func fold(_ text: String) -> String {
         text.folding(options: .caseInsensitive, locale: .current).precomposedStringWithCanonicalMapping
     }
 
     /// Title and artist on two lines, so a search of one line never matches across the two.
-    private static func searchText(of song: Song) -> String { fold(song.title + "\n" + song.artist) }
+    private nonisolated static func searchText(of song: Song) -> String { fold(song.title + "\n" + song.artist) }
 }
