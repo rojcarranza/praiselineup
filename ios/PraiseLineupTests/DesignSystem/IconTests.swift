@@ -9,7 +9,7 @@ import XCTest
 /// sky tile drew no glyph. The app's screens name their icons by the design's names (`icon: "bell"`, `PLIcon(name: "pin")`); each name
 /// written at a call site in the app's own sources, and each name the map holds, must draw a glyph.
 final class IconTests: XCTestCase {
-    private static let appSources = URL(fileURLWithPath: #filePath)
+    private static let appSources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("PraiseLineup")
 
     /// Each icon name written at a call site in the app's sources, with the first place it is written.

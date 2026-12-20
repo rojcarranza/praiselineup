@@ -154,6 +154,10 @@ The lint step also runs `ios/Tools/check_presentations.py`, which fails a sheet 
   Where that leaves it under 255 points (an iPad mini on its side) Post moves up beside the title and the gaps close, so the field still shows in full above the keyboard.
 - `PraiseLineupTests` and `PraiseLineupUITests` – the unit and UI suites.
   What each suite checks is the comment at the top of its test file in `ios/PraiseLineupTests` and `ios/PraiseLineupUITests`.
+  The unit test files sit in folders that mirror the top folders of `ios/PraiseLineup` (`Account`, `Sync`, `Screens` and so on); the helpers the tests share sit in `Support`; `Contract`, `Fixtures` and `PushPayloads` stay at the top of `PraiseLineupTests`, where the tests and `sync_contract.sh` read them.
+  A new unit test is written in Swift Testing, with `@Test(arguments:)` where cases repeat, when the code needs no main actor.
+  Main-actor code is tested in XCTest or in a `.serialized` Swift Testing suite: Swift Testing starts tests together, and each test's time limit runs while it waits for the main actor.
+  `ios/Tools/check_test_actors.py` (tested by `test_check_test_actors.py`) is a lint step that fails a unit test file that uses XCTest and has no main-actor test; the files written before the rule are on `.baseline-lint-known`.
   The UI suites also include four screenshot harnesses.
   Suites that need set-up:
   - `MicrophoneListenUITests` listens through the Mac's microphone, so it runs only with `TEST_RUNNER_PL_LIVE_MICROPHONE=1` and skips otherwise.
@@ -304,7 +308,7 @@ With no report it finds the test's own simulator's copy by its parent, that simu
 `CrashReportsTests` checks all of that on three real reports, the app launched and ended by a test and read back from the simulator's log, real lines of the app aborting on a simulator, the test runner's own process and its simulator's testmanagerd, and the principal class fails a UI test case that derives from `XCTestCase` instead.
 Before trusting any other crash failure, or a crash you found yourself, check that it names your run's simulator: `python3 ios/Tools/crash_reports.py [minutes] [process]` lists the app's crashes, or another process's such as testmanagerd's, of the last hour, or of those minutes, with the simulator each was on, from the saved reports and from the Mac's log, which names an app's crash with no report too.
 
-A unit test that reads what a SwiftUI view draws takes its picture with `cpuPicture(of:scale:)` (`PraiseLineupTests/CPUPicture.swift`), which draws on the CPU, never with `ImageRenderer.cgImage`, which draws on the GPU.
+A unit test that reads what a SwiftUI view draws takes its picture with `cpuPicture(of:scale:)` (`PraiseLineupTests/Support/CPUPicture.swift`), which draws on the CPU, never with `ImageRenderer.cgImage`, which draws on the GPU.
 On the simulator the first GPU drawing of a run waits for a Metal pipeline the Mac builds (the log says "building pipeline path_exterior ... took"); on a loaded Mac that build took from 7 to 325 seconds, and `cgImage` gives up after 6 ("image provider ... timed out while waiting for phase 6", three times) and returns a clear picture.
 `IconTests` and `ProgressRingTests` draw this way.
 `ProgressRingTests` then reads the count with Vision, which still uses the GPU but waits for it instead of giving up: with the simulator's GPU host paused, the test took ten minutes and passed.
@@ -351,7 +355,7 @@ On an iPhone it taps the page menu only once the button reads `Page Menu`: after
 The test failed that way in two of six nightly runs at the end of November 2026, each on a new simulator.
 
 
-`PraiseLineupTests/RecordingTempoTests` (PLS-767 part 1) has one live test, `testTheLiveServiceGivesPraiseYouAnywhereItsTempoAndTheSecondLookupAsksNothing`, which reaches the real api.reccobeats.com with a public song title (no key, no account) and skips without `TEST_RUNNER_PL_LIVE_RECCOBEATS=1`.
+`PraiseLineupTests/Listen/RecordingTempoTests` (PLS-767 part 1) has one live test, `testTheLiveServiceGivesPraiseYouAnywhereItsTempoAndTheSecondLookupAsksNothing`, which reaches the real api.reccobeats.com with a public song title (no key, no account) and skips without `TEST_RUNNER_PL_LIVE_RECCOBEATS=1`.
 Its other tests use saved answers and run with every unit run.
 `PraiseLineupUITests/ChordTimingUITests` (PLS-706, PLS-767 part 3) opens an imported chart with a recording picked, and checks that the phone times it by itself (the readout says it is timed, with the demo player playing and no beats typed) and that the light does not follow the recording and that Edit chart has no Time chords button.
 Its journeys reach the real lrclib.net and, except where noted below, reccobeats.com, so they run on request with `TEST_RUNNER_PL_LIVE_LRCLIB=1` (nothing else is set: each chart's Spotify pick is a launch argument and each launch starts from an empty store and an empty timing file, except the one journey below that names a timing file); `PL_SHOTS_DIR` photographs each step.
@@ -363,17 +367,17 @@ The lineup, edited-chart and store journeys' first launches reach the real lrcli
 All run with the other live journeys, on `TEST_RUNNER_PL_LIVE_LRCLIB=1`.
 
 
-`PraiseLineupTests/SongOrderTests` and `PraiseLineupUITests/SongOrderUITests` (PLS-750) cover the song order guide.
-`PraiseLineupTests/PracticeLoopTests` and `PraiseLineupUITests/PracticeLoopUITests` (PLS-751) cover looping a section and the tempo ladder, the ladder's climb test waits one pass of Amazing Grace's Verse 2 at 58 BPM, about 40 seconds, and the two offer tests wait past the click's bar's 3 seconds to see that Loop has not moved (issue #1038).
+`PraiseLineupTests/Domain/SongOrderTests` and `PraiseLineupUITests/SongOrderUITests` (PLS-750) cover the song order guide.
+`PraiseLineupTests/Screens/PracticeLoopTests` and `PraiseLineupUITests/PracticeLoopUITests` (PLS-751) cover looping a section and the tempo ladder, the ladder's climb test waits one pass of Amazing Grace's Verse 2 at 58 BPM, about 40 seconds, and the two offer tests wait past the click's bar's 3 seconds to see that Loop has not moved (issue #1038).
 The unit tests check the written order (a repeat as many times as its count says), a team's order shown only while it fits the chart, the strip joining a section played again in a row, the sheet's moves, adds and removes, the save into the chart's play order (kept as a version, refused when it leaves a section out), the Display switch and the feature switch.
 The UI tests import a hymn as the person's own song, drag its Bridge before the last Chorus, add a Chorus and go back to the written order, saving each time; check that a Songbook song's order is read only; turn the Display switch off and find no order on the song page or in stage mode; check that stage mode shows the order under the song's title; and run Apple's accessibility audit on the song page with its order and on Song order.
 They write pictures of each state when the runner has `TEST_RUNNER_PL_SHOTS_DIR` set.
 
-`PraiseLineupTests/SongProgressTests` and `PraiseLineupUITests/SongProgressUITests` (PLS-975) cover song progress marks.
+`PraiseLineupTests/Domain/SongProgressTests` and `PraiseLineupUITests/SongProgressUITests` (PLS-975) cover song progress marks.
 The unit tests check that a mark is kept per song, that marking ready offers Can play only below it and never lowers a mark, that closing the offer keeps the mark, that the ladder offers at the song's tempo only, and that the mark travels with the song preferences ("" clears it, a missing field keeps it).
 The UI tests find the marks on This Sunday's and the Library's rows, set and clear a mark on the song page with the practice tempo shown against the song's, take the Can play offer after Mark ready, and find nothing with the switch off.
 They write pictures of each state when the runner has `TEST_RUNNER_PL_SHOTS_DIR` set.
-`PraiseLineupTests/TodaysPracticeTests` and `PraiseLineupUITests/TodaysPracticeUITests` cover Today's practice (the practice log, today's songs, the weekly goal and the daily reminder); with `PL_SHOTS_DIR` set the UI suite photographs the card on This Sunday, Next gig, Lineup and Practice and the reminder in Settings > Notifications.
+`PraiseLineupTests/Domain/TodaysPracticeTests` and `PraiseLineupUITests/TodaysPracticeUITests` cover Today's practice (the practice log, today's songs, the weekly goal and the daily reminder); with `PL_SHOTS_DIR` set the UI suite photographs the card on This Sunday, Next gig, Lineup and Practice and the reminder in Settings > Notifications.
 
 `ios/Tools/nightly_ui_tests.sh` is the nightly run (PLS-125, item 1).
 It tests `origin/main` of the app and of the backend in checkouts of its own (`--here` tests this working copy, `--ref` another app ref, `--only phones|ipad|live|journey|tsan|speed|archive` part of the run), builds once while it starts its local server, then runs: `SyncLiveTests` on an iPhone clone;

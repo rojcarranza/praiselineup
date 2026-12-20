@@ -16,7 +16,7 @@ final class DesignTokenParityTests: XCTestCase {
         var dark: [String: String] = [:]
     }
 
-    private static let tokensDir = URL(fileURLWithPath: #filePath)
+    private static let tokensDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("design-system/delivered/tokens")
 

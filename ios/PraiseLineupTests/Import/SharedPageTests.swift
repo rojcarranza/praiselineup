@@ -14,7 +14,7 @@ import XCTest
 /// the chord sites people share, holding a hymn in the public domain. `SharePage.js` runs in a real web view, as it does in Safari.
 @MainActor
 final class SharedPageTests: XCTestCase {
-    private static let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    private static let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 
     private func fixture(_ name: String) throws -> String {
         try String(contentsOf: Self.sources.appendingPathComponent("Fixtures/\(name).html"), encoding: .utf8)

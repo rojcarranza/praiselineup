@@ -120,7 +120,7 @@ final class DiagnosticsTests: XCTestCase {
     /// person or a computer. They are JSON under their own extension, `.metrickit`: Xcode copies every file of this folder into the
     /// test bundle, where `ContractAnswersTests` reads each `.json` file as a saved server answer and `PushKindTests` each `.payload`.
     private func fixture(_ name: String) throws -> Data {
-        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/Diagnostics")
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Fixtures/Diagnostics")
         return try Data(contentsOf: folder.appendingPathComponent("\(name).metrickit"))
     }
 
