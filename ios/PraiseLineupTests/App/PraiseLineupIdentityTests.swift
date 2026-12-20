@@ -32,7 +32,7 @@ final class PraiseLineupIdentityTests: XCTestCase {
             XCTAssertEqual(ServerConfig.defaultServer, ServerConfig.liveServer)
         #endif
         func domains(_ file: String) throws -> [String] {
-            let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
                 .appendingPathComponent(file)
             let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
             return try XCTUnwrap(plist["com.apple.developer.associated-domains"] as? [String])

@@ -68,7 +68,7 @@ class ChangeLogTests(ReleaseCase):
         self.change("fix(tuner): fixed in 0.2.3", "ios/PraiseLineup/Screens/Tools/TunerTool.swift")
         self.repo.git("tag", "-a", "v0.2.3-b6.1", "-m", "x")
         self.change("feat(tools): the metronome opens on Free when the next date has no songs",
-                    "ios/PraiseLineup/Screens/Tools/MetronomeWalk.swift", "ios/PraiseLineupTests/MetronomeWalkTests.swift", "docs/PRD.md")
+                    "ios/PraiseLineup/Screens/Tools/MetronomeWalk.swift", "ios/PraiseLineupTests/Screens/MetronomeWalkTests.swift", "docs/PRD.md")
         self.change("fix(tools): stop task_simulator.sh when the simulator list cannot be read", "ios/Tools/task_simulator.sh", "CLAUDE.md")
         self.change("fix(tools): put the TelemetryDeck app id into every TestFlight upload",
                     "ios/Config/TelemetryDeck.xcconfig", "ios/Tools/release.py", "docs/RELEASING.md")

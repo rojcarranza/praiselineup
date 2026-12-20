@@ -14,6 +14,7 @@ final class PrivacyPolicyTests: XCTestCase {
     /// for whoever publishes the text, not part of the policy.
     private func documentSections() throws -> [(title: String, body: String)] {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
             .appendingPathComponent("docs/PRIVACY-POLICY.md")
         let document = try String(contentsOf: url, encoding: .utf8)
         return document.components(separatedBy: "\n## ").dropFirst().map { part in

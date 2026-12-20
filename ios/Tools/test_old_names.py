@@ -19,7 +19,7 @@ ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=Tr
 
 # Where old names are history, not code: the delivered design export (re-exported by PLS-247 piece 5), this file and the
 # identity test that names old ids to refuse them.
-HISTORY = ("design-system/delivered/", "ios/Tools/test_old_names.py", "ios/PraiseLineupTests/PraiseLineupIdentityTests.swift")
+HISTORY = ("design-system/delivered/", "ios/Tools/test_old_names.py", "ios/PraiseLineupTests/App/PraiseLineupIdentityTests.swift")
 # "Play Skillfully" is matched in its name form; the lower-case "play skillfully" of Psalm 33:3 stays.
 OLD_NAMES = re.compile(
     r"PraiseEverywhere|PlaySkillfully|[Pp]raise[ -][Ee]verywhere|Play Skillfully|(?<![\w-])play-skillfully|\bPE(?=[A-Z][a-z])|\bPE_|(?<=_)PE_|\bPE-"
