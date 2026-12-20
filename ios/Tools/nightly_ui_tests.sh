@@ -64,11 +64,6 @@ set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
-# A gate agent's trial of this script never writes into the nightly folder the captain reads: under the gate it needs a folder of its own.
-if [ -n "${NO_MISTAKES_GATE:-}" ] && [ -z "${PL_NIGHTLY_HOME:-}" ]; then
-  echo "under the gate, set PL_NIGHTLY_HOME to a scratch folder; the nightly folder is the scheduled run's" >&2
-  exit 2
-fi
 home_dir=${PL_NIGHTLY_HOME:-$HOME/Library/Application Support/PraiseLineup/nightly}
 limit=${PL_NIGHTLY_STAGE_LIMIT:-9000}
 total=${PL_NIGHTLY_TOTAL_LIMIT:-32400}
@@ -90,10 +85,10 @@ server_skips=""
 [ "$ui_selection" = PraiseLineupUITests ] && [ "$ui_workers" -gt 1 ] && server_skips="-skip-testing:PraiseLineupUITests/FirstRunUITests -skip-testing:PraiseLineupUITests/LineupServerChurchUITests -skip-testing:PraiseLineupUITests/OwnerAdminUITests -skip-testing:PraiseLineupUITests/LicensedCatalogUITests"
 # The scheduled job tests origin/main with the scripts of this clone, so the clone follows main: before each check, when it is a clean
 # clone on main and no run holds the lock, it is fast-forwarded to origin/main, and when that changed the tools the script starts again
-# from the new files. A trial (--here, --ref, --only) and a gate agent never move it.
+# from the new files. A trial (--here, --ref, --only) never moves it.
 scheduled=1
 for a in "$@"; do case $a in --no-post|--again|--scheduled) ;; *) scheduled="" ;; esac; done
-if [ -n "$scheduled" ] && [ -z "${NO_MISTAKES_GATE:-}" ] && [ -z "${PL_NIGHTLY_UPDATED:-}" ]; then
+if [ -n "$scheduled" ] && [ -z "${PL_NIGHTLY_UPDATED:-}" ]; then
   if git -C "$repo" fetch --quiet origin main 2> /dev/null \
     && [ "$(git -C "$repo" symbolic-ref --short -q HEAD)" = main ] \
     && [ -z "$(git -C "$repo" status --porcelain 2> /dev/null)" ]; then
