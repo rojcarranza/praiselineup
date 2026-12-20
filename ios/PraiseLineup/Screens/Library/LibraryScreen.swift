@@ -30,13 +30,13 @@ struct LibraryScreen: View {
     }
 
     var body: some View {
-        list(store.libraryEntries).removeSongDialog($removing, store: store)
+        list(store.libraryEntries, removable: store.removableSongIDs).removeSongDialog($removing, store: store)
             .plSheet(isPresented: $showName, detent: .auto, takesTyping: true) { LibraryNameSheet { showName = false } }
     }
 
-    /// `entries` is the person's libraries, read once per redraw.
-    private func list(_ entries: [LibraryEntry]) -> some View {
-        librariesFirst(entries)
+    /// `entries` is the person's libraries and `removable` the songs they may delete, each read once per redraw.
+    private func list(_ entries: [LibraryEntry], removable: Set<String>) -> some View {
+        librariesFirst(entries, removable: removable)
             .plRefreshable { await sync.syncNow() }
             .plScreenBackground(takesTyping: true)
             // A Getting started step asked for Add song.
@@ -89,9 +89,9 @@ struct LibraryScreen: View {
         return entries.first { $0.id == id }
     }
 
-    @ViewBuilder private func librariesFirst(_ entries: [LibraryEntry]) -> some View {
+    @ViewBuilder private func librariesFirst(_ entries: [LibraryEntry], removable: Set<String>) -> some View {
         if let entry = openLibrary(in: entries) {
-            LibraryListView(entry: entry, searchFocused: $searchFocused) { songRow($0) }
+            LibraryListView(entry: entry, searchFocused: $searchFocused) { songRow($0, removable: removable) }
                 // On iPad a library takes the home's place in the same column, and its title stays large, as the design draws it: an inline
                 // title there left the bar at the home's large-title height, over this library's search, which then took no tap (iOS 27.0,
                 // iPad Pro 11-inch). The iPhone keeps the inline title beside its back button.
@@ -105,7 +105,7 @@ struct LibraryScreen: View {
                         nav.carriedQuery = carried
                         nav.place = .library(entry.id)
                     }, onRename: { showName = true }, searchFocused: $searchFocused
-                ) { songRow($0, tileFrom: entries) }
+                ) { songRow($0, removable: removable, tileFrom: entries) }
             }
             .navigationTitle("Library")
         }
@@ -152,9 +152,9 @@ struct LibraryScreen: View {
     }
 
     /// One song's row, with the tile of its library at its end when `entries` are the libraries of a list that mixes them.
-    private func songRow(_ entry: LibrarySong, tileFrom entries: [LibraryEntry]? = nil) -> some View {
+    private func songRow(_ entry: LibrarySong, removable: Set<String>, tileFrom entries: [LibraryEntry]? = nil) -> some View {
         HStack(spacing: 0) {
-            songButton(entry)
+            songButton(entry, removable: removable)
             if let library = entries?.entry(of: entry) { LibraryTile(entry: library, size: 24).padding(.trailing, PLSpace.s5) }
         }
         // The open song's tint fills the whole row, its tile included, and the list's card clips it. Its shape is named: a plain
@@ -163,7 +163,7 @@ struct LibraryScreen: View {
         .background(selection == entry.song.id ? PLColor.surfaceTint : .clear, in: Rectangle())
     }
 
-    @ViewBuilder private func songButton(_ entry: LibrarySong) -> some View {
+    @ViewBuilder private func songButton(_ entry: LibrarySong, removable: Set<String>) -> some View {
         let song = entry.song
         PLSongRow(
             title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
@@ -175,7 +175,7 @@ struct LibraryScreen: View {
         }.progress(store.shownProgress(song.id))
             .accessibilityIdentifier("song-\(song.id)")
             .contextMenu {
-                if store.canRemove(song.id) {
+                if removable.contains(song.id) {
                     Button(store.isUsed(song.id) ? "Archive song" : "Delete song", systemImage: "trash", role: .destructive) { removing = song }
                 }
             }

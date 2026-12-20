@@ -84,6 +84,22 @@ final class RemoveSongTests: SyncTestCase {
         XCTAssertNotNil(store.song(song))
     }
 
+    /// Intent (PLS-1166): Library asks which songs may be deleted once for all the rows it draws, and gets the answer `canRemove` gives each song.
+    func testTheRemovableSongsAreTheOnesCanRemoveAllows() async {
+        for role in ["leader", "member"] {
+            let (store, _, engine) = await signedIn(role: role, changes: unusedChanges)
+            await engine.syncNow()
+            let ids = Set(store.state.customSongs.map(\.id))
+            XCTAssertTrue(ids.contains(song), "a group song to ask about")
+            XCTAssertEqual(store.removableSongIDs, ids.filter { store.canRemove($0) }, role)
+            XCTAssertEqual(store.removableSongIDs.contains(song), role == "leader", "only a leader may delete the group's song")
+        }
+        let alone = makeStore()
+        alone.startJustMe()
+        alone.add(own(1))
+        XCTAssertEqual(alone.removableSongIDs, ["mine-1"], "anyone may delete their own song")
+    }
+
     // MARK: Own songs
 
     private func own(_ n: Int) -> Song {
