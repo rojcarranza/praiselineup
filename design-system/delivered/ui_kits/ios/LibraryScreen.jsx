@@ -205,9 +205,9 @@ function AddSheet({ open, onClose, go, to, setTo, libs }) {
           </div>}
         </AddItem>
         <AddItem>
-          <AddRow icon={{ name: 'pencil-line', bg: 'var(--look-green-solid)' }} title="Create a song" subtitle="Write one, or combine two" open={menu === 'create'} onClick={() => flip('create')} />
+          <AddRow icon={{ name: 'pencil-line', bg: 'var(--green-600)' }} title="Create a song" subtitle="Write one, or combine two" open={menu === 'create'} onClick={() => flip('create')} />
           {menu === 'create' && <div style={panel}>
-            <AddRow first small icon={{ name: 'pencil-line', bg: 'var(--look-green-solid)' }} title="Write it" subtitle="Chords above the words, or ChordPro" />
+            <AddRow first small icon={{ name: 'pencil-line', bg: 'var(--green-600)' }} title="Write it" subtitle="Chords above the words, or ChordPro" />
             <AddRow small icon={{ name: 'layers', bg: 'var(--dawn-500)' }} title="Combine songs" subtitle="Sections from two songs, in one key" onClick={() => { onClose(); go('merge'); }} />
           </div>}
         </AddItem>

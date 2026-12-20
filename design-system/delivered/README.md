@@ -80,7 +80,7 @@ The name is the product (praise, and the lineup); the verse is the mission.
 
 ## ICONOGRAPHY
 
-- The app uses **SF Symbols**. They can't ship on the web, so this system uses the icons of the Praise Lineup export in `assets/icons/` (78 SVGs plus the Lucide licence): **Lucide** 0.460.0 (ISC), 2px rounded outline strokes. **This is a substitution**; in SwiftUI use the matching SF Symbol.
+- The app uses **SF Symbols**. They can't ship on the web, so this system uses the icons of the Praise Lineup export in `assets/icons/` (83 SVGs plus the Lucide licence): **Lucide** 0.460.0 (ISC), 2px rounded outline strokes. **This is a substitution**; in SwiftUI use the matching SF Symbol.
 - **Metronome** comes from Tabler Icons (MIT), `assets/icons/metronome.svg`.
 - **Ukulele** and **Bass** (`assets/icons/ukulele.svg`, `bass.svg`) are drawn for PraiseLineup in the Lucide style; Lucide has no icon for either.
 - Use the `Icon` component. It reads `components/core/iconData.js`, generated from `assets/icons/*.svg`, so it needs no network and tints with `currentColor`. Only those names render. Sizes: 20 in rows/buttons, 23–24 in tab bars, 12–14 in badges.
