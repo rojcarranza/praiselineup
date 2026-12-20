@@ -194,8 +194,9 @@ function AddSheet({ open, onClose, go, to, setTo, libs }) {
         <GroupChips label="Add to" options={toOpts} value={to} onChange={setTo} />
       </div>
       <ListGroup inset={false}>
+        <AddRow first icon={{ name: 'file-music', bg: 'var(--sky-500)' }} title="Pick from the Songbook" subtitle="Free songs, ready to play: hymns and more" onClick={() => { onClose(); go('library', 'songbook'); }}><Icon name="chevron-right" size={18} color="var(--text-tertiary)" /></AddRow>
         <AddItem>
-          <AddRow first volt icon={{ name: 'arrow-down-to-line' }} title="Import a chord sheet" subtitle="One you already have" open={menu === 'import'} onClick={() => flip('import')} />
+          <AddRow volt icon={{ name: 'download' }} title="Import a chord sheet" subtitle="One you already have" open={menu === 'import'} onClick={() => flip('import')} />
           {menu === 'import' && <div style={panel}>
             <AddRow first small icon={{ name: 'file-text', bg: 'var(--sky-500)' }} title="Files" subtitle="PDF, Word, text, ChordPro or OnSong" />
             <AddRow small icon={{ name: 'image', bg: 'var(--sky-500)' }} title="Photos" subtitle="A picture of a chord sheet" />
@@ -204,13 +205,12 @@ function AddSheet({ open, onClose, go, to, setTo, libs }) {
           </div>}
         </AddItem>
         <AddItem>
-          <AddRow icon={{ name: 'pencil-line', bg: 'var(--linen-500)' }} title="Create a song" subtitle="Write one, or combine two" open={menu === 'create'} onClick={() => flip('create')} />
+          <AddRow icon={{ name: 'pencil-line', bg: 'var(--look-green-solid)' }} title="Create a song" subtitle="Write one, or combine two" open={menu === 'create'} onClick={() => flip('create')} />
           {menu === 'create' && <div style={panel}>
-            <AddRow first small icon={{ name: 'pencil-line', bg: 'var(--linen-500)' }} title="Write it" subtitle="Chords above the words, or ChordPro" />
+            <AddRow first small icon={{ name: 'pencil-line', bg: 'var(--look-green-solid)' }} title="Write it" subtitle="Chords above the words, or ChordPro" />
             <AddRow small icon={{ name: 'layers', bg: 'var(--dawn-500)' }} title="Combine songs" subtitle="Sections from two songs, in one key" onClick={() => { onClose(); go('merge'); }} />
           </div>}
         </AddItem>
-        <AddRow icon={{ name: 'file-music', bg: 'var(--dawn-500)' }} title="Pick from the Songbook" subtitle="Public songs, ready to play" onClick={() => { onClose(); go('library', 'songbook'); }} />
       </ListGroup>
       <div style={{ padding: '14px 4px 4px' }}>{to === 'Mine' ? <FreeSongsMeter used={8} /> : <span style={{ font: 'var(--type-footnote)', color: 'var(--text-secondary)' }}>Group songs never count toward your 30. Adding your own song gives the group its own copy.</span>}</div>
     </Sheet>

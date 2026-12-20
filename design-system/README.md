@@ -124,6 +124,17 @@ The delivered files sit one folder down so that this README stays the project's 
   It is on the Claude Design page as the Today's practice component (group Lists, `components/TodaysPractice`).
   The app builds it, with no feature switch since 0.6.0, in `Screens/Practice/TodaysPracticeCard.swift`, `Screens/NotificationsScreen.swift` and `Notifications/PracticeReminder.swift`.
 
+- Add song (PLS-1190, drafted here and approved by the captain before the app is built; Claude Design's standalone product is closing and its page needs a sign-in, so it is recorded here): `delivered/components/lists/add-song.card.html` draws the new Add song flow.
+  Add to, Pick from the Songbook and the free-songs line keep their place, words and the cases where they show, so the later pieces do not move them; Pick from the Songbook stays first, with its sky tile and chevron.
+  The sheet then shows two rows with one pattern: Import a chord sheet (One you already have; a volt tile with Lucide's download icon, a tray with a downward arrow) opens Files, Photos, Scan with the camera and Paste, each with a one-line subtitle; Create a song (Write one, or combine two) opens Write it and Combine songs.
+  Paste is drawn as a panel row with a Paste button, because iOS's system Paste button is a view and a menu holds only actions; whether it can sit inside a menu is unverified on a device.
+  One editor, titled New song, reads chords above the words and ChordPro in one chart box, with section chips, a status line with the number of chords read, the live preview and Beats per chord only when the text holds only bracket chords; a lone web address shows Read this page and a connection note and keeps Save off.
+  The import review names a file with no chords as "Not saved: no chords found in this file".
+  Every way in follows bring or make, check, save.
+  `ui_kits/ios/LibraryScreen.jsx` (`AddSheet`) draws the two rows and their menus, and `components/core/iconData.js` and `_ds_bundle.js` gain the Lucide icons `download`, `image`, `camera` and `file-text` (Lucide 0.460.0, as the rest of the set).
+  Ahead of the Claude Design page and of the app, which are built from it in the later pieces of PLS-1190.
+  In the click-through the Songbook row opens the Songbook library on an iPhone, where the app opens its Songbook picker, and the row always shows, where the app shows it only when Add to is a group or Songbook songs are hidden.
+
 ## Light themes
 
 The app's light mode has three themes, as data in [`delivered/tokens/themes.css`](delivered/tokens/themes.css) and `tokens.json` (`lightThemes`): Volt by day (the default), Fresh evergreen and Sunrise.
@@ -143,12 +154,3 @@ These files are ahead of the Claude Design page, which still has to be brought i
 
 When the team sends a new version, replace `delivered/` with the new zip's contents as a whole, then re-apply the light themes: restore `tokens/themes.css`, the `accent-fill` lines in `tokens/colors.css`, the `themes.css` import in `styles.css`, `tokens.json`'s `lightThemes` and the README lines about them (they are in git history under feat(ios): three light mode themes), unless the team's export already carries them; then run `python3 ios/Tools/generate_tokens.py`.
 Update the source lines above.
-
-- Add song (PLS-1190, drafted here and approved by the captain before the app is built; Claude Design's standalone product is closing and its page needs a sign-in, so it is recorded here): `delivered/components/lists/add-song.card.html` draws the new Add song flow.
-  The sheet keeps Add to, Pick from the Songbook and the free-songs line and shows two rows with one pattern: Import a chord sheet (One you already have; a volt tile with a tray and a downward arrow) opens Files, Photos, Scan with the camera and Paste, each with a one-line subtitle; Create a song (Write one, or combine two) opens Write it and Combine songs.
-  Paste is drawn as a panel row with a Paste button, because iOS's system Paste button is a view and a menu holds only actions; whether it can sit inside a menu is unverified on a device.
-  One editor, titled New song, reads chords above the words and ChordPro in one chart box, with section chips, a status line with the number of chords read, the live preview and Beats per chord only when the text holds only bracket chords; a lone web address shows Read this page and a connection note and keeps Save off.
-  The import review names a file with no chords as "Not saved: no chords found in this file".
-  Every way in follows bring or make, check, save.
-  `ui_kits/ios/LibraryScreen.jsx` (`AddSheet`) draws the two rows and their menus, and `components/core/iconData.js` and `_ds_bundle.js` gain the Lucide icons `image`, `camera` and `file-text`.
-  Ahead of the Claude Design page and of the app, which are built from it in the later pieces of PLS-1190.

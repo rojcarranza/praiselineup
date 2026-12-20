@@ -95,7 +95,7 @@ The name is the product (praise, and the lineup); the verse is the mission.
 - `styles.css`: entry point (imports only)
 - `tokens/`: `fonts.css`, `colors.css` (incl. dark), `typography.css`, `spacing.css` (spacing, radii, shadows, motion), `base.css`
 - `fonts/`: Newsreader Medium, Italic, Medium Italic; Figtree Regular, Medium, SemiBold, Bold; JetBrains Mono Medium; OFL texts
-- `assets/logos/`: mark, lockups, wordmark (both inks), app icons; `assets/icons/` (78 SVGs + Lucide licence)
+- `assets/logos/`: mark, lockups, wordmark (both inks), app icons; `assets/icons/` (83 SVGs + Lucide licence)
 - `guidelines/`: foundation cards (Brand, Colors, Type, Spacing)
 - `components/`: React primitives with `.jsx`, `.d.ts`, `.prompt.md` and one card per folder
 - `ui_kits/ios/`: click-through iPhone (`index.html`) and iPad (`ipad.html`); its README maps screens to PRD numbers
