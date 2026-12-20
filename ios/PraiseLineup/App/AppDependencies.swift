@@ -1,0 +1,202 @@
+import SwiftUI
+
+/// Everything the app is made of, built once at start-up in one place, from the launch arguments `LaunchState` and `LaunchRoute` read. A
+/// launch with none builds the live app; a UI test or a picture launch (`-plResetStore`, `-plRoute`, `-plState`, ...) builds the same
+/// objects with the test's stand-ins and set-up. Each type is given what it needs here, so no file outside `App/` reads a launch argument.
+struct AppDependencies {
+    let settings: DisplaySettings
+    let store: ChurchStore
+    let account: AccountModel
+    let sync: SyncEngine
+    let plus: PlusModel
+    let appStatus: AppStatusModel
+    let recentlyOpened: RecentlyOpened
+    let libraryNav: LibraryNav
+    let push: PushModel
+    let calendar: CalendarSync
+    let spotify: SpotifyAccount
+    let playback: SpotifyPlayback
+    let appleMusic: AppleMusicPlayback
+    let recordings: RecordingSession
+    let chordTimer: ChordTimer
+    /// Crash, hang, launch and disk-write reports from MetricKit for our own server (PLS-125): anonymous, and only while signed in.
+    let diagnostics: DiagnosticsCollector?
+    /// What a launch does to the song its route opens, and the editor's demo fill: in the environment of every screen.
+    let songLaunch: SongLaunch
+    let songEditorDemo: String?
+    /// First run's launch route and the invite link a launch opens, which `FirstRunFlow` reads.
+    let firstRunRoute: FirstRunStep?
+    let inviteCode: String?
+
+    @MainActor static func make(_ launch: LaunchState = .current) -> AppDependencies {
+        KeepKeysOnScreen.applyIfAsked()
+        IdleAfterLastAnimation.applyIfTesting()
+        PLNavigationAppearance.apply()
+        StageActivity.shared.endLeftoversAtLaunch()
+        installSwitches(launch)
+        let resets = LaunchState.resetsStore
+        let route = LaunchRoute.current
+        // Before the settings read what is kept, and before the state below picks a part for this launch.
+        if resets { DisplaySettings.forgetPlays() }
+        let settings = DisplaySettings()
+        let store = ChurchStore(reset: resets)
+        store.launchOptions = StoreLaunchOptions(
+            forcedStarterSongs: LaunchState.forcedStarterSongs, teamSize: launch.int("team"), showsGuide: launch.flag("guide") == true,
+            sampleAway: launch.sampleAway)
+        importFiles(into: store)
+        launch.applyChurch(to: store, settings: settings)
+        if let songID = route.songID { launch.apply(to: store, settings: settings, songID: songID) }
+        // A routed launch (tests and pictures) skips first run as the leader, or as the member with `-plIdentity member`.
+        if store.identity == nil, LaunchRoute.isRouted, route.firstRun == nil, LaunchState.testSignIn == nil {
+            switch UserDefaults.standard.string(forKey: "plIdentity") {
+            case "justme": store.startJustMe()
+            case "member": store.setIdentity(.member)
+            default: store.setIdentity(.leader)
+            }
+        }
+        if resets {
+            DeviceKeys.forgetAll(in: .standard)
+            TunerChoice.forget()
+            TunerReference.forget()
+            PracticeModel.shared.forget()
+        }
+        #if DEBUG
+            launch.seedPractice(.shared)
+        #endif
+        PlayAlongLeftovers.removeOnce()
+        let recordings = RecordingSession()
+        let chordTimer = makeChordTimer()
+        let recentlyOpened = RecentlyOpened()
+        store.onSongRenamed = { old, new in recordings.handle(.songRenamed(from: old, to: new)) }
+        let (spotify, playback) = makeSpotify(launch, route: route, recordings: recordings)
+        let appleMusic = makeAppleMusic(launch, route: route, recordings: recordings)
+        let account = AccountModel(store: store, storage: resets ? MemorySessionStorage() : KeychainSessionStorage())
+        SessionMirror.shared.set(account.isSignedIn)
+        let appStatus = AppStatusModel(account: account)
+        appStatus.forcedOn = LaunchState.switchedOn
+        let sync = SyncEngine(store: store, account: account)
+        sync.hasNoServer = launch.hasNoServer
+        // The licensed catalog follows its switch, the group's own setting first (TECH-SPEC section 13).
+        sync.catalogSwitch = { [weak appStatus] group in appStatus?.isEnabled(SongLicence.switchKey, in: group) ?? false }
+        let plus = makePlus(store: store, account: account)
+        let push = PushModel()
+        push.onPush = { [weak sync] in await sync?.syncNow() }
+        push.client = { account.api }
+        account.onSessionEnd = { [weak push] end in
+            Task {
+                switch end {
+                case .signedOut(let session): await push?.handle(.signedOut(session: session))
+                case .gone: await push?.handle(.sessionGone)
+                }
+            }
+        }
+        PushAppDelegate.push = push
+        if let payload = LaunchState.openPush { push.open(userInfo: payload) }
+        let calendar = CalendarSync()
+        let erase = DeviceErase(
+            chordTimer: chordTimer, recentlyOpened: recentlyOpened, settings: settings, metronome: .shared, stageFocus: .shared, calendar: calendar,
+            push: push, spotify: spotify, playback: playback, appStatus: appStatus, analytics: .shared)
+        store.onWiped = { erase.run() }
+        return AppDependencies(
+            settings: settings, store: store, account: account, sync: sync, plus: plus, appStatus: appStatus, recentlyOpened: recentlyOpened,
+            libraryNav: LibraryNav(), push: push, calendar: calendar, spotify: spotify, playback: playback, appleMusic: appleMusic,
+            recordings: recordings, chordTimer: chordTimer, diagnostics: makeDiagnostics(),
+            songLaunch: SongLaunch(
+                songID: route.songID, playing: launch.flag("playing") == true, loopSection: launch.int("loop"), ladder: launch.flag("ladder") == true,
+                focus: launch.flag("focus") == true, page: launch.int("page"), edit: launch["edit"], sheet: launch["sheet"]),
+            songEditorDemo: launch["editor"], firstRunRoute: route.firstRun, inviteCode: LaunchState.openLink.flatMap(ServerConfig.inviteCode(in:)))
+    }
+
+    /// The types that keep one setting for the whole app are given it here, before anything reads it.
+    @MainActor private static func installSwitches(_ launch: LaunchState) {
+        AudioOutput.isSilent = LaunchState.silentAudio
+        Tuner.demoState = launch["tuner"].flatMap { $0.hasPrefix("demo") ? $0 : nil }
+        SongPartsSource.showsDemoLyrics = launch["parts"] == "demo"
+        SignInRequest.testSignIn = LaunchState.testSignIn
+        InkCanvas.startsOnPen = LaunchState.resetsStore
+        #if DEBUG
+            Payments.enabled = LaunchState.paymentsOn
+            if LaunchState.resetsStore || LaunchRoute.isRouted, LaunchState.testSignIn == nil { PLClock.pinToTestDay() }
+        #endif
+    }
+
+    /// `-plImport` reads those song files at launch: for the import review (`-plRoute import`), or saved straight away with `-plImportSave`.
+    @MainActor private static func importFiles(into store: ChurchStore) {
+        let imports = LaunchState.importURLs
+        guard !imports.isEmpty else { return }
+        let review = SongImport.review(SongImport.read(imports), existing: store.songs)
+        guard LaunchState.importSaves else {
+            LaunchRoute.importReview = review
+            return
+        }
+        for song in review.newSongs { store.add(song) }
+        // The imported songs are this Sunday's lineup, for the UI test of timing the next lineup ahead.
+        if LaunchState.importsIntoLineup {
+            store.saveLineup(Lineup(entries: review.newSongs.map { LineupEntry(songID: $0.id) }), for: store.thisSunday.id, publish: false)
+        }
+    }
+
+    /// A launch that starts from an empty store keeps no timings either, so a test never meets one an earlier run kept; a debug launch can name the
+    /// file (`-plTimingStore`) and make the services fail (`-plTimingServices`).
+    @MainActor private static func makeChordTimer() -> ChordTimer {
+        let store = LaunchState.timingStoreFile.map { ChordTimingStore(file: $0) } ?? (LaunchState.resetsStore ? ChordTimingStore(file: nil) : .standard)
+        switch LaunchState.timingServices {
+        case "offline":
+            return ChordTimer(store: store, lyrics: { _ in throw URLError(.notConnectedToInternet) }, tempo: { _ in throw URLError(.notConnectedToInternet) })
+        case "tempoFails": return ChordTimer(store: store, tempo: { _ in throw URLError(.notConnectedToInternet) })
+        default: return ChordTimer(store: store)
+        }
+    }
+
+    @MainActor private static func makeSpotify(
+        _ launch: LaunchState, route: LaunchRoute, recordings: RecordingSession
+    ) -> (SpotifyAccount, SpotifyPlayback) {
+        #if DEBUG
+            let demo = launch["spotify"]
+            if demo == "demo" || demo == "lost" || demo == "moved" {
+                // A connected account with a recording playing, for the pictures and UI tests; nothing reaches Spotify.
+                let tokens = SpotifyTokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture, signedInAt: Date(), displayName: "Roj")
+                let spotify = SpotifyAccount(clientID: "demo", storage: MemorySpotifyStorage(tokens: tokens), transport: DemoSpotifyWeb.answer)
+                let playback = SpotifyPlayback(remote: DemoRemote(), installed: { true }, session: recordings)
+                if let id = route.songID { playback.showDemo(songID: id, linkLost: demo == "lost", movedOn: demo == "moved") }
+                return (spotify, playback)
+            }
+        #endif
+        let storage: SpotifyTokenStorage = LaunchState.resetsStore ? MemorySpotifyStorage() : KeychainSpotifyStorage()
+        return (SpotifyAccount(storage: storage), SpotifyPlayback(session: recordings))
+    }
+
+    @MainActor private static func makeAppleMusic(_ launch: LaunchState, route: LaunchRoute, recordings: RecordingSession) -> AppleMusicPlayback {
+        #if DEBUG
+            if launch["appleMusic"] == "demo" {
+                let appleMusic = AppleMusicPlayback(
+                    service: DemoAppleMusic(), library: DemoAppleMusicLibrary(), releases: DemoAppleMusicReleases(), session: recordings)
+                if let id = route.songID { appleMusic.showDemo(songID: id) }
+                return appleMusic
+            }
+        #endif
+        return AppleMusicPlayback(session: recordings)
+    }
+
+    /// `-plStore ok|empty|offline` sells Plus from a fake store (no Apple ID, no server), for pictures and UI tests. Debug builds only.
+    @MainActor private static func makePlus(store: ChurchStore, account: AccountModel) -> PlusModel {
+        #if DEBUG
+            if let mode = LaunchState.fakeStore {
+                return PlusModel(store: store, account: account, storefront: FakeStorefront(mode: mode), reportsToServer: false)
+            }
+        #endif
+        return PlusModel(store: store, account: account, storefront: StoreKitStorefront(), reportsToServer: true)
+    }
+
+    /// Not in tests or routed launches (pictures): they have no real session and must send nothing, except analytics to a
+    /// `-plAnalyticsEcho` listener in a Debug build, which a UI test reads.
+    @MainActor private static func makeDiagnostics() -> DiagnosticsCollector? {
+        if LaunchState.resetsStore || LaunchRoute.isRouted || NSClassFromString("XCTestCase") != nil {
+            if Analytics.echoEndpoint == nil { Analytics.shared.disable() }
+            return nil
+        }
+        let collector = DiagnosticsCollector(baseURL: { ServerConfig.baseURL }, signedIn: { SessionMirror.shared.isSignedIn })
+        collector.start()
+        return collector
+    }
+}

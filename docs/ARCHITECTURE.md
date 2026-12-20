@@ -63,7 +63,7 @@ Folders inside the app target, as built:
 
 | Folder | Responsibility |
 |---|---|
-| `App/` | Launch, root view, the tab bar and iPad sidebar, Stage opening (App Intents, the `praiselineup://stage` link), Focus filter, Live Activity start and end, screen-awake control, and the erase of this device's choices (`DeviceErase`, TECH-SPEC section 7). |
+| `App/` | Launch, `AppDependencies` (the one place that reads launch arguments and builds the store, models and services, live or for a UI test), root view, the tab bar and iPad sidebar, Stage opening (App Intents, the `praiselineup://stage` link), Focus filter, Live Activity start and end, screen-awake control, and the erase of this device's choices (`DeviceErase`, TECH-SPEC section 7). |
 | `Domain/` | `ChurchStore` (the one state object, saved to `church.json`), the models, and the rules as plain functions: roles, schedule, chord marks, ink, song tags, word filter. |
 | `Sync/` | The outbox (`Outbox.swift`, one value: queued changes that name a thing, not a request body, and the one on its way), light and full sync rounds (a round keeps the group it started with and also sends every group's waiting changes), one first-save value per new item (`FirstSave.swift`), conflict handling. See [TECH-SPEC.md](TECH-SPEC.md) section 6. |
 | `Account/` | `APIClient` (hand-written, no generated client), account and session state (`Session`: signed out, loading groups, no groups, in group, ended), profile photos (`ProfilePhotos.swift`), Sign in with Apple, Google sign-in, the Keychain session store, server choice, app status and banners. |

@@ -192,12 +192,14 @@ extension ChurchStore {
         saveLineup(lineup, for: gig.id, publish: false)
     }
 
-    /// `rehearsalSetlist=1`: the sample band's rehearsal, the date after the gig, gets a setlist of its own. Be Thou My Vision, which the gig
-    /// plays as the library has it, is tried there in another key, tempo and time with a note for the band, so a date other than the first
-    /// plays a song its own way. Run after `startSampleBand`.
-    func seedRehearsalSetlist() {
-        guard let rehearsal = services.first(where: { $0.kind == .rehearsal }) else { return }
-        let vision = LineupEntry(songID: "vision", key: "E", bpm: 92, time: "6/8", note: "Try it in E for Lotte. Brushes all the way through.")
-        saveLineup(Lineup(entries: [vision]), for: rehearsal.id, publish: false)
-    }
+    #if DEBUG
+        /// `rehearsalSetlist=1`: the sample band's rehearsal, the date after the gig, gets a setlist of its own. Be Thou My Vision, which the gig
+        /// plays as the library has it, is tried there in another key, tempo and time with a note for the band, so a date other than the first
+        /// plays a song its own way. Run after `startSampleBand`.
+        func seedRehearsalSetlist() {
+            guard let rehearsal = services.first(where: { $0.kind == .rehearsal }) else { return }
+            let vision = LineupEntry(songID: "vision", key: "E", bpm: 92, time: "6/8", note: "Try it in E for Lotte. Brushes all the way through.")
+            saveLineup(Lineup(entries: [vision]), for: rehearsal.id, publish: false)
+        }
+    #endif
 }

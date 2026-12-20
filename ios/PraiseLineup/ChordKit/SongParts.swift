@@ -61,8 +61,11 @@ enum SongParts {
 /// Where the lyrics of the recording that plays come from: LRCLIB. A test launch with `-plState parts=demo` reads the three verses of "Amazing Grace"
 /// from here instead, so the buttons can be seen and tapped with no network.
 enum SongPartsSource {
+    /// Set once at start-up from the launch state (`AppDependencies`).
+    nonisolated(unsafe) static var showsDemoLyrics = false
+
     static func lyrics(for recording: LRCLib.Recording) async throws -> TimedLyrics {
-        if LaunchState.current["parts"] == "demo", let demo = TimedLyrics(lrc: demoLRC) { return demo }
+        if showsDemoLyrics, let demo = TimedLyrics(lrc: demoLRC) { return demo }
         return try await LRCLib.lyrics(for: recording)
     }
 

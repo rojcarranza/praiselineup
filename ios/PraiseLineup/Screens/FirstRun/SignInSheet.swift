@@ -13,7 +13,10 @@ final class SignInRequest {
     fileprivate(set) var existingOnly = false
 
     /// Google is offered when this build has a Google client id. A test run (`-plTestSignIn`) offers both, each through the test server's sign-in.
-    static var offersGoogle: Bool { !GoogleSignIn.buildClientID.isEmpty || LaunchState.testSignIn != nil }
+    static var offersGoogle: Bool { !GoogleSignIn.buildClientID.isEmpty || testSignIn != nil }
+
+    /// A test launch's sign-in through the test server's sign-in instead of Apple's sheet: an id and a name. Set once at start-up (`AppDependencies`).
+    nonisolated(unsafe) static var testSignIn: (id: String, name: String?)?
 
     /// True once the person is signed in; false when they closed the sheet or the sign-in failed (the account model says why).
     /// Already signed in, it returns at once. A build with no Google client id opens Apple's sheet straight away.
@@ -40,7 +43,7 @@ final class SignInRequest {
 
     /// Apple's sheet, then the server. A test run uses the test server's sign-in instead of Apple's sheet.
     static func apple(_ account: AccountModel, _ authorization: AuthorizationController, existingOnly: Bool = false) async -> Bool {
-        if let test = LaunchState.testSignIn {
+        if let test = SignInRequest.testSignIn {
             await account.signInForTest(id: test.id, name: test.name, provider: .apple, existingOnly: existingOnly)
         } else {
             do {
@@ -58,7 +61,7 @@ final class SignInRequest {
 
     /// Google's page in the system's web sign-in sheet, then the server. A test run uses the test server's sign-in instead.
     static func google(_ account: AccountModel, _ web: WebAuthenticationSession, existingOnly: Bool = false) async -> Bool {
-        if let test = LaunchState.testSignIn {
+        if let test = SignInRequest.testSignIn {
             await account.signInForTest(id: test.id, name: test.name, provider: .google, existingOnly: existingOnly)
         } else {
             let clientID = GoogleSignIn.buildClientID
@@ -82,7 +85,7 @@ extension SignInRequest {
     /// Apple's sheet, then the server adds that sign-in to the account that is signed in (Settings, Sign-ins).
     static func linkApple(_ account: AccountModel, _ authorization: AuthorizationController) async {
         account.failure = nil
-        if let test = LaunchState.testSignIn {
+        if let test = SignInRequest.testSignIn {
             await account.linkForTest(id: test.id, provider: .apple)
         } else {
             do {
@@ -95,7 +98,7 @@ extension SignInRequest {
     /// Google's page, then the server adds that sign-in to the account that is signed in.
     static func linkGoogle(_ account: AccountModel, _ web: WebAuthenticationSession) async {
         account.failure = nil
-        if let test = LaunchState.testSignIn {
+        if let test = SignInRequest.testSignIn {
             await account.linkForTest(id: test.id, provider: .google)
         } else {
             let clientID = GoogleSignIn.buildClientID

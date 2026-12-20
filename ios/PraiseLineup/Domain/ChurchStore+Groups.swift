@@ -808,145 +808,151 @@ extension ChurchStore {
 // MARK: Pictures and tests
 
 extension ChurchStore {
-    /// Ruth Jansen, a drummer in New Life Church (open) and in The Wanderers, a band (parked), with coming dates in both, a song of her own and
-    /// one song in each group. PRD 7.9's story; `-plState groups=2` runs it. New Life's Sundays follow the band's first gig, so Lineup shows
-    /// Friday's gig above Sunday's service (PRD journey 12) whatever day of the week it runs.
-    func seedTwoGroups(now: Date = PLClock.now) {
-        let me = UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!
-        let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!
-        let bandID = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
-        let churchTeam = UUID(uuidString: "3B0481C8-C4FA-45E4-A5F3-32083E14130E")!
-        let bandTeam = UUID(uuidString: "7E0481C8-C4FA-45E4-A5F3-32083E14130E")!
-        let calendar = Calendar.current
-        /// The first `weekday` after the day of `after` (today unless given), `weeks` weeks on.
-        func next(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0, after: Date? = nil) -> Date {
-            let start = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) ?? now
-            let day =
-                calendar.nextDate(after: calendar.startOfDay(for: after ?? now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime) ?? start
-            let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
-            return calendar.date(byAdding: .day, value: 7 * weeks, to: at) ?? at
-        }
-        let newLife = ChurchDTO(id: churchID, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
-        let wanderers = ChurchDTO(id: bandID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
-        let sam = UUID()
-        let anna = UUID()
-        // Test seed: `repro=same-name` names this person and a second member of New Life "Member", as the server names everyone whose
-        // sign-in carried no name (PLS-587): the second plays keys on the coming Sunday, and each has a post on the feed.
-        let sameName = LaunchState.current["repro"] == "same-name"
-        let other = UUID(uuidString: "0DDD0DDD-4019-42AF-B2B2-5CA463ED2D9A")!
-        let myName = sameName ? "Member" : "Ruth Jansen"
-        let user = UserDTO(id: me, displayName: myName, ageConfirmed16: true)
-        var churchMembers = [
-            MemberDTO(userID: anna, displayName: "Anna Visser", role: .leader, teamIDs: [churchTeam], part: "Keys"),
-            MemberDTO(userID: me, displayName: myName, role: .member, teamIDs: [churchTeam], part: "Drums"),
-        ]
-        if sameName { churchMembers.append(MemberDTO(userID: other, displayName: "Member", role: .member, teamIDs: [churchTeam], part: "Keys")) }
-        let bandMembers = [
-            MemberDTO(userID: sam, displayName: "Sam Mulder", role: .churchAdmin, teamIDs: [bandTeam], part: "Guitar"),
-            MemberDTO(userID: UUID(), displayName: "Lotte Smit", role: .member, teamIDs: [bandTeam], part: "Vocals"),
-            MemberDTO(userID: UUID(), displayName: "Bram de Wit", role: .member, teamIDs: [bandTeam], part: "Bass"),
-            MemberDTO(userID: me, displayName: myName, role: .member, teamIDs: [bandTeam], part: "Drums"),
-        ]
-        let churchSong = Song(
-            id: "11111111-1111-1111-1111-111111111111", title: "Great Is Thy Faithfulness", artist: "Thomas Chisholm", key: "D", time: "4/4", bpm: 72,
-            chordPro: "{start_of_verse: Verse 1}\n[D]Great is Thy [G]faithfulness, O God my [D]Father\n{end_of_verse}")
-        let bandSong = Song(
-            id: "22222222-2222-2222-2222-222222222222", title: "House of the Rising Sun", artist: "Traditional", key: "Am", time: "6/8", bpm: 76,
-            chordPro: "{start_of_verse: Verse 1}\nThere is a [Am]house in New [C]Orleans\n{end_of_verse}")
-        let mine = Song(
-            id: "own-wayfaring", title: "Wayfaring Stranger (my version)", artist: "Traditional", key: "Em", time: "4/4", bpm: 72,
-            chordPro: "{start_of_verse: Verse 1}\nI'm a [Em]poor wayfaring [Am]stranger\n{end_of_verse}", own: true)
-        var sync = SyncState(churchID: churchID)
-        sync.songVersions[churchSong.id] = 1
-        var band = ParkedGroup(church: wanderers, teamID: bandTeam, teamName: "The Wanderers", members: bandMembers)
-        band.songs = [bandSong]
-        let gig = next(6, hour: 20, minute: 30)
-        band.dates = [
-            GroupDate(id: "gig-1", groupID: bandID, date: gig, myPart: "Drums", kind: .gig, songs: 6, ready: 2),
-            GroupDate(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums", kind: .rehearsal, songs: 4, ready: 0),
-            GroupDate(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums", kind: .gig, songs: 0, ready: 0),
-        ]
-        band.services = [
-            Service(id: "gig-1", date: gig, assignments: ["Drums": .account(me)], kind: .gig, place: "The Rusty Anchor"),
-            Service(id: "reh-1", date: band.dates[1].date, kind: .rehearsal),
-            Service(id: "gig-2", date: band.dates[2].date, kind: .gig),
-        ]
-        band.sync = SyncState(churchID: bandID)
-        band.sync?.songVersions[bandSong.id] = 1
-        var sundays = [
-            Service(
-                id: "sun-1", date: next(1, hour: 10, after: gig),
-                assignments: sameName ? ["Drums": .account(me), "Keys": .account(other)] : ["Drums": .account(me)]),
-            Service(id: "sun-2", date: next(1, hour: 10, weeks: 1, after: gig)),
-        ]
-        // Test seed: `repro=church-*` puts New Life's Sunday today at 10:00 with nobody assigned, so it tops Lineup
-        // as in the report; `church-songs` gives it one song, `church-missing` one song id the library does not hold.
-        var lineups: [String: Lineup]?
-        if let repro = LaunchState.current["repro"], repro.hasPrefix("church") {
-            sundays[0] = Service(id: "sun-1", date: calendar.date(bySettingHour: 10, minute: 0, second: 0, of: now) ?? now)
-            if repro == "church-songs" { lineups = ["sun-1": Lineup(entries: [LineupEntry(songID: churchSong.id)])] }
-            if repro == "church-missing" { lineups = ["sun-1": Lineup(entries: [LineupEntry(songID: "33333333-3333-3333-3333-333333333333")])] }
-            if repro == "church-serving" { sundays[0].assignments = ["Drums": .account(me)] }
-        }
-        let feed =
-            sameName
-            ? TeamState(posts: [
-                Post(
-                    id: "0DDD0001-4019-42AF-B2B2-5CA463ED2D9A", kind: .post, author: "Member", authorKey: .account(other), body: "See you Sunday",
-                    createdAt: now.addingTimeInterval(-3_600)),
-                Post(
-                    id: "0DDD0002-4019-42AF-B2B2-5CA463ED2D9A", kind: .post, author: "Member", authorKey: .account(me), body: "Thank you all for tonight",
-                    createdAt: now.addingTimeInterval(-7_200)),
-            ]) : nil
-        mutate {
-            $0.justMe = true
-            $0.account = AccountSnapshot(user: user, church: newLife, teamID: churchTeam, teamName: "Sunday band", members: churchMembers)
-            $0.customSongs = [churchSong, mine]
-            $0.sync = sync
-            $0.services = sundays
-            $0.lineups = lineups
-            $0.parked = [bandID.uuidString: band]
-            if let feed { $0.team = feed }
-        }
-    }
-
-    /// `earlier=1`: three past Sundays of New Life Church, each with a song, and a past gig of The Wanderers, so Lineup's Earlier list has
-    /// something to show. Run after `seedTwoGroups`.
-    func seedEarlierDates(now: Date = PLClock.now) {
-        let calendar = Calendar.current
-        func last(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0) -> Date {
-            let day =
-                calendar.nextDate(
-                    after: calendar.startOfDay(for: now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime, direction: .backward) ?? now
-            let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
-            return calendar.date(byAdding: .day, value: -7 * weeks, to: at) ?? at
-        }
-        let bandID = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
-        let me = PersonKey.account(UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!)
-        let past = (0..<3).map { Service(id: "sun-past-\($0 + 1)", date: last(1, hour: 10, weeks: $0), assignments: $0 == 0 ? ["Drums": me] : [:]) }
-        let gig = Service(id: "gig-past-1", date: last(6, hour: 20, minute: 30), assignments: ["Drums": me], kind: .gig, place: "The Rusty Anchor")
-        mutate {
-            $0.services = ($0.services ?? []) + past
-            var lineups = $0.lineups ?? [:]
-            for service in past { lineups[service.id] = Lineup(entries: [LineupEntry(songID: "11111111-1111-1111-1111-111111111111")]) }
-            $0.lineups = lineups
-            if var band = $0.parked[bandID] {
-                band.services = (band.services ?? []) + [gig]
-                band.lineups = [gig.id: Lineup(entries: [LineupEntry(songID: "22222222-2222-2222-2222-222222222222")])]
-                band.dates += [GroupDate(id: gig.id, groupID: UUID(uuidString: bandID)!, date: gig.date, myPart: "Drums", kind: .gig, songs: 1, ready: 0)]
-                $0.parked[bandID] = band
+    #if DEBUG || PL_SPEED
+        /// Ruth Jansen, a drummer in New Life Church (open) and in The Wanderers, a band (parked), with coming dates in both, a song of her own and
+        /// one song in each group. PRD 7.9's story; `-plState groups=2` runs it. New Life's Sundays follow the band's first gig, so Lineup shows
+        /// Friday's gig above Sunday's service (PRD journey 12) whatever day of the week it runs.
+        func seedTwoGroups(now: Date = PLClock.now, repro: String? = nil) {
+            let me = UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!
+            let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!
+            let bandID = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
+            let churchTeam = UUID(uuidString: "3B0481C8-C4FA-45E4-A5F3-32083E14130E")!
+            let bandTeam = UUID(uuidString: "7E0481C8-C4FA-45E4-A5F3-32083E14130E")!
+            let calendar = Calendar.current
+            /// The first `weekday` after the day of `after` (today unless given), `weeks` weeks on.
+            func next(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0, after: Date? = nil) -> Date {
+                let start = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) ?? now
+                let day =
+                    calendar.nextDate(after: calendar.startOfDay(for: after ?? now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime) ?? start
+                let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
+                return calendar.date(byAdding: .day, value: 7 * weeks, to: at) ?? at
+            }
+            let newLife = ChurchDTO(id: churchID, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
+            let wanderers = ChurchDTO(id: bandID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
+            let sam = UUID()
+            let anna = UUID()
+            // Test seed: `repro=same-name` names this person and a second member of New Life "Member", as the server names everyone whose
+            // sign-in carried no name (PLS-587): the second plays keys on the coming Sunday, and each has a post on the feed.
+            let sameName = repro == "same-name"
+            let other = UUID(uuidString: "0DDD0DDD-4019-42AF-B2B2-5CA463ED2D9A")!
+            let myName = sameName ? "Member" : "Ruth Jansen"
+            let user = UserDTO(id: me, displayName: myName, ageConfirmed16: true)
+            var churchMembers = [
+                MemberDTO(userID: anna, displayName: "Anna Visser", role: .leader, teamIDs: [churchTeam], part: "Keys"),
+                MemberDTO(userID: me, displayName: myName, role: .member, teamIDs: [churchTeam], part: "Drums"),
+            ]
+            if sameName { churchMembers.append(MemberDTO(userID: other, displayName: "Member", role: .member, teamIDs: [churchTeam], part: "Keys")) }
+            let bandMembers = [
+                MemberDTO(userID: sam, displayName: "Sam Mulder", role: .churchAdmin, teamIDs: [bandTeam], part: "Guitar"),
+                MemberDTO(userID: UUID(), displayName: "Lotte Smit", role: .member, teamIDs: [bandTeam], part: "Vocals"),
+                MemberDTO(userID: UUID(), displayName: "Bram de Wit", role: .member, teamIDs: [bandTeam], part: "Bass"),
+                MemberDTO(userID: me, displayName: myName, role: .member, teamIDs: [bandTeam], part: "Drums"),
+            ]
+            let churchSong = Song(
+                id: "11111111-1111-1111-1111-111111111111", title: "Great Is Thy Faithfulness", artist: "Thomas Chisholm", key: "D", time: "4/4", bpm: 72,
+                chordPro: "{start_of_verse: Verse 1}\n[D]Great is Thy [G]faithfulness, O God my [D]Father\n{end_of_verse}")
+            let bandSong = Song(
+                id: "22222222-2222-2222-2222-222222222222", title: "House of the Rising Sun", artist: "Traditional", key: "Am", time: "6/8", bpm: 76,
+                chordPro: "{start_of_verse: Verse 1}\nThere is a [Am]house in New [C]Orleans\n{end_of_verse}")
+            let mine = Song(
+                id: "own-wayfaring", title: "Wayfaring Stranger (my version)", artist: "Traditional", key: "Em", time: "4/4", bpm: 72,
+                chordPro: "{start_of_verse: Verse 1}\nI'm a [Em]poor wayfaring [Am]stranger\n{end_of_verse}", own: true)
+            var sync = SyncState(churchID: churchID)
+            sync.songVersions[churchSong.id] = 1
+            var band = ParkedGroup(church: wanderers, teamID: bandTeam, teamName: "The Wanderers", members: bandMembers)
+            band.songs = [bandSong]
+            let gig = next(6, hour: 20, minute: 30)
+            band.dates = [
+                GroupDate(id: "gig-1", groupID: bandID, date: gig, myPart: "Drums", kind: .gig, songs: 6, ready: 2),
+                GroupDate(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums", kind: .rehearsal, songs: 4, ready: 0),
+                GroupDate(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums", kind: .gig, songs: 0, ready: 0),
+            ]
+            band.services = [
+                Service(id: "gig-1", date: gig, assignments: ["Drums": .account(me)], kind: .gig, place: "The Rusty Anchor"),
+                Service(id: "reh-1", date: band.dates[1].date, kind: .rehearsal),
+                Service(id: "gig-2", date: band.dates[2].date, kind: .gig),
+            ]
+            band.sync = SyncState(churchID: bandID)
+            band.sync?.songVersions[bandSong.id] = 1
+            var sundays = [
+                Service(
+                    id: "sun-1", date: next(1, hour: 10, after: gig),
+                    assignments: sameName ? ["Drums": .account(me), "Keys": .account(other)] : ["Drums": .account(me)]),
+                Service(id: "sun-2", date: next(1, hour: 10, weeks: 1, after: gig)),
+            ]
+            // Test seed: `repro=church-*` puts New Life's Sunday today at 10:00 with nobody assigned, so it tops Lineup
+            // as in the report; `church-songs` gives it one song, `church-missing` one song id the library does not hold.
+            var lineups: [String: Lineup]?
+            if let repro, repro.hasPrefix("church") {
+                sundays[0] = Service(id: "sun-1", date: calendar.date(bySettingHour: 10, minute: 0, second: 0, of: now) ?? now)
+                if repro == "church-songs" { lineups = ["sun-1": Lineup(entries: [LineupEntry(songID: churchSong.id)])] }
+                if repro == "church-missing" { lineups = ["sun-1": Lineup(entries: [LineupEntry(songID: "33333333-3333-3333-3333-333333333333")])] }
+                if repro == "church-serving" { sundays[0].assignments = ["Drums": .account(me)] }
+            }
+            let feed =
+                sameName
+                ? TeamState(posts: [
+                    Post(
+                        id: "0DDD0001-4019-42AF-B2B2-5CA463ED2D9A", kind: .post, author: "Member", authorKey: .account(other), body: "See you Sunday",
+                        createdAt: now.addingTimeInterval(-3_600)),
+                    Post(
+                        id: "0DDD0002-4019-42AF-B2B2-5CA463ED2D9A", kind: .post, author: "Member", authorKey: .account(me), body: "Thank you all for tonight",
+                        createdAt: now.addingTimeInterval(-7_200)),
+                ]) : nil
+            mutate {
+                $0.justMe = true
+                $0.account = AccountSnapshot(user: user, church: newLife, teamID: churchTeam, teamName: "Sunday band", members: churchMembers)
+                $0.customSongs = [churchSong, mine]
+                $0.sync = sync
+                $0.services = sundays
+                $0.lineups = lineups
+                $0.parked = [bandID.uuidString: band]
+                if let feed { $0.team = feed }
             }
         }
-    }
+    #endif
 
-    /// `lastused=1` (after `earlier=1`): this person leads New Life Church, whose last service used Great Is Thy Faithfulness and whose
-    /// third-last used "Wayfaring Stranger (my version)", so the setlist editor for the next Sunday shows one amber and one grey mark.
-    func seedLastUsed() {
-        mutate {
-            $0.account?.church?.role = .leader
-            $0.lineups?["sun-past-3"] = Lineup(entries: [LineupEntry(songID: "own-wayfaring")])
+    #if DEBUG
+        /// `earlier=1`: three past Sundays of New Life Church, each with a song, and a past gig of The Wanderers, so Lineup's Earlier list has
+        /// something to show. Run after `seedTwoGroups`.
+        func seedEarlierDates(now: Date = PLClock.now) {
+            let calendar = Calendar.current
+            func last(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0) -> Date {
+                let day =
+                    calendar.nextDate(
+                        after: calendar.startOfDay(for: now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime, direction: .backward) ?? now
+                let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
+                return calendar.date(byAdding: .day, value: -7 * weeks, to: at) ?? at
+            }
+            let bandID = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
+            let me = PersonKey.account(UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!)
+            let past = (0..<3).map { Service(id: "sun-past-\($0 + 1)", date: last(1, hour: 10, weeks: $0), assignments: $0 == 0 ? ["Drums": me] : [:]) }
+            let gig = Service(id: "gig-past-1", date: last(6, hour: 20, minute: 30), assignments: ["Drums": me], kind: .gig, place: "The Rusty Anchor")
+            mutate {
+                $0.services = ($0.services ?? []) + past
+                var lineups = $0.lineups ?? [:]
+                for service in past { lineups[service.id] = Lineup(entries: [LineupEntry(songID: "11111111-1111-1111-1111-111111111111")]) }
+                $0.lineups = lineups
+                if var band = $0.parked[bandID] {
+                    band.services = (band.services ?? []) + [gig]
+                    band.lineups = [gig.id: Lineup(entries: [LineupEntry(songID: "22222222-2222-2222-2222-222222222222")])]
+                    band.dates += [GroupDate(id: gig.id, groupID: UUID(uuidString: bandID)!, date: gig.date, myPart: "Drums", kind: .gig, songs: 1, ready: 0)]
+                    $0.parked[bandID] = band
+                }
+            }
         }
-    }
+    #endif
+
+    #if DEBUG
+        /// `lastused=1` (after `earlier=1`): this person leads New Life Church, whose last service used Great Is Thy Faithfulness and whose
+        /// third-last used "Wayfaring Stranger (my version)", so the setlist editor for the next Sunday shows one amber and one grey mark.
+        func seedLastUsed() {
+            mutate {
+                $0.account?.church?.role = .leader
+                $0.lineups?["sun-past-3"] = Lineup(entries: [LineupEntry(songID: "own-wayfaring")])
+            }
+        }
+    #endif
 }
 
 extension ChurchStore {

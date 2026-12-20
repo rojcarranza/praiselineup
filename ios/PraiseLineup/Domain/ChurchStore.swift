@@ -229,6 +229,8 @@ final class ChurchStore {
     /// Where Listen's device-only picks live; a rename of a song's or date's id moves them (see DeviceKeys).
     @ObservationIgnored let listenDefaults: UserDefaults
     /// Called after a song's id changes, so a recording playing under the old id follows it.
+    /// What a test launch changes about the store (`AppDependencies` sets it at start-up); empty for the app a person holds.
+    @ObservationIgnored var launchOptions = StoreLaunchOptions()
     @ObservationIgnored var onSongRenamed: ((_ old: String, _ new: String) -> Void)?
     /// Called after this device is erased (`wipe`), so the choices and records kept outside the store forget themselves too (`DeviceErase`).
     @ObservationIgnored var onWiped: (() -> Void)?
@@ -434,7 +436,7 @@ final class ChurchStore {
 
     /// The server's answer for the signed-in person wins, unless a change made here is still waiting to be sent.
     func adoptStarterSongs(from user: UserDTO) {
-        guard state.starterSongsUnsent != true, LaunchState.forcedStarterSongs == nil, let on = user.showStarterSongs, on != showStarterSongs else { return }
+        guard state.starterSongsUnsent != true, launchOptions.forcedStarterSongs == nil, let on = user.showStarterSongs, on != showStarterSongs else { return }
         mutate { $0.showStarterSongs = on }
     }
 
