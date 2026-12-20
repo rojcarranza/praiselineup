@@ -212,11 +212,13 @@ struct SongEditorScreen: View {
                     sectionChip("Bridge") { draft.addSection("bridge") }
                 }
             }
-            SongEditorChartField(text: pasting ? $pastedText : $draft.text.timedKey("EditorChartKey"), shown: pasting ? pastedText : draft.text,
-                                 pasting: pasting, typing: typing, focus: $typing)
-                .equatable()
-                .onChange(of: draft.text) { _, _ in draft.textChanged() }
-                .onChange(of: pastedText) { _, pasted in draft.paste(replacing: ChordsAboveWords.convert(pasted).chordPro) }
+            SongEditorChartField(
+                text: pasting ? $pastedText : $draft.text.timedKey("EditorChartKey"), shown: pasting ? pastedText : draft.text,
+                pasting: pasting, typing: typing, focus: $typing
+            )
+            .equatable()
+            .onChange(of: draft.text) { _, _ in draft.textChanged() }
+            .onChange(of: pastedText) { _, pasted in draft.paste(replacing: ChordsAboveWords.convert(pasted).chordPro) }
             if pasting {
                 Text("Labels such as Verse 1 and Chorus become sections. A line of chords alone stays a chord line.")
                     .plText(.caption, color: PLColor.textSecondary)
@@ -241,10 +243,12 @@ struct SongEditorScreen: View {
     /// Beats per chord, entered once (`SongEditorBeatsCard`), for every line of the chart that has chords.
     @ViewBuilder private var beatsEditor: some View {
         if !pasting, !draft.beatsLines.isEmpty {
-            SongEditorBeatsCard(lines: draft.beatsLines,
-                              set: { section, line, chord, beats in draft.setBeats(section: section, line: line, chord: chord, to: beats) },
-                              clear: { section, line in draft.clearBeats(section: section, line: line) })
-                .equatable()
+            SongEditorBeatsCard(
+                lines: draft.beatsLines,
+                set: { section, line, chord, beats in draft.setBeats(section: section, line: line, chord: chord, to: beats) },
+                clear: { section, line in draft.clearBeats(section: section, line: line) }
+            )
+            .equatable()
         }
     }
 
@@ -292,11 +296,16 @@ struct SongEditorScreen: View {
             Text("Required credits").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
                 .padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
             PLTextField(label: "Title", placeholder: "Amazing Grace", text: $draft.title.timedKey("EditorFieldKey"), helper: required(draft.title))
-            PLTextField(label: "Writers", placeholder: "John Newton", text: $draft.writers.timedKey("EditorFieldKey"), helper: required(draft.writers, draft.requiresWriters))
-            PLTextField(label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: $draft.copyright.timedKey("EditorFieldKey"),
-                        helper: required(draft.copyright, draft.requiresCopyright))
+            PLTextField(
+                label: "Writers", placeholder: "John Newton", text: $draft.writers.timedKey("EditorFieldKey"),
+                helper: required(draft.writers, draft.requiresWriters))
+            PLTextField(
+                label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: $draft.copyright.timedKey("EditorFieldKey"),
+                helper: required(draft.copyright, draft.requiresCopyright))
             if !store.words.isBand {
-                PLTextField(label: "CCLI song number", placeholder: "22025", text: $draft.ccli.timedKey("EditorFieldKey"), helper: "Leave it empty for a public domain song.")
+                PLTextField(
+                    label: "CCLI song number", placeholder: "22025", text: $draft.ccli.timedKey("EditorFieldKey"),
+                    helper: "Leave it empty for a public domain song.")
             }
             HStack(alignment: .top, spacing: PLSpace.s4) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -356,9 +365,12 @@ struct SongEditorScreen: View {
                 }
             }
             Text("The key of the recording you play along with. The chart can move into it with one tap.").plText(.footnote, color: PLColor.textSecondary)
-            PLButton(title: "Find it from a recording", variant: .secondary, size: .sm, icon: "mic") { typing = false; detectingKey = true }
-                .disabled(draft.chart.chords.isEmpty)
-                .accessibilityIdentifier("editor-original-key-detect")
+            PLButton(title: "Find it from a recording", variant: .secondary, size: .sm, icon: "mic") {
+                typing = false
+                detectingKey = true
+            }
+            .disabled(draft.chart.chords.isEmpty)
+            .accessibilityIdentifier("editor-original-key-detect")
         }
     }
 
