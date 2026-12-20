@@ -13,7 +13,7 @@ Main-actor code is tested in XCTest or in a `.serialized` Swift Testing suite, b
 Before you judge or build a change, read `VISION.md`: it says what PraiseLineup accepts and resists.
 A review that returns findings, a verdict or a risk assessment is a judgement too: read `VISION.md` before you write one, not only the diff and the tests.
 
-Rules needed only for some work are in project skills: `ios-tests` (UI tests, suites that need set-up, screenshot harnesses, crash failures, which UI suites a change needs, the per-task simulator script's details), `gate-push` (the issue a push needs, batched merges, release fixes, the gate's guards) and `gate-agent` (a gate agent's rules).
+Rules needed only for some work are in project skills: `ios-tests` (UI tests, suites that need set-up, screenshot harnesses, crash failures, which UI suites a change needs, the per-task simulator script's details), `gate-push` (the issue a push needs, batched merges, release fixes, the push hook and its tests).
 
 ## Feature switches
 
@@ -132,7 +132,6 @@ A failing check comes back to you to fix, commit and run the gate again.
 Open an issue that describes the problem first; the pull request's text carries a plain `Closes #<n>`.
 The `gate-push` skill has the rest.
 
-- A gate agent (`NO_MISTAKES_GATE` is set) follows the `gate-agent` skill, `.claude/skills/gate-agent/SKILL.md`: read it before the first command or edit of a gate run.
 <!-- baseline:start v2 - kept current by baseline -->
 ## Working rules
 - Find or create the issue first. Name the branch `<type>/<short-topic>`.

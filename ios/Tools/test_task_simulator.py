@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests for task_simulator.sh: how it reads the simulator list (issue #137), what counts as a run using a simulator and
-the run command (issue #635), a gate run's own simulator (issue #174), and the runtime a new simulator runs (issue #944).
+the run command (issue #635), and the runtime a new simulator runs (issue #944).
 
 Intent (issue #137): `task_simulator.sh up`, `down` and `delete` stop with an error when the simulator list cannot
 be read, instead of acting as if the task's simulator did not exist. Under heavy load `down` printed
@@ -173,7 +173,7 @@ class ScratchSimulators(unittest.TestCase):
             PL_RUNTIMES=self.runtimes_file,
             PL_NEW_UDID=NEW_UDID,
         )
-        for name in ("PL_LIST_STATUS", "NO_MISTAKES_GATE", "NM_HOME", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL",
+        for name in ("PL_LIST_STATUS", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL",
                      "PL_PS_REAL", "PL_SIM_RUNTIME"):
             self.env.pop(name, None)
 
@@ -227,8 +227,7 @@ class ScratchSimulators(unittest.TestCase):
 
 
 class TaskWorkingCopy(ScratchSimulators):
-    """The script as a crewmate's task runs it, from a copy in a scratch working copy: these tests also run in a gate's
-    own run worktree, where the script in place would act for the gate run."""
+    """The script as a crewmate's task runs it, from a copy in a scratch working copy."""
 
     def setUp(self):
         super().setUp()
@@ -430,112 +429,6 @@ class RunsOnTheSimulator(TaskWorkingCopy):
         self.assertEqual(result.returncode, 143, result.stderr)
         self.assertEqual(self.changes().splitlines()[-1], f"simctl shutdown {UDID}")
 
-
-# A gate run (issue #174): a gate run's test agent ran `task_simulator.sh up` in its run worktree, which is on no branch,
-# was told to pass --task, found a crewmate task's branch among the gate's branches and passed that task's id. It then
-# installed and tested on the task's simulator while the task's own UI tests ran there, and ended the task's app mid-test.
-# In a gate run the script now works only on the run's own simulator, PL-run <run id> <device>.
-
-GATE_RUN = "01M711YREW16P80YAHGDBXNMJH"
-LIVE_RUN = "01M713SZABT8PAW6WCHP9APERW"
-FINISHED_RUN = "01M70ZXCRNYE374HQQ3867JXCM"
-TASK_UDID = "D8D7DB79-72D6-4966-9A8E-BDE4F31F6DD1"
-RUN_UDID = "4C0E2F61-5B7D-4E8A-9D3C-2A6F1B8E7D45"
-LIVE_UDID = "9E3B5A12-7C4D-4F6E-8A1B-3D5C7E9F0A24"
-FINISHED_UDID = "1F8D3C6A-2E4B-4A7D-9C5E-6B8A0D2F4E13"
-RUN_NAME = f"PL-run {GATE_RUN} iPhone 18 Pro"
-
-# A reading on the night of the issue: the task's simulator booted for its UI tests, another gate run's simulator in use,
-# and the simulator of a run whose worktree the gate has since removed.
-LIST_GATE = f"""== Devices ==
--- iOS 27.0 --
-    iPhone 18 Pro (A925741C-8F0D-47ED-8031-5527B831ECCD) (Shutdown)
-    PL-1be30764 iPhone 18 Pro ({TASK_UDID}) (Booted)
-    PL-run {FINISHED_RUN} iPhone 18 Pro ({FINISHED_UDID}) (Booted)
-    PL-run {LIVE_RUN} iPhone 18 Pro ({LIVE_UDID}) (Booted)
--- iOS 27.2 --
-    PL-gate iPhone 18 Pro (834A1AC5-C8C5-4557-BAE7-C074F6A24F18) (Shutdown)
-"""
-LIST_GATE_WITH_OWN = LIST_GATE.replace("-- iOS 27.2 --", f"    {RUN_NAME} ({RUN_UDID}) (Booted)\n-- iOS 27.2 --")
-
-
-class GateRunSimulator(ScratchSimulators):
-    """The script as a gate agent runs it: from a run worktree, <gate home>/worktrees/<repository id>/<run id>,
-    with the agent marker the gate sets, beside another run's worktree that is still there."""
-
-    def setUp(self):
-        super().setUp()
-        runs = os.path.join(self.tmp.name, ".no-mistakes", "worktrees", "aa9c07fa040a")
-        self.script = self.copy_scripts(os.path.join(runs, GATE_RUN, "ios", "Tools"))
-        os.makedirs(os.path.join(runs, LIVE_RUN))
-        self.env["NO_MISTAKES_GATE"] = "1"
-
-    def run_gate(self, *args):
-        return subprocess.run(["sh", self.script, *args], env=self.env, capture_output=True, text=True, timeout=60)
-
-    def test_refuses_a_tasks_simulator_and_sweep(self):
-        self.reads(LIST_GATE)
-        for args in (("up", "--task", "1be30764"), ("down", "--task", "1be30764"), ("delete", "--task", "1be30764"),
-                     ("sweep",)):
-            with self.subTest(args=args):
-                result = self.run_gate(*args)
-                self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertIn(f"PL-run {GATE_RUN} <device>", result.stderr)
-                self.assertEqual(self.changes(), "")
-
-    def test_up_makes_and_boots_the_runs_own_simulator_and_deletes_a_finished_runs(self):
-        self.reads(LIST_GATE)
-        result = self.run_gate("up")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, f"{NEW_UDID}\n")
-        self.assertEqual(
-            self.changes().splitlines()[:5],
-            [
-                f"simctl shutdown {FINISHED_UDID}",
-                f"simctl delete {FINISHED_UDID}",
-                f"simctl create {RUN_NAME} com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
-                "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
-                f"simctl boot {NEW_UDID}",
-                f"simctl bootstatus {NEW_UDID} -b",
-            ],
-        )
-        for untouched in (TASK_UDID, LIVE_UDID):
-            self.assertNotIn(untouched, self.changes())
-
-    def test_up_keeps_the_simulator_of_a_run_of_another_clones_gate(self):
-        # A review of this change: a run of another clone's gate has its worktree under another repository's folder of
-        # the gate, and up took it for finished and deleted its simulator while idle between two of its agent's commands.
-        runs = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(self.script))))
-        other_clone = os.path.join(os.path.dirname(runs), "5be1c0de9f42")
-        os.makedirs(other_clone)
-        shutil.move(os.path.join(runs, LIVE_RUN), other_clone)
-        self.reads(LIST_GATE)
-        result = self.run_gate("up")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"simctl delete {FINISHED_UDID}", self.changes())
-        for untouched in (TASK_UDID, LIVE_UDID):
-            self.assertNotIn(untouched, self.changes())
-
-    def test_down_and_delete_act_on_the_runs_own_simulator_only(self):
-        self.reads(LIST_GATE_WITH_OWN)
-        self.assertEqual(self.run_gate("down").returncode, 0)
-        self.assertEqual(self.changes(), f"simctl shutdown {RUN_UDID}\n")
-        open(self.marks, "w").close()
-        self.reads(LIST_GATE_WITH_OWN)
-        self.assertEqual(self.run_gate("delete").returncode, 0)
-        self.assertEqual(self.changes(), f"simctl shutdown {RUN_UDID}\nsimctl delete {RUN_UDID}\n")
-
-    def test_marker_outside_a_run_worktree_deletes_no_other_runs_simulator(self):
-        # A review found that the marker-only case took every other run's simulator for a finished run's.
-        clone_dir = os.path.join(self.tmp.name, "elsewhere", "clone")
-        ios_tools = os.path.join(clone_dir, "ios", "Tools")
-        script = self.copy_scripts(ios_tools)
-        self.reads(LIST_GATE)
-        result = subprocess.run(["sh", script, "up"], env=self.env, capture_output=True, text=True, timeout=60)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, f"{NEW_UDID}\n")
-        for untouched in (FINISHED_UDID, LIVE_UDID, TASK_UDID):
-            self.assertNotIn(untouched, self.changes())
 
 # Closed tasks' simulators (PLS-836, the captain's ask: leftover simulators of finished tasks must clean up without a task
 # spending effort on it). run and up delete a PL-<id> simulator whose task has no working copy in Infinitary's worktrees

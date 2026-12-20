@@ -106,11 +106,11 @@ class GateUnitTests(unittest.TestCase):
         self.assertEqual(len(self.calls("build-for-testing")), 1)
 
     def test_a_parent_that_only_names_baseline_and_tests_apart_is_no_gate(self):
-        """An agent's command line lists skills such as baseline and gate-agent; only `baseline tests` together is a gate."""
+        """An agent's command line lists skills such as baseline and ios-tests; only `baseline tests` together is a gate."""
         folder = os.path.join(self.scratch, "agent")
         os.makedirs(folder)
         agent = self.program("agent", BASELINE, folder)
-        done = self.run_script(["sh", agent, "--skills", "personal:baseline,project:gate-agent", "tests"])
+        done = self.run_script(["sh", agent, "--skills", "personal:baseline,project:ios-tests", "tests"])
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(len(self.calls("build-for-testing")), 0)
 

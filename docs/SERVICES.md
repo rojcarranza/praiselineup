@@ -280,15 +280,13 @@ Its services (Google Cloud Run, Neon Postgres, the push key, the backend's own s
 - **Set up from scratch:** create the repositories, add your SSH key, and make sure the `gh` command-line tool is signed in and `gh-axi` is installed if you use GitHub from a terminal (`gh-axi` runs `gh` underneath and reads its sign-in).
   Leave GitHub Actions allowed in the repository's settings (the default) so the workflow runs; it asks for its own permission to close issues, so the default read-only workflow permission can stay.
 
-### no-mistakes gate and review
+### baseline gate
 
-- **Where it lives:** a local tool on the owner's Mac.
-  The project's `.no-mistakes.yaml` names the checks it runs: the lint, `baseline lint .` (swift-format in strict mode, shellcheck, the secret scan, the file-size limit), the guard tests and the unit tests the change reaches (`baseline tests`).
-  `baseline` comes from the owner's dotfiles; the gate runs no AI review.
-- **Used for:** no task runs it any more: Infinitary's own review and checks replace it.
-  The sender pushes the branch to GitHub (`git push origin <branch>`), which `.githooks/pre-push` allows for a branch other than `main` and `release/*` once `baseline gate` has passed on its tree, and opens the pull request with `Closes #<n>` in its text.
-  Its files stay in the repository.
-- **Set up from scratch:** install no-mistakes and `baseline` from the owner's dotfiles (**unverified** exact steps here), then run `sh scripts/install-gate-guard.sh` once in the repository, and again after `no-mistakes init` or a change to `.githooks`.
+- **Where it lives:** the `baseline` command, installed from its own repository with its `install.sh`, run on the owner's Mac.
+  `.baseline/profile.json` names what it runs: the lint, `baseline lint .` (swift-format in strict mode, shellcheck, the secret scan, the file-size limit), the `extra_tests` list (the push hook's tests, the release and name tests) and the unit tests the change reaches (`baseline tests`).
+  It runs no AI review.
+- **Used for:** the sender runs it on the committed tree, then pushes the branch to GitHub (`git push origin <branch>`), which `.githooks/pre-push` allows for a branch other than `main` and `release/*` once the gate has passed on its tree, and opens the pull request with `Closes #<n>` in its text.
+- **Set up from scratch:** install `baseline` from its own repository with its `install.sh`, then `git config core.hooksPath .githooks` in each clone.
 
 ### Claude Design
 

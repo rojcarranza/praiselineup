@@ -7,9 +7,7 @@
   ],
   "test_command": "baseline tests",
   "extra_tests": [
-    "python3 scripts/test-gate-guard.py",
-    "python3 scripts/test-gate-simulator-guard.py",
-    "python3 scripts/test-gate-evidence.py",
+    "python3 scripts/test_gate_guard_clone.py",
     "python3 ios/Tools/test_task_simulator.py",
     "python3 ios/Tools/test_old_names.py",
     "python3 ios/Tools/test_dutch_words.py",
@@ -18,7 +16,6 @@
     "python3 ios/Tools/test_release_changelog.py",
     "python3 ios/Tools/test_release_login.py",
     "python3 ios/Tools/test_hot_reload.py",
-    "python3 ios/Tools/test_gate_claim.py",
     "python3 ios/Tools/test_gate_unit_tests.py",
     "python3 ios/Tools/test_mac_smoke.py"
   ],
@@ -53,9 +50,6 @@
     "CLAUDE.md"
   ],
   "hooks": [
-    ".githooks/pre-push",
-    ".githooks/pre-commit",
-    ".githooks/pre-receive",
-    ".githooks/reference-transaction"
+    ".githooks/pre-push"
   ]
 }

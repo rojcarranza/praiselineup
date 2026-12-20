@@ -3,28 +3,7 @@
 # Git passes the remote name as $1 and its URL as $2; both are the URL when the
 # push names no remote. Enable per clone with:
 #   git config core.hooksPath .githooks
-# The gate's run worktrees take their hooks from the gate's own hooks folder
-# instead; scripts/install-gate-guard.sh copies this file there.
 
-# The gate sets NO_MISTAKES_GATE for every agent it starts. A gate agent never
-# pushes: the gate commits its edits and pushes the branch after every step passes.
-if [ -n "${NO_MISTAKES_GATE:-}" ]; then
-  echo "pre-push: refusing push to '$1' from a no-mistakes gate agent. The gate pushes the branch itself after every step passes." >&2
-  exit 1
-fi
-
-# Inside the gate's own repository (its run worktrees), only the gate's push
-# step may push. It pushes to a URL, never to a named remote such as origin.
-common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || :)
-case "$common" in
-  */.no-mistakes/repos/*.git)
-    [ "$1" = "$2" ] && exit 0
-    echo "pre-push: refusing push to '$1' from a no-mistakes run worktree. Only the gate's push step pushes from here." >&2
-    exit 1
-    ;;
-esac
-
-[ "$1" = no-mistakes ] && exit 0
 if [ "$1" != origin ]; then
   echo "pre-push: refusing push to '$1'. Push to origin." >&2
   exit 1
