@@ -37,6 +37,8 @@ struct LibraryScreen: View {
     /// `entries` is the person's libraries and `removable` the songs they may delete, each read once per redraw.
     private func list(_ entries: [LibraryEntry], removable: Set<String>) -> some View {
         librariesFirst(entries, removable: removable)
+            // The first letter of a search finds the search index built, not building it (PLS-1192).
+            .task(id: ObjectIdentifier(store.library)) { await store.library.warm() }
             .plRefreshable { await sync.syncNow() }
             .plScreenBackground(takesTyping: true)
             // A Getting started step asked for Add song.

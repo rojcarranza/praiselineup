@@ -37,6 +37,26 @@ final class LibraryModelTests: XCTestCase {
         XCTAssertEqual(song.tags, [])
     }
 
+    /// Intent (PLS-1192): the search index built off the main thread before the first letter answers what the screen's own rules answer: the
+    /// songs that match, in the tab's order, and A to Z by `LibraryHome.alphabeticalOrder`.
+    func testAWarmedModelAnswersWhatTheScreenRulesAnswer() async {
+        let (store, dir) = largeStore(songs: 300)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = store.makeLibraryModel()
+        XCTAssertFalse(model.isWarm)
+        await model.warm()
+        XCTAssertTrue(model.isWarm)
+        for chip in model.chips {
+            let tab = model.songs(in: chip)
+            let alphabetical = LibraryHome.alphabeticalOrder(tab).map { tab[$0] }
+            for query in ["", "grace", "G", "a", "d♯", "no such song"] {
+                let ids = { (songs: [LibrarySong]) in songs.filter { LibraryScreen.matches($0.song, query: query) }.map(\.id) }
+                XCTAssertEqual(model.rows(in: chip, query: query, picked: []).map(\.id), ids(tab), "\(chip) \(query)")
+                XCTAssertEqual(model.rows(in: chip, query: query, picked: [], alphabetical: true).map(\.id), ids(alphabetical), "\(chip) \(query) A to Z")
+            }
+        }
+    }
+
     func testSearchAnswersWhatTheScreenAnsweredBefore() {
         let (store, dir) = largeStore(songs: 300)
         defer { try? FileManager.default.removeItem(at: dir) }
