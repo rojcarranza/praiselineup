@@ -46,7 +46,7 @@ extension ChurchState {
 
     /// The member the server linked the person of this name to (PLS-85), for a date this phone still holds by the person's name until
     /// the next read of it names the member.
-    func linkedMember(of name: String) -> UUID? { sync?.people?.first { $0.userID != nil && $0.displayName == name }?.userID }
+    func linkedMember(of name: String) -> UUID? { sync?.people.first { $0.userID != nil && $0.displayName == name }?.userID }
 
     /// Merges the server's people: a removed one leaves, the rest are kept by id.
     mutating func applyPeople(_ dtos: [PersonDTO]) {
@@ -99,8 +99,8 @@ extension ChurchState {
 
     /// The one place an event's delivery moves.
     mutating func moveEvent(_ id: String, _ event: EventDelivery.Event) {
-        guard let i = sync?.events?.firstIndex(where: { $0.id == id }) else { return }
-        sync?.events?[i].move(event)
+        guard let i = sync?.events.firstIndex(where: { $0.id == id }) else { return }
+        sync?.events[i].move(event)
     }
 
     /// The server took a new event: its local id becomes the server's, in the list and in the queue.
@@ -110,7 +110,7 @@ extension ChurchState {
         var renamed = sync?.renamedEvents ?? [:]
         renamed[old] = new
         sync?.renamedEvents = renamed
-        if let i = sync?.events?.firstIndex(where: { $0.id == old }) { sync?.events?[i].id = new }
+        if let i = sync?.events.firstIndex(where: { $0.id == old }) { sync?.events[i].id = new }
         sync?.firstSave(.answered, for: old)
         sync?.move(
             .rename { op in
@@ -145,7 +145,7 @@ extension ChurchState {
     /// (`songbookPicks`), and without a catalog song whose licence has ended since the catalog was last read.
     var listedSongs: [Song] {
         let now = PLClock.now
-        let picks = Set(songbookPicks ?? [])
+        let picks = Set(songbookPicks)
         return (showStarterSongs == true ? library : library.filter { !$0.starter || picks.contains($0.id) })
             .filter { $0.archived != true && $0.licence?.isRunning(at: now) != false }
     }
@@ -160,7 +160,7 @@ extension ChurchState {
         } else if sync?.adopted.contains(id) != true {
             found = SampleChurch.bundled.first { $0.id == id }
         }
-        if found == nil { found = sync?.catalog?.first { $0.id == id } }
+        if found == nil { found = sync?.catalog.first { $0.id == id } }
         guard var song = found else { return nil }
         if let bpm = teamBpm[id] { song.bpm = bpm }
         return song
@@ -215,7 +215,7 @@ extension ChurchState {
             s.archived = true
             return s
         }
-        sync?.catalog = all.isEmpty ? nil : all
+        sync?.catalog = all
     }
 
     /// Whether a date's lineup or the Just me setlist plays this song.
@@ -256,7 +256,7 @@ extension ChurchState {
     /// The id a song goes by now: a screen opened just before a song's first save was answered still holds the local id the server then
     /// replaced. A local id comes from the title, so a later song can take it, and then it names that song.
     func currentSongID(_ id: String) -> String {
-        guard let new = sync?.renamedSongs?[id], song(id) == nil else { return id }
+        guard let new = sync?.renamedSongs[id], song(id) == nil else { return id }
         return new
     }
 
@@ -284,17 +284,17 @@ extension ChurchState {
             lineups?[service] = lineup
         }
         var drawn = false
-        if let layers = ink?.removeValue(forKey: old) {
-            ink?[new] = layers
+        if let layers = ink.removeValue(forKey: old) {
+            ink[new] = layers
             drawn = layers.contains { !$0.groups.isEmpty }
         }
-        if let layers = sharedInk?.removeValue(forKey: old) { sharedInk?[new] = layers }
+        if let layers = sharedInk.removeValue(forKey: old) { sharedInk[new] = layers }
         var noted = false
-        if let notes = lineNotes?.removeValue(forKey: old) {
-            lineNotes?[new] = notes
+        if let notes = lineNotes.removeValue(forKey: old) {
+            lineNotes[new] = notes
             noted = notes.contains { $0.deleted != true }
         }
-        if let notes = sharedLineNotes?.removeValue(forKey: old) { sharedLineNotes?[new] = notes }
+        if let notes = sharedLineNotes.removeValue(forKey: old) { sharedLineNotes[new] = notes }
         sync?.move(
             .rename { (op: OutboxOp) -> OutboxOp in
                 switch op {
@@ -322,10 +322,10 @@ extension ChurchState {
         revisions?[id] = nil
         readyEvent(.songForgotten(id))
         teamBpm[id] = nil
-        ink?[id] = nil
-        sharedInk?[id] = nil
-        lineNotes?[id] = nil
-        sharedLineNotes?[id] = nil
+        ink[id] = nil
+        sharedInk[id] = nil
+        lineNotes[id] = nil
+        sharedLineNotes[id] = nil
     }
 
     /// My edit and the server's newer copy, side by side. The server's copy is in the library now; both are kept as revisions.
@@ -401,7 +401,7 @@ extension ChurchState {
         p.practiceBpm = dto.practiceTempo
         if let marks = dto.chordMarks { p.marks = marks.isEmpty ? nil : marks }
         if let added = dto.addedChords { p.addedChords = added.isEmpty ? nil : added }
-        if let shown = dto.showDiagrams { p.showDiagrams = shown ? true : nil }
+        if let shown = dto.showDiagrams { p.showDiagrams = shown }
         if let mark = dto.progress { p.progress = SongProgress(server: mark) }
         prefs[id] = p
     }
@@ -429,7 +429,7 @@ extension ChurchState {
     /// Records a removed date, so a page holding its id says it was removed.
     mutating func noteRemoved(_ id: String) {
         guard var sync else { return }
-        var removed = sync.removedServices ?? []
+        var removed = sync.removedServices
         removed.insert(id)
         sync.removedServices = removed
         self.sync = sync
@@ -442,16 +442,16 @@ extension ChurchState {
         let current = currentServiceID(id)
         if let shown = serviceList(now: now).first(where: { $0.id == current }) { return .here(shown) }
         if isSynced, let past = services?.first(where: { $0.id == current }) { return .ended(past) }
-        if isSynced, Self.isServerID(current), sync?.removedServices?.contains(current) != true { return .arriving }
+        if isSynced, Self.isServerID(current), sync?.removedServices.contains(current) != true { return .arriving }
         return .gone
     }
 
     /// Where an event stands for a page that holds its id, the one reader of `renamedEvents`. `arriving` is a server event this phone has not
     /// pulled yet; `gone` is one that was deleted, or a local one that is no longer held.
     func lookup(event id: String) -> EventLookup {
-        let current = sync?.renamedEvents?[id] ?? id
-        if let event = sync?.events?.first(where: { $0.id == current }) { return .here(event) }
-        if isSynced, ChurchEvent.isServerID(current), sync?.removedEvents?.contains(current) != true { return .arriving }
+        let current = sync?.renamedEvents[id] ?? id
+        if let event = sync?.events.first(where: { $0.id == current }) { return .here(event) }
+        if isSynced, ChurchEvent.isServerID(current), sync?.removedEvents.contains(current) != true { return .arriving }
         return .gone
     }
 
@@ -464,7 +464,7 @@ extension ChurchState {
     }
 
     /// The id a date goes by now: a page opened just before the date's first save was answered still holds the local id the server replaced.
-    func currentServiceID(_ id: String) -> String { sync?.renamedServices?[id] ?? id }
+    func currentServiceID(_ id: String) -> String { sync?.renamedServices[id] ?? id }
 
     /// The lineup of a date by the id a holder has, which follows the date to the server's id: a stage set started on a date planned offline
     /// keeps its songs and set labels when the server answers the date's first save.
@@ -488,7 +488,7 @@ extension ChurchState {
         for role in d.roles {
             // A member by account, while the list holds them; a person without the app by the name they go by.
             let member = role.userID.flatMap { id in name(of: id).map { _ in PersonKey.account(id) } }
-            let person = role.personID.flatMap { id in role.personName ?? sync?.people?.first { $0.id == id }?.displayName }.map(PersonKey.name)
+            let person = role.personID.flatMap { id in role.personName ?? sync?.people.first { $0.id == id }?.displayName }.map(PersonKey.name)
             if let who = member ?? person, assignments[role.roleName] == nil { assignments[role.roleName] = who }
         }
         let entries = d.songs.sorted { $0.position < $1.position }.map { s -> LineupEntry in
@@ -557,8 +557,8 @@ extension ChurchState {
         services?.removeAll { $0.id == id }
         lineups?[id] = nil
         readyEvent(.dateRemoved(id))
-        sync?.cantMake?.remove(id)
-        sync?.unavailable?[id] = nil
+        sync?.cantMake.remove(id)
+        sync?.unavailable[id] = nil
         sync?.move(
             .discard { op in
                 switch op {
@@ -596,8 +596,8 @@ extension ChurchState {
                 noteRemoved(id)
                 all.removeAll { $0.id == id }
                 lineupsNow[id] = nil
-                sync?.cantMake?.remove(id)
-                sync?.unavailable?[id] = nil
+                sync?.cantMake.remove(id)
+                sync?.unavailable[id] = nil
             } else if !hasPendingSunday(id) {
                 let (service, lineup) = apply(d, from: all.first { $0.id == id }?.lineup ?? .none)
                 if let i = all.firstIndex(where: { $0.id == id }) { all[i] = service } else { all.append(service) }
@@ -618,7 +618,7 @@ extension ChurchState {
         var lineupsNow = lineups ?? [:]
         for d in dtos where d.deletedAt == nil {
             let id = d.id.uuidString
-            guard !all.contains(where: { $0.id == id }), sync?.removedServices?.contains(id) != true, !hasPendingSunday(id) else { continue }
+            guard !all.contains(where: { $0.id == id }), sync?.removedServices.contains(id) != true, !hasPendingSunday(id) else { continue }
             let (service, lineup) = apply(d)
             all.append(service)
             lineupsNow[id] = lineup
@@ -642,8 +642,8 @@ extension ChurchState {
         }
         let songID = n.songID.uuidString
         let noteID = n.id.uuidString
-        var mine = ink?[songID] ?? []
-        var theirs = sharedInk?[songID] ?? []
+        var mine = ink[songID] ?? []
+        var theirs = sharedInk[songID] ?? []
         let pendingMine = hasPending(.ink(songID))
         theirs.removeAll { $0.noteID == noteID }
         if n.isGone {
@@ -658,10 +658,10 @@ extension ChurchState {
         }
         var all = ink ?? [:]
         all[songID] = mine.isEmpty ? nil : mine
-        ink = all.isEmpty ? nil : all
-        var shared = sharedInk ?? [:]
+        ink = all
+        var shared = sharedInk
         shared[songID] = theirs.isEmpty ? nil : theirs
-        sharedInk = shared.isEmpty ? nil : shared
+        sharedInk = shared
     }
 
     /// A typed note from the server: this person's own (another device wrote or changed it) replaces theirs at its place, unless a send of this
@@ -669,17 +669,17 @@ extension ChurchState {
     private mutating func applyLineNote(_ n: NoteDTO) {
         let songID = n.songID.uuidString
         let noteID = n.id.uuidString
-        var theirs = sharedLineNotes?[songID] ?? []
+        var theirs = sharedLineNotes[songID] ?? []
         theirs.removeAll { $0.noteID == noteID }
         if n.authorID == account?.user.id {
             guard !hasPending(.lineNote(songID)) else { return }
-            var mine = lineNotes?[songID] ?? []
+            var mine = lineNotes[songID] ?? []
             mine.removeAll { $0.noteID == noteID || $0.sits(at: n.sectionIndex ?? 0, n.lineIndex ?? 0) }
             mine.append(
                 LineNote(
                     section: n.sectionIndex ?? 0, line: n.lineIndex ?? 0, text: n.body, noteID: noteID,
                     lineupSongID: n.lineupSongID?.uuidString, shared: n.shared ? true : nil))
-            var all = lineNotes ?? [:]
+            var all = lineNotes
             all[songID] = mine
             lineNotes = all
             return
@@ -689,22 +689,20 @@ extension ChurchState {
                     section: n.sectionIndex ?? 0, line: n.lineIndex ?? 0, text: n.body, noteID: noteID,
                     lineupSongID: n.lineupSongID?.uuidString, shared: true, author: name(of: author) ?? String(localized: "A teammate")))
         }
-        var shared = sharedLineNotes ?? [:]
+        var shared = sharedLineNotes
         shared[songID] = theirs.isEmpty ? nil : theirs
-        sharedLineNotes = shared.isEmpty ? nil : shared
+        sharedLineNotes = shared
     }
 
     /// A note the server took away (deleted, unshared or moved out of reach) leaves wherever it was kept; one still queued here stays.
     private mutating func removeLineNote(withNoteID noteID: String, on songID: String) {
-        if !hasPending(.lineNote(songID)), var mine = lineNotes?[songID] {
+        if !hasPending(.lineNote(songID)), var mine = lineNotes[songID] {
             mine.removeAll { $0.noteID == noteID }
-            lineNotes?[songID] = mine.isEmpty ? nil : mine
-            if lineNotes?.isEmpty == true { lineNotes = nil }
+            lineNotes[songID] = mine.isEmpty ? nil : mine
         }
-        if var theirs = sharedLineNotes?[songID] {
+        if var theirs = sharedLineNotes[songID] {
             theirs.removeAll { $0.noteID == noteID }
-            sharedLineNotes?[songID] = theirs.isEmpty ? nil : theirs
-            if sharedLineNotes?.isEmpty == true { sharedLineNotes = nil }
+            sharedLineNotes[songID] = theirs.isEmpty ? nil : theirs
         }
     }
 
@@ -732,11 +730,11 @@ extension ChurchState {
     // MARK: Can't make it
 
     /// Whether this person told the leader they cannot make the date.
-    func cantMake(_ serviceID: String) -> Bool { sync?.cantMake?.contains(currentServiceID(serviceID)) == true }
+    func cantMake(_ serviceID: String) -> Bool { sync?.cantMake.contains(currentServiceID(serviceID)) == true }
 
     /// Who cannot make the date, by account, as the server last told this leader. Empty for anyone else.
     func unavailable(_ serviceID: String) -> [PersonKey] {
-        (sync?.unavailable?[currentServiceID(serviceID)] ?? []).compactMap { UUID(uuidString: $0).map(PersonKey.account) }
+        (sync?.unavailable[currentServiceID(serviceID)] ?? []).compactMap { UUID(uuidString: $0).map(PersonKey.account) }
     }
 
     /// The server's word on this person's own can't make it answer for a date, which a second phone or a reinstall has not heard. An answer
@@ -746,7 +744,7 @@ extension ChurchState {
         guard let answered = d.cantMake, !hasPending(.cantMake(id)) else { return }
         var marks = sync?.cantMake ?? []
         if answered { marks.insert(id) } else { marks.remove(id) }
-        sync?.cantMake = marks.isEmpty ? nil : marks
+        sync?.cantMake = marks
     }
 
     /// The leader's list for one date, as the server just said it.
@@ -754,7 +752,7 @@ extension ChurchState {
         var all = sync?.unavailable ?? [:]
         let ids = dtos.map { $0.userID.uuidString }
         all[serviceID] = ids.isEmpty ? nil : ids
-        sync?.unavailable = all.isEmpty ? nil : all
+        sync?.unavailable = all
     }
 
     // MARK: The feed
@@ -780,7 +778,7 @@ extension ChurchState {
             dismissedAnnouncement = nil
             if let id = closedID(text, in: team) { team?.closedAnnouncements.insert(id) }
         }
-        for (key, var group) in parked ?? [:] {
+        for (key, var group) in parked {
             guard let text = group.dismissedAnnouncement else { continue }
             group.dismissedAnnouncement = nil
             if let id = closedID(text, in: group.team) {
@@ -788,7 +786,7 @@ extension ChurchState {
                 t.closedAnnouncements.insert(id)
                 group.team = t
             }
-            parked?[key] = group
+            parked[key] = group
         }
     }
 
@@ -825,14 +823,14 @@ extension ChurchState {
     /// answer may have left the server before the decision reached it.
     mutating func applyReports(_ dtos: [ReportDTO]) {
         let open = dtos.filter { !hasPending(.resolveReport($0.id.uuidString)) }
-        sync?.reports = open.isEmpty ? nil : open
+        sync?.reports = open
     }
 
     /// The leader decided on a post: its open reports leave the list, and the ids go back to be sent as resolved.
     mutating func takeReports(on postID: String) -> [String] {
         let taken = (sync?.reports ?? []).filter { $0.postID.uuidString == postID }.map { $0.id.uuidString }
         let left = (sync?.reports ?? []).filter { $0.postID.uuidString != postID }
-        sync?.reports = left.isEmpty ? nil : left
+        sync?.reports = left
         return taken
     }
 

@@ -17,7 +17,7 @@ extension ChurchStore {
     /// This person's drawing in this view: the layer their changes go to, with the groups of any other layer of theirs in the same view after
     /// its own, so a drawing kept under "G" and one kept under "Gm" on a song in Em both show.
     func ink(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
-        let layers = state.ink?[songID] ?? []
+        let layers = state.ink[songID] ?? []
         guard let kept = Self.viewLayer(in: layers, key: key, capo: capo, lyricsOnly: lyricsOnly) else { return nil }
         var layer = layers[kept]
         for i in layers.indices where i != kept && layers[i].shows(key: key, capo: capo, lyricsOnly: lyricsOnly) { layer.groups += layers[i].groups }
@@ -34,13 +34,13 @@ extension ChurchStore {
 
     /// Teammates' drawings a leader shared on this song, in this key, capo and view.
     func sharedInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> [InkLayer] {
-        (state.sharedInk?[songID] ?? []).filter { $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) && !$0.groups.isEmpty }
+        (state.sharedInk[songID] ?? []).filter { $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) && !$0.groups.isEmpty }
     }
 
     /// Ink on one edited line follows its segments through `map` (ChartLineModel.segmentMap), in every key and view it was drawn in, so a chord
     /// added or taken away earlier in the line leaves each stroke by its word (PLS-112); the moved layers go to the server like any change.
     func remapInk(_ songID: String, section: Int, line: Int, by map: [Int: Int]) {
-        guard var layers = state.ink?[songID], !map.isEmpty else { return }
+        guard var layers = state.ink[songID], !map.isEmpty else { return }
         for l in layers.indices {
             layers[l].groups = layers[l].groups.map { group in
                 guard group.anchor.section == section, group.anchor.line == line, let to = map[group.anchor.segment] else { return group }
@@ -49,18 +49,18 @@ extension ChurchStore {
                 return g
             }
         }
-        mutate { $0.ink?[songID] = layers }
+        mutate { $0.ink[songID] = layers }
         queueInk(songID)
     }
 
     /// The layers drawn in some other key, capo or view, for the badge that takes you back to them: this person's own first, then a teammate's.
     func otherInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
-        ((state.ink?[songID] ?? []) + (state.sharedInk?[songID] ?? []))
+        ((state.ink[songID] ?? []) + (state.sharedInk[songID] ?? []))
             .first { !$0.groups.isEmpty && !$0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) && $0.lyricsOnly == lyricsOnly }
     }
 
     /// This person's own layers on a song, as the outbox sends them.
-    func inkLayers(_ songID: String) -> [InkLayer] { state.ink?[songID] ?? [] }
+    func inkLayers(_ songID: String) -> [InkLayer] { state.ink[songID] ?? [] }
 
     /// What was drawn in this view now. A layer erased to nothing stays until its note is deleted from the server, then leaves.
     func setInk(_ groups: [InkGroup], for songID: String, key: String, capo: Int, lyricsOnly: Bool) {
@@ -108,7 +108,7 @@ extension ChurchStore {
         _ change: (inout InkLayer) -> Void
     ) {
         mutate { state in
-            var layers = state.ink?[songID] ?? []
+            var layers = state.ink[songID] ?? []
             let found =
                 fold
                 ? Self.viewLayer(in: layers, key: key, capo: capo, lyricsOnly: lyricsOnly)
@@ -130,9 +130,9 @@ extension ChurchStore {
             // flight, and the note it makes must be deleted, not left for the next pull to bring back (PLS-422).
             let waiting = !settled && ChurchState.isServerID(songID)
             layers.removeAll { $0.groups.isEmpty && $0.noteID == nil && $0.replacesNoteID == nil && !waiting }
-            var all = state.ink ?? [:]
+            var all = state.ink
             all[songID] = layers.isEmpty ? nil : layers
-            state.ink = all.isEmpty ? nil : all
+            state.ink = all
         }
     }
 
@@ -149,9 +149,9 @@ extension ChurchStore {
     /// Teammates' shared drawings on a song, as the server last sent them.
     func setSharedInk(_ layers: [InkLayer], for songID: String) {
         mutate { state in
-            var all = state.sharedInk ?? [:]
+            var all = state.sharedInk
             all[songID] = layers.isEmpty ? nil : layers
-            state.sharedInk = all.isEmpty ? nil : all
+            state.sharedInk = all
         }
     }
 }

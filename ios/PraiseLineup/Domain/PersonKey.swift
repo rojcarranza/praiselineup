@@ -61,11 +61,11 @@ extension ChurchState {
             group.keyByAccount(members: account.members, me: account.user.id)
             (services, team, sync) = (group.services, group.team, group.sync)
         }
-        for (key, var parked) in parked ?? [:] {
+        for (key, var parked) in parked {
             var group = KeyedGroup(services: parked.services, team: parked.team, sync: parked.sync)
             group.keyByAccount(members: parked.members, me: parked.owner ?? account?.user.id)
             (parked.services, parked.team, parked.sync) = (group.services, group.team, group.sync)
-            self.parked?[key] = parked
+            self.parked[key] = parked
         }
     }
 }

@@ -441,15 +441,25 @@ struct SongConflict: Codable, Hashable, Identifiable {
     var theirs: Song
     /// The version of the server's copy the person was shown: Use mine is sent as a change on it.
     var theirsVersion: Int
-    /// nil reads as open, so a store saved earlier still reads.
-    private(set) var standing: State?
+    private(set) var standing: State
     var id: String { mine.id }
-    var state: State { standing ?? .open }
+    var state: State { standing }
 
     init(mine: Song, theirs: Song, theirsVersion: Int) {
         self.mine = mine
         self.theirs = theirs
         self.theirsVersion = theirsVersion
+        standing = .open
+    }
+
+    private enum CodingKeys: String, CodingKey { case mine, theirs, theirsVersion, standing }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        mine = try c.decode(Song.self, forKey: .mine)
+        theirs = try c.decode(Song.self, forKey: .theirs)
+        theirsVersion = try c.decode(Int.self, forKey: .theirsVersion)
+        standing = try c.decode(.standing, default: State.open)
     }
 
     /// open: the server's copy is shown and the person has not picked. songGone: a leader deleted the song meanwhile, or archived it while no date uses it.
@@ -509,7 +519,8 @@ extension SyncState {
     mutating func move(_ event: Outbox.Event) { outbox = outbox.after(event) }
 }
 
-/// Where this device stands with the server for one church. Optional on `ChurchState` so a store saved earlier still reads.
+/// Where this device stands with the server for one church. Optional on `ChurchState`: nil until there is a church. A field a store saved earlier
+/// lacks decodes to its default (`init(from:)`).
 struct SyncState: Codable, Equatable {
     /// The church these rows belong to; a different church starts over.
     var churchID: UUID
@@ -522,54 +533,53 @@ struct SyncState: Codable, Equatable {
     var songVersions: [String: Int] = [:]
     /// Everyone's ready marks: lineup song id, then person id.
     var readyMarks: [String: [String: Bool]] = [:]
-    /// The dates this person told the leader they cannot make. Optional so a store saved earlier still reads.
-    var cantMake: Set<String>?
-    /// For a leader: who cannot make each published date, by Sunday id then person id, as the server last said. Optional so a store saved earlier still reads.
-    var unavailable: [String: [String]]?
-    /// For a leader: the group's members' away ranges that have not ended, by person id, as the server last said (PLS-327). Optional so a store saved earlier still reads.
-    var away: [String: [AwayRange]]?
+    /// The dates this person told the leader they cannot make.
+    var cantMake: Set<String> = []
+    /// For a leader: who cannot make each published date, by Sunday id then person id, as the server last said.
+    var unavailable: [String: [String]] = [:]
+    /// For a leader: the group's members' away ranges that have not ended, by person id, as the server last said (PLS-327).
+    var away: [String: [AwayRange]] = [:]
     /// Written only through `record`, `songDeleted` and `choose`, which go through `SongConflict.after(_:)`.
     private(set) var conflicts: [SongConflict] = []
     /// The server's starter library, once it has one; until then the five bundled hymns stand in.
     var starters: [Song] = []
     /// The licensed catalog the server offers this church (`SongLicence`), kept for offline use, plus the catalog songs a held date still
-    /// plays after they left the catalog, archived so no list shows them. Empty or nil while the catalog is not offered here. Optional so a
-    /// store saved earlier still reads.
-    var catalog: [Song]?
+    /// plays after they left the catalog, archived so no list shows them. Empty while the catalog is not offered here.
+    var catalog: [Song] = []
     /// Bundled starter hymns that became church songs when a lineup first used them.
     var adopted: Set<String> = []
     /// The last thing the server refused, in words, for the sync line in Settings.
     var lastRefusal: String?
-    /// Local song ids the server has replaced, old to new. Optional so a store saved earlier still reads.
-    var renamedSongs: [String: String]?
-    /// Local date ids the server has replaced, old to new, so a page opened before a date's first save was answered finds it. Optional so a store saved earlier still reads.
-    var renamedServices: [String: String]?
+    /// Local song ids the server has replaced, old to new.
+    var renamedSongs: [String: String] = [:]
+    /// Local date ids the server has replaced, old to new, so a page opened before a date's first save was answered finds it.
+    var renamedServices: [String: String] = [:]
     /// Posts that took the server's id when their send was answered, by the id they had: a menu or an alert opened before holds the old one.
     var renamedPosts: [String: String]?
     /// The dates removed here or by the server, so a page that holds one of their ids says it was removed, where an id this phone has not
-    /// pulled yet reads as still arriving. Optional so a store saved earlier still reads.
-    var removedServices: Set<String>?
+    /// pulled yet reads as still arriving.
+    var removedServices: Set<String> = []
     /// Whether this phone has read the group's whole date list once, to hold the past dates it dropped before they were kept (Lineup's
-    /// Earlier list). Optional so a store saved earlier still reads; nil reads as not yet.
-    var pastDatesRead: Bool?
+    /// Earlier list).
+    var pastDatesRead = false
     /// Whether this phone has read the church's whole event list once, to hold the events added before it pulled them with `/changes`
-    /// (a phone updated from a version without events asks only for what changed since). Optional so a store saved earlier still reads; nil reads as not yet.
-    var eventsRead: Bool?
+    /// (a phone updated from a version without events asks only for what changed since).
+    var eventsRead = false
     /// Each new song's, date's or event's first save that started and is not answered, by local id: the key it goes with (a song's local id
     /// comes from its title and a date's from its day, so neither can be the key itself) and, after a delete here, what is deleted. Written
-    /// only through `firstSave(_:for:)`. Optional so a store saved earlier still reads.
-    private(set) var firstSaves: [String: FirstSave]?
-    /// The people without the app, as the server last said (linked ones stay, so their dates can still be named). Optional so a store saved earlier still reads.
-    var people: [PersonDTO]?
-    /// For a leader: the open reports on the group's posts, as the server last said, less the ones decided here. Optional so a store saved earlier still reads.
-    var reports: [ReportDTO]?
-    /// The church's events, as the server last said, with the ones added or changed here that are still waiting to be sent. Optional so a store saved earlier still reads.
-    var events: [ChurchEvent]?
-    /// Local event ids the server has replaced, old to new, so a page opened before an event's first save was answered finds it. Optional so a store saved earlier still reads.
-    var renamedEvents: [String: String]?
+    /// only through `firstSave(_:for:)`.
+    private(set) var firstSaves: [String: FirstSave] = [:]
+    /// The people without the app, as the server last said (linked ones stay, so their dates can still be named).
+    var people: [PersonDTO] = []
+    /// For a leader: the open reports on the group's posts, as the server last said, less the ones decided here.
+    var reports: [ReportDTO] = []
+    /// The church's events, as the server last said, with the ones added or changed here that are still waiting to be sent.
+    var events: [ChurchEvent] = []
+    /// Local event ids the server has replaced, old to new, so a page opened before an event's first save was answered finds it.
+    var renamedEvents: [String: String] = [:]
     /// The events deleted here or by the server, so an event page that holds one of their ids says it was removed, where an id this phone has
-    /// not pulled yet reads as still arriving. Optional so a store saved earlier still reads.
-    var removedEvents: Set<String>?
+    /// not pulled yet reads as still arriving.
+    var removedEvents: Set<String> = []
 
     // The five values `firstSaves` replaced, read from a store saved before and moved into it at launch (`migrateLegacyFirstSaves`). Nothing writes them.
     var legacySongClientIDs: [String: String]?
@@ -591,13 +601,48 @@ struct SyncState: Codable, Equatable {
 }
 
 extension SyncState {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        churchID = try c.decode(UUID.self, forKey: .churchID)
+        since = try c.decodeIfPresent(Date.self, forKey: .since)
+        lastSyncedAt = try c.decodeIfPresent(Date.self, forKey: .lastSyncedAt)
+        outbox = try c.decode(Outbox.self, forKey: .outbox)
+        songVersions = try c.decode([String: Int].self, forKey: .songVersions)
+        readyMarks = try c.decode([String: [String: Bool]].self, forKey: .readyMarks)
+        cantMake = try c.decode(.cantMake, default: [])
+        unavailable = try c.decode(.unavailable, default: [:])
+        away = try c.decode(.away, default: [:])
+        conflicts = try c.decode([SongConflict].self, forKey: .conflicts)
+        starters = try c.decode([Song].self, forKey: .starters)
+        catalog = try c.decode(.catalog, default: [])
+        adopted = try c.decode(Set<String>.self, forKey: .adopted)
+        lastRefusal = try c.decodeIfPresent(String.self, forKey: .lastRefusal)
+        renamedSongs = try c.decode(.renamedSongs, default: [:])
+        renamedServices = try c.decode(.renamedServices, default: [:])
+        renamedPosts = try c.decodeIfPresent([String: String].self, forKey: .renamedPosts)
+        removedServices = try c.decode(.removedServices, default: [])
+        pastDatesRead = try c.decode(.pastDatesRead, default: false)
+        eventsRead = try c.decode(.eventsRead, default: false)
+        firstSaves = try c.decode(.firstSaves, default: [:])
+        people = try c.decode(.people, default: [])
+        reports = try c.decode(.reports, default: [])
+        events = try c.decode(.events, default: [])
+        renamedEvents = try c.decode(.renamedEvents, default: [:])
+        removedEvents = try c.decode(.removedEvents, default: [])
+        legacySongClientIDs = try c.decodeIfPresent([String: String].self, forKey: .legacySongClientIDs)
+        legacySundayClientIDs = try c.decodeIfPresent([String: String].self, forKey: .legacySundayClientIDs)
+        legacyEventsTried = try c.decodeIfPresent(Set<String>.self, forKey: .legacyEventsTried)
+        legacyEventsLeaving = try c.decodeIfPresent([String: ChurchEvent].self, forKey: .legacyEventsLeaving)
+        legacySundaysLeaving = try c.decodeIfPresent([String: Service].self, forKey: .legacySundaysLeaving)
+    }
+
     /// The one move of a first save. Answers the key a first save goes with after `.start`.
     @discardableResult
     mutating func firstSave(_ event: FirstSave.Event, for id: String) -> FirstSave? {
-        var all = firstSaves ?? [:]
+        var all = firstSaves
         let next = FirstSave.after(event, from: all[id])
         all[id] = next
-        firstSaves = all.isEmpty ? nil : all
+        firstSaves = all
         return next
     }
 }
@@ -605,7 +650,7 @@ extension SyncState {
 extension SyncState {
     /// Gives each date deleted here after its first save started the same change as the schedule's, through the first save's one move.
     mutating func mapLeavingSundays(_ change: (Service) -> Service) {
-        for (id, save) in firstSaves ?? [:] {
+        for (id, save) in firstSaves {
             if case .sunday(let service)? = save.leaving { firstSave(.deletedHere(.sunday(change(service))), for: id) }
         }
     }

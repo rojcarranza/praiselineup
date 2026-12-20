@@ -288,7 +288,7 @@ final class SyncEngine {
     /// save the phone gave up on is answered with the event the server already has instead of making a second; the local id then becomes the
     /// server's. An event the server no longer has (404) is dropped here too.
     private func sendEvent(_ id: String, in g: GroupScope) async throws {
-        guard let event = g.on({ $0.state.sync?.events?.first(where: { $0.id == id }) ?? $0.state.sync?.leavingEvent(id) }) ?? nil else { return }
+        guard let event = g.on({ $0.state.sync?.events.first(where: { $0.id == id }) ?? $0.state.sync?.leavingEvent(id) }) ?? nil else { return }
         if event.isOnServer {
             do {
                 let _: ChurchEventDTO = try await api.value(.patch, "\(g.path)/events/\(id)", body: ChurchEventPatch(event: event))
@@ -650,7 +650,7 @@ final class SyncEngine {
         let changes: ChangesDTO = try await api.value(.get, path)
         guard g.on({ $0.applyChanges(changes) }) != nil else { return }
         // Once per group: a phone that dropped its past dates before they were kept reads them back, so Lineup can show them.
-        if full, g.on({ $0.state.sync?.pastDatesRead != true }) == true, let sundays: [SundayDTO] = try? await api.value(.get, "\(g.path)/sundays") {
+        if full, g.on({ $0.state.sync?.pastDatesRead == false }) == true, let sundays: [SundayDTO] = try? await api.value(.get, "\(g.path)/sundays") {
             g.on { $0.applyDateHistory(sundays) }
         }
         // Once per church: a phone that pulled before it knew events reads the ones added since, which `/changes` will not send again.

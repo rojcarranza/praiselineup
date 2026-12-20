@@ -34,7 +34,7 @@ extension ChurchStore {
     /// The songs a library holds, for the "already held" check: the open group's, this person's own and the starter songs, and for a group that
     /// is not open its own songs on top of their own and the starter songs. It never opens a group.
     func heldSongs(for target: ShareTarget) -> [Song] {
-        guard case .group(let id) = target, state.account?.church?.id != id, let parked = state.parked?[id.uuidString] else { return songs + state.customSongs }
+        guard case .group(let id) = target, state.account?.church?.id != id, let parked = state.parked[id.uuidString] else { return songs + state.customSongs }
         return parked.songs + state.customSongs.filter { $0.own == true } + songs.filter(\.starter)
     }
 

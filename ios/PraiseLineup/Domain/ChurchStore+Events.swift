@@ -12,7 +12,7 @@ extension ChurchStore {
     /// The open church's events, soonest first; none for a band or a group that is not on the server.
     var churchEvents: [ChurchEvent] {
         guard hasEvents else { return [] }
-        return (state.sync?.events ?? []).sorted { ($0.startsAt, $0.id) < ($1.startsAt, $1.id) }
+        return (state.sync?.events).sorted { ($0.startsAt, $0.id) < ($1.startsAt, $1.id) }
     }
 
     /// The open church's events that have not ended, for the Schedule and the calendar.
@@ -56,16 +56,16 @@ extension ChurchStore {
     @discardableResult
     func updateChurchEvent(_ id: String, title: String, startsAt: Date, endsAt: Date?, place: String, note: String) -> Bool {
         guard canEditEvents, Self.eventIsValid(title: title, startsAt: startsAt, endsAt: endsAt, place: place, note: note) else { return false }
-        let id = state.sync?.renamedEvents?[id] ?? id
-        guard let i = state.sync?.events?.firstIndex(where: { $0.id == id }) else { return false }
+        let id = state.sync?.renamedEvents[id] ?? id
+        guard let i = state.sync?.events.firstIndex(where: { $0.id == id }) else { return false }
         mutate { state in
-            state.sync?.events?[i].title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-            state.sync?.events?[i].startsAt = startsAt
-            state.sync?.events?[i].endsAt = endsAt
-            state.sync?.events?[i].place = place.trimmingCharacters(in: .whitespacesAndNewlines)
-            state.sync?.events?[i].note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+            state.sync?.events[i].title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            state.sync?.events[i].startsAt = startsAt
+            state.sync?.events[i].endsAt = endsAt
+            state.sync?.events[i].place = place.trimmingCharacters(in: .whitespacesAndNewlines)
+            state.sync?.events[i].note = note.trimmingCharacters(in: .whitespacesAndNewlines)
             // An edit of a refused event sends it again.
-            state.sync?.events?[i].move(.retried)
+            state.sync?.events[i].move(.retried)
         }
         enqueue(.event(id))
         return true
@@ -76,14 +76,14 @@ extension ChurchStore {
     /// (a copy is kept for it) and the delete follows it to the server's id.
     func deleteChurchEvent(_ id: String) {
         guard canEditEvents else { return }
-        let id = state.sync?.renamedEvents?[id] ?? id
+        let id = state.sync?.renamedEvents[id] ?? id
         let started = !ChurchEvent.isServerID(id) && (state.sync?.firstSaveStarted(id) == true || outbox.sending == .event(id))
         mutate { state in
-            if started, let event = state.sync?.events?.first(where: { $0.id == id }) {
+            if started, let event = state.sync?.events.first(where: { $0.id == id }) {
                 state.sync?.firstSave(.start(.event, key: id), for: id)
                 state.sync?.firstSave(.deletedHere(.event(event)), for: id)
             }
-            state.sync?.events?.removeAll { $0.id == id }
+            state.sync?.events.removeAll { $0.id == id }
             state.noteRemoved(event: id)
             if !started { state.sync?.move(.discard { $0 == .event(id) }) }
         }
@@ -97,7 +97,7 @@ extension ChurchStore {
     /// The server no longer has the event: it leaves here too. A refused one stays, marked (`EventDelivery`).
     func dropChurchEvent(_ id: String) {
         mutate {
-            $0.sync?.events?.removeAll { $0.id == id }
+            $0.sync?.events.removeAll { $0.id == id }
             $0.noteRemoved(event: id)
         }
     }
@@ -113,7 +113,7 @@ extension ChurchStore {
     /// the server never took, such as a refused one.
     func applyParkedEvents(_ dtos: [ChurchEventDTO], to group: UUID) {
         mutate { state in
-            guard let parked = state.parked?[group.uuidString] else { return }
+            guard let parked = state.parked[group.uuidString] else { return }
             var sync = parked.sync ?? SyncState(churchID: group)
             let unsent = Set(
                 sync.outbox.compactMap { op -> String? in
@@ -122,9 +122,9 @@ extension ChurchStore {
                     default: nil
                     }
                 })
-            let held = (sync.events ?? []).filter { unsent.contains($0.id) || !$0.isOnServer }
+            let held = (sync.events).filter { unsent.contains($0.id) || !$0.isOnServer }
             sync.events = dtos.filter { $0.deletedAt == nil && !unsent.contains($0.id.uuidString) }.map(ChurchEvent.init) + held
-            state.parked?[group.uuidString]?.sync = sync
+            state.parked[group.uuidString]?.sync = sync
         }
     }
 
@@ -132,7 +132,7 @@ extension ChurchStore {
     func lineupEvents(now: Date = PLClock.now) -> [LineupEvent] {
         var all: [LineupEvent] = []
         for group in groups where group.church.kind == .church {
-            let events = group.isOpen ? (hasEvents ? state.sync?.events : nil) : state.parked?[group.id.uuidString]?.sync?.events
+            let events = group.isOpen ? (hasEvents ? state.sync?.events : nil) : state.parked[group.id.uuidString]?.sync?.events
             all += (events ?? []).filter { $0.end >= now }.map { LineupEvent(group: group, event: $0) }
         }
         return all.sorted { ($0.event.startsAt, $0.group.church.name) < ($1.event.startsAt, $1.group.church.name) }

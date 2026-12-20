@@ -52,7 +52,7 @@ final class SyncSaveTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [.song(typed.id)], "and keeps the save to send again")
         let key = sent().first?["clientID"] as? String
         XCTAssertNotNil(UUID(uuidString: key ?? ""), "the first send carries a key that is not made from the title")
-        XCTAssertEqual(ChurchStore(directory: dir).state.sync?.firstSaves?[typed.id]?.key, key, "a relaunch sends the same save")
+        XCTAssertEqual(ChurchStore(directory: dir).state.sync?.firstSaves[typed.id]?.key, key, "a relaunch sends the same save")
 
         await engine.syncNow()
         XCTAssertEqual(engine.status.outcome, .idle)
@@ -271,7 +271,7 @@ final class SyncSaveTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [.sunday(local), .lineup(local)], "and keeps the save to send again")
         let key = sent().first?["clientID"] as? String
         XCTAssertNotNil(UUID(uuidString: key ?? ""), "the first send carries a key that is not made from the date")
-        XCTAssertEqual(ChurchStore(directory: dir).state.sync?.firstSaves?[local]?.key, key, "a relaunch sends the same save")
+        XCTAssertEqual(ChurchStore(directory: dir).state.sync?.firstSaves[local]?.key, key, "a relaunch sends the same save")
 
         SyncStub.log.removeAll()
         await engine.syncNow()
@@ -279,7 +279,7 @@ final class SyncSaveTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [])
         XCTAssertEqual(sent().map { $0["clientID"] as? String }, [key, key])
         XCTAssertEqual(store.state.services?.map(\.id), [firstSunday], "the one Sunday, under the server's id")
-        XCTAssertEqual(store.state.sync?.firstSaves?[local]?.key, nil, "the key is done once the server answers")
+        XCTAssertEqual(store.state.sync?.firstSaves[local]?.key, nil, "the key is done once the server answers")
         XCTAssertEqual(store.lineup(for: firstSunday).scriptNote, "Pray first")
         XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("PATCH") }, "nothing changed since the first save, so nothing more goes")
     }

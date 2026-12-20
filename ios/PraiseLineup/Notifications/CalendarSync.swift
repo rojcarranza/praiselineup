@@ -7,7 +7,7 @@ struct CalendarEntry: Equatable, Codable {
     var title: String
     var start: Date
     var end: Date
-    /// A church event's place; nil for a service. Optional so entries saved before still read.
+    /// A church event's place; nil for a service, which has none.
     var place: String?
 }
 

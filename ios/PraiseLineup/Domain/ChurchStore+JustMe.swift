@@ -59,7 +59,7 @@ extension ChurchStore {
             return OwnSongDTO(
                 id: song.id, body: String(decoding: body, as: UTF8.self), updatedAt: song.changedAt ?? Date(timeIntervalSince1970: 1), deleted: false)
         }
-        let gone = (state.deletedOwnSongs ?? [:]).map { OwnSongDTO(id: $0.key, body: "{}", updatedAt: $0.value, deleted: true) }
+        let gone = (state.deletedOwnSongs).map { OwnSongDTO(id: $0.key, body: "{}", updatedAt: $0.value, deleted: true) }
         return kept + gone.sorted { $0.id < $1.id }
     }
 
@@ -102,7 +102,7 @@ extension ChurchStore {
                 if own { state.customSongs[i].changedAt = Self.now() }
             } else {
                 state.forgetSong(id)
-                if own { state.deletedOwnSongs = (state.deletedOwnSongs ?? [:]).merging([id: Self.now()]) { _, new in new } }
+                if own { state.deletedOwnSongs = (state.deletedOwnSongs).merging([id: Self.now()]) { _, new in new } }
             }
         }
         if !own {
@@ -137,14 +137,14 @@ extension ChurchStore {
         mutate { state in
             for item in remote {
                 let local = state.customSongs.firstIndex { $0.id == item.id && $0.own == true }
-                let deletedHere = state.deletedOwnSongs?[item.id]
+                let deletedHere = state.deletedOwnSongs[item.id]
                 let localTime = local.flatMap { state.customSongs[$0].changedAt } ?? deletedHere ?? Date(timeIntervalSince1970: local == nil ? 0 : 1)
                 guard item.updatedAt > localTime else { continue }
                 if item.deleted {
                     if local != nil { state.forgetSong(item.id) }
                     continue
                 }
-                state.deletedOwnSongs?[item.id] = nil
+                state.deletedOwnSongs[item.id] = nil
                 guard var song = try? JSONDecoder().decode(Song.self, from: Data(item.body.utf8)) else { continue }
                 song.own = true
                 song.changedAt = item.updatedAt

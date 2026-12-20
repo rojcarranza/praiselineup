@@ -144,7 +144,7 @@ final class ProfilePhotos {
     /// phone. The folder serves every group, so a teammate of a parked group keeps theirs.
     private func forgetLeftMembers() {
         guard let account = store.account, !account.members.isEmpty else { return }
-        let parked = (store.state.parked ?? [:]).values.flatMap(\.members)
+        let parked = (store.state.parked).values.flatMap(\.members)
         let current = Set(account.members.map(\.userID) + parked.map(\.userID) + [account.user.id])
         for id in Set(held.keys).union(keptIDs()) where !current.contains(id) { forget(id) }
     }

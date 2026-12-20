@@ -181,14 +181,14 @@ final class SessionTests: XCTestCase {
         XCTAssertNil(storage.token)
         XCTAssertTrue(store.groups.isEmpty, "the group is hidden while nobody is signed in")
         XCTAssertEqual(store.librarySongs.map(\.song.id), ["mine"], "and so are its songs, on the Just me tabs")
-        XCTAssertEqual(store.state.parked?[churchID]?.songs.map(\.id), ["group-song"], "but they stay on the phone, never dropped")
-        XCTAssertEqual(store.state.parked?[churchID]?.sync?.outbox.count, 1, "with the change that was waiting to be sent")
+        XCTAssertEqual(store.state.parked[churchID]?.songs.map(\.id), ["group-song"], "but they stay on the phone, never dropped")
+        XCTAssertEqual(store.state.parked[churchID]?.sync?.outbox.count, 1, "with the change that was waiting to be sent")
 
         await account.signInForTest(id: "anna", name: "Anna Visser")
         XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: churchID)!))
         XCTAssertTrue(store.songs.contains { $0.id == "group-song" }, "the unsent song is back")
         XCTAssertEqual(store.outbox.waiting.count, 1, "and the change still waits to be sent")
-        XCTAssertTrue(store.state.parked?.isEmpty ?? true, "nothing is left parked once the group is open again")
+        XCTAssertTrue(store.state.parked.isEmpty ?? true, "nothing is left parked once the group is open again")
     }
 
     /// Fault 5 of PLS-399: after the server ends a session, a different person who signs in got the old group's unsent songs queued to their own group.
@@ -207,7 +207,7 @@ final class SessionTests: XCTestCase {
         await account.signInForTest(id: "daniel", name: "Daniel Bakker")
         XCTAssertFalse(store.songs.contains { $0.id == "group-song" }, "Anna's unsent song is not Daniel's")
         XCTAssertTrue(store.outbox.waiting.isEmpty, "and is not queued to the group he is in")
-        XCTAssertTrue(store.state.parked?.isEmpty ?? true)
+        XCTAssertTrue(store.state.parked.isEmpty ?? true)
     }
 
     /// After the server ends Anna's session, Daniel signs in on the same phone: her private drawings and line notes on the group's songs
@@ -229,7 +229,7 @@ final class SessionTests: XCTestCase {
         await account.signInForTest(id: "daniel", name: "Daniel Bakker")
         XCTAssertNil(store.ink("group-song", key: "D", capo: 0, lyricsOnly: false), "Anna's drawing is not Daniel's")
         XCTAssertTrue(store.lineNotes("group-song").isEmpty, "nor are her line notes")
-        XCTAssertNotEqual(store.state.groupGuide?[churchID]?.hidden, true, "nor her choice to hide the group's guide")
+        XCTAssertNotEqual(store.state.groupGuide[churchID]?.hidden, true, "nor her choice to hide the group's guide")
     }
 
     /// The same person signing in again after the server ended their session finds their marks on the group's songs.
@@ -282,7 +282,7 @@ final class SessionTests: XCTestCase {
         await account.signOut(.keepSongs)
         XCTAssertNil(store.state.sharedLineNotes)
         XCTAssertNil(store.state.sharedInk)
-        XCTAssertEqual(Set(store.state.lineNotes?.keys ?? [:].keys), ["mine"])
+        XCTAssertEqual(Set(store.state.lineNotes.keys ?? [:].keys), ["mine"])
     }
 
     // MARK: Groups

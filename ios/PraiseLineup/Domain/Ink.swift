@@ -31,7 +31,7 @@ struct InkLayer: Codable, Hashable {
     var lyricsOnly: Bool
     var groups: [InkGroup] = []
     /// The song note on the server that carries this layer, once it has been sent; nil for ink the server never hears of (no group, a song
-    /// the server does not have). Optional so a layer saved before the sync piece still reads.
+    /// the server does not have). nil is also a layer not sent yet.
     var noteID: String?
     /// The lineup song the note names: set when the note is first made while the song is on this Sunday's lineup, and when a leader shares
     /// it. Only a note that names one can be shared.

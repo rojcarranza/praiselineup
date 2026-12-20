@@ -17,28 +17,28 @@ extension ChurchStore {
     func removeAway(_ range: AwayRange) { setMyAway(myAway.filter { $0 != range }) }
 
     /// Whether this person changed their list here and the server has not taken it yet.
-    var awayUnsent: Bool { state.myAway?.unsent == true && state.myAway?.userID != nil && state.myAway?.userID == myUserID }
+    var awayUnsent: Bool { state.myAway.unsent == true && state.myAway.userID != nil && state.myAway.userID == myUserID }
 
     /// The server took `sent` and keeps `kept`. A change made while it was on its way stays unsent, to go next.
     func awaySent(_ sent: [AwayRange], kept: [AwayRange]) {
-        guard state.myAway?.ranges == sent else { return }
+        guard state.myAway.ranges == sent else { return }
         mutate {
-            $0.myAway?.ranges = kept.sorted()
-            $0.myAway?.unsent = nil
+            $0.myAway.ranges = kept.sorted()
+            $0.myAway.unsent = nil
         }
     }
 
     /// The server refused the list: it is not what leaders see, so the server's copy comes next, and Settings' sync line says why.
     func awayRefused(because message: String) {
         mutate {
-            $0.myAway?.unsent = nil
+            $0.myAway.unsent = nil
             $0.sync?.lastRefusal = message
         }
     }
 
     /// The server's copy of this person's list wins, unless a change made here is still waiting to be sent.
     func adoptMyAway(_ ranges: [AwayRange], for userID: UUID) {
-        guard myUserID == userID, !awayUnsent, ranges.sorted() != myAway || state.myAway?.userID != userID else { return }
+        guard myUserID == userID, !awayUnsent, ranges.sorted() != myAway || state.myAway.userID != userID else { return }
         mutate { $0.myAway = MyAway(userID: userID, ranges: ranges.sorted()) }
     }
 
@@ -60,12 +60,12 @@ extension ChurchStore {
 
 extension ChurchState {
     /// The list kept here, when it is the signed-in person's (or, before there is an account, this phone's).
-    var myAwayRanges: [AwayRange] { myAway?.userID == account?.user.id ? myAway?.ranges ?? [] : [] }
+    var myAwayRanges: [AwayRange] { myAway.userID == account?.user.id ? myAway.ranges ?? [] : [] }
 
     func awayRanges(of person: PersonKey, me: PersonKey) -> [AwayRange] {
         if person == me { return myAwayRanges }
         switch person {
-        case .account(let id): return sync?.away?[id.uuidString] ?? []
+        case .account(let id): return sync?.away[id.uuidString] ?? []
         case .name(let name): return isSynced ? [] : LaunchState.current.sampleAway[name] ?? []
         }
     }
@@ -73,7 +73,7 @@ extension ChurchState {
     mutating func applyGroupAway(_ dtos: [MemberAwayDTO]) {
         var all: [String: [AwayRange]] = [:]
         for d in dtos { all[d.userID.uuidString, default: []].append(AwayRange(startsOn: d.startsOn, endsOn: d.endsOn)) }
-        sync?.away = all.isEmpty ? nil : all
+        sync?.away = all
     }
 }
 

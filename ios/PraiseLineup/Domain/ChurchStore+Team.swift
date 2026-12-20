@@ -56,15 +56,14 @@ extension ChurchStore {
         mutate { state in
             if case .ended(let before) = state.session, before != account.user.id {
                 let ownIDs = Set(state.customSongs.filter { $0.own == true }.map(\.id))
-                state.ink = state.ink?.filter { ownIDs.contains($0.key) }
-                state.lineNotes = state.lineNotes?.filter { ownIDs.contains($0.key) }
+                state.ink = state.ink.filter { ownIDs.contains($0.key) }
+                state.lineNotes = state.lineNotes.filter { ownIDs.contains($0.key) }
             }
-            let leaving = state.parked?.filter { $0.value.owner != nil && $0.value.owner != account.user.id }.keys.map { $0 } ?? []
+            let leaving = state.parked.filter { $0.value.owner != nil && $0.value.owner != account.user.id }.keys.map { $0 }
             for id in leaving {
-                state.parked?[id] = nil
-                state.groupGuide?[id] = nil
+                state.parked[id] = nil
+                state.groupGuide[id] = nil
             }
-            if state.parked?.isEmpty == true { state.parked = nil }
             state.account = account
             state.move(.signedIn(user: account.user.id))
         }
@@ -77,7 +76,7 @@ extension ChurchStore {
         mutate { state in
             guard let me = state.account?.user.id else { return }
             state.parkOpenGroup()
-            for id in state.parked?.keys.map({ $0 }) ?? [] where state.parked?[id]?.owner == nil { state.parked?[id]?.owner = me }
+            for id in state.parked.keys.map({ $0 }) ?? [] where state.parked[id]?.owner == nil { state.parked[id]?.owner = me }
             state.move(.ended)
             state.account = nil
             state.memberName = nil
@@ -91,11 +90,11 @@ extension ChurchStore {
         mutate { state in
             state.forgetOpenGroup()
             let ownIDs = Set(state.customSongs.filter { $0.own == true }.map(\.id))
-            state.ink = state.ink?.filter { ownIDs.contains($0.key) }
-            state.lineNotes = state.lineNotes?.filter { ownIDs.contains($0.key) }
-            state.parked = nil
-            state.groupGuide = nil
-            state.myAway = nil
+            state.ink = state.ink.filter { ownIDs.contains($0.key) }
+            state.lineNotes = state.lineNotes.filter { ownIDs.contains($0.key) }
+            state.parked = [:]
+            state.groupGuide = [:]
+            state.myAway = MyAway()
             state.account = nil
             state.memberName = nil
             state.clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)))
@@ -144,7 +143,7 @@ extension ChurchStore {
     /// since has nothing left to decide. Before there is a group on the server, only the posts reported here. A row's time is the report's.
     var reportedPosts: [Post] {
         let t = team
-        let open = (state.sync?.reports ?? []).reversed().filter { !$0.postRemoved && !t.removed.contains($0.postID.uuidString) }
+        let open = (state.sync?.reports).reversed().filter { !$0.postRemoved && !t.removed.contains($0.postID.uuidString) }
         var listed: Set<String> = []
         let server = open.compactMap { report -> Post? in
             let id = report.postID.uuidString

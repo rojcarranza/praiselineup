@@ -175,7 +175,7 @@ final class SameNameTests: SyncTestCase {
         let updated = ChurchStore(directory: dir)
 
         var posts: [Post] = []
-        updated.mutate { posts = $0.parked?.values.first?.team?.posts ?? [] }
+        updated.mutate { posts = $0.parked.values.first?.team?.posts ?? [] }
         XCTAssertEqual(posts.map(\.authorKey), [key(me)], "the group's owner wrote it")
     }
 

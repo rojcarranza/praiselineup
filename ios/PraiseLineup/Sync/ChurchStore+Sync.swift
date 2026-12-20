@@ -184,7 +184,7 @@ extension ChurchStore {
 
     func removePerson(_ person: PersonDTO) {
         mutate { state in
-            state.sync?.people?.removeAll { $0.id == person.id }
+            state.sync?.people.removeAll { $0.id == person.id }
             state.clearAssignments(of: .name(person.displayName))
         }
     }
@@ -246,10 +246,10 @@ extension ChurchStore {
 
     /// The key a new song's or Sunday's first save goes with, saved before it is sent, so a send repeated after a timeout or a kill says it is the same save.
     private func firstSaveKey(_ kind: FirstSave.Kind, for localID: String) -> String {
-        if let key = state.sync?.firstSaves?[localID]?.key { return key }
+        if let key = state.sync?.firstSaves[localID]?.key { return key }
         let key = UUID().uuidString
         mutate { $0.sync?.firstSave(.start(kind, key: key), for: localID) }
-        return state.sync?.firstSaves?[localID]?.key ?? key
+        return state.sync?.firstSaves[localID]?.key ?? key
     }
 
     /// The song here is newer than the server's answer to its first save, so it goes as a change.
@@ -344,12 +344,12 @@ extension ChurchStore {
         mutate { state in
             var marks = state.sync?.cantMake ?? []
             if cantMake { marks.insert(id) } else { marks.remove(id) }
-            state.sync?.cantMake = marks.isEmpty ? nil : marks
+            state.sync?.cantMake = marks
         }
         enqueue(.cantMake(id))
     }
 
     /// The server refused to take the notice (the date is gone, or not published): the mark is not true, so it goes.
-    func dropCantMake(_ id: String) { mutate { $0.sync?.cantMake?.remove(id) } }
+    func dropCantMake(_ id: String) { mutate { $0.sync?.cantMake.remove(id) } }
     func applyUnavailable(_ dtos: [UnavailableDTO], for serviceID: String) { mutate { $0.applyUnavailable(dtos, for: serviceID) } }
 }
