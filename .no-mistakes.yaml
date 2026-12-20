@@ -43,8 +43,8 @@ gates:
   # unit-tests runs only the unit test files the change reaches, picked by
   # baseline tests from the picker block in .baseline/profile.json on main:
   # edited test files three times and alone once, everything when the change
-  # touches shared setup. The runs of one gate test on one copy of a simulator kept
-  # for the gate (ios/Tools/gate_unit_tests.sh). The unit tests run inside the
+  # touches shared setup. Each run tests on its own copy of a simulator kept
+  # for the gate (ios/Tools/gate_unit_tests.sh), the runs sharing one build. The unit tests run inside the
   # app, and on a simulator another run uses at the same time, that run's own
   # app can come to the front: ScreenAwakeTests then finds this app in the
   # background. The nightly run (ios/Tools/nightly_ui_tests.sh) runs every unit

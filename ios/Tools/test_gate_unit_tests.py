@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Tests for gate_unit_tests.sh: the runs of one gate share a simulator copy and one build, a run by hand does not.
+"""Tests for gate_unit_tests.sh: the runs of one gate share one build and each tests on a fresh simulator copy, a run by hand builds as it tests.
 
 Why these tests exist: the test picker runs gate_unit_tests.sh once for each run it plans, up to one for each edited test file (164 for
 one wide change), and each run copied a simulator, booted it and built the app: about 53 of each run's 75 seconds. The captain asked
-that the script build once per gate and reuse one simulator copy (PLS-1165). The runs below are the real script with stand-in xcrun,
+that the script build once per gate (PLS-1165). A first version also reused one simulator copy, erased between runs, but the erase made
+every run cold-boot, so the later runs took as long as plain ones; the captain chose to share only the build and copy a fresh simulator per run. The runs below are the real script with stand-in xcrun,
 xcodebuild and caffeinate programs that log their arguments, and a stand-in `baseline` as the gate above the script.
 
 Run with: python3 ios/Tools/test_gate_unit_tests.py
@@ -26,8 +27,7 @@ case "$1 $2" in
   "simctl list")
     echo "== Devices =="
     while read -r udid name; do echo "    $name ($udid) (Shutdown) "; done < "$FAKE/devices" ;;
-  "simctl clone") udid=$(printf 'C%07d-0000-0000-0000-000000000000' "$(wc -l < "$FAKE/devices")"); echo "$udid $4" >> "$FAKE/devices"; echo "$udid" ;;
-  "simctl erase") : ;;
+  "simctl clone") n=$(( $(cat "$FAKE/clones" 2> /dev/null || echo 0) + 1 )); echo "$n" > "$FAKE/clones"; udid=$(printf 'C%07d-0000-0000-0000-000000000000' "$n"); echo "$udid $4" >> "$FAKE/devices"; echo "$udid" ;;
   "simctl delete") grep -v "^$3 " "$FAKE/devices" > "$FAKE/devices.new"; mv "$FAKE/devices.new" "$FAKE/devices" ;;
 esac
 exit 0
@@ -89,7 +89,7 @@ class GateUnitTests(unittest.TestCase):
         os.makedirs(folder)
         return self.run_script(["sh", self.program("baseline", BASELINE, folder), word], **extra)
 
-    def test_runs_of_one_gate_build_once_and_share_a_copy(self):
+    def test_runs_of_one_gate_build_once(self):
         done = self.under_baseline("tests")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(len(self.calls("build-for-testing")), 1)
@@ -97,8 +97,7 @@ class GateUnitTests(unittest.TestCase):
         self.assertEqual(len(tests), 2)
         self.assertIn("-only-testing:PraiseLineupTests/ASomeTests", tests[0])
         self.assertIn("-only-testing:PraiseLineupTests/BSomeTests", tests[1])
-        self.assertEqual(len([line for line in self.log() if line.startswith("xcrun simctl clone")]), 1)
-        self.assertEqual(len(self.devices()), 2, "the copy stays for the gate's later runs")
+        self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"], "each run deletes its copy")
 
     def test_a_gate_whose_program_path_has_a_space_is_still_found(self):
         """The real run found no gate when the program sat under a folder named Application Support."""
@@ -123,11 +122,13 @@ class GateUnitTests(unittest.TestCase):
         self.assertEqual(len(self.calls("build-for-testing")), 0)
         self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
 
-    def test_each_shared_run_erases_the_copy_before_it_tests(self):
-        """The alone runs prove a test leans on no other test's setup only if the app starts with fresh data."""
+    def test_each_run_of_a_gate_tests_on_a_fresh_copy(self):
+        """A fresh copy gives every run fresh app data, so a run alone still proves a test leans on no other test's setup."""
         self.assertEqual(self.under_baseline("tests").returncode, 0)
-        steps = [("erase" if line.startswith("xcrun") else line.split()[-1]) for line in self.log() if line.startswith(("xcrun simctl erase", "xcodebuild"))]
-        self.assertEqual(steps, ["erase", "build-for-testing", "test-without-building", "erase", "test-without-building"])
+        self.assertEqual(len([line for line in self.log() if line.startswith("xcrun simctl clone")]), 2)
+        ids = [line.split("id=")[1].split()[0] for line in self.calls("test-without-building")]
+        self.assertEqual(len(set(ids)), 2)
+        self.assertFalse([line for line in self.log() if line.startswith("xcrun simctl erase")])
 
     def test_baseline_gate_is_not_a_gate_of_runs_but_its_picker_is(self):
         """baseline gate runs its own tests beside the picker's: a run started straight by it is a run by hand."""

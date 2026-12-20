@@ -2,17 +2,16 @@
 # Runs the unit tests for the gate (.no-mistakes.yaml), on a simulator copy of the gate's own: gate_unit_tests.sh
 #
 # The unit tests run inside the app. On a simulator another run uses at the same time, that run's own app can come to the front and leave
-# this one in the background, where ScreenAwakeTests rightly finds auto-lock back on. So each gate copies `PL-gate iPhone 18 Pro`, which
-# make_gate_simulator.sh makes once, and runs its tests on the copy.
+# this one in the background, where ScreenAwakeTests rightly finds auto-lock back on. So each run copies `PL-gate iPhone 18 Pro`, which
+# make_gate_simulator.sh makes once, runs the tests on the copy and deletes the copy at the end. A fresh copy also gives every run fresh
+# app data, so a run alone still proves a test leans on no other test's setup.
 #
-# The test picker (baseline tests) runs this script once for each run it plans, up to one for each edited test file. Copying a simulator,
-# booting it and building the app costs about 53 of a run's 75 seconds, so the runs of one gate share the copy and the build; each
-# run still boots the copy. The gate is the
-# `baseline tests` process above this script (`baseline gate` runs the picker through one); its process id names the one simulator copy
-# and the one build marker. The first run builds (build-for-testing) and later runs only test (test-without-building) on the same copy,
-# which each run first erases, so every run starts with the app's data fresh and the alone runs still prove a test leans on no other.
-# The copy is shut down between runs and deleted, with its marker, by the next run that finds its gate gone. A run with no such gate
-# above it, such as one by hand or the nightly run's, is its own gate: one `xcodebuild test`, and its copy is deleted when it ends.
+# The test picker (baseline tests) runs this script once for each run it plans, up to one for each edited test file, and building the
+# app costs most of a run's 75 seconds of setup. So the runs of one gate share the build. The gate is the `baseline tests` process above
+# this script (`baseline gate` runs the picker through one); its process id names a marker file in $TMPDIR/PL-gate-build. The first run
+# finds no marker, builds with build-for-testing and writes it; later runs only test (test-without-building) what was built. The next run
+# that finds the gate gone deletes its marker. A run with no such gate above it, such as one by hand or the nightly run's, is its own
+# gate: one `xcodebuild test`.
 #
 # A run that starts while the Mac sleeps runs in a dark wake, the short wake the Mac takes for background work. The idle-sleep assertion
 # xcodebuild holds while it tests does not keep a dark wake going, so the Mac kept going back to sleep and the tests took over an hour.
@@ -48,19 +47,17 @@ is_gate() {
   return 1
 }
 
-# The gate above this run: the nearest ancestor that is one (`baseline gate` runs its own tests beside the picker's, which are no gate's). Without one this run is its own gate.
-owner=
+# The gate above this run: the nearest ancestor that is one (`baseline gate` runs its own tests beside the picker's, which are no gate's).
+gate=
 pid=$$
 while parent=$(ps -o ppid= -p "$pid" 2> /dev/null | tr -d ' ') && [ "${parent:-0}" -gt 1 ]; do
-  if is_gate "$parent"; then owner=$parent; break; fi
+  if is_gate "$parent"; then gate=$parent; break; fi
   pid=$parent
 done
-shared=1
-[ -n "$owner" ] || { owner=$$; shared=; }
 builds=${TMPDIR:-/tmp}/PL-gate-build
 mkdir -p "$builds"
 
-# A run cut short leaves its copy and built-marker behind, named with its gate's process id: delete those whose gate has gone.
+# A run cut short leaves its copy behind, named with the run's process id, and a gate its marker, named with the gate's: delete those whose process has gone.
 xcrun simctl list devices | sed -n 's/^ *PL-gate run \([0-9]*\) iPhone 18 Pro (\([0-9A-F-]*\)).*/\1 \2/p' | while read -r pid old; do
   kill -0 "$pid" 2> /dev/null || { xcrun simctl shutdown "$old" 2> /dev/null; xcrun simctl delete "$old"; }
 done
@@ -69,19 +66,11 @@ for marker in "$builds"/*; do
   kill -0 "${marker##*/}" 2> /dev/null || rm -f "$marker"
 done
 
-name="PL-gate run $owner iPhone 18 Pro"
-udid=$(xcrun simctl list devices available | sed -n "s/^ *PL-gate run $owner iPhone 18 Pro (\\([0-9A-F-]*\\)).*/\\1/p" | head -n 1)
-if [ -z "$udid" ]; then
-  source=$(xcrun simctl list devices available | sed -n 's/^ *PL-gate iPhone 18 Pro (\([0-9A-F-]*\)).*/\1/p' | head -n 1)
-  # Only a shut-down simulator can be copied, and no gate run boots this one.
-  xcrun simctl shutdown "$source" 2> /dev/null
-  udid=$(xcrun simctl clone "$source" "$name") || exit 1
-fi
-if [ -n "$shared" ]; then
-  trap 'xcrun simctl shutdown "$udid" 2> /dev/null' EXIT
-else
-  trap 'xcrun simctl shutdown "$udid" 2> /dev/null; xcrun simctl delete "$udid"' EXIT
-fi
+source=$(xcrun simctl list devices available | sed -n 's/^ *PL-gate iPhone 18 Pro (\([0-9A-F-]*\)).*/\1/p' | head -n 1)
+# Only a shut-down simulator can be copied, and no gate run boots this one.
+xcrun simctl shutdown "$source" 2> /dev/null
+udid=$(xcrun simctl clone "$source" "PL-gate run $$ iPhone 18 Pro") || exit 1
+trap 'xcrun simctl shutdown "$udid" 2> /dev/null; xcrun simctl delete "$udid"' EXIT
 trap 'exit 1' HUP INT TERM
 
 limit=${PL_TEST_TIME_ALLOWANCE:-60}
@@ -92,16 +81,13 @@ for arg in "$@"; do
 done
 destination="platform=iOS Simulator,id=$udid"
 set -- ${limit:+-test-timeouts-enabled YES -default-test-execution-time-allowance "$limit"} ${target:+"$target"} "$@"
-if [ -z "$shared" ]; then
+if [ -z "$gate" ]; then
   xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" "$@" test
   exit $?
 fi
 
-# The build goes to the project's usual derived data, so it stays incremental from one gate to the next; the marker says this gate built.
-marker=$builds/$owner
-# The copy is shut down, so it can be erased: the app installs over the last run's data otherwise.
-xcrun simctl shutdown "$udid" 2> /dev/null
-xcrun simctl erase "$udid" || exit 1
+# The build goes to the project's usual derived data, so it stays incremental from one gate to the next.
+marker=$builds/$gate
 if [ ! -f "$marker" ]; then
   xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" build-for-testing || exit 1
   : > "$marker"
