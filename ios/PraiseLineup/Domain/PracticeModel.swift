@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 /// This person's practice on this device (Today's practice, PRD 6.2): the practice log, their weekly goal and their daily reminder. All of it
 /// stays in this device's settings, is never sent to the server or the group, and goes with Start over (`DeviceErase`).
@@ -31,11 +32,17 @@ final class PracticeModel {
         reminderMinutes = (defaults.object(forKey: Self.reminderTimeKey) as? Int).map { min(max($0, 0), 24 * 60 - 1) } ?? Self.defaultReminderMinutes
     }
 
+    private static let diary = Logger(subsystem: "com.rojcarranza.praiselineup", category: "practice")
+
     func send(_ event: PracticeLog.Event) {
         let next = log.after(event)
         guard next != log else { return }
         log = next
-        defaults.set(try? JSONEncoder().encode(log), forKey: Self.logKey)
+        do {
+            defaults.set(try JSONEncoder().encode(log), forKey: Self.logKey)
+        } catch {
+            Self.diary.error("The practice log could not be encoded, so it was not saved: \(StoreFile.describe(error), privacy: .public)")
+        }
     }
 
     func setWeeklyGoal(_ goal: Int) {

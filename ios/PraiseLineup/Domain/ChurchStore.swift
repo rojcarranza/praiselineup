@@ -90,7 +90,7 @@ struct ChurchState: Codable {
     var prefs: [String: SongPrefs] = [:]
     /// The ready set from before marks were kept per date: read once at launch by `migrateLegacyReady` and then nil. Nothing writes it.
     var ready: Set<String>?
-    /// This person's ready marks for each date's song; read and moved through `ReadyMarks`. 
+    /// This person's ready marks for each date's song; read and moved through `ReadyMarks`.
     var readyByDate = ReadyMarks()
     var teamBpm: [String: Int] = [:]
     /// nil means the sample schedule, until a leader changes it.
@@ -352,7 +352,18 @@ final class ChurchStore {
         guard let fileURL, writesFile else { return }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        if let data = try? encoder.encode(state) { try? data.write(to: fileURL, options: .atomic) }
+        let data: Data
+        do {
+            data = try encoder.encode(state)
+        } catch {
+            StoreFile.log.fault("church.json could not be encoded, nothing saved: \(StoreFile.describe(error), privacy: .public)")
+            return
+        }
+        do {
+            try data.write(to: fileURL, options: .atomic)
+        } catch {
+            StoreFile.log.error("church.json could not be written: \(StoreFile.describe(error), privacy: .public)")
+        }
     }
 
     /// Start over's part on disk, before the erased store is saved: the copies of earlier files kept aside, and a file left in place unread,
@@ -513,7 +524,7 @@ final class ChurchStore {
 
     /// Who is using this device (design: view as Leader or Member).
     var me: Member {
-        if state.justMe == true, state.account?.church == nil {
+        if state.justMe, state.account?.church == nil {
             return Member(name: state.account?.user.displayName ?? state.memberName ?? String(localized: "You"), role: "Member")
         }
         if let account = state.account {

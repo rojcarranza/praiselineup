@@ -389,7 +389,7 @@ extension ChurchStore {
                     guard !parts.isEmpty else { return nil }
                     return Service(id: date.id, date: date.date, assignments: Dictionary(parts.map { ($0, me.key) }, uniquingKeysWith: { first, _ in first }))
                 }, team: group.teamName ?? SampleChurch.teamName,
-                events: group.church.kind == .church ? (group.sync?.events) : [], church: group.church.name,
+                events: group.church.kind == .church ? (group.sync?.events ?? []) : [], church: group.church.name,
                 renamedKeys: CalendarGroup.keys(services: group.sync?.renamedServices, events: group.sync?.renamedEvents))
         }
         let open = CalendarGroup(
@@ -724,7 +724,7 @@ extension ChurchStore {
         let now = PLClock.now
         for group in state.visibleParked.values.sorted(by: { $0.church.name < $1.church.name }) {
             all += group.songs.filter { $0.archived != true }.map { LibrarySong(song: $0, owner: .group(group.church.name), groupID: group.church.id) }
-            let catalog = (group.rows.sync?.catalog).filter { $0.archived != true && $0.licence?.isRunning(at: now) != false && !listed.contains($0.id) }
+            let catalog = (group.rows.sync?.catalog ?? []).filter { $0.archived != true && $0.licence?.isRunning(at: now) != false && !listed.contains($0.id) }
             all += catalog.map { LibrarySong(song: $0, owner: .catalog, groupID: nil) }
             listed.formUnion(catalog.map(\.id))
         }

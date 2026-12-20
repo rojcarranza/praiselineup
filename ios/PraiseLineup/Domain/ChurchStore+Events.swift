@@ -12,7 +12,7 @@ extension ChurchStore {
     /// The open church's events, soonest first; none for a band or a group that is not on the server.
     var churchEvents: [ChurchEvent] {
         guard hasEvents else { return [] }
-        return (state.sync?.events).sorted { ($0.startsAt, $0.id) < ($1.startsAt, $1.id) }
+        return (state.sync?.events ?? []).sorted { ($0.startsAt, $0.id) < ($1.startsAt, $1.id) }
     }
 
     /// The open church's events that have not ended, for the Schedule and the calendar.

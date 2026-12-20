@@ -46,7 +46,7 @@ extension ChurchStore {
     func applyGroupAway(_ dtos: [MemberAwayDTO]) { mutate { $0.applyGroupAway(dtos) } }
 
     /// Someone who is no longer a leader of the open group keeps no one else's ranges.
-    func clearGroupAway() { if state.sync?.away != nil { mutate { $0.sync?.away = nil } } }
+    func clearGroupAway() { if state.sync?.away.isEmpty == false { mutate { $0.sync?.away = [:] } } }
 
     /// A person's ranges: this person's own list, else what the server told this leader. A member knows only their own.
     func awayRanges(of person: PersonKey) -> [AwayRange] { state.awayRanges(of: person, me: me.key) }

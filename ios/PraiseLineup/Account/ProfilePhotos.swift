@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UIKit
+import os
 
 /// Profile photos (PLS-569, piece 3): the picture each person in the open group has, kept on this phone.
 ///
@@ -182,7 +183,11 @@ final class ProfilePhotos {
         if let directory {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             for old in files(of: userID) { try? FileManager.default.removeItem(at: old) }
-            try? data.write(to: file(userID, version), options: .atomic)
+            do {
+                try data.write(to: file(userID, version), options: .atomic)
+            } catch {
+                APIClient.accountLog.error("A profile picture could not be written: \(StoreFile.describe(error), privacy: .public)")
+            }
         }
         held[userID] = (version, image)
         revision += 1

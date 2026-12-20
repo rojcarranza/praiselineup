@@ -168,7 +168,7 @@ final class SameNameTests: SyncTestCase {
         store.endSession()
         store.mutate { state in
             state.membersByAccount = nil
-            let id = state.parked!.keys.first!
+            let id = state.parked.keys.first!
             state.parked![id]!.team?.posts = [Post(id: "post-unsent", kind: .post, author: name, body: "Thank you all", createdAt: .now)]
         }
 

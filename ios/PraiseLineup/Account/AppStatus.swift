@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 // MARK: What the server sends (GET /app-status and the owner's /admin routes, PRD 6.1 H)
 
@@ -202,8 +203,12 @@ final class AppStatusModel {
     private func keepSwitches() {
         if flags.isEmpty && groupFlags.isEmpty {
             defaults.removeObject(forKey: Self.switchesKey)
-        } else if let data = try? JSONEncoder().encode(KeptSwitches(flags: flags, groupFlags: groupFlags)) {
-            defaults.set(data, forKey: Self.switchesKey)
+        } else {
+            do {
+                defaults.set(try JSONEncoder().encode(KeptSwitches(flags: flags, groupFlags: groupFlags)), forKey: Self.switchesKey)
+            } catch {
+                APIClient.accountLog.error("The kept switches could not be encoded, so they were not saved: \(StoreFile.describe(error), privacy: .public)")
+            }
         }
     }
 

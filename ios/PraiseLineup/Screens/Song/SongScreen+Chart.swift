@@ -103,7 +103,7 @@ extension SongScreen {
                 let order = SongOrder.shown(timedChart(song))
                 if order.count >= 2 { SongOrderStrip(order: order) { sheet = .order }.padding(.bottom, 6) }
             }
-            if prefs.showDiagrams == true, edit == nil, !lyricsOnly {
+            if prefs.showDiagrams, edit == nil, !lyricsOnly {
                 let shown = sections(song)
                 let names = ChordDiagramStrip.names(in: shown, display: display(song, prefs))
                 if !names.isEmpty { ChordDiagramStrip(names: names, sound: CapoSound(song, prefs, shown)) { sheet = .chord($0) }.padding(.bottom, 6) }

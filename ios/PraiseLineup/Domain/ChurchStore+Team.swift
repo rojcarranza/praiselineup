@@ -8,7 +8,7 @@ extension ChurchStore {
     /// This person once first run (or a routed launch) has said who they are; nil shows Welcome. `me` stands in with the
     /// sample leader until then.
     var identity: Member? {
-        if state.justMe == true, state.account?.church == nil { return me }
+        if state.justMe, state.account?.church == nil { return me }
         if let account = state.account { return account.church == nil ? nil : me }
         return state.memberName == nil ? nil : me
     }
@@ -143,7 +143,7 @@ extension ChurchStore {
     /// since has nothing left to decide. Before there is a group on the server, only the posts reported here. A row's time is the report's.
     var reportedPosts: [Post] {
         let t = team
-        let open = (state.sync?.reports).reversed().filter { !$0.postRemoved && !t.removed.contains($0.postID.uuidString) }
+        let open = (state.sync?.reports ?? []).reversed().filter { !$0.postRemoved && !t.removed.contains($0.postID.uuidString) }
         var listed: Set<String> = []
         let server = open.compactMap { report -> Post? in
             let id = report.postID.uuidString

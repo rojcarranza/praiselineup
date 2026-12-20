@@ -110,7 +110,7 @@ struct DisplaySheet: View {
                     }
                     PLListRow(title: "Chord diagrams") {
                         PLSwitch(
-                            isOn: Binding(get: { prefs.showDiagrams == true }, set: { v in store.update(songID) { $0.showDiagrams = v ? true : nil } }),
+                            isOn: Binding(get: { prefs.showDiagrams }, set: { v in store.update(songID) { $0.showDiagrams = v } }),
                             label: "Chord diagrams")
                     }
                     // Song order (PLS-750) is one switch for every song on this device, unlike the rows around it, which are this song's.
@@ -119,7 +119,7 @@ struct DisplaySheet: View {
                     }
                     PLListRow(title: "Nashville numbers") {
                         PLSwitch(
-                            isOn: Binding(get: { prefs.nashville == true }, set: { v in store.update(songID) { $0.nashville = v ? true : nil } }),
+                            isOn: Binding(get: { prefs.nashville }, set: { v in store.update(songID) { $0.nashville = v } }),
                             label: "Nashville numbers")
                     }
                     PLListRow(title: "Show notes") {

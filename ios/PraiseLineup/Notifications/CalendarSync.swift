@@ -1,6 +1,7 @@
 import EventKit
 import Foundation
 import Observation
+import os
 
 /// One service as it stands in the person's calendar.
 struct CalendarEntry: Equatable, Codable {
@@ -258,6 +259,11 @@ final class CalendarSync {
             defaults.removeObject(forKey: "calendarWritten")
             return
         }
-        defaults.set(try? JSONEncoder().encode(written), forKey: "calendarWritten")
+        do {
+            defaults.set(try JSONEncoder().encode(written), forKey: "calendarWritten")
+        } catch {
+            Logger(subsystem: "com.rojcarranza.praiselineup", category: "notifications")
+                .error("The calendar events written could not be encoded, so they were not saved: \(StoreFile.describe(error), privacy: .public)")
+        }
     }
 }
