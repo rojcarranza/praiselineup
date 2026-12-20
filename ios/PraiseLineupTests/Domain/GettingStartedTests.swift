@@ -137,7 +137,7 @@ final class GettingStartedTests: XCTestCase {
         try saved.replacingOccurrences(of: #""finished":true,"#, with: "").replacingOccurrences(of: #","finished":true"#, with: "").write(
             to: file, atomically: true, encoding: .utf8)
         XCTAssertFalse(try String(contentsOf: file, encoding: .utf8).contains("finished"))
-        XCTAssertEqual(ChurchStore(directory: dir).state.guide?.finished, true)
+        XCTAssertEqual(ChurchStore(directory: dir).state.guide.finished, true)
     }
 
     private let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!

@@ -93,7 +93,7 @@ extension ChurchState {
             group.ready = nil
             if let next = (group.services ?? []).filter({ $0.date >= today }).min(by: { $0.date < $1.date }) {
                 let songs = old.intersection(group.lineups?[next.id]?.songIDs ?? [])
-                group.readyMarks = (group.readyMarks ?? ReadyMarks()).after(.migrated(date: next.id, songs: songs))
+                group.readyMarks = group.readyMarks.after(.migrated(date: next.id, songs: songs))
             }
             parked[id] = group
         }

@@ -40,7 +40,7 @@ extension SongScreen {
     func soundSheet(_ song: Song, _ prefs: SongPrefs, drummer: Bool, onClose: @escaping () -> Void) -> some View {
         let change = { (edit: (inout BandPrefs) -> Void) in
             store.update(song.id) {
-                var band = $0.band ?? BandPrefs()
+                var band = $0.band
                 edit(&band)
                 $0.band = band
             }
@@ -49,7 +49,7 @@ extension SongScreen {
         }
         return MetronomeSoundSheet(onClose: onClose) {
             BandControls(
-                prefs: prefs.band ?? BandPrefs(), hasChords: timeline != nil, meter: Meter(time: song.time), bpm: prefs.practiceBpm ?? song.bpm,
+                prefs: prefs.band, hasChords: timeline != nil, meter: Meter(time: song.time), bpm: prefs.practiceBpm ?? song.bpm,
                 drummer: drummer, onChange: change)
         }
     }

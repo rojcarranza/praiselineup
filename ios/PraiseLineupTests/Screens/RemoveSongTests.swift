@@ -193,10 +193,10 @@ final class RemoveSongTests: SyncTestCase {
                 state.revisions = (state.revisions ?? [:]).merging([
                     id: [SongRevision(date: .now, song: Song(id: id, title: "Old", artist: "", key: "G", time: "4/4", bpm: 90, chordPro: ""))]
                 ]) { _, n in n }
-                state.ink = (state.ink ?? [:]).merging([id: [InkLayer(key: "k", capo: 0, lyricsOnly: false)]]) { _, n in n }
-                state.sharedInk = (state.sharedInk).merging([id: [InkLayer(key: "k", capo: 0, lyricsOnly: false)]]) { _, n in n }
-                state.lineNotes = (state.lineNotes).merging([id: [LineNote(section: 0, line: 0, text: "slow")]]) { _, n in n }
-                state.sharedLineNotes = (state.sharedLineNotes).merging([id: [LineNote(section: 0, line: 0, text: "slow")]]) { _, n in n }
+                state.ink = state.ink.merging([id: [InkLayer(key: "k", capo: 0, lyricsOnly: false)]]) { _, n in n }
+                state.sharedInk = state.sharedInk.merging([id: [InkLayer(key: "k", capo: 0, lyricsOnly: false)]]) { _, n in n }
+                state.lineNotes = state.lineNotes.merging([id: [LineNote(section: 0, line: 0, text: "slow")]]) { _, n in n }
+                state.sharedLineNotes = state.sharedLineNotes.merging([id: [LineNote(section: 0, line: 0, text: "slow")]]) { _, n in n }
                 state.readyEvent(.marked(date: "d-1", song: id))
                 state.teamBpm[id] = 70
             }
@@ -204,14 +204,14 @@ final class RemoveSongTests: SyncTestCase {
         XCTAssertEqual(store.removeSong("mine-1"), false)
         let s = store.state
         XCTAssertNil(s.revisions?["mine-1"])
-        XCTAssertNil(s.ink?["mine-1"])
+        XCTAssertNil(s.ink["mine-1"])
         XCTAssertNil(s.sharedInk["mine-1"])
         XCTAssertNil(s.lineNotes["mine-1"])
         XCTAssertNil(s.sharedLineNotes["mine-1"])
         XCTAssertFalse(s.readyMarks.isReady("mine-1", on: "d-1"))
         XCTAssertNil(s.teamBpm["mine-1"])
         XCTAssertNotNil(s.revisions?["mine-2"], "another song keeps its versions")
-        XCTAssertNotNil(s.ink?["mine-2"])
+        XCTAssertNotNil(s.ink["mine-2"])
         XCTAssertTrue(s.readyMarks.isReady("mine-2", on: "d-1"))
     }
 
@@ -243,7 +243,7 @@ final class RemoveSongTests: SyncTestCase {
         let s = store.state
         XCTAssertNil(store.song("mine-1"))
         XCTAssertNil(s.revisions?["mine-1"])
-        XCTAssertNil(s.ink?["mine-1"])
+        XCTAssertNil(s.ink["mine-1"])
         XCTAssertNil(s.lineNotes["mine-1"])
         XCTAssertFalse(s.readyMarks.isReady("mine-1", on: "d-1"))
     }

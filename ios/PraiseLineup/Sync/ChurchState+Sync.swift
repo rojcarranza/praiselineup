@@ -383,7 +383,7 @@ extension ChurchState {
         PrefBody(
             viewKey: p.key, capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit,
             columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm, chordMarks: p.marks ?? [],
-            addedChords: p.addedChords ?? [], showDiagrams: p.showDiagrams ?? false, progress: p.progress?.rawValue ?? "")
+            addedChords: p.addedChords ?? [], showDiagrams: p.showDiagrams, progress: p.progress?.rawValue ?? "")
     }
 
     mutating func applyPref(_ dto: PrefDTO) { applyPref(dto, to: dto.songID.uuidString) }
@@ -656,7 +656,7 @@ extension ChurchState {
         } else if let author = n.authorID, let layer = InkLayer(note: n, author: name(of: author) ?? String(localized: "A teammate")) {
             theirs.append(layer)
         }
-        var all = ink ?? [:]
+        var all = ink
         all[songID] = mine.isEmpty ? nil : mine
         ink = all
         var shared = sharedInk

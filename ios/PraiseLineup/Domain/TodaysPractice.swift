@@ -98,7 +98,7 @@ extension ChurchStore {
         let ids = parked.rows.lineups?[id]?.songIDs ?? []
         let songs = ids.compactMap { song in parked.songs.first { $0.id == song } ?? self.song(song) }
         guard !songs.isEmpty else { return nil }
-        let marks = parked.rows.readyMarks ?? ReadyMarks()
+        let marks = parked.rows.readyMarks
         return PracticeTarget(source: source, songs: songs.filter { !marks.isReady($0.id, on: id) }, total: songs.count)
     }
 }

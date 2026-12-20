@@ -63,7 +63,7 @@ extension ChurchStore {
             return OwnSongDTO(
                 id: song.id, body: String(decoding: body, as: UTF8.self), updatedAt: song.changedAt ?? Date(timeIntervalSince1970: 1), deleted: false)
         }
-        let gone = (state.deletedOwnSongs).map { OwnSongDTO(id: $0.key, body: "{}", updatedAt: $0.value, deleted: true) }
+        let gone = state.deletedOwnSongs.map { OwnSongDTO(id: $0.key, body: "{}", updatedAt: $0.value, deleted: true) }
         return kept + gone.sorted { $0.id < $1.id }
     }
 
@@ -106,7 +106,7 @@ extension ChurchStore {
                 if own { state.customSongs[i].changedAt = Self.now() }
             } else {
                 state.forgetSong(id)
-                if own { state.deletedOwnSongs = (state.deletedOwnSongs).merging([id: Self.now()]) { _, new in new } }
+                if own { state.deletedOwnSongs = state.deletedOwnSongs.merging([id: Self.now()]) { _, new in new } }
             }
         }
         if !own {

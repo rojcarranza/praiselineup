@@ -76,7 +76,7 @@ extension ChurchStore {
         mutate { state in
             guard let me = state.account?.user.id else { return }
             state.parkOpenGroup()
-            for id in state.parked.keys.map({ $0 }) ?? [] where state.parked[id]?.owner == nil { state.parked[id]?.owner = me }
+            for id in Array(state.parked.keys) where state.parked[id]?.owner == nil { state.parked[id]?.owner = me }
             state.move(.ended)
             state.account = nil
             state.memberName = nil

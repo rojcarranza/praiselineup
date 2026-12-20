@@ -169,7 +169,7 @@ final class SameNameTests: SyncTestCase {
         store.mutate { state in
             state.membersByAccount = nil
             let id = state.parked.keys.first!
-            state.parked![id]!.team?.posts = [Post(id: "post-unsent", kind: .post, author: name, body: "Thank you all", createdAt: .now)]
+            state.parked[id]!.team?.posts = [Post(id: "post-unsent", kind: .post, author: name, body: "Thank you all", createdAt: .now)]
         }
 
         let updated = ChurchStore(directory: dir)

@@ -48,13 +48,13 @@ import Testing
         #expect(object[key] != nil, "the seeded file holds \(key), so removing it is a real change")
         object[key] = nil
         let read = try Self.decode(object)
-        let fresh = try Self.decode(["customSongs": [], "prefs": [:], "teamBpm": [:]])
+        let fresh = ChurchState()  // the default each field declares, which the decode must repeat
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         func value(_ s: ChurchState) throws -> NSDictionary? { try JSONSerialization.jsonObject(with: encoder.encode(s)) as? NSDictionary }
-        let got = try #require(value(read))
-        let want = try #require(value(fresh))
-        #expect((got[key] as AnyObject).isEqual(want[key]), "\(key) reads as the default of a new store")
+        let got = try #require(try value(read))
+        let want = try #require(try value(fresh))
+        #expect((got[key] as AnyObject).isEqual(want[key]), "\(key) reads as the default its declaration gives")
     }
 
     @Test func aSongSettingFileMissingTheNewerKeysReadsThemOff() throws {

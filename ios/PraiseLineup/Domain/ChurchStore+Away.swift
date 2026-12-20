@@ -60,7 +60,7 @@ extension ChurchStore {
 
 extension ChurchState {
     /// The list kept here, when it is the signed-in person's (or, before there is an account, this phone's).
-    var myAwayRanges: [AwayRange] { myAway.userID == account?.user.id ? myAway.ranges ?? [] : [] }
+    var myAwayRanges: [AwayRange] { myAway.userID == account?.user.id ? myAway.ranges : [] }
 
     func awayRanges(of person: PersonKey, me: PersonKey) -> [AwayRange] {
         if person == me { return myAwayRanges }

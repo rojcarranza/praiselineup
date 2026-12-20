@@ -188,7 +188,7 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: churchID)!))
         XCTAssertTrue(store.songs.contains { $0.id == "group-song" }, "the unsent song is back")
         XCTAssertEqual(store.outbox.waiting.count, 1, "and the change still waits to be sent")
-        XCTAssertTrue(store.state.parked.isEmpty ?? true, "nothing is left parked once the group is open again")
+        XCTAssertTrue(store.state.parked.isEmpty, "nothing is left parked once the group is open again")
     }
 
     /// Fault 5 of PLS-399: after the server ends a session, a different person who signs in got the old group's unsent songs queued to their own group.
@@ -207,7 +207,7 @@ final class SessionTests: XCTestCase {
         await account.signInForTest(id: "daniel", name: "Daniel Bakker")
         XCTAssertFalse(store.songs.contains { $0.id == "group-song" }, "Anna's unsent song is not Daniel's")
         XCTAssertTrue(store.outbox.waiting.isEmpty, "and is not queued to the group he is in")
-        XCTAssertTrue(store.state.parked.isEmpty ?? true)
+        XCTAssertTrue(store.state.parked.isEmpty)
     }
 
     /// After the server ends Anna's session, Daniel signs in on the same phone: her private drawings and line notes on the group's songs
@@ -220,10 +220,12 @@ final class SessionTests: XCTestCase {
             $0.customSongs += [self.song("mine", own: true), self.song("group-song", own: false)]
             $0.ink = ["group-song": [InkLayer(key: "D", capo: 0, lyricsOnly: false)]]
             $0.lineNotes = ["mine": [LineNote(section: 0, line: 0, text: "mine")], "group-song": [LineNote(section: 0, line: 0, text: "Anna's")]]
-            $0.groupGuide = [self.churchID: GettingStartedState(hidden: true)]
+            var hidden = GettingStartedState()
+            hidden.hidden = true
+            $0.groupGuide = [self.churchID: hidden]
         }
         account.signOut()
-        XCTAssertNotNil(store.state.ink?["group-song"], "the same person signing in again would still find them")
+        XCTAssertNotNil(store.state.ink["group-song"], "the same person signing in again would still find them")
 
         stubServer(as: otherUserID, name: "Daniel Bakker")
         await account.signInForTest(id: "daniel", name: "Daniel Bakker")
@@ -282,7 +284,7 @@ final class SessionTests: XCTestCase {
         await account.signOut(.keepSongs)
         XCTAssertNil(store.state.sharedLineNotes)
         XCTAssertNil(store.state.sharedInk)
-        XCTAssertEqual(Set(store.state.lineNotes.keys ?? [:].keys), ["mine"])
+        XCTAssertEqual(Set(store.state.lineNotes.keys), ["mine"])
     }
 
     // MARK: Groups
