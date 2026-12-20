@@ -91,13 +91,10 @@ extension PLFont {
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
         let scaled = UIFontMetrics(forTextStyle: uiTextStyle(relativeTo)).scaledValue(for: size, compatibleWith: traits)
         let system = Font.system(size: scaled, weight: systemWeight(face: face).swiftUI)
-        var attributed = AttributedString()
-        for run in runs {
-            var part = AttributedString(run.text)
-            if run.lacked { part.font = system }
-            attributed += part
-        }
-        return Text(attributed).font(sans(weight, size, relativeTo: relativeTo))
+        // Joined Texts, not an AttributedString with a font on a run: a Library letter drew sixteen song rows with a key such as E♭, and the
+        // attributed string cost each row's key about 3.5 ms (the same key as G, which has no run to set apart, cost nothing).
+        let figtree = sans(weight, size, relativeTo: relativeTo)
+        return runs.map { Text(verbatim: $0.text).font($0.lacked ? system : figtree) }.reduce(Text(verbatim: ""), +).font(figtree)
     }
 
     /// `sansText` in a Figtree text style's face and size, for words drawn with `plText(style)` that may hold a key, chord or note name,
@@ -135,11 +132,29 @@ extension PLFont {
 
     private static func lacksGlyph(_ character: Character, face: String) -> Bool {
         // Each Figtree face has every ASCII character, so a name of letters and digits needs no lookup.
-        guard !character.isASCII, let font = UIFont(name: face, size: 12) else { return false }
-        var units = Array(String(character).utf16)
-        var glyphs = [CGGlyph](repeating: 0, count: units.count)
-        return !CTFontGetGlyphsForCharacters(font as CTFont, &units, &glyphs, units.count)
+        guard !character.isASCII else { return false }
+        let key = GlyphKey(face: face, character: character)
+        glyphLookups.lock.lock()
+        defer { glyphLookups.lock.unlock() }
+        if let known = glyphLookups.lacked[key] { return known }
+        var lacked = false
+        if let font = UIFont(name: face, size: 12) {
+            var units = Array(String(character).utf16)
+            var glyphs = [CGGlyph](repeating: 0, count: units.count)
+            lacked = !CTFontGetGlyphsForCharacters(font as CTFont, &units, &glyphs, units.count)
+        }
+        glyphLookups.lacked[key] = lacked
+        return lacked
     }
+
+    /// What a face holds never changes, and a key such as E♭ is asked about again by every row that shows it, on every redraw: a
+    /// Library letter does it for sixteen rows (PLS-1166).
+    private struct GlyphKey: Hashable { let face: String, character: Character }
+    private final class GlyphLookups: @unchecked Sendable {
+        let lock = NSLock()
+        var lacked: [GlyphKey: Bool] = [:]
+    }
+    private static let glyphLookups = GlyphLookups()
 
     /// The system font's weight nearest the Figtree face.
     private static func systemWeight(face: String) -> (swiftUI: Font.Weight, uiKit: UIFont.Weight) {
