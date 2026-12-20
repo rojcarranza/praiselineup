@@ -31,7 +31,7 @@ def clean_env():
 
 
 def git(cwd, *args, env, check=True):
-    return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=check, timeout=60)
+    return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=check, timeout=60)  # baseline:allow-test-process
 
 
 def write(path, text):

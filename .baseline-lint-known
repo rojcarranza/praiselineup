@@ -158,4 +158,3 @@ ui-structure	ios/PraiseLineupUITests/ChurchEventsUITests.swift	1
 ui-structure	ios/PraiseLineupUITests/GroupsUITests.swift	7
 ui-structure	ios/PraiseLineupUITests/LicensedCatalogUITests.swift	1
 ui-structure	ios/PraiseLineupUITests/ShareFromSafariUITests.swift	1
-test-process	scripts/test_gate_guard_clone.py	1
