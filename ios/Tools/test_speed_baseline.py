@@ -26,7 +26,8 @@ OTHERS = {"Peak memory in stage mode": (69126.688, "kB"), "Stage opening": (1.85
           "Library first open at 2,000 songs": (0.26, "s"), "Library search per letter at 2,000 songs": (0.07, "s"),
           "Library first open at 5,000 songs": (0.29, "s"), "Library search per letter at 5,000 songs": (0.07, "s"),
           "Add from library first open with the Songbook": (0.16, "s"), "Add from library search per letter with the Songbook": (0.05, "s"),
-          "Build a setlist first open with the Songbook": (0.2, "s")}
+          "Build a setlist first open with the Songbook": (0.2, "s"), "Song editor key in the chart of a long song": (0.085, "s"),
+          "Song editor key in the title of a long song": (0.056, "s")}
 
 
 def run(launch):
@@ -121,6 +122,25 @@ class SheetsWithTheSongbook(unittest.TestCase):
 
     def test_the_lazy_list_of_the_lab_passes(self):
         row = self.row({self.NAMES[0]: 0.16, self.NAMES[1]: 0.09, self.NAMES[2]: 0.2})
+        self.assertEqual(row[1:5], ["passed", len(speed_baseline.TRACKED), 0, 0])
+
+
+class EditorKeysOnALongSong(unittest.TestCase):
+    """Intent (issue #1209): each key typed into the song editor on a long song is taken well under the time between keys. On Soldiers of
+    Christ, Arise in a Release build a key read 0.260 s in the chart and 0.218 s in the title while each key rebuilt the whole editor, and
+    0.085 s and 0.056 s once it drew only what the key changed (the medians of five rounds). Each is held to 0.15 s however slow its saved
+    baseline reads."""
+    NAMES = ["Song editor key in the chart of a long song", "Song editor key in the title of a long song"]
+    row = SheetsWithTheSongbook.row
+
+    def test_the_keys_that_rebuilt_the_whole_editor_fail_both(self):
+        row = self.row({self.NAMES[0]: 0.260091, self.NAMES[1]: 0.21755})
+        self.assertEqual(row[1], "failed")
+        for name in self.NAMES:
+            self.assertIn(f"slower: {name}", row[5])
+
+    def test_the_keys_that_draw_only_what_they_change_pass(self):
+        row = self.row({self.NAMES[0]: 0.084797, self.NAMES[1]: 0.05615})
         self.assertEqual(row[1:5], ["passed", len(speed_baseline.TRACKED), 0, 0])
 
 
