@@ -25,12 +25,12 @@ final class FlatSignTests: XCTestCase {
         }
     }
 
-    /// Intent (PLS-1166): a song row's key chip, in Bold at 15 pt, draws its flat as tightly as every other key name. The chip's text is
-    /// built from joined Texts, which a Library letter draws sixteen times over.
-    @MainActor func testASongRowsKeyChipStandsAFlatAgainstItsLetter() throws {
+    /// Intent (PLS-1166): `sansText` in Bold at 15 pt, in the subheadline's style, draws its flat as tightly as at the other sizes, now that
+    /// it joins one Text per run instead of setting a font on a run of an attributed string.
+    @MainActor func testSansTextAtBoldFifteenStandsAFlatAgainstItsLetter() throws {
         for typeSize in Self.typeSizes.map(\.swiftUI) {
-            let chip = PLFont.sansText("E♭", 700, 15, relativeTo: .subheadline, typeSize: typeSize)
-            try assertTight(chip.environment(\.dynamicTypeSize, typeSize), "the key chip's E♭ at \(typeSize)")
+            let name = PLFont.sansText("E♭", 700, 15, relativeTo: .subheadline, typeSize: typeSize)
+            try assertTight(name.environment(\.dynamicTypeSize, typeSize), "sansText's E♭ at \(typeSize)")
         }
     }
 

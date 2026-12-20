@@ -94,7 +94,9 @@ extension PLFont {
         // Joined Texts, not an AttributedString with a font on a run: a Library letter drew sixteen song rows with a key such as E♭, and the
         // attributed string cost each row's key about 3.5 ms (the same key as G, which has no run to set apart, cost nothing).
         let figtree = sans(weight, size, relativeTo: relativeTo)
-        return runs.map { Text(verbatim: $0.text).font($0.lacked ? system : figtree) }.reduce(Text(verbatim: ""), +).font(figtree)
+        var joined = LocalizedStringKey.StringInterpolation(literalCapacity: 0, interpolationCount: runs.count)
+        for run in runs { joined.appendInterpolation(Text(verbatim: run.text).font(run.lacked ? system : figtree)) }
+        return Text(LocalizedStringKey(stringInterpolation: joined))
     }
 
     /// `sansText` in a Figtree text style's face and size, for words drawn with `plText(style)` that may hold a key, chord or note name,
