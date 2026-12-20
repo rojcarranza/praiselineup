@@ -164,8 +164,29 @@ function OneLibrary({ l, go, back, onAdd, st, set, scroller }) {
   );
 }
 
+// Add song: two rows with one pattern (Import a chord sheet, Create a song), each opening a short menu, then Pick from the Songbook.
+// The app reads each import by what is inside it, so no row asks for a file type. Paste is a panel row because iOS's system Paste button is a view and a menu holds only actions.
+function AddItem({ children }) { return <div>{children}</div>; }
+function AddRow({ first, icon, volt, title, subtitle, open, onClick, small, children }) {
+  return (
+    <div onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} aria-expanded={open} aria-label={title} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: small ? '8px 14px' : '8px 16px', cursor: onClick ? 'pointer' : undefined, borderTop: first ? 'none' : '0.5px solid var(--separator)' }}>
+      <span style={{ width: volt ? 40 : 30, height: volt ? 40 : 30, borderRadius: volt ? 12 : 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: volt ? 'var(--accent-fill, var(--accent))' : icon.bg, color: volt ? 'var(--text-on-accent)' : '#fff' }}><Icon name={icon.name} size={volt ? 22 : 18} color="currentColor" /></span>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span style={{ font: 'var(--type-body)', color: 'var(--text-primary)' }}>{title}</span>
+        <span style={{ font: 'var(--type-subhead)', color: 'var(--text-secondary)' }}>{subtitle}</span>
+      </div>
+      {children}
+      {open !== undefined && <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color="var(--text-tertiary)" />}
+    </div>
+  );
+}
+
 function AddSheet({ open, onClose, go, to, setTo, libs }) {
+  const [menu, setMenu] = React.useState(null);
+  React.useEffect(() => { if (!open) setMenu(null); }, [open]);
   const toOpts = ['Mine'].concat(libs.filter(l => l.group && canAddTo(l)).map(l => l.name));
+  const flip = m => setMenu(menu === m ? null : m);
+  const panel = { margin: '4px 16px 8px 58px', background: 'var(--surface-raised)', border: '1px solid var(--border-subtle)', borderRadius: 16, boxShadow: '0 6px 24px rgba(0,0,0,.14)', overflow: 'hidden' };
   return (
     <Sheet open={open} title="Add song" onClose={onClose}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 4px 12px' }}>
@@ -173,10 +194,23 @@ function AddSheet({ open, onClose, go, to, setTo, libs }) {
         <GroupChips label="Add to" options={toOpts} value={to} onChange={setTo} />
       </div>
       <ListGroup inset={false}>
-        <ListRow icon="clipboard-paste" title="Paste chords and lyrics" subtitle="Chords above the words, from any sheet" accessory="chevron" />
-        <ListRow icon="pencil-line" iconBg="var(--linen-500)" title="Type ChordPro" subtitle="With a live preview and the credits" accessory="chevron" />
-        <ListRow icon="file-down" iconBg="var(--sky-500)" title="Import song files" subtitle={to === PL.GROUPS.church.name ? 'SongSelect PDFs or ChordPro files' : 'ChordPro files'} accessory="chevron" />
-        <ListRow icon="layers" iconBg="var(--dawn-500)" title="Combine songs" subtitle="Sections from two songs, in one key" accessory="chevron" onClick={() => { onClose(); go('merge'); }} />
+        <AddRow first icon={{ name: 'file-music', bg: 'var(--sky-500)' }} title="Pick from the Songbook" subtitle="Free songs, ready to play: hymns and more" onClick={() => { onClose(); go('library', 'songbook'); }}><Icon name="chevron-right" size={18} color="var(--text-tertiary)" /></AddRow>
+        <AddItem>
+          <AddRow volt icon={{ name: 'download' }} title="Import a chord sheet" subtitle="One you already have" open={menu === 'import'} onClick={() => flip('import')} />
+          {menu === 'import' && <div style={panel}>
+            <AddRow first small icon={{ name: 'file-text', bg: 'var(--sky-500)' }} title="Files" subtitle="PDF, Word, text, ChordPro or OnSong" />
+            <AddRow small icon={{ name: 'image', bg: 'var(--sky-500)' }} title="Photos" subtitle="A picture of a chord sheet" />
+            <AddRow small icon={{ name: 'camera', bg: 'var(--sky-500)' }} title="Scan with the camera" subtitle="Paper; pages scanned together are one song" />
+            <AddRow small icon={{ name: 'clipboard-paste', bg: 'var(--sky-500)' }} title="Paste" subtitle="Text, a picture or a PDF you copied"><span style={{ minHeight: 44, padding: '0 16px', borderRadius: 'var(--radius-pill)', background: 'var(--accent-fill, var(--accent))', color: 'var(--text-on-accent)', font: '600 15px/44px var(--font-sans)', flexShrink: 0 }}>Paste</span></AddRow>
+          </div>}
+        </AddItem>
+        <AddItem>
+          <AddRow icon={{ name: 'pencil-line', bg: 'var(--green-600)' }} title="Create a song" subtitle="Write one, or combine two" open={menu === 'create'} onClick={() => flip('create')} />
+          {menu === 'create' && <div style={panel}>
+            <AddRow first small icon={{ name: 'pencil-line', bg: 'var(--green-600)' }} title="Write it" subtitle="Chords above the words, or ChordPro" />
+            <AddRow small icon={{ name: 'layers', bg: 'var(--dawn-500)' }} title="Combine songs" subtitle="Sections from two songs, in one key" onClick={() => { onClose(); go('merge'); }} />
+          </div>}
+        </AddItem>
       </ListGroup>
       <div style={{ padding: '14px 4px 4px' }}>{to === 'Mine' ? <FreeSongsMeter used={8} /> : <span style={{ font: 'var(--type-footnote)', color: 'var(--text-secondary)' }}>Group songs never count toward your 30. Adding your own song gives the group its own copy.</span>}</div>
     </Sheet>
