@@ -937,8 +937,19 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
 
 ## 15. Song file import (SongSelect PDF and ChordPro)
 
-- **Add song › Import song files** takes SongSelect chord-sheet PDFs, ChordPro files or whole folders from the Files app (`Import/SongImport.swift`).
+- **Add song › Import song files** takes chord sheets of any kind, or whole folders, from the Files app (`Import/SongImport.swift`).
+  The Files picker offers every file and folder (`SongImport.contentTypes` is `.item` and `.folder`).
   Files are read where they are, inside their security scope; nothing is copied.
+- A file is read by what is inside it, never by its name (`SongImport.kind(of:)`, PLS-1190 part read-by-content).
+  The first bytes decide, in this order: a `%PDF-` mark in the first 1,024 bytes goes down the PDF chain below, unchanged; `{\rtf` is an RTF file; the zip mark `PK` with a `word/document.xml` inside is a Word file; a picture the system decodes (`CGImageSource`, complete) goes to `PictureSheet`; anything else that decodes as text (UTF-8, UTF-16 with a byte-order mark, then Windows-1252, with no control bytes and at most 5 MB) goes to the text reader (`ChordsAboveWords.convert`, then `ChordPro.parse`).
+  Only an `.rtfd` package, which is a folder whose bytes cannot tell it from one, is told by the system content type.
+  The same sheet therefore reads the same under any file name, `.md`, `.csv` or none.
+  A file that is none of these, an empty or damaged one included, is named in the review as **Not saved: this file could not be read**, and a text file with no chords as **Not saved: no chords found in this file**; neither is ever saved.
+  Every entry of a picked folder is a candidate (hidden files, such as `.DS_Store`, are the only ones left out, and a folder inside a folder is named as one); the review counts those that are not chord sheets, so nothing is dropped in silence.
+- The Add song logic is modelled in TLA+ (`docs/state-machines/AddSongIntake.tla`, checked with TLC 1.8.0 on Java 21): 14 kinds of thing brought in 10 ways, one constant (`Detector`) switching today's logic and the planned one, and eight rules (the same thing is read the same however it comes; chords are never saved as words; nothing brought vanishes; nothing is left waiting; a picture song is saved only after its check page; a song goes where Add to stood on arrival; typed work is kept; only a chord sheet becomes a song) plus "every read ends".
+  Each `AddSongIntake-*.cfg` beside it is one run: `cd docs/state-machines && java -cp tla2tools.jar tlc2.TLC -config AddSongIntake-planned-two-things.cfg AddSongIntake.tla`.
+  The `today-*` settings break rules 1, 2, 3 and 6 as the app was before PLS-1190; the planned settings hold all eight.
+  The tests of this section's reader pin rules 1, 3 and 8 (`SongImportContentTests`); the model checks which reader is picked and what happens next, not how well a reader reads.
   A folder is read several files at once, one per processor core and at most eight, each file exactly as it reads on its own; the review lists them in the folder's order and the overlay counts them one at a time, in order.
 - `Import/SongSelectPDF.swift` reads a SongSelect PDF's text layer with PDFKit: the title, writers and the `Key - E | Tempo - 125 | Time - 4/4` line from the header; sections, chords and lyrics from the body, in one or two columns, each chord placed over the syllable the sheet drew at the chord's left edge.
   Bar grids (lines with bar marks and chords on their beats) are recognized and stored as structured bar rows, so they render with one box per bar and wrap as boxes, not as runs of "/" and "|" chords.

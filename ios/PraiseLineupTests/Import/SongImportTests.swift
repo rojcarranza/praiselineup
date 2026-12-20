@@ -219,18 +219,7 @@ final class SongImportTests: XCTestCase {
 
     // MARK: Other chord sheets (PLS-4 piece 5): "we should support different format of files that has chords and lyrics"
 
-    private static let amazingGrace = """
-        Amazing Grace
-        John Newton
-        Key: G
-        Tempo: 72
-
-        Verse 1
-        G         G7        C      G
-        Amazing grace, how sweet the sound
-        Em       D
-        That saved a wretch like me
-        """
+    private static let amazingGrace = ImportSampleFiles.amazingGrace
 
     private func write(_ name: String, _ text: String) throws -> URL {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)", isDirectory: true)
@@ -273,12 +262,7 @@ final class SongImportTests: XCTestCase {
         try assertAmazingGrace(SongImport.candidate(for: rtf))
         // A small .docx written the way Word does: a deflated zip holding word/document.xml, one paragraph per line.
         let docx = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString).docx")
-        try XCTUnwrap(
-            Data(
-                base64Encoded:
-                    "UEsDBBQAAAAIADW6Yl3muHRrXAAAAGIAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbBXMTQqAIBBA4auE+xxr0SJKL9EFRKYfylGcIer22fLxwZvcE6/mxsJHoll12ihnp+XNyE0V4lntInkE4LBj9KxTRqqyphK91CwbZB9OvyH0xgwQEgmStPI/FNgPUEsDBBQAAAAIADW6Yl2on6WZFQEAAFUDAAARAAAAd29yZC9kb2N1bWVudC54bWydk0tPAyEUhf/KDWstbRfWTDrTGB+TaOKqusfhtkwcuIRLi/XXyzSduHFhYHF4ng+Sc1lvvuwARwzck6vFYjYXgK4j3bt9Ld62T9e3Ajgqp9VADmtxQhabZp0qTd3BoouQAY6rVAsTo6+k5M6gVTwjjy7v7ShYFfM07GWioH2gDpkz3w5yOZ/fSKt6J0bkB+nT2PtRwihnesVedflqH5AxHFE0d1Z9ZwC0IW+sZT7XjBrO6v+FeCbj4BVTJFcGeMFTBW2Zd4vWUwWrZZm9zPWeQ0ZYlJlbmFq7mkb3l4Uy4pThfszwCgwl4IQYIRoEpoPTZdxHe3neQ2E2RkVgdUQNClLA2BkY+k8E+1elyalq5e+PaH4AUEsBAhQDFAAAAAgANbpiXea4dGtcAAAAYgAAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAA1umJdqJ+lmRUBAABVAwAAEQAAAAAAAAAAAAAAgAGNAAAAd29yZC9kb2N1bWVudC54bWxQSwUGAAAAAAIAAgCAAAAA0QEAAAAA"
-            )
-        ).write(to: docx)
+        try ImportSampleFiles.docx.write(to: docx)
         XCTAssertEqual(SongImport.kind(of: docx), .document)
         try assertAmazingGrace(SongImport.candidate(for: docx))
     }

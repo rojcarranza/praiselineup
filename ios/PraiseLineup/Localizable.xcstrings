@@ -11894,22 +11894,42 @@
         }
       }
     },
+    "Not saved: this file could not be read": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet bewaard: dit bestand kon niet worden gelezen"
+          }
+        }
+      }
+    },
+    "Not saved: no chords found in this file": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet bewaard: geen akkoorden in dit bestand gevonden"
+          }
+        }
+      }
+    },
+    "Not saved: this is a folder; pick it to read the files inside": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet bewaard: dit is een map; kies de map om de bestanden erin te lezen"
+          }
+        }
+      }
+    },
     "No text to read; the pages may be pictures": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "Geen tekst om te lezen; de pagina's zijn misschien foto's"
-          }
-        }
-      }
-    },
-    "Not a chord sheet the app can read (PDF, picture, ChordPro, OnSong, text, Word or RTF)": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geen akkoordenblad dat de app kan lezen (pdf, foto, ChordPro, OnSong, tekst, Word of RTF)"
           }
         }
       }
@@ -11940,26 +11960,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geen akkoorden herkend; scan het blad opnieuw, plat en bij goed licht"
-          }
-        }
-      }
-    },
-    "Not a text file the app can read": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geen tekstbestand dat de app kan lezen"
-          }
-        }
-      }
-    },
-    "No text found in the file": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geen tekst gevonden in het bestand"
           }
         }
       }
