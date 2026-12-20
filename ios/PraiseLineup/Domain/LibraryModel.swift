@@ -19,7 +19,8 @@ final class LibraryModel {
         for (position, i) in LibraryHome.alphabeticalOrder(all).enumerated() { rank[i] = position }
         return rank
     }()
-    private lazy var texts: [String] = all.map { Self.searchText(of: $0.song) }
+    /// UTF-8 of each song's folded text, searched by bytes: `String.contains` took 10 µs a song, 54 ms a letter at 5,000 songs.
+    private lazy var textBytes: [[UInt8]] = all.map { Array(Self.searchText(of: $0.song).utf8) }
     private lazy var tagKeys: [Set<String>] = all.map { Set($0.song.tags.map(SongTags.key)) }
 
     /// `chips` and `rows(for:)` come from the store, which knows which tab holds which song; this holds them.
@@ -59,11 +60,36 @@ final class LibraryModel {
         let indices = alphabetical ? alphabeticalIndices(in: chip) : rowsByChip[chip] ?? []
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty || !picked.isEmpty else { return indices.map { all[$0] } }
-        let needle = Self.fold(q)
+        let match = matcher(for: q)
+        return indices.filter { i in match(i) && (picked.isEmpty || picked.isSubset(of: tagKeys[i])) }.map { all[$0] }
+    }
+
+    /// How many of the tab's songs match the search, and the first `limit` of them A to Z: what a search across libraries shows under each
+    /// library. It builds no row for the rest, as `rows(in:query:picked:alphabetical:)` does for thousands of songs on every letter typed.
+    func firstMatches(in chip: String, query: String, limit: Int) -> (count: Int, first: [LibrarySong]) {
+        let match = matcher(for: query.trimmingCharacters(in: .whitespaces))
+        var count = 0
+        var first: [LibrarySong] = []
+        for i in alphabeticalIndices(in: chip) where match(i) {
+            count += 1
+            if first.count < limit { first.append(all[i]) }
+        }
+        return (count, first)
+    }
+
+    /// Whether song `i` answers the (trimmed) query: its title or writers hold it, or it is the key the query names. `rows` and `firstMatches`
+    /// share this, so a library's count under a search and the list it opens agree.
+    private func matcher(for q: String) -> (Int) -> Bool {
+        guard !q.isEmpty else { return { _ in true } }
+        let needle = Array(Self.fold(q).utf8)
         let byKey = q.count <= 2 ? KeyNames.normalized(q) : nil
-        return indices.filter { i in
-            (q.isEmpty || texts[i].contains(needle) || all[i].song.key == byKey) && (picked.isEmpty || picked.isSubset(of: tagKeys[i]))
-        }.map { all[$0] }
+        let texts = textBytes
+        return { i in Self.contains(texts[i], needle) || self.all[i].song.key == byKey }
+    }
+
+    private static func contains(_ text: [UInt8], _ needle: [UInt8]) -> Bool {
+        guard text.count >= needle.count else { return false }
+        return text.withUnsafeBufferPointer { t in needle.withUnsafeBufferPointer { n in memmem(t.baseAddress, t.count, n.baseAddress, n.count) != nil } }
     }
 
     private func alphabeticalIndices(in chip: String) -> [Int] {
@@ -74,7 +100,11 @@ final class LibraryModel {
         return sorted
     }
 
-    private static func fold(_ text: String) -> String { text.folding(options: .caseInsensitive, locale: .current) }
+    /// Case folded and composed, so "é" typed as one character finds a title that stores it as "e" and an accent (a Mac file name, Hangul),
+    /// which a byte search would otherwise miss.
+    private static func fold(_ text: String) -> String {
+        text.folding(options: .caseInsensitive, locale: .current).precomposedStringWithCanonicalMapping
+    }
 
     /// Title and artist on two lines, so a search of one line never matches across the two.
     private static func searchText(of song: Song) -> String { fold(song.title + "\n" + song.artist) }

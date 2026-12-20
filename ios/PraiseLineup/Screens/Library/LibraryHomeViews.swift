@@ -114,22 +114,22 @@ struct LibraryHomeView<Row: View>: View {
     /// A search reads every library's titles, writers and keys, each library under its own name with four songs, then "See all".
     @ViewBuilder private var results: some View {
         let model = store.library
-        let hits = entries.map { ($0, model.rows(in: $0.id, query: query, picked: [], alphabetical: true)) }.filter { !$0.1.isEmpty }
+        let hits = entries.map { ($0, model.firstMatches(in: $0.id, query: query, limit: LibraryHome.resultsPerLibrary)) }.filter { $0.1.count > 0 }
         if hits.isEmpty {
             Text("No songs match “\(query)”.").plText(.body, color: PLColor.textSecondary)
                 .padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
         }
-        ForEach(hits, id: \.0.id) { entry, songs in
+        ForEach(hits, id: \.0.id) { entry, found in
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: PLSpace.s3) {
                     LibraryTile(entry: entry, size: 20)
-                    Text(verbatim: "\(entry.name) · \(songs.count)").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+                    Text(verbatim: "\(entry.name) · \(found.count)").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
                 }
                 .padding(.horizontal, PLSpace.s6).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
                 PLListGroup(inset: false) {
-                    ForEach(songs.prefix(LibraryHome.resultsPerLibrary)) { row($0) }
-                    if songs.count > LibraryHome.resultsPerLibrary {
-                        PLListRow(title: String(localized: "See all \(songs.count) in \(entry.name)"), accessory: .chevron, verbatim: true) {
+                    ForEach(found.first) { row($0) }
+                    if found.count > LibraryHome.resultsPerLibrary {
+                        PLListRow(title: String(localized: "See all \(found.count) in \(entry.name)"), accessory: .chevron, verbatim: true) {
                             onOpenLibrary(entry, query)
                         }
                         .accessibilityIdentifier("see-all-\(entry.id)")

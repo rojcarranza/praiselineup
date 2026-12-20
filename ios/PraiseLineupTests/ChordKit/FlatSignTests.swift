@@ -25,6 +25,15 @@ final class FlatSignTests: XCTestCase {
         }
     }
 
+    /// Intent (PLS-1166): `sansText` in Bold at 15 pt, in the subheadline's style, draws its flat as tightly as at the other sizes, now that
+    /// it joins one Text per run instead of setting a font on a run of an attributed string.
+    @MainActor func testSansTextAtBoldFifteenStandsAFlatAgainstItsLetter() throws {
+        for typeSize in Self.typeSizes.map(\.swiftUI) {
+            let name = PLFont.sansText("E♭", 700, 15, relativeTo: .subheadline, typeSize: typeSize)
+            try assertTight(name.environment(\.dynamicTypeSize, typeSize), "sansText's E♭ at \(typeSize)")
+        }
+    }
+
     /// The chord sheet and the diagrams above the chart name the chord over its drawing, and sentences such as the Key sheet's "The team
     /// still plays in E♭." end on a key: each is drawn by its own view, not the chart.
     @MainActor func testAKeyOrChordNameOffTheChartStandsAgainstItsLetter() throws {
