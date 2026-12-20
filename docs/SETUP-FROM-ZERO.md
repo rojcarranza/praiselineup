@@ -68,8 +68,8 @@ Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
    **(unverified)** the install commands; use the official pages for each tool.
 2. Install the GitHub command-line tool `gh` and `gh-axi` if you use GitHub from a terminal, and sign in with `gh auth login`.
    Everything else goes through `gh-axi`, which runs `gh` underneath and reads its sign-in; `gh auth` is the one plain `gh` command.
-3. Install the no-mistakes gate and its review gate from the owner's dotfiles (**unverified** here).
-   It is the path every change takes to `main`, see [SERVICES.md](SERVICES.md), no-mistakes gate.
+3. Install `baseline` from the owner's dotfiles (**unverified** here).
+   Its gate is the check before every push, see [SERVICES.md](SERVICES.md), baseline gate.
 
 ## 6. Get access to the secrets
 
@@ -122,13 +122,7 @@ Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
 
 3. If you use TelemetryDeck, write its app id from Infisical the same way with `sh ios/Tools/write_telemetrydeck_config.sh`.
    `release.py upload` runs all three before each TestFlight build.
-4. Install the gate's guard hooks once, so the gate's own copies of the hooks are the ones that run, including the one that refuses a push naming no issue for its pull request to close:
-
-   ```sh
-   sh scripts/install-gate-guard.sh
-   ```
-
-   Run it again after `no-mistakes init` or a change to `.githooks`.
+4. Turn on the push hook in each clone: `git config core.hooksPath .githooks`.
 
 ## 9. Open the app in Xcode and check signing
 

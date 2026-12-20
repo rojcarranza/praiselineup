@@ -107,7 +107,6 @@ test-process	ios/Tools/test_release_login.py	10
 test-process	ios/Tools/test_secret_scan.py	2
 test-process	ios/Tools/test_task_simulator.py	7
 test-process	ios/Tools/test_with_local_server.py	1
-test-process	scripts/test_gate_guard_files.py	1
 test-retry
 test-sleep
 test-sleep	ios/PraiseLineupTests/Account/AccountTests.swift	1

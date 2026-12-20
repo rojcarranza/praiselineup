@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """A crewmate's clone: .githooks/pre-push lets origin take a branch only once `baseline gate` passed on its tree.
 
-Why these tests exist: `baseline gate` (lint and the tests) replaces the no-mistakes gate (the captain's
-direction, AGENTS.md "Pushing"), and the hook is all that stands between a push and a tree it never
-checked. A push must not depend on the no-mistakes program, which is not run. The hook also stops main,
-release/* branches, deletes, other remotes and other refs. Release tags keep their own path to origin (ios/Tools/release.py upload).
-Run with the other gate guard tests: python3 scripts/test-gate-guard.py
+Why these tests exist: `baseline gate` (lint and the tests) is the only check before a push (AGENTS.md
+"Pushing"), and the hook is all that stands between a push and a tree it never checked. The hook also
+stops main, release/* branches, deletes, other remotes and other refs. Release tags keep their own path
+to origin (ios/Tools/release.py upload).
+Run with: python3 scripts/test_gate_guard_clone.py
 """
 
 import os
 import unittest
 
-from gate_guard_scratch import Scratch, clean_env, git, write, make_repo, GIT_HOOKS
+from gate_guard_scratch import Scratch, git, write, make_repo, GIT_HOOKS
 
 # A task branch as the crew names them.
 TASK_BRANCH = "inf/baseline-rollout-de50"
@@ -23,18 +23,15 @@ class CloneHooks(Scratch):
     def setUp(self):
         super().setUp()
         self.clone = make_repo(os.path.join(self.scratch, "clone"), self.env)
-        for name in ("origin", "no-mistakes"):
+        for name in ("origin",):
             bare = os.path.join(self.scratch, name + ".git")
             git(None, "init", "-q", "--bare", bare, env=self.env)
             git(self.clone, "remote", "add", name, bare, env=self.env)
         git(self.clone, "config", "core.hooksPath", GIT_HOOKS, env=self.env)
         git(self.clone, "checkout", "-qb", TASK_BRANCH, env=self.env)
 
-    def env_for(self, marker):
-        return clean_env(self.scratch, marker)
-
-    def push(self, remote, marker):
-        return git(self.clone, "push", remote, TASK_BRANCH, env=self.env_for(marker), check=False)
+    def push(self, remote):
+        return git(self.clone, "push", remote, TASK_BRANCH, env=self.env, check=False)
 
     def origin_head(self, branch=TASK_BRANCH):
         origin = os.path.join(self.scratch, "origin.git")
@@ -53,54 +50,50 @@ class CloneHooks(Scratch):
         return tree
 
     def test_refuses_a_branch_with_no_gate_record(self):
-        result = self.push("origin", marker=False)
+        result = self.push("origin")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("no baseline gate record for tree", result.stderr)
         self.assertEqual(self.origin_head(), "")
 
     def test_allows_a_branch_whose_tree_has_a_gate_record(self):
         self.gate_passed()
-        result = self.push("origin", marker=False)
+        result = self.push("origin")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.origin_head(), self.head())
 
     def test_refuses_a_later_commit_the_gate_did_not_check(self):
         self.gate_passed()
-        self.assertEqual(self.push("origin", marker=False).returncode, 0)
+        self.assertEqual(self.push("origin").returncode, 0)
         write(os.path.join(self.clone, "README.md"), "after the gate\n")
         git(self.clone, "commit", "-qam", "fix: after the gate", env=self.env)
         before = self.origin_head()
-        result = self.push("origin", marker=False)
+        result = self.push("origin")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("no baseline gate record for tree", result.stderr)
         self.assertEqual(self.origin_head(), before)
 
     def test_allows_a_tmp_branch_with_no_gate_record(self):
-        result = git(self.clone, "push", "origin", "HEAD:refs/heads/tmp/check-it", env=self.env_for(False), check=False)
+        result = git(self.clone, "push", "origin", "HEAD:refs/heads/tmp/check-it", env=self.env, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.origin_head("tmp/check-it"), self.head())
 
     def test_allows_a_commit_already_on_origins_default_branch(self):
         git(self.clone, "update-ref", "refs/remotes/origin/main", "HEAD", env=self.env)
-        result = self.push("origin", marker=False)
+        result = self.push("origin")
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_refuses_another_remote(self):
         other = os.path.join(self.scratch, "other.git")
         git(None, "init", "-q", "--bare", other, env=self.env)
         git(self.clone, "remote", "add", "other", other, env=self.env)
-        result = self.push("other", marker=False)
+        result = self.push("other")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("pre-push: refusing push to 'other'", result.stderr)
-
-    def test_allows_the_gate(self):
-        result = self.push("no-mistakes", marker=False)
-        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_refuses_main_and_release_branches(self):
         # main changes only through a merged pull request, and release/X.Y is made on GitHub by release.py fix-branch.
         for branch in ("main", "release/0.3"):
-            result = git(self.clone, "push", "origin", "HEAD:refs/heads/" + branch, env=self.env_for(False), check=False)
+            result = git(self.clone, "push", "origin", "HEAD:refs/heads/" + branch, env=self.env, check=False)
             self.assertNotEqual(result.returncode, 0, branch)
             self.assertIn("main and release branches change only through a merged pull request", result.stderr)
             self.assertEqual(self.origin_head(branch), "")
@@ -109,21 +102,21 @@ class CloneHooks(Scratch):
         # A command in the hook's loop that reads stdin would take the rest of git's list of refs,
         # and the refs after the first would go to origin unchecked.
         self.gate_passed()
-        result = git(self.clone, "push", "origin", TASK_BRANCH, "HEAD:refs/heads/main", env=self.env_for(False), check=False)
+        result = git(self.clone, "push", "origin", TASK_BRANCH, "HEAD:refs/heads/main", env=self.env, check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("refusing 'refs/heads/main' to origin", result.stderr)
         self.assertEqual(self.origin_head("main"), "")
 
     def test_refuses_deleting_a_branch_on_origin(self):
         self.gate_passed()
-        self.assertEqual(self.push("origin", marker=False).returncode, 0)
-        result = git(self.clone, "push", "origin", "--delete", TASK_BRANCH, env=self.env_for(False), check=False)
+        self.assertEqual(self.push("origin").returncode, 0)
+        result = git(self.clone, "push", "origin", "--delete", TASK_BRANCH, env=self.env, check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("refusing to delete 'refs/heads/%s'" % TASK_BRANCH, result.stderr)
         self.assertNotEqual(self.origin_head(), "")
 
-    def push_refs(self, remote, *refs, marker=False):
-        return git(self.clone, "push", remote, *refs, env=self.env_for(marker), check=False)
+    def push_refs(self, remote, *refs):
+        return git(self.clone, "push", remote, *refs, env=self.env, check=False)
 
     def test_allows_new_release_tags_to_origin_and_no_other_tag(self):
         # PLS-565 option B, piece 1: the upload step pushes the tags of an uploaded build, only new v* tags.
@@ -145,17 +138,6 @@ class CloneHooks(Scratch):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("pre-push: refusing", result.stderr)
         self.assertEqual(git(None, "--git-dir", origin, "rev-parse", "refs/tags/v0.2.0", env=self.env).stdout, published)
-
-    def test_refuses_a_gate_agent_tag_push_to_origin(self):
-        git(self.clone, "tag", "-a", "v0.2.0-b1.1", "-m", "x", env=self.env)
-        result = self.push_refs("origin", "refs/tags/v0.2.0-b1.1", marker=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("gate agent", result.stderr)
-
-    def test_refuses_a_gate_agent_even_toward_the_gate(self):
-        result = self.push("no-mistakes", marker=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("gate agent", result.stderr)
 
     def test_a_crewmate_commits_as_before(self):
         write(os.path.join(self.clone, "README.md"), "change\n")

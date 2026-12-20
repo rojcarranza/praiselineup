@@ -92,7 +92,6 @@ It then uses a login of its own, so a tap on Infinitary's secret-approval card i
 | Apple Account password and two-factor codes | The owner | Never stored in the project. A hand run of `release.py upload` signs with Xcode's Apple Account; a run with the release login signs with the App Store Connect key instead (above). |
 | The `infisical` login | The Infisical command-line tool, after `infisical login` | Local to the Mac. The Mac that runs the nightly uses its own login instead (above). |
 | GitHub sign-in | The owner's SSH key and `gh` sign-in (the one place plain `gh` stays: `gh-axi` reads gh's token) | Local to the Mac. |
-| The no-mistakes review gate's settings | The owner's `~/.no-mistakes` folder | Local to the Mac; not in this repository. |
 
 ## Secrets that belong to the server
 

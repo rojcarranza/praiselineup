@@ -12,9 +12,9 @@ Every statement is marked:
 
 ## Summary
 
-- **No hosted checks.** `.no-mistakes.yaml` sets `no_ci: true`, and GitHub runs no checks on pull requests here.
-  Infinitary's own review and checks replace the no-mistakes gate: no task runs `no-mistakes` before a push, and `.githooks/pre-push` asks for a `baseline gate` record instead.
-  (Fact: `.no-mistakes.yaml` sets `no_ci: true`; `.github/workflows` holds one workflow, which runs no check.)
+  Infinitary's own review and checks come first, then the push hook asks for a `baseline gate` record before a push.
+  Infinitary's own review and checks come first, and `.githooks/pre-push` asks for a `baseline gate` record before a push.
+  (Fact: `.github/workflows` holds one workflow, which runs no check.)
 - **One GitHub workflow.** `.github/workflows/close-batched-issues.yml` closes the issues named by a change that merged through a batch pull request.
   It runs on comments, not on pushes.
   (Fact: the workflow file.)
@@ -26,7 +26,7 @@ Every statement is marked:
   (Fact: `docs/RELEASING.md`, "Build only from a passed nightly run".)
 - **The server has its own gate and deploy scripts.**
   They live in the backend repository and are described in section 6 below.
-  (Fact: the backend's `.no-mistakes.yaml` and `scripts/`, read in the backend clone; the backend has no `.github` folder.)
+  (Fact: the backend's `scripts/`, read in the backend clone; the backend has no `.github` folder.)
 
 ## 1. From a task branch to a pull request
 
@@ -38,38 +38,24 @@ flowchart TD
     prepush -- "no" --> fix["Refused: fix and run the gate again"]
     prepush -- "yes" --> branch["git push origin branch<br/>its sender opens the pull request"]
     branch --> closes["Pull request text carries<br/>Closes #N"]
-    closes --> ghnochecks["GitHub runs no checks<br/>no_ci: true"]
+    closes --> ghnochecks["GitHub runs no checks"]
     ghnochecks --> merge["Merged into main by the batch,<br/>squashed into one commit (section 3)"]
 ```
 
 **Facts**
 
-- `.githooks/pre-push` refuses a push to any remote other than `origin`, except the old `no-mistakes` remote, and takes two kinds of push to `origin`: a branch other than `main` and `release/*` whose tree has a `baseline gate` record (a `tmp/` branch and a commit already on `origin`'s default branch need none), and a new `refs/tags/v*` tag.
-  Infinitary's own review and checks replace the no-mistakes gate (the captain's direction).
+- `.githooks/pre-push` refuses a push to any remote other than `origin`, and takes two kinds of push to `origin`: a branch other than `main` and `release/*` whose tree has a `baseline gate` record (a `tmp/` branch and a commit already on `origin`'s default branch need none), and a new `refs/tags/v*` tag.
   (Fact: `.githooks/pre-push`.)
-- Every task copy on a Mac shares one git config, so one gate. no-mistakes finds a copy by its folder, so a copy it never registered answers `repo not initialized`; `python3 ios/Tools/gate_claim.py` points the gate's database row at the current copy (the move `no-mistakes init` makes only when the registered folder is gone) and refuses while a run of the gate is unfinished.
-  `no-mistakes init` in a task copy makes a second gate and rewrites the shared remote.
-  (Fact: `ios/Tools/gate_claim.py`, checked on a scratch `NM_HOME` with no-mistakes 1.111.0.)
 - A crew push is the quick check, `baseline gate`, then `git push origin <branch>`: the gate runs the lint and the tests the change reaches and writes a record named for the tree in the clone's shared git folder (`baseline/gate-records/`), which the hook reads.
   (Fact: `AGENTS.md`, "Pushing".)
-  The gate's own steps and files described below remain in the repository but no push depends on them.
-- The gate runs no AI review: its `gates` block has two entries after the `test` step, which a skip list never skips.
-  `guard-tests` runs the guard tests (`scripts/test-gate-guard.py`, `scripts/test-gate-simulator-guard.py`, `scripts/test-gate-evidence.py`), `ios/Tools/test_task_simulator.py`, `ios/Tools/test_hot_reload.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, `test_release_changelog.py`, `test_release_login.py`, `test_gate_claim.py`, `test_gate_unit_tests.py`, `test_mac_smoke.py` and `test_check_test_actors.py`.
-  The same guard commands (14 with `test_check_test_actors.py`) are also the `extra_tests` list in `.baseline/profile.json`, which `baseline gate` runs beside the picker once it reads that key; the `guard-tests` entry stays until the gate stops reading `.no-mistakes.yaml`.
-  `unit-tests` runs `baseline tests`, which picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh` on a gate simulator copy of the run's own, the gate's runs sharing one build, every class when the change touches shared set-up.
-  (Fact: `.no-mistakes.yaml`, `.baseline/profile.json`.)
+- `baseline gate` runs no AI review: it runs `baseline lint .`, then the `extra_tests` list in `.baseline/profile.json` beside the picker.
+  `extra_tests` holds the push hook's tests (`scripts/test_gate_guard_clone.py`), `ios/Tools/test_task_simulator.py`, `ios/Tools/test_hot_reload.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, `test_release_changelog.py`, `test_release_login.py`, `test_gate_unit_tests.py`, `test_mac_smoke.py` and `test_check_test_actors.py`.
+  `baseline tests` picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh` on a gate simulator copy of the run's own, the gate's runs sharing one build, every class when the change touches shared set-up.
+  (Fact: `.baseline/profile.json`.)
 - The `lint` command is `baseline lint .`: swift-format in strict mode (no finding is allowed), shellcheck, the secret scan (`ios/Tools/secret_scan.py` and the baseline's own scan), the presentation check (`ios/Tools/check_presentations.py`, which fails a sheet or full-screen cover opened without `plSheet` or `plFullScreenCover`), the test-actors check (`ios/Tools/check_test_actors.py`, which fails a unit test file that uses XCTest with no main-actor test) and a file-size limit of 1000 lines (files over it are listed in `.baseline-long-files` and may not grow).
-  (Fact: `.no-mistakes.yaml`, `.baseline/profile.json`.)
-- The gate reads its commands and gates from `main`, so a change to `.no-mistakes.yaml` or the picker takes effect once it merges.
-  (Inference: the baseline skill and no-mistakes' trusted configuration; not read in no-mistakes' code here.)
-- The gate keeps test pictures off the pull request (`test.evidence` in `.no-mistakes.yaml`).
-- The gate's agents may not commit or push: the git hooks in `.githooks/`, which `scripts/install-gate-guard.sh` copies into the gate's hooks folder, refuse both when `NO_MISTAKES_GATE` is set.
-  (Fact: `scripts/install-gate-guard.sh`, `.githooks/pre-commit`, `.githooks/pre-push`.)
-- The gate's agents may not stop processes they did not start.
-  The test step's instructions say so, and the Claude Code hook `.claude/hooks/gate-agent-guard.py` refuses `killall`, `pkill` and `kill` of another process, as well as commits and pushes.
-  (Fact: `.no-mistakes.yaml` `test.instructions`, `.claude/hooks/gate-agent-guard.py`, `.claude/settings.json`.)
+  (Fact: `.baseline/profile.json`.)
 - A task's sender pushes the branch, opens the pull request and writes its description.
-  (Fact: `docs/SERVICES.md`, "no-mistakes gate and review", and `AGENTS.md`, "Pushing".)
+  (Fact: `AGENTS.md`, "Pushing".)
 
 ## 2. The linked-issue rule
 
@@ -81,7 +67,7 @@ flowchart LR
 
 **Facts**
 
-- No hook asks for an issue any more: a direct push to `origin` runs no `.githooks/pre-receive`, which only the no-mistakes gate ran.
+- No hook asks for an issue any more: no hook checks the pull request for a closing line.
   The sender puts a plain `Closes #<n>` in the pull request's text.
 - Recent pull requests show this: the body of the licensed-catalog pull request ends with `Closes #749` in its Issues section.
   (Fact: pull request body, read through the GitHub API.)
@@ -264,10 +250,9 @@ flowchart TD
 
 **Facts (backend repository)**
 
-- The backend's `.no-mistakes.yaml` runs `scripts/check-and-deploy.sh --check-only` as its test command, and `scripts/secret_scan.py` as its lint.
-  Its `pr-agent-review` gate is the same kind of review gate.
+- The backend's checks are `scripts/check-and-deploy.sh --check-only` (tests) and `scripts/secret_scan.py` (lint).
   The backend has no `.github` folder, so GitHub runs no workflow there.
-  (Fact: backend `.no-mistakes.yaml`, backend tree.)
+  (Fact: backend tree.)
 - `check-and-deploy.sh` runs the gate guard tests, the test runner, the deploy tests, the name check, the compatibility check (`scripts/check-compat.py`, which fails a removed or retyped saved answer field, a removed route or a dropping migration since the newest `live-*` tag), and `tofu.sh check`.
   Only if every test passes does it build, back up, and deploy the test server, then check `/health`.
   (Fact: `scripts/check-and-deploy.sh`.)
@@ -304,8 +289,7 @@ flowchart TD
 
 ## What GitHub runs
 
-- **Pull requests:** nothing, because `no_ci: true`.
-  (Fact: `.no-mistakes.yaml`.)
+- **Pull requests:** nothing: the one workflow runs on comments only.
 - **Issues:** `close-batched-issues.yml`, on comments only.
   (Fact: the workflow.)
 - **Branches and tags:** the pre-push hook lets a task branch reach `origin`, and otherwise only new release tags.

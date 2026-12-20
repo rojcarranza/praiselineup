@@ -91,6 +91,6 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
 - When the script cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `run`, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this).
 - `sweep` shuts down every booted `PL-<task id>` simulator that no run is using, and `list` shows them.
 - In a no-mistakes gate run, `up`, `down` and `delete` give the run its own simulator, `PL-run <run id> <device>`, which every agent of that run shares: a run worktree is on no branch, so the script takes the run id from the worktree's folder.
-  A gate agent passes xcodebuild the id `up` prints, not `run`'s `{udid}`, because the gate's guard counts only that id as the run's own simulator (the `gate-agent` skill).
+  A gate agent passes xcodebuild the id `up` prints, not `run`'s `{udid}`, so the run's agents share one simulator.
   There the script refuses `--task` and `sweep`, because a gate agent that installs, tests or shuts down on a task's simulator ends that task's app mid-test.
   In a run worktree `up` also deletes the `PL-run` simulators of runs whose worktree the gate has removed.
