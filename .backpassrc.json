@@ -6,6 +6,6 @@
   "synthesis": { "agent": "claude", "model": "claude-opus-5" },
   "discovery": {
     "harnesses": ["claude"],
-    "worktreeGlobs": ["~/.no-mistakes/worktrees/aa9c07fa040a/*"]
+    "worktreeGlobs": []
   }
 }

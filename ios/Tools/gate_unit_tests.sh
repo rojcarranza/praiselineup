@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the unit tests for the gate (.no-mistakes.yaml), on a simulator of the run's own: gate_unit_tests.sh
+# Runs the unit tests for the gate (`baseline gate`), on a simulator of the run's own: gate_unit_tests.sh
 #
 # The unit tests run inside the app. On a simulator another run uses at the same time, that run's own app can come to the front and leave
 # this one in the background, where ScreenAwakeTests rightly finds auto-lock back on. So each run copies `PL-gate iPhone 18 Pro`, which

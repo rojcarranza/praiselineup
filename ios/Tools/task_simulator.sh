@@ -18,11 +18,7 @@
 # own runtime for an iPhone Duo. PL_SIM_RUNTIME names another runtime.
 # Only PL-<8 hex digits> simulators are touched, so PL-gate, the stock simulators and other names stay as they are.
 #
-# In a no-mistakes gate run, whose agents work in a run worktree on no branch, run, up, down and delete act on the run's own
-# simulator, PL-run <run id> <type>, and in a run worktree up first deletes the PL-run simulators of runs that have finished.
-# There --task and sweep are refused: a gate run's agent that installs, tests or shuts down on a task's simulator ends that
-# task's app mid-test.
-# Outside a gate run, run and up first delete the simulators of closed tasks (prune_closed_tasks), so no task has to clean up
+# run and up first delete the simulators of closed tasks (prune_closed_tasks), so no task has to clean up
 # its own: a task's last simulator goes when the next task starts one on this Mac.
 # A simulator a build or test run is using is never shut down or deleted. See AGENTS.md, "Simulators per task", and .claude/skills/ios-tests/SKILL.md.
 # run boots the simulator only when it starts, so a run that first waits in a line for the Mac's processors and memory, as
@@ -36,20 +32,8 @@ root=$(cd "$here/../.." && pwd)
 # The app's lowest iOS, IPHONEOS_DEPLOYMENT_TARGET in the project: a runtime below it cannot run the app.
 lowest_ios=27.0
 
-# The run id when this working copy is a gate run's worktree, <gate home>/worktrees/<repository id>/<run id>, or when the gate's
-# agent marker is set; empty otherwise. .claude/hooks/gate_simulators.py reads the run id the same way.
-gate_run=""
-run_dir=""
 new=""
 holder=""
-case "$root/" in
-  */.no-mistakes/worktrees/*/*/ | "${NM_HOME:-$HOME/.no-mistakes}"/worktrees/*/*/) gate_run=$(basename "$root"); run_dir=1 ;;
-esac
-if [ -z "$gate_run" ] && [ -n "${NO_MISTAKES_GATE:-}" ]; then
-  gate_run=$(basename "$root")
-  # The marker-only case does not prune, because the folder beside the working copy then holds no run worktrees
-  # and every other run's simulator would look finished.
-fi
 
 usage() {
   cat >&2 <<'EOF'
@@ -184,23 +168,6 @@ if fits:
 ' "$type_id" "$lowest_ios")
 }
 
-# Deletes the simulators of gate runs that have finished: a PL-run <run id> simulator whose run worktree is gone from
-# every repository's folder of this gate, <gate home>/worktrees/*/<run id>, and that no build or test run is using.
-# Another run's simulator stays while that run lasts, also when the run is of another clone's gate on this Mac.
-prune_finished_runs() {
-  printf '%s\n' "$list" | awk '
-    /^    PL-run [^ ]+ / && match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) {
-      split($0, words, " "); print words[2], substr($0, RSTART + 2, RLENGTH - 3) }' | while read -r run old; do
-    [ "$run" != "$gate_run" ] || continue
-    for dir in "$(dirname "$(dirname "$root")")"/*/"$run"; do
-      [ -d "$dir" ] && continue 2
-    done
-    if shut_down "$old" 2> /dev/null && xcrun simctl delete "$old"; then
-      echo "deleted the simulator of finished gate run $run" >&2
-    fi
-  done
-}
-
 # Deletes the simulators of closed tasks: a PL-<8 hex digits> simulator whose task has no working copy in either of
 # Infinitary's worktrees folders on this Mac, and that no build or test run is using. Changes nothing when neither folder
 # exists, as then a missing working copy says nothing about the task. Other names are never touched.
@@ -238,11 +205,7 @@ create_named() {
 
 # Boots the simulator find_named found, or creates it when $udid is empty, leaving its id in $udid.
 boot_named() {
-  if [ -n "$run_dir" ]; then
-    prune_finished_runs
-  elif [ -z "$gate_run" ]; then
-    prune_closed_tasks
-  fi
+  prune_closed_tasks
   [ -n "$udid" ] || create_named
   if [ -n "$new" ] || [ "$(state_of "$udid")" != Booted ]; then
     xcrun simctl boot "$udid"
@@ -342,12 +305,11 @@ case $cmd in
 esac
 
 task=""
-task_given=""
 device="iPhone 18 Pro"
 program=""
 while [ $# -gt 0 ]; do
   case $1 in
-    --task) task=$2; task_given=1; shift 2 ;;
+    --task) task=$2; shift 2 ;;
     --device) device=$2; shift 2 ;;
     --) [ "$cmd" = run ] || usage; program=1; shift; break ;;
     *) usage ;;
@@ -357,17 +319,7 @@ if [ "$cmd" = run ] && { [ -z "$program" ] || [ $# -eq 0 ]; }; then
   usage
 fi
 
-if [ -n "$gate_run" ]; then
-  if [ -n "$task_given" ] || [ "$cmd" = sweep ]; then
-    echo "refused in gate run $gate_run: a gate run's agent uses only its run's own simulator, PL-run $gate_run <device>." >&2
-    echo "PL-<task id> simulators belong to crewmates' tasks, and an install, a test or a shutdown there ends their app mid-test." >&2
-    echo "Run task_simulator.sh up, down or delete without --task (add --device \"<type>\" for another device)." >&2
-    exit 2
-  fi
-  if [ "$cmd" = run ] || [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
-    name="PL-run $gate_run $device"
-  fi
-elif [ "$cmd" = run ] || [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
+if [ "$cmd" = run ] || [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
   if [ -z "$task" ]; then
     task=$(basename "$root" | sed -n 's#^\([0-9a-f]\{8\}\)$#\1#p')
   fi

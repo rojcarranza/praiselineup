@@ -12,7 +12,7 @@ Its server is a separate repository, [praiselineup-backend](https://github.com/r
 | Page | What it covers |
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The app's parts, its three targets, the state machines, the data on the phone, the server each build talks to, sign-in, sync, push, diagnostics, analytics, Apple frameworks and third-party code. |
-| [docs/SERVICES.md](docs/SERVICES.md) | Every outside service and account, with its dashboard, what the app uses it for and how to set it up. Includes Apple Developer, App Store Connect, TestFlight, Google sign-in, Spotify, TelemetryDeck, Infisical, GitHub and the no-mistakes gate. |
+| [docs/SERVICES.md](docs/SERVICES.md) | Every outside service and account, with its dashboard, what the app uses it for and how to set it up. Includes Apple Developer, App Store Connect, TestFlight, Google sign-in, Spotify, TelemetryDeck, Infisical, GitHub and the baseline gate. |
 | [docs/SECRETS.md](docs/SECRETS.md) | Where every secret is kept (Infisical project, environment and key name), what stays on the device and the Mac, and what to do if one leaks. Never values. |
 | [docs/SETUP-FROM-ZERO.md](docs/SETUP-FROM-ZERO.md) | A walkthrough for setting up the app, its accounts and its release from nothing, step by step. |
 | [docs/TECH-SPEC.md](docs/TECH-SPEC.md) | The full technical specification, section by section, with the as-built notes. |
@@ -65,7 +65,7 @@ ios/                 the iOS app, its extensions, tests and build and release sc
   Config/            git-ignored client ids, written from Infisical
 design-system/       the design system export from Claude Design
 docs/                the technical and product documents, linked above
-scripts/             the gate's guard hooks and their tests
+scripts/             the push hook's tests
 .githooks/           git hooks (the push guard that asks for a `baseline gate` record)
 .github/workflows/   the workflow that closes the issues of changes merged through a batch pull request
 ```

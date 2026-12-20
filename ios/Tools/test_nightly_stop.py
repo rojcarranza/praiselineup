@@ -5,7 +5,7 @@ Intent (PLS-175, the captain's words: "Find why the last nightly run stopped at 
 `timeout 3 nightly_ui_tests.sh --here --only tsan` stopped the build with a TERM, left stages.tsv empty, and the
 run wrote "All stages passed." under "Nightly failed" into the real nightly folder and moved `latest`. So:
 a run with no finished stage reads as failed, a stop records the stage it cut short and stops that build,
-a trial never moves `latest`, and under the gate the script refuses to start without its own PL_NIGHTLY_HOME.
+and a trial never moves `latest`.
 
 Intent (issue #180): a nightly run whose stages all passed exits 0, records no extra failed rows, and its cleanup always
 deletes its simulator clones, checkouts and lock. On the Mac, cleanup stopped the total-limit timer's sleep before the
@@ -140,7 +140,6 @@ class StoppedRun(unittest.TestCase):
         self.marks = os.path.join(self.tmp.name, "marks.txt")
         open(self.marks, "w").close()
         self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PL_NIGHTLY_HOME=self.home, PL_MARKS=self.marks)
-        self.env.pop("NO_MISTAKES_GATE", None)
 
     def run_script(self, args, stop_in_build=False, env=None):
         """Runs the script in its own process group; with stop_in_build, once the build has started (its stand-in marks it)
@@ -184,15 +183,6 @@ class StoppedRun(unittest.TestCase):
     def test_a_trial_never_moves_latest(self):
         self.run_script(["--here", "--only", "tsan"], stop_in_build=True)
         self.assertFalse(os.path.lexists(os.path.join(self.home, "latest")))
-
-    def test_under_the_gate_the_script_needs_its_own_folder(self):
-        env = dict(self.env, NO_MISTAKES_GATE="1")
-        env.pop("PL_NIGHTLY_HOME")
-        env["HOME"] = self.tmp.name
-        status, out = self.run_script(["--here", "--only", "tsan"], env=env)
-        self.assertEqual(status, 2)
-        self.assertIn("PL_NIGHTLY_HOME", out)
-        self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "Library")), "it wrote into the nightly folder")
 
     def test_a_stop_of_the_script_alone_ends_the_stage_watchdog_with_it(self):
         limit = 3
@@ -276,7 +266,7 @@ class ScratchCheckouts(unittest.TestCase):
             f.write(DEVICE_BASE)
         self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PL_NIGHTLY_HOME=self.home, PL_MARKS=self.marks,
                         PL_DEVICES=self.devices, GIT_CONFIG_GLOBAL=gitconfig, GIT_CONFIG_NOSYSTEM="1", PL_NIGHTLY_QUIET_WAIT="0")
-        for name in ("NO_MISTAKES_GATE", "PL_NIGHTLY_ISSUE", "PL_NIGHTLY_TOTAL_LIMIT", "PL_NIGHTLY_END_RESERVE", "PL_NIGHTLY_STAGE_LIMIT",
+        for name in ("PL_NIGHTLY_ISSUE", "PL_NIGHTLY_TOTAL_LIMIT", "PL_NIGHTLY_END_RESERVE", "PL_NIGHTLY_STAGE_LIMIT",
                      "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)
         tools = {}
@@ -397,7 +387,7 @@ class SkipsATestedVersion(ScratchCheckouts):
 class FastForwardsItsClone(ScratchCheckouts):
     """Intent (PLS-684, issue #716): the scheduled job runs the scripts of its own clone against the newest main, so a Mac whose clone
     nobody updated ran the script of an older commit (one behind main on the first trial). Before each check the job fast-forwards
-    that clone, only when it is clean, on main and no run holds the lock; a trial and a gate agent never move it."""
+    that clone, only when it is clean, on main and no run holds the lock; a trial never moves it."""
 
     only = "tsan"
     scheduled = SkipsATestedVersion.scheduled
