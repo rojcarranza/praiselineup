@@ -38,6 +38,14 @@ final class SongImportTests: XCTestCase {
         return names.filter { $0.lowercased().hasSuffix(".pdf") }.sorted().map { Self.folder.appendingPathComponent($0) }
     }
 
+    /// Every visible entry of the folder, as `SongImport.read` lists them: the PDFs and what else the church keeps there (its Not SongSelect
+    /// folder), each of which the review counts or names.
+    private func worshipChordsEntries() throws -> [String] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: Self.folder.path))?.filter { !$0.hasPrefix(".") } ?? []
+        guard !names.isEmpty else { throw XCTSkip("The Worship Chords folder is not on this computer (\(Self.folder.path))") }
+        return names
+    }
+
     private func makeStore() -> ChurchStore {
         ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)"))
     }
@@ -72,12 +80,13 @@ final class SongImportTests: XCTestCase {
 
     func testImportingTheWholeFolderGivesOneSongPerCCLINumberAndImportingAgainAddsNone() throws {
         let files = try worshipChordsFiles()
+        let entries = try worshipChordsEntries()
         let store = makeStore()
         let before = store.songs.count
         // Read now, not from RealSheets' copy: the church adds sheets to the folder while the suite runs, and a copy an earlier test
         // read would not match the files listed just above.
         let candidates = SongImport.read([Self.folder])
-        XCTAssertEqual(candidates.count, files.count)
+        XCTAssertEqual(candidates.count, entries.count, "every visible entry is a candidate, none is left out")
         let review = SongImport.review(candidates, existing: store.songs)
         // One song per CCLI number the complete SongSelect sheets print, and one for each other chord sheet.
         let numbers = Set(files.map(RealSheets.reading(of:)).filter { $0.isComplete && $0.isSongSelectLayout }.compactMap(\.ccliNumber))
@@ -89,8 +98,9 @@ final class SongImportTests: XCTestCase {
         XCTAssertEqual(review.songs.count, songCount)
         XCTAssertEqual(Set(review.songs.map(\.song.id)).count, songCount)
         XCTAssertEqual(
-            review.unreadable.map(\.fileName).sorted(), Self.notCompleteSongSelect.filter { !Self.otherChordSheets.contains($0) },
-            "named in the review list, never saved")
+            review.unreadable.map(\.fileName).sorted(),
+            (Self.notCompleteSongSelect.filter { !Self.otherChordSheets.contains($0) } + entries.filter { !$0.lowercased().hasSuffix(".pdf") }).sorted(),
+            "named in the review list, never saved: the incomplete sheets and what is no PDF, the Not SongSelect folder among them")
         XCTAssertEqual(review.alreadyCount, 0)
         XCTAssertTrue(review.songs.contains { $0.otherKeys.count >= 1 && $0.files.count >= 2 }, "several keys of one song become one song")
         for song in review.newSongs where song.id.hasPrefix("ccli-") {
@@ -112,12 +122,12 @@ final class SongImportTests: XCTestCase {
     /// the same order, and the overlay's Reading N of M count still goes up one file at a time, in order." One reader is today's
     /// reading, one file after another.
     func testReadingAFolderSeveralFilesAtOnceGivesEachFileAsReadingThemOneAtATimeAndCountsThemInOrder() throws {
-        let files = try worshipChordsFiles()
+        let entries = try worshipChordsEntries()
         XCTAssertGreaterThan(SongImport.readers, 1, "a folder is read several files at once")
         let counts = Counts()
         let together = SongImport.read([Self.folder]) { done, total in counts.hear(done, total) }
         let oneAtATime = SongImport.read([Self.folder], readers: 1)
-        XCTAssertEqual(together.count, files.count)
+        XCTAssertEqual(together.count, entries.count)
         XCTAssertEqual(together.map(\.fileName), oneAtATime.map(\.fileName), "the files are listed in the same order")
         for (read, alone) in zip(together, oneAtATime) {
             // A picture's check page has an id of its own on every reading; what it shows is its pages and the unsure chords.
@@ -127,8 +137,8 @@ final class SongImportTests: XCTestCase {
             (read.picture, alone.picture) = (nil, nil)
             XCTAssertEqual(read, alone, "\(read.fileName) reads as it does on its own")
         }
-        XCTAssertEqual(counts.heard.map(\.done), Array(1...files.count), "each file counted once, in order")
-        XCTAssertEqual(Set(counts.heard.map(\.total)), [files.count])
+        XCTAssertEqual(counts.heard.map(\.done), Array(1...entries.count), "each file counted once, in order")
+        XCTAssertEqual(Set(counts.heard.map(\.total)), [entries.count])
     }
 
     // PREB-69: importing again after sync must not save a second copy; a synced song has a UUID id, so its CCLI number is what matches.

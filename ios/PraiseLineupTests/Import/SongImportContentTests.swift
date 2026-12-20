@@ -3,65 +3,63 @@
 // files are all counted, and the Files picker offers every file. One sheet, Amazing Grace, is written as each kind of file
 // (`Support/ImportSampleFiles.swift`); the readers of each kind keep their own tests in SongImportTests.
 
+import Foundation
+import Testing
 import UniformTypeIdentifiers
-import XCTest
 
 @testable import PraiseLineup
 
-/// Intent (PLS-1190's approved plan, part read-by-content): "Make Add song read every file by its content, never by its file name. Today a
-/// chord sheet named .md or .csv is refused although the Files picker offers it, and folder files with unknown endings are left out with
-/// nothing said." Model rule 1: the same thing is read the same way whatever its file is called. Rule 3: nothing brought is lost without
-/// a word. Rule 8: only a chord sheet becomes a song; an empty, damaged or unrelated file is never saved.
-@MainActor
-final class SongImportContentTests: XCTestCase {
-    private var root = URL(fileURLWithPath: "/")
+/// The kinds of file that hold a chord sheet, each as a program writes it.
+private enum Sheet: String, CaseIterable, Sendable {
+    case chordsAboveWords, chordProBrackets, bothMixed, word, rtf, textPDF, picturePDF, picture
 
-    override func setUpWithError() throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("pl-content-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-    }
+    var data: Data {
+        switch self {
+        case .chordsAboveWords: Data(ImportSampleFiles.amazingGrace.utf8)
+        case .chordProBrackets: Data(ImportSampleFiles.amazingGraceChordPro.utf8)
+        case .bothMixed:
+            Data(
+                """
+                Amazing Grace
+                John Newton
+                Key: G
 
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: root)
-    }
-
-    /// The kinds of file that hold a chord sheet, each as a program writes it.
-    private enum Sheet: String, CaseIterable {
-        case chordsAboveWords, chordProBrackets, bothMixed, word, rtf, textPDF, picturePDF, picture
-
-        var data: Data {
-            switch self {
-            case .chordsAboveWords: Data(ImportSampleFiles.amazingGrace.utf8)
-            case .chordProBrackets: Data(ImportSampleFiles.amazingGraceChordPro.utf8)
-            case .bothMixed:
-                Data(
-                    """
-                    Amazing Grace
-                    John Newton
-                    Key: G
-
-                    Verse 1
-                    [G]Amazing [G7]grace, how [C]sweet the [G]sound
-                    Em       D
-                    That saved a wretch like me
-                    """.utf8)
-            case .word: ImportSampleFiles.docx
-            case .rtf: ImportSampleFiles.rtf
-            case .textPDF: ImportSampleFiles.textPDF
-            case .picturePDF: ImportSampleFiles.picturePDF
-            case .picture: ImportSampleFiles.png
-            }
+                Verse 1
+                [G]Amazing [G7]grace, how [C]sweet the [G]sound
+                Em       D
+                That saved a wretch like me
+                """.utf8)
+        case .word: ImportSampleFiles.docx
+        case .rtf: ImportSampleFiles.rtf
+        case .textPDF: ImportSampleFiles.textPDF
+        case .picturePDF: ImportSampleFiles.picturePDF
+        case .picture: ImportSampleFiles.png
         }
-
-        /// Pictures are read with Vision, which takes seconds a page, so they are tried under fewer names.
-        var isPicture: Bool { self == .picturePDF || self == .picture }
     }
 
-    /// Names a person or another app gives a file; the wrong ones (a text file called .pdf, a PDF called .txt) are the sharpest.
-    private static let names = ["grace", "grace.md", "grace.csv", "grace.txt", "grace.pdf", "grace.png", "grace.docx", "grace.rtf", "grace.pro", "grace.cho"]
-    private static let pictureNames = ["grace", "grace.md", "grace.txt", "grace.pdf"]
+    /// What `SongImport.kind(of:)` makes of it.
+    var kind: ImportFileKind {
+        switch self {
+        case .chordsAboveWords, .chordProBrackets, .bothMixed: .chordPro
+        case .word, .rtf: .document
+        case .textPDF, .picturePDF: .songSelectPDF
+        case .picture: .picture
+        }
+    }
 
-    private func write(_ data: Data, named name: String, in folder: URL? = nil) throws -> URL {
+    /// Pictures are read with Vision, which takes seconds a page, so they are tried under fewer names.
+    var isPicture: Bool { self == .picturePDF || self == .picture }
+}
+
+/// A folder of the test's own, removed when the test ends. A file is written into it under any name.
+private struct Scratch: ~Copyable {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("pl-content-\(UUID().uuidString)", isDirectory: true)
+
+    init() throws { try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true) }
+    deinit { try? FileManager.default.removeItem(at: root) }
+
+    @discardableResult
+    func write(_ data: Data, named name: String, in folder: URL? = nil) throws -> URL {
         let dir = folder ?? root.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent(name)
@@ -69,135 +67,184 @@ final class SongImportContentTests: XCTestCase {
         return url
     }
 
-    private static let notSaved = (
-        noChords: "Not saved: no chords found in this file", unreadable: "Not saved: this file could not be read"
-    )
+    func folder(_ name: String) throws -> URL {
+        let url = root.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+}
 
+/// The lines the review shows, as the approved design draws them (design-system add-song card).
+private enum NotSaved {
+    static let noChords = "Not saved: no chords found in this file"
+    static let unreadable = "Not saved: this file could not be read"
+}
+
+/// Names a person or another app gives a file; the wrong ones (a text file called .pdf, a PDF called .txt) are the sharpest.
+private let names = ["grace", "grace.md", "grace.csv", "grace.txt", "grace.pdf", "grace.png", "grace.docx", "grace.rtf", "grace.pro", "grace.cho"]
+private let pictureNames = ["grace", "grace.md", "grace.txt", "grace.pdf"]
+
+private struct NotSheet: Sendable {
+    let label: String
+    let data: Data
+    let line: String
+
+    static var all: [NotSheet] {
+        [
+            NotSheet(label: "words only", data: Data(ImportSampleFiles.wordsOnly.utf8), line: NotSaved.noChords),
+            NotSheet(label: "empty", data: Data(), line: NotSaved.unreadable),
+            NotSheet(
+                label: "recording", data: Data([0x49, 0x44, 0x33, 0x04, 0x00, 0x1F, 0x76, 0xFF, 0xFB] + Array(repeating: 0, count: 64)),
+                line: NotSaved.unreadable),
+            NotSheet(label: "damaged PDF", data: Data("%PDF-1.4\n1 0 obj << /Broken".utf8), line: NotSaved.unreadable),
+            NotSheet(label: "damaged picture", data: Data(ImportSampleFiles.png.prefix(40)), line: NotSaved.unreadable),
+            NotSheet(
+                label: "zip that is no Word file", data: Data([0x50, 0x4B, 0x03, 0x04] + Array(repeating: 7, count: 40)), line: NotSaved.unreadable),
+        ]
+    }
+}
+
+/// Intent (PLS-1190's approved plan, part read-by-content): "Make Add song read every file by its content, never by its file name. Today a
+/// chord sheet named .md or .csv is refused although the Files picker offers it, and folder files with unknown endings are left out with
+/// nothing said." Model rule 1: the same thing is read the same way whatever its file is called. Rule 3: nothing brought is lost without
+/// a word. Rule 8: only a chord sheet becomes a song; an empty, damaged or unrelated file is never saved.
+struct SongImportContentTests {
     // MARK: Rule 1: the same sheet reads the same under any file name
 
-    func testTheSameChordSheetReadsTheSameUnderAnyFileName() throws {
-        for sheet in Sheet.allCases {
-            for name in sheet.isPicture ? Self.pictureNames : Self.names {
-                let url = try write(sheet.data, named: name)
-                let c = SongImport.candidate(for: url)
-                XCTAssertTrue(c.isComplete, "\(sheet) named \(name): \(c.problems.joined(separator: ", "))")
-                XCTAssertEqual(c.song?.chart.sections.first?.chords.prefix(3), ["G", "G7", "C"], "\(sheet) named \(name)")
-                if !sheet.isPicture {
-                    XCTAssertEqual(c.song?.title, "Amazing Grace", "\(sheet) named \(name)")
-                    XCTAssertEqual(c.song?.chart.chords, ImportSampleFiles.chords, "\(sheet) named \(name)")
-                    XCTAssertEqual(c.song?.id, "cho-amazinggrace", "\(sheet) named \(name)")
-                }
+    @Test(arguments: Sheet.allCases)
+    fileprivate func theSameChordSheetReadsTheSameUnderAnyFileName(_ sheet: Sheet) throws {
+        let scratch = try Scratch()
+        for name in sheet.isPicture ? pictureNames : names {
+            let c = SongImport.candidate(for: try scratch.write(sheet.data, named: name))
+            #expect(c.isComplete, "\(sheet) named \(name): \(c.problems.joined(separator: ", "))")
+            #expect(c.song?.chart.sections.first?.chords.prefix(3) == ["G", "G7", "C"], "\(sheet) named \(name)")
+            if !sheet.isPicture {
+                #expect(c.song?.title == "Amazing Grace", "\(sheet) named \(name)")
+                #expect(c.song?.chart.chords == ImportSampleFiles.chords, "\(sheet) named \(name)")
+                #expect(c.song?.id == "cho-amazinggrace", "\(sheet) named \(name)")
             }
         }
     }
 
-    func testAFileIsToldByItsFirstBytesAndNotByItsName() throws {
-        let cases: [(Sheet, ImportFileKind)] = [
-            (.chordsAboveWords, .chordPro), (.chordProBrackets, .chordPro), (.bothMixed, .chordPro), (.word, .document), (.rtf, .document),
-            (.textPDF, .songSelectPDF), (.picturePDF, .songSelectPDF), (.picture, .picture),
-        ]
-        for (sheet, kind) in cases {
-            for name in ["grace", "grace.md", "grace.pdf", "grace.png", "grace.txt"] {
-                XCTAssertEqual(SongImport.kind(of: try write(sheet.data, named: name)), kind, "\(sheet) named \(name)")
-            }
+    @Test(arguments: Sheet.allCases)
+    fileprivate func aFileIsToldByItsFirstBytesAndNotByItsName(_ sheet: Sheet) throws {
+        let scratch = try Scratch()
+        for name in ["grace", "grace.md", "grace.pdf", "grace.png", "grace.txt"] {
+            #expect(SongImport.kind(of: try scratch.write(sheet.data, named: name)) == sheet.kind, "\(sheet) named \(name)")
         }
     }
 
-    func testTextInAnotherEncodingIsStillText() throws {
+    @Test
+    func textInAnotherEncodingIsStillText() throws {
+        let scratch = try Scratch()
         let sheet = ImportSampleFiles.amazingGrace
-        let utf16 = try XCTUnwrap(sheet.data(using: .utf16))
-        let latin = try XCTUnwrap("\(sheet)\nCafé".data(using: .windowsCP1252))
+        let utf16 = try #require(sheet.data(using: .utf16))
+        let latin = try #require("\(sheet)\nCafé".data(using: .windowsCP1252))
         for (label, data) in [("UTF-16 with a mark", utf16), ("Windows-1252", latin)] {
-            let c = SongImport.candidate(for: try write(data, named: "grace.md"))
-            XCTAssertTrue(c.isComplete, "\(label): \(c.problems.joined(separator: ", "))")
-            XCTAssertEqual(c.song?.chart.chords, ImportSampleFiles.chords, label)
+            let c = SongImport.candidate(for: try scratch.write(data, named: "grace.md"))
+            #expect(c.isComplete, "\(label): \(c.problems.joined(separator: ", "))")
+            #expect(c.song?.chart.chords == ImportSampleFiles.chords, "\(label)")
         }
     }
 
-    func testAnRTFDPackageIsOneFileWhetherPickedAloneOrInAFolder() throws {
-        let folder = root.appendingPathComponent("rtfd", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    @Test
+    func anRTFDPackageIsOneFileWhetherPickedAloneOrInAFolder() throws {
+        let scratch = try Scratch()
+        let folder = try scratch.folder("rtfd")
         let package = folder.appendingPathComponent("grace.rtfd")
         try ImportSampleFiles.rtfd.write(to: package, options: .atomic, originalContentsURL: nil)
-        XCTAssertEqual(SongImport.kind(of: package), .document)
+        #expect(SongImport.kind(of: package) == .document)
         for picked in [package, folder] {
             let candidates = SongImport.read([picked])
-            XCTAssertEqual(candidates.map(\.fileName), ["grace.rtfd"], "\(picked.lastPathComponent) is one file, not a folder of its inside")
-            XCTAssertEqual(candidates.first?.song?.chart.chords, ImportSampleFiles.chords)
+            #expect(candidates.map(\.fileName) == ["grace.rtfd"], "\(picked.lastPathComponent) is one file, not a folder of its inside")
+            #expect(candidates.first?.song?.chart.chords == ImportSampleFiles.chords)
         }
     }
 
     // MARK: Rule 8: only a chord sheet becomes a song
 
-    private func notSheets() throws -> [(label: String, data: Data, line: String)] {
-        let truncatedPNG = ImportSampleFiles.png.prefix(40)
-        return [
-            ("words only", Data(ImportSampleFiles.wordsOnly.utf8), Self.notSaved.noChords),
-            ("empty", Data(), Self.notSaved.unreadable),
-            ("recording", Data([0x49, 0x44, 0x33, 0x04, 0x00, 0x1F, 0x76, 0xFF, 0xFB] + Array(repeating: 0, count: 64)), Self.notSaved.unreadable),
-            ("damaged PDF", Data("%PDF-1.4\n1 0 obj << /Broken".utf8), Self.notSaved.unreadable),
-            ("damaged picture", Data(truncatedPNG), Self.notSaved.unreadable),
-            ("zip that is no Word file", Data([0x50, 0x4B, 0x03, 0x04] + Array(repeating: 7, count: 40)), Self.notSaved.unreadable),
-        ]
+    @Test(arguments: NotSheet.all)
+    fileprivate func aFileThatIsNoChordSheetIsNamedAndNeverSavedUnderAnyName(_ item: NotSheet) throws {
+        let scratch = try Scratch()
+        for name in ["notes", "notes.txt", "notes.md", "notes.pdf", "notes.png", "notes.docx"] {
+            let c = SongImport.candidate(for: try scratch.write(item.data, named: name))
+            #expect(c.song == nil, "\(item.label) named \(name) was saved")
+            #expect(c.problems == [item.line], "\(item.label) named \(name)")
+        }
     }
 
-    func testAFileThatIsNoChordSheetIsNamedAndNeverSavedUnderAnyName() throws {
-        for item in try notSheets() {
-            for name in ["notes", "notes.txt", "notes.md", "notes.pdf", "notes.png", "notes.docx"] {
-                let c = SongImport.candidate(for: try write(item.data, named: name))
-                XCTAssertNil(c.song, "\(item.label) named \(name) was saved")
-                XCTAssertEqual(c.problems, [item.line], "\(item.label) named \(name)")
-            }
-        }
+    /// A zip is opened as a Word file only up to a size: a backup or a folder of stems picked with the sheets must not be loaded whole.
+    @Test
+    func aLargeZipIsNamedWithoutBeingOpenedAsAWordFile() throws {
+        let scratch = try Scratch()
+        let large = try scratch.write(Data([0x50, 0x4B, 0x03, 0x04]) + Data(count: 26_000_000), named: "stems.zip")
+        #expect(SongImport.kind(of: large) == .unknown)
+        #expect(SongImport.candidate(for: large).problems == [NotSaved.unreadable])
     }
 
     // MARK: Rule 3: nothing brought is lost without a word
 
-    func testEveryFileOfAPickedFolderIsCountedAndTheOnesThatAreNoChordSheetsAreNamed() throws {
-        let folder = root.appendingPathComponent("Sunday", isDirectory: true)
+    @Test
+    func everyFileOfAPickedFolderIsCountedAndTheOnesThatAreNoChordSheetsAreNamed() throws {
+        let scratch = try Scratch()
+        let folder = try scratch.folder("Sunday")
         // Chord sheets under names the app never knew, and files that are none.
         let sheets: [(String, Data)] = [
             ("grace.md", Sheet.chordsAboveWords.data), ("grace", Sheet.chordProBrackets.data), ("grace.csv", Sheet.rtf.data),
             ("grace.bin", Sheet.word.data), ("grace.dat", Sheet.textPDF.data),
         ]
-        for (name, data) in sheets { _ = try write(data, named: name, in: folder) }
-        let others = try notSheets()
-        for (index, item) in others.enumerated() { _ = try write(item.data, named: "other-\(index).xyz", in: folder) }
-        try FileManager.default.createDirectory(at: folder.appendingPathComponent("Archive"), withIntermediateDirectories: true)
-        _ = try write(Data("hidden".utf8), named: ".DS_Store", in: folder)
+        for (name, data) in sheets { try scratch.write(data, named: name, in: folder) }
+        let others = NotSheet.all
+        for (index, item) in others.enumerated() { try scratch.write(item.data, named: "other-\(index).xyz", in: folder) }
+        _ = try scratch.folder("Sunday/Archive")
+        try scratch.write(Data("hidden".utf8), named: ".DS_Store", in: folder)
 
         let candidates = SongImport.read([folder])
-        XCTAssertEqual(candidates.count, sheets.count + others.count + 1, "every visible entry of the folder is a candidate")
+        #expect(candidates.count == sheets.count + others.count + 1, "every visible entry of the folder is a candidate")
         let review = SongImport.review(candidates, existing: [])
-        XCTAssertEqual(review.fileCount, candidates.count)
-        XCTAssertEqual(review.songs.count, 1, "five files of one song are one song")
-        XCTAssertEqual(review.songs.first?.files.count, sheets.count)
-        XCTAssertEqual(
-            review.unreadable.map(\.fileName).sorted(), (others.indices.map { "other-\($0).xyz" } + ["Archive"]).sorted(),
+        #expect(review.fileCount == candidates.count)
+        #expect(review.songs.count == 1, "five files of one song are one song")
+        #expect(review.songs.first?.files.count == sheets.count)
+        #expect(
+            review.unreadable.map(\.fileName).sorted() == (others.indices.map { "other-\($0).xyz" } + ["Archive"]).sorted(),
             "each file that is no chord sheet is named in the review")
-        XCTAssertTrue(review.unreadable.allSatisfy { !$0.problems.isEmpty }, "each names why it is not saved")
-        XCTAssertTrue(review.summary.contains("\(review.unreadable.count) files could not be read fully"), review.summary)
+        #expect(review.unreadable.allSatisfy { !$0.problems.isEmpty }, "each names why it is not saved")
+        #expect(review.summary.contains("\(review.unreadable.count) files could not be read fully"), "\(review.summary)")
     }
 
-    func testFilesAndFoldersPickedTogetherAreAllCounted() throws {
-        let folder = root.appendingPathComponent("Folder", isDirectory: true)
-        _ = try write(Sheet.chordsAboveWords.data, named: "a.md", in: folder)
-        _ = try write(Data(), named: "empty", in: folder)
-        let alone = try write(Sheet.rtf.data, named: "b.csv")
+    @Test
+    func filesAndFoldersPickedTogetherAreAllCounted() throws {
+        let scratch = try Scratch()
+        let folder = try scratch.folder("Folder")
+        try scratch.write(Sheet.chordsAboveWords.data, named: "a.md", in: folder)
+        try scratch.write(Data(), named: "empty", in: folder)
+        let alone = try scratch.write(Sheet.rtf.data, named: "b.csv")
         let candidates = SongImport.read([alone, folder])
-        XCTAssertEqual(candidates.map(\.fileName), ["b.csv", "a.md", "empty"])
-        XCTAssertEqual(candidates.filter { $0.song != nil }.count, 2)
+        #expect(candidates.map(\.fileName) == ["b.csv", "a.md", "empty"])
+        #expect(candidates.filter { $0.song != nil }.count == 2)
     }
 
-    // MARK: The Files picker
+    // MARK: The Files picker and the reading overlay
 
-    func testTheFilesPickerOffersEveryFileAndFolder() {
-        let offered = SongImport.contentTypes
-        for ext in ["md", "csv", "webp", "gif", "pro", "xyz", "pdf", "rtfd"] {
-            let type = UTType(filenameExtension: ext) ?? .data
-            XCTAssertTrue(offered.contains { type.conforms(to: $0) }, ".\(ext) is offered")
-        }
-        XCTAssertTrue(offered.contains { UTType.folder.conforms(to: $0) }, "a folder is offered")
-        XCTAssertTrue(offered.contains { UTType.data.conforms(to: $0) }, "a file with no ending is offered")
+    @Test(arguments: ["md", "csv", "webp", "gif", "pro", "xyz", "pdf", "rtfd"])
+    func theFilesPickerOffersEveryFile(_ ext: String) {
+        let type = UTType(filenameExtension: ext) ?? .data
+        #expect(SongImport.contentTypes.contains { type.conforms(to: $0) }, ".\(ext) is offered")
+    }
+
+    @Test
+    func theFilesPickerOffersFoldersAndFilesWithNoEnding() {
+        #expect(SongImport.contentTypes.contains { UTType.folder.conforms(to: $0) }, "a folder is offered")
+        #expect(SongImport.contentTypes.contains { UTType.data.conforms(to: $0) }, "a file with no ending is offered")
+    }
+
+    /// The overlay says pictures take longer when the pick may hold one; a file's name does not tell, so its first bytes do.
+    @Test
+    func theOverlayCountsAPDFAPictureOrAFolderAsPicturesWhateverTheyAreCalled() throws {
+        let scratch = try Scratch()
+        #expect(SongImport.mayHoldPictures([try scratch.write(Sheet.textPDF.data, named: "sheet.txt")]))
+        #expect(SongImport.mayHoldPictures([try scratch.write(Sheet.picture.data, named: "photo.md")]))
+        #expect(SongImport.mayHoldPictures([try scratch.folder("Songs")]))
+        #expect(!SongImport.mayHoldPictures([try scratch.write(Sheet.chordsAboveWords.data, named: "sheet.pdf")]))
     }
 }

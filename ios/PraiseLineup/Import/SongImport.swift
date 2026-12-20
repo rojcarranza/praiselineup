@@ -80,18 +80,42 @@ extension SongImport {
         (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)?.conforms(to: .rtfd) == true
     }
 
-    private static func format(of url: URL) -> Format {
-        if isRTFDPackage(url) { return .rtfd }
-        if isFolder(url) { return .folder }
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return .unreadable }
+    /// The longest zip tried as a Word file; WordDocument holds the whole file in memory, up to eight at once, so a backup or stems folder is skipped.
+    private static let longestWord = 25_000_000
+
+    private static func format(of url: URL) -> Format { classify(url).format }
+
+    /// The file's format, and for a Word file its text, which the check had to read and the reader then does not read again.
+    private static func classify(_ url: URL) -> (format: Format, wordText: String?) {
+        if isRTFDPackage(url) { return (.rtfd, nil) }
+        if isFolder(url) { return (.folder, nil) }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return (.unreadable, nil) }
         defer { try? handle.close() }
-        guard let head = try? handle.read(upToCount: sniffed), !head.isEmpty else { return .unreadable }
-        if head.prefix(1024).range(of: Data("%PDF-".utf8)) != nil { return .pdf }
-        if head.starts(with: Data(#"{\rtf"#.utf8)) { return .rtf }
-        if head.starts(with: [0x50, 0x4B, 0x03, 0x04]) { return WordDocument.text(url: url) == nil ? .unreadable : .word }
-        if isPicture(url) { return .picture }
+        guard let head = try? handle.read(upToCount: sniffed), !head.isEmpty else { return (.unreadable, nil) }
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? head.count
-        return size <= longestText && decodedText(head) != nil ? .text : .unreadable
+        if head.prefix(1024).range(of: Data("%PDF-".utf8)) != nil { return (.pdf, nil) }
+        if head.starts(with: Data(#"{\rtf"#.utf8)) { return (.rtf, nil) }
+        if head.starts(with: [0x50, 0x4B, 0x03, 0x04]) {
+            guard size <= longestWord, let text = WordDocument.text(url: url) else { return (.unreadable, nil) }
+            return (.word, text)
+        }
+        if isPicture(url) { return (.picture, nil) }
+        return (size <= longestText && decodedText(head) != nil ? .text : .unreadable, nil)
+    }
+
+    /// Whether a pick may hold pictures to read, for the overlay's words: a folder, a PDF or a picture, told without decoding anything.
+    /// The picked files are opened inside their security scope, which a file from iCloud Drive or another provider needs.
+    static func mayHoldPictures(_ urls: [URL]) -> Bool {
+        urls.contains { url in
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            if isFolder(url) { return true }
+            guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+            defer { try? handle.close() }
+            if let head = try? handle.read(upToCount: 1024), head.range(of: Data("%PDF-".utf8)) != nil { return true }
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), let type = CGImageSourceGetType(source) else { return false }
+            return UTType(type as String)?.conforms(to: .image) == true
+        }
     }
 
     /// A picture the system decodes in full; a file cut short or damaged is not one.
@@ -116,7 +140,7 @@ extension SongImport {
 
     /// Reads one file. Nothing is saved here; the review does that.
     static func candidate(for url: URL) -> ImportCandidate {
-        let format = format(of: url)
+        let (format, wordText) = classify(url)
         switch format {
         case .pdf:
             let reading = SongSelectPDF.read(url: url)
@@ -139,7 +163,7 @@ extension SongImport {
         case .picture:
             return pictureCandidate(url: url, kind: .picture, reading: PictureSheet.read(image: url))
         case .text, .rtf, .rtfd, .word:
-            return chordProCandidate(url: url, format: format)
+            return chordProCandidate(url: url, format: format, wordText: wordText)
         case .folder:
             return ImportCandidate(url: url, kind: .unknown, problems: [String(localized: "Not saved: this is a folder; pick it to read the files inside")])
         case .unreadable:
@@ -226,9 +250,11 @@ extension SongImport {
 
     // MARK: ChordPro
 
-    private static func chordProCandidate(url: URL, format: Format) -> ImportCandidate {
+    private static func chordProCandidate(url: URL, format: Format, wordText: String?) -> ImportCandidate {
         let kind = format.kind
-        guard let text = format == .text ? plainText(url: url) : documentText(url: url, format: format) else { return notRead(url, kind: kind) }
+        guard let text = format == .text ? plainText(url: url) : wordText ?? documentText(url: url, format: format) else {
+            return notRead(url, kind: kind)
+        }
         return textCandidate(url: url, kind: kind, text: text, emptyProblem: notReadLine)
     }
 
@@ -238,7 +264,6 @@ extension SongImport {
 
     /// The words of a Word or RTF file; the chords are read from where they sit in the text.
     private static func documentText(url: URL, format: Format) -> String? {
-        if format == .word { return WordDocument.text(url: url) }
         let type: NSAttributedString.DocumentType = format == .rtfd ? .rtfd : .rtf
         guard let text = try? NSAttributedString(url: url, options: [.documentType: type], documentAttributes: nil) else { return nil }
         return text.string.replacingOccurrences(of: "\u{2028}", with: "\n").replacingOccurrences(of: "\u{2029}", with: "\n")
