@@ -68,7 +68,7 @@ Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
    **(unverified)** the install commands; use the official pages for each tool.
 2. Install the GitHub command-line tool `gh` and `gh-axi` if you use GitHub from a terminal, and sign in with `gh auth login`.
    Everything else goes through `gh-axi`, which runs `gh` underneath and reads its sign-in; `gh auth` is the one plain `gh` command.
-3. Install `baseline` from the owner's dotfiles (**unverified** here).
+3. Install `baseline` from its own repository with its `install.sh`.
    Its gate is the check before every push, see [SERVICES.md](SERVICES.md), baseline gate.
 
 ## 6. Get access to the secrets

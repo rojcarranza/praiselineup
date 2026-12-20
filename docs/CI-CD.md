@@ -12,7 +12,8 @@ Every statement is marked:
 
 ## Summary
 
-  Infinitary's own review and checks come first, then the push hook asks for a `baseline gate` record before a push.
+- **No hosted checks.**
+  GitHub runs no checks on pull requests here.
   Infinitary's own review and checks come first, and `.githooks/pre-push` asks for a `baseline gate` record before a push.
   (Fact: `.github/workflows` holds one workflow, which runs no check.)
 - **One GitHub workflow.** `.github/workflows/close-batched-issues.yml` closes the issues named by a change that merged through a batch pull request.
@@ -290,6 +291,7 @@ flowchart TD
 ## What GitHub runs
 
 - **Pull requests:** nothing: the one workflow runs on comments only.
+  (Fact: `.github/workflows`.)
 - **Issues:** `close-batched-issues.yml`, on comments only.
   (Fact: the workflow.)
 - **Branches and tags:** the pre-push hook lets a task branch reach `origin`, and otherwise only new release tags.
@@ -301,12 +303,10 @@ These are outside this repository, or were not read in full.
 They are inference or unverified:
 
 - **`baseline`.**
-  The `baseline` program that runs the lint and picks the unit tests comes from the owner's dotfiles, not this repository.
+  The `baseline` program that runs the lint and picks the unit tests comes from its own repository (its `install.sh`), not this one.
 - **The batch and queue.**
   The task runner that forms batches, orders approved changes and decides when a batch is ready is not in this repository.
   Only the workflow's header describes its effect on GitHub.
-- **The gate's own steps and their order beyond the attestation.**
-  Taken from one pull request's attestation, not from the gate's configuration.
 - **Whether rojs-air runs the nightly today**, whether its `remotes` file is set, and which Macs have the job installed with `--scheduled`.
   Not checked on those Macs.
 - **Apple's processing times and review times.**

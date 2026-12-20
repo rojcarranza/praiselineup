@@ -37,7 +37,7 @@ root=$(cd "$here/../.." && pwd)
 lowest_ios=27.0
 
 # The run id when this working copy is a gate run's worktree, <gate home>/worktrees/<repository id>/<run id>, or when the gate's
-# agent marker is set; empty otherwise. .claude/hooks/gate_simulators.py reads the run id the same way.
+# agent marker is set; empty otherwise.
 gate_run=""
 run_dir=""
 new=""

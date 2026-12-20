@@ -9,9 +9,52 @@ Run with: python3 scripts/test_gate_guard_clone.py
 """
 
 import os
+import shutil
+import subprocess
+import tempfile
 import unittest
 
-from gate_guard_scratch import Scratch, git, write, make_repo, GIT_HOOKS
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GIT_HOOKS = os.path.join(REPO, ".githooks")
+
+
+def clean_env():
+    """The environment of a process the test starts: no ambient git state."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update({
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.com",
+        "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.com",
+    })
+    return env
+
+
+def git(cwd, *args, env, check=True):
+    return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=check, timeout=60)
+
+
+def write(path, text):
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def make_repo(path, env):
+    git(None, "init", "-q", "-b", "main", path, env=env)
+    write(os.path.join(path, "README.md"), "scratch\n")
+    git(path, "add", "README.md", env=env)
+    git(path, "commit", "-qm", "first", env=env)
+    return path
+
+
+class Scratch(unittest.TestCase):
+    """A scratch folder, removed after each test, and the clean environment to run git in."""
+
+    def setUp(self):
+        self.scratch = os.path.realpath(tempfile.mkdtemp(prefix="push-hook-"))
+        self.addCleanup(shutil.rmtree, self.scratch, True)
+        self.env = clean_env()
+
 
 # A task branch as the crew names them.
 TASK_BRANCH = "inf/baseline-rollout-de50"
@@ -23,10 +66,9 @@ class CloneHooks(Scratch):
     def setUp(self):
         super().setUp()
         self.clone = make_repo(os.path.join(self.scratch, "clone"), self.env)
-        for name in ("origin",):
-            bare = os.path.join(self.scratch, name + ".git")
-            git(None, "init", "-q", "--bare", bare, env=self.env)
-            git(self.clone, "remote", "add", name, bare, env=self.env)
+        bare = os.path.join(self.scratch, "origin.git")
+        git(None, "init", "-q", "--bare", bare, env=self.env)
+        git(self.clone, "remote", "add", "origin", bare, env=self.env)
         git(self.clone, "config", "core.hooksPath", GIT_HOOKS, env=self.env)
         git(self.clone, "checkout", "-qb", TASK_BRANCH, env=self.env)
 
