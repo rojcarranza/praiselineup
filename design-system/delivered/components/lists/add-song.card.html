@@ -1,0 +1,142 @@
+<!-- @dsCard group="Lists" viewport="1180x2300" name="Add song" subtitle="The Add song sheet with Import a chord sheet and Create a song, the one song editor, the review line for files that are not chord sheets and the shared workflow" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
+.as{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px;align-items:start}
+.lbl{font:600 11px/1.3 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);margin:0 0 8px}
+.sheet{background:var(--surface-raised);border-radius:var(--radius-sheet);border:1px solid var(--border-subtle);padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.sbar{display:flex;align-items:center;justify-content:space-between;min-height:44px}.sbar b{font:600 17px/1 var(--font-sans)}
+.sbar a{min-width:64px;font:600 17px/1 var(--font-sans);color:var(--accent)}
+.sbar a.r{text-align:right}
+.x{width:44px;height:44px;border-radius:50%;background:var(--surface-sunken);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:22px}
+.card{background:var(--surface-card);border-radius:var(--radius-card);overflow:hidden}
+.sec-h{font:600 13px/18px var(--font-sans);color:var(--text-secondary);margin:0 4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 16px;border-radius:var(--radius-pill);background:var(--surface-sunken);font:600 15px/44px var(--font-sans);color:var(--text-primary)}
+.chip.on{background:var(--accent-soft);color:var(--accent-soft-text)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:56px;border-top:1px solid var(--separator)}
+.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font:400 17px/1.3 var(--font-sans)}.row .t span{display:block;font:400 15px/1.3 var(--font-sans);color:var(--text-secondary)}
+.tile{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--look-sky-solid);color:var(--look-sky-glyph);font-size:17px}
+.tile.green{background:var(--look-green-solid);color:var(--look-green-glyph)}
+.tile.imp{background:var(--accent-fill,var(--accent));color:var(--text-on-accent);width:40px;height:40px;border-radius:12px}
+.tile.sun{background:var(--warning);color:#fff}
+.chev{color:var(--text-tertiary);font-size:20px}
+.menu{margin:-4px 0 0 46px;background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.14);overflow:hidden}
+.menu .row{padding:10px 14px;min-height:56px}
+.menu .tile{width:30px;height:30px;font-size:15px}
+.paste{min-height:44px;padding:0 16px;border-radius:var(--radius-pill);background:var(--accent-fill,var(--accent));color:var(--text-on-accent);font:600 15px/44px var(--font-sans);flex:none}
+.note{margin:0;font:400 13px/1.4 var(--font-sans);color:var(--text-secondary)}
+.field{background:var(--surface-card);border-radius:var(--radius-control);padding:12px 14px;min-height:44px}
+.field small{display:block;font:600 12px/1.3 var(--font-sans);color:var(--text-tertiary);margin-bottom:2px}
+.field b{font:500 17px/1.3 var(--font-sans)}
+.box{background:var(--surface-card);border-radius:var(--radius-control);padding:12px 14px;font:400 13px/1.55 var(--font-mono);white-space:pre;overflow:hidden;color:var(--text-primary)}
+.status{display:flex;align-items:center;gap:8px;font:600 15px/1.3 var(--font-sans);color:var(--accent-soft-text);background:var(--accent-soft);border-radius:var(--radius-control);padding:10px 14px;min-height:44px}
+.status.warn{background:var(--warning-soft);color:var(--warning-soft-text)}
+.prev{background:var(--surface-sunken);border-radius:var(--radius-control);padding:12px 14px}
+.prev i{display:block;font:700 13px/1.4 var(--font-mono);font-style:normal;color:var(--accent-soft-text)}
+.prev span{display:block;font:400 17px/1.4 var(--font-sans)}
+.prev em{display:block;font:700 11px/1 var(--font-sans);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--text-tertiary);margin:4px 0}
+.step{display:flex;align-items:center;gap:10px;min-height:44px;font:400 15px/1.3 var(--font-sans)}
+.stepper{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 4px;font:400 17px/1 var(--font-sans)}
+.stepper .s{display:flex;align-items:center;gap:6px}.stepper .s b{width:44px;height:44px;border-radius:50%;background:var(--surface-sunken);text-align:center;font:600 20px/44px var(--font-sans)}
+.btn{min-height:44px;border-radius:var(--radius-pill);border:0;padding:0 18px;font:600 15px/1 var(--font-sans);display:inline-flex;align-items:center;justify-content:center}
+.btn.pri{background:var(--accent-fill,var(--accent));color:var(--text-on-accent);width:100%}
+.btn.tinted{background:var(--accent-soft);color:var(--accent-soft-text)}
+.bad{color:var(--danger-soft-text)}
+.wf{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.wf div{background:var(--surface-card);border-radius:var(--radius-card);padding:14px}
+.wf b{display:block;font:600 17px/1.3 var(--font-sans)}.wf span{font:400 15px/1.4 var(--font-sans);color:var(--text-secondary)}
+.wf em{display:block;font:700 12px/1 var(--font-sans);font-style:normal;color:var(--accent);margin-bottom:6px;letter-spacing:.06em}
+</style></head><body>
+<div class="as">
+
+<p class="lbl">The shared workflow: every way to add a song is bring or make, check, save</p>
+<div class="wf" style="margin-bottom:22px">
+ <div><em>1 BRING OR MAKE</em><b>Import or Create</b><span>Files, Photos, Scan with the camera, Paste, Write it or Combine songs.</span></div>
+ <div><em>2 CHECK</em><b>See what was read</b><span>Pictures: the check page, then Review. Files: Review. Pasted or written text: the editor's chord count and preview.</span></div>
+ <div><em>3 SAVE</em><b>Into the Add to library</b><span>Where Add to stood when the sheet opened. Nothing is saved before this step.</span></div>
+</div>
+
+<div class="grid">
+
+<div><p class="lbl">Add song sheet, two rows, one pattern</p><div class="sheet">
+ <div class="sbar"><span style="width:44px"></span><b>Add song</b><span class="x">&times;</span></div>
+ <div style="display:flex;flex-direction:column;gap:8px;padding:0 4px"><span class="sec-h" style="margin:0">Add to</span>
+  <div class="chips"><span class="chip on">Mine</span><span class="chip">New Life</span><span class="chip">Praise</span></div></div>
+ <div class="card">
+  <div class="row"><span class="tile imp"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Import"><path d="M12 3v11"/><path d="M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span><div class="t"><b>Import a chord sheet</b><span>One you already have</span></div><span class="chev">&#8964;</span></div>
+  <div class="row"><span class="tile green">&#9998;</span><div class="t"><b>Create a song</b><span>Write one, or combine two</span></div><span class="chev">&#8964;</span></div>
+  <div class="row"><span class="tile sun">&#9835;</span><div class="t"><b>Pick from the Songbook</b><span>Public songs, ready to play</span></div><span class="chev">&rsaquo;</span></div>
+ </div>
+ <p class="note" style="padding:0 4px">Free songs: 8 of 30 used. Group songs never count toward your 30.</p>
+</div><p class="note" style="margin-top:8px">Pick from the Songbook, Add to and the free-songs line stay as built. Each row is at least 56 points tall; each menu row too.</p></div>
+
+<div><p class="lbl">Import a chord sheet, opened</p><div class="sheet">
+ <div class="sbar"><span style="width:44px"></span><b>Add song</b><span class="x">&times;</span></div>
+ <div class="card">
+  <div class="row"><span class="tile imp"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Import"><path d="M12 3v11"/><path d="M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span><div class="t"><b>Import a chord sheet</b><span>One you already have</span></div><span class="chev">&#8963;</span></div>
+ </div>
+ <div class="menu" style="margin-left:0">
+  <div class="row"><span class="tile">&#9636;</span><div class="t"><b>Files</b><span>PDF, Word, text, ChordPro or OnSong</span></div></div>
+  <div class="row"><span class="tile">&#9635;</span><div class="t"><b>Photos</b><span>A picture of a chord sheet</span></div></div>
+  <div class="row"><span class="tile">&#9703;</span><div class="t"><b>Scan with the camera</b><span>Paper; pages scanned together are one song</span></div></div>
+  <div class="row"><span class="tile">&#10063;</span><div class="t"><b>Paste</b><span>Text, a picture or a PDF you copied</span></div><span class="paste">Paste</span></div>
+ </div>
+</div><p class="note" style="margin-top:8px">The app reads each file by what is inside it, never by its name, so there is no type to choose. Paste is a panel, not a system menu: iOS draws the system Paste button as a view, and a menu holds only actions, so the button cannot sit in a menu (from the API, not yet tried on a device). Files, Photos and Scan are the same rows, so the panel stays one pattern.</p></div>
+
+<div><p class="lbl">Create a song, opened</p><div class="sheet">
+ <div class="sbar"><span style="width:44px"></span><b>Add song</b><span class="x">&times;</span></div>
+ <div class="card">
+  <div class="row"><span class="tile imp"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Import"><path d="M12 3v11"/><path d="M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span><div class="t"><b>Import a chord sheet</b><span>One you already have</span></div><span class="chev">&#8964;</span></div>
+  <div class="row"><span class="tile green">&#9998;</span><div class="t"><b>Create a song</b><span>Write one, or combine two</span></div><span class="chev">&#8963;</span></div>
+ </div>
+ <div class="menu" style="margin-left:0">
+  <div class="row"><span class="tile green">&#9998;</span><div class="t"><b>Write it</b><span>Chords above the words, or ChordPro</span></div></div>
+  <div class="row"><span class="tile sun">&#9776;</span><div class="t"><b>Combine songs</b><span>Sections from two songs, in one key</span></div></div>
+ </div>
+</div></div>
+
+<div><p class="lbl">The one song editor: chords above the words</p><div class="sheet">
+ <div class="sbar"><a>Cancel</a><b>New song</b><a class="r">Save</a></div>
+ <div class="field"><small>Title</small><b>Amazing Grace</b></div>
+ <div class="chips"><span class="chip">Verse</span><span class="chip">Chorus</span><span class="chip">Bridge</span><span class="chip">Tag</span></div>
+ <div class="box">Verse 1
+G           C       G
+Amazing grace, how sweet the sound
+G                   D
+That saved a wretch like me</div>
+ <div class="status">&#10003; 7 chords read, written above the words</div>
+ <div class="prev"><em>Live preview</em><i>G&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;C&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;G</i><span>Amazing grace, how sweet the sound</span></div>
+</div><p class="note" style="margin-top:8px">One chart box reads chords above the words, ChordPro in brackets, or both. Section chips add a heading at the cursor. Beats per chord is hidden here: it only applies to bracket chords.</p></div>
+
+<div><p class="lbl">The same editor: only bracket chords</p><div class="sheet">
+ <div class="sbar"><a>Cancel</a><b>New song</b><a class="r">Save</a></div>
+ <div class="field"><small>Title</small><b>Amazing Grace</b></div>
+ <div class="box">{start_of_verse}
+[G]Amazing [C]grace, how [G]sweet
+[G]That saved a [D]wretch like me</div>
+ <div class="status">&#10003; 5 chords read, in ChordPro brackets</div>
+ <div class="stepper"><span>Beats per chord</span><span class="s"><b>&minus;</b><span style="min-width:24px;text-align:center">4</span><b>+</b></span></div>
+ <div class="prev"><em>Live preview</em><i>G&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;C</i><span>Amazing grace, how sweet</span></div>
+</div><p class="note" style="margin-top:8px">Beats per chord shows only when the text holds only bracket chords, as the app decides it.</p></div>
+
+<div><p class="lbl">The editor with a web address</p><div class="sheet">
+ <div class="sbar"><a>Cancel</a><b>New song</b><a class="r" style="opacity:.4">Save</a></div>
+ <div class="field"><small>Title</small><b style="color:var(--text-tertiary)">Untitled</b></div>
+ <div class="box">https://example.org/amazing-grace</div>
+ <div class="status warn">This is a web address, not a chord sheet</div>
+ <button class="btn tinted" style="width:100%">Read this page</button>
+ <p class="note" style="padding:0 4px">Reads the page as the share panel does. Needs a connection; the address is sent only to that site.</p>
+</div><p class="note" style="margin-top:8px">The button reads the page in the app and puts the chords it finds into the box. Save stays off until the box holds chords or words.</p></div>
+
+<div><p class="lbl">Import review: a file that is not a chord sheet</p><div class="sheet">
+ <div class="sbar"><a>Discard</a><b>Review</b><span style="min-width:64px;text-align:right;font:400 15px/1 var(--font-sans);color:var(--text-secondary)">Mine</span></div>
+ <div class="card">
+  <div class="row"><span class="tile green">&#10003;</span><div class="t"><b>Amazing Grace</b><span>amazing-grace.pdf &middot; SongSelect chart</span></div></div>
+  <div class="row"><span class="tile green">&#10003;</span><div class="t"><b>How Great Thou Art</b><span>photo.jpg &middot; read from the picture</span></div></div>
+  <div class="row"><span class="tile" style="background:var(--danger-soft);color:var(--danger-soft-text)">!</span><div class="t"><b class="bad">notes.txt</b><span class="bad">Not saved: no chords found in this file</span></div></div>
+ </div>
+ <button class="btn pri">Save 2 songs</button>
+</div><p class="note" style="margin-top:8px">A file with no chords is named and left out; nothing disappears silently. An empty or damaged file reads "Not saved: this file could not be read".</p></div>
+
+</div></div></body></html>

@@ -78,7 +78,8 @@ The delivered files sit one folder down so that this README stays the project's 
 - Library, libraries first (PLS-764, built in PLS-765): `ui_kits/ios/LibraryScreen.jsx`, `IPadApp.jsx`, `App.jsx`, `data.js`, the two `index` pages and the two READMEs were copied from the Claude Design page after it gained the Library home, one library (A to Z, Recently added, letter index), search across libraries and the iPad sidebar's libraries, with the component namespace renamed as above.
   The app builds the captain's picks only: the shelf is Recently opened, search results sit under each library, and the iPad lists the libraries on Library's home as the phone does.
   Since PLS-1108 the iPad kit draws that by default, here and on the Claude Design page; its iPad libraries switch on Sidebar keeps the design's sidebar libraries, which are not built.
-  The design's Add song sheet still lacks Photos and Scan, which the app's sheet has, and its light look is still linen, not the app's light themes.
+  Its light look is still linen, not the app's light themes.
+  The Add song sheet is no longer behind: see Add song (PLS-1190) below.
 
 - Listen strip (PLS-787): `delivered/components/music/listen-strip.card.html` draws the strip the app builds, with cover art, Stop beside Play or Pause, the Spotify icon beside Open in Spotify, the lost-link and resume notes, and the accessibility-size layout.
   It is on the Claude Design page as the Listen strip component (group Music, `components/ListenStrip`), and the captain looked at it there and approved it; the app already matches it, so nothing more is built from it.
@@ -142,3 +143,12 @@ These files are ahead of the Claude Design page, which still has to be brought i
 
 When the team sends a new version, replace `delivered/` with the new zip's contents as a whole, then re-apply the light themes: restore `tokens/themes.css`, the `accent-fill` lines in `tokens/colors.css`, the `themes.css` import in `styles.css`, `tokens.json`'s `lightThemes` and the README lines about them (they are in git history under feat(ios): three light mode themes), unless the team's export already carries them; then run `python3 ios/Tools/generate_tokens.py`.
 Update the source lines above.
+
+- Add song (PLS-1190, drafted here and approved by the captain before the app is built; Claude Design's standalone product is closing and its page needs a sign-in, so it is recorded here): `delivered/components/lists/add-song.card.html` draws the new Add song flow.
+  The sheet keeps Add to, Pick from the Songbook and the free-songs line and shows two rows with one pattern: Import a chord sheet (One you already have; a volt tile with a tray and a downward arrow) opens Files, Photos, Scan with the camera and Paste, each with a one-line subtitle; Create a song (Write one, or combine two) opens Write it and Combine songs.
+  Paste is drawn as a panel row with a Paste button, because iOS's system Paste button is a view and a menu holds only actions; whether it can sit inside a menu is unverified on a device.
+  One editor, titled New song, reads chords above the words and ChordPro in one chart box, with section chips, a status line with the number of chords read, the live preview and Beats per chord only when the text holds only bracket chords; a lone web address shows Read this page and a connection note and keeps Save off.
+  The import review names a file with no chords as "Not saved: no chords found in this file".
+  Every way in follows bring or make, check, save.
+  `ui_kits/ios/LibraryScreen.jsx` (`AddSheet`) draws the two rows and their menus, and `components/core/iconData.js` and `_ds_bundle.js` gain the Lucide icons `image`, `camera` and `file-text`.
+  Ahead of the Claude Design page and of the app, which are built from it in the later pieces of PLS-1190.
