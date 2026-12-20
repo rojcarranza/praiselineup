@@ -1,4 +1,4 @@
-// A church.json saved by the release build before saved fields became plain values (`Fixtures/Store/church-release-seeded.json`, from a seeded store)
+// A church.json saved by the release build before saved fields became plain values (`Fixtures/Store/church-release-seeded.church`, from a seeded store)
 // reads to the same values, and a file missing a key a field's default stands for reads as that default.
 
 import Foundation
@@ -10,7 +10,7 @@ import Testing
 /// with every changed field set; its values are typed here from what the seed held. Keys keep their names, so the same file also decodes the old way.
 @Suite struct SavedFieldTests {
     private static let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("Fixtures/Store/church-release-seeded.json")
+        .appendingPathComponent("Fixtures/Store/church-release-seeded.church")
 
     private static func keys() throws -> [String: Any] {
         try #require(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])

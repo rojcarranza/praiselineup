@@ -111,10 +111,10 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(state.takeRows().songs, [], "and nothing of the group is left in the state")
         XCTAssertNil(state.services)
         XCTAssertNil(state.lineups)
-        XCTAssertNil(state.readyByDate)
+        XCTAssertEqual(state.readyByDate, ReadyMarks())
         XCTAssertNil(state.sync)
-        XCTAssertNil(state.sharedInk)
-        XCTAssertNil(state.sharedLineNotes)
+        XCTAssertTrue(state.sharedInk.isEmpty)
+        XCTAssertTrue(state.sharedLineNotes.isEmpty)
         XCTAssertNil(state.dismissedAnnouncement)
         XCTAssertTrue(state.teamBpm.isEmpty)
 
@@ -282,8 +282,8 @@ final class SessionTests: XCTestCase {
             $0.lineNotes = ["mine": [LineNote(section: 0, line: 0, text: "mine")], "group-song": [LineNote(section: 0, line: 0, text: "group")]]
         }
         await account.signOut(.keepSongs)
-        XCTAssertNil(store.state.sharedLineNotes)
-        XCTAssertNil(store.state.sharedInk)
+        XCTAssertTrue(store.state.sharedLineNotes.isEmpty)
+        XCTAssertTrue(store.state.sharedInk.isEmpty)
         XCTAssertEqual(Set(store.state.lineNotes.keys), ["mine"])
     }
 

@@ -306,7 +306,7 @@ final class GettingStartedTests: XCTestCase {
         XCTAssertFalse(store.showsGroupGuide)
         XCTAssertFalse(store.groupGuideOffered)
         store.noteScheduleOpened()
-        XCTAssertNil(store.state.groupGuide, "nothing is noted for a Just me player")
+        XCTAssertTrue(store.state.groupGuide.isEmpty, "nothing is noted for a Just me player")
     }
 
     func testTheSampleGroupShowsNoCardWithoutALaunchArgument() {
