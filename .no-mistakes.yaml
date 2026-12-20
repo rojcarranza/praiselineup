@@ -39,12 +39,12 @@ gates:
     after: test
     command: >-
       python3 scripts/test-gate-guard.py && python3 scripts/test-gate-simulator-guard.py && python3 scripts/test-gate-evidence.py &&
-      python3 ios/Tools/test_task_simulator.py && python3 ios/Tools/test_old_names.py && python3 ios/Tools/test_dutch_words.py && python3 ios/Tools/test_release.py && python3 ios/Tools/test_release_changelog.py && python3 ios/Tools/test_release_login.py && python3 ios/Tools/test_hot_reload.py && python3 ios/Tools/test_gate_claim.py && python3 ios/Tools/test_mac_smoke.py
+      python3 ios/Tools/test_task_simulator.py && python3 ios/Tools/test_old_names.py && python3 ios/Tools/test_dutch_words.py && python3 ios/Tools/test_release.py && python3 ios/Tools/test_release_changelog.py && python3 ios/Tools/test_release_login.py && python3 ios/Tools/test_hot_reload.py && python3 ios/Tools/test_gate_claim.py && python3 ios/Tools/test_gate_unit_tests.py && python3 ios/Tools/test_mac_smoke.py
   # unit-tests runs only the unit test files the change reaches, picked by
   # baseline tests from the picker block in .baseline/profile.json on main:
   # edited test files three times and alone once, everything when the change
   # touches shared setup. Each run tests on its own copy of a simulator kept
-  # for the gate (ios/Tools/gate_unit_tests.sh). The unit tests run inside the
+  # for the gate (ios/Tools/gate_unit_tests.sh), the runs sharing one build. The unit tests run inside the
   # app, and on a simulator another run uses at the same time, that run's own
   # app can come to the front: ScreenAwakeTests then finds this app in the
   # background. The nightly run (ios/Tools/nightly_ui_tests.sh) runs every unit
