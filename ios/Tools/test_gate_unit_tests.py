@@ -3,9 +3,9 @@
 
 Why these tests exist: the test picker runs gate_unit_tests.sh once for each run it plans, up to one for each edited test file (164 for
 one wide change), and each run copied a simulator, booted it and built the app: about 53 of each run's 75 seconds. The captain asked
-that the script build once per gate (PLS-1165). A first version also reused one simulator copy, erased between runs, but the erase made
-every run cold-boot, so the later runs took as long as plain ones; the captain chose to share only the build and copy a fresh simulator per run. The runs below are the real script with stand-in xcrun,
-xcodebuild and caffeinate programs that log their arguments, and a stand-in `baseline` as the gate above the script.
+that the script build once per gate (PLS-1165). A fresh simulator copy for each run stays, because it gives every run fresh app data, so a
+run alone still proves a test leans on no other test's setup. The runs below are the real script with stand-in xcrun, xcodebuild and
+caffeinate programs that log their arguments, and a stand-in `baseline` as the gate above the script.
 
 Run with: python3 ios/Tools/test_gate_unit_tests.py
 """

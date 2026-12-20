@@ -1,13 +1,13 @@
 #!/bin/sh
-# Runs the unit tests for the gate (.no-mistakes.yaml), on a simulator copy of the gate's own: gate_unit_tests.sh
+# Runs the unit tests for the gate (.no-mistakes.yaml), on a simulator of the run's own: gate_unit_tests.sh
 #
 # The unit tests run inside the app. On a simulator another run uses at the same time, that run's own app can come to the front and leave
 # this one in the background, where ScreenAwakeTests rightly finds auto-lock back on. So each run copies `PL-gate iPhone 18 Pro`, which
 # make_gate_simulator.sh makes once, runs the tests on the copy and deletes the copy at the end. A fresh copy also gives every run fresh
 # app data, so a run alone still proves a test leans on no other test's setup.
 #
-# The test picker (baseline tests) runs this script once for each run it plans, up to one for each edited test file, and building the
-# app costs most of a run's 75 seconds of setup. So the runs of one gate share the build. The gate is the `baseline tests` process above
+# The test picker (baseline tests) runs this script once for each run it plans, up to one for each edited test file, and each of them
+# built the app. So the runs of one gate share the build. The gate is the `baseline tests` process above
 # this script (`baseline gate` runs the picker through one); its process id names a marker file in $TMPDIR/PL-gate-build. The first run
 # finds no marker, builds with build-for-testing and writes it; later runs only test (test-without-building) what was built. The next run
 # that finds the gate gone deletes its marker. A run with no such gate above it, such as one by hand or the nightly run's, is its own
