@@ -25,6 +25,15 @@ final class FlatSignTests: XCTestCase {
         }
     }
 
+    /// Intent (PLS-1166): a song row's key chip, in Bold at 15 pt, draws its flat as tightly as every other key name. The chip's text is
+    /// built from joined Texts, which a Library letter draws sixteen times over.
+    @MainActor func testASongRowsKeyChipStandsAFlatAgainstItsLetter() throws {
+        for typeSize in Self.typeSizes.map(\.swiftUI) {
+            let chip = PLFont.sansText("E♭", 700, 15, relativeTo: .subheadline, typeSize: typeSize)
+            try assertTight(chip.environment(\.dynamicTypeSize, typeSize), "the key chip's E♭ at \(typeSize)")
+        }
+    }
+
     /// The chord sheet and the diagrams above the chart name the chord over its drawing, and sentences such as the Key sheet's "The team
     /// still plays in E♭." end on a key: each is drawn by its own view, not the chart.
     @MainActor func testAKeyOrChordNameOffTheChartStandsAgainstItsLetter() throws {
