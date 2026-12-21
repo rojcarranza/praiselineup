@@ -222,7 +222,7 @@ Bands, Just me and several groups at once come in 6.2.
   The switch in Settings, in a Library group, turns them off: they then leave every list, and while on they appear in the library with a "Songbook" badge (a sheet music icon).
   The switch follows the sign-in, so flipping it once changes every device.
   A Sunday or setlist that already uses a starter song still plays it with the switch off.
-- PraiseLineup adds a fourth way, Paste chords and lyrics (J), a fifth that starts outside the app, Share a chord page from Safari or Chrome (J, PLS-689), and asks where a new song goes: your own songs or one of your groups (L).
+- PraiseLineup adds a fourth way, Paste (J: copied text opens the one editor, a copied picture or PDF starts an import), a fifth that starts outside the app, Share a chord page from Safari or Chrome (J, PLS-689), and asks where a new song goes: your own songs or one of your groups (L).
 - Leaders and church admins add and edit songs; members read them (recommended answer, Q15).
   A member's Add song makes a song of their own, kept apart from the group's songs and counted toward their free songs (L).
 - Every song keeps its credits: title, writers, copyright line, CCLI song number.
@@ -529,7 +529,7 @@ Screen numbers point to 7.3.
 
 **J. Paste chords and lyrics (piece 2)** <!-- baseline:allow-one-sentence -->
 
-- Add song gains Paste chords and lyrics (screen 30): text with chords on the line above the words, as copied from any chord sheet, becomes ChordPro, with a preview to check before saving.
+- Add song gains Paste in Import a chord sheet (screen 30, now the one song editor, which Write it also opens): text with chords on the line above the words, as copied from any chord sheet, becomes ChordPro, with a preview to check before saving.
 - Labels such as "Verse 1" and "Chorus" become sections.
   A line of chords alone, such as an intro, stays a chord line.
 - Share a chord page (PLS-649, PLS-689): PraiseLineup is in the iPhone share sheet for a web page from Safari or Chrome, for a link and for shared text.
@@ -886,7 +886,7 @@ The wireframe draws the screens marked with a dagger (†).
     A group's library holds only the group's songs, never the person's own (PLS-493).
     Mine is the person's own songs; they rename it, 1 to 20 characters of letters, numbers, spaces and ' ’ - . , & ( ), by holding its row on the home or in Settings > Library > Your library; the name stays on this device and may not match Songbook, a group's name or, with one group, its Church or Band name, and a name saved earlier that one of those has since taken shows as Mine until it is free again.
     While the Songbook switch is off (PLS-923) the Songbook library holds every Songbook song to browse and the person's picks go into their lists; it has Pick from the Songbook, and a Songbook song's page has Add to my songs, which then reads In my songs.
-    **Add song** (+) opens a sheet that first asks **Add to** (Mine or one of your groups), then offers Pick from the Songbook (a list of the Songbook with a search and a tick per row, whose button reads Add N songs; for a group, each ticked song becomes the group's own copy and a song the group already holds reads In the library), Paste chords and lyrics (new), Type ChordPro, Import song files (SongSelect PDFs or ChordPro files in a church, ChordPro files elsewhere; reviewed before saving), Choose from Photos and Scan a chord sheet (a picture of a chord sheet, or paper pages scanned with the camera as one song, read on the phone and checked against the picture before saving) and Combine songs, with the free count "8 of 30 free songs used" under them.
+    **Add song** (+) opens a sheet that first asks **Add to** (Mine or one of your groups), then offers Pick from the Songbook (a list of the Songbook with a search and a tick per row, whose button reads Add N songs; for a group, each ticked song becomes the group's own copy and a song the group already holds reads In the library) and two menus. **Import a chord sheet** opens Files (chord sheets of any kind, read by what is inside them; reviewed before saving), Photos and Scan with the camera (a picture of a chord sheet, or paper pages scanned as one song, read on the phone and checked against the picture before saving) and Paste (the system Paste button, so no Allow Paste prompt: copied text opens a new editor with the text already read, a copied picture or PDF starts an import). **Create a song** opens Write it (one editor for chords above the words and chords in square brackets) and Combine songs, with the free count "8 of 30 free songs used" under them.
     On a song of your own: Add to a group, which gives the group its own copy.
     States: empty library with a pointer to the starter songs; 30 of 30 used (adding to Mine offers Plus).
 11. **Song chart** (As today, two word changes).
@@ -904,8 +904,8 @@ The wireframe draws the screens marked with a dagger (†).
     ChordPro text with a live preview; tags, with a field to add one and the library's other tags one tap away (PLS-330); required credit fields (an edit never clears a credit the song has, and never asks for one a song came without, such as an imported sheet's missing copyright line); a Key menu with the 12 major and the 12 minor keys, the song's own mode first, so a song can be set to a key such as Em without a ChordPro key line; section markers; revision history with restore.
     Editing a group's copy never changes your own song.
     State: conflict ("your version or theirs").
-30. **Paste chords and lyrics** (New).
-    A large text field for chords-above-words text, a live chart preview beside or under it, the fields title, writer, key, tempo and time signature, and a list of lines the app could not read.
+30. **Paste chords and lyrics** (New; since PLS-1190 the song editor itself, opened by Write it or by Paste).
+    A large text field for chords-above-words text or ChordPro in brackets, with a line saying what the app read (for example "7 chords read, written above the words"), beats per chord only when the text holds only bracket chords, a live chart preview beside or under it, the fields title, writer, key, tempo and time signature, and a list of lines the app could not read.
     Action: Save, to Mine or the group chosen in Add song.
     States: nothing pasted yet; some lines not understood; no title yet.
 31. **Combine songs** (As today; inside Add song).
@@ -981,11 +981,11 @@ Their numbers stay unused.
 3. **Practice:** a "setlist published" notification opens This Sunday; the member practises a song with the click, then marks it ready; the leader sees the progress on This Sunday.
 4. **Sunday:** This Sunday, Start stage mode, the pedal turns pages, the next song follows, a deliberate exit.
 5. **Prayer:** Team, New post, a prayer request as a post; teammates get "New post in Sunday band" and read it in the feed.
-6. **Add a song:** Library, Add song, Type ChordPro, paste the ChordPro text, fill the credits, save; the song appears in search and can join a setlist.
+6. **Add a song:** Library, Add song, Create a song, Write it, type or paste the chart, fill the credits, save; the song appears in search and can join a setlist.
 7. **Play it your way:** open a song, Key, choose A; Capo 2 to play G shapes; tap C to see its fingering; the vocalist turns on Lyrics only.
 8. **Practise with the beat:** a guitarist opens Amazing Grace, taps Metronome, slows it from 72 to 60 to learn the changes, hears one bar of count-in, and plays along while the beat lights flash and the chart scrolls by itself.
 9. **The whole song on the music stand:** on an iPad held sideways, It Is Well with My Soul opens fitted in two columns; the player taps A+ once, adds the note "softly here" to verse 3, and hides notes before the service.
-10. **Just me starts** (new): Welcome, Get started, Just me; Practice opens with no songs under Keep practising and the player picks two from the Songbook through Getting started's first step; the player adds Scarborough Fair with Paste chords and lyrics, makes the setlist "Open mic, Friday" and starts stage mode.
+10. **Just me starts** (new): Welcome, Get started, Just me; Practice opens with no songs under Keep practising and the player picks two from the Songbook through Getting started's first step; the player adds Scarborough Fair with Write it, makes the setlist "Open mic, Friday" and starts stage mode.
     No sign-in at any step.
 11. **A band starts** (new): Get started, With my band, Start your band ("The Wanderers", drums), sign in; Invite your band shows the code K7Q-4MD; Lotte joins with the code and lands on Next gig.
 12. **Join a second group** (new): Ruth, already in Riverside Church, opens Team, then Join with a code, enters K7Q-4MD, sees "The Wanderers, Band.

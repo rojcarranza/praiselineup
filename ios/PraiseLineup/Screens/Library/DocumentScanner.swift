@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import VisionKit
 
-/// Scan a chord sheet: Apple's document camera, which finds the page, flattens and straightens it, and takes one or more pages.
+/// Scan with the camera, in Import a chord sheet: Apple's document camera, which finds the page, flattens and straightens it, and takes one or more pages.
 /// The pages come back upright, in the order scanned, held in memory only; they are read as one song and never saved.
 struct DocumentScanner: UIViewControllerRepresentable {
     var onScanned: ([CGImage]) -> Void
@@ -43,7 +43,7 @@ struct DocumentScanner: UIViewControllerRepresentable {
         return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }.cgImage
     }
 
-    /// `-plScan /path/page.png|/path/sheet.pdf` stands in for the camera where there is none (the simulator): Scan a chord sheet takes
+    /// `-plScan /path/page.png|/path/sheet.pdf` stands in for the camera where there is none (the simulator): Add song takes
     /// those pictures, or each page of a PDF, as the pages of one scan. Debug builds only.
     static var standInPages: [URL]? {
         #if DEBUG

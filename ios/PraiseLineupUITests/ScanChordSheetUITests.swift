@@ -1,11 +1,11 @@
-// the player page, Scan a chord sheet (`ScanChordSheetUITests`: the typed sheet's two pages through `-plScan` open on
+// the player page, Import a chord sheet > Scan with the camera (`ScanChordSheetUITests`: the typed sheet's two pages through `-plScan` open on
 // the check page as one song with both pages and save as one song; skipped where the Not SongSelect folder is absent)
 
 import XCTest
 
-/// Intent (PLS-35, the captain's approved plan): "Add song gains Choose from Photos and Scan a chord sheet", "Pages scanned together are
+/// Intent (PLS-35, the captain's approved plan): "Add song gains Choose from Photos and Scan a chord sheet" (now Import a chord sheet > Photos and Scan with the camera), "Pages scanned together are
 /// one song (hosanna's two pages → one song)" and "Every picture song opens on the check page first". The simulator has no camera, so
-/// `-plScan` hands the typed sheet's two pages to Scan a chord sheet as the camera would; the camera itself is proven on an iPhone.
+/// `-plScan` hands the typed sheet's two pages to Scan with the camera as the camera would; the camera itself is proven on an iPhone.
 /// The sheet is read in place from the Not SongSelect folder, so the test is skipped where it is absent. PL_SHOTS_DIR
 /// (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild) keeps a picture of each step.
 final class ScanChordSheetUITests: UITestCase {
@@ -28,9 +28,12 @@ final class ScanChordSheetUITests: UITestCase {
         XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 30))
         app.buttons["Add song"].tap()
 
+        let opener = app.buttons["add-song-import"]
+        XCTAssertTrue(opener.waitForExistence(timeout: 5), "Add song offers Import a chord sheet")
+        opener.tap()
         let scan = app.buttons["add-song-scan"]
-        XCTAssertTrue(scan.waitForExistence(timeout: 5), "Add song offers Scan a chord sheet")
-        XCTAssertTrue(scan.label.hasPrefix("Scan a chord sheet"), scan.label)
+        XCTAssertTrue(scan.waitForExistence(timeout: 5), "Import a chord sheet offers Scan with the camera")
+        XCTAssertTrue(scan.label.hasPrefix("Scan with the camera"), scan.label)
         for _ in 0..<3 where !scan.isHittable { app.scrollViews.containing(.button, identifier: "add-song-scan").firstMatch.swipeUp() }
         shoot(app, "1-add-song")
         scan.tap()

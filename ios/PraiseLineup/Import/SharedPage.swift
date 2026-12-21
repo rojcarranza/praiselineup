@@ -18,7 +18,7 @@ struct SharedPage: Equatable {
     var bodyText = ""
     var schemaName = ""
     var schemaArtist = ""
-    /// Text shared from an app that is not a browser: read as Paste chords and lyrics reads it.
+    /// Text shared from an app that is not a browser: read as the song editor reads pasted text.
     var sharedText: String?
 
     init() {}
@@ -134,7 +134,7 @@ struct SharedPage: Equatable {
         raw.components(separatedBy: CharacterSet(charactersIn: "{}\r\n")).joined(separator: " ").trimmingCharacters(in: .whitespaces)
     }
 
-    /// The song this page makes, read as Paste chords and lyrics reads text: the title, artist and key the page states are written in as ChordPro
+    /// The song this page makes, read as the song editor reads pasted text: the title, artist and key the page states are written in as ChordPro
     /// directives first, so the shared reader (`SongImport.textCandidate`) takes the rest. Nil when no text carries a chord.
     func candidate() -> ImportCandidate? {
         guard let source else { return nil }

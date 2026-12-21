@@ -349,8 +349,9 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(library.buttons["Add song"].waitForExistence(timeout: 10))
         library.buttons["Add song"].tap()
         XCTAssertFalse(library.staticTexts["add-song-free-count"].exists, "no count in Add song")
-        library.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Paste chords and lyrics")).firstMatch.tap()
-        XCTAssertTrue(library.navigationBars["Paste chords and lyrics"].waitForExistence(timeout: 5), "the 31st song opens the editor")
+        library.buttons["add-song-create"].tap()
+        library.buttons["add-song-write"].tap()
+        XCTAssertTrue(library.navigationBars["New song"].waitForExistence(timeout: 5), "the 31st song opens the editor")
         XCTAssertFalse(library.otherElements["plus-sheet"].exists || library.staticTexts["PraiseLineup Plus"].exists, "and never Plus")
         let settings = launch(route: "settings", payments: false)
         XCTAssertTrue(settings.staticTexts["Songbook"].waitForExistence(timeout: 10))
@@ -362,11 +363,12 @@ final class JustMeUITests: UITestCase {
         app.buttons["Add song"].tap()
         XCTAssertEqual(app.staticTexts["add-song-free-count"].label, "30 of 30 free songs used")
         shoot(app, "8-add-song-30")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Paste chords and lyrics")).firstMatch.tap()
+        app.buttons["add-song-create"].tap()
+        app.buttons["add-song-write"].tap()
         XCTAssertTrue(
             app.otherElements["plus-sheet"].waitForExistence(timeout: 5) || app.staticTexts["PraiseLineup Plus"].waitForExistence(timeout: 5), "Plus is offered"
         )
-        XCTAssertFalse(app.navigationBars["Paste chords and lyrics"].exists, "the editor did not open")
+        XCTAssertFalse(app.navigationBars["New song"].exists, "the editor did not open")
         shoot(app, "9-plus")
     }
 

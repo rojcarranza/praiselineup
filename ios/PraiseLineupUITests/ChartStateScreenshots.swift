@@ -21,6 +21,7 @@ final class ChartStateScreenshots: UITestCase {
         /// Buttons to tap in turn after launch, matched by the start of their label.
         var tap: String?
         var tap2: String?
+        var tap3: String?
         var delay: TimeInterval = 1.5
         /// Launches with `-plImport` and the PL_IMPORT_FILES paths; `save` adds `-plImportSave` so the route can open an imported song.
         var imports = false
@@ -69,8 +70,10 @@ final class ChartStateScreenshots: UITestCase {
         Shot(name: "library", route: "library"),
         Shot(name: "library-dark", route: "library", dark: true),
         Shot(name: "add-song", route: "library", tap: "Add song"),
+        Shot(name: "add-song-import", route: "library", tap: "Add song", tap2: "Import a chord sheet"),
+        Shot(name: "add-song-create", route: "library", tap: "Add song", tap2: "Create a song"),
         // the Files picker takes a while to draw
-        Shot(name: "import-picker", route: "library", tap: "Add song", tap2: "Import song files", delay: 8, steady: false),
+        Shot(name: "import-picker", route: "library", tap: "Add song", tap2: "Import a chord sheet", tap3: "Files", delay: 8, steady: false),
         Shot(name: "combine", route: "combine"),
         Shot(name: "import-review", route: "import", delay: 2.5, imports: true, steady: false),
         Shot(name: "import-review-dark", route: "import", dark: true, delay: 2.5, imports: true, steady: false),
@@ -113,7 +116,7 @@ final class ChartStateScreenshots: UITestCase {
                         ? app.buttons["Save"]
                         : shot.route == "import" ? app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save'")).firstMatch : app.buttons["Display"]
                 _ = landmark.waitForExistence(timeout: 30)
-                for tap in [shot.tap, shot.tap2].compactMap({ $0 }) {
+                for tap in [shot.tap, shot.tap2, shot.tap3].compactMap({ $0 }) {
                     let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", tap)).firstMatch
                     _ = button.waitForExistence(timeout: 5)
                     // A tap while the sheet is still sliding in is dropped (seen on iPad), so wait until the button can be hit.

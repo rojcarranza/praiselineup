@@ -13,6 +13,12 @@ enum ChordsAboveWords {
         var chordPro: String
         /// Lines that look like chords but have a word the app could not read as one; they are kept as plain text.
         var unreadable: [String]
+        /// How the converter read each line it did not leave as words: chord lines it laid over the words below, lines already in ChordPro with
+        /// bracket chords, and labels it turned into sections. The song editor's status and Beats per chord read these, so no second pass
+        /// sorts the lines differently from the one that makes the chart.
+        var chordLines = 0
+        var bracketLines = 0
+        var labelLines = 0
     }
 
     private static let chordPattern = try! NSRegularExpression(
@@ -81,6 +87,7 @@ enum ChordsAboveWords {
         let lines = text.replacingOccurrences(of: "\t", with: "    ").components(separatedBy: .newlines).map { $0.replacingOccurrences(of: "\r", with: "") }
         var out: [String] = []
         var unreadable: [String] = []
+        var counts = (chord: 0, bracket: 0, label: 0)
         var open: String?  // the kind of the section being written, so it can be closed
         func close() {
             if let kind = open {
@@ -97,12 +104,14 @@ enum ChordsAboveWords {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if trimmed.hasPrefix("{") || !isLabel(trimmed) && ChordPro.parseLine(trimmed).contains(where: { $0.chord != nil }) {
                 out.append(trimmed)
+                if !trimmed.hasPrefix("{") { counts.bracket += 1 }
                 continue
             }
             switch classify(line, unreadable: &unreadable) {
             case .blank:
                 out.append("")
             case .label:
+                counts.label += 1
                 close()
                 let name = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: "[]: ")).capitalized
                 let lower = name.lowercased()
@@ -110,6 +119,7 @@ enum ChordsAboveWords {
                 out.append("{start_of_\(kind): \(name)}")
                 open = kind
             case .chords(let chords):
+                counts.chord += 1
                 var lyric: String?
                 if i < lines.count {
                     var ignore: [String] = []
@@ -124,7 +134,9 @@ enum ChordsAboveWords {
             }
         }
         close()
-        return Result(chordPro: out.joined(separator: "\n").trimmingCharacters(in: .newlines) + "\n", unreadable: unreadable)
+        return Result(
+            chordPro: out.joined(separator: "\n").trimmingCharacters(in: .newlines) + "\n", unreadable: unreadable,
+            chordLines: counts.chord, bracketLines: counts.bracket, labelLines: counts.label)
     }
 
     /// "G     C" over "Amazing grace" is "[G]Amazing [C]grace": each chord goes in at its column, and past the end of the words it goes on after spaces.

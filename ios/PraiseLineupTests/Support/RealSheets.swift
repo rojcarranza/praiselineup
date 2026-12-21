@@ -33,7 +33,7 @@ enum RealSheets {
     nonisolated(unsafe) private static var files: [String: ImportCandidate] = [:]
     nonisolated(unsafe) private static var readings: [String: SongSelectReading] = [:]
 
-    /// A folder as Import song files reads it: `SongImport.read([folder])`.
+    /// A folder as Import a chord sheet, Files reads it: `SongImport.read([folder])`.
     static func imported(_ folder: URL) -> [ImportCandidate] {
         lock.withLock { remembered(folder, in: &folders) { SongImport.read([$0]) } }
     }

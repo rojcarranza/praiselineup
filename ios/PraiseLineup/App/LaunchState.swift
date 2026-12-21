@@ -2,19 +2,19 @@ import Foundation
 import PencilKit
 
 /// Where the Library stack goes: a song chart, the Combine songs screen, the review of files being imported, the song
-/// editor (nil for a new song, an id to edit that song) or Paste chords and lyrics.
+/// editor (nil for a new song, an id to edit that song) or a new song opened on text pasted in Add song.
 enum LibraryRoute: Hashable {
     case song(String)
     case combine
     case importReview(ImportReview, AddTarget)
     case songEditor(String?)
-    case pasteChords
+    case pastedSong(String)
 }
 
 /// Launch argument `-plState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1,loop=1,ladder=1`
 /// sets up the routed song for screenshots and tests (`edit=me` or `edit=all` opens Edit chart in that scope), and `me=member,readySongs=holy+fount,offline=1,announce=0,unscheduled=1,stageSong=2`
 /// sets up This Sunday and stage mode; `team=14` makes the sample band that many people; `band=1,rehearsalSetlist=1` gives the sample band's rehearsal a setlist of its own; `reported=sample-prayer` reports those posts (ids joined by +) as this person; `editor=sample` pastes PRD 7.5's Amazing Grace
-/// into the song editor (`editor=pasted`, on route `paste-chords`, fills Paste chords and lyrics); `away=Ruth Jansen:2026-11-15` marks people away (`sampleAway`);
+/// into the song editor (`editor=pasted`, on route `song-editor`, fills the chart box with a chord sheet laid out above the words); `away=Ruth Jansen:2026-11-15` marks people away (`sampleAway`);
 /// `appleLink=well` gives that song of this Sunday's lineup an Apple Music link, as a leader would paste it (ids joined by +).
 /// `groups=2,large=400` adds a big church to the two groups (400 songs in the church, a third as many in the band, a year of dates): the speed tests' church.
 /// `-plResetStore` starts from an empty store first.

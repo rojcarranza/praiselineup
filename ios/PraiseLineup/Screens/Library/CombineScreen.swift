@@ -16,6 +16,9 @@ struct CombineScreen: View {
     @State private var picks: [ChurchStore.CombinePick] = []
     @State private var key = ""
     @State private var seeded = false
+    /// Where the combined song goes, taken when the page opened: on iPad the Library's plus button beside this page sets the store's pick
+    /// before it opens its sheet, and Save must not follow it (PLS-1204, the editor's `startedFor`).
+    @State private var startedFor: AddTarget = .mine
     /// What the page held when it opened on its default, so a change from it is work leaving would lose.
     @State private var seedState = ""
     private var draftState: String { "\(name)|\(firstID)|\(secondID)|\(key)|\(picks)" }
@@ -71,6 +74,7 @@ struct CombineScreen: View {
     private func seed() {
         guard !seeded else { return }
         seeded = true
+        startedFor = store.addTarget
         defer { seedState = draftState }
         let songs = store.songs
         guard songs.count >= 2 else { return }
@@ -90,7 +94,7 @@ struct CombineScreen: View {
     private func save() {
         guard let first, let second else { return }
         let song = ChurchStore.combined(name: name, first: first, second: second, picks: picks, key: key)
-        store.add(song)
+        store.add(song, to: startedFor)
         onSaved(song)
     }
 

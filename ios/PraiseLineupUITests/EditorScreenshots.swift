@@ -29,6 +29,9 @@ final class EditorScreenshots: UITestCase {
         Shot(name: "lineup-editor-dark", route: "lineup-editor", dark: true),
         Shot(name: "sunday-edit-lineup", route: "sunday"),
         Shot(name: "add-song", route: "library", taps: ["Add song"]),
+        Shot(name: "add-song-import", route: "library", taps: ["Add song", "add-song-import"]),
+        Shot(name: "add-song-create", route: "library", taps: ["Add song", "add-song-create"]),
+        Shot(name: "editor-pasted", route: "song-editor", state: "editor=pasted"),
     ]
 
     func testPhotographTheEditors() throws {
