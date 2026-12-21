@@ -14,7 +14,7 @@ final class ChartPlanInputsTests: XCTestCase {
     private static let line = ChartLineModel("[G]Were you [D]there when they [C]crucified my Lord? [Eb]")
 
     @MainActor private func height(_ chart: some View) -> CGFloat {
-        drawnSize(chart.environment(\.dynamicTypeSize, .large), scale: 3, in: CGSize(width: 120, height: .greatestFiniteMagnitude)).height
+        drawnSize(chart.environment(\.dynamicTypeSize, .large), scale: 3, in: CGSize(width: 120, height: CGFloat.greatestFiniteMagnitude)).height
     }
 
     @MainActor private func staleHeights(lyricsOnly: Bool, size: CGFloat) -> (withPlan: CGFloat, withoutPlan: CGFloat) {

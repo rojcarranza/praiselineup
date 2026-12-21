@@ -30,38 +30,37 @@ final class ChartPlanPageHeightTests: XCTestCase {
         var checked = 0
         var failures: [String] = []
         for song in Self.songs {
-            do {
-                for typeSize in typeSizes {
-                    let fitter = ChartFitter(
-                        sections: song.chart.sections.anchoredToChart, display: .identity, credits: song.credits,
-                        traits: UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory), beatsPerBar: song.beatsPerBar, displayScale: scale)
-                    for width in Self.widths {
-                        for height in Self.heights {
-                            let area = CGSize(width: width, height: height)
-                            let layout = fitter.layout(
-                                in: area, smallest: 14, columns: 0, fit: true, pageInset: 30, maxColumns: 3, linesStayWhole: true,
-                                largest: ChartFitter.iphoneFitLimit, shortPagesScroll: true)
-                            for (index, page) in layout.pages.enumerated() {
-                                let last = index == layout.pages.count - 1
-                                let planned = fitter.pageHeight(page, size: layout.size, in: area, tail: 0, credits: last)
-                                let chart = PLChordChart(
-                                    sections: fitter.sections, size: layout.size, columns: page.count, columnsContent: page,
-                                    credits: last ? song.credits : [], beatsPerBar: song.beatsPerBar
-                                ).environment(\.dynamicTypeSize, typeSize)
-                                let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
-                                checked += 1
-                                if abs(drawn - planned) > 1 / scale + 0.001 {
-                                    failures.append(
-                                        "\(song.id) page \(index + 1)/\(layout.pages.count) at \(layout.size) pt, \(typeSize), \(width)x\(height), \(scale)x: drawn \(drawn), planned \(planned)"
-                                    )
-                                }
+            for typeSize in typeSizes {
+                let fitter = ChartFitter(
+                    sections: song.chart.sections.anchoredToChart, display: .identity, credits: song.credits,
+                    traits: UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory), beatsPerBar: song.beatsPerBar, displayScale: scale)
+                for width in Self.widths {
+                    for height in Self.heights {
+                        let area = CGSize(width: width, height: height)
+                        let layout = fitter.layout(
+                            in: area, smallest: 14, columns: 0, fit: true, pageInset: 30, maxColumns: 3, linesStayWhole: true,
+                            largest: ChartFitter.iphoneFitLimit, shortPagesScroll: true)
+                        for (index, page) in layout.pages.enumerated() {
+                            let last = index == layout.pages.count - 1
+                            let planned = fitter.pageHeight(page, size: layout.size, in: area, tail: 0, credits: last)
+                            let chart = PLChordChart(
+                                sections: fitter.sections, size: layout.size, columns: page.count, columnsContent: page,
+                                credits: last ? song.credits : [], beatsPerBar: song.beatsPerBar
+                            ).environment(\.dynamicTypeSize, typeSize)
+                            let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+                            checked += 1
+                            if abs(drawn - planned) > 1 / scale + 0.001 {
+                                failures.append(
+                                    "\(song.id) page \(index + 1)/\(layout.pages.count) at \(layout.size) pt, \(typeSize), \(width)x\(height), \(scale)x: drawn \(drawn), planned \(planned)"
+                                )
                             }
                         }
                     }
                 }
             }
         }
-        XCTAssertGreaterThan(checked, 1000)
+        // Every layout of a part is at least one page, and a part draws 600 layouts.
+        XCTAssertGreaterThanOrEqual(checked, 600)
         XCTAssertEqual(failures.count, 0, "\(failures.count) of \(checked) pages differ:\n" + failures.prefix(40).joined(separator: "\n"))
     }
 }
