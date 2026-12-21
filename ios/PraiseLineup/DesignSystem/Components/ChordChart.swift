@@ -1,10 +1,13 @@
 import ChordKit
 import SwiftUI
+import os
 
 // MARK: Chord chart
 
 /// Draws a parsed ChordPro chart (ChordKit) at one text size, in one to three columns, with every chord spelled by `display`.
-/// A line too long for one row folds under itself between words, with every chord staying over its syllable (PLChartLineLayout).
+/// With a `plan` from the fit (ChartFitter) it places each piece of text at the planned spot and gives each line, heading and the credits their
+/// planned height, deciding nothing. Without one, as a card in a list or the edit mode do, a line folds under itself between words, with every
+/// chord staying over its syllable (PLChartLineLayout).
 struct PLChordChart: View {
     var sections: [ChartSectionModel]
     var display: ChordDisplay = .identity
@@ -14,10 +17,8 @@ struct PLChordChart: View {
     var columns = 1
     /// The sections of each column, from ChartFitter; nil splits `sections` evenly over `columns`.
     var columnsContent: [[ChartSectionModel]]?
-    /// How the fit draws each line at this size in these columns (ChartLayout.lineRows): true on one row, false wrapped between words. A line
-    /// it leaves out is measured here with ViewThatFits, which keeps both drawings of a line that wraps: on an iPhone's stage page of wrapped
-    /// lines that held 8 MB more than drawing each line one way.
-    var lineRows: [ChartLineModel: Bool] = [:]
+    /// Where the fit puts everything at this size in these columns (ChartLayout.plan); nil draws each line word by word at the room it is given.
+    var plan: ChartPlan?
     var credits: [String] = []
     /// Drawn under the credits in the last column (the Mark ready row), so it takes the room the shorter column has left.
     var footer: AnyView?
@@ -52,6 +53,7 @@ struct PLChordChart: View {
                         VStack(alignment: .leading, spacing: size * ChartSpacing.section) {
                             ForEach(Array(col.enumerated()), id: \.offset) { i, section in sectionView(section, first: i == 0) }
                         }
+                        .plannedHeightCheck(plan: editing == nil ? plan : nil, column: col, size: size)
                         // The credits and Mark ready stand under the last column, the one the sections fill last (ChartFitter leaves it the room).
                         if index == cols.count - 1 {
                             if !credits.isEmpty {
@@ -59,6 +61,7 @@ struct PLChordChart: View {
                                     ForEach(credits, id: \.self) { Text($0).plText(.caption, color: PLColor.textTertiary) }
                                 }
                                 .padding(.top, PLSpace.s4)
+                                .frame(height: plan?.creditsHeight, alignment: .topLeading)
                             }
                             footer
                         }
@@ -91,42 +94,37 @@ struct PLChordChart: View {
 
     /// `first`: the section heads its column, so nothing of the chart stands above it.
     private func sectionView(_ s: ChartSectionModel, first: Bool) -> some View {
-        VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
+        let heading = plan?.headings[ChartPlan.headingKey(s)]
+        return VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
             if s.label != nil || (showNotes && s.note != nil) {
                 // A name never wraps; where the tag and its note do not fit one row, the note stands under the tag.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: PLSpace.s4) {
-                        if let label = s.label { tag(label).accessibilityAddTraits(.isHeader).accessibilityIdentifier("chart-section-name") }
-                        if showNotes, let note = s.note { noteChip(note).lineLimit(1).fixedSize() }
-                    }
-                    VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
-                        if let label = s.label { tag(label).accessibilityAddTraits(.isHeader).accessibilityIdentifier("chart-section-name") }
-                        if showNotes, let note = s.note { noteChip(note) }
-                    }
-                }
-                // The heading's words stand about a text size tall, so its tap also spans the column and the gaps over and under it, which
-                // no other target takes: the gap after the section above (none over a column's first section, whose room above belongs to
-                // the page) and the gap over its first line. The chart lays out as before.
-                .noteTap(
-                    headingTap(s.origin), section: s.origin, line: LineNote.heading, label: headingLabel(s),
-                    reach: NoteReach(above: first ? 0 : size * ChartSpacing.section, below: size * ChartSpacing.line))
+                labelRow(s, stacked: heading?.header?.stacked)
+                    .planned(heading?.header)
+                    // The heading's words stand about a text size tall, so its tap also spans the column and the gaps over and under it, which
+                    // no other target takes: the gap after the section above (none over a column's first section, whose room above belongs to
+                    // the page) and the gap over its first line. The chart lays out as before.
+                    .noteTap(
+                        headingTap(s.origin), section: s.origin, line: LineNote.heading, label: headingLabel(s),
+                        reach: NoteReach(above: first ? 0 : size * ChartSpacing.section, below: size * ChartSpacing.line))
             }
             if s.label == nil, let carried = s.continues {
                 // A section the fit split carries its name on, paler, at the top of the next column or page.
-                tagRow(carried, continued: true) {
+                tagRow(carried, continued: true, stacked: heading?.header?.stacked) {
                     Text(ChartSectionModel.continuedWord).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary)
                         .lineLimit(1).fixedSize()
                 }
+                .planned(heading?.header)
                 .accessibilityElement(children: .combine).accessibilityLabel(String(localized: "\(carried), continued")).accessibilityIdentifier(
                     "chart-continued")
             }
             if let again = s.repeatOf {
-                tagRow(ChartSectionModel.withoutCount(again)) {
+                tagRow(ChartSectionModel.withoutCount(again), stacked: heading?.again?.stacked) {
                     PLIcon(name: "repeat-2", size: size * 0.8, color: PLColor.textSecondary)
                     Text(ChartSectionModel.againWord(count: s.repeatCount)).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(
                         PLColor.textSecondary
                     ).lineLimit(1).fixedSize()
                 }
+                .planned(heading?.again)
                 .accessibilityElement(children: .combine).accessibilityLabel(ChartSectionModel.againText(again, count: s.repeatCount)).accessibilityIdentifier(
                     "chart-repeat")
             } else {
@@ -134,6 +132,28 @@ struct PLChordChart: View {
                     lineView(line, at: InkAnchor(section: s.origin, line: s.lineOffset + i, segment: 0))
                         .noteTap(onNoteTap, section: s.origin, line: s.lineOffset + i, label: "Add a note to this line")
                 }
+            }
+        }
+    }
+
+    /// A section's name and its note: side by side or the note under the name as the plan says; with no plan, side by side where they fit.
+    @ViewBuilder private func labelRow(_ s: ChartSectionModel, stacked: Bool?) -> some View {
+        let name = s.label.map { tag($0).accessibilityAddTraits(.isHeader).accessibilityIdentifier("chart-section-name") }
+        switch stacked {
+        case true?:
+            VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
+                name
+                if showNotes, let note = s.note { noteChip(note) }
+            }
+        case false?:
+            HStack(spacing: PLSpace.s4) {
+                name
+                if showNotes, let note = s.note { noteChip(note).lineLimit(1).fixedSize() }
+            }
+        case nil:
+            PLFlowLayout(alignment: .center, spacing: PLSpace.s4, lineSpacing: size * ChartSpacing.line) {
+                name
+                if showNotes, let note = s.note { noteChip(note) }
             }
         }
     }
@@ -149,16 +169,23 @@ struct PLChordChart: View {
             .background(continued ? look.soft : look.solid, in: RoundedRectangle(cornerRadius: size * SectionTag.radius, style: .continuous))
     }
 
-    /// A tag with its words after it (a repeat's sign and "again", or "continued"), on one row, or the words under the tag where the column
-    /// is too narrow for both. The gaps grow with the text size.
-    private func tagRow<Words: View>(_ label: String, continued: Bool = false, @ViewBuilder words: () -> Words) -> some View {
+    /// A tag with its words after it (a repeat's sign and "again", or "continued"), on one row, or the words under the tag as the plan says; with
+    /// no plan, under it where they do not fit. The gaps grow with the text size.
+    @ViewBuilder private func tagRow<Words: View>(_ label: String, continued: Bool = false, stacked: Bool?, @ViewBuilder words: () -> Words) -> some View {
         let words = words()
-        return ViewThatFits(in: .horizontal) {
+        switch stacked {
+        case true?:
+            VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
+                tag(label, continued: continued)
+                HStack(spacing: size * SectionTag.rowGap) { words }
+            }
+        case false?:
             HStack(spacing: size * SectionTag.rowGap) {
                 tag(label, continued: continued)
                 words
             }
-            VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
+        case nil:
+            PLFlowLayout(alignment: .center, spacing: size * SectionTag.rowGap, lineSpacing: size * ChartSpacing.line) {
                 tag(label, continued: continued)
                 HStack(spacing: size * SectionTag.rowGap) { words }
             }
@@ -174,7 +201,9 @@ struct PLChordChart: View {
     @ViewBuilder private func lineView(_ line: ChartLineModel, at anchor: InkAnchor) -> some View {
         if let row = BarRow(line, beatsPerBar: beatsPerBar) {
             // A bar row has no lyric to sit over: it is chords on their beats, and a lyrics-only chart leaves it out.
-            if !lyricsOnly { barRowView(row, at: anchor).inkFrame(anchor, reports: reportsInkFrames) }
+            if !lyricsOnly {
+                barRowView(row, at: anchor).frame(height: plan?.lines[line]?.height, alignment: .topLeading).inkFrame(anchor, reports: reportsInkFrames)
+            }
         } else {
             textLineView(line, at: anchor)
         }
@@ -215,57 +244,64 @@ struct PLChordChart: View {
 
     @ViewBuilder private func textLineView(_ line: ChartLineModel, at anchor: InkAnchor) -> some View {
         let hasChords = !lyricsOnly && line.hasChords
-        if editing != nil || !line.added.isEmpty {
-            // Editing, the line is always word by word, so every word is a place a chord can go. A chord this person added stands inside a
-            // segment, which only the word by word drawing can place (PLS-171).
+        if editing == nil, let planned = plan?.lines[line] {
+            plannedLine(line, planned, hasChords: hasChords, at: anchor)
+        } else {
+            // Editing, the line is always word by word, so every word is a place a chord can go. Without a plan it is word by word too,
+            // folding at the room it is given.
             wrappedLine(line, hasChords: hasChords, at: anchor)
                 .padding(.bottom, size * (hasChords ? ChartSpacing.underChord : ChartSpacing.underLyric))
+        }
+    }
+
+    /// A line as the fit planned it: each piece at its planned frame, the hyphens and the note too, the line as tall as planned. Nothing here
+    /// measures: text that draws a pixel wider or taller than planned overlaps its neighbour by that pixel.
+    private func plannedLine(_ line: ChartLineModel, _ planned: ChartLinePlan, hasChords: Bool, at anchor: InkAnchor) -> some View {
+        let pieces = planned.kind == .wordByWord ? line.pieces(showingChords: hasChords) : []
+        let hyphens = planned.items.compactMap(\.hyphen)
+        let frames = planned.items.map(\.frame) + hyphens + (planned.note.map { [$0] } ?? [])
+        let height = planned.height - planned.gap
+        return PLPlacedLayout(frames: frames, size: CGSize(width: frames.map(\.maxX).max() ?? 0, height: height)) {
+            ForEach(Array(planned.items.enumerated()), id: \.offset) { _, item in
+                plannedItem(line, planned.kind, item, pieces: pieces, hasChords: hasChords, at: anchor)
+            }
+            ForEach(Array(hyphens.enumerated()), id: \.offset) { _, frame in
+                hyphen.frame(width: frame.width, height: frame.height)
+            }
+            if let note = planned.note, let text = line.note {
+                noteChip(text).frame(width: note.width, height: note.height, alignment: .leading)
+            }
+        }
+        .padding(.bottom, planned.gap)
+    }
+
+    /// One planned piece: its chord over its words, read as one element, in a frame of the planned size. A word wider than its row wraps inside it.
+    private func plannedItem(
+        _ line: ChartLineModel, _ kind: ChartLinePlan.Kind, _ item: ChartLinePlan.Item, pieces: [ChartLinePiece], hasChords: Bool, at anchor: InkAnchor
+    ) -> some View {
+        let chord: String?
+        let mark: ChordMarkKind?
+        let text: String
+        let at: InkAnchor
+        if kind == .wholeSegments {
+            let segment = line.segments[item.index]
+            (chord, mark, text, at) = (segment.chord, segment.mark, segment.text, anchor.segment(item.index))
         } else {
-            Group {
-                switch lineRows[line] {
-                case true?: oneRowLine(line, hasChords: hasChords, at: anchor)
-                case false?: wrappedLine(line, hasChords: hasChords, at: anchor)
-                case nil:
-                    ViewThatFits(in: .horizontal) {
-                        oneRowLine(line, hasChords: hasChords, at: anchor)
-                        // Too long for one row: the same line word by word, which can break between words.
-                        wrappedLine(line, hasChords: hasChords, at: anchor)
-                    }
+            let piece = pieces[item.index]
+            (chord, mark, text, at) = (piece.chord, piece.mark, piece.text, anchor.segment(piece.segment))
+        }
+        return readAsText(chord: chord, mark: mark, text: text, hasChords: hasChords, lit: lit == at) {
+            VStack(alignment: .leading, spacing: 0) {
+                if item.chordHeight > 0 {
+                    chordView(chord, mark: mark, lit: lit == at).fixedSize().frame(height: item.chordHeight, alignment: .bottomLeading)
                 }
+                lyricText(text, hasChords: hasChords).fixedSize(horizontal: !item.wraps, vertical: true)
             }
-            .padding(.bottom, size * (hasChords ? ChartSpacing.underChord : ChartSpacing.underLyric))
+            .frame(width: item.frame.width, height: item.frame.height, alignment: .bottomLeading)
+            // The accessibility frame follows a view's content, not the empty room of its frame, so the whole frame is named.
+            .contentShape(.accessibility, Rectangle())
         }
-    }
-
-    /// The line on one row, each segment whole under its chord. A syllable a hyphen joins to the rest of its word stands with the
-    /// segments up to it, the chords over nothing between them included, and the hyphen in their gap (PLSplitWordLayout).
-    private func oneRowLine(_ line: ChartLineModel, hasChords: Bool, at anchor: InkAnchor) -> some View {
-        let next = hasChords ? SplitWord.nextSyllable(line.segments.map(\.text)) : line.segments.map { _ in nil }
-        return PLFlowLayout(alignment: .bottom, spacing: 0) {
-            ForEach(SplitWord.runs(next), id: \.lowerBound) { run in
-                if next[run.lowerBound] != nil {
-                    PLSplitWordLayout {
-                        ForEach(run, id: \.self) { segment(line, $0, hasChords: hasChords, at: anchor) }
-                        hyphen
-                    }
-                } else {
-                    segment(line, run.lowerBound, hasChords: hasChords, at: anchor)
-                }
-            }
-            if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
-        }
-    }
-
-    private func segment(_ line: ChartLineModel, _ index: Int, hasChords: Bool, at anchor: InkAnchor) -> some View {
-        let seg = line.segments[index]
-        return readAsText(chord: seg.chord, mark: seg.mark, text: seg.text, hasChords: hasChords, lit: lit == anchor.segment(index)) {
-            PLChartSegmentLayout(hasChord: hasChords) {
-                if hasChords { chordView(seg.chord, mark: seg.mark, lit: lit == anchor.segment(index)) }
-                lyricText(seg.text, hasChords: hasChords)
-            }
-            .fixedSize()
-        }
-        .inkFrame(anchor.segment(index), reports: reportsInkFrames)
+        .inkFrame(at, reports: reportsInkFrames)
     }
 
     private func wrappedLine(_ line: ChartLineModel, hasChords: Bool, at anchor: InkAnchor) -> some View {
@@ -408,16 +444,13 @@ struct PLChordChart: View {
 
     /// The hyphen in the gap of a word a chord splits (SplitWord), in the lyrics' font so it sits on their baseline, and in text-secondary so
     /// it reads as a join the chart drew, not a letter of the words. Its measure is the hyphen's own; the layout gives it the gap, where it
-    /// stands centred, or no room, where it is nothing at all. A hyphen kept at its own width and clipped to no room would still stand half
-    /// its width either side of its place, past the page's margin where a word breaks at its chord onto the next row. VoiceOver reads the
+    /// stands centred, or no room, where the clip leaves nothing of it. A hyphen kept at its own width and clipped to no room would still stand
+    /// half its width either side of its place, past the page's margin where a word breaks at its chord onto the next row. VoiceOver reads the
     /// word from its syllables, so it skips the hyphen.
     private var hyphen: some View {
-        ViewThatFits(in: .horizontal) {
-            Text(verbatim: "-").font(PLFont.sans(400, size, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).fixedSize()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Color.clear.frame(width: 0, height: 0)
-        }
-        .accessibilityHidden(true)
+        Text(verbatim: "-").font(PLFont.sans(400, size, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).lineLimit(1)
+            .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+            .accessibilityHidden(true)
     }
 
     private func readAsText(chord: String?, mark: ChordMarkKind? = nil, text: String, hasChords: Bool, lit: Bool = false, @ViewBuilder content: () -> some View)
@@ -507,6 +540,30 @@ struct ChartEditing {
 }
 
 extension View {
+    /// In a Debug build, logs where a column of sections is drawn at another height than the plan gives it: the fit and the drawing disagree.
+    @ViewBuilder fileprivate func plannedHeightCheck(plan: ChartPlan?, column: [ChartSectionModel], size: CGFloat) -> some View {
+        #if DEBUG
+            if let plan {
+                let report = { (drawn: CGFloat) in
+                    let planned = plan.columnHeight(column, gap: size * ChartSpacing.section, lineGap: size * ChartSpacing.line)
+                    guard abs(drawn - planned) > 0.5 else { return }
+                    let message = "a column of \(column.count) sections is drawn \(drawn) pt tall, planned \(planned) pt at \(size) pt"
+                    Logger(subsystem: "com.rojcarranza.praiselineup", category: "chart-plan").error("\(message, privacy: .public)")
+                }
+                onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: report)
+            } else {
+                self
+            }
+        #else
+            self
+        #endif
+    }
+
+    /// The height the plan gives a block of the chart; without a plan the block takes its own.
+    @ViewBuilder fileprivate func planned(_ block: ChartHeadingBlock?) -> some View {
+        if let block { frame(height: block.height, alignment: block.stacked ? .topLeading : .leading) } else { self }
+    }
+
     /// Opens a typed note on a tap, and as an action for VoiceOver; leaves the view alone without one. With `reach` the tap spans the whole
     /// width the view is offered and reaches past its top and bottom edges, while the view lays out as it would without it.
     @ViewBuilder func noteTap(_ tap: ((Int, Int) -> Void)?, section: Int, line: Int, label: LocalizedStringKey, reach: NoteReach? = nil) -> some View {

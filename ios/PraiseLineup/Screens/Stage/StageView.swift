@@ -469,7 +469,7 @@ struct StageView: View {
         let page = layout.pages.indices.contains(session.page) ? layout.pages[session.page] : [[]]
         return PLChordChart(
             sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true,
-            size: layout.size, columns: max(page.count, 1), columnsContent: page, lineRows: layout.lineRows, credits: [], beatsPerBar: song.beatsPerBar,
+            size: layout.size, columns: max(page.count, 1), columnsContent: page, plan: layout.plan, credits: [], beatsPerBar: song.beatsPerBar,
             reportsInkFrames: true
         )
         // Drawings show here but cannot be drawn: touches and pedals turn the page.

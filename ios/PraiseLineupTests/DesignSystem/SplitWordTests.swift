@@ -54,7 +54,7 @@ final class SplitWordTests: XCTestCase {
             XCTAssertEqual(pieces.map(\.text), ["Al", "le", "lu", "ia!"])
             func end(_ i: Int) -> CGFloat { placed[i].x + items[i].width }
             func chordEnd(_ i: Int) -> CGFloat { placed[i].x + items[i].chordWidth }
-            let hyphen = hyphen(size)
+            let hyphen = items[2].hyphen  // the fit's own unit: the lyrics' hyphen as the chart draws it, on a pixel
 
             // Am reaches well past "Al": "le" stays where Am ends, with the hyphen in the gap between.
             XCTAssertGreaterThan(chordEnd(0) - end(0), hyphen * 1.5, "\(size) pt")
@@ -67,19 +67,6 @@ final class SplitWordTests: XCTestCase {
             XCTAssertEqual(placed[2].hyphenFrom, end(1), "\(size) pt")
             XCTAssertEqual(placed[2].x, end(1) + hyphen * 1.5, accuracy: 0.001, "\(size) pt")
         }
-    }
-
-    /// The fit has to count the rows the chart draws (ChartFitTests), so it must never leave out a hyphen's room the chart gives. At 3x it rounds
-    /// each width up to a whole point, so at 12 pt it measures F's reach past "lu" as a point, under a third of a hyphen, where the chart's
-    /// exact measure may reach a third; the fit gives the room, and the line it measures is never narrower than the chart draws it.
-    func testTheFitGivesTheRoomWhereItsRoundingMayHideIt() {
-        let (_, items, placed) = placed(line("jesus-lives-thy-terrors-now", Self.alleluia), size: 12)
-        let hyphen = hyphen(12)
-        let lu = placed[2].x + items[2].width
-        XCTAssertEqual(placed[2].x + items[2].chordWidth - lu, 1, "F reaches a whole point past \"lu\"")
-        XCTAssertLessThan(1, hyphen * 0.3)
-        XCTAssertEqual(placed[3].hyphenFrom, lu)
-        XCTAssertEqual(placed[3].x, lu + hyphen * 1.5, accuracy: 0.001)
     }
 
     /// Issue #1143: two chords side by side between two syllables of one word stand over nothing and the next syllable, and the word reads
@@ -199,7 +186,8 @@ final class SplitWordTests: XCTestCase {
     }
 
     @MainActor private func ink(_ line: ChartLineModel, size: CGFloat) -> Ink? {
-        let chart = PLChordChart(sections: [ChartSectionModel(lines: [line])], size: size, lineRows: [line: true])
+        let section = ChartSectionModel(lines: [line])
+        let chart = PLChordChart(sections: [section], size: size, plan: fitter().plan(of: [section], size: size, width: 10_000))
             .fixedSize().environment(\.colorScheme, .light).environment(\.dynamicTypeSize, .large)
         let renderer = ImageRenderer(content: chart)
         renderer.scale = 1

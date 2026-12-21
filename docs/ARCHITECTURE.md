@@ -263,7 +263,7 @@ For everyone since 0.6.0 (the `song-progress` switch is gone), each song carries
 It is a person-set value like capo, not a state machine: the person's tap sets it through `Store.setProgress`, and nothing else writes it.
 It travels with the person's other song preferences as `progress` on the prefs body ("" is no mark; a server that leaves the field out keeps the device's mark).
 `Store.setReady` offers Can play (`SongPrefs.canPlayOffer`, kept on the device only) while the song is unmarked or Learning, and `SongPrefs.ladderReached` does the same for the tempo ladder; `shownOffer` hides an offer below the mark.
-`SongProgressRow` draws the marks, the offer and the practice tempo against the song's at the end of the chart, above Mark ready; `SongContext.progressBlock` keeps its height free when the chart is fitted, as `readyBlock` does for Mark ready.
+`SongProgressRow` draws the marks, the offer and the practice tempo against the song's at the end of the chart, above Mark ready; `SongChartPane` measures its height, with Mark ready, from a hidden copy of the footer, and the fit keeps that room free.
 `PLSongRow` shows the mark as `PLProgressBadge` from a `PLProgressLabel`, so the design system, which the share extension also builds, needs no app type.
 
 ## The song page's views

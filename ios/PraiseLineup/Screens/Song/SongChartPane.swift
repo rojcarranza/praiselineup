@@ -23,6 +23,11 @@ struct SongChartPane: View {
 
     @State private var chartArea: CGSize = .zero
     @State private var headerHeight: CGFloat = 0
+    /// What stands under the chart's last column (the progress row and Mark ready), measured as the header is: the fit keeps that room free.
+    @State private var footerHeight: CGFloat = 0
+    /// How far above a paged chart's bottom its page dots start, read from the dots themselves once the chart pages (`PageDotsProbe`). Kept
+    /// when the chart stops paging, so the fit does not flip with the probe leaving.
+    @State private var dotsInset: CGFloat = 0
     @State private var layout = ChartLayout(size: 18, pages: [[[]]])
     @State private var page = 0
     @State private var scroll = ScrollPosition(edge: .top)
@@ -35,16 +40,15 @@ struct SongChartPane: View {
     @State private var helpBottom: CGFloat = 0
     @State private var appliedLaunchPage = false
 
-    /// Height of the Mark ready row under the chart, kept out of the fitted area.
-    private static let readyBlock: CGFloat = 76
-    private static let pageDots: CGFloat = 30
     private static let minimumFitHeight: CGFloat = 240
+    /// Above the chart, under the header: the room the paged chart's header and a scrolling chart's content leave at their top.
+    private static let topPadding: CGFloat = 4
 
     private struct FitInputs: Equatable {
         var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, diagrams: Bool, nashville: Bool, fit: Bool, size: Int?,
             columns: Int
-        var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, scale: CGFloat, wide: Bool
-        var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote], ready: Bool, progressTail: CGFloat
+        var area: CGSize, headerHeight: CGFloat, footerHeight: CGFloat, dotsInset: CGFloat, smallest: Int, typeSize: DynamicTypeSize, scale: CGFloat, wide: Bool
+        var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote], ready: Bool
     }
 
     private var model: SongPageModel { click.model }
@@ -66,16 +70,34 @@ struct SongChartPane: View {
     private var showsProgress: Bool { context.showsProgress }
     private func canEditTeam(_ song: Song) -> Bool { context.canEditTeam(song) }
     private func timedChart(_ song: Song) -> ChordProSong { context.timedChart(song) }
-    private func progressBlock(_ song: Song, _ prefs: SongPrefs) -> CGFloat { context.progressBlock(song, prefs, typeSize: typeSize) }
 
     private func inputs() -> FitInputs {
         FitInputs(
             songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs),
             showNotes: prefs.showNotes, diagrams: prefs.showDiagrams, nashville: numbers(prefs),
-            fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
+            fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight, footerHeight: footerHeight,
+            dotsInset: dotsInset,
             smallest: settings.smallestTextSize, typeSize: typeSize, scale: displayScale, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
             added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil,
-            notes: edit == nil ? store.shownLineNotes(song.id) : [], ready: showsReady(song), progressTail: progressBlock(song, prefs))
+            notes: edit == nil ? store.shownLineNotes(song.id) : [], ready: showsReady(song))
+    }
+
+    private func hasFooter(_ song: Song) -> Bool { showsReady(song) || showsProgress }
+
+    /// The width of the last column, where the footer stands.
+    private var lastColumnWidth: CGFloat {
+        let count = CGFloat(max(layout.columns, 1))
+        return max((chartArea.width - margin * 2 - (count - 1) * layout.size * 2.2) / count, 1)
+    }
+
+    /// The footer drawn once more, unseen, at the last column's width to read its height from: it is on the last page only, which the fit
+    /// runs before. Where a long label wraps, its height depends on that width.
+    @ViewBuilder private var footerMeasure: some View {
+        if hasFooter(song) {
+            footerRows(song, prefs).frame(width: lastColumnWidth, alignment: .top).fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { footerHeight = $0 }
+                .hidden()
+        }
     }
 
     // MARK: Body
@@ -90,6 +112,7 @@ struct SongChartPane: View {
             // A tap on the chart holds the auto-scroll until the pill is pressed (PRD 6.3).
             .simultaneousGesture(TapGesture().onEnded { model.send(.tapped) })
         }
+        .background(alignment: .topLeading) { footerMeasure }
         .onChange(of: inputs(), initial: true) { _, _ in refit(song, prefs) }
         .onChange(of: currentID) {
             page = 0
@@ -120,14 +143,14 @@ struct SongChartPane: View {
     }
 
     private func refit(_ song: Song, _ prefs: SongPrefs) {
-        // The header's height arrives a frame after the area; fitting before it fitted a chart that is then fitted again.
-        guard chartArea.width > 0, headerHeight > 0 else { return }
+        // The header's and the footer's heights arrive a frame after the area; fitting before them fitted a chart that is then fitted again.
+        guard chartArea.width > 0, headerHeight > 0, footerHeight > 0 || !hasFooter(song) else { return }
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
         let fitter = ChartFitter(
             sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs),
             showNotes: prefs.showNotes, credits: song.credits, traits: traits, beatsPerBar: song.beatsPerBar, displayScale: displayScale)
         let width = chartArea.width - margin * 2
-        let height = chartArea.height - headerHeight - 12
+        let height = chartArea.height - headerHeight - Self.topPadding
         let smallest = CGFloat(settings.smallestTextSize)
         // Too little room to fit anything (the drummer's panel on an iPhone): scroll at the smallest size instead of paging. The fit does the
         // same where a page would be too short for one of its lines (`shortPagesScroll`), which would run on under the page dots.
@@ -136,10 +159,10 @@ struct SongChartPane: View {
         let fit = prefs.fit && height >= Self.minimumFitHeight && !editing
         let fixed = prefs.fit && !editing ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
         let area = CGSize(width: width, height: max(height, 100))
-        let tail = (showsReady(song) ? Self.readyBlock : 0) + progressBlock(song, prefs)
+        let tail = hasFooter(song) ? footerHeight : 0
         let largest = UIDevice.current.userInterfaceIdiom == .phone ? ChartFitter.iphoneFitLimit : ChartFitter.largestSize
         let new = fitter.layout(
-            in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: tail, pageInset: Self.pageDots,
+            in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: tail, pageInset: dotsInset,
             maxColumns: 3, linesStayWhole: true, largest: largest, shortPagesScroll: true)
         if new != layout {
             layout = new
@@ -321,7 +344,7 @@ struct SongChartPane: View {
         }
         return PLChordChart(
             sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
-            size: layout.size, columns: columns.count, columnsContent: columns, lineRows: layout.lineRows, credits: credits ? song.credits : [],
+            size: layout.size, columns: columns.count, columnsContent: columns, plan: layout.plan, credits: credits ? song.credits : [],
             footer: credits && (showsReady(song) || showsProgress) ? AnyView(footerRows(song, prefs)) : nil,
             onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
             onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar,
@@ -374,7 +397,7 @@ struct SongChartPane: View {
                 header(song, prefs)
                 chart(song, prefs, columns: layout.pages.first ?? [[]], credits: true)
             }
-            .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
+            .padding(.horizontal, margin).padding(.top, Self.topPadding).padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .coordinateSpace(.named(Self.chartContent))
             .inkLayer(
@@ -400,7 +423,7 @@ struct SongChartPane: View {
     private func pagedChart(_ song: Song, _ prefs: SongPrefs) -> some View {
         VStack(spacing: 0) {
             // The header takes the height it needs, so a tall one at the largest text sizes does not cut its title to one line (PREB-49). When too little is left to page the chart, refit scrolls it.
-            header(song, prefs).fixedSize(horizontal: false, vertical: true).padding(.horizontal, margin).padding(.top, 4)
+            header(song, prefs).fixedSize(horizontal: false, vertical: true).padding(.horizontal, margin).padding(.top, Self.topPadding)
             TabView(
                 selection: Binding(
                     get: { page },
@@ -426,6 +449,7 @@ struct SongChartPane: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
+            .background { PageDotsProbe { if abs($0 - dotsInset) > 0.5 { dotsInset = $0 } } }
             .accessibilityLabel("Chart page \(page + 1) of \(layout.pages.count)")
         }
     }

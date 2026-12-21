@@ -51,9 +51,8 @@ final class FlatSignTests: XCTestCase {
         }
     }
 
-    /// The fit folds a line where its chords and words are wider than the column, so it has to measure a flat chord as wide as the chart
-    /// draws it. Analytic measuring runs up to 3% wider than SwiftUI's text at the accessibility sizes (ChartFitTests); measured with
-    /// iOS's fallback face, the flat alone was over half the text size wider than the chart draws it.
+    /// The fit plans a line where its chords and words are as wide as it measures them, so it has to measure a flat chord as wide as the chart
+    /// draws it, within a pixel; measured with iOS's fallback face, the flat alone was over half the text size wider than the chart draws it.
     @MainActor func testTheFitMeasuresAFlatChordAsWideAsTheChartDrawsIt() {
         for (uiKit, swiftUI) in Self.typeSizes {
             for size in [14, 30] as [CGFloat] {
@@ -62,9 +61,9 @@ final class FlatSignTests: XCTestCase {
                     let section = ChartSectionModel(lines: [line])
                     let fitter = ChartFitter(sections: [section], display: .identity, traits: UITraitCollection(preferredContentSizeCategory: uiKit))
                     let fitted = fitter.wrapItems(line.pieces(showingChords: true), size: size, hasChords: true)[0].chordWidth
-                    let chart = PLChordChart(sections: [section], size: size, lineRows: [line: true]).fixedSize().environment(\.dynamicTypeSize, swiftUI)
+                    let chart = PLChordChart(sections: [section], size: size).fixedSize().environment(\.dynamicTypeSize, swiftUI)
                     let drawn = UIHostingController(rootView: chart).sizeThatFits(in: CGSize(width: 10_000, height: 10_000)).width
-                    XCTAssertEqual(fitted, drawn, accuracy: max(1, drawn * 0.03), "\(chord) at \(size) pt, \(uiKit.rawValue)")
+                    XCTAssertEqual(fitted, drawn, accuracy: 1.0 / 3 + 0.001, "\(chord) at \(size) pt, \(uiKit.rawValue)")
                 }
             }
         }
