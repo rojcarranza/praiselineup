@@ -15,12 +15,21 @@ final class ChartPlanPageHeightTests: XCTestCase {
     private static let widths: [CGFloat] = [300, 362, 397, 560, 770]
     private static let heights: [CGFloat] = [380, 725.61]
 
-    @MainActor func testEveryPlannedPageIsDrawnAsTallAsPlanned() {
+    private static let smallSizes = Array(DynamicTypeSize.allCases.prefix(6))
+    private static let largeSizes = Array(DynamicTypeSize.allCases.dropFirst(6))
+
+    // Four tests, not one: each stays inside the one minute a unit test is given.
+    @MainActor func testEveryPlannedPageIsDrawnAsTallAsPlannedAtTwoXSmallSizes() { assertDrawnAsPlanned(scale: 2, typeSizes: Self.smallSizes) }
+    @MainActor func testEveryPlannedPageIsDrawnAsTallAsPlannedAtTwoXLargeSizes() { assertDrawnAsPlanned(scale: 2, typeSizes: Self.largeSizes) }
+    @MainActor func testEveryPlannedPageIsDrawnAsTallAsPlannedAtThreeXSmallSizes() { assertDrawnAsPlanned(scale: 3, typeSizes: Self.smallSizes) }
+    @MainActor func testEveryPlannedPageIsDrawnAsTallAsPlannedAtThreeXLargeSizes() { assertDrawnAsPlanned(scale: 3, typeSizes: Self.largeSizes) }
+
+    @MainActor private func assertDrawnAsPlanned(scale: CGFloat, typeSizes: [DynamicTypeSize]) {
         var checked = 0
         var failures: [String] = []
         for song in Self.songs {
-            for scale in [2, 3] as [CGFloat] {
-                for typeSize in DynamicTypeSize.allCases {
+            do {
+                for typeSize in typeSizes {
                     let fitter = ChartFitter(
                         sections: song.chart.sections.anchoredToChart, display: .identity, credits: song.credits,
                         traits: UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory), beatsPerBar: song.beatsPerBar, displayScale: scale)
