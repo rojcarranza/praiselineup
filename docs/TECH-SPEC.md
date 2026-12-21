@@ -730,7 +730,7 @@ Only the account and sync code call `APIClient`.
   A member sees the songs only once the leader has published the lineup.
 - **Share a chord page (PLS-649):** the `PraiseLineupShare` extension (`com.rojcarranza.praiselineup.share`, same app group) accepts one web URL, one web page and text.
   Safari's preprocessing script (`SharePage.js`, `NSExtensionJavaScriptPreprocessingFile`) returns the page's title, address, selection, every `<pre>` or `<textarea>` block with the `data-key` it sits under, the page's text and its schema.org song details; Chrome hands only the link, which the panel loads in a hidden `WKWebView` and reads with the same script (a connection is needed; with none the panel says so and saves nothing).
-  `SharedPage` takes the selection if the person made one, else the block with the most chord lines, writes the page's title, artist and key in as ChordPro directives where the block does not already state them, and reads the text with `SongImport.textCandidate` (the same reader as Paste chords and lyrics).
+  `SharedPage` takes the selection if the person made one, else the block with the most chord lines, writes the page's title, artist and key in as ChordPro directives where the block does not already state them, and reads the text with `SongImport.textCandidate` (the same reader as the song editor's chart box).
   The panel waits for Save, then writes a `SharedSongFile` (song and target) to `shared-songs/` in the app group and remembers the pick; it never opens the app.
   The app, on launch and each return to the front (`RootView`), adds each file with `ChurchStore.add(_:to:)`, through `inGroup(_:_:)` for a group that is not open so the open group stays open (a group the person no longer leads takes it into their own songs; a song the picked library already holds, by `SongImport.isHeld` against `heldSongs(for:)`, is skipped), deletes the file, and shows nothing.
   A group's song goes up at the next sync.
@@ -944,7 +944,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
 
 ## 15. Song file import (SongSelect PDF and ChordPro)
 
-- **Add song › Import song files** takes chord sheets of any kind, or whole folders, from the Files app (`Import/SongImport.swift`).
+- **Add song › Import a chord sheet › Files** takes chord sheets of any kind, or whole folders, from the Files app (`Import/SongImport.swift`).
   The Files picker offers every file and folder (`SongImport.contentTypes` is `.item` and `.folder`).
   Files are read where they are, inside their security scope; nothing is copied.
 - A file is read by what is inside it, never by its name (`SongImport.kind(of:)`, PLS-1190 part read-by-content).
@@ -979,7 +979,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   The sheet's footer (the copyright line, the CCLI number and SongSelect's licence line) and everything below it in a column is dropped, never read as lyrics.
   The chords the reader was unsure of stay marked on the right chords in reading order, also on a row with a dash or bar marks (`PictureSheetRowWalkTests`).
   A section name read with a digit for a letter ("So1o 2") is still a section name.
-  **Add song › Scan a chord sheet** opens Apple's document camera (`Screens/Library/DocumentScanner.swift`, VisionKit), which finds, flattens and straightens each page; the pages scanned together are read in order as one song, as a PDF's pages are, and the overlay counts them.
+  **Add song › Import a chord sheet › Scan with the camera** opens Apple's document camera (`Screens/Library/DocumentScanner.swift`, VisionKit), which finds, flattens and straightens each page; the pages scanned together are read in order as one song, as a PDF's pages are, and the overlay counts them.
   The camera asks for permission on first use (`NSCameraUsageDescription`).
   The row shows only where the camera scan exists, so not on the simulator unless `-plScan` stands in.
   Nothing is uploaded or kept: only the chart text is saved.

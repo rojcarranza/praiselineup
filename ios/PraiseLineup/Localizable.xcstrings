@@ -18599,30 +18599,120 @@
     },
     "%lld chords read, written above the words": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chord read, written above the words"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chords read, written above the words"
+                }
+              }
+            }
+          }
+        },
         "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld akkoorden gelezen, boven de woorden geschreven"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoord gelezen, boven de woorden geschreven"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoorden gelezen, boven de woorden geschreven"
+                }
+              }
+            }
           }
         }
       }
     },
     "%lld chords read, in ChordPro brackets": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chord read, in ChordPro brackets"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chords read, in ChordPro brackets"
+                }
+              }
+            }
+          }
+        },
         "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld akkoorden gelezen, in ChordPro-haakjes"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoord gelezen, in ChordPro-haakjes"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoorden gelezen, in ChordPro-haakjes"
+                }
+              }
+            }
           }
         }
       }
     },
     "%lld chords read, above the words and in brackets": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chord read, above the words and in brackets"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chords read, above the words and in brackets"
+                }
+              }
+            }
+          }
+        },
         "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld akkoorden gelezen, boven de woorden en tussen haakjes"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoord gelezen, boven de woorden en tussen haakjes"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoorden gelezen, boven de woorden en tussen haakjes"
+                }
+              }
+            }
           }
         }
       }

@@ -119,7 +119,7 @@ Run it after the fleet's part: the fleet's test run replaces the TestFlight app 
 2. **Spotify:** open a song's Listen pick, play it, pause, resume and stop from the player bar.
 3. **Apple Music:** the same steps on a song with an Apple Music pick.
 4. **Sign in and invites:** on that fresh install, sign in with Apple, then open an invite link.
-5. **Microphone, camera and haptics:** the tuner asks for the microphone and shows a note when you play; in Library, **Add song** > **Scan a chord sheet** opens the camera, and a scanned page comes in as a song; a tap on a control gives a haptic buzz.
+5. **Microphone, camera and haptics:** the tuner asks for the microphone and shows a note when you play; in Library, **Add song** > **Import a chord sheet** > **Scan with the camera** opens the camera, and a scanned page comes in as a song; a tap on a control gives a haptic buzz.
 6. **Bluetooth pedal and headphones:** pair the pedal, press it once, and listen through the headphones.
 7. **Push:** a notification from a published lineup arrives on the iPad.
 8. **Speed, battery and heat:** after about 10 minutes of use the iPad is not hot and the battery has dropped by a normal amount.

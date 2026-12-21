@@ -21,7 +21,6 @@ struct SongEditorScreen: View {
     @Environment(ChurchStore.self) private var store
     @Environment(\.songEditorDemo) private var demo
     @Environment(LeaveGate.self) private var gate
-    @Environment(ImportRunHost.self) private var imports
     @Environment(\.dismiss) private var dismiss
     /// False at the root of the iPad Library's detail column, which has no Back: there the Library and sidebar taps ask instead.
     @Environment(\.isPresented) private var pushed
@@ -207,9 +206,8 @@ struct SongEditorScreen: View {
         VStack(alignment: .leading, spacing: PLSpace.s3) {
             Text("Chart").plText(.footnote, color: PLColor.textSecondary)
             PLFlowLayout(alignment: .center, spacing: 6) {
-                PasteButton(supportedContentTypes: takesPicturesAndPDFs ? PastedClipboard.types : [.plainText]) { providers in
-                    let held = PastedClipboard.Providers(providers)
-                    Task { @MainActor in await takePasted(held) }
+                PasteButton(payloadType: String.self) { strings in
+                    if let pasted = strings.first { draft.paste(pasted) }
                 }
                 .buttonBorderShape(.capsule).tint(PLColor.accent).labelStyle(.titleAndIcon)
                 .accessibilityIdentifier("paste-chordpro")
@@ -234,22 +232,6 @@ struct SongEditorScreen: View {
                 }
                 .accessibilityIdentifier("unreadable-lines")
             }
-        }
-    }
-
-    /// A picture or a PDF can start an import only from a new song's empty box, while no import runs; it then replaces the editor.
-    private var takesPicturesAndPDFs: Bool {
-        songID == nil && starting == nil && cancelsWith == nil && draft.text.isEmpty && imports.run.isIdle
-    }
-
-    private func takePasted(_ providers: PastedClipboard.Providers) async {
-        guard let pasted = await PastedClipboard.read(providers) else { return }
-        switch pasted {
-        case .text(let text):
-            draft.paste(text)
-        case .picture, .pdf:
-            guard takesPicturesAndPDFs else { return }
-            if imports.start(pasted: pasted, target: startedFor, existing: { store.songs }) { dismiss() }
         }
     }
 

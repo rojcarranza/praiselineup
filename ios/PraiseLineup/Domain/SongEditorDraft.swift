@@ -75,7 +75,7 @@ struct SongEditorDraft: Equatable {
     /// Reads `text` once: the chart, the status and, only when the text holds nothing but bracket chords, the lines Beats per chord offers.
     private mutating func read() {
         reading = SongTextReading.read(text)
-        chart = ChordPro.parse(reading.chordPro)
+        chart = reading.chart
         refreshBeats()
     }
 

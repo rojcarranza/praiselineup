@@ -20,6 +20,8 @@ struct SongTextReading: Equatable {
 
     /// The text as ChordPro, which `ChordPro.parse` reads into the chart.
     var chordPro: String
+    /// What `chordPro` reads as, parsed once here so the editor does not parse the same text again for each key typed.
+    var chart: ChordProSong
     /// Lines that look like chords but have a word the app could not read as one; they stay plain text.
     var unreadable: [String]
     var kind: Kind
@@ -31,26 +33,14 @@ struct SongTextReading: Equatable {
 
     static func read(_ text: String) -> SongTextReading {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return SongTextReading(chordPro: "", unreadable: [], kind: .empty, holdsOnlyBracketChords: false) }
+        if trimmed.isEmpty { return SongTextReading(chordPro: "", chart: ChordPro.parse(""), unreadable: [], kind: .empty, holdsOnlyBracketChords: false) }
         let converted = ChordsAboveWords.convert(text)
         if isWebAddress(trimmed) {
-            return SongTextReading(chordPro: converted.chordPro, unreadable: [], kind: .webAddress, holdsOnlyBracketChords: false)
-        }
-        var above = 0
-        var bracketed = 0
-        var labels = 0
-        for raw in text.components(separatedBy: .newlines) {
-            let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty || line.hasPrefix("{") { continue }
-            if ChordsAboveWords.isLabel(line) {
-                labels += 1
-            } else if ChordPro.parseLine(line).contains(where: { $0.chord != nil }) {
-                bracketed += 1
-            } else if ChordsAboveWords.isChordLine(line) {
-                above += 1
-            }
+            return SongTextReading(
+                chordPro: converted.chordPro, chart: ChordPro.parse(converted.chordPro), unreadable: [], kind: .webAddress, holdsOnlyBracketChords: false)
         }
         let chart = ChordPro.parse(converted.chordPro)
+        let (above, bracketed, labels) = (converted.chordLines, converted.bracketLines, converted.labelLines)
         let count = chart.sections.filter { $0.repeatOf == nil }.flatMap(\.lines).flatMap(\.segments).filter { $0.chord != nil }.count
         let kind: Kind
         if count == 0 {
@@ -59,7 +49,7 @@ struct SongTextReading: Equatable {
             kind = .chords(count: count, notation: above > 0 ? (bracketed > 0 ? .mixed : .aboveWords) : .brackets)
         }
         return SongTextReading(
-            chordPro: converted.chordPro, unreadable: converted.unreadable, kind: kind,
+            chordPro: converted.chordPro, chart: chart, unreadable: converted.unreadable, kind: kind,
             holdsOnlyBracketChords: count > 0 && above == 0 && labels == 0)
     }
 

@@ -93,9 +93,14 @@ extension ImportRunHost {
                 return [candidate]
             }
         case .pdf(let url):
-            return start(ImportProgress(pictures: SongImport.mayHoldPictures([url])), target: target, existing: existing) { stop, progress in
-                SongImport.read([url], progress: progress, isStopped: { stop.isStopped })
+            // The read keeps its pages in memory, so the copy's folder goes once the read ends, or at once when no run starts.
+            let folder = url.deletingLastPathComponent()
+            let started = start(ImportProgress(pictures: SongImport.mayHoldPictures([url])), target: target, existing: existing) { stop, progress in
+                defer { try? FileManager.default.removeItem(at: folder) }
+                return SongImport.read([url], progress: progress, isStopped: { stop.isStopped })
             }
+            if !started { try? FileManager.default.removeItem(at: folder) }
+            return started
         }
     }
 }

@@ -985,7 +985,7 @@ Their numbers stay unused.
 7. **Play it your way:** open a song, Key, choose A; Capo 2 to play G shapes; tap C to see its fingering; the vocalist turns on Lyrics only.
 8. **Practise with the beat:** a guitarist opens Amazing Grace, taps Metronome, slows it from 72 to 60 to learn the changes, hears one bar of count-in, and plays along while the beat lights flash and the chart scrolls by itself.
 9. **The whole song on the music stand:** on an iPad held sideways, It Is Well with My Soul opens fitted in two columns; the player taps A+ once, adds the note "softly here" to verse 3, and hides notes before the service.
-10. **Just me starts** (new): Welcome, Get started, Just me; Practice opens with no songs under Keep practising and the player picks two from the Songbook through Getting started's first step; the player adds Scarborough Fair with Paste chords and lyrics, makes the setlist "Open mic, Friday" and starts stage mode.
+10. **Just me starts** (new): Welcome, Get started, Just me; Practice opens with no songs under Keep practising and the player picks two from the Songbook through Getting started's first step; the player adds Scarborough Fair with Write it, makes the setlist "Open mic, Friday" and starts stage mode.
     No sign-in at any step.
 11. **A band starts** (new): Get started, With my band, Start your band ("The Wanderers", drums), sign in; Invite your band shows the code K7Q-4MD; Lotte joins with the code and lands on Next gig.
 12. **Join a second group** (new): Ruth, already in Riverside Church, opens Team, then Join with a code, enters K7Q-4MD, sees "The Wanderers, Band.

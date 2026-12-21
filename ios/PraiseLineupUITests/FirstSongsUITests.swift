@@ -142,6 +142,25 @@ final class FirstSongsUITests: UITestCase {
         XCTAssertEqual(importRow.value as? String, "Collapsed")
     }
 
+    /// PLS-1190 plan, "Paste takes the clipboard: text opens a new editor with the text already read", and model rule 7 (typed work is kept):
+    /// a chord sheet copied elsewhere comes in through the sheet's Paste button, is read at once, and Back asks before it is lost.
+    func testPasteInTheAddSongSheetOpensANewSongWithTheCopiedSheetReadAndBackAsks() {
+        UIPasteboard.general.string = "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\n"
+        let app = launch()
+        startJustMe(app)
+        app.buttons["guide-add-own"].tap()
+        app.buttons["add-song-import"].tap()
+        let paste = app.buttons["add-song-paste"].exists ? app.buttons["add-song-paste"] : app.otherElements["add-song-paste"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 5), "Add song's Paste is there")
+        paste.tap()
+        XCTAssertTrue(app.textViews["chart-editor"].waitForExistence(timeout: 10), "Paste opened the editor")
+        XCTAssertTrue(app.staticTexts["New song"].exists || app.navigationBars["New song"].exists, "it is a new song")
+        XCTAssertEqual(app.descendants(matching: .any)["chart-status"].label, "4 chords read, written above the words", "the copied sheet was read at once")
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.alerts["Discard your changes?"].waitForExistence(timeout: 5), "Back asks before the pasted sheet is lost")
+    }
+
     /// The captain's words: "clicking add a song of your own, nothing happen and crashed". Add your own opens Add song, whose first row picks
     /// from the Songbook, and a song written in the one editor is listed first under Keep practising.
     func testAddYourOwnOpensAddSongAndTheSongIsListedFirst() {

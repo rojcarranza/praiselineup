@@ -106,7 +106,18 @@ struct SongTextReadingTests {
         let first = draft.beatsLines[0]
         draft.setBeats(section: first.section, line: first.line, chord: 0, to: 2)
         #expect(draft.text.contains("{x_beats"), "the beats are written in the line they belong to")
+        #expect(draft.beatsLines[0].entered && draft.beatsLines[0].beats[0] == 2, "and the card reads them back on that same line")
         #expect(draft.reading.holdsOnlyBracketChords)
+    }
+
+    /// Review finding on PLS-1208: a sheet whose chord line is laid out with tabs read as neither notation, so Beats per chord showed and a beat
+    /// written into the text garbled the chart Save keeps.
+    @Test("a chord line laid out with tabs reads as chords above the words and keeps Beats per chord off")
+    func tabbedChordLines() {
+        var draft = SongEditorDraft()
+        draft.text = "Verse 1\nG\tG7\tC\nAmazing grace, how sweet the sound\n"
+        #expect(draft.reading.kind == .chords(count: 3, notation: .aboveWords))
+        #expect(draft.beatsLines.isEmpty)
     }
 
     @Test("pasting a sheet laid out above the words fills the title directive and joins the text")

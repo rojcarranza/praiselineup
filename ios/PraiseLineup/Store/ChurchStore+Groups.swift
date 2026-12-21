@@ -790,8 +790,10 @@ extension ChurchStore {
                 let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
                 return calendar.date(byAdding: .day, value: 7 * weeks, to: at) ?? at
             }
-            let newLife = ChurchDTO(id: churchID, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
-            let wanderers = ChurchDTO(id: bandID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
+            // Test seed: `repro=leads` makes this person the leader of both groups, so Add song offers each as a place to add to (PLS-1204).
+            let role: ServerRole = repro == "leads" ? .leader : .member
+            let newLife = ChurchDTO(id: churchID, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: role, kind: .church)
+            let wanderers = ChurchDTO(id: bandID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: role, kind: .band)
             let sam = UUID()
             let anna = UUID()
             // Test seed: `repro=same-name` names this person and a second member of New Life "Member", as the server names everyone whose
