@@ -131,16 +131,16 @@
     {
       "name": "group rows",
       "in": "Store",
-      "about": "Whether a group's rows and unsent changes are the open group's or kept apart while another group is open, or while the person's session has ended. GroupRows is the one list of what a group owns: ChurchState.takeRows, putRows and clearRows are the only places that move it.",
-      "states": ["open", "parked", "hidden", "gone"],
+      "about": "Whether a group is the open one, held beside it, hidden while the person's session has ended, or gone. Every group is held the same way, in ChurchState.groups under its church id with its rows (GroupRows), and which one is open is an id (openGroupID). Opening a group moves that id and nothing else; ChurchState.clearRows is the only place a group's rows are emptied.",
+      "states": ["open", "held", "hidden", "gone"],
       "moves": [
-        { "from": "open", "to": "parked", "why": "the person opens another group; the rows and waiting changes move into the parked group", "by": "Store" },
-        { "from": "parked", "to": "open", "why": "the person opens that group again", "by": "Store" },
-        { "from": "open", "to": "hidden", "why": "the server ended the session: the rows park under the person and show nowhere, and nothing is dropped", "by": "Account" },
-        { "from": "parked", "to": "hidden", "why": "the server ended the session", "by": "Account" },
-        { "from": "hidden", "to": "parked", "why": "the same person signs in again", "by": "Account" },
+        { "from": "open", "to": "held", "why": "the person opens another group: the open id moves, no row does, and a change on its way waits again unless a round owns it", "by": "Store" },
+        { "from": "held", "to": "open", "why": "the person opens that group again: the open id moves to it", "by": "Store" },
+        { "from": "open", "to": "hidden", "why": "the server ended the session: the group stays under the person and shows nowhere, and nothing is dropped", "by": "Account" },
+        { "from": "held", "to": "hidden", "why": "the server ended the session", "by": "Account" },
+        { "from": "hidden", "to": "held", "why": "the same person signs in again", "by": "Account" },
         { "from": "hidden", "to": "gone", "why": "a different person signs in, or the server no longer lists the group", "by": "Account" },
-        { "from": "parked", "to": "gone", "why": "the person left the group, signed out for good or the server no longer lists it", "by": "Store" },
+        { "from": "held", "to": "gone", "why": "the person left the group, signed out for good or the server no longer lists it", "by": "Store" },
         { "from": "open", "to": "gone", "why": "the person left the group, signed out for good or the server no longer lists it", "by": "Store" }
       ]
     },

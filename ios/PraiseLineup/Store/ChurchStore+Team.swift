@@ -37,9 +37,8 @@ extension ChurchStore {
         // Only a sign-in says which kind it was; every later refresh of the same person keeps it.
         if account.signedInWith == nil, state.account?.user.id == account.user.id { account.signedInWith = state.account?.signedInWith }
         mutate { state in
-            // Another group (or none) opens: the open group's rows park, and the new group's come back if it was parked before.
-            if let old = state.account?.church, old.id != account.church?.id { state.parkOpenGroup(keepingSend: true) }
-            if let new = account.church, state.account?.church?.id != new.id { state.unpark(new.id) }
+            // Another group (or none) opens: the open group is set aside, and the new one is the group already held under its id, if any.
+            if let old = state.account?.church, old.id != account.church?.id { state.setAsideOpenGroup(keepingSend: true) }
             state.account = account
             state.move(.account(user: account.user.id, open: account.church?.id))
         }
@@ -70,13 +69,13 @@ extension ChurchStore {
     }
 
     /// The server ended the session (it ran out, or the account is gone): this device forgets who signed in, and first run shows again, or
-    /// Just me for a person who began there. Songs and settings stay. The open group's rows park under the person and every parked group
+    /// Just me for a person who began there. Songs and settings stay. The open group is set aside under the person and every other group
     /// hides, so a queued change and an unsent song are still here when the same person signs in again; they are never dropped.
     func endSession() {
         mutate { state in
             guard let me = state.account?.user.id else { return }
-            state.parkOpenGroup()
-            for id in Array(state.parked.keys) where state.parked[id]?.owner == nil { state.parked[id]?.owner = me }
+            state.setAsideOpenGroup()
+            for id in Array(state.groups.keys) where state.groups[id]?.owner == nil { state.groups[id]?.owner = me }
             state.move(.ended)
             state.account = nil
             state.memberName = nil

@@ -154,7 +154,7 @@ extension ChurchState {
     /// One song by id, the same answer as finding it in `library`, without building the library: a lookup per date on Lineup was
     /// rebuilding the whole array each time (PLS-567). A saved song hides the starter of its id, so it is looked up first.
     func song(_ id: String) -> Song? {
-        if let saved = customSongs.first(where: { $0.id == id }) { return saved }
+        if let saved = customSong(id) { return saved }
         var found: Song?
         if let sync, !sync.starters.isEmpty {
             found = sync.starters.first { $0.id == id }
@@ -226,10 +226,10 @@ extension ChurchState {
 
     mutating func upsertSong(_ dto: SongDTO) {
         let id = dto.id.uuidString
-        var song = self.song(from: dto, keeping: customSongs.first { $0.id == id })
+        var song = self.song(from: dto, keeping: customSong(id))
         // A song deleted here while its save was on the way stays hidden until the delete is sent; the answer must not show it again.
         if hasPending(.removeSong(id)) { song.archived = true }
-        if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = song } else { customSongs.append(song) }
+        if !replaceCustomSong(song) { appendCustomSong(song) }
         sync?.songVersions[id] = dto.version
     }
 
@@ -250,7 +250,7 @@ extension ChurchState {
         var song = mine
         song.id = id
         song.starter = dto.starter
-        if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = song }
+        _ = replaceCustomSong(song)
         sync?.songVersions[id] = 1
     }
 
@@ -265,12 +265,13 @@ extension ChurchState {
         var renamed = sync?.renamedSongs ?? [:]
         renamed[old] = new
         sync?.renamedSongs = renamed
-        for i in customSongs.indices where customSongs[i].id == old { customSongs[i].id = new }
-        // An own song's link to a group's copy follows the copy to its server id, and goes to the person's other devices as a newer save of the song.
-        for i in customSongs.indices where customSongs[i].own == true {
-            guard let group = customSongs[i].groupCopies?.first(where: { $0.value == old })?.key else { continue }
-            customSongs[i].groupCopies?[group] = new
-            customSongs[i].changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        let changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        updateCustomSongs { song in
+            if song.id == old { song.id = new }
+            // An own song's link to a group's copy follows the copy to its server id, and goes to the person's other devices as a newer save of the song.
+            guard song.own == true, let group = song.groupCopies?.first(where: { $0.value == old })?.key else { return }
+            song.groupCopies?[group] = new
+            song.changedAt = changedAt
         }
         // A starter song the app carries that a group takes as its own song keeps its settings too, as the starter Just me and the person's
         // other groups still show, so a change of them not yet sent still goes; any other song's settings move to its new id.

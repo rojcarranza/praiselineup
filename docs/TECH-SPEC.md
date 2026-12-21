@@ -151,7 +151,17 @@ Only the account and sync code call `APIClient`.
   Its `init(from:)` reads a missing or null key as the field's default (`KeyedDecodingContainer.decode(_:default:)`, `Domain/SavedField.swift`), and every key keeps its name, so the file and the server contract do not change.
   An optional is left only where nil says something an empty value cannot, and its comment says what.
   The keys the app has always written stay required: a file missing one is kept aside as unreadable (`StoreFile`), not read as empty.
-  A field added later to `ChurchState`, `SyncState`, `SongPrefs`, `GroupRows`, `GroupDate`, `GettingStartedState` or `SongConflict` must also be read in that type's `init(from:)`: a field left out still compiles, then is lost at the next launch and save.
+  A field added later to `ChurchState`, `SyncState`, `SongPrefs`, `GroupRows`, `GroupDate`, `GettingStartedState` or `SongConflict` must also be read in that type's `init(from:)`, and, for `ChurchState` and `GroupRows`, written in `ChurchState.encode(to:)`, which lists every key by hand (`SessionTests` saves and reads back every `GroupRows` field): a field left out still compiles, then is lost at the next launch and save.
+- **Several groups in memory and in the file:** the store holds every group the same way, the open one too: `ChurchState.groups` maps a church id to a `ParkedGroup` (who is in it, its dates and its rows in `GroupRows`: songs, services, lineups, ready marks, team tempos, feed, sync row, shared drawings and shared notes), and `openGroupID` says which one is open.
+  Opening a group moves that id and no row.
+  `ChurchState.services`, `team`, `sync` and the other names of the old open-group fields read and write the open group's rows (`currentRows`), and `ChurchStore.inGroup(_:_:)` points them at another group for one call (`ChurchState.focus`), so no row is swapped.
+  The rows while no group is open (the sample church, Just me) are `looseRows`; the first group to open takes them.
+  The file keeps the shape every release has written, so a file from the current release reads and an older build can still read what this one saves.
+  The top-level keys of `church.json` are the person's own: `customSongs` (this person's own songs, `own` true, then the open group's), `deletedOwnSongs`, `prefs`, `ready`, `memberName`, `revisions`, `sessionState`, `justMe`, `plus`, `setlist`, `showStarterSongs`, `songbookPicks`, `libraryName`, `libraryNameHintSeen`, `guide`, `groupGuide`, `starterSongsUnsent`, `myAway`, `starterPrefsUnsent`, `localParts`, `ink`, `lineNotes` and `membersByAccount`.
+  The open group's rows are saved beside them under their old keys (`services`, `lineups`, `readyByDate`, `teamBpm`, `dismissedAnnouncement`, `team`, `sync`, `sharedInk`, `sharedLineNotes`), and its who-is-in-it fields inside `account` with the person (`church`, `teamID`, `teamName`, `members`, `inviteCode`).
+  Every other group is saved under `parked`, by church id, as a `ParkedGroup` (`church`, `teamID`, `teamName`, `members`, `inviteCode`, `rows`, `dates`, `owner`, and `ready` from before marks were kept per date).
+  A file saved before `rows` held a group's rows each beside the others still reads once.
+  `StoreAreasTests` reads a file the previous release saved from the two-group seed (`Fixtures/Store/church-two-groups.church`) and saves it back with the same values.
 - **Failure logs:** with `os.Logger` through `PLLog` (`Domain/PLLog.swift`), subsystem `com.rojcarranza.praiselineup`, one category per area: `store` (`church.json` read, encode, write), `sync` (a request not sent, refused or not decoded, with an invite code or push token in its path hidden; an own song or drawing not encoded or decoded; the other groups' changes not sent), `practice`, `account`, `notifications`, `listen` and `share`.
   Key names, ids and error kinds are logged public; a song's words, a person's name and post text never are.
 - **Conflicts:**
@@ -1167,7 +1177,7 @@ The backend repository's own `docs/TECH-SPEC.md` still describes one church per 
   `/me` returns every group the person is in, with its kind and the person's role, and whether they own Plus; today it returns only id, name and the age check.
 - **Several groups (piece 4).**
   Today the app opens only the first church the server lists (`Account/AccountModel.swift:63` and `:73`) and keeps everything in one `church.json` (`Store/ChurchStore.swift:65`).
-  The app (built in task PLS-12) keeps one store: the open group's rows in the store's own fields and each other group's rows parked beside them (`ParkedGroup`, `Store/ChurchStore+Groups.swift`), swapped when a group is opened.
+  The app (built in task PLS-12) keeps one store: every group's rows held the same way (`ChurchState.groups` of `ParkedGroup`, `Store/ChurchStore+Groups.swift`), with the open group named by an id, so opening one moves the id and no row.
   Lineup and Library read all of them; sync works on the open group and refreshes only each parked group's dates and songs, keeping a parked song whose change or removal is still waiting in that group's outbox (`applyParkedSongs`); Settings and the sign-out warning count every group's waiting changes, this person's unsent away dates and each open song question (`waitingChangeCount`); a parked group keeps an archived song its own setlists use.
   Adding your song to a group posts a copy to that group; the copy and the original never sync to each other.
 - **Joining and leaving (piece 4).**

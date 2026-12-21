@@ -1,8 +1,8 @@
 import Foundation
 
 /// Everything one group owns on this phone besides who is in it: the one list that opening, parking, leaving and signing out all read.
-/// A field added here moves with the group everywhere (`ChurchState.takeRows`, `putRows` and `clearRows`); `SessionTests.testEveryRowMovesWithTheGroupAndEveryRowLeavesWithIt` fails when one of them skips it.
-/// For the open group these live in `ChurchState`'s own fields (and its songs among `customSongs`); a parked group holds them in `ParkedGroup.rows`.
+/// A field added here is held per group, read through `ChurchState.currentRows`, and saved by `ChurchState.encode(to:)`, which lists every key by hand and so must be given the new one; `SessionTests` fails when `clearRows` skips a field or the saved file does.
+/// Every group holds them the same way, in `ParkedGroup.rows` under `ChurchState.groups`; the fields of `ChurchState` that name them (`services`, `team`, `sync` and the rest) read and write the open group's.
 struct GroupRows: Codable, Equatable {
     /// The group's songs (this person's own songs are not the group's and never move).
     var songs: [Song] = []
@@ -37,7 +37,7 @@ extension GroupRows {
     }
 }
 
-/// One group's rows while another group is open (PRD 6.2 L): its songs, dates, lineups, ready marks, feed and where the server stands.
+/// One group on this phone (PRD 6.2 L), open or not: who is in it and its rows, its songs, dates, lineups, ready marks, feed and where the server stands.
 /// Dates of a parked group are refreshed by sync (`GET churches/{id}/sundays`), so Lineup lists them without opening the group.
 /// A group is also parked, under the person it belongs to, when the server ends a session: its rows stay on the phone, hidden, and come
 /// back when the same person signs in again.
@@ -237,129 +237,194 @@ struct LineupDate: Identifiable, Hashable {
 }
 
 extension ChurchState {
-    /// Takes the open group's rows out of the state, leaving the fields empty for the next group. Songs this person made for themselves stay.
-    /// This, `putRows` and `clearRows` are the one list of what a group owns.
-    mutating func takeRows() -> GroupRows {
-        var rows = GroupRows()
-        rows.songs = customSongs.filter { $0.own != true }
-        customSongs.removeAll { $0.own != true }
-        rows.services = services
-        services = nil
-        rows.lineups = lineups
-        lineups = nil
-        rows.readyMarks = readyByDate
-        readyByDate = ReadyMarks()
-        rows.teamBpm = teamBpm
-        teamBpm = [:]
-        rows.dismissedAnnouncement = dismissedAnnouncement
-        dismissedAnnouncement = nil
-        rows.team = team
-        team = TeamState()
-        rows.sync = sync
-        sync = nil
-        rows.sharedInk = sharedInk
-        sharedInk = [:]
-        rows.sharedLineNotes = sharedLineNotes
-        sharedLineNotes = [:]
-        return rows
+    /// The group the store's reads and writes go to: the group `inGroup` is running on, else the open one.
+    var currentGroupID: UUID? { focus ?? openGroupID }
+    private var currentKey: String? { currentGroupID?.uuidString }
+
+    /// The current group's rows, or the loose rows while there is no group. The one place the fields below read and write.
+    var currentRows: GroupRows {
+        get { currentKey.flatMap { groups[$0]?.rows } ?? looseRows }
+        _modify {
+            if let key = currentKey, groups[key] != nil { yield &groups[key]!.rows } else { yield &looseRows }
+        }
     }
 
-    /// Brings a group's rows back as the open group's.
-    mutating func putRows(_ rows: GroupRows) {
-        customSongs.removeAll { $0.own != true }
-        customSongs += rows.songs
-        services = rows.services
-        lineups = rows.lineups
-        readyByDate = rows.readyMarks
-        teamBpm = rows.teamBpm
-        dismissedAnnouncement = rows.dismissedAnnouncement
-        team = rows.team ?? TeamState()
-        sync = rows.sync
-        sharedInk = rows.sharedInk
-        sharedLineNotes = rows.sharedLineNotes
+    var services: [Service]? {
+        get { currentRows.services }
+        _modify { yield &currentRows.services }
+    }
+    var lineups: [String: Lineup]? {
+        get { currentRows.lineups }
+        _modify { yield &currentRows.lineups }
+    }
+    var readyByDate: ReadyMarks {
+        get { currentRows.readyMarks }
+        _modify { yield &currentRows.readyMarks }
+    }
+    var teamBpm: [String: Int] {
+        get { currentRows.teamBpm }
+        _modify { yield &currentRows.teamBpm }
+    }
+    var dismissedAnnouncement: String? {
+        get { currentRows.dismissedAnnouncement }
+        _modify { yield &currentRows.dismissedAnnouncement }
+    }
+    var team: TeamState? {
+        get { currentRows.team }
+        _modify { yield &currentRows.team }
+    }
+    var sync: SyncState? {
+        get { currentRows.sync }
+        _modify { yield &currentRows.sync }
+    }
+    var sharedInk: [String: [InkLayer]] {
+        get { currentRows.sharedInk }
+        _modify { yield &currentRows.sharedInk }
+    }
+    var sharedLineNotes: [String: [LineNote]] {
+        get { currentRows.sharedLineNotes }
+        _modify { yield &currentRows.sharedLineNotes }
+    }
+
+    /// This person's own songs and the current group's, as one list. Writing it sends each song back to where it belongs: an own song to the
+    /// person's, any other to the current group's (or the loose rows').
+    var customSongs: [Song] {
+        get { ownSongs + currentRows.songs }
+        set {
+            ownSongs = newValue.filter { $0.own == true }
+            currentRows.songs = newValue.filter { $0.own != true }
+        }
+    }
+
+    /// Replaces the song with this id in the list it lives in; false when there is none.
+    mutating func replaceCustomSong(_ song: Song) -> Bool {
+        if let i = ownSongs.firstIndex(where: { $0.id == song.id }) {
+            ownSongs[i] = song
+        } else if let i = currentRows.songs.firstIndex(where: { $0.id == song.id }) {
+            currentRows.songs[i] = song
+        } else {
+            return false
+        }
+        return true
+    }
+
+    /// Adds a song to the list it belongs to, an own song to the person's.
+    mutating func appendCustomSong(_ song: Song) {
+        if song.own == true { ownSongs.append(song) } else { currentRows.songs.append(song) }
+    }
+
+    /// Changes each song in place, own songs first, without building the joined list.
+    mutating func updateCustomSongs(_ change: (inout Song) -> Void) {
+        for i in ownSongs.indices { change(&ownSongs[i]) }
+        for i in currentRows.songs.indices { change(&currentRows.songs[i]) }
+    }
+
+    /// A song of this person's own or of the current group's, found without building the list.
+    func customSong(_ id: String) -> Song? { ownSongs.first { $0.id == id } ?? currentRows.songs.first { $0.id == id } }
+
+    /// The person and the current group's own fields, as `AccountSnapshot` has always held them together.
+    var account: AccountSnapshot? {
+        get { snapshot(of: currentKey) }
+        set { setAccount(newValue) }
+    }
+
+    /// The same for the open group, whichever group `inGroup` is running on; what church.json saves.
+    var openAccount: AccountSnapshot? { snapshot(of: openGroupID?.uuidString) }
+
+    private func snapshot(of key: String?) -> AccountSnapshot? {
+        guard var account = person else { return nil }
+        if let key, let group = groups[key] {
+            account.church = group.church
+            account.teamID = group.teamID
+            account.teamName = group.teamName
+            account.members = group.members
+            account.inviteCode = group.inviteCode
+        }
+        return account
+    }
+
+    /// Takes the person and the group fields apart. A church that is new here becomes a group, and takes the loose rows when no group was
+    /// open (songs typed before a sign-in found a group; `syncChurch` then clears what the group should not keep). Which group is open
+    /// follows the church; a snapshot with none leaves every group's rows where they are, and none is open.
+    private mutating func setAccount(_ new: AccountSnapshot?) {
+        guard var account = new else {
+            person = nil
+            if focus == nil { openGroup(nil) }
+            return
+        }
+        let church = account.church
+        let (teamID, teamName, members, inviteCode) = (account.teamID, account.teamName, account.members, account.inviteCode)
+        account.church = nil
+        account.teamID = nil
+        account.teamName = nil
+        account.members = []
+        account.inviteCode = nil
+        person = account
+        guard let church else {
+            if focus == nil { openGroup(nil) }
+            return
+        }
+        let key = church.id.uuidString
+        var group = groups[key] ?? ParkedGroup(church: church, owner: account.user.id)
+        // Loose rows belong to the first group to open, and to a group listed with no rows of its own when they are its own: a file
+        // saved after a session ended by a build that kept the rows at the top level (`sync.churchID` names the group).
+        let listedEmpty = group.rows.sync == nil && looseRows.sync?.churchID == church.id
+        if openGroupID == nil, focus == nil, groups[key] == nil || listedEmpty {
+            group.rows = looseRows
+            looseRows = GroupRows(team: TeamState())
+        }
+        group.church = church
+        group.teamID = teamID
+        group.teamName = teamName
+        group.members = members
+        group.inviteCode = inviteCode
+        // A group listed but never opened has no feed yet; an open one always has one.
+        if group.rows.team == nil { group.rows.team = TeamState() }
+        groups[key] = group
+        if focus == nil { openGroup(church.id) }
     }
 
     /// The open group's rows leave this phone: its songs, dates, lineups, marks, feed, sync row and shared notes. Songs this person made
     /// for themselves stay. `team` is what the feed shows next: the sample feed after leaving for good, an empty one while another group opens.
     /// `keepingTypedSongs`: songs typed on this phone before there was a group stay, for the group a sign-in finds to take (`syncChurch`).
     mutating func clearRows(team next: TeamState = TeamState(), keepingTypedSongs: Bool = false) {
-        customSongs.removeAll { sync?.songVersions[$0.id] != nil || (!keepingTypedSongs && $0.own != true) }
-        services = nil
-        lineups = nil
+        let kept = keepingTypedSongs ? currentRows.songs.filter { sync?.songVersions[$0.id] == nil } : []
+        let ready = currentRows.readyMarks
+        currentRows = GroupRows(songs: kept)
+        readyByDate = ready
         readyEvent(.cleared)
-        teamBpm = [:]
-        dismissedAnnouncement = nil
         team = next
-        sync = nil
-        sharedInk = [:]
-        sharedLineNotes = [:]
     }
 
-    /// Moves the open group's rows into `parked`, leaving the fields for the next group to fill.
-    mutating func parkOpenGroup(keepingSend: Bool = false) {
-        guard let account, let church = account.church else { return }
-        var group = ParkedGroup(
-            church: church, teamID: account.teamID, teamName: account.teamName, members: account.members, inviteCode: account.inviteCode, owner: account.user.id
-        )
-        group.rows = takeRows()
-        // A change on its way does not leave with the group as if it were still on its way: it waits again. Opening another group while a
-        // round sends it (`keepingSend`) leaves it on its way: the round owns the group and finishes or refuses it there.
+    /// Sets the open group aside before another opens (or the session ends): its dates are listed from its schedule for Lineup and Calendar,
+    /// and a change on its way does not stay on its way as if it were still being sent: it waits again. Opening another group while a
+    /// round sends it (`keepingSend`) leaves it on its way: the round owns the group and finishes or refuses it there.
+    mutating func setAsideOpenGroup(keepingSend: Bool = false) {
+        guard let id = openGroupID, var group = groups[id.uuidString] else { return }
         if !keepingSend { group.rows.sync?.move(.offline) }
-        group.dates = parked[church.id.uuidString]?.dates ?? []
-        // A group parked before sync has listed its dates keeps the dates its schedule already held, so Lineup and Calendar know them.
-        if group.dates.isEmpty {
-            let me = PersonKey.account(account.user.id)
-            group.dates = (group.services ?? []).compactMap { service in
-                let parts = service.roles(of: me, in: church.parts)
-                return GroupDate(id: service.id, groupID: church.id, date: service.date, myPart: parts.first, myParts: parts, kind: service.kind)
-            }
+        let me = PersonKey.account(group.owner ?? person?.user.id ?? UUID())
+        group.dates = (group.rows.services ?? []).compactMap { service in
+            let parts = service.roles(of: me, in: group.church.parts)
+            return GroupDate(id: service.id, groupID: group.church.id, date: service.date, myPart: parts.first, myParts: parts, kind: service.kind)
         }
-        var all = parked
-        all[church.id.uuidString] = group
-        parked = all
+        groups[id.uuidString] = group
     }
 
-    /// Swaps the open group with the parked group `id`, row for row and account field for account field, and nothing else: the session, the
-    /// person's own songs and the parked group's dates and owner stay where they are. Doing it twice puts everything back (the key `id` keeps naming the other group's slot; the caller never asks for the open group).
-    @discardableResult
-    mutating func exchangeOpenGroup(with id: UUID) -> Bool {
-        guard var other = parked[id.uuidString], let account, let church = account.church else { return false }
-        let mine = (church: church, teamID: account.teamID, teamName: account.teamName, members: account.members, inviteCode: account.inviteCode)
-        let rows = takeRows()
-        putRows(other.rows)
-        self.account?.church = other.church
-        self.account?.teamID = other.teamID
-        self.account?.teamName = other.teamName
-        self.account?.members = other.members
-        self.account?.inviteCode = other.inviteCode
-        other.church = mine.church
-        other.teamID = mine.teamID
-        other.teamName = mine.teamName
-        other.members = mine.members
-        other.inviteCode = mine.inviteCode
-        other.rows = rows
-        parked[id.uuidString] = other
-        return true
-    }
-
-    /// Brings a parked group's rows back as the open group's.
-    mutating func unpark(_ id: UUID) {
-        guard let group = parked[id.uuidString] else { return }
-        // A group listed but never opened has empty rows. The open fields already hold this group's own (a store saved before a session
-        // ended kept them there), so an empty copy never overwrites them.
-        if group.rows == GroupRows(), sync?.churchID == id {
-            parked[id.uuidString] = nil
-            return
+    /// The groups that are not the current one, by church id: what a person sees listed beside the open group, kept with their rows.
+    var parked: [String: ParkedGroup] {
+        get { groups.filter { $0.key != currentKey } }
+        set {
+            var all = newValue
+            if let key = currentKey, let group = groups[key] { all[key] = group }
+            groups = all
         }
-        putRows(group.rows)
-        parked[id.uuidString] = nil
     }
 
-    /// The groups this person can see: a parked group belongs to the person it was parked for, and while nobody is signed in (a session the
-    /// server ended) none shows. Their rows stay on the phone, hidden, until the same person signs in again.
+    /// The groups this person can see besides the current one: a group belongs to the person it was saved for, and while nobody is signed in
+    /// (a session the server ended) none shows. Their rows stay on the phone, hidden, until the same person signs in again.
     var visibleParked: [String: ParkedGroup] {
-        guard let me = account?.user.id else { return [:] }
-        return (parked).filter { $0.value.owner == nil || $0.value.owner == me }
+        guard let me = person?.user.id else { return [:] }
+        return parked.filter { $0.value.owner == nil || $0.value.owner == me }
     }
 }
 
@@ -419,7 +484,7 @@ extension ChurchStore {
     /// Two or more groups: Lineup and Groups take the first and fourth tab (PRD 7.2).
     var hasSeveralGroups: Bool { groups.count >= 2 }
 
-    /// Opens another group of this person's: the open one's rows park, this one's come back.
+    /// Opens another group of this person's: only the id of the open group moves, no row does.
     func open(group id: UUID) {
         guard let account = state.account, account.church?.id != id, let group = state.visibleParked[id.uuidString] else { return }
         setAccount(
@@ -625,11 +690,10 @@ extension ChurchState {
         guard let church = account?.church else { return }
         groupGuide[church.id.uuidString] = nil
         clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)))
-        account?.church = nil
-        account?.teamID = nil
-        account?.teamName = nil
-        account?.members = []
-        account?.inviteCode = nil
+        // What stays on the phone with no group is what clearing left: the sample feed, no dates, no songs of a group.
+        looseRows = currentRows
+        groups[church.id.uuidString] = nil
+        openGroup(nil)
         move(.lostOpenGroup)
     }
 }
