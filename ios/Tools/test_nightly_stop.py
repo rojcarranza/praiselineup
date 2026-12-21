@@ -980,6 +980,44 @@ class SanitizerStageReadsItsBundle(ScratchCheckouts):
             self.assertEqual(f.read(), DEVICE_BASE, "the gate script's simulator copy is still there")
 
 
+class HereRunChecksTheBackendClone(ScratchCheckouts):
+    """Intent (PLS-1219, the retarget words: "make `--here` runs warn or stop when the backend clone is behind its origin"): a --here run
+    tests the backend clone as it is, and a clone behind its origin lacked the licensed catalog's routes, so the app's catalog test failed
+    for the clone, not the app. The run stops, naming the clone, before it makes a run folder; PL_ALLOW_STALE_BACKEND=1 tests it anyway."""
+    only = "tsan"
+
+    def here(self, **env):
+        proc = subprocess.run(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), "--here", "--only", "tsan", "--no-post"],
+                              env=dict(self.env, **env), capture_output=True, text=True, timeout=240)
+        return proc.returncode, proc.stdout + proc.stderr
+
+    def advance_backend_origin(self):
+        other = os.path.join(self.tmp.name, "backend-other")
+        self.git(self.tmp.name, "clone", "--quiet", os.path.join(self.tmp.name, "backend-origin.git"), other)
+        write(os.path.join(other, "NEW.txt"), "new\n")
+        self.git(other, "add", "-A")
+        self.git(other, "commit", "--quiet", "-m", "a newer backend main")
+        self.git(other, "push", "--quiet", "origin", "main")
+
+    def test_a_clone_behind_its_origin_stops_the_run(self):
+        self.advance_backend_origin()
+        status, out = self.here()
+        self.assertNotEqual(status, 0, out)
+        self.assertIn("is 1 commits behind its origin/main", out)
+        self.assertIn(self.backend, out)
+        self.assertFalse(os.path.exists(os.path.join(self.home, "runs", "latest")))
+
+    def test_a_clone_behind_its_origin_runs_when_allowed(self):
+        self.advance_backend_origin()
+        status, out = self.here(PL_ALLOW_STALE_BACKEND="1")
+        self.assertEqual(status, 0, out)
+        self.assertNotIn("behind its origin/main", out)
+
+    def test_a_clone_level_with_its_origin_runs(self):
+        status, out = self.here()
+        self.assertEqual(status, 0, out)
+
+
 def write(path, body):
     with open(path, "w") as f:
         f.write(body)

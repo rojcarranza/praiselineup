@@ -411,6 +411,16 @@ else
 fi
 if [ $mode = here ]; then
   backend_src=$backend_repo
+  # The clone is tested as it is, so one that is behind its origin lacks routes the app's tests need (the licensed catalog test failed
+  # for it) and fails them as if the app were broken. PL_ALLOW_STALE_BACKEND=1 tests it anyway.
+  if [ -f "$backend_repo/Package.swift" ] && [ -z "${PL_ALLOW_STALE_BACKEND:-}" ]; then
+    git -C "$backend_repo" fetch --quiet origin main || log "could not fetch the backend's origin"
+    behind=$(git -C "$backend_repo" rev-list --count HEAD..origin/main 2> /dev/null || echo 0)
+    if [ "${behind:-0}" -gt 0 ]; then
+      log "the backend clone $backend_repo is $behind commits behind its origin/main: update it, or set PL_BACKEND_DIR to another checkout, or PL_ALLOW_STALE_BACKEND=1 to test it as it is"
+      exit 1
+    fi
+  fi
 elif [ -f "$backend_repo/Package.swift" ]; then
   backend_work="$home_dir/backend-$stamp"
   git -C "$backend_repo" fetch --quiet origin main || log "could not fetch the backend's origin"
