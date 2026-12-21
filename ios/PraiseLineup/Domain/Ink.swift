@@ -1,5 +1,6 @@
 import Foundation
 import PencilKit
+import os
 
 // Ink drawn on a song's chart (PLS-107 piece 1). The chart is not a fixed page: it is fitted again whenever the key, capo, text size,
 // columns or screen change. So a stroke is not kept where it was drawn, but at the chord-and-syllable piece nearest to it, with its
@@ -67,8 +68,14 @@ struct InkLayer: Codable, Hashable {
 
     /// The body that carries this layer in a song note (the drawings as base64; a photo-like drawing is about 70 KB, under the server's 512 KB).
     var noteBody: String? {
-        (try? JSONEncoder().encode(Note(ink: InkNote(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups)))).map {
-            String(decoding: $0, as: UTF8.self)
+        do {
+            return String(decoding: try JSONEncoder().encode(Note(ink: InkNote(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups))), as: UTF8.self)
+        } catch {
+            // Another target compiles this file without `PLLog`, so the logger is made here.
+            Logger(subsystem: "com.rojcarranza.praiselineup", category: "sync").error(
+                "A drawing could not be encoded, so it is not sent: \(error.localizedDescription, privacy: .public)"
+            )
+            return nil
         }
     }
 

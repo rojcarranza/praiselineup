@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 // The hand-over between the share panel and the app (PLS-649). Both sit in the app group, so they share a folder and nothing else:
 // the app writes what the panel offers (`AddToSnapshot`), the panel writes the song the person saved (`SharedSongFile`), and the app picks
@@ -112,8 +113,11 @@ enum ShareHandOff {
     }
 
     static func remember(_ pick: ShareTarget, in defaults: UserDefaults? = groupDefaults()) {
-        guard let data = try? JSONEncoder().encode(pick) else { return }
-        defaults?.set(data, forKey: lastPickKey)
+        do { defaults?.set(try JSONEncoder().encode(pick), forKey: lastPickKey) } catch {
+            Logger(subsystem: "com.rojcarranza.praiselineup", category: "share").error(
+                "The last share pick could not be saved: \(error.localizedDescription, privacy: .public)"
+            )
+        }
     }
 
     /// This device is erased (`DeviceErase`): the panel offers the person's own songs first again, as on a new install.

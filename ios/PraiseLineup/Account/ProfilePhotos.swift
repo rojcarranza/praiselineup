@@ -186,7 +186,7 @@ final class ProfilePhotos {
             do {
                 try data.write(to: file(userID, version), options: .atomic)
             } catch {
-                APIClient.accountLog.error("A profile picture could not be written: \(StoreFile.describe(error), privacy: .public)")
+                PLLog.account.error("A profile picture could not be written: \(StoreFile.describe(error), privacy: .public)")
             }
         }
         held[userID] = (version, image)

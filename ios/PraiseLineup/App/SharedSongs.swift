@@ -26,7 +26,7 @@ enum SharedSongsSnapshot {
 
     static func publish(_ snapshot: AddToSnapshot) {
         guard AddToSnapshot.read() != snapshot else { return }
-        try? snapshot.write()
+        PLLog.attempt("Writing the share panel's list", in: PLLog.share) { try snapshot.write() }
     }
 }
 

@@ -151,7 +151,8 @@ Only the account and sync code call `APIClient`.
   Its `init(from:)` reads a missing or null key as the field's default (`KeyedDecodingContainer.decode(_:default:)`, `Domain/SavedField.swift`), and every key keeps its name, so the file and the server contract do not change.
   An optional is left only where nil says something an empty value cannot, and its comment says what.
   The keys the app has always written stay required: a file missing one is kept aside as unreadable (`StoreFile`), not read as empty.
-- **Failure logs:** with `os.Logger`, subsystem `com.rojcarranza.praiselineup`, one category per area: `store` (`church.json` read, encode, write), `sync` (a request not sent, an answer not decoded, an own song not encoded or decoded), `practice`, `account` and `notifications`.
+  A field added later to `ChurchState`, `SyncState`, `SongPrefs`, `GroupRows`, `GroupDate`, `GettingStartedState` or `SongConflict` must also be read in that type's `init(from:)`: a field left out still compiles, then is lost at the next launch and save.
+- **Failure logs:** with `os.Logger` through `PLLog` (`Domain/PLLog.swift`), subsystem `com.rojcarranza.praiselineup`, one category per area: `store` (`church.json` read, encode, write), `sync` (a request not sent, refused or not decoded, with an invite code or push token in its path hidden; an own song or drawing not encoded or decoded; the other groups' changes not sent), `practice`, `account`, `notifications`, `listen` and `share`.
   Key names, ids and error kinds are logged public; a song's words, a person's name and post text never are.
 - **Conflicts:**
   - Small fields (ready marks, tempos, notes): last write wins.

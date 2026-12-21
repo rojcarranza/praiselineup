@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// Where the app talks to. Debug builds use the test server, Release builds (TestFlight, App Store) the live one;
 /// `-plServer <url>` overrides it for tests and local runs. The invite-link domain in the entitlements follows the same
@@ -101,11 +100,6 @@ struct APIClient: Sendable {
         return e
     }()
 
-    /// Where a request that could not be sent, or whose answer could not be decoded, is logged; paths hold ids, never a name or a song's words.
-    static let log = Logger(subsystem: "com.rojcarranza.praiselineup", category: "sync")
-    /// Where the sign-in, photo and switch saves log a failure.
-    static let accountLog = Logger(subsystem: "com.rojcarranza.praiselineup", category: "account")
-
     /// A date the way the server's `since` reads it.
     static func iso(_ date: Date) -> String { ISO8601DateFormatter().string(from: date) }
 
@@ -132,7 +126,9 @@ struct APIClient: Sendable {
     func value<R: Decodable>(_ method: Method, _ path: String, body: (any Encodable)? = nil) async throws -> R {
         let data = try await raw(method, path, body)
         do { return try Self.decoder.decode(R.self, from: data) } catch {
-            Self.log.error("\(method.rawValue, privacy: .public) \(path, privacy: .public) answer not decoded: \(StoreFile.describe(error), privacy: .public)")
+            PLLog.sync.error(
+                "\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) answer not decoded: \(StoreFile.describe(error), privacy: .public)"
+            )
             throw APIError(status: nil, message: "The server answered in a way this version cannot read.", unreadable: true)
         }
     }
@@ -152,7 +148,9 @@ struct APIClient: Sendable {
     func value<R: Decodable>(_ method: Method, _ path: String, sending data: Data, as contentType: String) async throws -> R {
         let answer = try await raw(method, path, nil, sending: (data, contentType))
         do { return try Self.decoder.decode(R.self, from: answer) } catch {
-            Self.log.error("\(method.rawValue, privacy: .public) \(path, privacy: .public) answer not decoded: \(StoreFile.describe(error), privacy: .public)")
+            PLLog.sync.error(
+                "\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) answer not decoded: \(StoreFile.describe(error), privacy: .public)"
+            )
             throw APIError(status: nil, message: "The server answered in a way this version cannot read.")
         }
     }
@@ -175,11 +173,14 @@ struct APIClient: Sendable {
         let data: Data
         let response: URLResponse
         do { (data, response) = try await session.data(for: request) } catch {
-            Self.log.error("\(method.rawValue, privacy: .public) \(path, privacy: .public) was not sent: \(StoreFile.describe(error), privacy: .public)")
+            PLLog.sync.error(
+                "\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) was not sent: \(StoreFile.describe(error), privacy: .public)"
+            )
             throw APIError(status: nil, message: "You are offline, or the server cannot be reached.")
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
+            PLLog.sync.error("\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) was refused with status \(status, privacy: .public)")
             let failure = try? Self.decoder.decode(Failure.self, from: data)
             throw APIError(status: status, message: Self.words(status: status, reason: failure?.reason), body: data, code: failure?.code)
         }

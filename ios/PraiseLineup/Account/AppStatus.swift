@@ -207,7 +207,7 @@ final class AppStatusModel {
             do {
                 defaults.set(try JSONEncoder().encode(KeptSwitches(flags: flags, groupFlags: groupFlags)), forKey: Self.switchesKey)
             } catch {
-                APIClient.accountLog.error("The kept switches could not be encoded, so they were not saved: \(StoreFile.describe(error), privacy: .public)")
+                PLLog.account.error("The kept switches could not be encoded, so they were not saved: \(StoreFile.describe(error), privacy: .public)")
             }
         }
     }

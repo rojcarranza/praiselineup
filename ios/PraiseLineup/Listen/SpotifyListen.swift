@@ -104,7 +104,7 @@ struct RememberedRecordings {
     }
 
     func setTrack(_ track: SpotifyTrack?, for songID: String) {
-        if let track, let data = try? JSONEncoder().encode(track) {
+        if let track, let data = PLLog.encoded(track, "The listen link", in: PLLog.listen) {
             defaults.set(data, forKey: trackKey(songID))
         } else {
             defaults.removeObject(forKey: trackKey(songID))
@@ -126,7 +126,7 @@ struct RememberedRecordings {
     }
 
     func setAppleTrack(_ track: AppleMusicTrack?, for songID: String) {
-        if let track, let data = try? JSONEncoder().encode(track) {
+        if let track, let data = PLLog.encoded(track, "The listen link", in: PLLog.listen) {
             defaults.set(data, forKey: appleKey(songID))
         } else {
             defaults.removeObject(forKey: appleKey(songID))
@@ -145,7 +145,7 @@ struct RememberedRecordings {
     }
 
     func setSingAlongTrack(_ track: SpotifyTrack?, for songID: String) {
-        if let track, let data = try? JSONEncoder().encode(track) {
+        if let track, let data = PLLog.encoded(track, "The listen link", in: PLLog.listen) {
             defaults.set(data, forKey: singAlongKey(songID))
         } else {
             defaults.removeObject(forKey: singAlongKey(songID))
@@ -158,7 +158,7 @@ struct RememberedRecordings {
     }
 
     func setAppleSingAlongTrack(_ track: AppleMusicTrack?, for songID: String) {
-        if let track, let data = try? JSONEncoder().encode(track) {
+        if let track, let data = PLLog.encoded(track, "The listen link", in: PLLog.listen) {
             defaults.set(data, forKey: appleSingAlongKey(songID))
         } else {
             defaults.removeObject(forKey: appleSingAlongKey(songID))

@@ -222,7 +222,7 @@ extension ChurchStore {
 
     private func takeReports(on postID: String) -> [String] {
         var taken: [String] = []
-        if state.sync?.reports != nil { mutate { taken = $0.takeReports(on: postID) } }
+        if state.sync?.reports.isEmpty == false { mutate { taken = $0.takeReports(on: postID) } }
         return taken
     }
 

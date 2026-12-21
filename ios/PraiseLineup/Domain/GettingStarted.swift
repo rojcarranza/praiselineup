@@ -19,9 +19,10 @@ struct GettingStartedState: Codable, Hashable {
     /// Every step read done once, so the card stays gone for good, whatever is undone later (a setlist edited back to draft, an emptied setlist,
     /// ready marks cleared for the next date).
     var finished = false
+}
 
-    init() {}
-
+extension GettingStartedState {
+    /// Every key keeps its name; a field added to `GettingStartedState` must be read here too, or it is lost at the next save.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         hidden = try c.decodeIfPresent(Bool.self, forKey: .hidden)

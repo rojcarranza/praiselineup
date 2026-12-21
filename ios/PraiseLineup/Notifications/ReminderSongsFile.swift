@@ -1,5 +1,4 @@
 import SwiftUI
-import os
 
 /// Keeps `ReminderSongs` current for the notification extension that names a day-before reminder's songs (PLS-331): the titles of
 /// the songs of every group this person is in on the server, the open one and the parked ones. Nothing is kept for a person in no
@@ -15,14 +14,12 @@ enum ReminderSongsFile {
         return ReminderSongs(titles: titles)
     }
 
-    private static let log = Logger(subsystem: "com.rojcarranza.praiselineup", category: "notifications")
-
     static func publish(_ songs: ReminderSongs) {
         guard ReminderSongs.read() != songs else { return }
         do {
             try songs.write()
         } catch {
-            log.error("The song names for the practice reminder could not be written: \(StoreFile.describe(error), privacy: .public)")
+            PLLog.notifications.error("The song names for the practice reminder could not be written: \(StoreFile.describe(error), privacy: .public)")
         }
     }
 }

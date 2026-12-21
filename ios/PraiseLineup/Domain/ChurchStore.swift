@@ -39,6 +39,7 @@ struct SongPrefs: Codable, Hashable {
 }
 
 extension SongPrefs {
+    /// Every key keeps its name. A field added to `SongPrefs` must be read here too: a field left out still compiles, then is lost at the next launch and save.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         key = try c.decodeIfPresent(String.self, forKey: .key)
@@ -126,7 +127,7 @@ struct ChurchState: Codable {
     /// The Songbook songs this person picked into their lists while the Songbook switch is off (PLS-923, `FirstSongs`), as Songbook ids in
     /// the order picked; ids, not copies, so a correction to a Songbook song reaches it. Kept on this device only.
     var songbookPicks: [String] = []
-    /// What this person calls the tab of their own songs (PLS-524); nil is "Mine". Kept on this device beside the songs. nil is no name chosen.
+    /// What this person calls the tab of their own songs (PLS-524); nil is "Mine". Kept on this device beside the songs.
     var libraryName: String?
     /// The one-time line under the Library tabs that says the tab can be renamed has been shown.
     var libraryNameHintSeen = false
@@ -163,6 +164,7 @@ struct ChurchState: Codable {
 extension ChurchState {
     /// Every key keeps its name. A key a file from an earlier build lacks reads as its default; the keys the app has always written stay required,
     /// so a file with one missing is still kept aside (`StoreFile.load`) rather than read as empty.
+    /// A field added to `ChurchState` must be read here too: a field left out still compiles, then is lost at the next launch and save.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         customSongs = try c.decode([Song].self, forKey: .customSongs)

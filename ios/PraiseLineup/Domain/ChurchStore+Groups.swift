@@ -18,24 +18,10 @@ struct GroupRows: Codable, Equatable {
     var sharedInk: [String: [InkLayer]] = [:]
     /// Teammates' shared typed notes in this group.
     var sharedLineNotes: [String: [LineNote]] = [:]
+}
 
-    init(
-        songs: [Song] = [], services: [Service]? = nil, lineups: [String: Lineup]? = nil, readyMarks: ReadyMarks = ReadyMarks(),
-        teamBpm: [String: Int] = [:], dismissedAnnouncement: String? = nil, team: TeamState? = nil, sync: SyncState? = nil,
-        sharedInk: [String: [InkLayer]] = [:], sharedLineNotes: [String: [LineNote]] = [:]
-    ) {
-        self.songs = songs
-        self.services = services
-        self.lineups = lineups
-        self.readyMarks = readyMarks
-        self.teamBpm = teamBpm
-        self.dismissedAnnouncement = dismissedAnnouncement
-        self.team = team
-        self.sync = sync
-        self.sharedInk = sharedInk
-        self.sharedLineNotes = sharedLineNotes
-    }
-
+extension GroupRows {
+    /// Every key keeps its name. A key a file from an earlier build lacks reads as its default. A field added to `GroupRows` must be read here too, or it is lost at the next save.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         songs = try c.decode([Song].self, forKey: .songs)
@@ -194,6 +180,7 @@ struct GroupDate: Codable, Hashable, Identifiable {
 }
 
 extension GroupDate {
+    /// A field added to `GroupDate` must be read here too: a field left out still compiles, then is lost at the next launch and save.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)

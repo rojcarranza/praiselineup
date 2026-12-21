@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UniformTypeIdentifiers
+import os
 
 /// What the panel shows and does: the page's reading, the Add to pick and the hand-over. The moves are `ShareImport`'s; this only feeds it and
 /// carries out what it asks.
@@ -26,7 +27,12 @@ final class SharePanelModel {
     func send(_ event: ShareImport.Event) {
         for effect in machine.handle(event) {
             switch effect {
-            case .hand(let file): try? ShareHandOff.write(file)
+            case .hand(let file):
+                do { try ShareHandOff.write(file) } catch {
+                    Logger(subsystem: "com.rojcarranza.praiselineup", category: "share").error(
+                        "The saved song could not be handed to the app: \(error.localizedDescription, privacy: .public)"
+                    )
+                }
             case .remember(let pick): ShareHandOff.remember(pick)
             case .close: close()
             }

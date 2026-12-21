@@ -57,7 +57,7 @@ extension ChurchStore {
         let kept = state.customSongs.filter { $0.own == true }.compactMap { song -> OwnSongDTO? in
             let body: Data
             do { body = try JSONEncoder().encode(song) } catch {
-                APIClient.log.error("Own song \(song.id, privacy: .public) not encoded, so not sent: \(StoreFile.describe(error), privacy: .public)")
+                PLLog.sync.error("Own song \(song.id, privacy: .public) not encoded, so not sent: \(StoreFile.describe(error), privacy: .public)")
                 return nil
             }
             return OwnSongDTO(
@@ -151,7 +151,7 @@ extension ChurchStore {
                 state.deletedOwnSongs[item.id] = nil
                 var song: Song
                 do { song = try JSONDecoder().decode(Song.self, from: Data(item.body.utf8)) } catch {
-                    APIClient.log.error("Own song \(item.id, privacy: .public) from the server not decoded: \(StoreFile.describe(error), privacy: .public)")
+                    PLLog.sync.error("Own song \(item.id, privacy: .public) from the server not decoded: \(StoreFile.describe(error), privacy: .public)")
                     continue
                 }
                 song.own = true

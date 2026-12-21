@@ -145,7 +145,9 @@ final class SyncEngine {
             } else if error.isGroupBlocked {
                 own.on { $0.openGroupRefused() }
                 // A block on this group holds only this group's changes: the others still go.
-                try? await flushOthers(besides: round.group)
+                do { try await flushOthers(besides: round.group) } catch {
+                    PLLog.sync.error("The other groups' changes were not sent: \(StoreFile.describe(error), privacy: .public)")
+                }
                 status.after(.roundEnded(.idle))
             } else if error.isUpdateRequired {
                 status.after(.roundEnded(.updateRequired(error.minimumAppVersion)))

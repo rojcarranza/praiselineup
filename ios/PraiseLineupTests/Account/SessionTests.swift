@@ -220,9 +220,7 @@ final class SessionTests: XCTestCase {
             $0.customSongs += [self.song("mine", own: true), self.song("group-song", own: false)]
             $0.ink = ["group-song": [InkLayer(key: "D", capo: 0, lyricsOnly: false)]]
             $0.lineNotes = ["mine": [LineNote(section: 0, line: 0, text: "mine")], "group-song": [LineNote(section: 0, line: 0, text: "Anna's")]]
-            var hidden = GettingStartedState()
-            hidden.hidden = true
-            $0.groupGuide = [self.churchID: hidden]
+            $0.groupGuide = [self.churchID: GettingStartedState(hidden: true)]
         }
         account.signOut()
         XCTAssertNotNil(store.state.ink["group-song"], "the same person signing in again would still find them")

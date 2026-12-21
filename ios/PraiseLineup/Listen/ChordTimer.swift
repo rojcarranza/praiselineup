@@ -46,7 +46,8 @@ struct ChordTimingStore {
         guard let file else { return }
         var entries = all()
         entries[entry.key.songID] = entry
-        if let data = try? JSONEncoder().encode(entries) { try? data.write(to: file, options: .atomic) }
+        guard let data = PLLog.encoded(entries, "The chord timing", in: PLLog.listen) else { return }
+        PLLog.attempt("Writing the chord timing", in: PLLog.listen) { try data.write(to: file, options: .atomic) }
     }
 
     /// This device is erased: the file goes, as on a new install.

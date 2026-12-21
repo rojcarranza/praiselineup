@@ -454,6 +454,7 @@ struct SongConflict: Codable, Hashable, Identifiable {
 
     private enum CodingKeys: String, CodingKey { case mine, theirs, theirsVersion, standing }
 
+    /// A field added to `SongConflict` must be read here too: a field left out still compiles, then is lost at the next launch and save.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         mine = try c.decode(Song.self, forKey: .mine)
@@ -601,6 +602,7 @@ struct SyncState: Codable, Equatable {
 }
 
 extension SyncState {
+    /// A field added to `SyncState` must be read here too: a field left out still compiles, then is lost at the next launch and save.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         churchID = try c.decode(UUID.self, forKey: .churchID)
