@@ -1,7 +1,8 @@
 #!/bin/sh
 # Runs a command with the saved chord page served on 127.0.0.1: with_share_page.sh <command> [arguments]
 #
-# `ShareFromSafariUITests` opens this page in Safari on the simulator and shares it to PraiseLineup. The page is the test fixture
+# `ShareFromSafariUITests` opens this page in Safari on the simulator and shares it to PraiseLineup; `EditorUITests` reads it with
+# the song editor's Read this page. The page is the test fixture
 # PraiseLineupTests/Fixtures/chord-page-amazing-grace.html (a hymn in the public domain). The command runs with its address in
 # TEST_RUNNER_PL_SHARE_PAGE_URL; the server stops when the command ends, and the command's status is the script's.
 #

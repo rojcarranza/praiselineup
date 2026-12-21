@@ -18904,6 +18904,26 @@
           }
         }
       }
+    },
+    "Reads the page as the share panel does. Needs a connection; the address is sent only to that site.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leest de pagina zoals het deelvenster dat doet. Vraagt een verbinding; het webadres gaat alleen naar die site."
+          }
+        }
+      }
+    },
+    "Page read. The title and chart are filled in.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagina gelezen. De titel en het akkoordenblad zijn ingevuld."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

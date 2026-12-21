@@ -182,8 +182,20 @@ struct SongEditorScreen: View {
             Task {
                 let result = await PageLinkReading.read(link: url)
                 perform(link.handle(.finished(address: address, result)))
+                announce(result)
             }
         }
+    }
+
+    /// The reading's end changes things away from where VoiceOver is, so it is said.
+    private func announce(_ result: Result<Song, ShareImport.Problem>) {
+        let words: String
+        switch result {
+        case .success: words = String(localized: "Page read. The title and chart are filled in.")
+        case .failure(.needsConnection): words = String(localized: "This page did not load. Check your connection. The address stays in the box.")
+        case .failure(.noChords): words = String(localized: "No chords found on this page. The address stays in the box.")
+        }
+        AccessibilityNotification.Announcement(words).post()
     }
 
     private func perform(_ effects: [PageLinkRead.Effect]) {
@@ -269,10 +281,12 @@ struct SongEditorScreen: View {
             VStack(alignment: .leading, spacing: PLSpace.s2) {
                 statusLine("This is a web address, not a chord sheet", icon: "circle-alert", warning: true)
                 PLButton(
-                    title: link.isReading ? "Reading the page" : "Read this page", variant: .secondary, size: .sm, icon: "languages",
+                    title: link.isReading ? "Reading the page" : "Read this page", variant: .tinted, size: .md, icon: "languages", full: true,
                     action: readPage
                 )
                 .disabled(link.isReading).accessibilityIdentifier("read-this-page")
+                Text("Reads the page as the share panel does. Needs a connection; the address is sent only to that site.")
+                    .plText(.caption, color: PLColor.textSecondary).padding(.horizontal, 4)
                 switch link.problem {
                 case .needsConnection:
                     statusLine("This page did not load. Check your connection. The address stays in the box.", icon: "circle-alert", warning: true)

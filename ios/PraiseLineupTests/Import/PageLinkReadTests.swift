@@ -15,6 +15,10 @@ import Testing
     static let page = Song(
         id: "page", title: "Amazing Grace", artist: "John Newton", key: "G", time: "4/4", bpm: 80,
         chordPro: "{title: Amazing Grace}\n{artist: John Newton}\n{key: G}\n\n[G]Amazing [C]grace")
+    /// A page that states no key: `SharedPage.candidate` gives the song the key of its first chord and writes no `{key:}` line.
+    static let pageWithoutKey = Song(
+        id: "page-d", title: "Holy, Holy, Holy", artist: "Reginald Heber", key: "D", time: "4/4", bpm: 80,
+        chordPro: "{title: Holy, Holy, Holy}\n\n[D]Holy, [G]holy, [D]holy")
 
     @Test("a tap reads a lone web address and nothing else", arguments: [address, "  \(address)\n"])
     func tapReadsALoneAddress(text: String) {
@@ -80,6 +84,15 @@ import Testing
         #expect(draft.writers == "John Newton")
         #expect(draft.key == "G")
         #expect(draft.text == "[G]Amazing [C]grace")
+    }
+
+    @Test func aKeyThePageDoesNotWriteIsStillTheSongsKey() {
+        var draft = SongEditorDraft()
+        draft.text = Self.address
+        let filled = draft.fill(from: Self.pageWithoutKey, replacing: Self.address)
+        #expect(filled)
+        #expect(draft.key == "D", "the share panel saves this song in D; the editor's own default is G")
+        #expect(draft.text == "[D]Holy, [G]holy, [D]holy")
     }
 
     @Test func theFillKeepsATitleTheyTypedAndNeverReplacesOtherText() {

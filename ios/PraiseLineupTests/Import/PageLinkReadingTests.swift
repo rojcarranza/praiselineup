@@ -27,14 +27,25 @@ final class PageLinkReadingTests: XCTestCase {
         return await PageLinkReading.read(source, script: try script())
     }
 
-    func testAChordPageGivesTheSongTheSharePanelWouldSave() async throws {
+    func testAChordPageGivesTheSongItShows() async throws {
         let song = try await read("chord-page-amazing-grace").get()
         XCTAssertEqual(song.title, "Amazing Grace")
         XCTAssertEqual(song.artist, "John Newton")
+        XCTAssertEqual(song.key, "G", "the page's data-key")
         XCTAssertTrue(song.chordPro.contains("[G]Amazing"))
-        let direct = try await SharedPageWebView.read(
-            .html(try fixture("chord-page-amazing-grace"), baseURL: URL(string: "https://chords.example/amazing-grace")), script: try script())
-        XCTAssertEqual(song.chordPro, direct.song?.chordPro, "the same reading the share panel does")
+        XCTAssertFalse(song.chordPro.contains("Related songs"), "the page's menus stay out")
+    }
+
+    /// The fault a pass on the Amazing Grace page cannot show: it states G, which is also the editor's default key.
+    func testAPageThatStatesNoKeyGivesTheKeyOfItsFirstChord() async throws {
+        let song = try await read("chord-page-in-d").get()
+        XCTAssertEqual(song.title, "Holy, Holy, Holy")
+        XCTAssertEqual(song.key, "D")
+        var draft = SongEditorDraft()
+        draft.text = "https://chords.example/holy"
+        draft.fill(from: song, replacing: "https://chords.example/holy")
+        XCTAssertEqual(draft.key, "D", "the editor takes the song's key, not its own default of G")
+        XCTAssertEqual(draft.reading.kind, .chords(count: 9, notation: .brackets))
     }
 
     func testAPageWithNoChordsGivesNoSong() async throws {

@@ -1,4 +1,5 @@
-// the song editor (typing PRD 7.5's song, saving, editing it again, finding it by search; a new song set to E minor
+// the song editor (typing PRD 7.5's song, saving, editing it again, finding it by search; a web address read as a chord page by
+// Read this page, or kept in the box with a line when the page does not load; a new song set to E minor
 // from the Key menu and its recording key to F♯ minor from the Original key menu, both kept on the chart's Key sheet;
 // a picture sheet with no writers or copyright line renamed and saved, and saved from its check page's Edit, over the
 // Not SongSelect folder read in place)
@@ -200,10 +201,12 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
-    /// Intent (PLS-1190 pasted-link): Read this page fills the title and the chart box with the page's song. The address of a saved chord page served
-    /// on this Mac comes in `TEST_RUNNER_PL_PAGE_URL`; skipped without it.
+    /// Intent (PLS-1190 pasted-link): Read this page fills the title and the chart box with the page's song. The saved chord page is served by
+    /// `ios/Tools/with_share_page.sh` (the nightly serves it too) and its address comes in `TEST_RUNNER_PL_SHARE_PAGE_URL`.
     func testReadThisPageFillsTheTitleAndTheChart() throws {
-        let address = try XCTUnwrap(ProcessInfo.processInfo.environment["PL_PAGE_URL"], "PL_PAGE_URL names a served chord page")
+        guard let address = ProcessInfo.processInfo.environment["PL_SHARE_PAGE_URL"] else {
+            throw XCTSkip("Run through ios/Tools/with_share_page.sh, which serves the saved chord page.")
+        }
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
