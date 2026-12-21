@@ -168,14 +168,14 @@ final class SameNameTests: SyncTestCase {
         store.endSession()
         store.mutate { state in
             state.membersByAccount = nil
-            let id = state.parked!.keys.first!
-            state.parked![id]!.team?.posts = [Post(id: "post-unsent", kind: .post, author: name, body: "Thank you all", createdAt: .now)]
+            let id = state.parked.keys.first!
+            state.parked[id]!.team?.posts = [Post(id: "post-unsent", kind: .post, author: name, body: "Thank you all", createdAt: .now)]
         }
 
         let updated = ChurchStore(directory: dir)
 
         var posts: [Post] = []
-        updated.mutate { posts = $0.parked?.values.first?.team?.posts ?? [] }
+        updated.mutate { posts = $0.parked.values.first?.team?.posts ?? [] }
         XCTAssertEqual(posts.map(\.authorKey), [key(me)], "the group's owner wrote it")
     }
 

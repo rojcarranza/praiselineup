@@ -57,14 +57,14 @@ struct FirstSave: Codable, Equatable {
 
 extension SyncState {
     /// Whether the first save of this local id started and is not answered.
-    func firstSaveStarted(_ id: String) -> Bool { firstSaves?[id] != nil }
+    func firstSaveStarted(_ id: String) -> Bool { firstSaves[id] != nil }
 
     /// An event or a date deleted here after its first save started.
     func leavingEvent(_ id: String) -> ChurchEvent? {
-        if case .event(let event)? = firstSaves?[id]?.leaving { event } else { nil }
+        if case .event(let event)? = firstSaves[id]?.leaving { event } else { nil }
     }
     func leavingSunday(_ id: String) -> Service? {
-        if case .sunday(let service)? = firstSaves?[id]?.leaving { service } else { nil }
+        if case .sunday(let service)? = firstSaves[id]?.leaving { service } else { nil }
     }
 
     /// A store saved before the first-save value held these five values apart. Each becomes a value; the old fields are then nil.
@@ -92,6 +92,6 @@ extension ChurchState {
     /// Brings every sync row on the phone, the open group's and each parked group's, to the first-save value.
     mutating func migrateLegacyFirstSaves() {
         sync?.migrateLegacyFirstSaves()
-        for id in (parked ?? [:]).keys { parked?[id]?.rows.sync?.migrateLegacyFirstSaves() }
+        for id in (parked).keys { parked[id]?.rows.sync?.migrateLegacyFirstSaves() }
     }
 }

@@ -206,7 +206,7 @@ final class ProfileTests: XCTestCase {
 
         store.renameMe(UserDTO(id: userID, displayName: "Roj", ageConfirmed16: true))
 
-        let group = try XCTUnwrap(store.state.parked?[praise.uuidString])
+        let group = try XCTUnwrap(store.state.parked[praise.uuidString])
         XCTAssertEqual(group.members.first?.displayName, "Roj", "the group's list names this person by the new name")
         XCTAssertEqual(group.services?.first?.assignments["Keys"], key(me), "and the part stays theirs")
         XCTAssertEqual(group.team?.blocked, [key(ruth)])
@@ -230,7 +230,7 @@ final class ProfileTests: XCTestCase {
 
         store.renameMe(UserDTO(id: userID, displayName: "Roj", ageConfirmed16: true))
 
-        let group = try XCTUnwrap(store.state.parked?[praise.uuidString])
+        let group = try XCTUnwrap(store.state.parked[praise.uuidString])
         XCTAssertEqual(group.members.map(\.displayName), ["Roj", "Member"], "the teammate still named Member keeps the name")
         XCTAssertEqual(group.services?.first?.assignments, ["Keys": key(me), "Drums": key(ruth)], "each keeps their own part (PLS-587)")
         XCTAssertEqual(group.team?.blocked, [key(ruth)])

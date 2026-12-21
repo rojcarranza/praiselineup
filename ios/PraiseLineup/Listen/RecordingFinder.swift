@@ -131,7 +131,7 @@ struct RecordingFinder {
         func keep(_ entry: Entry, _ id: String) {
             var entries = all()
             entries[id] = entry
-            if let data = try? JSONEncoder().encode(entries) { defaults.set(data, forKey: Self.key) }
+            if let data = PLLog.encoded(entries, "The recording finder's answers", in: PLLog.listen) { defaults.set(data, forKey: Self.key) }
         }
     }
 

@@ -4,13 +4,13 @@ import Foundation
 
 extension ChurchStore {
     /// This person's notes on a song, as the outbox sends them: the ones deleted and not yet gone from the server too.
-    func rawLineNotes(_ songID: String) -> [LineNote] { state.lineNotes?[songID] ?? [] }
+    func rawLineNotes(_ songID: String) -> [LineNote] { state.lineNotes[songID] ?? [] }
 
     /// This person's notes on a song.
     func lineNotes(_ songID: String) -> [LineNote] { rawLineNotes(songID).filter { $0.deleted != true } }
 
     /// Teammates' notes a leader shared on this song, as the server last sent them.
-    func sharedLineNotes(_ songID: String) -> [LineNote] { state.sharedLineNotes?[songID] ?? [] }
+    func sharedLineNotes(_ songID: String) -> [LineNote] { state.sharedLineNotes[songID] ?? [] }
 
     /// Every note the chart of this song shows: this person's, and the shared ones.
     func shownLineNotes(_ songID: String) -> [LineNote] { lineNotes(songID) + sharedLineNotes(songID) }
@@ -105,19 +105,19 @@ extension ChurchStore {
     /// Teammates' shared notes on a song, as the server last sent them.
     func setSharedLineNotes(_ notes: [LineNote], for songID: String) {
         mutate { state in
-            var all = state.sharedLineNotes ?? [:]
+            var all = state.sharedLineNotes
             all[songID] = notes.isEmpty ? nil : notes
-            state.sharedLineNotes = all.isEmpty ? nil : all
+            state.sharedLineNotes = all
         }
     }
 
     private func updateLineNotes(_ songID: String, _ change: (inout [LineNote]) -> Void) {
         mutate { state in
-            var notes = state.lineNotes?[songID] ?? []
+            var notes = state.lineNotes[songID] ?? []
             change(&notes)
-            var all = state.lineNotes ?? [:]
+            var all = state.lineNotes
             all[songID] = notes.isEmpty ? nil : notes
-            state.lineNotes = all.isEmpty ? nil : all
+            state.lineNotes = all
         }
     }
 

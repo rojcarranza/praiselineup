@@ -8,7 +8,7 @@ extension ChurchStore {
     /// This person once first run (or a routed launch) has said who they are; nil shows Welcome. `me` stands in with the
     /// sample leader until then.
     var identity: Member? {
-        if state.justMe == true, state.account?.church == nil { return me }
+        if state.justMe, state.account?.church == nil { return me }
         if let account = state.account { return account.church == nil ? nil : me }
         return state.memberName == nil ? nil : me
     }
@@ -56,15 +56,14 @@ extension ChurchStore {
         mutate { state in
             if case .ended(let before) = state.session, before != account.user.id {
                 let ownIDs = Set(state.customSongs.filter { $0.own == true }.map(\.id))
-                state.ink = state.ink?.filter { ownIDs.contains($0.key) }
-                state.lineNotes = state.lineNotes?.filter { ownIDs.contains($0.key) }
+                state.ink = state.ink.filter { ownIDs.contains($0.key) }
+                state.lineNotes = state.lineNotes.filter { ownIDs.contains($0.key) }
             }
-            let leaving = state.parked?.filter { $0.value.owner != nil && $0.value.owner != account.user.id }.keys.map { $0 } ?? []
+            let leaving = state.parked.filter { $0.value.owner != nil && $0.value.owner != account.user.id }.keys.map { $0 }
             for id in leaving {
-                state.parked?[id] = nil
-                state.groupGuide?[id] = nil
+                state.parked[id] = nil
+                state.groupGuide[id] = nil
             }
-            if state.parked?.isEmpty == true { state.parked = nil }
             state.account = account
             state.move(.signedIn(user: account.user.id))
         }
@@ -77,7 +76,7 @@ extension ChurchStore {
         mutate { state in
             guard let me = state.account?.user.id else { return }
             state.parkOpenGroup()
-            for id in state.parked?.keys.map({ $0 }) ?? [] where state.parked?[id]?.owner == nil { state.parked?[id]?.owner = me }
+            for id in Array(state.parked.keys) where state.parked[id]?.owner == nil { state.parked[id]?.owner = me }
             state.move(.ended)
             state.account = nil
             state.memberName = nil
@@ -91,11 +90,11 @@ extension ChurchStore {
         mutate { state in
             state.forgetOpenGroup()
             let ownIDs = Set(state.customSongs.filter { $0.own == true }.map(\.id))
-            state.ink = state.ink?.filter { ownIDs.contains($0.key) }
-            state.lineNotes = state.lineNotes?.filter { ownIDs.contains($0.key) }
-            state.parked = nil
-            state.groupGuide = nil
-            state.myAway = nil
+            state.ink = state.ink.filter { ownIDs.contains($0.key) }
+            state.lineNotes = state.lineNotes.filter { ownIDs.contains($0.key) }
+            state.parked = [:]
+            state.groupGuide = [:]
+            state.myAway = MyAway()
             state.account = nil
             state.memberName = nil
             state.clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)))
@@ -223,7 +222,7 @@ extension ChurchStore {
 
     private func takeReports(on postID: String) -> [String] {
         var taken: [String] = []
-        if state.sync?.reports != nil { mutate { taken = $0.takeReports(on: postID) } }
+        if state.sync?.reports.isEmpty == false { mutate { taken = $0.takeReports(on: postID) } }
         return taken
     }
 

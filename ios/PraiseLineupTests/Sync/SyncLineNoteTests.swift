@@ -58,7 +58,7 @@ final class SyncLineNoteTests: SyncTestCase {
         await other.2.syncNow()
         XCTAssertEqual(other.0.lineNote(song, section: 0, line: 0)?.text, "softly here")
         XCTAssertEqual(other.0.sharedLineNotes(song), [])
-        XCTAssertEqual(store.state.ink?[song] ?? [], [], "a typed note is not a drawing")
+        XCTAssertEqual(store.state.ink[song] ?? [], [], "a typed note is not a drawing")
 
         // A changed text patches the same note; a deleted one is deleted on the server and its tombstone takes it off the other device.
         var patched: [String] = []

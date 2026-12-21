@@ -137,7 +137,7 @@ final class GettingStartedTests: XCTestCase {
         try saved.replacingOccurrences(of: #""finished":true,"#, with: "").replacingOccurrences(of: #","finished":true"#, with: "").write(
             to: file, atomically: true, encoding: .utf8)
         XCTAssertFalse(try String(contentsOf: file, encoding: .utf8).contains("finished"))
-        XCTAssertEqual(ChurchStore(directory: dir).state.guide?.finished, true)
+        XCTAssertEqual(ChurchStore(directory: dir).state.guide.finished, true)
     }
 
     private let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!
@@ -281,7 +281,7 @@ final class GettingStartedTests: XCTestCase {
         let store = group(teammate: true)
         store.hideGroupGuide()
         store.removeGroup(churchID)
-        XCTAssertNil(store.state.groupGuide?[churchID.uuidString])
+        XCTAssertNil(store.state.groupGuide[churchID.uuidString])
     }
 
     func testAParkedGroupTheServerDropsTakesItsCardStateWithIt() {
@@ -292,12 +292,12 @@ final class GettingStartedTests: XCTestCase {
         let user = UserDTO(id: meID, displayName: "Ruth Jansen", ageConfirmed16: true)
         let other = ChurchDTO(id: otherID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
         store.setAccount(AccountSnapshot(user: user, church: other, members: []))
-        XCTAssertNotNil(store.state.groupGuide?[churchID.uuidString], "parked, its card state stays")
+        XCTAssertNotNil(store.state.groupGuide[churchID.uuidString], "parked, its card state stays")
         store.reconcileGroups([other])
-        XCTAssertNil(store.state.groupGuide?[churchID.uuidString], "removed from the group while it was parked")
-        XCTAssertNotNil(store.state.groupGuide?[otherID.uuidString], "the open group keeps its own")
+        XCTAssertNil(store.state.groupGuide[churchID.uuidString], "removed from the group while it was parked")
+        XCTAssertNotNil(store.state.groupGuide[otherID.uuidString], "the open group keeps its own")
         store.enrollGuide(group: churchID)
-        XCTAssertNil(store.state.groupGuide?[churchID.uuidString]?.hidden, "a rejoin starts the card afresh")
+        XCTAssertNil(store.state.groupGuide[churchID.uuidString]?.hidden, "a rejoin starts the card afresh")
     }
 
     func testTheJustMeCardIsUnchangedAndShowsNoGroupCard() {
@@ -306,7 +306,7 @@ final class GettingStartedTests: XCTestCase {
         XCTAssertFalse(store.showsGroupGuide)
         XCTAssertFalse(store.groupGuideOffered)
         store.noteScheduleOpened()
-        XCTAssertNil(store.state.groupGuide, "nothing is noted for a Just me player")
+        XCTAssertTrue(store.state.groupGuide.isEmpty, "nothing is noted for a Just me player")
     }
 
     func testTheSampleGroupShowsNoCardWithoutALaunchArgument() {

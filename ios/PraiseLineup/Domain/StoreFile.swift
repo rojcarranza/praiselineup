@@ -17,7 +17,7 @@ enum StoreFile {
     /// Kept copies are named `church-unreadable-<UTC time>.json`; Start over deletes them with the rest (`ChurchStore.eraseFiles`).
     static let keptPrefix = "church-unreadable-"
 
-    static let log = Logger(subsystem: "com.rojcarranza.praiselineup", category: "store")
+    static let log = PLLog.store
 
     static func load(_ file: URL, now: Date = Date(), files: FileManager = .default) -> Load {
         let data: Data

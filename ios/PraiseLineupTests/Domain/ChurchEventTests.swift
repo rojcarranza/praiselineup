@@ -202,7 +202,7 @@ final class ChurchEventTests: SyncTestCase {
             sync.events = [refused]
             var group = ParkedGroup(church: second)
             group.sync = sync
-            $0.parked?[second.id.uuidString] = group
+            $0.parked[second.id.uuidString] = group
         }
         store.applyParkedEvents(
             [ChurchEventDTO(id: UUID(), title: "Harvest supper", startsAt: soon, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: nil)],
@@ -343,13 +343,13 @@ final class ChurchEventTests: SyncTestCase {
             ]
             var bandSync = SyncState(churchID: bandID)
             bandSync.events = [ChurchEvent(id: "e-band", title: "Never shown", startsAt: soon)]
-            $0.parked?[bandID.uuidString]?.sync = bandSync
+            $0.parked[bandID.uuidString]?.sync = bandSync
         }
         XCTAssertEqual(store.lineupEvents().map(\.event.title), ["Lunch"], "a past event and a band's are not listed")
         XCTAssertEqual(store.lineupEvents().first?.group.id, churchID)
         // A second church, parked: its events come from sync's read of that church.
         let second = ChurchDTO(id: UUID(), name: "Harvest Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
-        store.mutate { $0.parked?[second.id.uuidString] = ParkedGroup(church: second) }
+        store.mutate { $0.parked[second.id.uuidString] = ParkedGroup(church: second) }
         store.applyParkedEvents(
             [ChurchEventDTO(id: UUID(), title: "Harvest supper", startsAt: soon, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: nil)],
             to: second.id)
@@ -376,7 +376,7 @@ final class ChurchEventTests: SyncTestCase {
             for op in [OutboxOp.event("local-picnic"), .event(edited.uuidString), .removeEvent(removed.uuidString)] { sync.move(.enqueue(op)) }
             var group = ParkedGroup(church: second)
             group.sync = sync
-            $0.parked?[second.id.uuidString] = group
+            $0.parked[second.id.uuidString] = group
         }
         func dto(_ id: UUID, _ title: String, deleted: Bool = false) -> ChurchEventDTO {
             ChurchEventDTO(id: id, title: title, startsAt: soon, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: deleted ? .now : nil)

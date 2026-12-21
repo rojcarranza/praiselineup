@@ -17,20 +17,33 @@ struct GettingStartedState: Codable, Hashable {
     /// A member's step: the Schedule was opened.
     var openedSchedule: Bool?
     /// Every step read done once, so the card stays gone for good, whatever is undone later (a setlist edited back to draft, an emptied setlist,
-    /// ready marks cleared for the next date). Optional so a store saved earlier still reads.
-    var finished: Bool?
+    /// ready marks cleared for the next date).
+    var finished = false
+}
+
+extension GettingStartedState {
+    /// Every key keeps its name; a field added to `GettingStartedState` must be read here too, or it is lost at the next save.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        hidden = try c.decodeIfPresent(Bool.self, forKey: .hidden)
+        openedSong = try c.decodeIfPresent(Bool.self, forKey: .openedSong)
+        playedStage = try c.decodeIfPresent(Bool.self, forKey: .playedStage)
+        enrolled = try c.decodeIfPresent(Bool.self, forKey: .enrolled)
+        openedSchedule = try c.decodeIfPresent(Bool.self, forKey: .openedSchedule)
+        finished = try c.decode(.finished, default: false)
+    }
 }
 
 extension ChurchStore {
     /// Whether the step has been done. Own songs and the setlist are read from what is saved; the other two were noted when they happened.
     func isDone(_ step: GuideStep) -> Bool {
         switch step {
-        case .openSong: state.guide?.openedSong == true
+        case .openSong: state.guide.openedSong == true
         case .addSong: ownSongCount > 0
         // One song of their own or one Songbook song in their lists; with the Songbook switch on every Songbook song is.
         case .chooseSongs: ownSongCount > 0 || !songbookPicks.isEmpty || showStarterSongs
         case .buildSetlist: !setlistSongs.isEmpty
-        case .playStage: state.guide?.playedStage == true
+        case .playStage: state.guide.playedStage == true
         }
     }
 
@@ -40,21 +53,21 @@ extension ChurchStore {
     var guideDoneCount: Int { guideSteps.filter(isDone).count }
 
     /// The card shows for a Just me player with steps left, until they hide it.
-    var showsGuide: Bool { isJustMe && state.guide?.hidden != true && state.guide?.finished != true && guideDoneCount < guideSteps.count }
+    var showsGuide: Bool { isJustMe && state.guide.hidden != true && state.guide.finished != true && guideDoneCount < guideSteps.count }
 
     /// Settings offers the card again only while it is hidden with steps left.
-    var guideIsHidden: Bool { isJustMe && state.guide?.hidden == true && state.guide?.finished != true && guideDoneCount < guideSteps.count }
+    var guideIsHidden: Bool { isJustMe && state.guide.hidden == true && state.guide.finished != true && guideDoneCount < guideSteps.count }
 
     func hideGuide() {
         mutate {
-            var g = $0.guide ?? GettingStartedState()
+            var g = $0.guide
             g.hidden = true
             $0.guide = g
         }
     }
     func showGuide() {
         mutate {
-            var g = $0.guide ?? GettingStartedState()
+            var g = $0.guide
             g.hidden = nil
             $0.guide = g
         }
@@ -63,9 +76,9 @@ extension ChurchStore {
     /// A Just me player opened a song's chart.
     func noteSongOpened(inLineup: Bool = false) {
         if isJustMe {
-            guard state.guide?.openedSong != true else { return }
+            guard state.guide.openedSong != true else { return }
             mutate {
-                var g = $0.guide ?? GettingStartedState()
+                var g = $0.guide
                 g.openedSong = true
                 $0.guide = g
             }
@@ -77,9 +90,9 @@ extension ChurchStore {
     /// A Just me player started stage mode on their setlist.
     func noteStageStarted() {
         if isJustMe {
-            guard state.guide?.playedStage != true else { return }
+            guard state.guide.playedStage != true else { return }
             mutate {
-                var g = $0.guide ?? GettingStartedState()
+                var g = $0.guide
                 g.playedStage = true
                 $0.guide = g
             }

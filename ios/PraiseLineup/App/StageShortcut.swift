@@ -62,7 +62,7 @@ enum WidgetSnapshot {
 
     static func publish(_ snapshot: ThisSundaySnapshot) {
         guard ThisSundaySnapshot.read() != snapshot else { return }
-        try? snapshot.write()
+        PLLog.attempt("Writing the widget's lineup", in: PLLog.share) { try snapshot.write() }
         WidgetCenter.shared.reloadAllTimelines()
     }
 }

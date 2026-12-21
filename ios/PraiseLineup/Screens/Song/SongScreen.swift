@@ -226,7 +226,7 @@ struct SongScreen: View {
     private func inputs(_ song: Song, _ prefs: SongPrefs) -> FitInputs {
         FitInputs(
             songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs),
-            showNotes: prefs.showNotes, diagrams: prefs.showDiagrams == true, nashville: numbers(prefs),
+            showNotes: prefs.showNotes, diagrams: prefs.showDiagrams, nashville: numbers(prefs),
             fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
             smallest: settings.smallestTextSize, typeSize: typeSize, scale: displayScale, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
             added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil,
@@ -258,7 +258,7 @@ struct SongScreen: View {
     }
 
     /// Editing shows chord names, as marks and menus work on them; reading shows numbers when this song's Nashville numbers are on.
-    func numbers(_ prefs: SongPrefs) -> Bool { edit == nil && prefs.nashville == true }
+    func numbers(_ prefs: SongPrefs) -> Bool { edit == nil && prefs.nashville }
 
     private func refit(_ song: Song, _ prefs: SongPrefs) {
         // The header's height arrives a frame after the area; fitting before it fitted a chart that is then fitted again.

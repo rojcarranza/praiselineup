@@ -15,9 +15,9 @@ enum FirstSongs {
 
 extension ChurchStore {
     /// The Songbook songs picked into this person's lists, as Songbook ids in the order picked. Kept on this device only.
-    var songbookPicks: [String] { state.songbookPicks ?? [] }
+    var songbookPicks: [String] { state.songbookPicks }
 
-    func isPicked(_ id: String) -> Bool { state.songbookPicks?.contains(id) == true }
+    func isPicked(_ id: String) -> Bool { state.songbookPicks.contains(id) == true }
 
     /// Keep practising on Practice: their own songs first, then their Songbook picks in the order picked, then the other songs as the
     /// Library lists them, up to five.
@@ -46,15 +46,15 @@ extension ChurchStore {
     func setSongbookPicks(ticked: Set<String>) {
         let picks = FirstSongs.picks(songbookPicks, ticked: ticked, listed: songbookSongs.map(\.id))
         guard picks != songbookPicks else { return }
-        mutate { $0.songbookPicks = picks.isEmpty ? nil : picks }
+        mutate { $0.songbookPicks = picks }
     }
 
     /// A Songbook song's page: Add to my songs puts it last among the picks, In my songs takes it out.
     func togglePick(_ id: String) {
         mutate { state in
-            var picks = state.songbookPicks ?? []
+            var picks = state.songbookPicks
             if let i = picks.firstIndex(of: id) { picks.remove(at: i) } else { picks.append(id) }
-            state.songbookPicks = picks.isEmpty ? nil : picks
+            state.songbookPicks = picks
         }
     }
 

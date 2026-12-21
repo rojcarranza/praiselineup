@@ -115,7 +115,7 @@ final class ChurchStoreTests: XCTestCase {
         store.seedTwoGroups()
         let church = store.groups.first { !$0.isOpen }!
         let parkedSong = Song(id: "parked-1", title: "Parked", artist: "", key: "G", time: "4/4", bpm: 80, chordPro: "{title: Parked}\n[G]Hi")
-        store.mutate { $0.parked?[church.id.uuidString]?.songs = [parkedSong] }
+        store.mutate { $0.parked[church.id.uuidString]?.songs = [parkedSong] }
         XCTAssertTrue(store.isParkedSong("parked-1"))
         XCTAssertNotNil(store.song("parked-1"))
         XCTAssertNil(store.state.song("parked-1"), "the open group's songs leave out a parked group's, so a group switch drops its pages")

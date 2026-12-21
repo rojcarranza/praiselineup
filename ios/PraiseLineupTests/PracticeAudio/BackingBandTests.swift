@@ -425,12 +425,12 @@ final class BackingBandTests: XCTestCase {
     // Intent: the Band choice is kept with the person's song preferences; a store saved before the band still reads.
     func testTheBandChoiceIsKeptWithSongPreferencesAndOldStoresStillRead() throws {
         var prefs = SongPrefs()
-        XCTAssertNil(prefs.band)
+        XCTAssertFalse(prefs.band.on)
         prefs.band = BandPrefs(on: true, style: .ballad, drums: false)
         let decoded = try JSONDecoder().decode(SongPrefs.self, from: JSONEncoder().encode(prefs))
         XCTAssertEqual(decoded.band, prefs.band)
         let old = try JSONDecoder().decode(SongPrefs.self, from: Data(#"{"capo":2,"showNotes":true,"fit":true,"columns":0,"autoScroll":false}"#.utf8))
-        XCTAssertNil(old.band)
+        XCTAssertEqual(old.band, BandPrefs(), "a store saved before the band reads it off")
         XCTAssertEqual(BandPrefs(on: true).parts(drummer: true), [.bass, .pad], "a drummer's band starts without drums")
         XCTAssertEqual(BandPrefs(on: true).parts(drummer: false), .all)
         XCTAssertEqual(BandPrefs(on: true, drums: true).parts(drummer: true), .all, "a choice the drummer made stands")

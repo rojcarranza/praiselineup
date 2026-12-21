@@ -7,7 +7,7 @@ struct CalendarEntry: Equatable, Codable {
     var title: String
     var start: Date
     var end: Date
-    /// A church event's place; nil for a service. Optional so entries saved before still read.
+    /// A church event's place; nil for a service, which has none.
     var place: String?
 }
 
@@ -258,6 +258,12 @@ final class CalendarSync {
             defaults.removeObject(forKey: "calendarWritten")
             return
         }
-        defaults.set(try? JSONEncoder().encode(written), forKey: "calendarWritten")
+        do {
+            defaults.set(try JSONEncoder().encode(written), forKey: "calendarWritten")
+        } catch {
+            PLLog.notifications.error(
+                "The calendar events written could not be encoded, so they were not saved: \(StoreFile.describe(error), privacy: .public)"
+            )
+        }
     }
 }

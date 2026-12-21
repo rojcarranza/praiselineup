@@ -4,7 +4,8 @@ import SwiftUI
 extension SongScreen {
     /// The band for this song as this person plays it, or nil when it is off or the song has no chords in time. It plays in the person's key, whatever the capo.
     func bandArranger(_ song: Song, _ prefs: SongPrefs, drummer: Bool) -> BandArranger? {
-        guard let band = prefs.band, band.on, let timeline else { return nil }
+        let band = prefs.band
+        guard band.on, let timeline else { return nil }
         return BandArranger(
             played: timeline.played, display: ChordDisplay(writtenKey: song.key, key: song.chartKey(prefs)), meter: Meter(time: song.time),
             style: bandStyle(song, prefs), bpm: prefs.practiceBpm ?? song.bpm, parts: band.parts(drummer: drummer))
@@ -14,7 +15,7 @@ extension SongScreen {
     func bandStyle(_ song: Song, _ prefs: SongPrefs) -> BandStyle {
         let meter = Meter(time: song.time)
         let bpm = prefs.practiceBpm ?? song.bpm
-        return prefs.band?.style?.fitted(to: meter, bpm: bpm) ?? BandStyle.choices(for: meter, bpm: bpm)[0]
+        return prefs.band.style?.fitted(to: meter, bpm: bpm) ?? BandStyle.choices(for: meter, bpm: bpm)[0]
     }
 
     /// What the band plays from besides its own choices: the key the person hears, the chart's chords and the style the tempo gives.
@@ -39,7 +40,7 @@ extension SongScreen {
     func soundSheet(_ song: Song, _ prefs: SongPrefs, drummer: Bool, onClose: @escaping () -> Void) -> some View {
         let change = { (edit: (inout BandPrefs) -> Void) in
             store.update(song.id) {
-                var band = $0.band ?? BandPrefs()
+                var band = $0.band
                 edit(&band)
                 $0.band = band
             }
@@ -48,7 +49,7 @@ extension SongScreen {
         }
         return MetronomeSoundSheet(onClose: onClose) {
             BandControls(
-                prefs: prefs.band ?? BandPrefs(), hasChords: timeline != nil, meter: Meter(time: song.time), bpm: prefs.practiceBpm ?? song.bpm,
+                prefs: prefs.band, hasChords: timeline != nil, meter: Meter(time: song.time), bpm: prefs.practiceBpm ?? song.bpm,
                 drummer: drummer, onChange: change)
         }
     }

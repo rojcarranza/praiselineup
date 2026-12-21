@@ -19,7 +19,7 @@ extension ChurchState {
 }
 
 extension ChurchStore {
-    private var guideState: GettingStartedState? { state.groupGuide?[state.guideKey] }
+    private var guideState: GettingStartedState? { state.groupGuide[state.guideKey] }
 
     /// Whether this group's card applies to this person: they started or joined the group after it shipped, or turned it on in Settings.
     /// A group they were already in has no entry, so it shows nothing until Settings turns it on.
@@ -73,7 +73,7 @@ extension ChurchStore {
     /// only in the context it shows in: Just me's, or the open group's once the person's card is on.
     func settleGuides() {
         if isJustMe {
-            guard state.guide?.finished != true, guideDoneCount == guideSteps.count else { return }
+            guard state.guide.finished != true, guideDoneCount == guideSteps.count else { return }
             markGuideFinished(group: nil)
         } else if inGroup, guideEnrolled, guideState?.finished != true, !groupGuideHasStepsLeft {
             markGuideFinished(group: state.guideKey)
@@ -91,7 +91,7 @@ extension ChurchStore {
     /// A person started or joined a group: its card is on for them.
     func enrollGuide(group id: UUID) {
         mutate { state in
-            var all = state.groupGuide ?? [:]
+            var all = state.groupGuide
             var g = all[id.uuidString] ?? GettingStartedState()
             guard g.enrolled == nil else { return }
             g.enrolled = true
@@ -108,7 +108,7 @@ extension ChurchStore {
         change(&g)
         guard g != before else { return }
         mutate {
-            var all = $0.groupGuide ?? [:]
+            var all = $0.groupGuide
             all[$0.guideKey] = g
             $0.groupGuide = all
         }
@@ -118,7 +118,7 @@ extension ChurchStore {
 
     private func mutateGroupGuide(_ change: (inout GettingStartedState) -> Void) {
         mutate { state in
-            var all = state.groupGuide ?? [:]
+            var all = state.groupGuide
             var g = all[state.guideKey] ?? GettingStartedState()
             change(&g)
             all[state.guideKey] = g

@@ -120,7 +120,7 @@ enum RecordingTempo {
         func keep(_ entry: Entry, for recording: Recording) {
             var entries = all()
             entries[Self.id(for: recording)] = entry
-            if let data = try? JSONEncoder().encode(entries) { defaults.set(data, forKey: Self.key) }
+            if let data = PLLog.encoded(entries, "The recording tempo answers", in: PLLog.listen) { defaults.set(data, forKey: Self.key) }
         }
     }
 

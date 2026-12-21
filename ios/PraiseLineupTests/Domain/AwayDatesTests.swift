@@ -157,7 +157,7 @@ final class AwayDatesTests: SyncTestCase {
         account.signOut()
         XCTAssertEqual(store.myAway, [], "the next person to sign in does not see them")
         await account.signOut(.keepSongs)
-        XCTAssertNil(store.state.myAway)
+        XCTAssertEqual(store.state.myAway, MyAway())
     }
 
     /// A range names days where the phone is: a Sunday service late in the evening is still that Sunday.
