@@ -97,7 +97,7 @@ private struct EditPersonSheet: View {
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     /// Members nobody is linked to yet; the server allows one person per member.
     private var members: [MemberDTO] {
-        let linked = Set((store.state.sync?.people ?? []).compactMap(\.userID))
+        let linked = store.linkedPersonAccounts
         return (store.account?.members ?? []).filter { !linked.contains($0.userID) }
     }
 

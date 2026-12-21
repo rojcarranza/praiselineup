@@ -88,8 +88,8 @@ struct CalendarLinkSection: View {
         var id: String { rawValue }
     }
 
-    private var isAdmin: Bool { store.state.account?.church?.role == .churchAdmin }
-    private var churchID: UUID? { store.state.account?.church?.id }
+    private var isAdmin: Bool { store.account?.church?.role == .churchAdmin }
+    private var churchID: UUID? { store.account?.church?.id }
 
     var body: some View {
         PLListGroup(header: "Calendar link for the congregation", footer: footerText, inset: false) {

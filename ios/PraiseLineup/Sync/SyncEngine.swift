@@ -60,7 +60,7 @@ final class SyncEngine {
     func serverRevisions(of songID: String) async -> ServerVersions {
         // The versions are asked of the group the song belongs to, which is not the open group for a song of a parked group.
         guard ChurchState.isServerID(songID), let song = store.song(songID),
-            let group = store.parkedGroup(holdingSong: songID) ?? store.state.account?.church?.id
+            let group = store.parkedGroup(holdingSong: songID) ?? store.account?.church?.id
         else { return .notOnServer }
         let list: [RevisionDTO]
         do { list = try await api.value(.get, "churches/\(group.uuidString)/songs/\(songID)/revisions") } catch {
@@ -100,7 +100,7 @@ final class SyncEngine {
 
     private func sync(full: Bool) async {
         // A seeded test state (`-plState groups=2`) has no session on any server: a round would be refused and sign it out.
-        guard store.isSynced, !hasNoServer, let group = store.state.account?.church?.id else { return }
+        guard store.isSynced, !hasNoServer, let group = store.account?.church?.id else { return }
         while let busy = current { await busy.value }
         // The round clears `current` itself, before it completes, so a waiter that wakes never sees a finished round and spins.
         let round = Task {
@@ -213,15 +213,15 @@ final class SyncEngine {
             let sid = ChurchState.isServerID(id) ? id : try await sendSunday(id, in: g)
             guard
                 let roles = g.on({ s -> [RoleAssignmentDTO]? in
-                    guard let service = s.state.services?.first(where: { $0.id == sid }) else { return nil }
+                    guard let service = s.savedService(sid) else { return nil }
                     return service.assignments.compactMap { role, person -> RoleAssignmentDTO? in
                         switch person {
-                        case .account(let user): s.state.name(of: user) == nil ? nil : RoleAssignmentDTO(userID: user, roleName: role)
+                        case .account(let user): s.memberName(of: user) == nil ? nil : RoleAssignmentDTO(userID: user, roleName: role)
                         case .name(let name):
-                            if let person = s.state.personID(of: name) {
+                            if let person = s.personID(of: name) {
                                 RoleAssignmentDTO(personID: person, roleName: role)
                             } else {
-                                s.state.linkedMember(of: name).map { RoleAssignmentDTO(userID: $0, roleName: role) }
+                                s.linkedMember(of: name).map { RoleAssignmentDTO(userID: $0, roleName: role) }
                             }
                         }
                     }
@@ -292,7 +292,7 @@ final class SyncEngine {
     /// save the phone gave up on is answered with the event the server already has instead of making a second; the local id then becomes the
     /// server's. An event the server no longer has (404) is dropped here too.
     private func sendEvent(_ id: String, in g: GroupScope) async throws {
-        guard let event = g.on({ $0.state.sync?.events.first(where: { $0.id == id }) ?? $0.state.sync?.leavingEvent(id) }) ?? nil else { return }
+        guard let event = g.on({ $0.eventToSend(id) }) ?? nil else { return }
         if event.isOnServer {
             do {
                 let _: ChurchEventDTO = try await api.value(.patch, "\(g.path)/events/\(id)", body: ChurchEventPatch(event: event))
@@ -404,10 +404,10 @@ final class SyncEngine {
     /// For a leader: reads who cannot make each of the next published dates, for the Schedule. Only leaders may read it, and a date that
     /// has gone or answers anything else is left as it was.
     private func pullUnavailable(_ g: GroupScope) async {
-        guard g.on({ $0.state.account?.church?.role.isLeader }) == true else { return }
+        guard g.on({ $0.account?.church?.role.isLeader }) == true else { return }
         let cutoff = Date.now.addingTimeInterval(-86_400)
         let dates =
-            g.on { ($0.state.services ?? []).filter { $0.lineup.teamSees && $0.date >= cutoff && ChurchState.isServerID($0.id) }.prefix(8).map(\.id) } ?? []
+            g.on { $0.publishedServerDates(since: cutoff) } ?? []
         for id in dates {
             guard let list: [UnavailableDTO] = try? await api.value(.get, "\(g.path)/sundays/\(id)/unavailable") else { continue }
             g.on { $0.applyUnavailable(list, for: id) }
@@ -417,7 +417,7 @@ final class SyncEngine {
     /// For a leader: reads the open reports on the group's posts, for the review list on Members. Only leaders may read them; an answer
     /// that does not come keeps the list as it was.
     private func pullReports(_ g: GroupScope) async {
-        guard g.on({ $0.state.account?.church?.role.isLeader }) == true,
+        guard g.on({ $0.account?.church?.role.isLeader }) == true,
             let reports: [ReportDTO] = try? await api.value(.get, "\(g.path)/reports")
         else { return }
         g.on { $0.applyReports(reports) }
@@ -485,7 +485,7 @@ final class SyncEngine {
     /// rota (PLS-327). A server without away dates leaves both as they were.
     private func pullAway(_ g: GroupScope) async {
         if !store.awayUnsent, let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
-        guard g.on({ $0.state.account?.church?.role.isLeader }) == true else {
+        guard g.on({ $0.account?.church?.role.isLeader }) == true else {
             g.on { $0.clearGroupAway() }
             return
         }
@@ -528,7 +528,7 @@ final class SyncEngine {
     private func sendSong(_ id: String, in g: GroupScope) async throws {
         guard let song = g.on({ $0.song(id) }) ?? nil else { return }
         // Only a leader changes a group's songs: say so, so the change is refused here and not finished as if the server had it.
-        guard g.on({ $0.state.account?.church?.role.isLeader }) == true else {
+        guard g.on({ $0.account?.church?.role.isLeader }) == true else {
             throw APIError(status: 403, message: String(localized: "Only a leader can change the group's songs."))
         }
         let bundled = SampleChurch.bundled.contains { $0.id == id } && !(g.on { $0.state.customSongs.contains { $0.id == id } } ?? false)
@@ -583,7 +583,7 @@ final class SyncEngine {
         let sid = dto.id.uuidString
         g.on { s in
             s.renameService(id, to: sid)
-            if let now = s.state.services?.first(where: { $0.id == sid }), !s.state.sundayBody(now).isSaved(in: dto) { s.enqueue(.sunday(sid)) }
+            if let now = s.savedService(sid), !s.state.sundayBody(now).isSaved(in: dto) { s.enqueue(.sunday(sid)) }
         }
         return sid
     }

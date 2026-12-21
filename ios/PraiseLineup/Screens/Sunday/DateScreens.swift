@@ -310,7 +310,7 @@ struct DatePageScreen: View {
         guard let shown = openDateSong?.shown, store.currentSongID(shown.songID) == songID else { return false }
         switch shown.setlist {
         case .thisSunday: return service.id == store.thisSunday.id
-        case .date(let id): return store.state.currentServiceID(id) == service.id
+        case .date(let id): return store.currentServiceID(id) == service.id
         }
     }
 
@@ -336,7 +336,7 @@ struct DatePageScreen: View {
     }
 
     @ViewBuilder private var notes: some View {
-        let lineup = store.lineup(for: store.state.currentServiceID(serviceID))
+        let lineup = store.lineup(for: store.currentServiceID(serviceID))
         let note = lineup.scriptNote?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !note.isEmpty {
             PLCard(variant: .tint, padding: PLSpace.s6) {

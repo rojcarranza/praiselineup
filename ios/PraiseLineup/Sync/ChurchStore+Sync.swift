@@ -130,8 +130,8 @@ extension ChurchStore {
     }
 
     func recordSync(at date: Date, since: Date?) {
-        // Written quietly: nothing but the sync line in Settings shows these, and a write the screens observe redrew every tab (PLS-567).
-        mutateQuietly {
+        // Only the sync bookkeeping area changes, which nothing but the sync line in Settings reads (PLS-567).
+        mutate {
             $0.sync?.lastSyncedAt = date
             if let since { $0.sync?.since = since }
         }

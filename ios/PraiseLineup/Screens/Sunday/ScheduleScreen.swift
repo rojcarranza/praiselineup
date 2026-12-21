@@ -109,7 +109,7 @@ struct ScheduleList: View {
                 }
             }
             // A person in one group has no Lineup page, so the Earlier list ends their Schedule.
-            if store.isSynced, !store.hasSeveralGroups, store.state.account?.church != nil {
+            if store.isSynced, !store.hasSeveralGroups, store.account?.church != nil {
                 EarlierDatesBlock(onOpen: { openedDate = $0.date.id }, onAll: { showingEarlier = true })
             }
         }

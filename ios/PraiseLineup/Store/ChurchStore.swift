@@ -340,7 +340,6 @@ final class ChurchStore {
         // While `inGroup` runs on another group nothing observes the write: it tells the screens once, afterwards.
         change(&held)
         wrote = true
-        libraryWrites &+= 1
         settleGuides()
         save()
         refreshAreas()
@@ -361,20 +360,6 @@ final class ChurchStore {
         }
     }
 
-    /// Counts the writes that can change what Library lists; `library` is built again when it moves. `mutateQuietly` does not move it, so
-    /// it must never touch a song, a group or a setting a Library tab reads.
-    @ObservationIgnored var libraryWrites = 0
-    @ObservationIgnored var libraryCache: (writes: Int, model: LibraryModel)?
-    /// Changes the state and saves it without telling the screens. For bookkeeping no screen draws, such as when the last sync ended: the state is
-    /// one observed value, so a plain `mutate` redraws every screen that reads any of it, which froze the open screen for up to 1.6 s at the end of
-    /// each sync round (PLS-567).
-    func mutateQuietly(_ change: (inout ChurchState) -> Void) {
-        change(&held)
-        wrote = true
-        save()
-        refreshAreas()
-    }
-
     /// Set by every write; `inGroup` saves and tells the screens only when its body wrote.
     @ObservationIgnored private var wrote = false
 
@@ -391,8 +376,7 @@ final class ChurchStore {
         held.focus(on: nil)
         // A read leaves the rows and the file as they were; a write is saved once and announced once.
         if wrote {
-            libraryWrites &+= 1
-            refreshAreas()
+                refreshAreas()
             save()
         }
         return answer
