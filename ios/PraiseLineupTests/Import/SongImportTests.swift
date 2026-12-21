@@ -41,7 +41,9 @@ final class SongImportTests: XCTestCase {
     /// Every visible entry of the folder, as `SongImport.read` lists them: the PDFs and what else the church keeps there (its Not SongSelect
     /// folder), each of which the review counts or names.
     private func worshipChordsEntries() throws -> [String] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: Self.folder.path))?.filter { !$0.hasPrefix(".") } ?? []
+        let names =
+            (try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]))?
+            .map(\.lastPathComponent) ?? []
         guard !names.isEmpty else { throw XCTSkip("The Worship Chords folder is not on this computer (\(Self.folder.path))") }
         return names
     }

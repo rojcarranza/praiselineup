@@ -1,6 +1,7 @@
 // Add song reads a file by what is inside it, never by its name (PLS-1190, part read-by-content; model AddSongIntake.tla, rules 1, 3 and 8):
-// the same sheet reads the same under any file name and in any folder, a file that is no chord sheet is named and never saved, a folder's
-// files are all counted, and the Files picker offers every file. One sheet, Amazing Grace, is written as each kind of file
+// the same sheet reads the same under any file name and in any folder, a file that is no chord sheet is named and never saved, a Word file over
+// 25 MB is named without being opened, a folder's files are all counted, the Files picker offers every file, and the reading overlay
+// tells a PDF, a picture or a folder from a text file by its first bytes. One sheet, Amazing Grace, is written as each kind of file
 // (`Support/ImportSampleFiles.swift`); the readers of each kind keep their own tests in SongImportTests.
 
 import Foundation
@@ -173,13 +174,18 @@ struct SongImportContentTests {
         }
     }
 
-    /// A zip is opened as a Word file only up to a size: a backup or a folder of stems picked with the sheets must not be loaded whole.
+    /// A zip is opened as a Word file only up to a size: a backup or stems folder picked with the sheets must not be loaded whole.
+    /// The large file is a real Word file, so without the limit it would read as a song.
     @Test
-    func aLargeZipIsNamedWithoutBeingOpenedAsAWordFile() throws {
+    func aWordFileOverTheSizeLimitIsNamedWithoutBeingOpened() throws {
         let scratch = try Scratch()
-        let large = try scratch.write(Data([0x50, 0x4B, 0x03, 0x04]) + Data(count: 26_000_000), named: "stems.zip")
+        let small = try scratch.write(ImportSampleFiles.docx(paddedBy: 1_000), named: "grace.docx")
+        #expect(SongImport.kind(of: small) == .document, "the padded file reads as Word when it is small")
+        let large = try scratch.write(ImportSampleFiles.docx(paddedBy: 26_000_000), named: "grace.docx")
         #expect(SongImport.kind(of: large) == .unknown)
-        #expect(SongImport.candidate(for: large).problems == [NotSaved.unreadable])
+        let candidate = SongImport.candidate(for: large)
+        #expect(candidate.song == nil)
+        #expect(candidate.problems == [NotSaved.unreadable])
     }
 
     // MARK: Rule 3: nothing brought is lost without a word

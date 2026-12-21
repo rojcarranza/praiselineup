@@ -262,7 +262,7 @@ extension SongImport {
         (try? Data(contentsOf: url)).flatMap(decodedText)
     }
 
-    /// The words of a Word or RTF file; the chords are read from where they sit in the text.
+    /// The words of an RTF or RTFD file (Word text comes from `classify`); the chords are read from where they sit in the text.
     private static func documentText(url: URL, format: Format) -> String? {
         let type: NSAttributedString.DocumentType = format == .rtfd ? .rtfd : .rtf
         guard let text = try? NSAttributedString(url: url, options: [.documentType: type], documentAttributes: nil) else { return nil }
