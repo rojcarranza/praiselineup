@@ -319,7 +319,7 @@
     {
       "name": "chart follow",
       "in": "Song page",
-      "about": "Whether the song chart moves by itself while the click plays; a streamed recording never counts as the click. ChartFollow.send takes every event that decides it.",
+      "about": "Whether the song chart moves by itself while the click plays; a streamed recording never counts as the click. ChartFollow.send takes every event that decides it; the song page holds the one value in SongPageModel and moves it only through SongPageModel.send.",
       "states": ["still", "counting in", "by chord", "by time", "held", "off"],
       "moves": [
         { "from": "still", "to": "counting in", "why": "the click starts and counts in", "by": "Song page" },
@@ -849,7 +849,7 @@
     {
       "name": "practice loop",
       "in": "Song page",
-      "about": "Looping one section while the song page's click or band plays, with the tempo ladder inside a loop. PracticeLoop.handle is the only place it moves and returns what the page does: play the section over, set and keep the practice tempo, play the song through, or count a loop or ladder start in the anonymous practice signal. Behind the practice-loop switch; stage mode never loops.",
+      "about": "Looping one section while the song page's click or band plays, with the tempo ladder inside a loop. PracticeLoop.handle is the only place it moves (the song page holds the one value in SongPageModel, which moves it only through SongPageModel.handle) and returns what the page does: play the section over, set and keep the practice tempo, play the song through, or count a loop or ladder start in the anonymous practice signal. Behind the practice-loop switch; stage mode never loops.",
       "states": ["off", "offered", "looping"],
       "moves": [
         { "from": "off", "to": "offered", "why": "a tap on a section's tag while the click plays (the light still moves there)", "by": "Song page" },

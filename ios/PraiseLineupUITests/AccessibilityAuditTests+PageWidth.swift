@@ -240,7 +240,7 @@ extension AccessibilityAuditTests {
             let scroll = try XCTUnwrap(
                 app.scrollViews.containing(.staticText, identifier: page.title).allElementsBoundByIndex.max { $0.frame.minX < $1.frame.minX })
             let title = scroll.staticTexts[page.title]
-            // The song page's margin on each side (SongScreen).
+            // The song page's margin on each side (SongChartPane).
             let margin: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 32 : 20
             let left = title.frame.minX
             let right = app.frame.maxX - margin
