@@ -146,6 +146,7 @@ final class StoreAreasTests: XCTestCase {
         XCTAssertEqual(store.groups.map(\.isOpen), [false, true])
         XCTAssertEqual(store.churchName, "The Wanderers")
         XCTAssertEqual(store.kind, .band)
+        XCTAssertEqual(store.account?.teamID, UUID(uuidString: "7E0481C8-C4FA-45E4-A5F3-32083E14130E"), "the band's team comes with it")
         XCTAssertTrue(store.hasSeveralGroups)
     }
 
