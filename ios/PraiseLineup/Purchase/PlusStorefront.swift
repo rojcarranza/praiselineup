@@ -102,24 +102,26 @@ struct StoreKitStorefront: PlusStorefront {
     }
 }
 
-/// `-plStore ok|empty|offline`: a store that needs no Apple ID, for pictures and UI tests. `ok` sells Plus, `empty` has nothing to restore,
-/// `offline` cannot reach the App Store.
-struct FakeStorefront: PlusStorefront {
-    var mode: String
+#if DEBUG
+    /// `-plStore ok|empty|offline`: a store that needs no Apple ID, for pictures and UI tests. `ok` sells Plus, `empty` has nothing to restore,
+    /// `offline` cannot reach the App Store.
+    struct FakeStorefront: PlusStorefront {
+        var mode: String
 
-    func price() async throws -> String? {
-        if mode == "offline" { throw URLError(.notConnectedToInternet) }
-        return "$14.99"
+        func price() async throws -> String? {
+            if mode == "offline" { throw URLError(.notConnectedToInternet) }
+            return "$14.99"
+        }
+        func purchase() async throws -> PlusPurchaseResult {
+            if mode == "offline" { throw URLError(.notConnectedToInternet) }
+            return .bought(PlusReceipt(jws: "fake", revoked: false))
+        }
+        func current() async -> PlusReceipt? { nil }
+        func latest() async -> PlusReceipt? { nil }
+        func restore() async throws -> PlusReceipt? {
+            if mode == "offline" { throw URLError(.notConnectedToInternet) }
+            return mode == "ok" ? PlusReceipt(jws: "fake", revoked: false) : nil
+        }
+        func updates() -> AsyncStream<PlusReceipt> { AsyncStream { $0.finish() } }
     }
-    func purchase() async throws -> PlusPurchaseResult {
-        if mode == "offline" { throw URLError(.notConnectedToInternet) }
-        return .bought(PlusReceipt(jws: "fake", revoked: false))
-    }
-    func current() async -> PlusReceipt? { nil }
-    func latest() async -> PlusReceipt? { nil }
-    func restore() async throws -> PlusReceipt? {
-        if mode == "offline" { throw URLError(.notConnectedToInternet) }
-        return mode == "ok" ? PlusReceipt(jws: "fake", revoked: false) : nil
-    }
-    func updates() -> AsyncStream<PlusReceipt> { AsyncStream { $0.finish() } }
-}
+#endif

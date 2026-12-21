@@ -18,7 +18,7 @@
 #   2. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's; the local server has no
 #      APNs key, so once C has posted the announcement this script delivers the push C saved to the member's clone (xcrun simctl push),
 #   3. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
-#      iPhone clone, and the three tab switches in a large church on a Release build (PLS-567), Library's first open and a letter of search at 2,000 and 5,000 songs (PLS-743), Add from library and Build a setlist with the Songbook on (PLS-1116), and a key typed into the song editor's title and chart on a long song (issue #1209), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
+#      iPhone clone, and the three tab switches in a large church on the optimized Speed build (PLS-567), Library's first open and a letter of search at 2,000 and 5,000 songs (PLS-743), Add from library and Build a setlist with the Songbook on (PLS-1116), and a key typed into the song editor's title and chart on a long song (issue #1209), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
 #      Each of its two clones measures only once its own processes are quiet after its first boot (ios/Tools/settle_simulator.py), and
 #      once the Mac is free of other work, waiting up to PL_NIGHTLY_QUIET_WAIT seconds (900) for it (nightly_pick.py quiet); a Mac
 #      still busy then is measured anyway, and the stage's row says why it was busy.
@@ -26,7 +26,7 @@
 #      purpose. On the Mac that runs the nightly job record it from several runs under its ordinary load instead (ios/README.md, issue #740),
 #   4. the release archive (PLS-813, part 3): ios/Tools/check_archive.py build writes the Google, Spotify and TelemetryDeck ids from Infisical into
 #      the checkout (through the nightly's own Infisical login, infisical-identity in PL_NIGHTLY_HOME, when it is there; docs/SECRETS.md), makes an unsigned Release archive of it (CODE_SIGNING_ALLOWED=NO, no certificate) and checks it: the ids are not empty, the
-#      live server address, the privacy manifest, the three extensions, and Payments.releaseEnabled is false.
+#      live server address, the privacy manifest, the three extensions, Payments.releaseEnabled is false, and no test seed or stand-in (seedTwoGroups, FakeStorefront, ...) is in the binary or its dSYM.
 #      It stops the night a commit would reach TestFlight without them, not on upload day (0.2.1 and 0.2.2 shipped without the ids).
 #      After it, on a Mac that holds the file mac-smoke-signing in PL_NIGHTLY_HOME, the Mac smoke check (ios/Tools/mac_smoke.py):
 #      the app as a Mac runs it, every page and panel, failing on a crash no simulator shows. It signs with that Mac's development
@@ -183,7 +183,7 @@ fi
 # below); a run that was killed without an exit leaves its derived data, so every earlier run's goes now, and a run older than
 # PL_NIGHTLY_KEEP_DAYS days (14) keeps only its result, which release.py upload reads, and its summary.
 for old in "$home_dir"/runs/*/; do
-  [ -d "$old" ] && rm -rf "$old"DerivedData "$old"DerivedDataRelease "$old"DerivedDataArchive "$old"DerivedData-ipad "$old"mac-smoke/derived
+  [ -d "$old" ] && rm -rf "$old"DerivedData "$old"DerivedDataSpeed "$old"DerivedDataRelease "$old"DerivedDataArchive "$old"DerivedData-ipad "$old"mac-smoke/derived
 done
 cutoff=$(date -v-"${PL_NIGHTLY_KEEP_DAYS:-14}"d +%Y%m%d 2> /dev/null)
 if [ -n "$cutoff" ]; then
@@ -355,7 +355,7 @@ cleanup() {
   for s in $(cat "$sims"); do xcrun simctl shutdown "$s" 2> /dev/null; xcrun simctl delete "$s" 2> /dev/null; done
   stop_server
   # The builds are not needed once the run has ended: the result bundles, logs and summary stay, the derived data goes (GBs a run).
-  rm -rf "$run/DerivedData" "$run/DerivedDataRelease" "$run/DerivedDataArchive" "$run/DerivedData-ipad"
+  rm -rf "$run/DerivedData" "$run/DerivedDataSpeed" "$run/DerivedDataArchive" "$run/DerivedData-ipad"
   [ -n "$work" ] && git -C "$repo" worktree remove --force "$work" 2> /dev/null
   [ -n "$backend_work" ] && git -C "$backend_repo" worktree remove --force "$backend_work" 2> /dev/null
   rm -rf "$lock"
@@ -762,10 +762,12 @@ if [ $built -eq 0 ]; then
     unset TEST_RUNNER_PL_JOURNEY_PHASE TEST_RUNNER_PL_JOURNEY_DIR TEST_RUNNER_PL_JOURNEY_RUN TEST_RUNNER_PL_SHOTS_DIR
   fi
 
-  # --- Speed: launch, memory and stage opening in the Debug build, the tab switches in a Release build, against the saved baseline, on iPhone clones of their own ---
-  # A tab switch is measured on a Release build because a Debug one is several times slower than the app a person holds (PLS-567); the other
-  # three keep the Debug build their saved medians came from. The unit tests import the app with @testable and cannot build against a Release app,
-  # so the Release build uses the scheme PraiseLineupSpeed, which holds the UI tests alone.
+  # --- Speed: launch, memory and stage opening in the Debug build, the tab switches in the Speed build, against the saved baseline, on iPhone clones of their own ---
+  # A tab switch is measured on an optimized build because a Debug one is several times slower than the app a person holds (PLS-567); the other
+  # three keep the Debug build their saved medians came from. The optimized build is the Speed configuration: Release's settings plus the
+  # compile condition PL_SPEED, which keeps the two-group and large-church seeds these tests launch with; the archive (Release) never sets it, so
+  # no seed reaches the App Store build (check_archive.py). The unit tests import the app with @testable and cannot build against an optimized app,
+  # so it uses the scheme PraiseLineupSpeed, which holds the UI tests alone.
   # Each clone is booted and left until its own processes are quiet before anything is measured on it (settle_simulator.py): a clone
   # of a never-booted base spends its first minutes indexing its system apps, and on 27 November 2026 the first Library test measured
   # inside that time took twice as long as on a settled clone and failed the stage. Then the Mac itself has to be free (quiet above):
@@ -784,16 +786,16 @@ if [ $built -eq 0 ]; then
       -skip-testing:PraiseLineupUITests/PerformanceUITests/testSongEditorChartTyping -skip-testing:PraiseLineupUITests/PerformanceUITests/testSongEditorTitleTyping
     speed_status=$status_of_last
     shut_down "$sim_speed"
-    log "tab switches on an iPhone 18 Pro, Release build"
+    log "tab switches on an iPhone 18 Pro, Speed build"
     debug_dd=$dd
-    dd="$run/DerivedDataRelease"
+    dd="$run/DerivedDataSpeed"
     scheme=PraiseLineupSpeed
     sim_tabs=$(new_sim speedtabs "$phone_base" 'iPhone 18 Pro')
-    xcb "$run/speed-tabs-build.xcresult" "$run/speed-tabs-build.log" "$sim_tabs" -configuration Release build-for-testing
+    xcb "$run/speed-tabs-build.xcresult" "$run/speed-tabs-build.log" "$sim_tabs" -configuration Speed build-for-testing
     if [ $status_of_last -eq 0 ]; then
       settled "$sim_tabs" speed-tabs
       quiet speed-tabs
-      xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Release test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches \
+      xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Speed test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches \
         -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs \
         -only-testing:PraiseLineupUITests/PerformanceUITests/testAddFromLibrary -only-testing:PraiseLineupUITests/PerformanceUITests/testBuildASetlist \
         -only-testing:PraiseLineupUITests/PerformanceUITests/testSongEditorChartTyping -only-testing:PraiseLineupUITests/PerformanceUITests/testSongEditorTitleTyping

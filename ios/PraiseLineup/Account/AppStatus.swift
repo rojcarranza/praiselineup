@@ -88,6 +88,8 @@ final class AppStatusModel {
     private let account: AccountModel
     private let defaults: UserDefaults
     private let now: () -> Date
+    /// Switches a test launch turns on whatever the server says (`AppDependencies` sets it at start-up).
+    var forcedOn: Set<String> = []
 
     private(set) var announcements: [AnnouncementDTO] = []
     private(set) var maintenanceMessage: String?
@@ -142,7 +144,7 @@ final class AppStatusModel {
     /// offline; a sign-in that has not read yet, a signed-out person and a server without the route all read off.
     /// Stage mode's existing behaviour is never put behind a switch.
     func isEnabled(_ key: String, in groupID: UUID? = nil, fallback: Bool = false) -> Bool {
-        if LaunchState.switchedOn.contains(key) { return true }
+        if forcedOn.contains(key) { return true }
         if let groupID, let own = groupFlags.first(where: { $0.key == key && $0.churchID == groupID }) { return own.enabled }
         return flags.first { $0.key == key }?.enabled ?? fallback
     }

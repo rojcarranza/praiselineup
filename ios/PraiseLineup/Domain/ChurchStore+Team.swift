@@ -17,7 +17,7 @@ extension ChurchStore {
 
     var people: [Member] {
         guard let account = state.account, account.church != nil else {
-            return LaunchState.current.int("team").map(SampleChurch.band(of:)) ?? SampleChurch.people
+            return launchOptions.teamSize.map(SampleChurch.band(of:)) ?? SampleChurch.people
         }
         return account.members.map { Member(name: $0.displayName, role: $0.role.detail(in: kind, part: $0.part), key: .account($0.userID)) }
     }

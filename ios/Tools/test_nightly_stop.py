@@ -708,7 +708,7 @@ class RunsKeepTheirFolderSmall(UIStagesSideBySide):
         today = time.strftime("%Y-%m-%d")
         old = self.make_run("2026-10-01-023000", "result", "summary.md", "run.log", "ui-iphone.xcresult/Info.plist", "DerivedData/Build/x",
                             "stages.tsv")
-        killed = self.make_run(f"{today}-010000", "result", "summary.md", "run.log", "DerivedData/Build/x", "DerivedDataRelease/Build/x",
+        killed = self.make_run(f"{today}-010000", "result", "summary.md", "run.log", "DerivedData/Build/x", "DerivedDataSpeed/Build/x",
                                "DerivedData-ipad/Build/x", "ui-iphone.xcresult/Info.plist")
         self.only = "tsan"
         status, out = self.finish(self.start(self.env))

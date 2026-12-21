@@ -9,7 +9,7 @@ stage: it writes the ids from Infisical into the checkout (release.write_ids, th
 own Infisical login when the nightly folder holds one (identity_env), makes the unsigned Release archive
 (CODE_SIGNING_ALLOWED=NO, so it needs no certificate), then runs the first on it; every line it prints starts with `problem:`. The full run (nightly_ui_tests.sh) builds an
 unsigned Release archive of each tested commit and runs this on it, so a build that would ship without its ids, its live server address,
-its privacy manifest or an extension shows up the night it came in, not on upload day (0.2.1 and 0.2.2 shipped without the Google, Spotify
+its privacy manifest or an extension, or with a test seed or stand-in compiled in (PLS-1091 item 8), shows up the night it came in, not on upload day (0.2.1 and 0.2.2 shipped without the Google, Spotify
 and TelemetryDeck ids). release.py upload runs the id check on its own archive too, through release.empty_ids.
 
 An unsigned archive carries no entitlements, so the live address is read from two places: the app's binary, and the Release entitlements
@@ -38,6 +38,13 @@ RELEASE_ENTITLEMENTS = "ios/PraiseLineup.Release.entitlements"
 # Each switch that must be off in a build for the store: its file and the name the failure gives.
 SWITCHES = (("ios/PraiseLineup/Purchase/Payments.swift", "Payments.releaseEnabled"),)
 SWITCH = re.compile(r"static\s+let\s+releaseEnabled\s*(?::\s*Bool\s*)?=\s*(\w+)")
+# What a store build must not hold (item 8 of PLS-1091): the seeds that put a church, groups or a link into the store for a picture or a test, and the
+# stand-ins for Spotify, Apple Music and the App Store. They compile only in Debug and in the Speed build (ios/README.md, "Build configurations"). Each
+# name is read from the app's binary and its dSYM, which keep the names of the functions and types they were built with.
+TEST_ONLY_NAMES = ("seedAppleMusicLink", "seedSharedInk", "seedChurchEvents", "seedTwoGroups", "seedEarlierDates", "seedLastUsed",
+                   "seedRehearsalSetlist", "seedAway", "seedPractice", "seedLargeChurch",
+                   "DemoCover", "DemoSpotifyWeb", "DemoRemote", "DemoAppleMusic", "FakeStorefront")
+DSYM = "dSYMs"
 # The nightly's own Infisical login (a machine identity with Universal Auth, read-only on the app's project), kept in the nightly folder
 # as one KEY=value line for each of IDENTITY_KEYS, the names `infisical login --method=universal-auth` reads them under.
 IDENTITY = "infisical-identity"
@@ -104,6 +111,38 @@ def check_extensions(archive):
     return problems
 
 
+def names_in(path, names):
+    """Which of `names` the file holds, read in pieces so a dSYM of hundreds of megabytes is never in memory whole."""
+    wanted = [n.encode() for n in names]
+    found = set()
+    keep = max(len(n) for n in wanted) - 1
+    tail = b""
+    with open(path, "rb") as f:
+        while chunk := f.read(8 << 20):
+            window = tail + chunk
+            found.update(n for n in wanted if n in window)
+            tail = window[-keep:]
+    return sorted(n.decode() for n in found)
+
+
+def check_test_only_code(archive):
+    problems = []
+    app = os.path.join(archive, APP)
+    info, _ = load_plist(os.path.join(app, "Info.plist"))
+    files = [os.path.join(app, (info or {}).get("CFBundleExecutable") or "PraiseLineup")]
+    dsyms = os.path.join(archive, DSYM)
+    for root, _, names in os.walk(dsyms):
+        files += [os.path.join(root, n) for n in names if os.path.basename(root) == "DWARF"]
+    for path in files:
+        try:
+            found = names_in(path, TEST_ONLY_NAMES)
+        except OSError:
+            continue  # an unreadable binary is check_live_server's problem, and a missing dSYM holds nothing to read
+        if found:
+            problems.append(f"{os.path.relpath(path, archive)} holds {', '.join(found)}, test set-up that compiles only in Debug and the Speed build")
+    return problems
+
+
 def check_switches(source):
     problems = []
     for path, name in SWITCHES:
@@ -123,7 +162,7 @@ def check_switches(source):
 def check(archive, source):
     """Every failed check of the archive, as one sentence each."""
     return (check_ids(archive) + check_live_server(archive, source) + check_privacy_manifest(archive)
-            + check_extensions(archive) + check_switches(source))
+            + check_extensions(archive) + check_test_only_code(archive) + check_switches(source))
 
 
 def identity_env(nightly_home):

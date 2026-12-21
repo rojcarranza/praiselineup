@@ -101,7 +101,7 @@ final class PerformanceUITests: UITestCase {
 
     /// Intent (PLS-743): at 5,000 songs the first Library open and each letter typed into its search are as quick as at 400. The app marks
     /// the first open (`TabSwitchTiming`, to when the tab's content is drawn) and each search (`LibraryTiming`); a new launch for each of five
-    /// rounds, so every open is a first one, the way a person opens Library after starting the app. Release build, with the tab switches.
+    /// rounds, so every open is a first one, the way a person opens Library after starting the app. Speed build, with the tab switches.
     private func libraryJourney(songs: Int) {
         let app = app(route: "sunday", state: "groups=2,large=\(songs)")
         let metrics = [
@@ -130,7 +130,7 @@ final class PerformanceUITests: UITestCase {
 
     /// Intent (PLS-1116): with the Songbook on (1,182 songs) Add from library opens within half a second and draws each typed letter within
     /// 0.15 s. It took 4.9 s to open and 3.7 s for "h" while the sheet built a row for every song. The app marks the opening (`SheetTiming`,
-    /// to the sheet's drawn list) and each letter (`timedSearch("AddSearch")`); a new launch for each of five rounds, Release build.
+    /// to the sheet's drawn list) and each letter (`timedSearch("AddSearch")`); a new launch for each of five rounds, Speed build.
     func testAddFromLibrary() {
         let app = app(route: "lineup-editor", songbook: true)
         let metrics = [
@@ -160,7 +160,7 @@ final class PerformanceUITests: UITestCase {
     /// the time between keys (about 100 ms when typing fast or holding delete), so typing and a held delete keep up. The app marks each key
     /// (`EditorTiming`, from the text being set to the second frame after it) on Soldiers of Christ, Arise (175 lines, among the Songbook's
     /// longest charts), which the large church holds as a song it can edit: one launch for the chart and one for the title, as the title is
-    /// far below the chart, and a letter in each of five rounds. Release build, with the other journeys.
+    /// far below the chart, and a letter in each of five rounds. Speed build, with the other journeys.
     private func openLongSongInEditor() -> XCUIApplication {
         let app = app(route: "song-editor-C0C0C0C0-0000-4000-8000-000000000198", state: "groups=2,large=200")
         app.launch()
@@ -217,7 +217,7 @@ final class PerformanceUITests: UITestCase {
     }
 
     /// Intent (PLS-1116): the same for Just me's Build a setlist, which lists every song to pick from: with the Songbook on it opens within
-    /// half a second. Release build, five launches.
+    /// half a second. Speed build, five launches.
     func testBuildASetlist() {
         let app = app(route: "sunday", state: "justMe=1", songbook: true)
         let metrics = [XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Sheet", name: "SetlistOpen")]

@@ -401,7 +401,9 @@ struct RootView: View {
         // `columns=` sets the staged song's column choice, as it does the routed song of a song page (pictures and tests of stage following 1 or 2).
         if let columns = LaunchState.current.int("columns"), ids.indices.contains(index) { store.update(ids[index]) { $0.columns = columns } }
         // `spotify=demo` plays the demo recording for the staged song, as it does for the routed song of a song page.
-        if LaunchState.current["spotify"] == "demo", ids.indices.contains(index) { playback.showDemo(songID: ids[index]) }
+        #if DEBUG
+            if LaunchState.current["spotify"] == "demo", ids.indices.contains(index) { playback.showDemo(songID: ids[index]) }
+        #endif
         startStage(on: nil, index: index)
     }
 

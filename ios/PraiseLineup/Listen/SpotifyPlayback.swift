@@ -290,79 +290,88 @@ final class SpotifyPlayback {
 
     func handle(url: URL) { _ = remote.handle(url: url) }
 
-    /// Test launches only (`-plState spotify=demo`): a recording already playing for the song, so the strip and the stage control can be seen without Spotify.
-    /// `-plState spotify=lost` shows the bar after the link to the Spotify app dropped.
-    /// `-plState spotify=moved` shows the bar after Spotify moved to another track than the pick.
-    func showDemo(songID: String, linkLost: Bool = false, movedOn: Bool = false) {
-        session.showDemo(songID: songID, service: .spotify)
-        state = SpotifyPlayerState(
-            uri: "spotify:track:demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
-        cover = DemoCover.image
-        if linkLost {
-            session.handle(.linkLost(.spotify, at: 74))
-            state?.isPaused = true
-        }
-        if movedOn {
-            requestedURI = "spotify:track:demo"
+    #if DEBUG
+        /// Test launches only (`-plState spotify=demo`): a recording already playing for the song, so the strip and the stage control can be seen without Spotify.
+        /// `-plState spotify=lost` shows the bar after the link to the Spotify app dropped.
+        /// `-plState spotify=moved` shows the bar after Spotify moved to another track than the pick.
+        func showDemo(songID: String, linkLost: Bool = false, movedOn: Bool = false) {
+            session.showDemo(songID: songID, service: .spotify)
             state = SpotifyPlayerState(
-                uri: "spotify:track:other", title: "Oceans (Where Feet May Fail)", artist: "Hillsong UNITED", position: 12, duration: 520, isPaused: false,
-                readAt: Date())
-            session.handle(.movedOn(.spotify))
+                uri: "spotify:track:demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
+            cover = DemoCover.image
+            if linkLost {
+                session.handle(.linkLost(.spotify, at: 74))
+                state?.isPaused = true
+            }
+            if movedOn {
+                requestedURI = "spotify:track:demo"
+                state = SpotifyPlayerState(
+                    uri: "spotify:track:other", title: "Oceans (Where Feet May Fail)", artist: "Hillsong UNITED", position: 12, duration: 520, isPaused: false,
+                    readAt: Date())
+                session.handle(.movedOn(.spotify))
+            }
+        }
+    #endif
+}
+
+#if DEBUG
+    /// A drawn cover for the demo launches (`-plState spotify=demo`, `-plState appleMusic=demo`), so the bar shows art without reaching a service.
+    enum DemoCover {
+        static let image: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 200, height: 200)).image { context in
+            let colors = [UIColor(red: 0.18, green: 0.35, blue: 0.55, alpha: 1).cgColor, UIColor(red: 0.85, green: 0.55, blue: 0.30, alpha: 1).cgColor]
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) {
+                context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 200, y: 200), options: [])
+            }
         }
     }
-}
+#endif
 
-/// A drawn cover for the demo launches (`-plState spotify=demo`, `-plState appleMusic=demo`), so the bar shows art without reaching a service.
-enum DemoCover {
-    static let image: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 200, height: 200)).image { context in
-        let colors = [UIColor(red: 0.18, green: 0.35, blue: 0.55, alpha: 1).cgColor, UIColor(red: 0.85, green: 0.55, blue: 0.30, alpha: 1).cgColor]
-        if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) {
-            context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 200, y: 200), options: [])
+#if DEBUG
+    /// Spotify's Web API for the `-plState spotify=demo` test launch: a search answers with three fixed recordings, so Listen's results and the saved
+    /// pick can be seen and tested without Spotify; every other request is refused.
+    enum DemoSpotifyWeb {
+        static let search = #"""
+            {"tracks":{"items":[
+            {"uri":"spotify:track:demo","name":"Who You Say I Am","artists":[{"name":"Hillsong Worship"}],"duration_ms":303000},
+            {"uri":"spotify:track:demolive","name":"Who You Say I Am (Live)","artists":[{"name":"Hillsong Worship"}],"duration_ms":338000},
+            {"uri":"spotify:track:demosing","name":"Who You Say I Am (Instrumental)","artists":[{"name":"Worship Backing Band"}],"duration_ms":301000}
+            ]}}
+            """#
+
+        static func answer(_ request: URLRequest) async throws -> (Data, Int) {
+            request.url?.path == "/v1/search" ? (Data(search.utf8), 200) : (Data(), 404)
         }
     }
-}
+#endif
 
-/// Spotify's Web API for the `-plState spotify=demo` test launch: a search answers with three fixed recordings, so Listen's results and the saved
-/// pick can be seen and tested without Spotify; every other request is refused.
-enum DemoSpotifyWeb {
-    static let search = #"""
-        {"tracks":{"items":[
-        {"uri":"spotify:track:demo","name":"Who You Say I Am","artists":[{"name":"Hillsong Worship"}],"duration_ms":303000},
-        {"uri":"spotify:track:demolive","name":"Who You Say I Am (Live)","artists":[{"name":"Hillsong Worship"}],"duration_ms":338000},
-        {"uri":"spotify:track:demosing","name":"Who You Say I Am (Instrumental)","artists":[{"name":"Worship Backing Band"}],"duration_ms":301000}
-        ]}}
-        """#
-
-    static func answer(_ request: URLRequest) async throws -> (Data, Int) {
-        request.url?.path == "/v1/search" ? (Data(search.utf8), 200) : (Data(), 404)
+#if DEBUG
+    /// A remote that does nothing, for the `-plState spotify=demo` test launch.
+    @MainActor final class DemoRemote: SpotifyRemote {
+        var onState: ((SpotifyPlayerState) -> Void)?
+        var onConnection: ((Bool) -> Void)?
+        func play(uri: String, token: String) {}
+        /// The demo track's state as the player would push it, paused or playing, so the bar's Play and Pause show in demo launches.
+        private func push(paused: Bool) {
+            onState?(
+                SpotifyPlayerState(
+                    uri: "spotify:track:demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: paused,
+                    readAt: Date())
+            )
+        }
+        func pause() { push(paused: true) }
+        func resume() { push(paused: false) }
+        /// The demo recording plays on from the second it is moved to, so a test sees where a button took the bar.
+        func seek(to seconds: TimeInterval) {
+            onState?(
+                SpotifyPlayerState(
+                    uri: "spotify:track:demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: seconds, duration: 303, isPaused: false,
+                    readAt: Date()))
+        }
+        func disconnect() {}
+        func reconnect(token: String) {}
+        func handle(url: URL) -> Bool { false }
     }
-}
-
-/// A remote that does nothing, for the `-plState spotify=demo` test launch.
-@MainActor final class DemoRemote: SpotifyRemote {
-    var onState: ((SpotifyPlayerState) -> Void)?
-    var onConnection: ((Bool) -> Void)?
-    func play(uri: String, token: String) {}
-    /// The demo track's state as the player would push it, paused or playing, so the bar's Play and Pause show in demo launches.
-    private func push(paused: Bool) {
-        onState?(
-            SpotifyPlayerState(
-                uri: "spotify:track:demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: paused, readAt: Date())
-        )
-    }
-    func pause() { push(paused: true) }
-    func resume() { push(paused: false) }
-    /// The demo recording plays on from the second it is moved to, so a test sees where a button took the bar.
-    func seek(to seconds: TimeInterval) {
-        onState?(
-            SpotifyPlayerState(
-                uri: "spotify:track:demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: seconds, duration: 303, isPaused: false,
-                readAt: Date()))
-    }
-    func disconnect() {}
-    func reconnect(token: String) {}
-    func handle(url: URL) -> Bool { false }
-}
+#endif
 
 /// The real remote: the Spotify iOS SDK's App Remote (the Spotify app does the playing; this app only sends play, pause and seek and reads its state).
 @MainActor

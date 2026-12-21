@@ -10,6 +10,7 @@
     "python3 scripts/test_gate_guard_clone.py",
     "python3 ios/Tools/test_task_simulator.py",
     "python3 ios/Tools/test_old_names.py",
+    "python3 ios/Tools/test_check_archive.py",
     "python3 ios/Tools/test_dutch_words.py",
     "python3 ios/Tools/test_check_test_actors.py",
     "python3 ios/Tools/test_release.py",

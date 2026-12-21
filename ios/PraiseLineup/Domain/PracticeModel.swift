@@ -66,17 +66,3 @@ final class PracticeModel {
         for key in [Self.logKey, Self.goalKey, Self.reminderKey, Self.reminderTimeKey] { defaults.removeObject(forKey: key) }
     }
 }
-
-extension LaunchState {
-    /// `-plState practiceDays=<n>` marks the n days before today as practice days, and `played=<song id>` that song as played today, for the
-    /// pictures and UI tests of Today's practice. Debug builds only.
-    @MainActor func seedPractice(_ practice: PracticeModel) {
-        #if DEBUG
-            let today = PracticeDay(PLClock.now)
-            for back in stride(from: Int(self["practiceDays"] ?? "") ?? 0, to: 0, by: -1) {
-                practice.send(.played(song: "seeded-practice", seconds: PracticeLog.practisedSeconds, day: today.adding(days: -back)))
-            }
-            if let song = self["played"] { practice.send(.played(song: song, seconds: PracticeLog.practisedSeconds, day: today)) }
-        #endif
-    }
-}

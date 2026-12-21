@@ -141,32 +141,34 @@ extension ChurchStore {
 
 /// Church events for pictures and tests (`-plState events=member|leader|admin|solo-member|solo-leader|solo-admin`).
 extension ChurchStore {
-    /// Gives New Life Church two coming events and this person the role the state names. `solo-*` makes a church of its own to open, with no other
-    /// group; the others go after `groups=2`, which already holds New Life Church. Sync stays off, as there is no server behind it.
-    func seedChurchEvents(_ seed: String, now: Date = PLClock.now) {
-        let role: ServerRole = seed.hasSuffix("admin") ? .churchAdmin : seed.hasSuffix("leader") ? .leader : .member
-        let calendar = Calendar.current
-        func at(_ days: Int, _ hour: Int, _ minute: Int = 0) -> Date {
-            let day = calendar.date(byAdding: .day, value: days, to: now) ?? now
-            return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
-        }
-        let events = [
-            ChurchEvent(
-                id: "AAAAAAAA-0000-4000-8000-000000000001", title: "Christmas Eve service", startsAt: at(5, 19), endsAt: at(5, 20, 30),
-                place: "Main hall", note: "Doors open at 18:15. Bring a friend."),
-            ChurchEvent(
-                id: "AAAAAAAA-0000-4000-8000-000000000002", title: "Volunteer thank-you lunch", startsAt: at(12, 12, 30), place: "Church garden", note: ""),
-        ]
-        mutate { state in
-            if seed.hasPrefix("solo") {
-                let user = UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true)
-                let church = ChurchDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: role, kind: .church)
-                state.account = AccountSnapshot(user: user, church: church, teamID: UUID(), teamName: "Sunday band", members: [])
-                state.sync = SyncState(churchID: church.id)
+    #if DEBUG
+        /// Gives New Life Church two coming events and this person the role the state names. `solo-*` makes a church of its own to open, with no other
+        /// group; the others go after `groups=2`, which already holds New Life Church. Sync stays off, as there is no server behind it.
+        func seedChurchEvents(_ seed: String, now: Date = PLClock.now) {
+            let role: ServerRole = seed.hasSuffix("admin") ? .churchAdmin : seed.hasSuffix("leader") ? .leader : .member
+            let calendar = Calendar.current
+            func at(_ days: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+                let day = calendar.date(byAdding: .day, value: days, to: now) ?? now
+                return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
             }
-            state.account?.church?.role = role
-            state.sync?.events = events
-            state.memberName = role == .member ? "Daniel Bakker" : "Anna Visser"
+            let events = [
+                ChurchEvent(
+                    id: "AAAAAAAA-0000-4000-8000-000000000001", title: "Christmas Eve service", startsAt: at(5, 19), endsAt: at(5, 20, 30),
+                    place: "Main hall", note: "Doors open at 18:15. Bring a friend."),
+                ChurchEvent(
+                    id: "AAAAAAAA-0000-4000-8000-000000000002", title: "Volunteer thank-you lunch", startsAt: at(12, 12, 30), place: "Church garden", note: ""),
+            ]
+            mutate { state in
+                if seed.hasPrefix("solo") {
+                    let user = UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true)
+                    let church = ChurchDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: role, kind: .church)
+                    state.account = AccountSnapshot(user: user, church: church, teamID: UUID(), teamName: "Sunday band", members: [])
+                    state.sync = SyncState(churchID: church.id)
+                }
+                state.account?.church?.role = role
+                state.sync?.events = events
+                state.memberName = role == .member ? "Daniel Bakker" : "Anna Visser"
+            }
         }
-    }
+    #endif
 }

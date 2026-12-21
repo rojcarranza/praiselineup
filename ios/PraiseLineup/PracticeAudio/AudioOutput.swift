@@ -7,7 +7,8 @@ import AVFoundation
 /// every schedule are the ones the app always uses; only the speaker at the end is left out, so the beat lights move
 /// as they do live.
 enum AudioOutput {
-    static var isSilent: Bool { CommandLine.arguments.contains("-plSilentAudio") }
+    /// Set once at start-up from the launch arguments (`AppDependencies`); false for the app a person holds.
+    nonisolated(unsafe) static var isSilent = false
 
     /// A live engine, or for a silent launch one that renders into memory.
     static func engine() -> AVAudioEngine { isSilent ? SilentAudioEngine() : AVAudioEngine() }

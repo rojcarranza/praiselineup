@@ -158,8 +158,8 @@ final class Tuner {
         var display: TunerDisplay
     }
 
-    /// The launch state's demo, if any: `demo`, `demo-held`, `demo-intune` or `demo-strum`.
-    static var demoState: String? { LaunchState.current["tuner"].flatMap { $0.hasPrefix("demo") ? $0 : nil } }
+    /// The demo a test launch asks for, if any: `demo`, `demo-held`, `demo-intune` or `demo-strum`. Set once at start-up (`AppDependencies`).
+    nonisolated(unsafe) static var demoState: String?
 
     /// The demo reading is on the tuning's second string (the A of a guitar or bass, the C of a ukulele), so its name matches the string that lights;
     /// Chromatic, which has no strings, names the A2 of a guitar's A string.
