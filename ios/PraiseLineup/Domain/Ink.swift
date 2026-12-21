@@ -8,16 +8,6 @@ import os
 // Piece 2 (PLS-110): on a group's song the ink goes to the server as a song note, one note a layer, so it follows the person to their
 // other devices; a leader can share a layer with the team on a lineup song, and teammates see it under their own ink, read-only.
 
-/// One chord-and-syllable piece of a chart line: the unit a stroke attaches to.
-struct InkAnchor: Hashable, Codable {
-    /// The section in the song's chart, counted after repeats are folded away ("Chorus again"), which no layout changes.
-    var section: Int
-    /// The line in that section.
-    var line: Int
-    /// The segment of the line: a chord with the words up to the next chord.
-    var segment: Int
-}
-
 /// The strokes drawn near one anchor. The drawing is a PencilKit drawing in text sizes, measured from the anchor's top left corner.
 struct InkGroup: Codable, Hashable {
     var anchor: InkAnchor

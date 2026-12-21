@@ -9,15 +9,6 @@ enum GroupColor: String, CaseIterable, Codable, Hashable {
     /// The order automatic colours are handed out in: a first church is green, a first band gold, then each next group takes the next free one.
     static let automaticOrder: [GroupColor] = [.green, .gold, .teal, .sky, .indigo, .violet, .berry, .earth]
 
-    /// The tile behind a group's icon.
-    var solid: Color { PLColor.token("look-\(rawValue)-solid") }
-    /// The icon on that tile.
-    var glyph: Color { PLColor.token("look-\(rawValue)-glyph") }
-    /// A tag's background.
-    var soft: Color { PLColor.token("look-\(rawValue)-soft") }
-    /// A tag's words.
-    var text: Color { PLColor.token("look-\(rawValue)-text") }
-
     /// The CSS token names this colour reads, for the parity test.
     static let parts = ["solid", "glyph", "soft", "text"]
 }

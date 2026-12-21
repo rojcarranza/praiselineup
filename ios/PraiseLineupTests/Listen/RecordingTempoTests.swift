@@ -66,7 +66,7 @@ final class RecordingTempoTests: XCTestCase {
     func testTheTempoIsTheFirstTracksAndTheFitRoundsItToWholeBeats() throws {
         let ids = ["1fa93810-7552-4cb8-ba7d-cc085d3aa2d9", "3daea57d-b593-48ee-9877-a860c3bc9a8e"]
         XCTAssertEqual(try RecordingTempo.tempo(from: features, preferring: ids), 107.977)
-        XCTAssertEqual(RecordingTempo.fitBPM(107.977), 108)
+        XCTAssertEqual(RecordingPace.fitBPM(107.977), 108)
         XCTAssertNil(try RecordingTempo.tempo(from: Data("{\"content\":[{\"id\":\"x\",\"tempo\":0}]}".utf8), preferring: ["x"]))
         XCTAssertThrowsError(try RecordingTempo.tempo(from: Data("not json".utf8), preferring: ids))
     }
@@ -173,10 +173,10 @@ final class RecordingTempoTests: XCTestCase {
         }
         let first = try await RecordingTempo.lookup(for: recording, store: store, send: live)
         print("LIVE-RECCOBEATS requests:", urls)
-        print("LIVE-RECCOBEATS tempo:", String(describing: first), "fit:", first.map(RecordingTempo.fitBPM) as Any)
+        print("LIVE-RECCOBEATS tempo:", String(describing: first), "fit:", first.map(RecordingPace.fitBPM) as Any)
         let tempo = try XCTUnwrap(first, "the live service gave no tempo")
         XCTAssertEqual(tempo, 108, accuracy: 0.1)
-        XCTAssertEqual(RecordingTempo.fitBPM(tempo), 108)
+        XCTAssertEqual(RecordingPace.fitBPM(tempo), 108)
         XCTAssertEqual(urls.count, 2)
         XCTAssertTrue(urls[0].hasPrefix("https://api.reccobeats.com/v1/track/search?searchText=Praise%20You%20Anywhere&size=25"), urls[0])
         XCTAssertTrue(urls[1].hasPrefix("https://api.reccobeats.com/v1/audio-features?ids="), urls[1])

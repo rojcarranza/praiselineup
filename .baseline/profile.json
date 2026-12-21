@@ -13,6 +13,7 @@
     "python3 ios/Tools/test_check_archive.py",
     "python3 ios/Tools/test_dutch_words.py",
     "python3 ios/Tools/test_check_test_actors.py",
+    "python3 ios/Tools/test_check_folder_order.py",
     "python3 ios/Tools/test_release.py",
     "python3 ios/Tools/test_release_changelog.py",
     "python3 ios/Tools/test_release_login.py",
@@ -29,7 +30,8 @@
     "shellcheck": "git ls-files -z -- '*.sh' | xargs -0 shellcheck --format=gcc",
     "secret-scan": "python3 ios/Tools/secret_scan.py",
     "presentations": "python3 ios/Tools/check_presentations.py",
-    "test-actors": "python3 ios/Tools/check_test_actors.py"
+    "test-actors": "python3 ios/Tools/check_test_actors.py",
+    "folder-order": "python3 ios/Tools/check_folder_order.py"
   },
   "quick_check": "baseline lint .",
   "test_picker": "baseline tests",

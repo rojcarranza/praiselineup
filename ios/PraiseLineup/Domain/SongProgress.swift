@@ -17,9 +17,6 @@ enum SongProgress: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// How a song row draws the mark (`PLProgressBadge`).
-    var label: PLProgressLabel { PLProgressLabel(title: title, tone: self == .learning ? .neutral : self == .canPlay ? .accent : .solid) }
-
     /// The server's copy: "" is a cleared mark, so a clear reaches the person's other devices; a value this build does not know is none.
     init?(server raw: String) {
         guard let mark = SongProgress(rawValue: raw) else { return nil }
@@ -49,18 +46,5 @@ extension SongPrefs {
         let before = practiceBpm ?? target
         practiceBpm = bpm == target ? nil : bpm
         if before < target, bpm >= target, progress == nil || progress == .learning { canPlayOffer = .tempo(target) }
-    }
-}
-
-extension ChurchStore {
-    /// The mark a song row shows: the person's own.
-    func shownProgress(_ id: String) -> PLProgressLabel? { prefs(id).progress?.label }
-
-    /// Sets, or with nil clears, the person's mark on a song; it goes to their other devices with their other song settings. Any offer ends.
-    func setProgress(_ mark: SongProgress?, for id: String) {
-        update(id) {
-            $0.progress = mark
-            $0.canPlayOffer = nil
-        }
     }
 }

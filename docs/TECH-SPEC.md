@@ -194,7 +194,7 @@ Only the account and sync code call `APIClient`.
   A store saved before is moved once at launch (`ChurchState.keyMembersByAccount`, marked by `membersByAccount`), in the open group and every parked one: a name one member has becomes their account; a name several members share puts a date's part on the first of them, which is what earlier builds sent, drops a saved or waiting block on that name (the server's block list, read back, names the right account), and makes the group read its dates again from the server.
   A post not yet sent becomes the person's own: the signed-in account's in the open group, and in a parked one the group's `owner`, or the signed-in account when it has none.
   A store this build starts or erases is marked as moved, so the move never runs on it.
-- **A store file the app cannot read (issue #1181):** `StoreFile.load` (`Domain/StoreFile.swift`) reads `church.json` at launch.
+- **A store file the app cannot read (issue #1181):** `StoreFile.load` (`Store/StoreFile.swift`) reads `church.json` at launch.
   A file that does not decode (a field whose type changed, a write cut short) is moved aside unchanged as `church-unreadable-<UTC time>.json` in the same folder, and a new store starts and saves to `church.json`.
   A file that is there but cannot be read at all is not proven broken (a protected file read before the phone's first unlock can fail this way; unverified on a device), so it is left in place and `ChurchStore` saves nothing that launch.
   Each case is logged to the unified log, subsystem `com.rojcarranza.praiselineup`, category `store`, with the reason (for a file that does not decode, the field that failed) and, when one was kept, the kept file's name; nothing is shown on screen and nothing leaves the phone.
@@ -220,7 +220,7 @@ Only the account and sync code call `APIClient`.
     The app reads `/starter-songs`, the team feed and `/blocks` on each full refresh.
   - The server's starter library is empty, so a bundled hymn becomes a church song the first time a lineup uses it; one of the eight retired starter songs (PLS-445) becomes an ordinary, listed church song the same way.
     The Sunday link is kept in the server's `notes`.
-    A song's reference links (Spotify, Apple Music, YouTube; `Domain/ReferenceLink.swift`) are set per lineup song in the setlist editor and ride as the last lines of that lineup song's server `notes`, one address per line; the app splits them back out on a pull.
+    A song's reference links (Spotify, Apple Music, YouTube; `Listen/ReferenceLink.swift`) are set per lineup song in the setlist editor and ride as the last lines of that lineup song's server `notes`, one address per line; the app splits them back out on a pull.
     They open from the setlist rows and the song page's Listen sheet.
   - The licensed catalog (library layer 3, PRD section 8; PLS-310) is read on every full refresh of a church, whatever its `licensed-catalog` switch says (PLS-731): `GET churches/{id}/catalog-songs`, the catalog songs the church is offered (the switch is on for it and the licence runs) and, sent as archived, the ones a date of the church holds that it is no longer offered, so a new phone plays that date after a licence ends or the switch goes off.
     Library lists a catalog song only while the switch as the phone read it (`SyncEngine.catalogSwitch`, wired to `AppStatusModel.isEnabled`), the server and the licence's end all offer it.
@@ -251,7 +251,7 @@ Only the account and sync code call `APIClient`.
     The date and setlist saves are a leader's, and the server refuses them from a member (PLS-484).
   - On a chart opened from the Library, Save for team changes the song's own tempo, which goes as the song's save, `PUT churches/{id}/songs/{songID}`, and the server takes that from a leader only.
     So the drum panel there offers it only to a leader, a Just me player and anyone on a song of their own; a starter song in a group, like Edit chart, and a parked group's song offer none.
-    One rule, `ChurchStore.tempoTarget(for:from:)` (`Domain/TempoTarget.swift`), says where Save for team writes and whether it shows, from a chart, the drum panel or Tools, and `ChurchStore.saveTeamTempo(_:for:from:)` is its only writer (the "team tempo" machine in `ios/PraiseLineup/.architecture.json`).
+    One rule, `ChurchStore.tempoTarget(for:from:)` (`Store/ChurchStore+TempoTarget.swift`), says where Save for team writes and whether it shows, from a chart, the drum panel or Tools, and `ChurchStore.saveTeamTempo(_:for:from:)` is its only writer (the "team tempo" machine in `ios/PraiseLineup/.architecture.json`).
     A member's changed tempo there stays their practice tempo, which travels with their song preferences and is still there after the next copy of the song from the server (PLS-485).
     On a song of the person's own it changes only their song: the new tempo is saved like any edit of it, with a new `changedAt`, and goes with their own songs (`PUT plus/songs`), never to the group.
     A save of an own song that an older version queued this way is dropped unsent (PLS-487).
@@ -610,7 +610,7 @@ Only the account and sync code call `APIClient`.
 4. Each chord is a tappable element that knows its spelled name and, with a capo, its shape name, so the diagram sheet looks up the right fingering.
 5. Credits directives: `{title}`, `{artist}`, `{composer}`, `{lyricist}`, `{copyright}`, `{ccli}`.
    Import maps them to song fields instead of dropping them; the SongSelect PDF reader writes them from the sheet's header and footer (section 15).
-   `{tag: ...}` lines are the song's tags, once each and in order (PRD "Song tags", `Domain/SongTags.swift`).
+   `{tag: ...}` lines are the song's tags, once each and in order (PRD "Song tags", `ChordKit/SongTags.swift`).
    - Key directives beside them: `{key}` is the chart's written key, `{original_key}` the recording's, and one `{x_singer_key: Anna Visser: G}` line per singer holds the key that person leads the song in (PLS-328, `SingerKey` in `ChordKit/ChordPro.swift`).
      ChordPro leaves `x_` directives to the app that wrote them, so other apps skip them; in the chart they reach every device of the group with the song, and the server stores them unchanged.
      The song editor shows them as fields and writes them back above the chart.
@@ -677,7 +677,7 @@ Only the account and sync code call `APIClient`.
 13. **Delete or archive a song (PLS-277, PRD 6.1 B):** from Library or the song page, a leader can delete a group song and anyone can delete their own.
     A song a date's lineup or the Just me setlist uses is archived instead: the app hides it from the library but the setlist keeps playing it.
     Deleting an own song frees a place under the 30 free songs and, with Plus, syncs to the other devices so it never comes back.
-    `Domain/ChurchStore+JustMe.swift` holds `removeSong(_)`, which answers whether the song was archived.
+    `Store/ChurchStore+JustMe.swift` holds `removeSong(_)`, which answers whether the song was archived.
     A song removed for good, here or by a Plus sync row with `deleted: true` for an own song held here, leaves nothing under its id (`ChurchState.forgetSong` in `Sync/ChurchState+Sync.swift`: settings, saved versions, ready mark, team tempo, drawings and line notes), so a new song that gets the same id from its title or CCLI number starts clean.
     **Sync:** own songs that this device deleted are stored in `ChurchState.deletedOwnSongs` with the time, and sent in `ownSongsForSync()` as `OwnSongDTO` rows with `deleted: true`; a song the server still has comes back only if this device deleted it later (`mergeOwnSongs`).
     A group song's deletion goes through `OutboxOp.removeSong(id)` (`Sync/SyncEngine.swift` `sendRemoveSong`).
@@ -886,7 +886,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
     - Practice loop: looping one section and the tempo ladder on the song page while its click or band plays (PLS-751; `Screens/Song/PracticeLoop.swift`, `Screens/Song/LoopPanel.swift`, `Screens/Song/SongScreen+Loop.swift`): a tap on a section's tag offers Loop, and `MetronomeEngine.loop` plays the section's beats (`ChordTimeline.sectionBeats`) over, the band's ticks wrapped in `ClickPlayer.loopTicks`;
     - the ladder's tempo is kept as the song's personal practice tempo (`SongPrefs.practiceBpm`), never the team's;
     - stage mode never loops;
-    - Today's practice: the Today's practice card on the first tab, its weekly goal and its daily reminder (PLS-751's plan; `Domain/TodaysPractice.swift`, `Domain/PracticeLog.swift`, `Domain/PracticeModel.swift`, `Screens/Practice/TodaysPracticeCard.swift`, `Screens/Song/PracticeLogging.swift`, `Notifications/PracticeReminder.swift`): `ChurchStore.practiceTarget` picks the next date's songs not yet marked Ready (with several groups, Lineup's next date whose songs the device knows: the open group's lineup or a parked group's kept rows; with no date, the songs marked Learning else the own setlist) and `TodaysPractice.songs` spreads them over the days left, one or two a day, the song played longest ago first;
+    - Today's practice: the Today's practice card on the first tab, its weekly goal and its daily reminder (PLS-751's plan; `Domain/TodaysPractice.swift`, `Domain/PracticeLog.swift`, `Domain/PracticeModel.swift`, `Screens/Practice/TodaysPracticeCard.swift`, `Screens/Song/PracticeLogging.swift`, `Notifications/PracticeReminder.swift`): `ChurchStore.practiceTarget` (`Store/ChurchStore+TodaysPractice.swift`) picks the next date's songs not yet marked Ready (with several groups, Lineup's next date whose songs the device knows: the open group's lineup or a parked group's kept rows; with no date, the songs marked Learning else the own setlist) and `TodaysPractice.songs` spreads them over the days left, one or two a day, the song played longest ago first;
     - the song page sends `PracticeLog.Event.played` every 15 seconds while the click or the band plays (a section loop plays through the click, so it counts) (`.logsPractice`), and a song counts for a day at 120 seconds;
     - the log (`practiceLog`, days kept 120), the weekly goal (`practiceWeeklyGoal`, 1 to 7, default 3), the reminder switch (`practiceReminderOn`, off) and its time (`practiceReminderMinutes`, default 18:00) are JSON and numbers in user defaults on the device, never synced and erased by Start over (`PracticeModel.forget`);
     - the reminder is a local notification, a week planned at a time (`practice-reminder-<day>`, `UNCalendarNotificationTrigger`) and planned again whenever the songs, the log, the dates, the choices or stage mode change, leaving out today while stage mode runs (`PushModel.holdsStage`) and any time in the 3 hours before a date;
@@ -1163,8 +1163,8 @@ The backend repository's own `docs/TECH-SPEC.md` still describes one church per 
   Words, feed kinds and push texts follow the kind (PRD 7.7): a band gets announcements and notes, and "Lineup published" (backend `Push.swift:38`) becomes "Setlist published".
   `/me` returns every group the person is in, with its kind and the person's role, and whether they own Plus; today it returns only id, name and the age check.
 - **Several groups (piece 4).**
-  Today the app opens only the first church the server lists (`Account/AccountModel.swift:63` and `:73`) and keeps everything in one `church.json` (`Domain/ChurchStore.swift:65`).
-  The app (built in task PLS-12) keeps one store: the open group's rows in the store's own fields and each other group's rows parked beside them (`ParkedGroup`, `Domain/ChurchStore+Groups.swift`), swapped when a group is opened.
+  Today the app opens only the first church the server lists (`Account/AccountModel.swift:63` and `:73`) and keeps everything in one `church.json` (`Store/ChurchStore.swift:65`).
+  The app (built in task PLS-12) keeps one store: the open group's rows in the store's own fields and each other group's rows parked beside them (`ParkedGroup`, `Store/ChurchStore+Groups.swift`), swapped when a group is opened.
   Lineup and Library read all of them; sync works on the open group and refreshes only each parked group's dates and songs, keeping a parked song whose change or removal is still waiting in that group's outbox (`applyParkedSongs`); Settings and the sign-out warning count every group's waiting changes, this person's unsent away dates and each open song question (`waitingChangeCount`); a parked group keeps an archived song its own setlists use.
   Adding your song to a group posts a copy to that group; the copy and the original never sync to each other.
 - **Joining and leaving (piece 4).**
