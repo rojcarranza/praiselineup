@@ -483,7 +483,7 @@ struct SongChartPane: View {
     }
 }
 
-/// Reports a line's frame in the chart's scrolled content when the lit chord moves to it (`SongScreen.followChord`).
+/// Reports a line's frame in the chart's scrolled content when the lit chord moves to it (`SongChartPane.followChord`).
 struct ChordFollower: View {
     let frames: [InkAnchor: Anchor<CGRect>]
     let target: InkAnchor?

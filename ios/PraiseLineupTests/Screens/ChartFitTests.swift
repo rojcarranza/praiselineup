@@ -505,7 +505,7 @@ final class ChartFitTests: XCTestCase {
             traits: UITraitCollection(preferredContentSizeCategory: category), beatsPerBar: song.beatsPerBar)
     }
 
-    /// Auto (`columns` 0) or a chosen count, as SongScreen and StageView fit it.
+    /// Auto (`columns` 0) or a chosen count, as SongChartPane and StageView fit it.
     private func fit(_ f: ChartFitter, _ screen: Screen, columns: Int = 0, smallest: CGFloat = 14) -> ChartLayout {
         screen.stage
             ? f.layout(in: screen.area, smallest: max(14, smallest), columns: columns, fit: true, maxColumns: 2)

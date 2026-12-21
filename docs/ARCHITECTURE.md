@@ -257,7 +257,8 @@ It travels with the person's other song preferences as `progress` on the prefs b
 `SongScreen` keeps only what its children share (the page's `SongPageModel`, the song it shows and the sheet that is up) and builds them in `content`.
 `SongChartPane` draws the chart and header and owns how the chart is laid out and scrolled; `SongControlsLayer` owns the heights of the Listen strip, dock and click's bar around it; `SongToolbar` owns the delete and clear-drawing questions; `SongEditHost` owns Edit chart's way out and the text editor; `SongPageSheets` shows the sheets; `SongPageHooks` times the song, lights the chord the click is on, reads the recording's parts and keeps the follow, band and loop in step.
 Each of them holds the rest of its own state as `private @State`.
-`SongPageModel` keeps the page's machines, each one value with one function that moves it: `ChartFollow` through `send(_:)`, `PracticeLoop` through `handle(_:)` and `ChartEditSession` through `withEdit(_:)`; nothing outside the model writes them.
+`SongPageModel` keeps the page's machines, each one value written only from the model: `ChartFollow` through `send(_:)` and `PracticeLoop` through `handle(_:)`.
+The Edit chart draft is written by `beginEdit`, `endEdit`, `save(in:)` and `withEdit(_:)`, and what each move does is decided inside `ChartEditSession` (`send`, `setSide` and its save rule).
 `SongClick` carries out what the click, the band and the loop ask for, and `SongContext` reads the song as this person sees it; both are built again on each draw and keep nothing.
 
 ## Looping a section and the tempo ladder (PLS-751)

@@ -2,8 +2,9 @@ import SwiftUI
 
 /// What the song page's children share. Everything one child alone uses is that child's own private `@State`; what is here is read or moved
 /// by two or more of them (the chart, the controls, the top bar, the sheets and the page's tasks).
-/// The page's machines each keep one value here and one function that moves it: `ChartFollow.send` through `send(_:)`, `PracticeLoop.handle`
-/// through `handle(_:)` and `ChartEditSession.send` through `withEdit(_:)`.
+/// The page's machines each keep one value here, written only from here: `ChartFollow.send` through `send(_:)` and `PracticeLoop.handle`
+/// through `handle(_:)`. The draft of Edit chart is written by `beginEdit`, `endEdit`, `save(in:)` and `withEdit(_:)`; what it does on each
+/// move is decided inside `ChartEditSession` (`send`, `setSide` and its save rule).
 @MainActor @Observable
 final class SongPageModel {
     /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
