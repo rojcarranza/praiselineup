@@ -132,7 +132,7 @@ final class OutboxStoreTests: SyncTestCase {
         XCTAssertFalse(store.state.sync?.firstSaveStarted("local-song") ?? false)
         store.enqueue(.event("local-event"))
         XCTAssertEqual(store.beginSending(), .event("local-event"))
-        XCTAssertEqual(store.state.sync?.firstSaves?["local-event"]?.kind, .event)
+        XCTAssertEqual(store.state.sync?.firstSaves["local-event"]?.kind, .event)
         store.refuseSending(because: "no")
         XCTAssertFalse(store.state.sync?.firstSaveStarted("local-event") ?? false)
     }

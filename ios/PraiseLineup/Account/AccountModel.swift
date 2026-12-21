@@ -396,7 +396,7 @@ final class AccountModel {
 
     /// The cheap part of a refresh for the groups that are not open: the server's list, and each one's coming dates for Lineup.
     func refreshGroups() async {
-        guard let me = snapshot?.user.id, store.state.parked?.isEmpty == false,
+        guard let me = snapshot?.user.id, store.state.parked.isEmpty == false,
             let churches: [ChurchDTO] = try? await client.value(.get, "churches")
         else { return }
         store.reconcileGroups(churches)
@@ -410,7 +410,7 @@ final class AccountModel {
                 store.applyParkedEvents(events, to: group.id)
             }
             guard let sundays: [SundayDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
-            let marks = store.state.parked?[group.id.uuidString]?.readyMarks ?? ReadyMarks()
+            let marks = store.state.parked[group.id.uuidString]?.readyMarks ?? ReadyMarks()
             store.applyDates(
                 sundays.filter { $0.deletedAt == nil }.map { dto in
                     GroupDate(

@@ -57,7 +57,7 @@ extension ChurchStore {
             state.services = services
             state.lineups = lineups
             for mark in ready { state.readyEvent(.marked(date: mark.date, song: mark.song)) }
-            if var parked = state.parked?[bandID] {
+            if var parked = state.parked[bandID] {
                 parked.songs = band
                 var dates: [GroupDate] = []
                 var bandServices: [Service] = []
@@ -70,7 +70,7 @@ extension ChurchStore {
                 }
                 parked.dates = dates
                 parked.services = bandServices
-                state.parked?[bandID] = parked
+                state.parked[bandID] = parked
             }
         }
     }

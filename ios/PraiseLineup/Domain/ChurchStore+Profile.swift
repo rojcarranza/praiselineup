@@ -8,9 +8,9 @@ extension ChurchState {
         account?.user = user
         // The account is the newest word on this person's own name and picture: their entry on every list follows it.
         if let members = account?.members { account?.members = members.naming(user) }
-        for (key, var group) in parked ?? [:] {
+        for (key, var group) in parked {
             group.members = group.members.naming(user)
-            parked?[key] = group
+            parked[key] = group
         }
     }
 }

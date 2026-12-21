@@ -95,10 +95,10 @@ final class ReadyMarksParkedMigrationTests: XCTestCase {
             $0.parked = [group: parked]
             $0.migrateLegacyReady()
         }
-        let marks = try XCTUnwrap(store.state.parked?[group]?.readyMarks)
+        let marks = try XCTUnwrap(store.state.parked[group]?.readyMarks)
         XCTAssertTrue(marks.isReady("a", on: "d-soon"))
         XCTAssertFalse(marks.isReady("a", on: "d-later"))
         XCTAssertFalse(marks.isReady("gone", on: "d-soon"))
-        XCTAssertNil(store.state.parked?[group]?.ready)
+        XCTAssertNil(store.state.parked[group]?.ready)
     }
 }

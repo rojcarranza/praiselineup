@@ -6,7 +6,7 @@ extension ChurchStore {
     static let freeSongLimit = 30
 
     /// Chose Just me and has not joined a church since.
-    var isJustMe: Bool { state.justMe == true && state.account?.church == nil }
+    var isJustMe: Bool { state.justMe && state.account?.church == nil }
 
     var hasPlus: Bool { state.plus == true }
 
@@ -55,11 +55,15 @@ extension ChurchStore {
     /// The own songs the server should hold. A song saved before sync existed has no time and loses to any real edit.
     func ownSongsForSync() -> [OwnSongDTO] {
         let kept = state.customSongs.filter { $0.own == true }.compactMap { song -> OwnSongDTO? in
-            guard let body = try? JSONEncoder().encode(song) else { return nil }
+            let body: Data
+            do { body = try JSONEncoder().encode(song) } catch {
+                PLLog.sync.error("Own song \(song.id, privacy: .public) not encoded, so not sent: \(StoreFile.describe(error), privacy: .public)")
+                return nil
+            }
             return OwnSongDTO(
                 id: song.id, body: String(decoding: body, as: UTF8.self), updatedAt: song.changedAt ?? Date(timeIntervalSince1970: 1), deleted: false)
         }
-        let gone = (state.deletedOwnSongs ?? [:]).map { OwnSongDTO(id: $0.key, body: "{}", updatedAt: $0.value, deleted: true) }
+        let gone = state.deletedOwnSongs.map { OwnSongDTO(id: $0.key, body: "{}", updatedAt: $0.value, deleted: true) }
         return kept + gone.sorted { $0.id < $1.id }
     }
 
@@ -102,7 +106,7 @@ extension ChurchStore {
                 if own { state.customSongs[i].changedAt = Self.now() }
             } else {
                 state.forgetSong(id)
-                if own { state.deletedOwnSongs = (state.deletedOwnSongs ?? [:]).merging([id: Self.now()]) { _, new in new } }
+                if own { state.deletedOwnSongs = state.deletedOwnSongs.merging([id: Self.now()]) { _, new in new } }
             }
         }
         if !own {
@@ -137,15 +141,19 @@ extension ChurchStore {
         mutate { state in
             for item in remote {
                 let local = state.customSongs.firstIndex { $0.id == item.id && $0.own == true }
-                let deletedHere = state.deletedOwnSongs?[item.id]
+                let deletedHere = state.deletedOwnSongs[item.id]
                 let localTime = local.flatMap { state.customSongs[$0].changedAt } ?? deletedHere ?? Date(timeIntervalSince1970: local == nil ? 0 : 1)
                 guard item.updatedAt > localTime else { continue }
                 if item.deleted {
                     if local != nil { state.forgetSong(item.id) }
                     continue
                 }
-                state.deletedOwnSongs?[item.id] = nil
-                guard var song = try? JSONDecoder().decode(Song.self, from: Data(item.body.utf8)) else { continue }
+                state.deletedOwnSongs[item.id] = nil
+                var song: Song
+                do { song = try JSONDecoder().decode(Song.self, from: Data(item.body.utf8)) } catch {
+                    PLLog.sync.error("Own song \(item.id, privacy: .public) from the server not decoded: \(StoreFile.describe(error), privacy: .public)")
+                    continue
+                }
                 song.own = true
                 song.changedAt = item.updatedAt
                 if let local {

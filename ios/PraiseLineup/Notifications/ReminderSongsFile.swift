@@ -16,7 +16,11 @@ enum ReminderSongsFile {
 
     static func publish(_ songs: ReminderSongs) {
         guard ReminderSongs.read() != songs else { return }
-        try? songs.write()
+        do {
+            try songs.write()
+        } catch {
+            PLLog.notifications.error("The song names for the practice reminder could not be written: \(StoreFile.describe(error), privacy: .public)")
+        }
     }
 }
 

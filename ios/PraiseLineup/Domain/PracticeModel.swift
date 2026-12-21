@@ -35,7 +35,11 @@ final class PracticeModel {
         let next = log.after(event)
         guard next != log else { return }
         log = next
-        defaults.set(try? JSONEncoder().encode(log), forKey: Self.logKey)
+        do {
+            defaults.set(try JSONEncoder().encode(log), forKey: Self.logKey)
+        } catch {
+            PLLog.practice.error("The practice log could not be encoded, so it was not saved: \(StoreFile.describe(error), privacy: .public)")
+        }
     }
 
     func setWeeklyGoal(_ goal: Int) {

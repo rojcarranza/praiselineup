@@ -147,6 +147,13 @@ Only the account and sync code call `APIClient`.
   One call to `/changes?since=` returns every changed or deleted row since the last sync.
   There is no live connection, so the app uses no battery while idle (Inference).
 - **Writes:** saved locally first, then sent from an outbox in order when online.
+- **Saved fields:** a field of `church.json` that an earlier build did not write is a plain value, not an optional.
+  Its `init(from:)` reads a missing or null key as the field's default (`KeyedDecodingContainer.decode(_:default:)`, `Domain/SavedField.swift`), and every key keeps its name, so the file and the server contract do not change.
+  An optional is left only where nil says something an empty value cannot, and its comment says what.
+  The keys the app has always written stay required: a file missing one is kept aside as unreadable (`StoreFile`), not read as empty.
+  A field added later to `ChurchState`, `SyncState`, `SongPrefs`, `GroupRows`, `GroupDate`, `GettingStartedState` or `SongConflict` must also be read in that type's `init(from:)`: a field left out still compiles, then is lost at the next launch and save.
+- **Failure logs:** with `os.Logger` through `PLLog` (`Domain/PLLog.swift`), subsystem `com.rojcarranza.praiselineup`, one category per area: `store` (`church.json` read, encode, write), `sync` (a request not sent, refused or not decoded, with an invite code or push token in its path hidden; an own song or drawing not encoded or decoded; the other groups' changes not sent), `practice`, `account`, `notifications`, `listen` and `share`.
+  Key names, ids and error kinds are logged public; a song's words, a person's name and post text never are.
 - **Conflicts:**
   - Small fields (ready marks, tempos, notes): last write wins.
     A ready mark belongs to a date's song: `ReadyMarks` (`Domain/ReadyMarks.swift`) keeps the person's marks by date id and song id, and a pull reads them for every held date from the server's per-lineup-song marks; the marks of a date that has passed or left the schedule end.

@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UIKit
+import os
 
 /// Profile photos (PLS-569, piece 3): the picture each person in the open group has, kept on this phone.
 ///
@@ -144,7 +145,7 @@ final class ProfilePhotos {
     /// phone. The folder serves every group, so a teammate of a parked group keeps theirs.
     private func forgetLeftMembers() {
         guard let account = store.account, !account.members.isEmpty else { return }
-        let parked = (store.state.parked ?? [:]).values.flatMap(\.members)
+        let parked = (store.state.parked).values.flatMap(\.members)
         let current = Set(account.members.map(\.userID) + parked.map(\.userID) + [account.user.id])
         for id in Set(held.keys).union(keptIDs()) where !current.contains(id) { forget(id) }
     }
@@ -182,7 +183,11 @@ final class ProfilePhotos {
         if let directory {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             for old in files(of: userID) { try? FileManager.default.removeItem(at: old) }
-            try? data.write(to: file(userID, version), options: .atomic)
+            do {
+                try data.write(to: file(userID, version), options: .atomic)
+            } catch {
+                PLLog.account.error("A profile picture could not be written: \(StoreFile.describe(error), privacy: .public)")
+            }
         }
         held[userID] = (version, image)
         revision += 1

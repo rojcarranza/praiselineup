@@ -123,6 +123,6 @@ final class UnreadableStoreTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
         let erased = try JSONDecoder().decode(ChurchState.self, from: Data(contentsOf: file))
         #expect(erased.customSongs.isEmpty, "the person's songs are gone from the device")
-        #expect(erased.justMe == nil)
+        #expect(!erased.justMe)
     }
 }

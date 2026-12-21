@@ -94,7 +94,7 @@ final class FirstSongsTests: XCTestCase {
         XCTAssertTrue(store.songbookPicks.isEmpty)
         store.startJustMe()
         XCTAssertTrue(store.songs.isEmpty, "a new start is empty again")
-        XCTAssertNil(ChurchStore(directory: dir).state.songbookPicks)
+        XCTAssertEqual(ChurchStore(directory: dir).state.songbookPicks, [])
     }
 
     func testAPlayerWhoseSongbookIsAlreadyOnKeepsEverySong() {

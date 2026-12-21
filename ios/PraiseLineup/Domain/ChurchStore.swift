@@ -9,10 +9,10 @@ struct SongPrefs: Codable, Hashable {
     /// nil follows My part: vocals and drums start with lyrics only.
     var lyricsOnly: Bool?
     var showNotes = true
-    /// The strip of chord diagrams above the chart; nil is off. Optional so a store saved before still reads.
-    var showDiagrams: Bool?
-    /// Chords as Nashville numbers on this device (song page and stage mode); nil is off. Optional so a store saved before still reads.
-    var nashville: Bool?
+    /// The strip of chord diagrams above the chart.
+    var showDiagrams = false
+    /// Chords as Nashville numbers on this device (song page and stage mode).
+    var nashville = false
     /// Fit to screen picks the size; A−/A+ turn it off and set `size` (tech spec 9).
     var fit = true
     var size: Int?
@@ -22,20 +22,45 @@ struct SongPrefs: Codable, Hashable {
     var practiceBpm: Int?
     var autoScroll = false
     /// The person's own choice for the chord light and the follow that goes with it (PLS-706 part 5); nil until they press the pill, so a song with
-    /// timed chords is lit by default and a choice they made stays. `autoScroll` is kept so a pill pressed on before still reads on.
+    /// timed chords is lit by default and a choice they made stays. `autoScroll` is kept so a pill pressed on before is still read as on.
     var light: Bool?
     /// This person's own marks on the team's chart (PLS-112): chords hidden, struck through or played as another; nil is none.
     var marks: [ChordMark]?
     /// Chords this person added over words of the team's chart (PLS-171); nil is none.
     var addedChords: [AddedChord]?
-    /// The backing band on this song's click (PLS-489); nil is off. Optional so a store saved before still reads.
-    var band: BandPrefs?
+    /// The backing band on this song's click (PLS-489); `BandPrefs.on` false is off.
+    var band = BandPrefs()
     /// One line about marks the team's change took away, shown once on the song page and kept on this device only.
     var markNotice: String?
     /// How well the person knows the song (PLS-975); nil is no mark. Private, sent only with their own settings.
     var progress: SongProgress?
     /// The song page's one-tap Can play offer, kept on this device only; read it through `shownOffer`.
     var canPlayOffer: CanPlayOffer?
+}
+
+extension SongPrefs {
+    /// Every key keeps its name. A field added to `SongPrefs` must be read here too: a field left out still compiles, then is lost at the next launch and save.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = try c.decodeIfPresent(String.self, forKey: .key)
+        capo = try c.decode(Int.self, forKey: .capo)
+        lyricsOnly = try c.decodeIfPresent(Bool.self, forKey: .lyricsOnly)
+        showNotes = try c.decode(Bool.self, forKey: .showNotes)
+        showDiagrams = try c.decode(.showDiagrams, default: false)
+        nashville = try c.decode(.nashville, default: false)
+        fit = try c.decode(Bool.self, forKey: .fit)
+        size = try c.decodeIfPresent(Int.self, forKey: .size)
+        columns = try c.decode(Int.self, forKey: .columns)
+        practiceBpm = try c.decodeIfPresent(Int.self, forKey: .practiceBpm)
+        autoScroll = try c.decode(Bool.self, forKey: .autoScroll)
+        light = try c.decodeIfPresent(Bool.self, forKey: .light)
+        marks = try c.decodeIfPresent([ChordMark].self, forKey: .marks)
+        addedChords = try c.decodeIfPresent([AddedChord].self, forKey: .addedChords)
+        band = try c.decode(.band, default: BandPrefs())
+        markNotice = try c.decodeIfPresent(String.self, forKey: .markNotice)
+        progress = try c.decodeIfPresent(SongProgress.self, forKey: .progress)
+        canPlayOffer = try c.decodeIfPresent(CanPlayOffer.self, forKey: .canPlayOffer)
+    }
 }
 
 extension Song {
@@ -57,21 +82,22 @@ extension SongPrefs {
 }
 
 /// Everything the church keeps on this device: songs added here, each person's song settings, ready marks, team tempo changes,
-/// the schedule, the leader's lineups and who this person is. Optionals stay nil until set, so a file from an earlier build still reads.
+/// the schedule, the leader's lineups and who this person is. A field a file from an earlier build may lack is a plain value that decodes
+/// to its default (`init(from:)`); an optional is left only where nil says something an empty value cannot, and its comment says what.
 struct ChurchState: Codable {
     var customSongs: [Song] = []
-    /// Own songs deleted on this device, with when: Plus sync sends these so a deleted song does not come back from another device. Optional so a store saved earlier still reads.
-    var deletedOwnSongs: [String: Date]?
+    /// Own songs deleted on this device, with when: Plus sync sends these so a deleted song does not come back from another device.
+    var deletedOwnSongs: [String: Date] = [:]
     var prefs: [String: SongPrefs] = [:]
     /// The ready set from before marks were kept per date: read once at launch by `migrateLegacyReady` and then nil. Nothing writes it.
     var ready: Set<String>?
-    /// This person's ready marks for each date's song; read and moved through `ReadyMarks`. nil until a mark is made.
-    var readyByDate: ReadyMarks?
+    /// This person's ready marks for each date's song; read and moved through `ReadyMarks`.
+    var readyByDate = ReadyMarks()
     var teamBpm: [String: Int] = [:]
     /// nil means the sample schedule, until a leader changes it.
     var services: [Service]?
-    /// Who this person is; nil until first run (Welcome and Join) says, when the sample leader stands in. Optional so a
-    /// store saved before piece 4 still reads.
+    /// Who this person is; nil until first run (Welcome and Join) says, when the sample leader stands in. An empty name is not nil: nil is the
+    /// state before the person has said anything.
     var memberName: String?
     /// The words of the announcement this person closed, from before closing was kept by post id: read once at launch by
     /// `migrateLegacyAnnouncement`, then nil. Nothing writes it.
@@ -84,12 +110,13 @@ struct ChurchState: Codable {
     var revisions: [String: [SongRevision]]?
     /// The signed-in person and their church as the server last said (piece 5); nil until signing in with Apple or Google.
     var account: AccountSnapshot?
-    /// Who is signed in and which group is open (`Session`). Only `move(_:)` writes it; nil on a store saved before, which reads as `Session.derived`.
+    /// Who is signed in and which group is open (`Session`). Only `move(_:)` writes it; nil, as on a store saved before it existed, reads as `Session.derived`,
+    /// which no stored `Session` can say.
     private(set) var sessionState: Session?
     /// Where this device stands with the server for the signed-in church (piece 6); nil until there is a church.
     var sync: SyncState?
-    /// True once this person chose Just me in first run (piece 1): no account, songs on this device only. Optional so a store saved before still reads.
-    var justMe: Bool?
+    /// True once this person chose Just me in first run (piece 1): no account, songs on this device only.
+    var justMe = false
     /// Plus bought: lifts the 30 free songs of your own. Nothing sets it until the purchase piece.
     var plus: Bool?
     /// The setlist a Just me player practises and plays in stage mode.
@@ -98,43 +125,83 @@ struct ChurchState: Codable {
     /// (`songbookPicks`).
     var showStarterSongs: Bool?
     /// The Songbook songs this person picked into their lists while the Songbook switch is off (PLS-923, `FirstSongs`), as Songbook ids in
-    /// the order picked; ids, not copies, so a correction to a Songbook song reaches it. Kept on this device only. Optional so a store
-    /// saved before still reads.
-    var songbookPicks: [String]?
-    /// What this person calls the tab of their own songs (PLS-524); nil is "Mine". Kept on this device beside the songs. Optional so a store saved before still reads.
+    /// the order picked; ids, not copies, so a correction to a Songbook song reaches it. Kept on this device only.
+    var songbookPicks: [String] = []
+    /// What this person calls the tab of their own songs (PLS-524); nil is "Mine". Kept on this device beside the songs.
     var libraryName: String?
-    /// The one-time line under the Library tabs that says the tab can be renamed has been shown. Optional so a store saved before still reads.
-    var libraryNameHintSeen: Bool?
-    /// What the Getting started card on Practice remembers (PLS-435). Optional so a store saved before still reads.
-    var guide: GettingStartedState?
+    /// The one-time line under the Library tabs that says the tab can be renamed has been shown.
+    var libraryNameHintSeen = false
+    /// What the Getting started card on Practice remembers (PLS-435).
+    var guide = GettingStartedState()
     /// What each group's Getting started card remembers on this device, by group id (PLS-442); the sample group's is under "sample".
-    /// Optional so a store saved before still reads.
-    var groupGuide: [String: GettingStartedState]?
+    var groupGuide: [String: GettingStartedState] = [:]
     /// The switch was changed here and the server has not heard yet, so the server's answer must not overwrite it.
     var starterSongsUnsent: Bool?
     /// The groups this person is in that are not open right now, by church id (PRD L, piece 8). The open group's rows live in the fields above;
-    /// opening another parks them here and brings that group's back. Optional so a store saved earlier still reads.
-    var parked: [String: ParkedGroup]?
-    /// This person's away dates (PLS-327), one list for every group they are in. Optional so a store saved before still reads.
-    var myAway: MyAway?
+    /// opening another parks them here and brings that group's back.
+    var parked: [String: ParkedGroup] = [:]
+    /// This person's away dates (PLS-327), one list for every group they are in.
+    var myAway = MyAway()
     /// The starter songs the app carries whose settings this person changed here and the server has not taken yet, so its older copy does not
-    /// overwrite them (`ChurchStore+StarterPrefs`). Optional so a store saved before still reads.
+    /// overwrite them (`ChurchStore+StarterPrefs`). nil is none; the value has no empty form, since it names the person who changed them.
     var starterPrefsUnsent: UnsentStarterPrefs?
     /// The roles of a group with no signed-in church (the sample team, Just me), as a leader last changed them; nil is the kind's own list.
     var localParts: [String]?
     /// What this person drew on each song's chart, by song id (PLS-107); on a group's songs it goes to the server as song notes (PLS-110).
-    /// Optional so a store saved before still reads.
-    var ink: [String: [InkLayer]]?
-    /// Teammates' drawings a leader shared with the team, by song id, as the server last sent them (PLS-110). Optional so a store saved before still reads.
-    var sharedInk: [String: [InkLayer]]?
+    var ink: [String: [InkLayer]] = [:]
+    /// Teammates' drawings a leader shared with the team, by song id, as the server last sent them (PLS-110).
+    var sharedInk: [String: [InkLayer]] = [:]
     /// The typed notes this person put on each song's lines and section headings, by song id (PRD Q17); on a group's songs they go to the server as
-    /// song notes. Optional so a store saved before still reads.
-    var lineNotes: [String: [LineNote]]?
-    /// Teammates' notes a leader shared with the team, by song id, as the server last sent them. Optional so a store saved before still reads.
-    var sharedLineNotes: [String: [LineNote]]?
+    /// song notes.
+    var lineNotes: [String: [LineNote]] = [:]
+    /// Teammates' notes a leader shared with the team, by song id, as the server last sent them.
+    var sharedLineNotes: [String: [LineNote]] = [:]
     /// Whether the members a store saved before PLS-587 named by name have been moved to their accounts (`keyMembersByAccount`), which
     /// happens once at launch. nil on a store saved before; a new store is moved, with nothing to move, at its first launch.
     var membersByAccount: Bool?
+}
+
+extension ChurchState {
+    /// Every key keeps its name. A key a file from an earlier build lacks reads as its default; the keys the app has always written stay required,
+    /// so a file with one missing is still kept aside (`StoreFile.load`) rather than read as empty.
+    /// A field added to `ChurchState` must be read here too: a field left out still compiles, then is lost at the next launch and save.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        customSongs = try c.decode([Song].self, forKey: .customSongs)
+        deletedOwnSongs = try c.decode(.deletedOwnSongs, default: [:])
+        prefs = try c.decode([String: SongPrefs].self, forKey: .prefs)
+        ready = try c.decodeIfPresent(Set<String>.self, forKey: .ready)
+        readyByDate = try c.decode(.readyByDate, default: ReadyMarks())
+        teamBpm = try c.decode([String: Int].self, forKey: .teamBpm)
+        services = try c.decodeIfPresent([Service].self, forKey: .services)
+        memberName = try c.decodeIfPresent(String.self, forKey: .memberName)
+        dismissedAnnouncement = try c.decodeIfPresent(String.self, forKey: .dismissedAnnouncement)
+        team = try c.decodeIfPresent(TeamState.self, forKey: .team)
+        lineups = try c.decodeIfPresent([String: Lineup].self, forKey: .lineups)
+        revisions = try c.decodeIfPresent([String: [SongRevision]].self, forKey: .revisions)
+        account = try c.decodeIfPresent(AccountSnapshot.self, forKey: .account)
+        sessionState = try c.decodeIfPresent(Session.self, forKey: .sessionState)
+        sync = try c.decodeIfPresent(SyncState.self, forKey: .sync)
+        justMe = try c.decode(.justMe, default: false)
+        plus = try c.decodeIfPresent(Bool.self, forKey: .plus)
+        setlist = try c.decodeIfPresent(PersonalSetlist.self, forKey: .setlist)
+        showStarterSongs = try c.decodeIfPresent(Bool.self, forKey: .showStarterSongs)
+        songbookPicks = try c.decode(.songbookPicks, default: [])
+        libraryName = try c.decodeIfPresent(String.self, forKey: .libraryName)
+        libraryNameHintSeen = try c.decode(.libraryNameHintSeen, default: false)
+        guide = try c.decode(.guide, default: GettingStartedState())
+        groupGuide = try c.decode(.groupGuide, default: [:])
+        starterSongsUnsent = try c.decodeIfPresent(Bool.self, forKey: .starterSongsUnsent)
+        parked = try c.decode(.parked, default: [:])
+        myAway = try c.decode(.myAway, default: MyAway())
+        starterPrefsUnsent = try c.decodeIfPresent(UnsentStarterPrefs.self, forKey: .starterPrefsUnsent)
+        localParts = try c.decodeIfPresent([String].self, forKey: .localParts)
+        ink = try c.decode(.ink, default: [:])
+        sharedInk = try c.decode(.sharedInk, default: [:])
+        lineNotes = try c.decode(.lineNotes, default: [:])
+        sharedLineNotes = try c.decode(.sharedLineNotes, default: [:])
+        membersByAccount = try c.decodeIfPresent(Bool.self, forKey: .membersByAccount)
+    }
 }
 
 /// A Just me player's one setlist: a name and song ids in order.
@@ -227,13 +294,13 @@ final class ChurchStore {
     /// Writes `finished` on Just me's card (`group` nil) or on a group's; only `settleGuides` calls it, from `mutate` and the initialiser.
     func markGuideFinished(group: String?) {
         if let group {
-            var all = state.groupGuide ?? [:]
+            var all = state.groupGuide
             var g = all[group] ?? GettingStartedState()
             g.finished = true
             all[group] = g
             state.groupGuide = all
         } else {
-            var g = state.guide ?? GettingStartedState()
+            var g = state.guide
             g.finished = true
             state.guide = g
         }
@@ -287,7 +354,18 @@ final class ChurchStore {
         guard let fileURL, writesFile else { return }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        if let data = try? encoder.encode(state) { try? data.write(to: fileURL, options: .atomic) }
+        let data: Data
+        do {
+            data = try encoder.encode(state)
+        } catch {
+            StoreFile.log.fault("church.json could not be encoded, nothing saved: \(StoreFile.describe(error), privacy: .public)")
+            return
+        }
+        do {
+            try data.write(to: fileURL, options: .atomic)
+        } catch {
+            StoreFile.log.error("church.json could not be written: \(StoreFile.describe(error), privacy: .public)")
+        }
     }
 
     /// Start over's part on disk, before the erased store is saved: the copies of earlier files kept aside, and a file left in place unread,
@@ -311,7 +389,7 @@ final class ChurchStore {
 
     /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off. A parked group's songs too.
     func song(_ id: String) -> Song? {
-        state.song(id) ?? state.visibleParked.values.lazy.compactMap { $0.songs.first { $0.id == id } ?? $0.rows.sync?.catalog?.first { $0.id == id } }.first
+        state.song(id) ?? state.visibleParked.values.lazy.compactMap { $0.songs.first { $0.id == id } ?? $0.rows.sync?.catalog.first { $0.id == id } }.first
     }
 
     /// A song of a group that is not open: it lives in that group's saved rows, not in this one's and not among the person's own.
@@ -448,7 +526,7 @@ final class ChurchStore {
 
     /// Who is using this device (design: view as Leader or Member).
     var me: Member {
-        if state.justMe == true, state.account?.church == nil {
+        if state.justMe, state.account?.church == nil {
             return Member(name: state.account?.user.displayName ?? state.memberName ?? String(localized: "You"), role: "Member")
         }
         if let account = state.account {

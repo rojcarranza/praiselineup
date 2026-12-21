@@ -57,8 +57,8 @@ extension ChurchStore {
                 state.account?.church?.icon = look.icon.rawValue
                 state.account?.church?.color = look.color.rawValue
             } else {
-                state.parked?[id.uuidString]?.church.icon = look.icon.rawValue
-                state.parked?[id.uuidString]?.church.color = look.color.rawValue
+                state.parked[id.uuidString]?.church.icon = look.icon.rawValue
+                state.parked[id.uuidString]?.church.color = look.color.rawValue
             }
         }
     }
@@ -70,7 +70,7 @@ extension ChurchStore {
 extension ChurchState {
     func keepingLook(_ church: ChurchDTO) -> ChurchDTO {
         guard church.icon == nil || church.color == nil else { return church }
-        let known = account?.church?.id == church.id ? account?.church : parked?[church.id.uuidString]?.church
+        let known = account?.church?.id == church.id ? account?.church : parked[church.id.uuidString]?.church
         var kept = church
         if kept.icon == nil { kept.icon = known?.icon }
         if kept.color == nil { kept.color = known?.color }

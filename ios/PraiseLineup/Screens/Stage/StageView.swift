@@ -183,7 +183,7 @@ struct StageView: View {
 
     private func display(_ song: Song) -> ChordDisplay {
         let prefs = store.prefs(song.id)
-        return ChordDisplay(writtenKey: song.key, key: song.chartKey(prefs), capo: prefs.capo, nashville: prefs.nashville == true)
+        return ChordDisplay(writtenKey: song.key, key: song.chartKey(prefs), capo: prefs.capo, nashville: prefs.nashville)
     }
 
     private func inputs(_ song: Song) -> FitInputs {
@@ -191,7 +191,7 @@ struct StageView: View {
         return FitInputs(
             songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, size: stageSize, area: fitArea,
             columns: maxColumns, chosenColumns: prefs.columns, lyricsOnly: part != .chords, typeSize: typeSize, scale: displayScale,
-            nashville: prefs.nashville == true, marks: store.shownMarks(for: song), added: store.shownAddedChords(for: song))
+            nashville: prefs.nashville, marks: store.shownMarks(for: song), added: store.shownAddedChords(for: song))
     }
 
     /// Fits upward from the stage size (PRD 6.1 C: the largest text that fits a music stand), in up to three columns on a wide screen

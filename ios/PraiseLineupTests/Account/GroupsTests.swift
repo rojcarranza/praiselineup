@@ -154,7 +154,7 @@ final class GroupsTests: XCTestCase {
         let me = store.me.key
         store.mutate {
             $0.services = [Service(id: "gig-1", date: day(11), assignments: ["Drums": me])]
-            $0.parked?[self.churchID]?.dates = [
+            $0.parked[self.churchID]?.dates = [
                 GroupDate(id: "sun-1", groupID: church, date: day(5), myPart: "Drums", myParts: ["Drums", "Keys"]),
                 GroupDate(id: "sun-2", groupID: church, date: day(12), myPart: nil),
             ]
@@ -181,7 +181,7 @@ final class GroupsTests: XCTestCase {
         let me = store.me.key
         store.mutate { $0.services = [Service(id: "sun-1", date: now.addingTimeInterval(5 * 86_400), assignments: ["Drums": me])] }
         store.open(group: UUID(uuidString: bandID)!)
-        XCTAssertEqual(store.state.parked?[churchID]?.dates.map(\.id), ["sun-1"], "seeded from the schedule it held when parked")
+        XCTAssertEqual(store.state.parked[churchID]?.dates.map(\.id), ["sun-1"], "seeded from the schedule it held when parked")
         func wanted() -> [String] {
             store.calendarGroups.flatMap { CalendarPlan.entries(services: $0.services, me: store.me.key, team: $0.team, now: now).values.map(\.title) }
         }
@@ -197,7 +197,7 @@ final class GroupsTests: XCTestCase {
         let me = store.me.key
         store.mutate {
             $0.services = [Service(id: "gig-1", date: day(11), assignments: ["Drums": me]), Service(id: "gig-0", date: day(3))]
-            $0.parked?[self.churchID]?.dates = [
+            $0.parked[self.churchID]?.dates = [
                 GroupDate(id: "sun-1", groupID: UUID(uuidString: self.churchID)!, date: day(5), myPart: nil),
                 GroupDate(id: "old", groupID: UUID(uuidString: self.churchID)!, date: day(-9), myPart: nil),
             ]
@@ -220,7 +220,7 @@ final class GroupsTests: XCTestCase {
                 Service(id: "gig-a", date: day(-2)), Service(id: "gig-b", date: day(-9), kind: .rehearsal), Service(id: "gig-c", date: day(-16)),
                 Service(id: "gig-now", date: Calendar.current.startOfDay(for: now).addingTimeInterval(3_600)), Service(id: "gig-next", date: day(4)),
             ]
-            $0.parked?[self.churchID]?.dates = [
+            $0.parked[self.churchID]?.dates = [
                 GroupDate(id: "sun-3", groupID: church, date: day(-23), myPart: nil, songs: 1),
                 GroupDate(id: "sun-2", groupID: church, date: day(-9), myPart: "Drums", songs: 5),
                 GroupDate(id: "sun-1", groupID: church, date: day(-3), myPart: nil, songs: 1),
@@ -243,7 +243,7 @@ final class GroupsTests: XCTestCase {
         let church = UUID(uuidString: churchID)!
         func date(_ year: Int, _ month: Int, _ day: Int) -> Date { calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 10))! }
         store.mutate {
-            $0.parked?[self.churchID]?.dates = [
+            $0.parked[self.churchID]?.dates = [
                 GroupDate(id: "a", groupID: church, date: date(thisYear, 3, 8), myPart: nil),
                 GroupDate(id: "b", groupID: church, date: date(thisYear, 3, 1), myPart: nil),
                 GroupDate(id: "c", groupID: church, date: date(thisYear - 1, 12, 7), myPart: nil),
@@ -263,7 +263,7 @@ final class GroupsTests: XCTestCase {
         let day = { (n: Double) in now.addingTimeInterval(n * 86_400) }
         store.mutate {
             $0.services = [Service(id: "reh-0", date: day(3), kind: .rehearsal)]
-            $0.parked?[self.churchID]?.dates = [
+            $0.parked[self.churchID]?.dates = [
                 GroupDate(id: "sun-1", groupID: UUID(uuidString: self.churchID)!, date: day(5), myPart: nil, songs: 4, ready: 9)
             ]
         }
@@ -365,7 +365,7 @@ final class GroupsTests: XCTestCase {
         let (_, store) = try await twoGroups()
         store.mutate {
             $0.account?.church?.role = .leader
-            $0.parked?[churchID]?.church.role = .leader
+            $0.parked[churchID]?.church.role = .leader
         }
         XCTAssertEqual(store.groupsToAddTo.map(\.church.name), ["New Life Church", "The Wanderers"])
         store.addTarget = .group(UUID(uuidString: churchID)!)
@@ -389,7 +389,7 @@ final class GroupsTests: XCTestCase {
         let (_, store) = try await twoGroups()
         store.mutate {
             $0.account?.church?.role = .leader
-            $0.parked?[churchID]?.church.role = .leader
+            $0.parked[churchID]?.church.role = .leader
         }
         let picked = AddTarget.group(UUID(uuidString: bandID)!)
         store.addTarget = .mine  // the plus tapped again while the read ran
@@ -454,27 +454,27 @@ final class GroupsTests: XCTestCase {
         }
         XCTAssertEqual(store.waitingChangeCount, 0)
         store.mutate {
-            $0.parked?[churchID]?.songs = [
+            $0.parked[churchID]?.songs = [
                 Song(id: id, title: "Edited here", artist: "", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Line"),
                 Song(id: other, title: "Other", artist: "", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Line"),
             ]
-            $0.parked?[churchID]?.sync = SyncState(churchID: UUID(uuidString: churchID)!)
-            $0.parked?[churchID]?.sync?.songVersions[id] = 1
-            $0.parked?[churchID]?.sync?.songVersions[removed] = 1
-            $0.parked?[churchID]?.sync?.move(.enqueue(.song(id)))
-            $0.parked?[churchID]?.sync?.move(.enqueue(.removeSong(removed)))
+            $0.parked[churchID]?.sync = SyncState(churchID: UUID(uuidString: churchID)!)
+            $0.parked[churchID]?.sync?.songVersions[id] = 1
+            $0.parked[churchID]?.sync?.songVersions[removed] = 1
+            $0.parked[churchID]?.sync?.move(.enqueue(.song(id)))
+            $0.parked[churchID]?.sync?.move(.enqueue(.removeSong(removed)))
         }
         XCTAssertEqual(store.outbox.count, 0, "the open group has nothing waiting")
         XCTAssertEqual(store.waitingChangeCount, 2, "the parked group's changes count for Settings and sign-out")
         store.applyParkedSongs(
             [dto(id, "Server copy", version: 2), dto(other, "Other on server", version: 2), dto(removed, "Removed here", version: 2)],
             to: UUID(uuidString: churchID)!)
-        let songs = Dictionary(uniqueKeysWithValues: try XCTUnwrap(store.state.parked?[churchID]?.songs).map { ($0.id, $0.title) })
+        let songs = Dictionary(uniqueKeysWithValues: try XCTUnwrap(store.state.parked[churchID]?.songs).map { ($0.id, $0.title) })
         XCTAssertEqual(songs[id], "Edited here", "the unsent edit stays")
         XCTAssertEqual(songs[other], "Other on server", "a song with nothing waiting takes the server's copy")
         XCTAssertNil(songs[removed], "a song removed here and not yet sent does not come back")
-        XCTAssertEqual(store.state.parked?[churchID]?.sync?.songVersions[id], 1, "and keeps the version its send is based on")
-        XCTAssertEqual(store.state.parked?[churchID]?.sync?.songVersions[other], 2)
+        XCTAssertEqual(store.state.parked[churchID]?.sync?.songVersions[id], 1, "and keeps the version its send is based on")
+        XCTAssertEqual(store.state.parked[churchID]?.sync?.songVersions[other], 2)
     }
 
     func testTwoGroupsSurviveARelaunch() async throws {
@@ -506,8 +506,8 @@ final class GroupsTests: XCTestCase {
         store.mutate { $0.sync?.record(SongConflict(mine: song, theirs: song, theirsVersion: 2)) }
         XCTAssertEqual(store.waitingChangeCount, 2, "and a song question the person has not answered")
         store.mutate {
-            $0.parked?[churchID]?.sync = SyncState(churchID: UUID(uuidString: churchID)!)
-            $0.parked?[churchID]?.sync?.record(SongConflict(mine: song, theirs: song, theirsVersion: 2))
+            $0.parked[churchID]?.sync = SyncState(churchID: UUID(uuidString: churchID)!)
+            $0.parked[churchID]?.sync?.record(SongConflict(mine: song, theirs: song, theirsVersion: 2))
         }
         XCTAssertEqual(store.waitingChangeCount, 3, "and a song question still open in a parked group")
     }
@@ -525,12 +525,12 @@ final class GroupsTests: XCTestCase {
                 chordpro: "[D]Line", key: "D", tempo: 72, timeSignature: "4/4", stageNote: "", feel: "", countIn: false, archived: true, version: 3,
                 deletedAt: nil)
         }
-        store.mutate { $0.parked?[churchID]?.lineups = ["date": Lineup(entries: [LineupEntry(songID: used)])] }
+        store.mutate { $0.parked[churchID]?.lineups = ["date": Lineup(entries: [LineupEntry(songID: used)])] }
         store.applyParkedSongs([dto(used), dto(unused)], to: UUID(uuidString: churchID)!)
-        let ids = (store.state.parked?[churchID]?.songs ?? []).map(\.id)
+        let ids = (store.state.parked[churchID]?.songs ?? []).map(\.id)
         XCTAssertTrue(ids.contains(used), "the setlist plays it")
         XCTAssertFalse(ids.contains(unused))
-        XCTAssertEqual(store.state.parked?[churchID]?.sync?.songVersions[used], 3)
+        XCTAssertEqual(store.state.parked[churchID]?.sync?.songVersions[used], 3)
         XCTAssertFalse(store.librarySongs.contains { $0.song.id == used }, "no list offers an archived song")
     }
 
@@ -541,7 +541,7 @@ final class GroupsTests: XCTestCase {
         let (_, store) = try await twoGroups()
         store.mutate {
             $0.account?.church?.role = .leader
-            $0.parked?[churchID]?.church.role = .leader
+            $0.parked[churchID]?.church.role = .leader
         }
         let newLife = UUID(uuidString: churchID)!
         let wanderers = UUID(uuidString: bandID)!
@@ -555,7 +555,7 @@ final class GroupsTests: XCTestCase {
         try ShareHandOff.write(SharedSongFile(song: held, target: .group(newLife), savedAt: Date(timeIntervalSince1970: 1)), in: folder)
         XCTAssertEqual(store.pickUpSharedSongs(in: folder), 0, "New Life holds it already")
         XCTAssertEqual(
-            store.state.parked?[churchID]?.songs.first { $0.id == held.id }?.chordPro, "[D]Great is Thy [G]faithfulness", "its chart is not written over")
+            store.state.parked[churchID]?.songs.first { $0.id == held.id }?.chordPro, "[D]Great is Thy [G]faithfulness", "its chart is not written over")
 
         // The open group holds a song of the same title, so the same id, with its own chart: it is not New Life's and stays as it is.
         store.mutate {
@@ -581,6 +581,6 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1)
         XCTAssertEqual(store.state.account?.church?.id, wanderers, "the group the person had open stays open")
         XCTAssertEqual(store.state.customSongs.first { $0.id == "cho-new" }?.chordPro, "[A]The band's chart", "the open group's own song is not written over")
-        XCTAssertEqual(store.state.parked?[churchID]?.songs.first { $0.id == "cho-new" }?.chordPro, "[D]Be Thou", "the song is New Life's")
+        XCTAssertEqual(store.state.parked[churchID]?.songs.first { $0.id == "cho-new" }?.chordPro, "[D]Be Thou", "the song is New Life's")
     }
 }
