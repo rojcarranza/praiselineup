@@ -3,6 +3,7 @@
 import SwiftUI
 import UIKit
 import XCTest
+@testable import ChordKit
 
 @testable import PraiseLineup
 
