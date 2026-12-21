@@ -1,4 +1,5 @@
-// the song editor (typing PRD 7.5's song, saving, editing it again, finding it by search; a new song set to E minor
+// the song editor (typing PRD 7.5's song, saving, editing it again, finding it by search; a web address read as a chord page by
+// Read this page, or kept in the box with a line when the page does not load; a new song set to E minor
 // from the Key menu and its recording key to F♯ minor from the Original key menu, both kept on the chart's Key sheet;
 // a picture sheet with no writers or copyright line renamed and saved, and saved from its check page's Edit, over the
 // Not SongSelect folder read in place)
@@ -175,6 +176,82 @@ final class EditorUITests: UITestCase {
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the pasted song's chart did not open")
         XCTAssertTrue(app.staticTexts["John Newton · 4/4 · 80 BPM"].exists)
+        app.terminate()
+    }
+
+    /// Intent (PLS-1190 pasted-link): a web address alone in the chart box offers Read this page; with no connection the line says so, the address
+    /// stays in the box and Save stays off.
+    func testAnAddressThatDoesNotLoadSaysSoAndStaysInTheBox() {
+        let app = launch(route: "song-editor")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
+        editor.tap()
+        editor.typeText("http://127.0.0.1:1/song")
+        let read = element(app, "read-this-page")
+        XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
+        reveal(read, in: app)
+        shoot("read-page-offer", app)
+        read.tap()
+        let warning = app.staticTexts["This page did not load. Check your connection. The address stays in the box."]
+        XCTAssertTrue(warning.waitForExistence(timeout: 30), "the failed reading was not said")
+        shoot("read-page-offline", app)
+        XCTAssertEqual(editor.value as? String, "http://127.0.0.1:1/song", "the address left the box")
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        app.terminate()
+    }
+
+    /// Intent (PLS-1190 pasted-link): Read this page fills the title and the chart box with the page's song. The saved chord page is served by
+    /// `ios/Tools/with_share_page.sh` (the nightly serves it too) and its address comes in `TEST_RUNNER_PL_SHARE_PAGE_URL`.
+    func testReadThisPageFillsTheTitleAndTheChart() throws {
+        guard let address = ProcessInfo.processInfo.environment["PL_SHARE_PAGE_URL"] else {
+            throw XCTSkip("Run through ios/Tools/with_share_page.sh, which serves the saved chord page.")
+        }
+        let app = launch(route: "song-editor")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
+        editor.tap()
+        editor.typeText(address)
+        let read = element(app, "read-this-page")
+        XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
+        reveal(read, in: app)
+        read.tap()
+        let status = element(app, "chart-status")
+        let readIt = NSPredicate(format: "label CONTAINS 'chords read'")
+        expectation(for: readIt, evaluatedWith: status)
+        waitForExpectations(timeout: 60)
+        XCTAssertFalse((editor.value as? String ?? "").contains("http"), "the address stayed in the box")
+        shoot("read-page-filled-chart", app)
+        let title = app.staticTexts["Amazing Grace"]
+        reveal(title, in: app, swipes: 12)
+        shoot("read-page-filled-title", app)
+        XCTAssertFalse(app.staticTexts["Untitled"].exists, "the page's title did not fill the live preview")
+        app.terminate()
+    }
+
+    /// Intent (PLS-1190 pasted-link, "then the reading ShareImport does"): a page that states no key fills the key the share panel would save,
+    /// the key of its first chord, not the editor's default G. The saved hymn in D sits beside the served page.
+    func testAPageThatStatesNoKeyFillsTheKeyOfItsFirstChord() throws {
+        guard let served = ProcessInfo.processInfo.environment["PL_SHARE_PAGE_URL"] else {
+            throw XCTSkip("Run through ios/Tools/with_share_page.sh, which serves the saved chord page.")
+        }
+        let address = served.replacingOccurrences(of: "chord-page-amazing-grace.html", with: "chord-page-in-d.html")
+        let app = launch(route: "song-editor")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
+        editor.tap()
+        editor.typeText(address)
+        let read = element(app, "read-this-page")
+        XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
+        reveal(read, in: app)
+        read.tap()
+        expectation(for: NSPredicate(format: "label CONTAINS 'chords read'"), evaluatedWith: element(app, "chart-status"))
+        waitForExpectations(timeout: 60)
+        let key = element(app, "editor-key")
+        reveal(key, in: app)
+        XCTAssertEqual(key.label, "Key, D", "the key of the page's first chord did not fill")
         app.terminate()
     }
 

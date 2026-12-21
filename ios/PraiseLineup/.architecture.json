@@ -834,6 +834,19 @@
       ]
     },
     {
+      "name": "read this page",
+      "in": "Import",
+      "about": "The song editor's Read this page over a web address alone in the chart box: idle, reading that address, or failed for it. PageLinkRead.handle is the only place it moves; a box typed in while a page loads drops the reading, so a late page never replaces what the person typed.",
+      "states": ["idle", "reading", "failed"],
+      "moves": [
+        { "from": "idle", "to": "reading", "why": "the person taps Read this page over a lone web address", "by": "Import" },
+        { "from": "reading", "to": "idle", "why": "the page gave a song, which replaces the address, or the box changed so the answer is dropped", "by": "Import" },
+        { "from": "reading", "to": "failed", "why": "the page did not load, or it holds no chords: the address stays in the box", "by": "Import" },
+        { "from": "failed", "to": "idle", "why": "the box no longer holds that address", "by": "Import" },
+        { "from": "failed", "to": "reading", "why": "the person taps Read this page again", "by": "Import" }
+      ]
+    },
+    {
       "name": "practice loop",
       "in": "Song page",
       "about": "Looping one section while the song page's click or band plays, with the tempo ladder inside a loop. PracticeLoop.handle is the only place it moves and returns what the page does: play the section over, set and keep the practice tempo, play the song through, or count a loop or ladder start in the anonymous practice signal. Behind the practice-loop switch; stage mode never loops.",

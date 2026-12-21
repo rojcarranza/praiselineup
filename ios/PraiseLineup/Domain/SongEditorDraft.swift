@@ -172,6 +172,20 @@ struct SongEditorDraft: Equatable {
         text = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? body : text.trimmingCharacters(in: .newlines) + "\n\n" + body
     }
 
+    /// Puts a chord page's song in the editor in place of the web address the box held when Read this page was tapped. Nothing is changed when the
+    /// box holds anything else by now. The page fills only the fields that are empty, so a title, writers or copyright line already typed stay;
+    /// the key is the page's own, the one the share panel would save, since a page that states none leaves it out of the ChordPro.
+    @discardableResult
+    mutating func fill(from page: Song, replacing address: String) -> Bool {
+        guard text.trimmingCharacters(in: .whitespacesAndNewlines) == address else { return false }
+        let read = ChordPro.parse(ChordsAboveWords.convert(page.chordPro).chordPro)
+        text = Self.body(of: page.chordPro)
+        absorb(read, fillOnly: true)
+        absorb(read.singerKeys, fillOnly: true)
+        key = page.key
+        return true
+    }
+
     /// A directive typed into the chart fills the field it names once the line is complete, when that field is still empty.
     mutating func textChanged() {
         let read = chart

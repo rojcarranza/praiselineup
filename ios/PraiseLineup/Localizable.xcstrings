@@ -18864,6 +18864,66 @@
           }
         }
       }
+    },
+    "Read this page": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lees deze pagina"
+          }
+        }
+      }
+    },
+    "Reading the page": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagina lezen"
+          }
+        }
+      }
+    },
+    "This page did not load. Check your connection. The address stays in the box.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze pagina is niet geladen. Controleer je verbinding. Het webadres blijft in het vak."
+          }
+        }
+      }
+    },
+    "No chords found on this page. The address stays in the box.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen akkoorden gevonden op deze pagina. Het webadres blijft in het vak."
+          }
+        }
+      }
+    },
+    "Reads the page as the share panel does. Needs a connection; the address is sent only to that site.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leest de pagina zoals het deelvenster dat doet. Vraagt een verbinding; het webadres gaat alleen naar die site."
+          }
+        }
+      }
+    },
+    "Page read. The title and chart are filled in.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagina gelezen. De titel en het akkoordenblad zijn ingevuld."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

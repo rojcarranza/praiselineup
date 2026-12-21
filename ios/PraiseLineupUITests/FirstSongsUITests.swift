@@ -162,6 +162,27 @@ final class FirstSongsUITests: UITestCase {
         XCTAssertTrue(app.alerts["Discard your changes?"].waitForExistence(timeout: 5), "Back asks before the pasted sheet is lost")
     }
 
+    /// PLS-1190 plan, "Paste takes the clipboard" and "a web address offers Read this page": a page address copied in Safari and brought by the
+    /// sheet's Paste opens the editor offering Read this page, which fills the chart from the served saved page.
+    func testPasteInTheAddSongSheetBringsAWebAddressThatOffersReadThisPage() throws {
+        guard let address = ProcessInfo.processInfo.environment["PL_SHARE_PAGE_URL"] else {
+            throw XCTSkip("Run through ios/Tools/with_share_page.sh, which serves the saved chord page.")
+        }
+        addTeardownBlock { UIPasteboard.general.items = [] }
+        UIPasteboard.general.string = address
+        let app = launch()
+        startJustMe(app)
+        pasteFromTheSheet(app)
+        XCTAssertTrue(app.textViews["chart-editor"].waitForExistence(timeout: 10), "Paste opened the editor")
+        let read = app.descendants(matching: .any)["read-this-page"]
+        XCTAssertTrue(read.waitForExistence(timeout: 10), "the pasted address did not offer Read this page")
+        read.tap()
+        let status = app.descendants(matching: .any)["chart-status"]
+        expectation(for: NSPredicate(format: "label CONTAINS 'chords read'"), evaluatedWith: status)
+        waitForExpectations(timeout: 60)
+        XCTAssertFalse((app.textViews["chart-editor"].value as? String ?? "").contains("http"), "the address stayed in the box")
+    }
+
     /// The sheet's Paste button, on a picture or a PDF copied elsewhere: the app tells them from text by what the clipboard holds and starts an
     /// import (PLS-1190 plan, "a picture or PDF starts an import"), where text would have opened the editor.
     private static let sheetLines = [
