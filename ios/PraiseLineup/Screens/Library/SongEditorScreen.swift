@@ -195,11 +195,11 @@ struct SongEditorScreen: View {
 
     // MARK: Pieces
 
-    private var eyebrow: some View {
-        Text(
-            verbatim: existing.map { String(localized: "Editing · \($0.title)") }
-                ?? String(localized: "New song")
-        ).plText(.overline, color: PLColor.accent)
+    /// A new song's bar already says "New song"; the line above the chart names only a saved song.
+    @ViewBuilder private var eyebrow: some View {
+        if let existing {
+            Text(verbatim: String(localized: "Editing · \(existing.title)")).plText(.overline, color: PLColor.accent)
+        }
     }
 
     private var chartEditor: some View {
