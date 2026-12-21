@@ -1,7 +1,7 @@
 import Foundation
 
 /// The areas the store's observed values are split into, so a write in one area redraws only the screens that read it (PLS-1091 item 6).
-/// Every stored field of `ChurchState`, `GroupRows`, `ParkedGroup` and `SyncState` belongs to exactly one area (`StoreArea.fieldAreas`).
+/// Each area's struct copies the fields of `ChurchState` it covers; a field no struct copies is observed by nobody, so a new field is added to one.
 /// church.json is unchanged: the areas are views of the one `ChurchState` the file holds, and a group's rows are cut by area, each under the
 /// group's id (`""` for the rows held while there is no group).
 enum StoreArea: CaseIterable {
@@ -17,8 +17,22 @@ enum StoreArea: CaseIterable {
     case practice
     /// Prefs: this person's settings on each song.
     case prefs
-    /// Sync bookkeeping: the outbox, conflicts, the versions and times a sync round keeps; no screen but Settings' sync line draws them.
+    /// Sync bookkeeping: the two times a sync round's end writes (`since`, `lastSyncedAt`). Only Settings' sync line draws them, so a reader
+    /// of `state` is not registered for this area: the end of a round redraws nothing else (PLS-567). The rest of the sync row is in `syncQueue`.
     case syncBookkeeping
+    /// Sync queue: the outbox, conflicts, versions and the rest of a group's sync row. A screen that shows a pending count reads it through `state`.
+    case syncQueue
+}
+
+/// A value kept for comparison only, so an area can hold sync types without naming them: Store is below Sync (docs/ARCHITECTURE.md, Folder order).
+struct Snapshot: Equatable {
+    private let value: Any
+    private let same: (Any) -> Bool
+    init<T: Equatable>(_ value: T) {
+        self.value = value
+        same = { ($0 as? T) == value }
+    }
+    static func == (a: Snapshot, b: Snapshot) -> Bool { a.same(b.value) }
 }
 
 /// The context every area carries: which group is open. The open group's rows are the ones a reader sees, so opening another changes every area.
@@ -123,8 +137,8 @@ struct GroupsArea: Equatable {
     var owners: [String: UUID?] = [:]
     var team: [String: TeamState?] = [:]
     var dismissedAnnouncement: [String: String?] = [:]
-    var people: [String: [PersonDTO]] = [:]
-    var reports: [String: [ReportDTO]] = [:]
+    var people: [String: Snapshot] = [:]
+    var reports: [String: Snapshot] = [:]
 
     init() {}
     init(_ s: ChurchState) {
@@ -144,8 +158,44 @@ struct GroupsArea: Equatable {
         owners = s.groups.mapValues(\.owner)
         team = rowsByGroup(s) { $0.team }
         dismissedAnnouncement = rowsByGroup(s) { $0.dismissedAnnouncement }
-        people = rowsByGroup(s) { $0.sync?.people ?? [] }
-        reports = rowsByGroup(s) { $0.sync?.reports ?? [] }
+        people = rowsByGroup(s) { Snapshot($0.sync?.people ?? []) }
+        reports = rowsByGroup(s) { Snapshot($0.sync?.reports ?? []) }
+    }
+}
+
+struct SyncQueueArea: Equatable {
+    var open: UUID?
+    /// The sync row with what the other areas hold and its two times taken out: the outbox, versions, conflicts and the rest.
+    var rows: [String: Snapshot] = [:]
+
+    init() {}
+    init(_ s: ChurchState) {
+        open = s.openGroupID
+        rows = rowsByGroup(s) { rows in
+            guard var sync = rows.sync else { return Snapshot(0) }
+            sync.starters = []
+            sync.catalog = []
+            sync.readyMarks = [:]
+            sync.cantMake = []
+            sync.unavailable = [:]
+            sync.away = [:]
+            sync.renamedServices = [:]
+            sync.removedServices = []
+            sync.pastDatesRead = false
+            sync.events = []
+            sync.renamedEvents = [:]
+            sync.removedEvents = []
+            sync.eventsRead = false
+            sync.legacySundayClientIDs = nil
+            sync.legacyEventsTried = nil
+            sync.legacyEventsLeaving = nil
+            sync.legacySundaysLeaving = nil
+            sync.people = []
+            sync.reports = []
+            sync.since = nil
+            sync.lastSyncedAt = nil
+            return Snapshot(sync)
+        }
     }
 }
 
@@ -192,84 +242,28 @@ struct PracticeArea: Equatable {
 struct PrefsArea: Equatable {
     var open: UUID?
     var prefs: [String: SongPrefs] = [:]
-    var starterPrefsUnsent: UnsentStarterPrefs?
+    var starterPrefsUnsent: Snapshot
 
-    init() {}
+    init() { starterPrefsUnsent = Snapshot(0) }
     init(_ s: ChurchState) {
         open = s.openGroupID
         prefs = s.prefs
-        starterPrefsUnsent = s.starterPrefsUnsent
+        starterPrefsUnsent = Snapshot(s.starterPrefsUnsent)
     }
 }
 
 struct SyncBookkeepingArea: Equatable {
+    struct Times: Equatable {
+        var since: Date?
+        var lastSyncedAt: Date?
+    }
+
     var open: UUID?
-    var rows: [String: SyncState?] = [:]
+    var times: [String: Times] = [:]
 
     init() {}
-    /// The sync row of each group with what other areas hold taken out, so a round that only moves `since` or the outbox changes this area alone.
     init(_ s: ChurchState) {
         open = s.openGroupID
-        rows = rowsByGroup(s) { rows in
-            guard var sync = rows.sync else { return nil }
-            sync.starters = []
-            sync.catalog = []
-            sync.readyMarks = [:]
-            sync.cantMake = []
-            sync.unavailable = [:]
-            sync.away = [:]
-            sync.renamedServices = [:]
-            sync.removedServices = []
-            sync.pastDatesRead = false
-            sync.events = []
-            sync.renamedEvents = [:]
-            sync.removedEvents = []
-            sync.eventsRead = false
-            sync.legacySundayClientIDs = nil
-            sync.legacyEventsTried = nil
-            sync.legacyEventsLeaving = nil
-            sync.legacySundaysLeaving = nil
-            sync.people = []
-            sync.reports = []
-            return sync
-        }
+        times = rowsByGroup(s) { Times(since: $0.sync?.since, lastSyncedAt: $0.sync?.lastSyncedAt) }
     }
-}
-
-extension StoreArea {
-    /// Where each stored field of `ChurchState` and of the types it holds is kept. `StoreAreaTests` fails when a stored field is not listed,
-    /// so a field added later is given an area before it compiles into a test run. nil: not observed (`focus` is only the length of one `inGroup` call).
-    static let fieldAreas: [String: [String: StoreArea?]] = [
-        "ChurchState": [
-            "ownSongs": .songs, "deletedOwnSongs": .songs, "revisions": .songs, "showStarterSongs": .songs, "songbookPicks": .songs,
-            "libraryName": .songs, "libraryNameHintSeen": .songs, "starterSongsUnsent": .songs,
-            "setlist": .lineups, "myAway": .lineups,
-            "person": .groups, "sessionState": .groups, "justMe": .groups, "plus": .groups, "memberName": .groups, "localParts": .groups,
-            "membersByAccount": .groups, "openGroupID": .groups,
-            "ink": .inkNotes, "lineNotes": .inkNotes,
-            "ready": .practice, "guide": .practice, "groupGuide": .practice,
-            "prefs": .prefs, "starterPrefsUnsent": .prefs,
-            "groups": nil, "looseRows": nil, "focus": nil,
-        ],
-        "ParkedGroup": [
-            "church": .groups, "teamID": .groups, "teamName": .groups, "members": .groups, "inviteCode": .groups, "owner": .groups,
-            "rows": nil, "ready": .practice, "dates": .lineups,
-        ],
-        "GroupRows": [
-            "songs": .songs, "services": .lineups, "lineups": .lineups, "readyMarks": .practice, "teamBpm": .practice,
-            "dismissedAnnouncement": .groups, "team": .groups, "sync": nil, "sharedInk": .inkNotes, "sharedLineNotes": .inkNotes,
-        ],
-        "SyncState": [
-            "starters": .songs, "catalog": .songs,
-            "cantMake": .lineups, "unavailable": .lineups, "away": .lineups, "renamedServices": .lineups, "removedServices": .lineups,
-            "pastDatesRead": .lineups, "events": .lineups, "renamedEvents": .lineups, "removedEvents": .lineups, "eventsRead": .lineups,
-            "legacySundayClientIDs": .lineups, "legacyEventsTried": .lineups, "legacyEventsLeaving": .lineups, "legacySundaysLeaving": .lineups,
-            "people": .groups, "reports": .groups,
-            "readyMarks": .practice,
-            "churchID": .syncBookkeeping, "since": .syncBookkeeping, "lastSyncedAt": .syncBookkeeping, "outbox": .syncBookkeeping,
-            "songVersions": .syncBookkeeping, "conflicts": .syncBookkeeping, "adopted": .syncBookkeeping, "lastRefusal": .syncBookkeeping,
-            "renamedSongs": .syncBookkeeping, "renamedPosts": .syncBookkeeping, "firstSaves": .syncBookkeeping,
-            "legacySongClientIDs": .syncBookkeeping,
-        ],
-    ]
 }

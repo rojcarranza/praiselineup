@@ -67,6 +67,21 @@ final class StoreRedrawTests: XCTestCase {
         XCTAssertFalse(told(seeded(), reading: { _ = $0.library }, after: endSyncRound))
     }
 
+    /// A team tempo on a Songbook song is held with the practice marks but listed on the song (`listedSongs`), so it tells a reader of the songs and of the library.
+    func testATeamTempoOnAStarterSongTellsAReaderOfSongsAndOfTheLibrary() {
+        let starter = seeded().songbookSongs.first?.id
+        XCTAssertNotNil(starter)
+        let setTempo: (ChurchStore) -> Void = { store in store.mutate { $0.teamBpm[starter ?? ""] = 97 } }
+        XCTAssertTrue(told(seeded(), reading: { _ = $0.songs }, after: setTempo))
+        XCTAssertTrue(told(seeded(), reading: { _ = $0.library }, after: setTempo))
+    }
+
+    /// A member that reads the store's value without naming an area is not told when a sync round ends (PLS-567's freeze).
+    func testEndingASyncRoundDoesNotTellADefaultReader() {
+        XCTAssertFalse(told(seeded(), reading: { _ = $0.isJustMe; _ = $0.thisSunday; _ = $0.song(self.ownSong) }, after: endSyncRound))
+        XCTAssertFalse(told(seeded(), reading: { _ = $0.librarySongs; _ = $0.lineupDates() }, after: endSyncRound))
+    }
+
     func testMarkingProgressDoesNotTellAReaderOfSongsButTellsAReaderOfThatSongsSettings() {
         XCTAssertFalse(told(seeded(), reading: { _ = $0.songs }, after: markProgress))
         XCTAssertTrue(told(seeded(), reading: { _ = $0.prefs(self.ownSong) }, after: markProgress))

@@ -1,8 +1,21 @@
 import Foundation
 
 extension ChurchStore {
-    /// What Library draws. It reads the songs and the groups and nothing else a write can change, so only a write to those redraws a screen that reads it.
-    var library: LibraryModel { reading(.songs, .groups) { _ in untracked { makeLibraryModel() } } }
+    /// What Library draws, built again only after a write to the songs, the groups or the practice area (team tempos) or once a listed
+    /// catalog song's licence ends, so typing a search or picking a tag reads it instead of building it. A screen that reads it is redrawn
+    /// by those writes only.
+    var library: LibraryModel {
+        reading(.songs, .groups, .practice) { _ in
+            untracked {
+                if let cache = libraryCache, cache.revision == libraryRevision, cache.model.until.map({ $0 > Date() }) ?? true {
+                    return cache.model
+                }
+                let model = makeLibraryModel()
+                libraryCache = (libraryRevision, model)
+                return model
+            }
+        }
+    }
 
     /// The tabs and the songs each holds, as `LibraryScreen` showed them: with two or more groups All, Mine, each group, Catalog and Starter;
     /// otherwise All, Mine, the church or band tab, Catalog and Starter (PRD L, PLS-310, PLS-493, PLS-524).

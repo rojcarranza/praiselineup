@@ -7,7 +7,7 @@ extension ChurchStore {
     var session: Session { reading(.groups) { $0.session } }
 
     /// Whether the open group, or the person's own songs, hold the song: not a parked group's (`song(_:)` finds those too).
-    func holdsSong(_ id: String) -> Bool { reading(.songs, .groups) { $0.song(id) != nil } }
+    func holdsSong(_ id: String) -> Bool { reading(.songs, .groups, .practice) { $0.song(id) != nil } }
 
     /// The id a date has now, once the server renamed the one made here.
     func currentServiceID(_ id: String) -> String { reading(.lineups) { $0.currentServiceID(id) } }
@@ -16,14 +16,14 @@ extension ChurchStore {
     func teamSees(date id: String) -> Bool { reading(.lineups) { $0.services?.first { $0.id == id }?.lineup.teamSees == true } }
 
     /// The version of a group song the server last sent, which says whether a chart on screen is behind it.
-    func songVersion(_ id: String) -> Int? { reading(.syncBookkeeping) { $0.sync?.songVersions[id] } }
+    func songVersion(_ id: String) -> Int? { reading(.syncQueue) { $0.sync?.songVersions[id] } }
 
     /// The accounts of the open group's people who serve without the app and have since been linked to a member.
     var linkedPersonAccounts: Set<UUID> { reading(.groups) { Set(($0.sync?.people ?? []).compactMap(\.userID)) } }
 
     /// A group of this person's that is not open, with its rows, as sync last left it.
     func parkedGroup(_ id: UUID) -> ParkedGroup? {
-        reading(.groups, .songs, .lineups, .practice, .syncBookkeeping) { $0.visibleParked[id.uuidString] }
+        reading(.groups) { $0.visibleParked[id.uuidString] }
     }
 
     /// Whether any group other than the open one is on this phone, hidden ones too.
@@ -37,7 +37,7 @@ extension ChurchStore {
 
     /// The songs of every group this person is in on the server, for the reminder that names them; nil when nobody is signed in to a group.
     var reminderSongs: [Song]? {
-        reading(.songs, .groups) { $0.isSynced ? $0.library + $0.visibleParked.values.flatMap(\.songs) : nil }
+        reading(.songs, .groups, .practice) { $0.isSynced ? $0.library + $0.visibleParked.values.flatMap(\.songs) : nil }
     }
 }
 
@@ -65,4 +65,22 @@ extension ChurchStore {
 
     /// The member a person who serves without the app has since been linked to, by name.
     func linkedMember(of name: String) -> UUID? { reading(.groups) { $0.linkedMember(of: name) } }
+}
+
+extension ChurchStore {
+    /// The songs this phone lists, the open group's, this person's own and the starter songs, each with its owner (PRD screen 10).
+    var openLibrarySongs: [LibrarySong] { reading(.songs, .groups, .practice) { _ in untracked { builtOpenLibrarySongs } } }
+
+    /// Every song this person can see across all their groups, each with its owner (PRD screen 10).
+    var librarySongs: [LibrarySong] { reading(.songs, .groups, .practice) { _ in untracked { builtLibrarySongs } } }
+
+    /// Every group's coming dates, soonest first, each with its group (PRD screen 27).
+    func lineupDates(now: Date = PLClock.now) -> [LineupDate] {
+        reading(.lineups, .groups, .practice, .songs) { _ in untracked { builtLineupDates(now: now) } }
+    }
+
+    /// The dates before today, newest first, for Lineup's Earlier list; `perGroup` keeps only each group's latest few.
+    func earlierDates(perGroup: Int? = nil, now: Date = PLClock.now) -> [LineupDate] {
+        reading(.lineups, .groups, .practice, .songs) { _ in untracked { builtEarlierDates(perGroup: perGroup, now: now) } }
+    }
 }

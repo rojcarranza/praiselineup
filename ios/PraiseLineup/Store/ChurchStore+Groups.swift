@@ -509,22 +509,14 @@ extension ChurchStore {
     // MARK: Lineup
 
     /// Every group's coming dates, soonest first, each with its group (PRD screen 27). Dates before today are not listed.
-    func lineupDates(now: Date = PLClock.now) -> [LineupDate] {
-        reading(.lineups, .groups, .practice, .songs) { _ in untracked { builtLineupDates(now: now) } }
-    }
-
-    private func builtLineupDates(now: Date) -> [LineupDate] {
+    func builtLineupDates(now: Date) -> [LineupDate] {
         let start = Calendar.current.startOfDay(for: now)
         return allGroupDates().filter { $0.date.date >= start }.sorted { ($0.date.date, $0.group.church.name) < ($1.date.date, $1.group.church.name) }
     }
 
     /// The dates before today, newest first, for Lineup's Earlier list and its "All earlier dates" page. `perGroup` keeps only each group's
     /// latest few. A removed date is not on the schedule, so it never shows.
-    func earlierDates(perGroup: Int? = nil, now: Date = PLClock.now) -> [LineupDate] {
-        reading(.lineups, .groups, .practice, .songs) { _ in untracked { builtEarlierDates(perGroup: perGroup, now: now) } }
-    }
-
-    private func builtEarlierDates(perGroup: Int?, now: Date) -> [LineupDate] {
+    func builtEarlierDates(perGroup: Int?, now: Date) -> [LineupDate] {
         let start = Calendar.current.startOfDay(for: now)
         var all = allGroupDates().filter { $0.date.date < start }
             .sorted { $0.date.date != $1.date.date ? $0.date.date > $1.date.date : $0.group.church.name < $1.group.church.name }
@@ -725,9 +717,7 @@ extension ChurchStore {
 
 extension ChurchStore {
     /// The songs this phone lists, the open group's, this person's own and the starter songs, each with its owner (PRD screen 10).
-    var openLibrarySongs: [LibrarySong] { reading(.songs, .groups) { _ in untracked { builtOpenLibrarySongs } } }
-
-    private var builtOpenLibrarySongs: [LibrarySong] {
+    var builtOpenLibrarySongs: [LibrarySong] {
         let open = state.account?.church?.name ?? ""
         let openID = state.account?.church?.id
         return state.listedSongs.map { song -> LibrarySong in
@@ -741,9 +731,7 @@ extension ChurchStore {
     /// Every song this person can see, across all their groups, each with its owner (PRD screen 10). Songs of a group that is not open show as
     /// the group last saved them. The licensed catalog is one list for every church, so a catalog song shows once, from whichever church
     /// group holds it first.
-    var librarySongs: [LibrarySong] { reading(.songs, .groups) { _ in untracked { builtLibrarySongs } } }
-
-    private var builtLibrarySongs: [LibrarySong] {
+    var builtLibrarySongs: [LibrarySong] {
         var all = openLibrarySongs
         var listed = Set(all.map(\.song.id))
         let now = PLClock.now

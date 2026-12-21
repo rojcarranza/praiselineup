@@ -210,11 +210,13 @@ final class ChurchStore {
     private(set) var practiceArea = PracticeArea()
     private(set) var prefsArea = PrefsArea()
     private(set) var syncBookkeepingArea = SyncBookkeepingArea()
+    private(set) var syncQueueArea = SyncQueueArea()
 
-    /// Every area: a read that names none of them is told about a write to any.
+    /// Every area but sync bookkeeping: a read that names none of them is told about a write to any other, and not about the end of a sync
+    /// round, which writes only the bookkeeping times (PLS-567). A read of those times names `.syncBookkeeping`.
     private(set) var state: ChurchState {
         get {
-            track(StoreArea.allCases)
+            track(StoreArea.allCases.filter { $0 != .syncBookkeeping })
             return held
         }
         _modify {
@@ -239,6 +241,11 @@ final class ChurchStore {
         return body()
     }
 
+    /// Moves when the songs, the groups or the practice area changes: what `library` was built from (`makeLibraryModel`, and the team tempos
+    /// `listedSongs` applies). Library keeps its model while this stands, so typing a search or picking a tag reads it instead of building it (PLS-743).
+    @ObservationIgnored private(set) var libraryRevision = 0
+    @ObservationIgnored var libraryCache: (revision: Int, model: LibraryModel)?
+
     private func track(_ areas: [StoreArea]) {
         guard untrackedDepth == 0 else { return }
         for area in areas {
@@ -250,6 +257,7 @@ final class ChurchStore {
             case .practice: _ = practiceArea
             case .prefs: _ = prefsArea
             case .syncBookkeeping: _ = syncBookkeepingArea
+            case .syncQueue: _ = syncQueueArea
             }
         }
     }
@@ -259,19 +267,23 @@ final class ChurchStore {
     private func refreshAreas() {
         guard held.focus == nil else { return }
         let songs = SongsArea(held)
-        if songs != songsArea { songsArea = songs }
+        var libraryChanged = false
+        if songs != songsArea { songsArea = songs; libraryChanged = true }
         let lineups = LineupsArea(held)
         if lineups != lineupsArea { lineupsArea = lineups }
         let groups = GroupsArea(held)
-        if groups != groupsArea { groupsArea = groups }
+        if groups != groupsArea { groupsArea = groups; libraryChanged = true }
         let inkNotes = InkNotesArea(held)
         if inkNotes != inkNotesArea { inkNotesArea = inkNotes }
         let practice = PracticeArea(held)
-        if practice != practiceArea { practiceArea = practice }
+        if practice != practiceArea { practiceArea = practice; libraryChanged = true }
         let prefs = PrefsArea(held)
         if prefs != prefsArea { prefsArea = prefs }
         let bookkeeping = SyncBookkeepingArea(held)
         if bookkeeping != syncBookkeepingArea { syncBookkeepingArea = bookkeeping }
+        let queue = SyncQueueArea(held)
+        if queue != syncQueueArea { syncQueueArea = queue }
+        if libraryChanged { libraryRevision &+= 1 }
     }
     private let fileURL: URL?
     /// False while `church.json` was left in place unread at launch (`StoreFile.Load.leftInPlace`): no save may replace it, until Start over
@@ -422,7 +434,7 @@ final class ChurchStore {
     // MARK: Songs
 
     /// The songs every list offers: starter songs while Starter songs is on, otherwise only the picked ones, then the songs added on this device.
-    var songs: [Song] { reading(.songs, .groups) { $0.listedSongs } }
+    var songs: [Song] { reading(.songs, .groups, .practice) { $0.listedSongs } }
 
     /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off. A parked group's songs too.
     func song(_ id: String) -> Song? {
@@ -500,8 +512,8 @@ final class ChurchStore {
             song.addedAt = existing?.addedAt
         }
         if song.own == true { song.changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
-        // Through `mutate`, which counts the write: Library builds its list again only after a counted write, and playing alone or
-        // before sign-in no sync write follows the save to count it (issue #1000).
+        // Through `mutate`, which refreshes the songs area: Library builds its list again after that change, and playing alone or
+        // before sign-in no sync write follows the save to show it (issue #1000).
         mutate { state in
             state.customSongs.removeAll { $0.id == song.id }
             state.customSongs.append(song)

@@ -11,7 +11,7 @@ extension ChurchStore {
     /// When the last sync round ended. Reading it follows `syncStamp`, which moves each round, so a page that shows it stays current.
     var lastSyncedAt: Date? {
         _ = syncStamp.rounds
-        return state.sync?.lastSyncedAt
+        return reading(.syncBookkeeping) { $0.sync?.lastSyncedAt }
     }
     var lastRefusal: String? { state.sync?.lastRefusal }
     var since: Date? { state.sync?.since }
@@ -130,7 +130,7 @@ extension ChurchStore {
     }
 
     func recordSync(at date: Date, since: Date?) {
-        // Only the sync bookkeeping area changes, which nothing but the sync line in Settings reads (PLS-567).
+        // Only the sync bookkeeping area changes: a reader of `state` is not registered for it, so no screen but Settings' sync line is redrawn (PLS-567).
         mutate {
             $0.sync?.lastSyncedAt = date
             if let since { $0.sync?.since = since }
