@@ -11,6 +11,7 @@ import XCTest
 final class StoreSaveLoggingTests: XCTestCase {
     func testAWriteThatFailsIsLoggedInTheStoreCategoryWithoutSongWords() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-store-log-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
         let store = ChurchStore(directory: dir)
         let file = dir.appendingPathComponent("church.json")
         try? FileManager.default.removeItem(at: file)

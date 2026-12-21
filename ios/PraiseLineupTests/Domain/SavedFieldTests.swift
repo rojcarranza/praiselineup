@@ -125,6 +125,17 @@ import Testing
         #expect(read.showDiagrams == (key != "showDiagrams") && read.nashville == (key != "nashville") && read.band.on == (key != "band"))
     }
 
+    /// A date saved before `myParts` existed: the fixture holds no date, so the date is encoded by the app itself with the key removed.
+    @Test func aDateMissingMyPartsReadsNoParts() throws {
+        let date = GroupDate(id: "d1", groupID: UUID(), date: Date(timeIntervalSince1970: 821_692_800), myParts: ["Drums", "Keys"])
+        var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(date)) as? [String: Any])
+        #expect(object["myParts"] != nil)
+        object["myParts"] = nil
+        let read = try JSONDecoder().decode(GroupDate.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(read.myParts == [])
+        #expect(read.id == "d1")
+    }
+
     @Test func aFileMissingAKeyTheAppAlwaysWroteIsStillRefused() throws {
         var object = try Self.keys()
         object["customSongs"] = nil

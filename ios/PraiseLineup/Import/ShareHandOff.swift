@@ -114,6 +114,7 @@ enum ShareHandOff {
 
     static func remember(_ pick: ShareTarget, in defaults: UserDefaults? = groupDefaults()) {
         do { defaults?.set(try JSONEncoder().encode(pick), forKey: lastPickKey) } catch {
+            // The share panel compiles this file without `PLLog`, so the logger is made here.
             Logger(subsystem: "com.rojcarranza.praiselineup", category: "share").error(
                 "The last share pick could not be saved: \(error.localizedDescription, privacy: .public)"
             )
