@@ -230,6 +230,31 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (PLS-1190 pasted-link, "then the reading ShareImport does"): a page that states no key fills the key the share panel would save,
+    /// the key of its first chord, not the editor's default G. The saved hymn in D sits beside the served page.
+    func testAPageThatStatesNoKeyFillsTheKeyOfItsFirstChord() throws {
+        guard let served = ProcessInfo.processInfo.environment["PL_SHARE_PAGE_URL"] else {
+            throw XCTSkip("Run through ios/Tools/with_share_page.sh, which serves the saved chord page.")
+        }
+        let address = served.replacingOccurrences(of: "chord-page-amazing-grace.html", with: "chord-page-in-d.html")
+        let app = launch(route: "song-editor")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
+        editor.tap()
+        editor.typeText(address)
+        let read = element(app, "read-this-page")
+        XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
+        reveal(read, in: app)
+        read.tap()
+        expectation(for: NSPredicate(format: "label CONTAINS 'chords read'"), evaluatedWith: element(app, "chart-status"))
+        waitForExpectations(timeout: 60)
+        let key = element(app, "editor-key")
+        reveal(key, in: app)
+        XCTAssertEqual(key.label, "Key, D", "the key of the page's first chord did not fill")
+        app.terminate()
+    }
+
     /// Intent (PLS-46, the captain's words after scanning a sheet): "i want to change the title, i can't save to change the title of the
     /// song". The sheet they scanned, Hosanna in the Not SongSelect folder, has no writers or copyright line. It is imported in place,
     /// renamed in the song editor and saved. Skipped where the folder is absent; no song text is printed.

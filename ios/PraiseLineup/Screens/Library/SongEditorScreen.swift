@@ -181,27 +181,32 @@ struct SongEditorScreen: View {
             guard case .read(let url) = effect else { continue }
             Task {
                 let result = await PageLinkReading.read(link: url)
-                perform(link.handle(.finished(address: address, result)))
-                announce(result)
+                let filled = perform(link.handle(.finished(address: address, result)))
+                announce(filled: filled, failed: { if case .failure = result { true } else { false } }())
             }
         }
     }
 
-    /// The reading's end changes things away from where VoiceOver is, so it is said.
-    private func announce(_ result: Result<Song, ShareImport.Problem>) {
+    /// Says only what the editor did: a late answer the moves dropped, because the box changed meanwhile, changes nothing and so says nothing.
+    private func announce(filled: Bool, failed: Bool) {
         let words: String
-        switch result {
-        case .success: words = String(localized: "Page read. The title and chart are filled in.")
-        case .failure(.needsConnection): words = String(localized: "This page did not load. Check your connection. The address stays in the box.")
-        case .failure(.noChords): words = String(localized: "No chords found on this page. The address stays in the box.")
+        switch failed ? link.problem : nil {
+        case .needsConnection?: words = String(localized: "This page did not load. Check your connection. The address stays in the box.")
+        case .noChords?: words = String(localized: "No chords found on this page. The address stays in the box.")
+        case nil:
+            guard filled else { return }
+            words = String(localized: "Page read. The title and chart are filled in.")
         }
         AccessibilityNotification.Announcement(words).post()
     }
 
-    private func perform(_ effects: [PageLinkRead.Effect]) {
+    /// True when the song went into the box.
+    private func perform(_ effects: [PageLinkRead.Effect]) -> Bool {
+        var filled = false
         for effect in effects {
-            if case .fill(let song, let address) = effect { draft.fill(from: song, replacing: address) }
+            if case .fill(let song, let address) = effect { filled = draft.fill(from: song, replacing: address) }
         }
+        return filled
     }
 
     private func save() {
