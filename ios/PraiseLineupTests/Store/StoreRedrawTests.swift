@@ -103,7 +103,7 @@ final class StoreRedrawTests: XCTestCase {
         _ = store.song(ownSong)
         _ = store.thisSunday
         _ = store.lineup(for: store.thisSunday.id)
-        // What the song page and the Sunday page read besides those.
+        // The song page's and the Sunday page's own reads, then every other read a screen makes (`contentReads`).
         _ = store.currentSongID(ownSong)
         _ = store.canRemove(ownSong)
         _ = store.isUsed(ownSong)
@@ -113,6 +113,56 @@ final class StoreRedrawTests: XCTestCase {
         _ = store.parts
         _ = store.myRoles(in: store.thisSunday)
         _ = store.isReady(ownSong)
+        contentReads(store)
+    }
+
+    /// Every other member the screens read from the store, taken from `Screens/` and `App/`: each answers from the areas it shows (content:
+    /// songs, dates, groups, ready marks), so a write to ink, notes or settings does not tell it.
+    private func contentReads(_ store: ChurchStore) {
+        let service = store.thisSunday
+        _ = store.people
+        _ = store.identity
+        _ = store.isTeammateReady(store.me)
+        _ = store.hasPlannedDate
+        _ = store.showsGuide
+        _ = store.guideIsHidden
+        _ = store.showsGroupGuide
+        _ = store.groupGuideOffered
+        _ = store.isGroupStepDone(.invite)
+        _ = store.showsAnnouncement
+        _ = store.announcement
+        _ = store.leaderFirstName(of: service)
+        _ = store.groups
+        _ = store.hasSeveralGroups
+        _ = store.groupsToAddTo
+        _ = store.calendarGroups
+        _ = store.lineupEvents()
+        _ = store.openLook
+        _ = store.openGroupBlocked
+        _ = store.showStarterSongs
+        _ = store.hasOwnSongs
+        _ = store.hasPlus
+        _ = store.ownSongCount
+        _ = store.libraryName
+        _ = store.libraryEntries
+        _ = store.newSongIsMine
+        _ = store.newSongGroup
+        _ = store.removableSongIDs
+        _ = store.songbookSongs
+        _ = store.songbookPicks
+        _ = store.setlist
+        _ = store.revisions(of: ownSong)
+        _ = store.cantMake(service)
+        _ = store.unavailable(service)
+        _ = store.lookup(service.id)
+        _ = store.currentServiceIDs([service.id])
+        _ = store.fullSchedule
+        _ = store.peopleWithoutApp
+        _ = store.tempoTarget(for: ownSong, from: .library)
+        _ = store.myAway
+        _ = store.team
+        _ = store.reportedPosts
+        _ = store.name(of: store.me.key)
     }
 
     func testInkNotesAndSettingsDoNotTellAReaderOfThePersonTheSongOrTheDate() {
@@ -123,17 +173,28 @@ final class StoreRedrawTests: XCTestCase {
 
     func testAnEditToTheSongOrTheDateOrThePersonTellsThatReader() {
         XCTAssertTrue(told(seeded(), reading: { _ = $0.me }, after: { $0.setMe("Ruth") }))
+        // The date's id is taken before the read, so the read registers only what `lineup(for:)` itself reads, not `thisSunday`'s areas.
+        let lineupStore = seeded()
+        let date = lineupStore.thisSunday.id
         XCTAssertTrue(
             told(
-                seeded(), reading: { _ = $0.lineup(for: $0.thisSunday.id) },
-                after: { $0.saveLineup(Lineup(entries: [], scriptNote: "Hold the last chord"), for: $0.thisSunday.id) }))
+                lineupStore, reading: { _ = $0.lineup(for: date) },
+                after: { $0.saveLineup(Lineup(entries: [], scriptNote: "Hold the last chord"), for: date) }))
         var edited = Song(id: "own-new", title: "New", artist: "Ruth", key: "G", time: "4/4", bpm: 80, chordPro: "[G]Hello")
         edited.own = true
         XCTAssertTrue(told(seeded(), reading: { _ = $0.song("own-new") }, after: { _ = $0.add(edited) }))
     }
 
+    /// A shared note is queued for the server, so the queue's readers hear of it; Today's Practice reads the song's progress through its settings.
+    func testAWriteTellsTheReaderWhoseAreaItChanged() {
+        XCTAssertTrue(told(seeded(), reading: { _ = $0.waitingChangeCount }, after: note))
+        XCTAssertTrue(told(seeded(), reading: { _ = $0.practiceTarget() }, after: markProgress))
+    }
+
     func testMarkingASongReadyTellsAReaderOfThatMark() {
-        XCTAssertTrue(told(seeded(), reading: { _ = $0.isReady(self.ownSong) }, after: { $0.setReady(true, for: self.ownSong) }))
+        let store = seeded()
+        let date = store.thisSunday.id
+        XCTAssertTrue(told(store, reading: { _ = $0.isReady(self.ownSong, on: date) }, after: { $0.setReady(true, for: self.ownSong) }))
     }
 
     func testMarkingProgressDoesNotTellAReaderOfSongsButTellsAReaderOfThatSongsSettings() {

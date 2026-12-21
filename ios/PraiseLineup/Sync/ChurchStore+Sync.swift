@@ -6,16 +6,16 @@ import Foundation
 extension ChurchStore {
     /// Whether this device keeps a church that lives on the server.
     var isSynced: Bool { groupStore.isSynced }
-    var outbox: Outbox { state.sync?.outbox ?? Outbox() }
-    var conflicts: [SongConflict] { state.sync?.conflicts ?? [] }
+    var outbox: Outbox { reading(.syncQueue) { $0.sync?.outbox ?? Outbox() } }
+    var conflicts: [SongConflict] { reading(.syncQueue) { $0.sync?.conflicts ?? [] } }
     /// When the last sync round ended. Reading it follows `syncStamp`, which moves each round, so a page that shows it stays current.
     var lastSyncedAt: Date? {
         _ = syncStamp.rounds
         return reading(.syncBookkeeping) { $0.sync?.lastSyncedAt }
     }
-    var lastRefusal: String? { state.sync?.lastRefusal }
-    var since: Date? { state.sync?.since }
-    var myUserID: UUID? { state.account?.user.id }
+    var lastRefusal: String? { reading(.syncQueue) { $0.sync?.lastRefusal } }
+    var since: Date? { reading(.syncBookkeeping) { $0.sync?.since } }
+    var myUserID: UUID? { contentState.account?.user.id }
 
     // MARK: Starting and stopping
 
@@ -142,13 +142,13 @@ extension ChurchStore {
 
     /// The name a person reads for a key: a member's current name, or the name of a person without the app or of the sample band. nil for
     /// a member no longer in the group.
-    func name(of person: PersonKey) -> String? { state.name(of: person) }
+    func name(of person: PersonKey) -> String? { contentState.name(of: person) }
 
     /// The line under a teammate's name on the feed: their church role.
     func role(of person: PersonKey) -> String? {
         switch person {
         case .name(let name): isSynced ? nil : SampleTeam.role(of: name).map(plRoleText)
-        case .account(let id): state.account?.members.first { $0.userID == id }.map { plRoleText($0.role.detail(in: kind, part: $0.part)) }
+        case .account(let id): contentState.account?.members.first { $0.userID == id }.map { plRoleText($0.role.detail(in: kind, part: $0.part)) }
         }
     }
 
@@ -162,7 +162,7 @@ extension ChurchStore {
     }
 
     /// People who serve without the app and have no member linked yet.
-    var peopleWithoutApp: [PersonDTO] { state.peopleWithoutApp }
+    var peopleWithoutApp: [PersonDTO] { contentState.peopleWithoutApp }
 
     /// Whether this name can go to a new person: it is not empty and no member or other person has it.
     func canAddPerson(_ name: String, excluding: String? = nil) -> Bool {
@@ -333,9 +333,9 @@ extension ChurchStore {
     // MARK: Can't make it
 
     /// Whether this person told the leader they cannot make the date.
-    func cantMake(_ service: Service) -> Bool { state.cantMake(service.id) }
+    func cantMake(_ service: Service) -> Bool { contentState.cantMake(service.id) }
     /// For a leader: the members who told them they cannot make the date.
-    func unavailable(_ service: Service) -> [PersonKey] { state.unavailable(service.id) }
+    func unavailable(_ service: Service) -> [PersonKey] { contentState.unavailable(service.id) }
 
     /// Tells the leader this person cannot make a published date, or takes that back. Queued, so it goes when there is a connection.
     func setCantMake(_ cantMake: Bool, for service: Service) {

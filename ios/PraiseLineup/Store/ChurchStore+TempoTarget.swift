@@ -18,7 +18,7 @@ extension ChurchStore {
         case .library:
             guard let song = song(songID), !isParkedSong(songID) else { return .notOffered }
             if song.own == true { return .ownSong }
-            let inCustomSongs = state.customSongs.contains { $0.id == songID }
+            let inCustomSongs = contentState.customSongs.contains { $0.id == songID }
             if isJustMe { return inCustomSongs ? .groupSong : .thisPhone }
             return mayChangeGroupSong(song) && inCustomSongs ? .groupSong : .notOffered
         }

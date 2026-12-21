@@ -8,10 +8,10 @@ extension ChurchStore {
     /// Chose Just me and has not joined a church since.
     var isJustMe: Bool { groupStore.isJustMe }
 
-    var hasPlus: Bool { state.plus == true }
+    var hasPlus: Bool { contentState.plus == true }
 
     /// Songs this person added for themselves; starter songs and group songs never count.
-    var ownSongCount: Int { state.customSongs.filter { $0.own == true && $0.archived != true }.count }
+    var ownSongCount: Int { contentState.customSongs.filter { $0.own == true && $0.archived != true }.count }
 
     var freeSongsLeft: Int { max(0, Self.freeSongLimit - ownSongCount) }
 
@@ -28,7 +28,7 @@ extension ChurchStore {
             guard case .group(let id) = addTarget else { return true }
             return !groupsToAddTo.contains { $0.church.id == id }
         }
-        return isJustMe || (state.account?.church != nil && !isLeader)
+        return isJustMe || (contentState.account?.church != nil && !isLeader)
     }
 
     /// Add song and `add(_:)` share this check, so the sheet offers Plus exactly when a save would be refused.
@@ -76,7 +76,7 @@ extension ChurchStore {
     /// library of thousands) asks this once instead of scanning every song for each row (PLS-1166).
     var removableSongIDs: Set<String> {
         let leader = isLeader
-        return Set(state.customSongs.lazy.filter { self.canRemove($0, leader: leader) }.map(\.id))
+        return Set(contentState.customSongs.lazy.filter { self.canRemove($0, leader: leader) }.map(\.id))
     }
 
     func canRemove(_ song: Song, leader: Bool) -> Bool { !song.starter && (song.own == true || leader) }
@@ -164,7 +164,7 @@ extension ChurchStore {
 
     // MARK: The setlist
 
-    var setlist: PersonalSetlist { state.setlist ?? PersonalSetlist() }
+    var setlist: PersonalSetlist { contentState.setlist ?? PersonalSetlist() }
 
     var setlistSongs: [Song] { setlist.songIDs.compactMap(song) }
 

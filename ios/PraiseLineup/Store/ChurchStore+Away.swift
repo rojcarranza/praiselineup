@@ -4,7 +4,7 @@ import Foundation
 /// the open group's members' lists, as the server last sent them, which the rota reads.
 extension ChurchStore {
     /// This person's away ranges, soonest first.
-    var myAway: [AwayRange] { state.myAwayRanges }
+    var myAway: [AwayRange] { contentState.myAwayRanges }
 
     /// Replaces this person's away ranges, leaving out those that have ended. In a group on the server the list stays marked unsent until the server has it.
     func setMyAway(_ ranges: [AwayRange]) {
@@ -17,7 +17,7 @@ extension ChurchStore {
     func removeAway(_ range: AwayRange) { setMyAway(myAway.filter { $0 != range }) }
 
     /// Whether this person changed their list here and the server has not taken it yet.
-    var awayUnsent: Bool { state.myAway.unsent == true && state.myAway.userID != nil && state.myAway.userID == myUserID }
+    var awayUnsent: Bool { contentState.myAway.unsent == true && contentState.myAway.userID != nil && contentState.myAway.userID == myUserID }
 
     /// The server took `sent` and keeps `kept`. A change made while it was on its way stays unsent, to go next.
     func awaySent(_ sent: [AwayRange], kept: [AwayRange]) {
@@ -49,7 +49,7 @@ extension ChurchStore {
     func clearGroupAway() { if state.sync?.away.isEmpty == false { mutate { $0.sync?.away = [:] } } }
 
     /// A person's ranges: this person's own list, else what the server told this leader. A member knows only their own.
-    func awayRanges(of person: PersonKey) -> [AwayRange] { state.awayRanges(of: person, me: me.key, sample: launchOptions.sampleAway) }
+    func awayRanges(of person: PersonKey) -> [AwayRange] { contentState.awayRanges(of: person, me: me.key, sample: launchOptions.sampleAway) }
 
     /// Whether the person marked the day of `date` away.
     func isAway(_ person: PersonKey, on date: Date) -> Bool { awayRanges(of: person).contains { $0.contains(date) } }

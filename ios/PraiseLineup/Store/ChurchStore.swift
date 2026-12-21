@@ -225,6 +225,13 @@ final class ChurchStore {
         }
     }
 
+    /// The value for a read that shows content (songs, dates, groups, ready marks): it registers those four areas and not prefs, ink and notes or the
+    /// sync queue, so a screen that reads only content is not redrawn by a write to those.
+    var contentState: ChurchState {
+        track([.songs, .lineups, .groups, .practice])
+        return held
+    }
+
     /// Reads `body` against the store's value and registers only `areas` with the screen that is reading, so a write to another area does not redraw it.
     func reading<T>(_ areas: StoreArea..., body: (ChurchState) -> T) -> T {
         track(areas)
@@ -451,14 +458,14 @@ final class ChurchStore {
     /// A song of a group that is not open: it lives in that group's saved rows, not in this one's and not among the person's own.
     func isParkedSong(_ id: String) -> Bool { songStore.isParkedSong(id) }
 
-    var showStarterSongs: Bool { state.showStarterSongs == true }
+    var showStarterSongs: Bool { contentState.showStarterSongs == true }
 
     /// The tab of the person's own songs is listed only while they have one that is not archived (PLS-524).
-    var hasOwnSongs: Bool { state.listedSongs.contains { $0.own == true } }
+    var hasOwnSongs: Bool { contentState.listedSongs.contains { $0.own == true } }
     /// The name of that tab, as the person set it or "Mine" in the app's language. Always shown as it is, never translated again.
     /// A saved name that another tab has since taken, such as Church after joining one church, shows as "Mine" but is kept, and comes back once free (PLS-493).
     var libraryName: String {
-        guard let name = state.libraryName, case .name = LibraryName.check(name, taken: libraryNamesTaken) else { return plLocalizedString("Mine") }
+        guard let name = contentState.libraryName, case .name = LibraryName.check(name, taken: libraryNamesTaken) else { return plLocalizedString("Mine") }
         return name
     }
     /// The names another tab already has, which the library's name may not take: All, Starter, every group's full and tab name, and with one
@@ -499,7 +506,7 @@ final class ChurchStore {
 
     /// The server has the value that was sent. The mark clears only while the switch still holds it: an answer for an earlier flip leaves it.
     func starterSongsSent(_ on: Bool) { if state.showStarterSongs == on { mutate { $0.starterSongsUnsent = nil } } }
-    var starterSongsUnsent: Bool { state.starterSongsUnsent == true }
+    var starterSongsUnsent: Bool { contentState.starterSongsUnsent == true }
 
     /// Saves a song. A new song of this person's own past the free limit is refused (PRD I, L); editing one always saves.
     @discardableResult
@@ -609,7 +616,7 @@ final class ChurchStore {
     /// Whether a band member has marked the whole lineup ready: this person's own marks, the sample answer for the others.
     func isTeammateReady(_ member: Member) -> Bool {
         if member.key == me.key { return readyForSunday }
-        return isSynced ? state.serverSaysReady(member.key) : SampleChurch.teammatesReady[member.name] ?? false
+        return isSynced ? contentState.serverSaysReady(member.key) : SampleChurch.teammatesReady[member.name] ?? false
     }
 
     /// The leader's assign sheet: who plays what on one service.

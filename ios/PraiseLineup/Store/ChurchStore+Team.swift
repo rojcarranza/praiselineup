@@ -8,15 +8,15 @@ extension ChurchStore {
     /// This person once first run (or a routed launch) has said who they are; nil shows Welcome. `me` stands in with the
     /// sample leader until then.
     var identity: Member? {
-        if state.justMe, state.account?.church == nil { return me }
-        if let account = state.account { return account.church == nil ? nil : me }
-        return state.memberName == nil ? nil : me
+        if contentState.justMe, contentState.account?.church == nil { return me }
+        if let account = contentState.account { return account.church == nil ? nil : me }
+        return contentState.memberName == nil ? nil : me
     }
 
     func setIdentity(_ identity: Identity) { setMe(identity.name) }
 
     var people: [Member] {
-        guard let account = state.account, account.church != nil else {
+        guard let account = contentState.account, account.church != nil else {
             return launchOptions.teamSize.map(SampleChurch.band(of:)) ?? SampleChurch.people
         }
         return account.members.map { Member(name: $0.displayName, role: $0.role.detail(in: kind, part: $0.part), key: .account($0.userID)) }
@@ -117,7 +117,7 @@ extension ChurchStore {
 
     // MARK: The feed
 
-    var team: TeamState { state.team ?? TeamState() }
+    var team: TeamState { contentState.team ?? TeamState() }
 
     private func updateTeam(_ change: (inout TeamState) -> Void) {
         var t = team
@@ -142,7 +142,7 @@ extension ChurchStore {
     /// since has nothing left to decide. Before there is a group on the server, only the posts reported here. A row's time is the report's.
     var reportedPosts: [Post] {
         let t = team
-        let open = (state.sync?.reports ?? []).reversed().filter { !$0.postRemoved && !t.removed.contains($0.postID.uuidString) }
+        let open = (contentState.sync?.reports ?? []).reversed().filter { !$0.postRemoved && !t.removed.contains($0.postID.uuidString) }
         var listed: Set<String> = []
         let server = open.compactMap { report -> Post? in
             let id = report.postID.uuidString
@@ -160,7 +160,7 @@ extension ChurchStore {
     func isMine(_ post: Post) -> Bool { post.by == me.key }
 
     /// The author's name as the member list has it now, so a rename shows at once; the name the post came with for anyone the list does not hold.
-    func authorName(of post: Post) -> String { post.authorKey.flatMap { state.name(of: $0) } ?? post.author }
+    func authorName(of post: Post) -> String { post.authorKey.flatMap { contentState.name(of: $0) } ?? post.author }
 
     /// Posts as this person. Announcements are the leader's and are pinned.
     @discardableResult
