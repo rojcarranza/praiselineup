@@ -7,7 +7,10 @@ final class JustMeUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     /// `-plPayments` turns the purchase code on for the run (PLS-320: it is off in every shipped build); the tests of the free app leave it out.
-    private func launch(state: String? = nil, route: String? = nil, extra: [String] = [], payments: Bool = true, starterSwitch: String? = "1")
+    private func launch(
+        state: String? = nil, route: String? = nil, extra: [String] = [], payments: Bool = true, starterSwitch: String? = "1",
+        freshRoot: Bool = false
+    )
         -> XCUIApplication
     {
         var arguments: [String] =
@@ -16,7 +19,7 @@ final class JustMeUITests: UITestCase {
         if payments { arguments.append("-plPayments") }
         if let state { arguments += ["-plState", state] }
         if let route { arguments += ["-plRoute", route] }
-        let app = launch(LaunchScenario(arguments: arguments))
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: freshRoot))
         return app
     }
 
@@ -105,7 +108,7 @@ final class JustMeUITests: UITestCase {
         app.terminate()
 
         // The launch arguments stand in for earlier choices (this device keeps My part between runs): Skip must leave both as they are.
-        let skipped = launch(extra: ["-myPart", "Vocals"], starterSwitch: nil)
+        let skipped = launch(extra: ["-myPart", "Vocals"], starterSwitch: nil, freshRoot: true)
         skipped.buttons["Get started"].tap()
         skipped.buttons["choice-just-me"].tap()
         skipped.buttons["instrument-skip"].tap()
