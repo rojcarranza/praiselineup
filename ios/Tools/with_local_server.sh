@@ -17,6 +17,15 @@ set -u
 [ "$#" -gt 0 ] || { echo "usage: with_local_server.sh <command> [arguments]" >&2; exit 2; }
 backend="${PL_BACKEND_DIR:-$HOME/Dev/github.com/rojcarranza/praiselineup-backend}"
 [ -f "$backend/Package.swift" ] || { echo "The backend is not at $backend. Set PL_BACKEND_DIR to its folder." >&2; exit 1; }
+# A clone behind its origin lacks routes the app's tests need (the licensed catalog test failed for it as if the app were broken), so a
+# clone on a branch that is behind its origin/main stops the run. A detached checkout, such as the nightly's own of origin/main, is
+# tested as it is: fetching there could move origin/main past the commit the run was made to test. PL_ALLOW_STALE_BACKEND=1 tests the
+# clone anyway.
+if [ -z "${PL_ALLOW_STALE_BACKEND:-}" ] && git -C "$backend" symbolic-ref -q HEAD > /dev/null 2>&1; then
+  git -C "$backend" fetch --quiet origin main || echo "Could not fetch the backend's origin." >&2
+  behind=$(git -C "$backend" rev-list --count HEAD..origin/main 2> /dev/null || echo 0)
+  [ "${behind:-0}" -eq 0 ] || { echo "The backend clone $backend is $behind commits behind its origin/main: update it, or set PL_BACKEND_DIR to another checkout, or PL_ALLOW_STALE_BACKEND=1 to test it as it is." >&2; exit 1; }
+fi
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 export PATH="$HOME/.rd/bin:$PATH"
 command -v docker > /dev/null || { echo "docker is not installed, so there is no Postgres to make a database in." >&2; exit 1; }
