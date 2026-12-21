@@ -6,7 +6,7 @@ extension ChurchStore {
     static let freeSongLimit = 30
 
     /// Chose Just me and has not joined a church since.
-    var isJustMe: Bool { state.justMe && state.account?.church == nil }
+    var isJustMe: Bool { groupStore.isJustMe }
 
     var hasPlus: Bool { state.plus == true }
 

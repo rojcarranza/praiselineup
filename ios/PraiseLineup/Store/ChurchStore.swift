@@ -446,12 +446,10 @@ final class ChurchStore {
     var songs: [Song] { reading(.songs, .groups, .practice) { $0.listedSongs } }
 
     /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off. A parked group's songs too.
-    func song(_ id: String) -> Song? {
-        state.song(id) ?? state.visibleParked.values.lazy.compactMap { $0.songs.first { $0.id == id } ?? $0.rows.sync?.catalog.first { $0.id == id } }.first
-    }
+    func song(_ id: String) -> Song? { songStore.song(id) }
 
     /// A song of a group that is not open: it lives in that group's saved rows, not in this one's and not among the person's own.
-    func isParkedSong(_ id: String) -> Bool { state.song(id) == nil && song(id) != nil }
+    func isParkedSong(_ id: String) -> Bool { songStore.isParkedSong(id) }
 
     var showStarterSongs: Bool { state.showStarterSongs == true }
 
@@ -583,18 +581,7 @@ final class ChurchStore {
     // MARK: This Sunday, the team and the schedule
 
     /// Who is using this device (design: view as Leader or Member).
-    var me: Member {
-        if state.justMe, state.account?.church == nil {
-            return Member(name: state.account?.user.displayName ?? state.memberName ?? String(localized: "You"), role: "Member")
-        }
-        if let account = state.account {
-            return Member(
-                name: account.user.displayName,
-                role: account.church?.role.detail(in: kind, part: account.members.first { $0.userID == account.user.id }?.part) ?? "Member",
-                key: account.church == nil ? nil : .account(account.user.id))
-        }
-        return SampleChurch.people.first { $0.name == state.memberName } ?? SampleChurch.people[0]
-    }
+    var me: Member { groupStore.me }
     var isLeader: Bool { me.isLeader }
 
     func setMe(_ name: String) {
@@ -603,10 +590,10 @@ final class ChurchStore {
     }
 
     /// The services in date order; the sample schedule until a leader changes it.
-    var services: [Service] { state.serviceList() }
+    var services: [Service] { lineupStore.services }
 
     /// The next service: the first on the schedule.
-    var thisSunday: Service { services[0] }
+    var thisSunday: Service { lineupStore.thisSunday }
 
     /// The parts a date in this group can be filled with, in the group's order.
     var parts: [String] { state.account?.church?.parts ?? state.localParts ?? kind.defaultParts }

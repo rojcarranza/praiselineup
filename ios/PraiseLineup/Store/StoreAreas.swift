@@ -55,6 +55,8 @@ struct SongsArea: Equatable {
     var groupSongs: [String: [Song]] = [:]
     var starters: [String: [Song]] = [:]
     var catalog: [String: [Song]] = [:]
+    /// The Songbook songs a church's own copy replaced, which `song(_:)` skips in the bundled list.
+    var adopted: [String: Set<String>] = [:]
 
     init() {}
     init(_ s: ChurchState) {
@@ -70,6 +72,7 @@ struct SongsArea: Equatable {
         groupSongs = rowsByGroup(s) { $0.songs }
         starters = rowsByGroup(s) { $0.sync?.starters ?? [] }
         catalog = rowsByGroup(s) { $0.sync?.catalog ?? [] }
+        adopted = rowsByGroup(s) { $0.sync?.adopted ?? [] }
     }
 }
 
@@ -139,6 +142,8 @@ struct GroupsArea: Equatable {
     var dismissedAnnouncement: [String: String?] = [:]
     var people: [String: Snapshot] = [:]
     var reports: [String: Snapshot] = [:]
+    /// Whether each group has a sync row, which with a church makes the person synced (`isSynced`).
+    var synced: [String: Bool] = [:]
 
     init() {}
     init(_ s: ChurchState) {
@@ -160,6 +165,7 @@ struct GroupsArea: Equatable {
         dismissedAnnouncement = rowsByGroup(s) { $0.dismissedAnnouncement }
         people = rowsByGroup(s) { Snapshot($0.sync?.people ?? []) }
         reports = rowsByGroup(s) { Snapshot($0.sync?.reports ?? []) }
+        synced = rowsByGroup(s) { $0.sync != nil }
     }
 }
 
@@ -175,6 +181,7 @@ struct SyncQueueArea: Equatable {
             guard var sync = rows.sync else { return Snapshot(0) }
             sync.starters = []
             sync.catalog = []
+            sync.adopted = []
             sync.readyMarks = [:]
             sync.cantMake = []
             sync.unavailable = [:]

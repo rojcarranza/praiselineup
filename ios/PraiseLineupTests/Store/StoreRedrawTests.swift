@@ -95,6 +95,33 @@ final class StoreRedrawTests: XCTestCase {
                 }, after: endSyncRound))
     }
 
+    /// The reads a screen makes through the area stores: the person, the song page and the date page. Ink, notes and settings are other areas.
+    private func screenReads(_ store: ChurchStore) {
+        _ = store.isJustMe
+        _ = store.account
+        _ = store.me
+        _ = store.song(ownSong)
+        _ = store.thisSunday
+        _ = store.lineup(for: store.thisSunday.id)
+    }
+
+    func testInkNotesAndSettingsDoNotTellAReaderOfThePersonTheSongOrTheDate() {
+        XCTAssertFalse(told(seeded(), reading: screenReads, after: draw))
+        XCTAssertFalse(told(seeded(), reading: screenReads, after: note))
+        XCTAssertFalse(told(seeded(), reading: screenReads, after: markProgress))
+    }
+
+    func testAnEditToTheSongOrTheDateOrThePersonTellsThatReader() {
+        XCTAssertTrue(told(seeded(), reading: { _ = $0.me }, after: { $0.setMe("Ruth") }))
+        XCTAssertTrue(
+            told(
+                seeded(), reading: { _ = $0.lineup(for: $0.thisSunday.id) },
+                after: { $0.saveLineup(Lineup(entries: [], scriptNote: "Hold the last chord"), for: $0.thisSunday.id) }))
+        var edited = Song(id: "own-new", title: "New", artist: "Ruth", key: "G", time: "4/4", bpm: 80, chordPro: "[G]Hello")
+        edited.own = true
+        XCTAssertTrue(told(seeded(), reading: { _ = $0.song("own-new") }, after: { _ = $0.add(edited) }))
+    }
+
     func testMarkingProgressDoesNotTellAReaderOfSongsButTellsAReaderOfThatSongsSettings() {
         XCTAssertFalse(told(seeded(), reading: { _ = $0.songs }, after: markProgress))
         XCTAssertTrue(told(seeded(), reading: { _ = $0.prefs(self.ownSong) }, after: markProgress))

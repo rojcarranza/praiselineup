@@ -49,10 +49,7 @@ extension ChurchStore {
     }
 
     /// One date by the id a page was opened with, which follows the date to the server's id.
-    func service(_ id: String) -> Service? {
-        if case .here(let service) = state.lookup(id) { return service }
-        return nil
-    }
+    func service(_ id: String) -> Service? { lineupStore.service(id) }
 
     /// Dates held by the ids they were opened with, as the ids they go by now (the Schedule's open cards).
     func currentServiceIDs(_ ids: Set<String>) -> Set<String> { Set(ids.map(state.currentServiceID)) }

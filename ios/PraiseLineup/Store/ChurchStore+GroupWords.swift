@@ -1,7 +1,7 @@
 import Foundation
 
 extension ChurchStore {
-    var kind: GroupKind { state.account?.church?.kind ?? .church }
+    var kind: GroupKind { groupStore.kind }
     var words: GroupWords { GroupWords(kind: kind) }
 }
 

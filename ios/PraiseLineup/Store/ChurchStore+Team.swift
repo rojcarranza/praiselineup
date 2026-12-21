@@ -24,7 +24,7 @@ extension ChurchStore {
 
     // MARK: The account (piece 5)
 
-    var account: AccountSnapshot? { state.account }
+    var account: AccountSnapshot? { groupStore.account }
 
     /// The church's name: the signed-in church, or the sample church before sign-in.
     var churchName: String { state.account?.church?.name ?? SampleChurch.churchName }
