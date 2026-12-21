@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 /// The order a song is played in, shown as a guide above its chart (PLS-750): the order the chart writes its sections in, or the play order

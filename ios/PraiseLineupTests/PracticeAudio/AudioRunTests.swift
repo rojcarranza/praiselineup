@@ -8,6 +8,7 @@ import AVFoundation
 import Foundation
 import Testing
 
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// PLS-492 change 26, "Audio run". Source: the captain's answer `resume: carry-on` - after a phone call ends, the click carries on by itself where iOS allows it, as the pad does; otherwise it stays stopped until tapped. Every sound reads as

@@ -7,6 +7,8 @@
 import AVFoundation
 import XCTest
 
+@testable import ChordKit
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// The backing band (PLS-489, direction A): drums, a plucked bass and a chord pad made in code, played from the chart's chords in time on the click's own

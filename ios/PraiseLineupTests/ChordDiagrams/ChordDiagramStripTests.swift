@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import ChordDiagrams
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PLS-277, PRD 6.1 C "Diagram strip"): an optional strip above the chart shows a diagram for every chord in the song, following

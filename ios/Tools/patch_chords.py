@@ -15,7 +15,7 @@ refresh from chords-db would bring its wrong fingerings back. The tool then
 import json, os, sys, collections, itertools
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEST = os.path.join(HERE, "..", "PraiseLineup", "ChordDiagrams")
+DEST = os.path.join(HERE, "..", "Packages", "ChordDiagrams", "Sources", "ChordDiagrams")
 KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 PC = {n: i for i, n in enumerate(KEYS)}
 PC.update({"Db": 1, "D#": 3, "Gb": 6, "G#": 8, "A#": 10})

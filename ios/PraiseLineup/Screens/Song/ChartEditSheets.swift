@@ -1,3 +1,4 @@
+import ChordKit
 import SwiftUI
 
 /// What a chord picker picks for (PLS-112): a chord this person plays in the team's place, the chord the team's chart changes to, or one

@@ -1,3 +1,5 @@
+import ChordKit
+import PracticeAudio
 import SwiftUI
 
 /// How the chart follows the song: chord lights on the click's beat, and time-based auto-scroll. A streamed recording never moves the light (PLS-786).

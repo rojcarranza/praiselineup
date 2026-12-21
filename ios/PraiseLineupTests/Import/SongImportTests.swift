@@ -7,6 +7,7 @@ import PDFKit
 import UIKit
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PRE-9 piece 5, done when): "a test on this Mac reads all 193 files in the Worship Chords folder where they are, without

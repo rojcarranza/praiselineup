@@ -2,6 +2,7 @@
 
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// PLS-786 piece 2: "the player bar shows a button per sung part from timed lyrics", in the order the recording sings them. The lyrics are the

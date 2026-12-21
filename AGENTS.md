@@ -9,7 +9,7 @@ Unit test files sit in folders that mirror the top folders of `ios/PraiseLineup`
 A new unit test is written in Swift Testing, with `@Test(arguments:)` where cases repeat, when its code needs no main actor.
 Main-actor code is tested in XCTest or in a `.serialized` Swift Testing suite, because Swift Testing starts tests together and each time limit runs while a test waits for the main actor.
 `ios/Tools/check_test_actors.py` (a lint step) fails a new unit test file that uses XCTest with no main-actor test; today's files are on `.baseline-lint-known`.
-The app's folders have an order, lowest first (`docs/ARCHITECTURE.md`, "Folder order"): a folder uses only folders below it, and `ios/Tools/check_folder_order.py` (a lint step) fails a new reference to a folder above; `ChordKit`, `ChordDiagrams`, `PracticeAudio` and `Domain` use nothing above them.
+The app's folders have an order, lowest first (`docs/ARCHITECTURE.md`, "Folder order"): a folder uses only folders below it, and `ios/Tools/check_folder_order.py` (a lint step) fails a new reference to a folder above; `ChordKit`, `ChordDiagrams` and `PracticeAudio` are local Swift packages in `ios/Packages/`, which the compiler holds to use nothing above them, and `Domain` uses nothing above it.
 
 Before you judge or build a change, read `VISION.md`: it says what PraiseLineup accepts and resists.
 A review that returns findings, a verdict or a risk assessment is a judgement too: read `VISION.md` before you write one, not only the diff and the tests.

@@ -10,6 +10,7 @@
 import Foundation
 import Testing
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PLS-463, the captain: "There are chords in the chart that's incorrect ... let's validate all the chord charts"): a chart can write

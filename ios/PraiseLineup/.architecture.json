@@ -11,14 +11,14 @@
     { "name": "Song page", "path": "ios/PraiseLineup/Screens/Song", "about": "A song's chart, drawing, Edit chart and the click beside it", "group": "What a person sees" },
     { "name": "Stage mode", "path": "ios/PraiseLineup/Screens/Stage", "about": "The full-screen set a band plays from", "group": "What a person sees" },
     { "name": "Import", "path": "ios/PraiseLineup/Import", "about": "Reads songs from pictures and files", "group": "What a person sees" },
-    { "name": "ChordKit", "path": "ios/PraiseLineup/ChordKit", "about": "Reads and writes ChordPro, transposes, times a chart to a recording; uses no other folder", "group": "What the app knows" },
-    { "name": "ChordDiagrams", "path": "ios/PraiseLineup/ChordDiagrams", "about": "Guitar, ukulele and piano shapes for a chord", "group": "What the app knows" },
+    { "name": "ChordKit", "path": "ios/Packages/ChordKit", "about": "Reads and writes ChordPro, transposes, times a chart to a recording; a local Swift package that uses nothing of the app", "group": "What the app knows" },
+    { "name": "ChordDiagrams", "path": "ios/Packages/ChordDiagrams", "about": "Guitar, ukulele and piano shapes for a chord", "group": "What the app knows" },
     { "name": "Domain", "path": "ios/PraiseLineup/Domain", "about": "The church's songs, dates, lineups and groups as models and rules, with no store, server or screen", "group": "What the app knows" },
     { "name": "Store", "path": "ios/PraiseLineup/Store", "about": "ChurchStore, the one state object saved to church.json, and its areas", "group": "What the app knows" },
     { "name": "Account", "path": "ios/PraiseLineup/Account", "about": "Sign-in, the session and the server client", "group": "What the app knows" },
     { "name": "Sync", "path": "ios/PraiseLineup/Sync", "about": "Sends waiting changes and pulls the server's", "group": "What the app knows" },
     { "name": "Notifications", "path": "ios/PraiseLineup/Notifications", "about": "Push, reminders and the Calendar link", "group": "What the app knows" },
-    { "name": "Practice audio", "path": "ios/PraiseLineup/PracticeAudio", "about": "Click, pad, tuner and the one audio session", "group": "Sound" },
+    { "name": "Practice audio", "path": "ios/Packages/PracticeAudio", "about": "Click, pad, tuner and the one audio session", "group": "Sound" },
     { "name": "Listen", "path": "ios/PraiseLineup/Listen", "about": "A song's recording from Spotify or Apple Music", "group": "Sound" }
   ],
   "outside": [

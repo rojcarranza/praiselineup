@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Asking LRCLIB for a recording's timed lyrics (PLS-706 part 2). The answer is the start of a real search answer for "Holy, Holy, Holy",

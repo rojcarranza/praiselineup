@@ -1,3 +1,4 @@
+import ChordKit
 import SwiftUI
 
 /// The order a song is played in, as section tags joined by arrows (PLS-750, design `components/SongOrder`): each tag in its section's colour

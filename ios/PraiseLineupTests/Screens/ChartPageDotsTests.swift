@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// How the song page's fit keeps a paged chart clear of the page dots (#1047). These tests stand apart from `ChartFitTests`, whose sweep over

@@ -52,7 +52,7 @@ It is a client of its own backend, `praiselineup-backend`, a Swift server on Vap
 | Backend client | `APIClient` (`ios/PraiseLineup/Account/APIClient.swift`), written by hand over URLSession | The app does not use a generated client; see section 17 |
 | Local store | As built: one JSON file, `church.json` in Application Support, written atomically by `ChurchStore`, with the outbox inside it; a file it cannot read is kept, never written over (section 6). GRDB was the plan (Inference, section 21) and is not used. | Offline store and outbox; see [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Audio | AVAudioEngine; AVAudioPlayerNode | Sample-accurate click, tuner input |
-| Chord engine | `ChordKit`, new Swift code; as built a folder in the app target (`ios/PraiseLineup/ChordKit`), not a Swift package (section 4) | No GPL dependency (source 1) |
+| Chord engine | `ChordKit`, new Swift code; as built a local Swift package (`ios/Packages/ChordKit`, section 4) | No GPL dependency (source 1) |
 | Chord diagrams | chords-db JSON (MIT, source 1), bundled | Open guitar and ukulele fingering data, corrected and extended by `ios/Tools/patch_chords.py`; the piano keyboard is worked out from the chord, with no data |
 | Sign-in | AuthenticationServices (Sign in with Apple; Google's sign-in page in the system's web sign-in sheet) | The Apple or Google token is exchanged for the server's session token (backend spec section 9) |
 | Push | APNs registration; tokens sent to `PUT /devices/{token}` | Sent by the backend; a push also triggers a fetch |
@@ -100,7 +100,7 @@ As built, the local store is one JSON file with the outbox inside it, not GRDB (
 ## 4. Repository layout
 
 This is the planned layout.
-As built, the modules are folders in the app target under `ios/PraiseLineup/`, and the only Swift package is Spotify's SDK; [ARCHITECTURE.md](ARCHITECTURE.md) lists the folders as built.
+As built, three of its packages exist as local Swift packages in `ios/Packages/` (`ChordKit`, `ChordDiagrams`, and `PracticeAudio`, which uses ChordKit), the other modules are folders in the app target under `ios/PraiseLineup/`, and Spotify's SDK is the one remote package; [ARCHITECTURE.md](ARCHITECTURE.md) lists the folders as built.
 
 ```
 praiselineup/
@@ -125,12 +125,12 @@ Only the account and sync code call `APIClient`.
 | Module | Responsibility |
 |---|---|
 | Domain | Church, Team, Member, Song, Lineup, Rota, Post; role rules as pure functions with unit tests |
-| ChordKit | ChordPro parse; transpose with correct sharps and flats; capo; Nashville; lyrics only; arrangement expansion; credits directives |
-| ChordDiagrams | Guitar and ukulele fingerings and alternatives per chord from chords-db, bundled so they work offline, corrected where a fingering sounded notes outside its chord, a reader that turns any spelling of a chord's quality (`ma7`, `Δ7`, `m7(♭5)`, `6/9`, `sus`, `2`) into its notes, a lookup that shows only fingerings that sound the chord (a chord with none shows the largest simpler chord inside it, with a line saying so; a guitar slash chord with no fingering that has its bass lowest says, for each fingering, whether that shape plays the bass), and a piano keyboard worked out from the same notes; a sheet when a chord is tapped (a long press in stage mode), with a Guitar, Ukulele and Piano switch remembered on the device; with a capo, the shape played, and on the piano the chord as it sounds |
+| ChordKit (`ios/Packages/ChordKit`, a local package) | ChordPro parse; transpose with correct sharps and flats; capo; Nashville; lyrics only; arrangement expansion; credits directives |
+| ChordDiagrams (`ios/Packages/ChordDiagrams`, a local package that uses ChordKit) | Guitar and ukulele fingerings and alternatives per chord from chords-db, bundled so they work offline, corrected where a fingering sounded notes outside its chord, a reader that turns any spelling of a chord's quality (`ma7`, `Δ7`, `m7(♭5)`, `6/9`, `sus`, `2`) into its notes, a lookup that shows only fingerings that sound the chord (a chord with none shows the largest simpler chord inside it, with a line saying so; a guitar slash chord with no fingering that has its bass lowest says, for each fingering, whether that shape plays the bass), and a piano keyboard worked out from the same notes; a sheet when a chord is tapped (a long press in stage mode), with a Guitar, Ukulele and Piano switch remembered on the device; with a capo, the shape played, and on the piano the chord as it sounds |
 | SongView | The shared toolbar for song chart, practice song and stage mode: key picker, capo, lyrics only, metronome, Nashville, diagram strip, text size; applies the personal or team key (PRD 6.1 C). The metronome bar drives beat lights and auto-scroll from the click's beat callbacks. Also Fit, Columns, A− and A+, and the Notes switch |
 | FitLayout | A custom SwiftUI `Layout` that places sections in one, two (the Auto default), or three columns and finds the largest text size at which the whole song fits. On wide displays, a third column is used only when every chord line fits one row (section 9) |
 | SongNotes | Notes anchored to a section and line; private or shared; shown beside their line; hidden by one switch |
-| PracticeAudio.Metronome | Lookahead scheduling on the audio clock, accents, count-in, tempo map per lineup, background audio |
+| PracticeAudio.Metronome (in `ios/Packages/PracticeAudio`, a local package that uses ChordKit) | Lookahead scheduling on the audio clock, accents, count-in, tempo map per lineup, background audio |
 | PracticeAudio.Tuner | Microphone input tap, YIN pitch detection, cents display |
 | Backend | `ChurchStore` methods over APIClient; session token handling; maps server errors to messages |
 | SyncStore | Local tables, outbox, one-call change fetch from `/changes?since=`, conflict prompts |

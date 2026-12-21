@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 import PencilKit
 import os

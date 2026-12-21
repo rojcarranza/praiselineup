@@ -2,6 +2,7 @@ import PDFKit
 import UIKit
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 final class PictureSheetTests: XCTestCase {

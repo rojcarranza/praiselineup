@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 // Typed notes on a song's chart (PRD 6.1 C "Notes in songs", Q17). A person taps a line or a section's heading and types "softly here".

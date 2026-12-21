@@ -1,3 +1,4 @@
+import ChordKit
 import CoreGraphics
 import Foundation
 import ImageIO

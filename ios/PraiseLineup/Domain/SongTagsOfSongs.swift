@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 extension SongTags {

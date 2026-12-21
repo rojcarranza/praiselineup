@@ -5,6 +5,7 @@ import SwiftUI
 import UIKit
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PRE-9 piece 2, done when): "each hymn fits one iPad screen held sideways at 14 pt and hiding notes reruns the fit".
