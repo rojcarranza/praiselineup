@@ -27,14 +27,16 @@ import Testing
     @Test("a tap over words, chords or nothing reads nothing", arguments: ["", "Amazing grace", "[G]Amazing\nsee \(address)", "example.org"])
     func tapReadsNothingElse(text: String) {
         var link = PageLinkRead()
-        #expect(link.handle(.tap(text: text)).isEmpty)
+        let none = link.handle(.tap(text: text))
+        #expect(none.isEmpty)
         #expect(link.phase == .idle)
     }
 
     @Test func aSecondTapWhileReadingStartsNothing() {
         var link = PageLinkRead()
         link.handle(.tap(text: Self.address))
-        #expect(link.handle(.tap(text: Self.address)).isEmpty)
+        let none = link.handle(.tap(text: Self.address))
+        #expect(none.isEmpty)
     }
 
     @Test func aPageReadFillsTheBoxOnce() {
@@ -43,14 +45,16 @@ import Testing
         let effects = link.handle(.finished(address: Self.address, .success(Self.page)))
         #expect(effects.count == 1)
         #expect(link.phase == .idle)
-        #expect(link.handle(.finished(address: Self.address, .success(Self.page))).isEmpty, "an answer nobody waits for is dropped")
+        let none = link.handle(.finished(address: Self.address, .success(Self.page)))
+        #expect(none.isEmpty, "an answer nobody waits for is dropped")
     }
 
     @Test("a failed reading keeps its problem while the address stays, and clears when the box changes", arguments: problems)
     func aFailedReadingKeepsItsProblem(problem: ShareImport.Problem) {
         var link = PageLinkRead()
         link.handle(.tap(text: Self.address))
-        #expect(link.handle(.finished(address: Self.address, .failure(problem))).isEmpty)
+        let none = link.handle(.finished(address: Self.address, .failure(problem)))
+        #expect(none.isEmpty)
         #expect(link.problem == problem)
         link.handle(.boxChanged(" \(Self.address) "))
         #expect(link.problem == problem)
@@ -62,14 +66,16 @@ import Testing
         var link = PageLinkRead()
         link.handle(.tap(text: Self.address))
         link.handle(.boxChanged("My own words"))
-        #expect(link.handle(.finished(address: Self.address, .success(Self.page))).isEmpty)
+        let none = link.handle(.finished(address: Self.address, .success(Self.page)))
+        #expect(none.isEmpty)
         #expect(link.phase == .idle)
     }
 
     @Test func theFillReplacesTheAddressAndTakesTheCreditsTheBoxLacks() {
         var draft = SongEditorDraft()
         draft.text = Self.address
-        #expect(draft.fill(from: Self.page, replacing: Self.address))
+        let filled = draft.fill(from: Self.page, replacing: Self.address)
+        #expect(filled)
         #expect(draft.title == "Amazing Grace")
         #expect(draft.writers == "John Newton")
         #expect(draft.key == "G")
@@ -81,13 +87,15 @@ import Testing
         draft.text = Self.address
         draft.title = "My title"
         draft.writers = "Me"
-        #expect(draft.fill(from: Self.page, replacing: Self.address))
+        let filled = draft.fill(from: Self.page, replacing: Self.address)
+        #expect(filled)
         #expect(draft.title == "My title")
         #expect(draft.writers == "Me")
 
         var typed = SongEditorDraft()
         typed.text = "Verse 1\nMy own words"
-        #expect(!typed.fill(from: Self.page, replacing: Self.address))
+        let filledTyped = typed.fill(from: Self.page, replacing: Self.address)
+        #expect(!filledTyped)
         #expect(typed.text == "Verse 1\nMy own words")
         #expect(typed.title.isEmpty)
     }
