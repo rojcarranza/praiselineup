@@ -46,14 +46,22 @@ class SlowProxyTests(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.shutdown)
         self.port = free_port()
-        self.proxy = subprocess.Popen([sys.executable, PROXY, str(self.port), str(server.server_port), self.rules])
+        self.proxy = subprocess.Popen([sys.executable, PROXY, str(self.port), str(server.server_port), self.rules])  # baseline:allow-test-process (the proxy is a script run as a process; its files are what the tests read)
         self.addCleanup(self.proxy.kill)
-        for _ in range(50):
-            try:
-                socket.create_connection(("127.0.0.1", self.port), timeout=0.2).close()
-                break
-            except OSError:
-                time.sleep(0.1)
+        self.until(lambda: self.listening())
+
+    def listening(self):
+        try:
+            socket.create_connection(("127.0.0.1", self.port), timeout=0.2).close()
+            return True
+        except OSError:
+            return False
+
+    def until(self, condition, seconds=10):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end and not condition():
+            threading.Event().wait(0.05)
+        self.assertTrue(condition())
 
     def post(self, path):
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
@@ -73,8 +81,7 @@ class SlowProxyTests(unittest.TestCase):
         answer = []
         asked = threading.Thread(target=lambda: answer.append(self.post("/churches/c1/songs")))
         asked.start()
-        time.sleep(0.4)
-        self.assertEqual(self.lines(".held"), ["POST", "/churches/c1/songs"])
+        self.until(lambda: self.lines(".held") == ["POST", "/churches/c1/songs"])
         self.assertEqual(self.lines(".reached"), [])
         asked.join()
         self.assertEqual(answer, [200])
