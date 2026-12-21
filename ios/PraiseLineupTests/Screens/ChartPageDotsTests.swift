@@ -70,7 +70,8 @@ final class ChartPageDotsTests: XCTestCase {
             return ChartFitter(sections: [section], display: .identity, traits: traits, beatsPerBar: song.beatsPerBar, displayScale: scale)
         }
         func drawn(_ scale: CGFloat) -> CGFloat {
-            let chart = PLChordChart(sections: [section], size: 14, plan: fitter(scale).plan(of: [section], size: 14, width: 397))
+            let plan = fitter(scale).plan(of: [section], size: 14, width: 397)
+            let chart = PLChordChart(sections: [section], size: 14, plan: plan, beatsPerBar: song.beatsPerBar)
                 .environment(\.dynamicTypeSize, .accessibility4)
             return drawnSize(chart, scale: scale, in: CGSize(width: 397, height: 10_000)).height
         }

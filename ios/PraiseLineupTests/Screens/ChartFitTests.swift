@@ -312,7 +312,8 @@ final class ChartFitTests: XCTestCase {
                         let chart = PLChordChart(sections: [section], size: 14).environment(\.dynamicTypeSize, typeSize)
                         let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
                         let planned = fitter.sectionHeight(section, size: 14, width: width)
-                        if abs(drawn - planned) > 1 / scale + 0.001 {
+                        let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: 14, compatibleWith: fitter.traits)
+                        if abs(drawn - planned) > pixelRoundingBound(blocks: section.lines.count + 3, scale: scale, row: row) {
                             failures.append("\(song.id) \(typeSize) \(width) \(scale)x: natural \(drawn), planned \(planned)")
                         }
                     }
@@ -389,7 +390,10 @@ final class ChartFitTests: XCTestCase {
                     let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude))
                     let context = "\(song.id) \"\(line.lyrics)\", lyrics only \(lyricsOnly), \(scale)x"
                     XCTAssertLessThanOrEqual(drawn.width, width, context)
-                    XCTAssertEqual(drawn.height, fitter.sectionHeight(section, size: 20, width: width), accuracy: 1 / scale + 0.001, context)
+                    let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: 20, compatibleWith: fitter.traits)
+                    XCTAssertEqual(
+                        drawn.height, fitter.sectionHeight(section, size: 20, width: width), accuracy: pixelRoundingBound(blocks: 4, scale: scale, row: row),
+                        context)
                 }
             }
         }

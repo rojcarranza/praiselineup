@@ -7,7 +7,7 @@ import XCTest
 
 @testable import PraiseLineup
 
-/// Intent (the review of the chart plan): the song page and stage mode change Lyrics only or the size a render before their refit hands the chart
+/// Intent (the review of the chart plan): the song page and stage mode change Lyrics only a render before their refit hands the chart
 /// a new plan. A plan made for chords over the words must not be drawn on a chart without them: a wrapped line with a chord over nothing has
 /// fewer pieces then, and the plan's piece numbers ran past them. The chart draws as it would with no plan instead.
 final class ChartPlanInputsTests: XCTestCase {

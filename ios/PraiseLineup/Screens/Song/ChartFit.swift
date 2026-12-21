@@ -581,11 +581,26 @@ struct ChartFitter {
         // Otherwise the rows ChartLineWrap gives it, and only a row with a chord has a chord row.
         let pieces = line.pieces(showingChords: hasChords)
         var items = wrapItems(pieces, size: size, hasChords: hasChords)
-        // A word wider than the row wraps inside it, so it stands as many lines tall as it needs; a note wraps between its words.
-        func lines(_ itemWidth: CGFloat) -> CGFloat { max((itemWidth / width).rounded(.up), 1) }
-        // A chord wider than the row wraps inside it too (PREB-55), as tall as its lines.
-        func chordLines(_ item: ChartLineWrap.Item) -> CGFloat { item.chordWidth > width ? lines(item.chordWidth) : 1 }
-        var heights = zip(pieces, items).map { piece, item in (piece.chord == nil ? 0 : chordH * chordLines(item)) + lyricH * lines(item.width) }
+        // A word or chord wider than the row wraps inside it (PREB-55), as many lines tall as SwiftUI breaks it into; a note wraps between its words.
+        // A word's trailing space hangs past the row's edge without a new line, so the lines are read from the text itself, not from its width.
+        func rows(_ text: String, _ face: UIFont, wider: Bool, room: CGFloat) -> CGFloat {
+            guard wider else { return 1 }
+            let wrapped = (text as NSString).boundingRect(
+                with: CGSize(width: max(room, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: face],
+                context: nil
+            ).height
+            return max((wrapped / face.lineHeight).rounded(), 1)
+        }
+        let lyricFace = font("Figtree-Regular", size, .body)
+        let chordFace = font("Figtree-Bold", size * 0.92, .body)
+        let lyricLines = zip(pieces, items).map { piece, item in
+            rows(piece.text.isEmpty ? " " : piece.text, lyricFace, wider: item.width > width, room: width)
+        }
+        let chordLines = zip(pieces, items).map { piece, item in
+            piece.chord.map { rows(display.shown(for: $0), chordFace, wider: item.chordWidth > width, room: width - size * 0.35) } ?? 1
+        }
+        var chordParts = (0..<pieces.count).map { pieces[$0].chord == nil ? 0 : chordH * chordLines[$0] }
+        var lyricParts = (0..<pieces.count).map { lyricH * lyricLines[$0] }
         var noteLines: CGFloat = 1
         if let noteWidth, let note = line.note {
             items.append(ChartLineWrap.Item(width: noteWidth))
@@ -595,11 +610,19 @@ struct ChartFitter {
                 attributes: [.font: noteFont], context: nil
             ).height
             noteLines = noteWidth > width ? max((wrapped / noteFont.lineHeight).rounded(), 1) : 1
-            heights.append(chip * noteLines)
+            chordParts.append(0)
+            lyricParts.append(chip * noteLines)
         }
+        let heights = zip(chordParts, lyricParts).map { $0 + $1 }
         let placed = ChartLineWrap.place(items, in: width)
-        var rowHeights: [Int: CGFloat] = [:]
-        for (i, placement) in placed.enumerated() { rowHeights[placement.row] = max(rowHeights[placement.row] ?? 0, heights[i]) }
+        // A row is as tall as its tallest chord over its tallest words, as the line's own layout stacks them, not its tallest piece.
+        var rowChord: [Int: CGFloat] = [:]
+        var rowLyric: [Int: CGFloat] = [:]
+        for (i, placement) in placed.enumerated() {
+            rowChord[placement.row] = max(rowChord[placement.row] ?? 0, chordParts[i])
+            rowLyric[placement.row] = max(rowLyric[placement.row] ?? 0, lyricParts[i])
+        }
+        let rowHeights = rowChord.merging(rowLyric) { $0 + $1 }
         var tops: [Int: CGFloat] = [:]
         var y: CGFloat = 0
         for row in rowHeights.keys.sorted() {
@@ -619,7 +642,7 @@ struct ChartFitter {
             var item = ChartLinePlan.Item(
                 index: i,
                 frame: CGRect(x: placement.x, y: bottom - heights[i], width: frameWidth, height: heights[i]),
-                chordHeight: pieces[i].chord == nil ? 0 : chordH * chordLines(items[i]), wraps: wraps,
+                chordHeight: pieces[i].chord == nil ? 0 : chordH * chordLines[i], wraps: wraps,
                 chordWraps: pieces[i].chord != nil && items[i].chordWidth > width)
             if let from = placement.hyphenFrom { item.hyphen = CGRect(x: from, y: bottom - lyricH, width: placement.x - from, height: lyricH) }
             plan.items.append(item)

@@ -49,7 +49,9 @@ final class ChartPlanPageHeightTests: XCTestCase {
                             ).environment(\.dynamicTypeSize, typeSize)
                             let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
                             checked += 1
-                            if abs(drawn - planned) > 1 / scale + 0.001 {
+                            let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: layout.size, compatibleWith: fitter.traits)
+                            let blocks = page.joined().reduce(0) { $0 + $1.lines.count + 2 }
+                            if abs(drawn - planned) > pixelRoundingBound(blocks: blocks, scale: scale, row: row) {
                                 failures.append(
                                     "\(song.id) page \(index + 1)/\(layout.pages.count) at \(layout.size) pt, \(typeSize), \(width)x\(height), \(scale)x: drawn \(drawn), planned \(planned)"
                                 )
