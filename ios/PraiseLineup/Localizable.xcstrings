@@ -18864,6 +18864,46 @@
           }
         }
       }
+    },
+    "Read this page": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lees deze pagina"
+          }
+        }
+      }
+    },
+    "Reading the page": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagina lezen"
+          }
+        }
+      }
+    },
+    "This page did not load. Check your connection. The address stays in the box.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze pagina is niet geladen. Controleer je verbinding. Het webadres blijft in het vak."
+          }
+        }
+      }
+    },
+    "No chords found on this page. The address stays in the box.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen akkoorden gevonden op deze pagina. Het webadres blijft in het vak."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
