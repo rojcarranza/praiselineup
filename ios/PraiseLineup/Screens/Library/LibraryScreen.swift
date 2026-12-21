@@ -62,7 +62,15 @@ struct LibraryScreen: View {
                     }
                 }
                 AddSongSheet(
-                    onPaste: add { onOpen(.pasteChords) }, onType: add { onOpen(.songEditor(nil)) },
+                    onWrite: add { onOpen(.songEditor(nil)) },
+                    onPastedText: { text in
+                        showAdd = false
+                        if canAdd() { onOpen(.pastedSong(text)) } else { showPlus = true }
+                    },
+                    onPasted: { pasted in
+                        showAdd = false
+                        if canAdd() { importPasted(pasted) } else { showPlus = true }
+                    },
                     onImport: { urls in
                         showAdd = false
                         if canAdd() { importFiles(urls) } else { showPlus = true }
@@ -201,6 +209,11 @@ struct LibraryScreen: View {
             })
     }
 
+    /// A picture or a PDF from the clipboard, read as an import of one.
+    private func importPasted(_ pasted: PastedClipboard) {
+        imports.start(pasted: pasted, target: store.addTarget, existing: { store.songs })
+    }
+
     /// Photos from Photos, each read as its own song. They are read where the picker holds them, in memory, and never saved.
     private func importPhotos(_ items: [PhotosPickerItem]) {
         imports.start(
@@ -237,10 +250,16 @@ struct LibraryScreen: View {
     }
 }
 
-/// Add song: pick from the Songbook (PLS-923), paste chords and lyrics, type ChordPro, import song files, choose from Photos, scan a chord sheet or combine songs.
+/// Add song (PRD 6.1 J, L): Add to, Pick from the Songbook (PLS-923), Import a chord sheet and Create a song. Each of the last two opens its short
+/// list under it; the app reads what was brought, so there is no type to choose. Paste is a row of the import list because the system Paste
+/// button is a view, which a menu cannot hold.
 struct AddSongSheet: View {
-    var onPaste: () -> Void
-    var onType: () -> Void
+    /// Write it: a new song in the one editor.
+    var onWrite: () -> Void
+    /// Text from the clipboard: a new song in the editor with the text already read.
+    var onPastedText: (String) -> Void
+    /// A picture or a PDF from the clipboard: an import.
+    var onPasted: (PastedClipboard) -> Void
     var onImport: ([URL]) -> Void
     var onPhotos: ([PhotosPickerItem]) -> Void = { _ in }
     /// The pages of one camera scan, upright and in order.
@@ -249,6 +268,9 @@ struct AddSongSheet: View {
     var onClose: () -> Void
     /// A Just me player's own songs so far, for the "8 of 30 free songs used" line; nil when songs do not count.
     var freeSongs: Int?
+    /// The list open under its row; opening one closes the other.
+    private enum Panel { case importing, creating }
+    @State private var panel: Panel?
     @State private var showImporter = false
     @State private var showPhotos = false
     @State private var photos: [PhotosPickerItem] = []
@@ -277,6 +299,21 @@ struct AddSongSheet: View {
         }
     }
 
+    /// A row that opens or closes its list, with the mark of which it will do.
+    private func opener(_ which: Panel, icon: String, tile: PLRowTile, title: String, subtitle: String, id: String) -> some View {
+        PLListRow(icon: icon, tile: tile, title: title, subtitle: subtitle, wholeWords: true, action: { panel = panel == which ? nil : which }) {
+            PLIcon(name: panel == which ? "chevron-up" : "chevron-down", size: 18, color: PLColor.textTertiary)
+        }
+        .accessibilityValue(panel == which ? "Expanded" : "Collapsed")
+        .accessibilityIdentifier(id)
+    }
+
+    /// The list under its row: sunken, so it reads as a part of the row above.
+    private func listRows<Content: View>(@ViewBuilder _ rows: () -> Content) -> some View {
+        VStack(spacing: 0) { rows() }
+            .padding(.leading, 28).background(PLColor.surfaceSunken)
+    }
+
     var body: some View {
         PLSheetContent(title: "Add song", onClose: onClose) {
             if store.hasSeveralGroups { addTo.padding(.bottom, PLSpace.s5) }
@@ -288,33 +325,12 @@ struct AddSongSheet: View {
                     }
                     .accessibilityIdentifier("add-song-songbook")
                 }
-                PLListRow(
-                    icon: "clipboard-paste", tile: .green, title: "Paste chords and lyrics",
-                    subtitle: "Chords above the words, as copied from any chord sheet", accessory: .chevron, action: onPaste)
-                PLListRow(
-                    icon: "pencil-line", title: "Type ChordPro", subtitle: "Chords in square brackets, with a live preview and the credits",
-                    accessory: .chevron, action: onType)
-                PLListRow(
-                    icon: "file-down", tile: .sky, title: "Import song files",
-                    subtitle: "Chord sheets from Files: PDF, Word, RTF, text, ChordPro or OnSong", accessory: .chevron
-                ) { showImporter = true }
-                PLListRow(
-                    icon: "photo-on-rectangle", tile: .shout, title: "Choose from Photos",
-                    subtitle: String(localized: "A picture of a chord sheet, read on this \(plDeviceWord)"), accessory: .chevron
-                ) { showPhotos = true }
-                .accessibilityIdentifier("add-song-photos")
-                if DocumentScanner.isAvailable {
-                    PLListRow(
-                        icon: "scan-line", tile: .night, title: "Scan a chord sheet",
-                        subtitle: "Paper, with the camera; pages scanned together are one song", accessory: .chevron
-                    ) {
-                        if let standIn = DocumentScanner.standInPages { onScan(DocumentScanner.standInScan(standIn)) } else { showScanner = true }
-                    }
-                    .accessibilityIdentifier("add-song-scan")
-                }
-                PLListRow(
-                    icon: "layers", tile: .dawn, title: "Combine songs",
-                    subtitle: "Take sections from two songs, like one's chorus and another's verses", accessory: .chevron, action: onCombine)
+                opener(
+                    .importing, icon: "file-down", tile: .accent, title: "Import a chord sheet", subtitle: "One you already have", id: "add-song-import")
+                if panel == .importing { importRows }
+                opener(
+                    .creating, icon: "pencil-line", tile: .green, title: "Create a song", subtitle: "Write one, or combine two", id: "add-song-create")
+                if panel == .creating { createRows }
             }
             if let freeSongs {
                 Text("\(min(freeSongs, ChurchStore.freeSongLimit)) of \(ChurchStore.freeSongLimit) free songs used").plText(
@@ -343,8 +359,59 @@ struct AddSongSheet: View {
             .ignoresSafeArea()
         }
         // The picker opens over this sheet; presenting it after the sheet goes raced the dismissal and was dropped.
+        // Every file is offered: the app reads each by what is inside it, never by its name (PLS-1207).
         .fileImporter(isPresented: $showImporter, allowedContentTypes: SongImport.contentTypes, allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { onImport(urls) }
+        }
+    }
+
+    @ViewBuilder private var importRows: some View {
+        listRows {
+            PLListRow(
+                icon: "folder-open", tile: .sky, title: "Files", subtitle: "PDF, Word, text, ChordPro or OnSong", wholeWords: true
+            ) { showImporter = true }
+            .accessibilityIdentifier("add-song-files")
+            PLListRow(
+                icon: "photo-on-rectangle", tile: .shout, title: "Photos", subtitle: String(localized: "A picture of a chord sheet, read on this \(plDeviceWord)"),
+                wholeWords: true
+            ) { showPhotos = true }
+            .accessibilityIdentifier("add-song-photos")
+            if DocumentScanner.isAvailable {
+                PLListRow(
+                    icon: "scan-line", tile: .night, title: "Scan with the camera", subtitle: "Paper; pages scanned together are one song", wholeWords: true
+                ) {
+                    if let standIn = DocumentScanner.standInPages { onScan(DocumentScanner.standInScan(standIn)) } else { showScanner = true }
+                }
+                .accessibilityIdentifier("add-song-scan")
+            }
+            PLListRow(
+                icon: "clipboard-paste", tile: .green, title: "Paste", subtitle: "Text, a picture or a PDF you copied", wholeWords: true
+            ) {
+                // The system's own button, which reads the clipboard with no Allow Paste question.
+                PasteButton(supportedContentTypes: PastedClipboard.types) { providers in
+                    let held = PastedClipboard.Providers(providers)
+                    Task { @MainActor in
+                        switch await PastedClipboard.read(held) {
+                        case .text(let text)?: onPastedText(text)
+                        case let pasted?: onPasted(pasted)
+                        case nil: break
+                        }
+                    }
+                }
+                .buttonBorderShape(.capsule).tint(PLColor.accent).labelStyle(.titleOnly)
+                .accessibilityIdentifier("add-song-paste")
+            }
+        }
+    }
+
+    @ViewBuilder private var createRows: some View {
+        listRows {
+            PLListRow(
+                icon: "pencil-line", tile: .green, title: "Write it", subtitle: "Chords above the words, or ChordPro", wholeWords: true, action: onWrite)
+                .accessibilityIdentifier("add-song-write")
+            PLListRow(
+                icon: "layers", tile: .dawn, title: "Combine songs", subtitle: "Sections from two songs, in one key", wholeWords: true, action: onCombine)
+                .accessibilityIdentifier("add-song-combine")
         }
     }
 }

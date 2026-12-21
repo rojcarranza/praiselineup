@@ -1,15 +1,16 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The song editor (PRD 6.1 B, wireframe screen 12): type or paste ChordPro with a live preview, fill the required credits,
+/// The song editor (PRD 6.1 B and J, wireframe screen 12): type or paste a chart with a live preview, fill the required credits,
 /// and save; a saved song keeps its revision history on this device, each one restorable into the editor.
+/// The chart box takes chords above the words, ChordPro in brackets or both, and reads every line the same way (`SongTextReading`).
 struct SongEditorScreen: View {
     /// nil writes a new song; an id edits that song (never a starter hymn).
     var songID: String?
     /// A song not saved yet that the editor opens filled in with, such as one read off a picture; saving makes it a new song.
     var starting: Song?
-    /// Paste chords and lyrics (PRD 6.1 J): the chart field takes chords-above-words text and the chart is made from it.
-    var pasting = false
+    /// Text the editor opens with, as Paste in Add song hands it over: a new song whose chart box already holds it, read.
+    var pasted: String?
     /// Where a new song goes: given by the picture check's review, else what the store holds when the editor opens (`startedFor`).
     var target: AddTarget?
     /// Where a new song goes once saved (its chart); an edited song goes back to where it was opened.
@@ -20,6 +21,7 @@ struct SongEditorScreen: View {
     @Environment(ChurchStore.self) private var store
     @Environment(\.songEditorDemo) private var demo
     @Environment(LeaveGate.self) private var gate
+    @Environment(ImportRunHost.self) private var imports
     @Environment(\.dismiss) private var dismiss
     /// False at the root of the iPad Library's detail column, which has no Back: there the Library and sidebar taps ask instead.
     @Environment(\.isPresented) private var pushed
@@ -32,7 +34,6 @@ struct SongEditorScreen: View {
     @State private var seeded = false
     /// Where a new song goes, taken when the editor opened so a plus tap beside it cannot change it.
     @State private var startedFor: AddTarget = .mine
-    @State private var pastedText = ""
     @State private var width: CGFloat = 0
     @State private var detectingKey = false
     /// A tag typed but not added yet; Save adds it.
@@ -77,7 +78,7 @@ struct SongEditorScreen: View {
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
         .scrollDismissesKeyboard(.interactively)
         .plScreenBackground(takesTyping: true)
-        .navigationTitle(pasting ? "Paste chords and lyrics" : "Song editor")
+        .navigationTitle(songID == nil ? "New song" : "Song editor")
         .navigationBarTitleDisplayMode(.inline)
         // With typed changes the way out is the Back below, which asks first (as Done does in Edit chart); that also keeps swipe-back from dropping them.
         .navigationBarBackButtonHidden(asksOnBack)
@@ -141,10 +142,12 @@ struct SongEditorScreen: View {
             draft = SongEditorDraft(song: existing)
         } else if let starting {
             draft = SongEditorDraft(song: starting)
-        } else if pasting, demo == "pasted" {
+        } else if let pasted {
+            draft.paste(pasted)
+        } else if demo == "pasted" {
             // Pictures: Amazing Grace as a chord sheet, with one line the app cannot read.
-            pastedText =
-                "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG            Em          D\nThat saved a wretch like me\nG  C  D  repeat"
+            draft.paste(
+                "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG            Em          D\nThat saved a wretch like me\nG  C  D  repeat")
             draft.title = "Amazing Grace"
             draft.writers = "John Newton"
             draft.copyright = "Public domain"
@@ -153,7 +156,8 @@ struct SongEditorScreen: View {
             draft.paste(SongEditorDraft.sampleChordPro)
             draft.copyright = "Public domain"
         }
-        session = SongEditorSession(mode: songID.map { .edit(store.currentSongID($0)) } ?? .new, opening: draft)
+        // Pasted text is work not saved yet: the sitting opens on an empty draft, so leaving asks before it is lost.
+        session = SongEditorSession(mode: songID.map { .edit(store.currentSongID($0)) } ?? .new, opening: pasted == nil ? draft : SongEditorDraft())
     }
 
     /// Every move of the sitting goes through the session; what it asks for is done here.
@@ -194,7 +198,7 @@ struct SongEditorScreen: View {
     private var eyebrow: some View {
         Text(
             verbatim: existing.map { String(localized: "Editing · \($0.title)") }
-                ?? (pasting ? String(localized: "New song, pasted") : String(localized: "New song"))
+                ?? String(localized: "New song")
         ).plText(.overline, color: PLColor.accent)
     }
 
@@ -202,48 +206,87 @@ struct SongEditorScreen: View {
         VStack(alignment: .leading, spacing: PLSpace.s3) {
             Text("Chart").plText(.footnote, color: PLColor.textSecondary)
             PLFlowLayout(alignment: .center, spacing: 6) {
-                PasteButton(payloadType: String.self) { strings in
-                    if let pasted = strings.first { if pasting { pastedText = pasted } else { draft.paste(pasted) } }
+                PasteButton(supportedContentTypes: takesPicturesAndPDFs ? PastedClipboard.types : [.plainText]) { providers in
+                    let held = PastedClipboard.Providers(providers)
+                    Task { @MainActor in await takePasted(held) }
                 }
                 .buttonBorderShape(.capsule).tint(PLColor.accent).labelStyle(.titleAndIcon)
                 .accessibilityIdentifier("paste-chordpro")
-                if !pasting {
-                    sectionChip("Verse") { draft.addSection("verse") }
-                    sectionChip("Chorus") { draft.addSection("chorus") }
-                    sectionChip("Bridge") { draft.addSection("bridge") }
-                }
+                sectionChip("Verse") { draft.addSection("verse") }
+                sectionChip("Chorus") { draft.addSection("chorus") }
+                sectionChip("Bridge") { draft.addSection("bridge") }
             }
-            SongEditorChartField(
-                text: pasting ? $pastedText : $draft.text.timedKey("EditorChartKey"), shown: pasting ? pastedText : draft.text,
-                pasting: pasting, typing: typing, focus: $typing
-            )
-            .equatable()
-            .onChange(of: draft.text) { _, _ in draft.textChanged() }
-            .onChange(of: pastedText) { _, pasted in draft.paste(replacing: ChordsAboveWords.convert(pasted).chordPro) }
-            if pasting {
-                Text("Labels such as Verse 1 and Chorus become sections. A line of chords alone stays a chord line.")
-                    .plText(.caption, color: PLColor.textSecondary)
-                if !unreadable.isEmpty {
-                    PLCard {
-                        VStack(alignment: .leading, spacing: PLSpace.s2) {
-                            Text("\(unreadable.count) lines the app could not read as chords").plText(.footnote, color: PLColor.warning)
-                            ForEach(Array(unreadable.enumerated()), id: \.offset) { _, line in
-                                Text(line).font(PLText.mono.font).foregroundStyle(PLColor.textPrimary)
-                            }
+            SongEditorChartField(text: $draft.text.timedKey("EditorChartKey"), shown: draft.text, typing: typing, focus: $typing)
+                .equatable()
+                .onChange(of: draft.text) { _, _ in draft.textChanged() }
+            chartStatus
+            Text("Chords go above the words they sit over, or in square brackets like [G]grace. Labels such as Verse 1 become sections.")
+                .plText(.caption, color: PLColor.textSecondary)
+            if !draft.reading.unreadable.isEmpty {
+                PLCard {
+                    VStack(alignment: .leading, spacing: PLSpace.s2) {
+                        Text("\(draft.reading.unreadable.count) lines the app could not read as chords").plText(.footnote, color: PLColor.warning)
+                        ForEach(Array(draft.reading.unreadable.enumerated()), id: \.offset) { _, line in
+                            Text(line).font(PLText.mono.font).foregroundStyle(PLColor.textPrimary)
                         }
                     }
-                    .accessibilityIdentifier("unreadable-lines")
                 }
-            } else {
-                Text("{start_of_verse: Verse 1} and {end_of_verse} mark a section; {comment: softly here} adds a note.")
-                    .plText(.caption, color: PLColor.textSecondary)
+                .accessibilityIdentifier("unreadable-lines")
             }
         }
     }
 
+    /// A picture or a PDF can start an import only from a new song's empty box, while no import runs; it then replaces the editor.
+    private var takesPicturesAndPDFs: Bool {
+        songID == nil && starting == nil && cancelsWith == nil && draft.text.isEmpty && imports.run.isIdle
+    }
+
+    private func takePasted(_ providers: PastedClipboard.Providers) async {
+        guard let pasted = await PastedClipboard.read(providers) else { return }
+        switch pasted {
+        case .text(let text):
+            draft.paste(text)
+        case .picture, .pdf:
+            guard takesPicturesAndPDFs else { return }
+            if imports.start(pasted: pasted, target: startedFor, existing: { store.songs }) { dismiss() }
+        }
+    }
+
+    /// What the box holds, in a line: how many chords were read and in which notation, or why nothing will save.
+    @ViewBuilder private var chartStatus: some View {
+        switch draft.reading.kind {
+        case .empty:
+            EmptyView()
+        case .webAddress:
+            VStack(alignment: .leading, spacing: PLSpace.s2) {
+                statusLine("This is a web address, not a chord sheet", icon: "circle-alert", warning: true)
+                Text("To read a chord page, open it in Safari and choose Share, then PraiseLineup.").plText(.caption, color: PLColor.textSecondary)
+            }
+        case .wordsOnly:
+            statusLine("No chords found yet. The words save as they are.", icon: "info", warning: false)
+        case .chords(let count, let notation):
+            switch notation {
+            case .aboveWords: statusLine("\(count) chords read, written above the words", icon: "check", warning: false)
+            case .brackets: statusLine("\(count) chords read, in ChordPro brackets", icon: "check", warning: false)
+            case .mixed: statusLine("\(count) chords read, above the words and in brackets", icon: "check", warning: false)
+            }
+        }
+    }
+
+    private func statusLine(_ words: LocalizedStringKey, icon: String, warning: Bool) -> some View {
+        HStack(spacing: PLSpace.s3) {
+            PLIcon(name: icon, size: 16, color: warning ? PLColor.warning : PLColor.accentSoftText)
+            Text(words).plText(.subhead, color: warning ? PLColor.warning : PLColor.accentSoftText)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, PLSpace.s4).padding(.vertical, PLSpace.s3).frame(minHeight: PLLayout.hitMin)
+        .background(warning ? PLColor.surfaceSunken : PLColor.accentSoft, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
+        .accessibilityElement(children: .combine).accessibilityIdentifier("chart-status")
+    }
+
     /// Beats per chord, entered once (`SongEditorBeatsCard`), for every line of the chart that has chords.
     @ViewBuilder private var beatsEditor: some View {
-        if !pasting, !draft.beatsLines.isEmpty {
+        if !draft.beatsLines.isEmpty {
             SongEditorBeatsCard(
                 lines: draft.beatsLines,
                 set: { section, line, chord, beats in draft.setBeats(section: section, line: line, chord: chord, to: beats) },
@@ -252,8 +295,6 @@ struct SongEditorScreen: View {
             .equatable()
         }
     }
-
-    private var unreadable: [String] { pasting ? ChordsAboveWords.convert(pastedText).unreadable : [] }
 
     private func sectionChip(_ kind: String, action: @escaping () -> Void) -> some View {
         let title = plLocalizedString(kind)

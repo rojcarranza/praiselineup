@@ -2,9 +2,10 @@ import Foundation
 
 /// What the song editor holds (PRD 6.1 B, wireframe screen 12): the ChordPro chart as typed and the credits beside it.
 /// Directives pasted or typed into the chart fill the fields (a pasted directive is lifted out of the text; a typed one fills
-/// an empty field, and a typed key, tempo or time line is read once); on save the fields are written as directives above the chart, which is saved exactly as typed.
+/// an empty field, and a typed key, tempo or time line is read once); on save the fields are written as directives above the chart.
+/// The box keeps the text as written, chords above the words, ChordPro or both; the chart and the saved song are always its `SongTextReading`.
 struct SongEditorDraft: Equatable {
-    var text = "" { didSet { chart = ChordPro.parse(text) } }
+    var text = "" { didSet { read() } }
     var title = ""
     var writers = ""
     var copyright = ""
@@ -15,14 +16,16 @@ struct SongEditorDraft: Equatable {
     /// The key each singer leads the song in, in the order they were added.
     var singerKeys: [SingerKey] = []
     var bpm = 80
-    var time = "4/4" { didSet { beatsLines = Self.beatsLines(of: chart, beatsPerBar: beatsPerBar) } }
+    var time = "4/4" { didSet { refreshBeats() } }
     /// Tags such as Communion or Fast (PLS-330), saved as `{tag: ...}` lines above the chart.
     var tags: [String] = []
 
     /// The chart as `text` reads, parsed once each time the text changes rather than each time the editor reads it: a key typed into any field
     /// redraws the editor, which reads the chart for Save, the live preview and the beats per chord, and on a long song each read took a whole
-    /// parse (issue #1209). Only `text`'s observer and the initialisers write it.
-    private(set) var chart = ChordPro.parse("") { didSet { beatsLines = Self.beatsLines(of: chart, beatsPerBar: beatsPerBar) } }
+    /// parse (issue #1209). Only `read()` writes it.
+    private(set) var chart = ChordPro.parse("")
+    /// What the text holds, read with the chart: the chord count and notation for the status line, a lone web address, and whether Beats per chord applies.
+    private(set) var reading = SongTextReading.read("")
     /// The chart's lines that have chords, but not bar rows, whose beats the bars already say: worked out with the chart and again when the
     /// time signature changes, as each guesses its beats from the words.
     private(set) var beatsLines: [BeatsLine] = []
@@ -57,8 +60,7 @@ struct SongEditorDraft: Equatable {
         tags = song.tags
         loaded = (writers, copyright, ccli, key, meta["key"])
         // An initialiser's own writes skip the observers, so the chart and its lines of chords are read here.
-        chart = ChordPro.parse(text)
-        beatsLines = Self.beatsLines(of: chart, beatsPerBar: beatsPerBar)
+        read()
     }
 
     static func == (a: SongEditorDraft, b: SongEditorDraft) -> Bool {
@@ -69,11 +71,24 @@ struct SongEditorDraft: Equatable {
     // MARK: The chart
 
     var hasChart: Bool { chart.sections.contains { !$0.lines.isEmpty } }
-    /// A title is always required. Writers and a copyright line are required for a new song (PRD 6.1 B) and for a song that has them,
+
+    /// Reads `text` once: the chart, the status and, only when the text holds nothing but bracket chords, the lines Beats per chord offers.
+    private mutating func read() {
+        reading = SongTextReading.read(text)
+        chart = ChordPro.parse(reading.chordPro)
+        refreshBeats()
+    }
+
+    /// Beats per chord is derived, never stored: it shows only for text that holds only bracket chords, since each beat is written into the
+    /// bracket chord's own line of the text.
+    private mutating func refreshBeats() {
+        beatsLines = reading.holdsOnlyBracketChords ? Self.beatsLines(of: chart, beatsPerBar: beatsPerBar) : []
+    }
+    /// A title is always required. A text that is only a web address is not a chord sheet, so it never saves as a song. Writers and a copyright line are required for a new song (PRD 6.1 B) and for a song that has them,
     /// so an edit never removes a credit (PRD 8, rule 2); a song that came without one, such as a chord sheet read with no copyright
     /// line, saves without it. A public domain song has no CCLI number.
     var isComplete: Bool {
-        hasChart && !Self.isBlank(title) && !(requiresWriters && Self.isBlank(writers)) && !(requiresCopyright && Self.isBlank(copyright))
+        hasChart && !reading.isWebAddress && !Self.isBlank(title) && !(requiresWriters && Self.isBlank(writers)) && !(requiresCopyright && Self.isBlank(copyright))
     }
     var requiresWriters: Bool { loaded.map { !Self.isBlank($0.writers) } ?? true }
     var requiresCopyright: Bool { loaded.map { !Self.isBlank($0.copyright) } ?? true }
@@ -147,21 +162,13 @@ struct SongEditorDraft: Equatable {
 
     // MARK: Typing and pasting
 
-    /// Pasted ChordPro: its directives go to the fields and the chart joins the text.
+    /// Pasted text, in either notation: its directives go to the fields and the text joins what the box holds, as pasted.
     mutating func paste(_ pasted: String) {
-        let read = ChordPro.parse(pasted)
+        let read = ChordPro.parse(ChordsAboveWords.convert(pasted).chordPro)
         absorb(read, fillOnly: false)
         absorb(read.singerKeys, fillOnly: false)
         let body = Self.body(of: pasted)
         text = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? body : text.trimmingCharacters(in: .newlines) + "\n\n" + body
-    }
-
-    /// Paste chords and lyrics: the chart is the converted text; a title directive in it fills the title once, when the title is empty.
-    mutating func paste(replacing chordPro: String) {
-        let read = ChordPro.parse(chordPro)
-        absorb(read, fillOnly: true)
-        absorb(read.singerKeys, fillOnly: true)
-        text = Self.body(of: chordPro)
     }
 
     /// A directive typed into the chart fills the field it names once the line is complete, when that field is still empty.
@@ -269,7 +276,7 @@ struct SongEditorDraft: Equatable {
 
     // MARK: Saving
 
-    /// The song this draft saves: the fields as directives above the chart exactly as typed; what was not changed stays as it was.
+    /// The song this draft saves: the fields as directives above the chart as the text reads; what was not changed stays as it was.
     func song(existing: Song?, id: String) -> Song {
         // The key as the song wrote it (an import's "Dbm" stays) or the chosen key in ChordPro's ASCII spelling ("Eb", "C#m").
         let writtenKey = loaded.flatMap { $0.key == key ? $0.writtenKey : nil } ?? KeyNames.chordPro(key)
@@ -282,7 +289,7 @@ struct SongEditorDraft: Equatable {
         head += singerKeys.map { $0.inMode(of: key).directive }
         let tags = ChordPro.tags(in: text).reduce(self.tags) { SongTags.adding($1, to: $0) }
         head += ["{tempo: \(bpm)}", "{time: \(time)}"] + tags.map { "{\(SongTags.directive): \($0)}" } + [""]
-        let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: text).trimmingCharacters(in: .newlines) + "\n"
+        let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: reading.chordPro).trimmingCharacters(in: .newlines) + "\n"
         let credits: [String]
         if let existing, let loaded, loaded.writers == writers, loaded.copyright == copyright, loaded.ccli == ccli {
             credits = existing.credits

@@ -488,7 +488,6 @@ struct LaunchRoute {
             return LaunchRoute(section: .settings, settingsPath: [.gallery, .group(g)])
         }
         if raw == "lineup-editor" { return LaunchRoute(section: .sunday, sundayPath: [.lineupEditor]) }
-        if raw == "paste-chords" { return LaunchRoute(section: .library, libraryPath: [.pasteChords]) }
         if raw == "song-editor" { return LaunchRoute(section: .library, libraryPath: [.songEditor(nil)]) }
         if raw.hasPrefix("song-editor-") { return LaunchRoute(section: .library, libraryPath: [.songEditor(String(raw.dropFirst(12)))]) }
         if raw.hasPrefix("date-") { return LaunchRoute(section: .sunday, sundayPath: [.date(String(raw.dropFirst(5)))]) }

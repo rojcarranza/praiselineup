@@ -78,7 +78,7 @@ final class ChordsAboveWordsTests: XCTestCase {
 
     func testPastedSongWithoutATitleCannotSaveUntilItHasOne() {
         var draft = SongEditorDraft()
-        draft.paste(replacing: ChordsAboveWords.convert(Self.amazingGrace).chordPro)
+        draft.text = Self.amazingGrace
         draft.writers = "John Newton"
         draft.copyright = "Public domain"
         XCTAssertTrue(draft.hasChart)
@@ -89,11 +89,10 @@ final class ChordsAboveWordsTests: XCTestCase {
         XCTAssertEqual(song.chart.sections.first?.lines.first?.chordPro, "[G]Amazing [G7]grace, how [C]sweet the [G]sound")
     }
 
-    func testRepastingReplacesTheChartInsteadOfAppendingToIt() {
+    func testTheChartBoxKeepsTheSheetAsPastedAndTheChartReadsItsChords() {
         var draft = SongEditorDraft()
-        draft.paste(replacing: ChordsAboveWords.convert(Self.amazingGrace).chordPro)
-        draft.paste(replacing: ChordsAboveWords.convert(Self.holyHolyHoly).chordPro)
-        XCTAssertFalse(draft.text.contains("Amazing"))
-        XCTAssertTrue(draft.text.contains("Holy, holy"))
+        draft.text = Self.holyHolyHoly
+        XCTAssertEqual(draft.text, Self.holyHolyHoly, "the box keeps the text as written")
+        XCTAssertEqual(draft.chart.chords.sorted(), ["A", "Bm", "D", "G"])
     }
 }
