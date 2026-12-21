@@ -1,13 +1,14 @@
-// A church.json saved by the release build before saved fields became plain values (`Fixtures/Store/church-release-seeded.church`, from a seeded store)
-// reads to the same values, and a file missing a key a field's default stands for reads as that default.
+// A church.json written by the build before saved fields became plain values (`Fixtures/Store/church-release-seeded.church`) reads to the same
+// values, and a file missing a key that a field's default stands for reads as that default.
 
 import Foundation
 import Testing
 
 @testable import PraiseLineup
 
-/// Intent (PLS-1097, saved fields decode a missing key as their default): the fixture is the file the release build wrote from a seeded store
-/// (`SyncState`'s fields, a parked group's rows, the notes and drawings; not `GroupDate.myParts` or `SongConflict.standing`, which it has no date or conflict for); its values are typed here from what the seed held. Keys keep their names, so the same file also decodes the old way.
+/// Intent (PLS-1097, saved fields decode a missing key as their default): the fixture is what the unchanged build (commit 013190a9, before this
+/// change) wrote for a seeded store, so it holds the keys that build wrote. It sets the `SyncState` fields, a parked group's rows, the notes and
+/// drawings, but no `GroupDate.myParts` or `SongConflict.standing`: it has no date or conflict. Its values are typed here from what the seed held.
 @Suite struct SavedFieldTests {
     private static let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Fixtures/Store/church-release-seeded.church")
