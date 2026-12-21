@@ -50,7 +50,7 @@
 #
 # It tests origin/main in a checkout of its own (--ref picks another ref, --here the working copy this script is in), so the
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PL_BACKEND_DIR is
-# the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
+# the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend, which a --here run tests as it is; with_local_server.sh stops when that clone is behind its origin/main unless PL_ALLOW_STALE_BACKEND=1). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and, when PL_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
 # on that issue; a comment that fails says why (post_summary). A run deletes its DerivedData folders and checkouts when it ends, and the next run what a killed one left; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh starts it once a night with launchd.
 #

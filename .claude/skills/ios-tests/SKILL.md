@@ -22,6 +22,7 @@ UI tests use the unit test command with `-only-testing:PraiseLineupUITests`, or 
 - `TunerUITests` resets the app's microphone answer itself before it launches the app.
   A UI test that opens the Tuner without `-plState tuner=demo` answers the microphone question before it ends: XCTest's own handler answers a question left on screen with Allow in the next test, and an allowed microphone aborts the app on a Mac in a dark wake (`ios/README.md`).
 - Some suites skip unless set up: `SyncLiveTests`, `FirstRunUITests`, `LineupServerChurchUITests`, `OwnerAdminUITests`, `LicensedCatalogUITests` and `TwoDeviceJourney` need a local server: run the test command inside `sh ios/Tools/with_local_server.sh ...`, which starts the backend's server on a throwaway Postgres database and sets their environment variables.
+  It stops when the backend clone (`PL_BACKEND_DIR`) is on a branch behind its `origin/main`, since such a clone lacks routes the tests need: update the clone, or set `PL_ALLOW_STALE_BACKEND=1` to test it as it is.
   They never use the shared test server, which holds the church's songs.
   For `OwnerAdminUITests` and `LicensedCatalogUITests`, also set `TEST_RUNNER_PL_OWNER_ID=<test id>` and start the server with `OWNER_APPLE_USER_ID=test:<test id>`.
   `PushDeliveryUITests` needs its environment variables, and `TwoDeviceJourney` needs its phases.
