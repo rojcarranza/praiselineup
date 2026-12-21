@@ -120,6 +120,18 @@ struct SongTextReadingTests {
         #expect(draft.beatsLines.isEmpty)
     }
 
+    /// Model rule 7 (typed work is kept), review of PLS-1208: the editor's own Paste, used after the credits were typed, adds the sheet and leaves them.
+    @Test("pasting a sheet with no directives keeps the title, writers and copyright line already typed")
+    func pastingKeepsTypedCredits() {
+        var draft = SongEditorDraft()
+        draft.title = "Amazing Grace"
+        draft.writers = "John Newton"
+        draft.copyright = "Public domain"
+        draft.paste(Self.aboveWords)
+        #expect((draft.title, draft.writers, draft.copyright) == ("Amazing Grace", "John Newton", "Public domain"))
+        #expect(draft.reading.kind == .chords(count: 7, notation: .aboveWords))
+    }
+
     @Test("pasting a sheet laid out above the words fills the title directive and joins the text")
     func pastingEitherNotation() {
         var draft = SongEditorDraft()

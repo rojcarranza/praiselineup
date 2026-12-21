@@ -161,6 +161,57 @@ final class FirstSongsUITests: UITestCase {
         XCTAssertTrue(app.alerts["Discard your changes?"].waitForExistence(timeout: 5), "Back asks before the pasted sheet is lost")
     }
 
+    /// The sheet's Paste button, on a picture or a PDF copied elsewhere: the app tells them from text by what the clipboard holds and starts an
+    /// import (PLS-1190 plan, "a picture or PDF starts an import"), where text would have opened the editor.
+    private static let sheetLines = [
+        "Amazing Grace", "G       C        G", "Amazing grace, how sweet the sound", "G         Em        D", "That saved a wretch like me",
+    ]
+
+    private func drawSheet(in rect: CGRect) {
+        let font = UIFont.monospacedSystemFont(ofSize: 28, weight: .regular)
+        for (index, line) in Self.sheetLines.enumerated() {
+            (line as NSString).draw(at: CGPoint(x: 40, y: 40 + CGFloat(index) * 60), withAttributes: [.font: font, .foregroundColor: UIColor.black])
+        }
+    }
+
+    private func pasteFromTheSheet(_ app: XCUIApplication) {
+        app.buttons["guide-add-own"].tap()
+        app.buttons["add-song-import"].tap()
+        let paste = app.buttons["add-song-paste"].exists ? app.buttons["add-song-paste"] : app.otherElements["add-song-paste"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 5), "Add song's Paste is there")
+        paste.tap()
+    }
+
+    func testPasteInTheAddSongSheetTakesACopiedPictureAndStartsAnImport() {
+        let bounds = CGRect(x: 0, y: 0, width: 900, height: 420)
+        UIPasteboard.general.image = UIGraphicsImageRenderer(bounds: bounds).image { context in
+            UIColor.white.setFill()
+            context.fill(bounds)
+            drawSheet(in: bounds)
+        }
+        let app = launch()
+        startJustMe(app)
+        pasteFromTheSheet(app)
+        XCTAssertFalse(app.textViews["chart-editor"].waitForExistence(timeout: 2), "a picture does not open the editor")
+        XCTAssertTrue(
+            app.buttons["check-looks-right"].waitForExistence(timeout: 180), "the copied picture opened on the check page, as every picture song does")
+    }
+
+    func testPasteInTheAddSongSheetTakesACopiedPDFAndReadsItsText() {
+        let bounds = CGRect(x: 0, y: 0, width: 612, height: 400)
+        let pdf = UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+            context.beginPage()
+            drawSheet(in: bounds)
+        }
+        UIPasteboard.general.setData(pdf, forPasteboardType: "com.adobe.pdf")
+        let app = launch()
+        startJustMe(app)
+        pasteFromTheSheet(app)
+        XCTAssertFalse(app.textViews["chart-editor"].waitForExistence(timeout: 2), "a PDF does not open the editor")
+        let song = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Amazing Grace'")).firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: 120), "the copied PDF's song is in the import")
+    }
+
     /// The captain's words: "clicking add a song of your own, nothing happen and crashed". Add your own opens Add song, whose first row picks
     /// from the Songbook, and a song written in the one editor is listed first under Keep practising.
     func testAddYourOwnOpensAddSongAndTheSongIsListedFirst() {
