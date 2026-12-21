@@ -62,13 +62,12 @@ final class SundayStageScreenshots: UITestCase {
         for shot in Self.shots where (isPad || !shot.padOnly) && run.wants(shot.name) {
             for variant in run.variants(dark: shot.dark, steady: shot.steady) {
                 XCUIDevice.shared.orientation = shot.landscape ? .landscapeLeft : .portrait
-                let app = XCUIApplication()
                 var args =
-                    ["-plRoute", shot.route, "-plResetStore", "-smallestTextSize", "14", "-myPart", shot.part]
+                    ["-plRoute", shot.route, "-smallestTextSize", "14", "-myPart", shot.part]
                     + run.arguments(dark: shot.dark, variant: variant) + shot.extra
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
-                app.launchArguments = args
-                app.launch()
+                var arguments: [String] = args
+                let app = launch(LaunchScenario(arguments: arguments))
                 let landmark =
                     shot.route == "stage"
                     ? app.buttons["Hold to exit"] : shot.route == "schedule" ? app.staticTexts["Schedule"] : app.buttons["Start stage mode"]
@@ -92,12 +91,11 @@ final class SundayStageScreenshots: UITestCase {
     /// without PL_DEMO=1 (TEST_RUNNER_PL_DEMO).
     func testDriveStageModeForTheDemo() throws {
         guard ProcessInfo.processInfo.environment["PL_DEMO"] == "1" else { throw XCTSkip("PL_DEMO is not set; this only drives the demo recording") }
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", "sunday", "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
-            "-plState", "announce=0,readySongs=holy+fount",
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: [
+                "-plRoute", "sunday", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
+                "-plState", "announce=0,readySongs=holy+fount",
+            ]))
         let start = app.buttons["Start stage mode"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 1.5)

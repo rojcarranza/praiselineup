@@ -16,13 +16,12 @@ final class PadLibrarySearchUITests: UITestCase {
     }
 
     private func launch(_ extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
         let base = [
-            "-plRoute", "library", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1",
+            "-plRoute", "library", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1",
             "-plSilentAudio",
         ]
-        app.launchArguments = base + extra
-        app.launch()
+        var arguments: [String] = base + extra
+        let app = launch(LaunchScenario(arguments: arguments))
         return app
     }
 

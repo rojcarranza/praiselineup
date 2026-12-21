@@ -11,12 +11,11 @@ final class NewReleasesUITests: UITestCase {
 
     // Intent: under the setlist one tap lists what the group's artists released in the last 90 days, and leaves the older album out.
     func testTheSheetListsOnlyRecentReleases() {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", "sunday", "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
-            "-plState", "appleMusic=demo,announce=0,artistSong=1",
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: [
+                "-plRoute", "sunday", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
+                "-plState", "appleMusic=demo,announce=0,artistSong=1",
+            ]))
         XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10))
         for _ in 0..<4 { app.swipeUp(velocity: .fast) }
         let open = element(app, "new-releases")

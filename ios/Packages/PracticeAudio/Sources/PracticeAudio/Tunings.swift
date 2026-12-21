@@ -100,19 +100,19 @@ public struct TunerChoice: Equatable, Sendable {
     private static let kindKey = "tunerKind", tuningKey = "tunerTuning"
 
     /// nil until the person has chosen; then the tuner starts as they left it. A saved tuning that no longer belongs to the instrument falls back to its standard tuning.
-    public static func stored(in defaults: UserDefaults = .standard) -> TunerChoice? {
+    public static func stored(in defaults: UserDefaults = PracticeDefaults.current) -> TunerChoice? {
         guard let kind = defaults.string(forKey: kindKey).flatMap(TunerKind.init(rawValue:)) else { return nil }
         let tuning = defaults.string(forKey: tuningKey).flatMap(Tuning.named).flatMap { $0.instrument == kind.instrument ? $0 : nil }
         return TunerChoice(kind: kind, tuning: tuning ?? kind.standardTuning)
     }
 
     /// A launch that starts from an empty store (tests and pictures) starts on My part's instrument again.
-    public static func forget(in defaults: UserDefaults = .standard) {
+    public static func forget(in defaults: UserDefaults = PracticeDefaults.current) {
         defaults.removeObject(forKey: kindKey)
         defaults.removeObject(forKey: tuningKey)
     }
 
-    public func store(in defaults: UserDefaults = .standard) {
+    public func store(in defaults: UserDefaults = PracticeDefaults.current) {
         defaults.set(kind.rawValue, forKey: Self.kindKey)
         defaults.set(tuning.id, forKey: Self.tuningKey)
     }
@@ -207,12 +207,12 @@ public enum TunerReference: Sendable {
 
     public static func clamped(_ hertz: Double) -> Double { min(max(hertz.rounded(), range.lowerBound), range.upperBound) }
 
-    public static func stored(in defaults: UserDefaults = .standard) -> Double {
+    public static func stored(in defaults: UserDefaults = PracticeDefaults.current) -> Double {
         let saved = defaults.double(forKey: key)
         return saved == 0 ? standard : clamped(saved)
     }
 
-    public static func store(_ hertz: Double, in defaults: UserDefaults = .standard) { defaults.set(clamped(hertz), forKey: key) }
+    public static func store(_ hertz: Double, in defaults: UserDefaults = PracticeDefaults.current) { defaults.set(clamped(hertz), forKey: key) }
 
-    public static func forget(in defaults: UserDefaults = .standard) { defaults.removeObject(forKey: key) }
+    public static func forget(in defaults: UserDefaults = PracticeDefaults.current) { defaults.removeObject(forKey: key) }
 }

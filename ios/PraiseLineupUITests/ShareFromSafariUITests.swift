@@ -17,9 +17,7 @@ final class ShareFromSafariUITests: UITestCase {
             throw XCTSkip("Run through ios/Tools/with_share_page.sh, which serves the saved chord page.")
         }
         // The app writes the list the panel offers (here only the person's own songs) the first time it opens.
-        let app = XCUIApplication()
-        app.launchArguments = ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-showStarterSongs", "0", "-plState", "justMe=1", "-appearance", "Light"]
-        app.launch()
+        let app = launch(LaunchScenario(arguments: ["-showStarterSongs", "0", "-plState", "justMe=1", "-appearance", "Light"]))
         XCTAssertTrue(app.section("Library").waitForExistence(timeout: 15), "the app shows its sections")
         app.terminate()
 
@@ -60,9 +58,8 @@ final class ShareFromSafariUITests: UITestCase {
         shoot("share-panel")
         safari.buttons["Save"].tap()
 
-        app.launchArguments = ["-plServer", "http://127.0.0.1:9", "-showStarterSongs", "0", "-appearance", "Light"]
-        app.launch()
-        app.section("Library").tap()
-        XCTAssertTrue(app.staticTexts["Amazing Grace"].firstMatch.waitForExistence(timeout: 15), "the shared song is in the Library")
+        let reopened = launch(LaunchScenario(arguments: ["-showStarterSongs", "0", "-appearance", "Light"]))
+        reopened.section("Library").tap()
+        XCTAssertTrue(reopened.staticTexts["Amazing Grace"].firstMatch.waitForExistence(timeout: 15), "the shared song is in the Library")
     }
 }

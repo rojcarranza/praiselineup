@@ -129,7 +129,7 @@ final class CalendarSync {
 
     var isOn: Bool { link == .on }
 
-    init(writer: CalendarWriting? = nil, defaults: UserDefaults = .standard) {
+    init(writer: CalendarWriting? = nil, defaults: UserDefaults = DataRoot.defaults) {
         let writer = writer ?? EventKitCalendar()
         self.writer = writer
         self.defaults = defaults

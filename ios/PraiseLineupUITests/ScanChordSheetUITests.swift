@@ -19,12 +19,11 @@ final class ScanChordSheetUITests: UITestCase {
 
     func testTwoScannedPagesOpenOnTheCheckPageAsOneSongAndSave() throws {
         let sheet = try NotSongSelect.hosanna()
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", "library", "-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light",
-            "-plState", "justMe=1", "-plScan", sheet,
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: [
+                "-plRoute", "library", "-smallestTextSize", "14", "-appearance", "Light",
+                "-plState", "justMe=1", "-plScan", sheet,
+            ]))
         XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 30))
         app.buttons["Add song"].tap()
 

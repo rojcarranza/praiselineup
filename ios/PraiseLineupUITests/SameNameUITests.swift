@@ -13,12 +13,11 @@ final class SameNameUITests: UITestCase {
 
     /// Opens New Life Church's own page from the list of groups, on its feed.
     private func openNewLife() -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", "team", "-plResetStore", "-plState", "groups=2,repro=same-name", "-smallestTextSize", "14", "-myPart", "Drums",
-            "-appearance", "Light",
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: [
+                "-plRoute", "team", "-plState", "groups=2,repro=same-name", "-smallestTextSize", "14", "-myPart", "Drums",
+                "-appearance", "Light",
+            ]))
         let church = app.buttons["group-C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A"]
         XCTAssertTrue(church.waitForExistence(timeout: 8))
         church.tap()

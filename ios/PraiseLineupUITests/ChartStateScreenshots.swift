@@ -98,17 +98,16 @@ final class ChartStateScreenshots: UITestCase {
         for shot in Self.shots where (isPad || !shot.padOnly) && run.wants(shot.name) && (!shot.imports || !importFiles.isEmpty) {
             for variant in run.variants(dark: shot.dark, steady: shot.steady) {
                 XCUIDevice.shared.orientation = shot.landscape ? .landscapeLeft : .portrait
-                let app = XCUIApplication()
                 var args =
                     [
-                        "-plRoute", shot.route, "-plResetStore", "-plSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords", "-diagramInstrument",
+                        "-plRoute", shot.route, "-plSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords", "-diagramInstrument",
                         shot.instrument,
                     ]
                     + run.arguments(dark: shot.dark, variant: variant) + shot.extra
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
                 if shot.imports { args += ["-plImport", importFiles] + (shot.save ? ["-plImportSave"] : []) }
-                app.launchArguments = args
-                app.launch()
+                var arguments: [String] = args
+                let app = launch(LaunchScenario(arguments: arguments))
                 let landmark =
                     shot.route == "library"
                     ? app.buttons["Add song"]

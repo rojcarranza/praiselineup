@@ -8,11 +8,10 @@ final class ChordLightsUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(_ route: String = "song-grace", state: String? = "playing=1") -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
-            ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
-            + (state.map { ["-plState", $0] } ?? [])
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: ["-plRoute", route, "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
+                    + (state.map { ["-plState", $0] } ?? [])))
         return app
     }
 

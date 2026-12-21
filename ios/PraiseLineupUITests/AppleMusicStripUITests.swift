@@ -11,14 +11,11 @@ final class AppleMusicStripUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     func testStripSitsAboveTheChartsLastLinesAndPauses() throws {
-        let app = XCUIApplication()
-        // The cover steps aside at accessibility text sizes, so the size is the test's, not the simulator's. ListenStripUITests checks the
-        // chart at the largest size.
-        app.launchArguments = [
-            "-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: [
+                "-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
+            ]))
         let strip = app.descendants(matching: .any)["listen-strip"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
         let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"]
@@ -43,9 +40,7 @@ final class AppleMusicStripUITests: UITestCase {
 
     // The Listen sheet for someone who has not connected Spotify offers Apple Music beside Open in Spotify (Apple's sheet asks only on a tap).
     func testListenSheetOffersAppleMusicAndKeepsOpenInSpotify() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords"]
-        app.launch()
+        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords"]))
         app.buttons["song-listen"].tap()
         XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 10), "Open in Spotify is gone")
         XCTAssertTrue(app.buttons["listen-apple-allow"].waitForExistence(timeout: 10), "no Apple Music offer")
@@ -66,13 +61,14 @@ final class AppleMusicStripUITests: UITestCase {
                 to: URL(fileURLWithPath: shots).appendingPathComponent(
                     "\(name)-\(ProcessInfo.processInfo.environment["PL_LOOK"] ?? "Light")\(ProcessInfo.processInfo.environment["PL_TEXT"] ?? "").png"))
         }
-        let app = XCUIApplication()
-        app.launchArguments =
-            ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo"]
-            + (ProcessInfo.processInfo.environment["PL_LOOK"].map { ["-appearance", $0] } ?? [])
-            + (ProcessInfo.processInfo.environment["PL_TEXT"].map { $0.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\($0)"] }
-                ?? [])
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo"]
+                    + (ProcessInfo.processInfo.environment["PL_LOOK"].map { ["-appearance", $0] } ?? [])
+                    + (ProcessInfo.processInfo.environment["PL_TEXT"].map {
+                        $0.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\($0)"]
+                    }
+                        ?? [])))
         let toggle = app.buttons["strip-switch"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10), "the strip has no switch")
         XCTAssertEqual(toggle.label, "Sing along")

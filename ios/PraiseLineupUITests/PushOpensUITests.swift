@@ -6,11 +6,10 @@ import XCTest
 final class PushOpensUITests: UITestCase {
     /// Launches on This Sunday from an empty store, with the push tapped as the app starts.
     private func launch(_ arguments: [String] = [], push: String) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
-            ["-plRoute", "sunday", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light", "-plResetStore"]
-            + arguments + ["-plOpenPush", push]
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: ["-plRoute", "sunday", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light"]
+                    + arguments + ["-plOpenPush", push]))
         return app
     }
 

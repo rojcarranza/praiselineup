@@ -25,6 +25,11 @@ import os
 /// it has run since before the test started.
 @MainActor
 class UITestCase: XCTestCase {
+    /// The id of this test's data root (`LaunchScenario`): one for the whole test, so a relaunch keeps what the first launch saved.
+    private(set) var dataRoot = UUID().uuidString
+
+    func startNewDataRoot() { dataRoot = UUID().uuidString }
+
     nonisolated override func record(_ issue: XCTIssue) {
         super.record(CrashReports.onThisMac.issue(for: issue, since: testRun?.startDate))
     }

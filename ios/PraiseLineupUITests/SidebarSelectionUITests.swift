@@ -19,10 +19,9 @@ final class SidebarSelectionUITests: UITestCase {
     }
 
     func testTappingASectionSelectsOnlyItsRow() {
-        let app = XCUIApplication()
         let extra = ProcessInfo.processInfo.environment["PL_SIDEBAR_ARGS"].map { $0.split(separator: " ").map(String.init) } ?? ["-appearance", "Light"]
-        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14"] + extra
-        app.launch()
+        var arguments: [String] = ["-plRoute", "sunday", "-myPart", "Chords", "-smallestTextSize", "14"] + extra
+        let app = launch(LaunchScenario(arguments: arguments))
         let sidebar = app.collectionViews["Sidebar"]
         XCTAssertTrue(sidebar.waitForExistence(timeout: 15), "the sidebar did not show")
         let names = ["Library", "Tools", "Team", "Settings", "Sunday"]

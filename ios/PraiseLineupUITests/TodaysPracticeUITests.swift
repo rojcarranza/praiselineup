@@ -9,13 +9,12 @@ final class TodaysPracticeUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(route: String = "sunday", state: String, extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
-            [
-                "-plRoute", route, "-plResetStore", "-plState", state, "-myPart", "Chords", "-smallestTextSize", "14",
-                "-appearance", "Light",
-            ] + extra
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", route, "-plState", state, "-myPart", "Chords", "-smallestTextSize", "14",
+                    "-appearance", "Light",
+                ] + extra))
         return app
     }
 

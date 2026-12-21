@@ -64,7 +64,7 @@ final class NotificationSettings {
 
     private(set) var muted: Set<NotificationKind>
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = DataRoot.defaults) {
         self.defaults = defaults
         muted = Set((defaults.stringArray(forKey: Self.key) ?? []).compactMap(NotificationKind.init))
     }

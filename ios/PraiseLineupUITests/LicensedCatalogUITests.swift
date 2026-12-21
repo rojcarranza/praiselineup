@@ -165,12 +165,11 @@ final class LicensedCatalogUITests: UITestCase {
     /// The app with nothing saved, as on a new phone or after the app is installed again, signed in as the owner.
     private func launchSignedInAsTheOwner() -> XCUIApplication {
         let environment = ProcessInfo.processInfo.environment
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", environment["PL_OWNER_ID"] ?? "",
-            "-plTestName", ownerName, "-plServer", server.absoluteString, "-appearance", "Light",
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: [
+                "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", environment["PL_OWNER_ID"] ?? "",
+                "-plTestName", ownerName, "-plServer", server.absoluteString, "-appearance", "Light",
+            ]))
         let invite = app.buttons["I have an invite code"]
         XCTAssertTrue(invite.waitForExistence(timeout: 15))
         invite.tap()

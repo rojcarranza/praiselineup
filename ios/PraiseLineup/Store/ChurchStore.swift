@@ -334,12 +334,10 @@ final class ChurchStore {
         if let steps { inkSteps[steps.place] = steps } else { inkSteps = [:] }
     }
 
-    nonisolated static let defaultDirectory: URL? = {
-        try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("PraiseLineup", isDirectory: true)
-    }()
+    /// The folder the church file lives in: the person's Application Support folder, or the launch's data root.
+    nonisolated static let defaultDirectory: URL? = DataRoot.directory
 
-    init(directory: URL? = ChurchStore.defaultDirectory, reset: Bool = false, listenDefaults: UserDefaults = .standard) {
+    init(directory: URL? = ChurchStore.defaultDirectory, reset: Bool = false, listenDefaults: UserDefaults = DataRoot.defaults) {
         self.listenDefaults = listenDefaults
         fileURL = directory?.appendingPathComponent("church.json")
         if let dir = directory { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }

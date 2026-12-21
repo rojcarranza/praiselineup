@@ -7,12 +7,11 @@ final class PlusUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     private func launch(store: String, route: String, state: String) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light",
-            "-plPayments", "-plStore", store, "-plRoute", route, "-plState", state,
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: [
+                "-smallestTextSize", "14", "-appearance", "Light",
+                "-plPayments", "-plStore", store, "-plRoute", route, "-plState", state,
+            ]))
         return app
     }
 

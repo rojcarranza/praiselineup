@@ -1,7 +1,7 @@
 import Foundation
 
 /// Where the app talks to. Debug builds use the test server, Release builds (TestFlight, App Store) the live one;
-/// `-plServer <url>` overrides it for tests and local runs. The invite-link domain in the entitlements follows the same
+/// `-plServer <url>` overrides it for tests and local runs, and a launch with a data root (`DataRoot`) uses no server unless it names one. The invite-link domain in the entitlements follows the same
 /// split: `PraiseLineup.entitlements` (Debug) names the test server, `PraiseLineup.Release.entitlements` the live one.
 enum ServerConfig {
     static let testServer = URL(string: "https://test.praiselineup.com")!
@@ -16,8 +16,12 @@ enum ServerConfig {
         #endif
     }
 
+    /// Where nothing listens (the discard port): a launch with a data root (the UI tests) that names no `-plServer` has no server, so a test
+    /// never reaches the shared test server, which holds the church's songs, by leaving the argument out.
+    static let deadServer = URL(string: "http://127.0.0.1:9")!
+
     static var baseURL: URL {
-        UserDefaults.standard.string(forKey: "plServer").flatMap(URL.init(string:)) ?? defaultServer
+        UserDefaults.standard.string(forKey: "plServer").flatMap(URL.init(string:)) ?? (DataRoot.current == nil ? defaultServer : deadServer)
     }
 
     /// The link a leader shares: the server's own address with `/join/<code>`, the path Apple opens in the app.

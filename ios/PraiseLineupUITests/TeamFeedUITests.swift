@@ -6,10 +6,8 @@ import XCTest
 /// Post can be devotion or prayer or anything and announcement", with "No Pray button and no expiry anywhere".
 final class TeamFeedUITests: UITestCase {
     private func launch(_ route: String = "team", as identity: String? = nil) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
-            ["-plRoute", route, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14"] + (identity.map { ["-plIdentity", $0] } ?? [])
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14"] + (identity.map { ["-plIdentity", $0] } ?? [])))
         return app
     }
 

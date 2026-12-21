@@ -13,9 +13,7 @@ final class WelcomeStatusBarUITests: UITestCase {
         device.appearance = .light
         for setting in ["Automatic", "Light"] {
             let look = "Appearance \(setting) on a phone in light appearance"
-            let app = XCUIApplication()
-            app.launchArguments = ["-plResetStore", "-plRoute", "welcome", "-appearance", setting]
-            app.launch()
+            let app = launch(LaunchScenario(arguments: ["-plRoute", "welcome", "-appearance", setting]))
             let logo = app.images["PraiseLineup"]
             XCTAssertTrue(logo.waitForExistence(timeout: 8), "Welcome did not open")
             try expectClockReads(above: logo.frame.minY, on: "Welcome", look: look, in: app)

@@ -37,20 +37,19 @@ final class AppStoreScreenshots: UITestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         XCUIDevice.shared.orientation = .portrait
         for shot in Self.shots {
-            let app = XCUIApplication()
             // A phone set to that language and region: the Mac can hand the simulator a forced 12-hour clock, which would put
             // "AM" after the service's time in Dutch, so the clock follows the region as it does on a phone that never changed it.
             // The starter songs fill the Library, which an iPad shows beside a song's chart.
             var args = [
-                "-plRoute", shot.route, "-plResetStore", "-plSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords", "-diagramInstrument", "Guitar",
+                "-plRoute", shot.route, "-plSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords", "-diagramInstrument", "Guitar",
                 "-showStarterSongs", "1",
                 "-appearance", "Light", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
                 "-AppleLanguages", "(\(language))", "-AppleLocale", language == "nl" ? "nl_NL" : "en_US",
                 "-AppleICUForce12HourTime", "NO",
             ]
             if !shot.state.isEmpty { args += ["-plState", shot.state] }
-            app.launchArguments = args
-            app.launch()
+            var arguments: [String] = args
+            let app = launch(LaunchScenario(arguments: arguments))
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "\(shot.name): the app did not come to the front")
             // The routes open with a sheet or a page sliding in; this lets it come to rest before the picture.
             Thread.sleep(forTimeInterval: 2.5)

@@ -84,12 +84,11 @@ final class PushDeliveryUITests: UITestCase {
         XCTAssertEqual(code.count, 6)
 
         // The member joins on this phone and allows notifications.
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", "notifications", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-mutedNotificationKinds", "()",
-            "-plTestSignIn", memberID, "-plTestName", "Daniel Bakker", "-plServer", server.absoluteString,
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: [
+                "-plRoute", "notifications", "-myPart", "Chords", "-smallestTextSize", "14", "-mutedNotificationKinds", "()",
+                "-plTestSignIn", memberID, "-plTestName", "Daniel Bakker", "-plServer", server.absoluteString,
+            ]))
         addTeardownBlock { [self] in
             let member = signIn(memberID, name: "Daniel Bakker")
             api("DELETE", "me", token: member.token)

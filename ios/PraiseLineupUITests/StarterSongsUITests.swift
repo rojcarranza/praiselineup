@@ -18,12 +18,11 @@ final class StarterSongsUITests: UITestCase {
     func testTheSettingsSwitchShowsAndHidesTheStarterSongsInTheLibrary() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "the iPhone reaches Settings behind the avatar and the tabs")
         let songbook = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: Self.songbook)) as? [Any], "StarterLibrary.json lists songs")
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", "settings", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
-            "-plServer", "http://127.0.0.1:9", "-AppleLanguages", "(en)", "-AppleLocale", Self.region.identifier,
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: [
+                "-plRoute", "settings", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
+                "-AppleLanguages", "(en)", "-AppleLocale", Self.region.identifier,
+            ]))
         let toggle = app.switches["Songbook"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 15), "Settings has a Songbook switch")
         XCTAssertEqual(toggle.value as? String, "0", "it starts off")

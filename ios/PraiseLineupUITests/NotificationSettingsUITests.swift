@@ -4,10 +4,9 @@ import XCTest
 /// app is opened again.
 final class NotificationSettingsUITests: UITestCase {
     private func launch(reset: Bool) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
-            ["-plRoute", "notifications", "-myPart", "Chords", "-smallestTextSize", "14"] + (reset ? ["-plResetStore", "-mutedNotificationKinds", "()"] : [])
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: ["-plRoute", "notifications", "-myPart", "Chords", "-smallestTextSize", "14"] + (reset ? ["-mutedNotificationKinds", "()"] : [])))
         return app
     }
 

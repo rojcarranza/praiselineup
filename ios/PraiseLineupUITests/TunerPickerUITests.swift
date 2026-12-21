@@ -7,11 +7,10 @@ import XCTest
 /// Without the microphone: `tuner=demo` shows a reading and asks for nothing.
 final class TunerPickerUITests: UITestCase {
     private func launch(reset: Bool = true, plays: String? = nil, extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
-            ["-plRoute", "tools-tuner", "-plState", "tuner=demo", "-myPart", "Chords", "-smallestTextSize", "14", "-plSilentAudio"]
-            + (reset ? ["-plResetStore"] : []) + (plays.map { ["-myPartPlays", $0] } ?? []) + extra
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: ["-plRoute", "tools-tuner", "-plState", "tuner=demo", "-myPart", "Chords", "-smallestTextSize", "14", "-plSilentAudio"]
+                    + (plays.map { ["-myPartPlays", $0] } ?? []) + extra, freshRoot: reset))
         return app
     }
 
@@ -110,9 +109,7 @@ final class TunerPickerUITests: UITestCase {
     /// Intent (issue #1151, a full UI run's order failure): a launch from an empty store starts the tuner on the guitar whatever an earlier test chose on
     /// this simulator. A chord test that left the ukulele picked had every later tuner test start on a ukulele.
     func testAResetLaunchStartsOnTheGuitarWhateverAnEarlierTestChose() {
-        let settings = XCUIApplication()
-        settings.launchArguments = ["-plRoute", "settings", "-plResetStore", "-smallestTextSize", "14"]
-        settings.launch()
+        let settings = launch(LaunchScenario(arguments: ["-plRoute", "settings", "-smallestTextSize", "14"]))
         let ukulele = settings.buttons["my-part-ukulele"]
         XCTAssertTrue(ukulele.waitForExistence(timeout: 10), "Settings shows My part")
         ukulele.tap()
@@ -164,11 +161,10 @@ final class TunerPickerUITests: UITestCase {
     /// Intent (PLS-844 piece 3, the captain's strum check, "see which are off"): the strum check with a result shows each string's distance in whole
     /// cents, In tune, and Not heard, without the microphone (`tuner=demo-strum`: the A 27 cents flat, the G not heard, the rest in tune).
     func testAStrumResultShowsWhichStringsAreOffInTuneOrNotHeard() {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", "tools-tuner", "-plResetStore", "-plState", "tuner=demo-strum", "-myPart", "Chords", "-smallestTextSize", "14", "-plSilentAudio",
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: [
+                "-plRoute", "tools-tuner", "-plState", "tuner=demo-strum", "-myPart", "Chords", "-smallestTextSize", "14", "-plSilentAudio",
+            ]))
         XCTAssertTrue(element(app, "tuner-strum-results").waitForExistence(timeout: 10), "the strum result shows")
         XCTAssertEqual(element(app, "tuner-strum-1").label, "A string, 27 cents flat")
         XCTAssertEqual(element(app, "tuner-strum-3").label, "G string, not heard")
