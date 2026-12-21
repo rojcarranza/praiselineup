@@ -50,10 +50,40 @@ flowchart TD
 - A crew push is the quick check, `baseline gate`, then `git push origin <branch>`: the gate runs the lint and the tests the change reaches and writes a record named for the tree in the clone's shared git folder (`baseline/gate-records/`), which the hook reads.
   (Fact: `AGENTS.md`, "Pushing".)
 - `baseline gate` runs no AI review: it runs `baseline lint .`, then the `extra_tests` list in `.baseline/profile.json` beside the picker.
-  `extra_tests` holds the push hook's tests (`scripts/test_gate_guard_clone.py`), `ios/Tools/test_task_simulator.py`, `ios/Tools/test_hot_reload.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, `test_release_changelog.py`, `test_release_login.py`, `test_gate_unit_tests.py`, `test_mac_smoke.py`, `test_check_test_actors.py` and `test_check_folder_order.py`.
+  `extra_tests` is, in the order the gate runs it:
+
+<!-- generated:extra-tests by ios/Tools/doc_blocks.py; run it with --write -->
+- `python3 scripts/test_gate_guard_clone.py`
+- `python3 ios/Tools/test_task_simulator.py`
+- `python3 ios/Tools/test_old_names.py`
+- `python3 ios/Tools/test_check_archive.py`
+- `python3 ios/Tools/test_dutch_words.py`
+- `python3 ios/Tools/test_check_test_actors.py`
+- `python3 ios/Tools/test_check_folder_order.py`
+- `python3 ios/Tools/test_release.py`
+- `python3 ios/Tools/test_release_changelog.py`
+- `python3 ios/Tools/test_release_login.py`
+- `python3 ios/Tools/test_hot_reload.py`
+- `python3 ios/Tools/test_gate_unit_tests.py`
+- `python3 ios/Tools/test_mac_smoke.py`
+- `python3 ios/Tools/test_check_doc_facts.py`
+- `python3 ios/Tools/test_doc_blocks.py`
+<!-- /generated:extra-tests -->
   `baseline tests` picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh` on a gate simulator copy of the run's own, the gate's runs sharing one build, every class when the change touches shared set-up.
   (Fact: `.baseline/profile.json`.)
-- The `lint` command is `baseline lint .`: swift-format in strict mode (no finding is allowed), shellcheck, the secret scan (`ios/Tools/secret_scan.py` and the baseline's own scan), the presentation check (`ios/Tools/check_presentations.py`, which fails a sheet or full-screen cover opened without `plSheet` or `plFullScreenCover`), the test-actors check (`ios/Tools/check_test_actors.py`, which fails a unit test file that uses XCTest with no main-actor test), the folder-order check (`ios/Tools/check_folder_order.py`, which fails a reference from an app folder to a folder above it; see `docs/ARCHITECTURE.md`, Folder order) and a file-size limit of 1000 lines (files over it are listed in `.baseline-long-files` and may not grow).
+- The `lint` command is `baseline lint .`: the steps below (what each checks is in the top comment of its script, or the tool's own help), the baseline's own secret scan, and a file-size limit of 1000 lines (files over it are listed in `.baseline-long-files` and may not grow).
+
+<!-- generated:lint-steps by ios/Tools/doc_blocks.py; run it with --write -->
+- `swift-format`: `xcrun swift-format lint --strict --parallel --recursive ios`
+- `biome`: `npx --yes @biomejs/biome@2.6.8 lint --max-diagnostics=500 ios/PraiseLineupShare/SharePage.js docs/prototype/screens.js docs/prototype/flows.js`
+- `shellcheck`: `git ls-files -z -- '*.sh' | xargs -0 shellcheck --format=gcc`
+- `secret-scan`: `python3 ios/Tools/secret_scan.py`
+- `presentations`: `python3 ios/Tools/check_presentations.py`
+- `test-actors`: `python3 ios/Tools/check_test_actors.py`
+- `folder-order`: `python3 ios/Tools/check_folder_order.py`
+- `doc-facts`: `python3 ios/Tools/check_doc_facts.py`
+- `doc-blocks`: `python3 ios/Tools/doc_blocks.py`
+<!-- /generated:lint-steps -->
   (Fact: `.baseline/profile.json`.)
 - A task's sender pushes the branch, opens the pull request and writes its description.
   (Fact: `AGENTS.md`, "Pushing".)

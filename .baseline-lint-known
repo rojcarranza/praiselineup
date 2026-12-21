@@ -5,6 +5,14 @@ step:biome
 step:biome	docs/prototype/flows.js	1
 step:biome	docs/prototype/screens.js	40
 step:biome	ios/PraiseLineupShare/SharePage.js	12
+step:doc-facts
+step:doc-facts	docs/ARCHITECTURE.md	4
+step:doc-facts	docs/CI-CD.md	9
+step:doc-facts	docs/RELEASE.md	2
+step:doc-facts	docs/SERVICES.md	3
+step:doc-facts	docs/SETUP-FROM-ZERO.md	1
+step:doc-facts	docs/TECH-SPEC.md	10
+step:doc-facts	ios/README.md	3
 step:folder-order
 step:folder-order	ios/PraiseLineup/Account/AccountModel.swift	7
 step:folder-order	ios/PraiseLineup/Account/GoogleSignIn.swift	1
