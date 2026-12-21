@@ -224,9 +224,9 @@ final class TwoDeviceJourney: UITestCase {
     private func launch(_ id: String, name: String, reset: Bool, route: String? = nil, extra: [String] = []) -> XCUIApplication {
         let app = launch(
             LaunchScenario(
+                server: server,
                 arguments: [
-                    "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name, "-showStarterSongs", "1", "-plServer",
-                    server.absoluteString,
+                    "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name, "-showStarterSongs", "1",
                 ] + (route.map { ["-plRoute", $0] } ?? []) + extra, freshRoot: reset))
         return app
     }

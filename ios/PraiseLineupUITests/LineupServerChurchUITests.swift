@@ -107,8 +107,9 @@ final class LineupServerChurchUITests: UITestCase {
     private func launch(_ id: String, reset: Bool, route: String? = nil, push: String? = nil) -> XCUIApplication {
         let app = launch(
             LaunchScenario(
+                server: server,
                 arguments: [
-                    "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", "Anna Visser", "-plServer", server.absoluteString,
+                    "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", "Anna Visser",
                     "-showStarterSongs", "1",
                 ] + (route.map { ["-plRoute", $0] } ?? []) + (push.map { ["-plOpenPush", $0] } ?? []), freshRoot: reset))
         return app
@@ -170,8 +171,20 @@ final class LineupServerChurchUITests: UITestCase {
     private func hold(_ rule: String) throws {
         let file = try XCTUnwrap(env["PL_SLOW_RULES"])
         try "".write(toFile: file + ".held", atomically: true, encoding: .utf8)
+        try "".write(toFile: file + ".reached", atomically: true, encoding: .utf8)
         try rule.write(toFile: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? "".write(toFile: file, atomically: true, encoding: .utf8) }
+    }
+
+    /// Waits until the server has answered every request the proxy held, such as a try the phone gave up on.
+    private func waitUntilHeldRequestsReachedTheServer(timeout: TimeInterval = 120, file: StaticString = #filePath, line: UInt = #line) throws {
+        let rules = try XCTUnwrap(env["PL_SLOW_RULES"])
+        func count(_ suffix: String) -> Int {
+            ((try? String(contentsOfFile: rules + suffix, encoding: .utf8)) ?? "").split(separator: "\n").count
+        }
+        let landed = NSPredicate { _, _ in count(".held") == count(".reached") }
+        let done = XCTNSPredicateExpectation(predicate: landed, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: timeout), .completed, "a request the proxy held never reached the server", file: file, line: line)
     }
 
     /// Waits until the proxy holds a request whose `METHOD path` matches `request`: it has left the phone and its hold has started.
@@ -251,7 +264,7 @@ final class LineupServerChurchUITests: UITestCase {
         shoot("2-after-first-sync")
 
         // A later round pulls the server's copy over the store: the 30-second loop.
-        Thread.sleep(forTimeInterval: 35)
+        app.waitForSyncRound()
         XCTAssertTrue(app.staticTexts["Songs · 1"].exists && app.staticTexts["All Hail the Power of Jesus' Name"].isHittable, "a later pull took the row away")
         shoot("3-after-a-later-pull")
 
@@ -552,12 +565,12 @@ final class LineupServerChurchUITests: UITestCase {
         // The next try is answered at once. A try already at the proxy still reaches the server first, so this can be the third save.
         try hold("")
         waitForServer(session, "the hymn in the lineup", timeout: 120) { $0.lineup.map(\.title) == ["All Hail the Power of Jesus' Name"] }
-        Thread.sleep(forTimeInterval: 25)  // a try the proxy was still holding has reached the server
+        try waitUntilHeldRequestsReachedTheServer()
         wait(app.buttons["Remove All Hail the Power of Jesus' Name"], 30, "the row is there after the sync")
 
         // What a person sees: the Library lists the hymn once among the church's songs. The round after the sync brings any other copy.
         openChurchSongs(app)
-        Thread.sleep(forTimeInterval: 35)
+        app.waitForSyncRound()
         shoot("repeat-2-library")
         let after = remote(session)
         XCTAssertEqual(after.songs.values.sorted(), ["All Hail the Power of Jesus' Name"], "the repeated save made another church song")
@@ -589,7 +602,7 @@ final class LineupServerChurchUITests: UITestCase {
         try hold("")
 
         waitForServer(session, "the edited tempo", timeout: 120) { $0.tempos.values.contains(73) }
-        Thread.sleep(forTimeInterval: 25)  // a try the proxy was still holding has reached the server
+        try waitUntilHeldRequestsReachedTheServer()
         let after = remote(session)
         XCTAssertEqual(after.songs.values.sorted(), ["Evening Hymn"], "the repeated save made another church song")
         XCTAssertEqual(after.tempos.values.sorted(), [73], "the server's older copy replaced the edit")
@@ -597,7 +610,7 @@ final class LineupServerChurchUITests: UITestCase {
         // What a person sees: the Library lists the song once at the edited tempo. The round after the sync brings any other copy.
         app.navigationBars.buttons.firstMatch.tap()
         wait(app.buttons["library-back"], 15, "the Library opens on the church's songs")
-        Thread.sleep(forTimeInterval: 35)
+        app.waitForSyncRound()
         shoot("edit-2-library")
         XCTAssertEqual(songRows(app, titled: "Evening Hymn").count, 1, "the Library lists the church's song more than once")
         XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 73 BPM"].exists, "the Library lost the edit")
@@ -635,7 +648,7 @@ final class LineupServerChurchUITests: UITestCase {
         // The next try is answered at once. A try already at the proxy still reaches the server first, so this can be the third save.
         try hold("")
         waitForServer(session, "the hymn in the lineup", timeout: 120) { $0.sundays.contains { $0.songs == 1 } }
-        Thread.sleep(forTimeInterval: 25)  // a try the proxy was still holding has reached the server
+        try waitUntilHeldRequestsReachedTheServer()
         wait(app.buttons["Remove All Hail the Power of Jesus' Name"], 30, "the row is there after the sync")
 
         let publish = app.buttons["Publish and notify the team"]
@@ -647,7 +660,7 @@ final class LineupServerChurchUITests: UITestCase {
         // What a person sees: the Schedule lists this Sunday once. The round after the sync brings any other copy.
         app.navigationBars.buttons.firstMatch.tap()
         openSchedule(app)
-        Thread.sleep(forTimeInterval: 35)
+        app.waitForSyncRound()
         shoot("sunday-repeat-schedule")
         let after = remote(session).sundays
         XCTAssertEqual(after.count, 1, "the repeated save made another Sunday: \(after)")
@@ -677,11 +690,11 @@ final class LineupServerChurchUITests: UITestCase {
         try hold("")
 
         waitForServer(session, "the script note", timeout: 120) { $0.sundays.contains { $0.scriptNote == "Pray first" } }
-        Thread.sleep(forTimeInterval: 25)  // a try the proxy was still holding has reached the server
+        try waitUntilHeldRequestsReachedTheServer()
 
         // What a person sees: This Sunday keeps the note through the round after the sync, and the Schedule lists this Sunday once.
         app.navigationBars.buttons.firstMatch.tap()
-        Thread.sleep(forTimeInterval: 35)
+        app.waitForSyncRound()
         shoot("sunday-note-this-sunday")
         let shown = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Pray first'")).firstMatch
         XCTAssertTrue(shown.exists, "This Sunday lost the note")

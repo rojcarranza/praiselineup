@@ -10,7 +10,7 @@ until-released rule in the file matches it any more, so the test that wrote the 
 the proxy answers the phone "102 Processing" every few seconds, so the app's timeout, which counts only time with nothing received,
 never ends the request; the phone then gets the server's own answer. Each request a rule holds is added, as METHOD path, to the rules
 file's name with .held after it as its hold starts, so a test can wait until a request has left the phone before it acts inside that
-hold. The log, when named, gets a line for each request as it is answered.
+hold, and, with .reached, once the server has answered it, so a test can wait until a request the phone gave up on has landed. The log, when named, gets a line for each request as it is answered.
 """
 import http.client
 import re
@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LISTEN, SERVER, RULES = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 HELD = RULES + ".held"
+REACHED = RULES + ".reached"
 LOG = sys.argv[4] if len(sys.argv) > 4 else None
 UNTIL_RELEASED = "until-released"
 # Well under the app's 20 seconds, so a late interim answer on a loaded Mac still comes in time.
@@ -77,6 +78,9 @@ class Handler(BaseHTTPRequestHandler):
         connection.request(self.command, self.path, body, {k: v for k, v in self.headers.items() if k.lower() != "host"})
         response = connection.getresponse()
         data = response.read()
+        if hold:
+            with log_lock, open(REACHED, "a") as listed:
+                listed.write(f"{self.command} {self.path}\n")
         if LOG:
             until = " until released" if hold == UNTIL_RELEASED else ""
             with log_lock, open(LOG, "a") as log:

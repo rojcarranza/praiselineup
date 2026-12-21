@@ -85,10 +85,12 @@ final class PushDeliveryUITests: UITestCase {
 
         // The member joins on this phone and allows notifications.
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "notifications", "-myPart", "Chords", "-smallestTextSize", "14", "-mutedNotificationKinds", "()",
-                "-plTestSignIn", memberID, "-plTestName", "Daniel Bakker", "-plServer", server.absoluteString,
-            ]))
+            LaunchScenario(
+                server: server,
+                arguments: [
+                    "-plRoute", "notifications", "-myPart", "Chords", "-smallestTextSize", "14", "-mutedNotificationKinds", "()",
+                    "-plTestSignIn", memberID, "-plTestName", "Daniel Bakker",
+                ]))
         addTeardownBlock { [self] in
             let member = signIn(memberID, name: "Daniel Bakker")
             api("DELETE", "me", token: member.token)

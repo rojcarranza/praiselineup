@@ -224,5 +224,69 @@ class BackendCloneBehindItsOrigin(unittest.TestCase):
         self.assertIn("docker", marks)
 
 
+class PinnedBackend(unittest.TestCase):
+    """Intent (PLS-1234's UI-launch part, "server suites run the backend at a commit pinned in this repository, checked out into a scratch
+    clone, so a stale clone cannot fail them"): with no PL_BACKEND_DIR the server runs the commit the pin file names, whatever the Mac's
+    clone holds: a commit behind it, a commit ahead of it, or work of its own."""
+    setUp = BackendCloneBehindItsOrigin.setUp
+    git = BackendCloneBehindItsOrigin.git
+    commit = BackendCloneBehindItsOrigin.commit
+    advance_origin = BackendCloneBehindItsOrigin.advance_origin
+
+    def pin(self, sha):
+        self.pin_file = os.path.join(self.tmp, "backend-commit")
+        with open(self.pin_file, "w") as f:
+            f.write(f"# a comment\n{sha}\n")
+        self.checkouts = os.path.join(self.tmp, "checkouts")
+        env = {k: v for k, v in self.env.items() if k != "PL_BACKEND_DIR"}
+        self.env = dict(env, PL_BACKEND_PIN_FILE=self.pin_file, PL_BACKEND_SOURCE=self.backend, PL_BACKEND_CHECKOUTS=self.checkouts)
+
+    def run_script(self, **env):
+        proc = subprocess.run(["/bin/sh", SCRIPT, "true"], env=dict(self.env, **env), capture_output=True, text=True, timeout=60)  # baseline:allow-test-process: the script under test is a shell script
+        with open(self.marks) as f:
+            return proc, f.read()
+
+    def head(self, repo):
+        return self.git(repo, "rev-parse", "HEAD").strip()
+
+    def test_a_clone_ahead_of_the_pin_runs_the_pinned_commit(self):
+        pinned = self.head(self.backend)
+        self.commit(self.backend, "ahead.txt")
+        with open(os.path.join(self.backend, "uncommitted.txt"), "w") as f:
+            f.write("work in progress\n")
+        self.pin(pinned)
+        proc, marks = self.run_script()
+        checkout = os.path.join(self.checkouts, pinned)
+        self.assertEqual(self.head(checkout), pinned)
+        self.assertFalse(os.path.exists(os.path.join(checkout, "ahead.txt")), "the run holds a commit after the pin")
+        self.assertFalse(os.path.exists(os.path.join(checkout, "uncommitted.txt")), "the run holds the clone's own work")
+        self.assertIn(f"Backend {pinned}, the commit ios/Tools/backend-commit pins", proc.stderr)
+        self.assertIn("docker", marks)
+
+    def test_a_clone_behind_its_origin_is_no_reason_to_stop(self):
+        pinned = self.head(self.backend)
+        self.advance_origin()
+        self.pin(pinned)
+        proc, marks = self.run_script()
+        self.assertNotIn("behind its origin/main", proc.stderr)
+        self.assertIn("docker", marks)
+
+    def test_a_pinned_commit_the_clone_lacks_is_fetched_from_its_origin(self):
+        self.advance_origin()
+        other = os.path.join(self.tmp, "other")
+        newer = self.head(other)
+        self.pin(newer)
+        proc, marks = self.run_script()
+        self.assertEqual(self.head(os.path.join(self.checkouts, newer)), newer, proc.stderr)
+        self.assertIn("docker", marks)
+
+    def test_a_pin_the_backend_does_not_hold_stops_before_docker(self):
+        self.pin("0" * 40)
+        proc, marks = self.run_script()
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("does not hold the pinned commit", proc.stderr)
+        self.assertEqual(marks, "", "the run reached Docker")
+
+
 if __name__ == "__main__":
     unittest.main()

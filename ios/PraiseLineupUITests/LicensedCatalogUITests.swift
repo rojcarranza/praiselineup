@@ -166,10 +166,12 @@ final class LicensedCatalogUITests: UITestCase {
     private func launchSignedInAsTheOwner() -> XCUIApplication {
         let environment = ProcessInfo.processInfo.environment
         let app = launch(
-            LaunchScenario(arguments: [
-                "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", environment["PL_OWNER_ID"] ?? "",
-                "-plTestName", ownerName, "-plServer", server.absoluteString, "-appearance", "Light",
-            ]))
+            LaunchScenario(
+                server: server,
+                arguments: [
+                    "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", environment["PL_OWNER_ID"] ?? "",
+                    "-plTestName", ownerName, "-appearance", "Light",
+                ]))
         let invite = app.buttons["I have an invite code"]
         XCTAssertTrue(invite.waitForExistence(timeout: 15))
         invite.tap()

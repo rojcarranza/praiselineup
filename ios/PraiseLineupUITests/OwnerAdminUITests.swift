@@ -64,10 +64,12 @@ final class OwnerAdminUITests: UITestCase {
 
     private func launch(_ id: String, name: String) -> XCUIApplication {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name,
-                "-plServer", server.absoluteString, "-appearance", "Light",
-            ]))
+            LaunchScenario(
+                server: server,
+                arguments: [
+                    "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name,
+                    "-appearance", "Light",
+                ]))
         let invite = app.buttons["I have an invite code"]
         XCTAssertTrue(invite.waitForExistence(timeout: 15))
         invite.tap()
