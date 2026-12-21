@@ -91,19 +91,17 @@ final class LibraryModelTests: XCTestCase {
         XCTAssertEqual(rows.count, model.songs(in: "All").filter { $0.song.tags.contains("Communion") }.count)
     }
 
-    func testTheModelIsBuiltOncePerEdit() throws {
+    /// Library keeps no cache of its model (PLS-1091 item 6): a redraw reads the songs, so an edit shows in the next read. That the end of a
+    /// sync round redraws no Library is `StoreRedrawTests`.
+    func testAnEditShowsInTheNextModel() throws {
         let (store, dir) = largeStore(songs: 60)
         defer { try? FileManager.default.removeItem(at: dir) }
         let first = store.library
-        XCTAssertTrue(store.library === first, "a redraw with no edit reads the model it has")
-        store.recordSync(at: .now, since: nil)
-        XCTAssertTrue(store.library === first, "the end of a sync round is no edit of the list")
         var song = try XCTUnwrap(store.songs.first { $0.own != true && !$0.starter })
         let before = first.songs(in: "All").count
         song.title = "Brand new title"
         store.mutate { state in if let i = state.customSongs.firstIndex(where: { $0.id == song.id }) { state.customSongs[i] = song } }
         let next = store.library
-        XCTAssertFalse(next === first, "an edit builds it again")
         XCTAssertEqual(next.songs(in: "All").count, before)
         XCTAssertEqual(next.rows(in: "All", query: "brand new", picked: []).map(\.id), [song.id])
     }
