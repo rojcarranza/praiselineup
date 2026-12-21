@@ -6,36 +6,24 @@ import Observation
 /// the schedule, the leader's lineups and who this person is. A field a file from an earlier build may lack is a plain value that decodes
 /// to its default (`init(from:)`); an optional is left only where nil says something an empty value cannot, and its comment says what.
 struct ChurchState: Codable {
-    var customSongs: [Song] = []
+    /// This person's own songs, the ones that belong to no group (`own == true`). A group's songs are in that group's `rows`.
+    var ownSongs: [Song] = []
     /// Own songs deleted on this device, with when: Plus sync sends these so a deleted song does not come back from another device.
     var deletedOwnSongs: [String: Date] = [:]
     var prefs: [String: SongPrefs] = [:]
     /// The ready set from before marks were kept per date: read once at launch by `migrateLegacyReady` and then nil. Nothing writes it.
     var ready: Set<String>?
-    /// This person's ready marks for each date's song; read and moved through `ReadyMarks`.
-    var readyByDate = ReadyMarks()
-    var teamBpm: [String: Int] = [:]
-    /// nil means the sample schedule, until a leader changes it.
-    var services: [Service]?
     /// Who this person is; nil until first run (Welcome and Join) says, when the sample leader stands in. An empty name is not nil: nil is the
     /// state before the person has said anything.
     var memberName: String?
-    /// The words of the announcement this person closed, from before closing was kept by post id: read once at launch by
-    /// `migrateLegacyAnnouncement`, then nil. Nothing writes it.
-    var dismissedAnnouncement: String?
-    /// The team feed, seeded with the sample posts when the store is first made.
-    var team: TeamState?
-    /// The leader's lineups by service id (piece 6); nil means the sample lineup for this Sunday and none for the others.
-    var lineups: [String: Lineup]?
     /// The versions of each song saved from the song editor, by song id.
     var revisions: [String: [SongRevision]]?
-    /// The signed-in person and their church as the server last said (piece 5); nil until signing in with Apple or Google.
-    var account: AccountSnapshot?
+    /// The signed-in person as the server last said (piece 5); nil until signing in with Apple or Google. Its group fields stay empty here:
+    /// the group's own are in `groups`, and `account` puts them back together.
+    var person: AccountSnapshot?
     /// Who is signed in and which group is open (`Session`). Only `move(_:)` writes it; nil, as on a store saved before it existed, reads as `Session.derived`,
     /// which no stored `Session` can say.
     private(set) var sessionState: Session?
-    /// Where this device stands with the server for the signed-in church (piece 6); nil until there is a church.
-    var sync: SyncState?
     /// True once this person chose Just me in first run (piece 1): no account, songs on this device only.
     var justMe = false
     /// Plus bought: lifts the 30 free songs of your own. Nothing sets it until the purchase piece.
@@ -58,9 +46,15 @@ struct ChurchState: Codable {
     var groupGuide: [String: GettingStartedState] = [:]
     /// The switch was changed here and the server has not heard yet, so the server's answer must not overwrite it.
     var starterSongsUnsent: Bool?
-    /// The groups this person is in that are not open right now, by church id (PRD L, piece 8). The open group's rows live in the fields above;
-    /// opening another parks them here and brings that group's back.
-    var parked: [String: ParkedGroup] = [:]
+    /// Every group this person is in, the open one too, by church id (PRD L, piece 8), each held the same way: who is in it and its rows.
+    var groups: [String: ParkedGroup] = [:]
+    /// Which group is open: a key of `groups`, nil while there is none. Moved only by `openGroup(_:)`, beside the decoder in this file.
+    fileprivate(set) var openGroupID: UUID?
+    /// The rows while there is no group: the sample church, Just me, and songs typed before a sign-in found a group. The first group to open takes them.
+    var looseRows = GroupRows()
+    /// While `ChurchStore.inGroup` runs on a group that is not open, the id of that group: the one place the store's reads and writes
+    /// go to instead of the open group. Never saved. Moved only by `focus(on:)`.
+    fileprivate(set) var focus: UUID?
     /// This person's away dates (PLS-327), one list for every group they are in.
     var myAway = MyAway()
     /// The starter songs the app carries whose settings this person changed here and the server has not taken yet, so its older copy does not
@@ -70,39 +64,43 @@ struct ChurchState: Codable {
     var localParts: [String]?
     /// What this person drew on each song's chart, by song id (PLS-107); on a group's songs it goes to the server as song notes (PLS-110).
     var ink: [String: [InkLayer]] = [:]
-    /// Teammates' drawings a leader shared with the team, by song id, as the server last sent them (PLS-110).
-    var sharedInk: [String: [InkLayer]] = [:]
     /// The typed notes this person put on each song's lines and section headings, by song id (PRD Q17); on a group's songs they go to the server as
     /// song notes.
     var lineNotes: [String: [LineNote]] = [:]
-    /// Teammates' notes a leader shared with the team, by song id, as the server last sent them.
-    var sharedLineNotes: [String: [LineNote]] = [:]
     /// Whether the members a store saved before PLS-587 named by name have been moved to their accounts (`keyMembersByAccount`), which
     /// happens once at launch. nil on a store saved before; a new store is moved, with nothing to move, at its first launch.
     var membersByAccount: Bool?
 }
 
 extension ChurchState {
+    /// The keys church.json has always had. A group's rows are saved the way they always were: the open group's beside the person's own
+    /// fields, each other group under `parked` (TECH-SPEC section 6).
+    enum CodingKeys: String, CodingKey {
+        case customSongs, deletedOwnSongs, prefs, ready, readyByDate, teamBpm, services, memberName, dismissedAnnouncement, team, lineups, revisions
+        case account, sessionState, sync, justMe, plus, setlist, showStarterSongs, songbookPicks, libraryName, libraryNameHintSeen, guide, groupGuide
+        case starterSongsUnsent, parked, myAway, starterPrefsUnsent, localParts, ink, sharedInk, lineNotes, sharedLineNotes, membersByAccount
+    }
+
     /// Every key keeps its name. A key a file from an earlier build lacks reads as its default; the keys the app has always written stay required,
     /// so a file with one missing is still kept aside (`StoreFile.load`) rather than read as empty.
-    /// A field added to `ChurchState` must be read here too: a field left out still compiles, then is lost at the next launch and save.
+    /// A field added to `ChurchState` must be read here and written in `encode(to:)`: a field left out still compiles, then is lost at the next launch and save.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        customSongs = try c.decode([Song].self, forKey: .customSongs)
+        let customSongs = try c.decode([Song].self, forKey: .customSongs)
         deletedOwnSongs = try c.decode(.deletedOwnSongs, default: [:])
         prefs = try c.decode([String: SongPrefs].self, forKey: .prefs)
         ready = try c.decodeIfPresent(Set<String>.self, forKey: .ready)
-        readyByDate = try c.decode(.readyByDate, default: ReadyMarks())
-        teamBpm = try c.decode([String: Int].self, forKey: .teamBpm)
-        services = try c.decodeIfPresent([Service].self, forKey: .services)
+        var rows = GroupRows(
+            songs: customSongs.filter { $0.own != true }, services: try c.decodeIfPresent([Service].self, forKey: .services),
+            lineups: try c.decodeIfPresent([String: Lineup].self, forKey: .lineups), readyMarks: try c.decode(.readyByDate, default: ReadyMarks()),
+            teamBpm: try c.decode([String: Int].self, forKey: .teamBpm),
+            dismissedAnnouncement: try c.decodeIfPresent(String.self, forKey: .dismissedAnnouncement),
+            team: try c.decodeIfPresent(TeamState.self, forKey: .team), sync: try c.decodeIfPresent(SyncState.self, forKey: .sync),
+            sharedInk: try c.decode(.sharedInk, default: [:]), sharedLineNotes: try c.decode(.sharedLineNotes, default: [:]))
+        ownSongs = customSongs.filter { $0.own == true }
         memberName = try c.decodeIfPresent(String.self, forKey: .memberName)
-        dismissedAnnouncement = try c.decodeIfPresent(String.self, forKey: .dismissedAnnouncement)
-        team = try c.decodeIfPresent(TeamState.self, forKey: .team)
-        lineups = try c.decodeIfPresent([String: Lineup].self, forKey: .lineups)
         revisions = try c.decodeIfPresent([String: [SongRevision]].self, forKey: .revisions)
-        account = try c.decodeIfPresent(AccountSnapshot.self, forKey: .account)
         sessionState = try c.decodeIfPresent(Session.self, forKey: .sessionState)
-        sync = try c.decodeIfPresent(SyncState.self, forKey: .sync)
         justMe = try c.decode(.justMe, default: false)
         plus = try c.decodeIfPresent(Bool.self, forKey: .plus)
         setlist = try c.decodeIfPresent(PersonalSetlist.self, forKey: .setlist)
@@ -113,15 +111,75 @@ extension ChurchState {
         guide = try c.decode(.guide, default: GettingStartedState())
         groupGuide = try c.decode(.groupGuide, default: [:])
         starterSongsUnsent = try c.decodeIfPresent(Bool.self, forKey: .starterSongsUnsent)
-        parked = try c.decode(.parked, default: [:])
         myAway = try c.decode(.myAway, default: MyAway())
         starterPrefsUnsent = try c.decodeIfPresent(UnsentStarterPrefs.self, forKey: .starterPrefsUnsent)
         localParts = try c.decodeIfPresent([String].self, forKey: .localParts)
         ink = try c.decode(.ink, default: [:])
-        sharedInk = try c.decode(.sharedInk, default: [:])
         lineNotes = try c.decode(.lineNotes, default: [:])
-        sharedLineNotes = try c.decode(.sharedLineNotes, default: [:])
         membersByAccount = try c.decodeIfPresent(Bool.self, forKey: .membersByAccount)
+
+        groups = try c.decode(.parked, default: [:])
+        let saved = try c.decodeIfPresent(AccountSnapshot.self, forKey: .account)
+        if var account = saved {
+            if let church = account.church {
+                let key = church.id.uuidString
+                var group = ParkedGroup(
+                    church: church, teamID: account.teamID, teamName: account.teamName, members: account.members, inviteCode: account.inviteCode,
+                    owner: account.user.id)
+                group.rows = rows
+                group.dates = groups[key]?.dates ?? []
+                groups[key] = group
+                openGroup(church.id)
+                rows = GroupRows()
+            }
+            account.church = nil
+            account.teamID = nil
+            account.teamName = nil
+            account.members = []
+            account.inviteCode = nil
+            person = account
+        }
+        looseRows = rows
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        let open = openGroupID.flatMap { groups[$0.uuidString] }
+        let rows = open?.rows ?? looseRows
+        try c.encode(ownSongs + rows.songs, forKey: .customSongs)
+        try c.encode(deletedOwnSongs, forKey: .deletedOwnSongs)
+        try c.encode(prefs, forKey: .prefs)
+        try c.encodeIfPresent(ready, forKey: .ready)
+        try c.encode(rows.readyMarks, forKey: .readyByDate)
+        try c.encode(rows.teamBpm, forKey: .teamBpm)
+        try c.encodeIfPresent(rows.services, forKey: .services)
+        try c.encodeIfPresent(memberName, forKey: .memberName)
+        try c.encodeIfPresent(rows.dismissedAnnouncement, forKey: .dismissedAnnouncement)
+        try c.encodeIfPresent(rows.team, forKey: .team)
+        try c.encodeIfPresent(rows.lineups, forKey: .lineups)
+        try c.encodeIfPresent(revisions, forKey: .revisions)
+        try c.encodeIfPresent(openAccount, forKey: .account)
+        try c.encodeIfPresent(sessionState, forKey: .sessionState)
+        try c.encodeIfPresent(rows.sync, forKey: .sync)
+        try c.encode(justMe, forKey: .justMe)
+        try c.encodeIfPresent(plus, forKey: .plus)
+        try c.encodeIfPresent(setlist, forKey: .setlist)
+        try c.encodeIfPresent(showStarterSongs, forKey: .showStarterSongs)
+        try c.encode(songbookPicks, forKey: .songbookPicks)
+        try c.encodeIfPresent(libraryName, forKey: .libraryName)
+        try c.encode(libraryNameHintSeen, forKey: .libraryNameHintSeen)
+        try c.encode(guide, forKey: .guide)
+        try c.encode(groupGuide, forKey: .groupGuide)
+        try c.encodeIfPresent(starterSongsUnsent, forKey: .starterSongsUnsent)
+        try c.encode(groups.filter { $0.key != openGroupID?.uuidString }, forKey: .parked)
+        try c.encode(myAway, forKey: .myAway)
+        try c.encodeIfPresent(starterPrefsUnsent, forKey: .starterPrefsUnsent)
+        try c.encodeIfPresent(localParts, forKey: .localParts)
+        try c.encode(ink, forKey: .ink)
+        try c.encode(rows.sharedInk, forKey: .sharedInk)
+        try c.encode(lineNotes, forKey: .lineNotes)
+        try c.encode(rows.sharedLineNotes, forKey: .sharedLineNotes)
+        try c.encodeIfPresent(membersByAccount, forKey: .membersByAccount)
     }
 }
 
@@ -206,8 +264,8 @@ final class ChurchStore {
 
     /// Changes the state and saves it; the extensions in other files write through here.
     func mutate(_ change: (inout ChurchState) -> Void) {
-        // While another group's rows stand in the open group's place nothing observes them: `inGroup` tells the screens once, afterwards.
-        if rowsSwapped { change(&_state) } else { change(&state) }
+        // While `inGroup` runs on another group nothing observes the write: it tells the screens once, afterwards.
+        if _state.focus != nil { change(&_state) } else { change(&state) }
         wrote = true
         libraryWrites &+= 1
         settleGuides()
@@ -242,23 +300,20 @@ final class ChurchStore {
         save()
     }
 
-    /// True while another group's rows stand where the open group's are (`inGroup`): nothing is written to disk until they are back.
-    @ObservationIgnored private var rowsSwapped = false
     /// Set by every write; `inGroup` saves and tells the screens only when its body wrote.
     @ObservationIgnored private var wrote = false
 
-    /// Runs `body` against the group `id`, wherever it is: the store itself while the group is open, and for a parked group its own rows
-    /// and account fields standing in the open group's place for the length of this one call, never across an await, so nothing else
-    /// sees them and a write lands in that group's rows. Answers nil when the group is not on this phone.
+    /// Runs `body` against the group `id`, wherever it is: the store itself while the group is open, and for another group the store's reads
+    /// and writes pointed at that group (`ChurchState.focus`) for the length of this one call, never across an await, so nothing else
+    /// sees it and a write lands in that group's rows. Answers nil when the group is not on this phone.
     @discardableResult
     func inGroup<T>(_ id: UUID, _ body: (ChurchStore) -> T) -> T? {
         if state.account?.church?.id == id { return body(self) }
-        guard state.visibleParked[id.uuidString] != nil, !rowsSwapped, _state.exchangeOpenGroup(with: id) else { return nil }
-        rowsSwapped = true
+        guard state.visibleParked[id.uuidString] != nil, _state.focus == nil else { return nil }
+        _state.focus(on: id)
         wrote = false
         let answer = body(self)
-        _state.exchangeOpenGroup(with: id)
-        rowsSwapped = false
+        _state.focus(on: nil)
         // A read leaves the rows and the file as they were; a write is saved once and announced once.
         if wrote {
             libraryWrites &+= 1
@@ -269,8 +324,8 @@ final class ChurchStore {
     }
 
     func save() {
-        // A write while another group's rows stand here is saved once, by `inGroup`, when they are back.
-        if rowsSwapped {
+        // A write while `inGroup` runs on another group is saved once, by `inGroup`, when it ends.
+        if _state.focus != nil {
             wrote = true
             return
         }
@@ -372,7 +427,7 @@ final class ChurchStore {
     @discardableResult
     func add(_ song: Song) -> Bool {
         var song = song
-        let isNew = !state.customSongs.contains { $0.id == song.id }
+        let isNew = state.customSong(song.id) == nil
         // The chosen group opens first, so the limit check reads the group the song goes to.
         if isNew, hasSeveralGroups, case .group(let id) = addTarget { open(group: id) }
         let mine = newSongIsMine
@@ -381,7 +436,7 @@ final class ChurchStore {
             song.own = mine ? true : nil
             song.addedAt = Date()
         } else {
-            let existing = state.customSongs.first { $0.id == song.id }
+            let existing = state.customSong(song.id)
             song.own = existing?.own
             song.addedAt = existing?.addedAt
         }
@@ -568,4 +623,12 @@ extension ChurchState {
 
     /// The one place the session changes.
     mutating func move(_ event: Session.Event) { sessionState = session.after(event) }
+}
+
+extension ChurchState {
+    /// The one move of which group is open; `setAccount` and `forgetOpenGroup` make it, and the decoder sets it as the file is read.
+    mutating func openGroup(_ id: UUID?) { openGroupID = id }
+
+    /// The one move of the group `inGroup` points reads and writes at; nil puts them back on the open group.
+    mutating func focus(on id: UUID?) { focus = id }
 }

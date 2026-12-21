@@ -570,7 +570,7 @@ The Lineup tab (L) is a later piece, so a band's first tab is Gigs.
 **L. Several groups, one Lineup, joining and leaving (piece 4, needs K)** <!-- baseline:allow-one-sentence -->
 
 Built in task PLS-12 with no server change (the server already lists every group at `GET /churches`, takes a second invite, lists a group's dates and lets a person leave).
-The app keeps the open group's rows in the store as before and parks every other group's rows beside them; opening a group swaps them.
+The app holds every group's rows the same way, the open group's too, and names the open group by its id; opening a group moves that id and no rows.
 Lineup lists the open group's dates and each parked group's dates, which a sync round refreshes from `GET /churches/{id}/sundays`.
 A date row opens the date page (screen 28), which shows that date's setlist and details for any group.
 Add song asks Mine or a group the person leads, since only a leader adds to a group's library.

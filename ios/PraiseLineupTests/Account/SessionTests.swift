@@ -96,32 +96,67 @@ final class SessionTests: XCTestCase {
 
     // MARK: One list of a group's rows
 
-    func testEveryRowMovesWithTheGroupAndEveryRowLeavesWithIt() throws {
+    func testEveryRowStaysWithItsGroupAndEveryRowLeavesWithClearRows() throws {
         let rows = filledRows()
         for child in Mirror(reflecting: rows).children {
             let empty = (child.value as? [Any])?.isEmpty ?? (child.value as? [String: Any])?.isEmpty ?? false
             XCTAssertFalse(empty || "\(child.value)" == "nil", "the fixture fills \(child.label ?? "?") so this test sees a field that is skipped")
         }
+        let user = UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true)
+        func church(_ id: String, _ name: String) -> ChurchDTO {
+            ChurchDTO(id: UUID(uuidString: id)!, name: name, country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
+        }
         var state = ChurchState()
+        state.account = AccountSnapshot(user: user, church: church(churchID, "New Life Church"))
         state.customSongs = [song("mine", own: true)]
-        state.putRows(rows)
+        state.currentRows = rows
         XCTAssertEqual(state.customSongs.map(\.id).sorted(), ["group-song", "mine"])
-        XCTAssertEqual(state.takeRows(), rows, "taking the rows gives back every one that was put in")
+        state.account = AccountSnapshot(user: user, church: church(bandID, "The Wanderers"))
+        XCTAssertEqual(state.currentRows, GroupRows(team: TeamState()), "the group that opens has none of the other's rows")
         XCTAssertEqual(state.customSongs.map(\.id), ["mine"], "this person's own song stays")
-        XCTAssertEqual(state.takeRows().songs, [], "and nothing of the group is left in the state")
-        XCTAssertNil(state.services)
-        XCTAssertNil(state.lineups)
-        XCTAssertEqual(state.readyByDate, ReadyMarks())
-        XCTAssertNil(state.sync)
-        XCTAssertTrue(state.sharedInk.isEmpty)
-        XCTAssertTrue(state.sharedLineNotes.isEmpty)
-        XCTAssertNil(state.dismissedAnnouncement)
-        XCTAssertTrue(state.teamBpm.isEmpty)
+        XCTAssertEqual(state.groups[churchID]?.rows, rows, "and the other group holds every one that was put in")
+        state.account = AccountSnapshot(user: user, church: church(churchID, "New Life Church"))
+        XCTAssertEqual(state.currentRows, rows)
 
-        state.putRows(rows)
         state.clearRows()
         XCTAssertEqual(state.customSongs.map(\.id), ["mine"])
-        XCTAssertEqual(state.takeRows(), GroupRows(team: TeamState()), "clearing leaves the same as taking")
+        XCTAssertEqual(state.currentRows, GroupRows(team: TeamState()), "clearing leaves every row empty")
+        XCTAssertEqual(state.groups[churchID]?.rows, GroupRows(team: TeamState()))
+    }
+
+    func testEveryRowOfTheOpenGroupIsSavedAndReadBack() throws {
+        let rows = filledRows()
+        var state = ChurchState()
+        let church = ChurchDTO(
+            id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
+        state.account = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true), church: church)
+        state.currentRows = rows
+        let back = try JSONDecoder().decode(ChurchState.self, from: JSONEncoder().encode(state))
+        XCTAssertEqual(back.currentRows, rows, "a field of GroupRows that church.json does not carry for the open group fails here")
+    }
+
+    func testRowsLeftAtTheTopOfAFileAfterAnEndedSessionGoBackToTheirGroup() {
+        let id = UUID(uuidString: churchID)!
+        let church = ChurchDTO(id: id, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
+        let user = UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true)
+        var state = ChurchState()
+        state.groups[churchID] = ParkedGroup(church: church, owner: user.id)
+        let rows = filledRows()
+        state.looseRows = rows
+        state.account = AccountSnapshot(user: user, church: church)
+        XCTAssertEqual(state.currentRows, rows, "a build before sessions were kept saved the ended group's rows at the top level")
+    }
+
+    func testAGroupWithNoOwnerIsNotSeenByTheNextPersonWhenItWasOpenAtTheEnd() {
+        let store = ChurchStore(directory: dir)
+        store.seedTwoGroups()
+        let band = store.groups.first { !$0.isOpen }!.id
+        store.open(group: band)
+        store.endSession()
+        let other = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Ben", ageConfirmed16: true))
+        store.startSession(other)
+        XCTAssertTrue(store.state.groups.isEmpty, "the open group at the end belongs to the person who had it, so it leaves with them")
+        XCTAssertTrue(store.groupsWithWaitingChanges.isEmpty)
     }
 
     // MARK: Saved files
