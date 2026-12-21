@@ -78,8 +78,21 @@ final class StoreRedrawTests: XCTestCase {
 
     /// A member that reads the store's value without naming an area is not told when a sync round ends (PLS-567's freeze).
     func testEndingASyncRoundDoesNotTellADefaultReader() {
-        XCTAssertFalse(told(seeded(), reading: { _ = $0.isJustMe; _ = $0.thisSunday; _ = $0.song(self.ownSong) }, after: endSyncRound))
-        XCTAssertFalse(told(seeded(), reading: { _ = $0.librarySongs; _ = $0.lineupDates() }, after: endSyncRound))
+        XCTAssertFalse(
+            told(
+                seeded(),
+                reading: {
+                    _ = $0.isJustMe
+                    _ = $0.thisSunday
+                    _ = $0.song(self.ownSong)
+                }, after: endSyncRound))
+        XCTAssertFalse(
+            told(
+                seeded(),
+                reading: {
+                    _ = $0.librarySongs
+                    _ = $0.lineupDates()
+                }, after: endSyncRound))
     }
 
     func testMarkingProgressDoesNotTellAReaderOfSongsButTellsAReaderOfThatSongsSettings() {

@@ -268,15 +268,24 @@ final class ChurchStore {
         guard held.focus == nil else { return }
         let songs = SongsArea(held)
         var libraryChanged = false
-        if songs != songsArea { songsArea = songs; libraryChanged = true }
+        if songs != songsArea {
+            songsArea = songs
+            libraryChanged = true
+        }
         let lineups = LineupsArea(held)
         if lineups != lineupsArea { lineupsArea = lineups }
         let groups = GroupsArea(held)
-        if groups != groupsArea { groupsArea = groups; libraryChanged = true }
+        if groups != groupsArea {
+            groupsArea = groups
+            libraryChanged = true
+        }
         let inkNotes = InkNotesArea(held)
         if inkNotes != inkNotesArea { inkNotesArea = inkNotes }
         let practice = PracticeArea(held)
-        if practice != practiceArea { practiceArea = practice; libraryChanged = true }
+        if practice != practiceArea {
+            practiceArea = practice
+            libraryChanged = true
+        }
         let prefs = PrefsArea(held)
         if prefs != prefsArea { prefsArea = prefs }
         let bookkeeping = SyncBookkeepingArea(held)
@@ -388,7 +397,7 @@ final class ChurchStore {
         held.focus(on: nil)
         // A read leaves the rows and the file as they were; a write is saved once and announced once.
         if wrote {
-                refreshAreas()
+            refreshAreas()
             save()
         }
         return answer
