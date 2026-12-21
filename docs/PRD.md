@@ -529,7 +529,8 @@ Screen numbers point to 7.3.
 
 **J. Paste chords and lyrics (piece 2)** <!-- baseline:allow-one-sentence -->
 
-- Add song gains Paste in Import a chord sheet (screen 30, now the one song editor, which Write it also opens): text with chords on the line above the words, as copied from any chord sheet, becomes ChordPro, with a preview to check before saving. A web address alone in that editor offers Read this page, which reads the chord page on the phone and fills the title and chart; the address stays in the box when the page cannot be loaded or has no chords.
+- Add song gains Paste in Import a chord sheet (screen 30, now the one song editor, which Write it also opens): text with chords on the line above the words, as copied from any chord sheet, becomes ChordPro, with a preview to check before saving.
+  A web address alone in that editor offers Read this page, which reads the chord page on the phone and fills the title and chart; the address stays in the box when the page cannot be loaded or has no chords.
 - Labels such as "Verse 1" and "Chorus" become sections.
   A line of chords alone, such as an intro, stays a chord line.
 - Share a chord page (PLS-649, PLS-689): PraiseLineup is in the iPhone share sheet for a web page from Safari or Chrome, for a link and for shared text.
