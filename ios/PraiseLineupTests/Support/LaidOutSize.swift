@@ -30,7 +30,7 @@ struct LaidOutSizeReader: Layout {
 }
 
 /// The most a plan's height and the chart's own wrapping may differ: each block of the chart (a line, a heading) rounds to the screen's pixels
-/// on its own, so a page of many blocks adds up a pixel or so, never as much as half a row of text, which is what a wrong row count costs.
+/// on its own, so each block may add up to a pixel; half a row separates that rounding from a whole wrong row of text.
 func pixelRoundingBound(blocks: Int, scale: CGFloat, row: CGFloat) -> CGFloat {
     min(CGFloat(blocks) / scale, row / 2)
 }
