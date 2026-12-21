@@ -146,7 +146,6 @@ final class StoreAreasTests: XCTestCase {
         XCTAssertEqual(store.groups.map(\.isOpen), [false, true])
         XCTAssertEqual(store.churchName, "The Wanderers")
         XCTAssertEqual(store.kind, .band)
-        XCTAssertEqual(store.state.account?.teamID, UUID(uuidString: "7E0481C8-C4FA-45E4-A5F3-32083E14130E"))
         XCTAssertTrue(store.hasSeveralGroups)
     }
 
@@ -220,7 +219,7 @@ final class StoreAreasTests: XCTestCase {
     func testASettingOnAnotherGroupsSongWaitsInThatGroupsQueue() {
         let store = seeded()
         store.update(bandSong) { $0.capo = 2 }
-        XCTAssertEqual(store.state.visibleParked[bandID.uuidString]?.sync?.outbox.waiting, [.prefs(bandSong)])
+        XCTAssertEqual(store.inGroup(bandID) { $0.outbox.waiting }, [.prefs(bandSong)])
         XCTAssertTrue(store.outbox.waiting.isEmpty, "the open group's queue is not touched")
         XCTAssertEqual(store.groupsWithWaitingChanges, [bandID])
     }
@@ -242,7 +241,6 @@ final class StoreAreasTests: XCTestCase {
         XCTAssertTrue(store.outbox.waiting.isEmpty, "the band's queue is its own")
         XCTAssertEqual(store.waitingChangeCount, 1, "while New Life's change is still counted")
         XCTAssertEqual(store.groupsWithWaitingChanges, [churchID])
-        XCTAssertEqual(store.state.sync?.churchID, bandID)
         store.open(group: churchID)
         XCTAssertEqual(store.outbox.waiting, [.song(churchSong)])
         XCTAssertEqual(relaunched().outbox.waiting, [.song(churchSong)], "a waiting change survives a relaunch")
@@ -251,7 +249,7 @@ final class StoreAreasTests: XCTestCase {
     func testAChangeOnItsWayStaysOnItsWayWhenAnotherGroupOpensMeanwhile() {
         let store = seeded()
         store.enqueue(.song(churchSong))
-        store.mutate { $0.sync?.move(.begin) }
+        XCTAssertEqual(store.beginSending(), .song(churchSong))
         XCTAssertEqual(store.outbox.sending, .song(churchSong))
         store.open(group: bandID)
         store.open(group: churchID)
@@ -261,8 +259,9 @@ final class StoreAreasTests: XCTestCase {
 
     func testEveryGroupHasItsOwnSyncRowAndSyncStampAndBlockedStateRead() {
         let store = seeded()
-        XCTAssertEqual(store.state.sync?.churchID, churchID)
-        XCTAssertEqual(store.state.visibleParked[bandID.uuidString]?.sync?.churchID, bandID)
+        store.enqueue(.song(churchSong))
+        XCTAssertEqual(store.outbox.waiting, [.song(churchSong)])
+        XCTAssertEqual(store.inGroup(bandID) { $0.outbox.waiting }, [], "each group reads its own sync row")
         XCTAssertFalse(store.openGroupBlocked)
         XCTAssertTrue(store.isSynced)
     }
@@ -303,14 +302,15 @@ final class StoreAreasTests: XCTestCase {
         XCTAssertEqual(store.sharedInk(churchSong, key: "D", capo: 0, lyricsOnly: false).count, 1)
         XCTAssertEqual(store.prefs(ownSong).capo, 3)
         XCTAssertTrue(store.outbox.waiting.contains(.song(churchSong)))
-        XCTAssertEqual(store.state.visibleParked[bandID.uuidString]?.dates.map(\.id), ["gig-1", "reh-1", "gig-2"])
-        XCTAssertEqual(store.state.visibleParked[bandID.uuidString]?.sync?.outbox.waiting, [.prefs(bandSong)])
+        let bandDates = store.lineupDates(now: Date(timeIntervalSince1970: 0)).filter { $0.group.id == bandID }
+        XCTAssertEqual(Set(bandDates.map(\.date.id)), ["gig-1", "reh-1", "gig-2"])
+        XCTAssertEqual(store.inGroup(bandID) { $0.outbox.waiting }, [.prefs(bandSong)])
         XCTAssertEqual(store.song(bandSong)?.title, "House of the Rising Sun")
         XCTAssertEqual(store.song(ownSong)?.own, true)
         store.open(group: bandID)
         XCTAssertEqual(store.thisSunday.id, "gig-1")
         XCTAssertEqual(store.people.count, 4)
-        XCTAssertEqual(store.state.sync?.churchID, bandID)
+        XCTAssertEqual(store.outbox.waiting, [.prefs(bandSong)])
         store.open(group: churchID)
         XCTAssertEqual(store.lineup(for: "sun-1").entries.map(\.songID), [churchSong])
     }

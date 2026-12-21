@@ -1,7 +1,7 @@
 import Foundation
 
 /// Everything one group owns on this phone besides who is in it: the one list that opening, parking, leaving and signing out all read.
-/// A field added here is held per group, read through `ChurchState.currentRows`, and saved by `ChurchState.encode(to:)`; `SessionTests` fails when `clearRows` skips one.
+/// A field added here is held per group, read through `ChurchState.currentRows`, and saved by `ChurchState.encode(to:)`, which lists every key by hand and so must be given the new one; `SessionTests` fails when `clearRows` skips a field or the saved file does.
 /// Every group holds them the same way, in `ParkedGroup.rows` under `ChurchState.groups`; the fields of `ChurchState` that name them (`services`, `team`, `sync` and the rest) read and write the open group's.
 struct GroupRows: Codable, Equatable {
     /// The group's songs (this person's own songs are not the group's and never move).
@@ -296,6 +296,29 @@ extension ChurchState {
         }
     }
 
+    /// Replaces the song with this id in the list it lives in; false when there is none.
+    mutating func replaceCustomSong(_ song: Song) -> Bool {
+        if let i = ownSongs.firstIndex(where: { $0.id == song.id }) {
+            ownSongs[i] = song
+        } else if let i = currentRows.songs.firstIndex(where: { $0.id == song.id }) {
+            currentRows.songs[i] = song
+        } else {
+            return false
+        }
+        return true
+    }
+
+    /// Adds a song to the list it belongs to, an own song to the person's.
+    mutating func appendCustomSong(_ song: Song) {
+        if song.own == true { ownSongs.append(song) } else { currentRows.songs.append(song) }
+    }
+
+    /// Changes each song in place, own songs first, without building the joined list.
+    mutating func updateCustomSongs(_ change: (inout Song) -> Void) {
+        for i in ownSongs.indices { change(&ownSongs[i]) }
+        for i in currentRows.songs.indices { change(&currentRows.songs[i]) }
+    }
+
     /// A song of this person's own or of the current group's, found without building the list.
     func customSong(_ id: String) -> Song? { ownSongs.first { $0.id == id } ?? currentRows.songs.first { $0.id == id } }
 
@@ -326,7 +349,7 @@ extension ChurchState {
     private mutating func setAccount(_ new: AccountSnapshot?) {
         guard var account = new else {
             person = nil
-            if focus == nil { openGroupID = nil }
+            if focus == nil { openGroup(nil) }
             return
         }
         let church = account.church
@@ -338,12 +361,15 @@ extension ChurchState {
         account.inviteCode = nil
         person = account
         guard let church else {
-            if focus == nil { openGroupID = nil }
+            if focus == nil { openGroup(nil) }
             return
         }
         let key = church.id.uuidString
         var group = groups[key] ?? ParkedGroup(church: church, owner: account.user.id)
-        if groups[key] == nil, openGroupID == nil, focus == nil {
+        // Loose rows belong to the first group to open, and to a group listed with no rows of its own when they are its own: a file
+        // saved after a session ended by a build that kept the rows at the top level (`sync.churchID` names the group).
+        let listedEmpty = group.rows.sync == nil && looseRows.sync?.churchID == church.id
+        if openGroupID == nil, focus == nil, groups[key] == nil || listedEmpty {
             group.rows = looseRows
             looseRows = GroupRows(team: TeamState())
         }
@@ -355,7 +381,7 @@ extension ChurchState {
         // A group listed but never opened has no feed yet; an open one always has one.
         if group.rows.team == nil { group.rows.team = TeamState() }
         groups[key] = group
-        if focus == nil { openGroupID = church.id }
+        if focus == nil { openGroup(church.id) }
     }
 
     /// The open group's rows leave this phone: its songs, dates, lineups, marks, feed, sync row and shared notes. Songs this person made
@@ -458,7 +484,7 @@ extension ChurchStore {
     /// Two or more groups: Lineup and Groups take the first and fourth tab (PRD 7.2).
     var hasSeveralGroups: Bool { groups.count >= 2 }
 
-    /// Opens another group of this person's: the open one's rows park, this one's come back.
+    /// Opens another group of this person's: only the id of the open group moves, no row does.
     func open(group id: UUID) {
         guard let account = state.account, account.church?.id != id, let group = state.visibleParked[id.uuidString] else { return }
         setAccount(
@@ -667,7 +693,7 @@ extension ChurchState {
         // What stays on the phone with no group is what clearing left: the sample feed, no dates, no songs of a group.
         looseRows = currentRows
         groups[church.id.uuidString] = nil
-        openGroupID = nil
+        openGroup(nil)
         move(.lostOpenGroup)
     }
 }

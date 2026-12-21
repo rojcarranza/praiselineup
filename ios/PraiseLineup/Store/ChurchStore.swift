@@ -47,13 +47,13 @@ struct ChurchState: Codable {
     var starterSongsUnsent: Bool?
     /// Every group this person is in, the open one too, by church id (PRD L, piece 8), each held the same way: who is in it and its rows.
     var groups: [String: ParkedGroup] = [:]
-    /// Which group is open: a key of `groups`, nil while there is none.
-    var openGroupID: UUID?
+    /// Which group is open: a key of `groups`, nil while there is none. Moved only by `openGroup(_:)`, beside the decoder in this file.
+    fileprivate(set) var openGroupID: UUID?
     /// The rows while there is no group: the sample church, Just me, and songs typed before a sign-in found a group. The first group to open takes them.
     var looseRows = GroupRows()
     /// While `ChurchStore.inGroup` runs on a group that is not open, the id of that group: the one place the store's reads and writes
-    /// go to instead of the open group. Never saved.
-    var focus: UUID?
+    /// go to instead of the open group. Never saved. Moved only by `focus(on:)`.
+    fileprivate(set) var focus: UUID?
     /// This person's away dates (PLS-327), one list for every group they are in.
     var myAway = MyAway()
     /// The starter songs the app carries whose settings this person changed here and the server has not taken yet, so its older copy does not
@@ -128,7 +128,7 @@ extension ChurchState {
                 group.rows = rows
                 group.dates = groups[key]?.dates ?? []
                 groups[key] = group
-                openGroupID = church.id
+                openGroup(church.id)
                 rows = GroupRows()
             }
             account.church = nil
@@ -309,10 +309,10 @@ final class ChurchStore {
     func inGroup<T>(_ id: UUID, _ body: (ChurchStore) -> T) -> T? {
         if state.account?.church?.id == id { return body(self) }
         guard state.visibleParked[id.uuidString] != nil, _state.focus == nil else { return nil }
-        _state.focus = id
+        _state.focus(on: id)
         wrote = false
         let answer = body(self)
-        _state.focus = nil
+        _state.focus(on: nil)
         // A read leaves the rows and the file as they were; a write is saved once and announced once.
         if wrote {
             libraryWrites &+= 1
@@ -622,4 +622,12 @@ extension ChurchState {
 
     /// The one place the session changes.
     mutating func move(_ event: Session.Event) { sessionState = session.after(event) }
+}
+
+extension ChurchState {
+    /// The one move of which group is open; `setAccount` and `forgetOpenGroup` make it, and the decoder sets it as the file is read.
+    mutating func openGroup(_ id: UUID?) { openGroupID = id }
+
+    /// The one move of the group `inGroup` points reads and writes at; nil puts them back on the open group.
+    mutating func focus(on id: UUID?) { focus = id }
 }
