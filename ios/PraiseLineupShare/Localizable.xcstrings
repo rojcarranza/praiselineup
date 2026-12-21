@@ -173,12 +173,12 @@
         }
       }
     },
-    "Select the chords on the page and share again, or use Paste chords and lyrics in PraiseLineup.": {
+    "Select the chords on the page and share again, or paste the sheet in PraiseLineup, under Add song.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selecteer de akkoorden op de pagina en deel opnieuw, of gebruik Akkoorden en tekst plakken in PraiseLineup."
+            "value": "Selecteer de akkoorden op de pagina en deel opnieuw, of plak het blad in PraiseLineup, onder Nummer toevoegen."
           }
         }
       }

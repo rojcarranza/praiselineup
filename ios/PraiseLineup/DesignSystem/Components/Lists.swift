@@ -120,7 +120,7 @@ enum PLRowTile {
     /// Shout orange (shout-500), with a night glyph: white read at 2.9:1.
     case shout
     /// Green-700, with a white glyph: on green-500 white read at 4.3:1 and night at 4.4:1. Green-600 is light mode's accent, which
-    /// Paste chords and lyrics would then share with Type ChordPro beside it.
+    /// Create a song would then share with Import a chord sheet beside it.
     case green
     /// Light mode's sky group tile, with a white glyph, in both modes: on sky-500 white read at 4.497:1 and night at 4.2:1.
     case sky

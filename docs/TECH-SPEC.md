@@ -730,7 +730,7 @@ Only the account and sync code call `APIClient`.
   A member sees the songs only once the leader has published the lineup.
 - **Share a chord page (PLS-649):** the `PraiseLineupShare` extension (`com.rojcarranza.praiselineup.share`, same app group) accepts one web URL, one web page and text.
   Safari's preprocessing script (`SharePage.js`, `NSExtensionJavaScriptPreprocessingFile`) returns the page's title, address, selection, every `<pre>` or `<textarea>` block with the `data-key` it sits under, the page's text and its schema.org song details; Chrome hands only the link, which the panel loads in a hidden `WKWebView` and reads with the same script (a connection is needed; with none the panel says so and saves nothing).
-  `SharedPage` takes the selection if the person made one, else the block with the most chord lines, writes the page's title, artist and key in as ChordPro directives where the block does not already state them, and reads the text with `SongImport.textCandidate` (the same reader as Paste chords and lyrics).
+  `SharedPage` takes the selection if the person made one, else the block with the most chord lines, writes the page's title, artist and key in as ChordPro directives where the block does not already state them, and reads the text with `SongImport.textCandidate` (the same reader as the song editor's chart box).
   The panel waits for Save, then writes a `SharedSongFile` (song and target) to `shared-songs/` in the app group and remembers the pick; it never opens the app.
   The app, on launch and each return to the front (`RootView`), adds each file with `ChurchStore.add(_:to:)`, through `inGroup(_:_:)` for a group that is not open so the open group stays open (a group the person no longer leads takes it into their own songs; a song the picked library already holds, by `SongImport.isHeld` against `heldSongs(for:)`, is skipped), deletes the file, and shows nothing.
   A group's song goes up at the next sync.
@@ -944,7 +944,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
 
 ## 15. Song file import (SongSelect PDF and ChordPro)
 
-- **Add song › Import song files** takes chord sheets of any kind, or whole folders, from the Files app (`Import/SongImport.swift`).
+- **Add song › Import a chord sheet › Files** takes chord sheets of any kind, or whole folders, from the Files app (`Import/SongImport.swift`).
   The Files picker offers every file and folder (`SongImport.contentTypes` is `.item` and `.folder`).
   Files are read where they are, inside their security scope; nothing is copied.
 - A file is read by what is inside it, never by its name (`SongImport.kind(of:)`, PLS-1190 part read-by-content).
@@ -956,7 +956,9 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
 - The Add song logic is modelled in TLA+ (`docs/state-machines/AddSongIntake.tla`, checked with TLC 1.8.0 on Java 21): 14 kinds of thing brought in 10 ways, one constant (`Detector`) switching today's logic and the planned one, and eight rules (the same thing is read the same however it comes; chords are never saved as words; nothing brought vanishes; nothing is left waiting; a picture song is saved only after its check page; a song goes where Add to stood on arrival; typed work is kept; only a chord sheet becomes a song) plus "every read ends".
   Each `AddSongIntake-*.cfg` beside it is one run: `cd docs/state-machines && java -cp tla2tools.jar tlc2.TLC -config AddSongIntake-planned-two-things.cfg AddSongIntake.tla`, with `tla2tools.jar` from the TLA+ tools release 1.8.0 (github.com/tlaplus/tlaplus/releases), which the repository does not hold.
   The `today-*` settings break rules 1, 2, 3 and 6 as the app was before PLS-1190; the planned settings hold all eight in the model, which checks the design and not the code.
-  The app now holds rules 1, 3 and 8 for files; rule 2 (Type ChordPro reads brackets only) and rule 6 (Combine songs on iPad, PLS-1204) stay broken until the sheet and editor part is built.
+  The app holds rules 1, 3 and 8 for files; rule 2 now holds because the one song editor keeps the text as written and always reads it through `ChordsAboveWords.convert` then `ChordPro.parse` (`Domain/SongTextReading.swift`).
+  Rule 6 holds because the editor and Combine songs each pin Add to when they open (`startedFor`).
+  Add song reads the clipboard through the system Paste button (`Import/PastedClipboard.swift`: a PDF, then a picture, then text); a lone web address is not saved (rule 8), and the button that reads it is a later part (PLS-1190 pasted-link).
   The tests of this section's reader pin rules 1, 3 and 8 (`SongImportContentTests`); the model checks which reader is picked and what happens next, not how well a reader reads.
   A folder is read several files at once, one per processor core and at most eight, each file exactly as it reads on its own; the review lists them in the folder's order and the overlay counts them one at a time, in order.
 - `Import/SongSelectPDF.swift` reads a SongSelect PDF's text layer with PDFKit: the title, writers and the `Key - E | Tempo - 125 | Time - 4/4` line from the header; sections, chords and lyrics from the body, in one or two columns, each chord placed over the syllable the sheet drew at the chord's left edge.
@@ -977,7 +979,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   The sheet's footer (the copyright line, the CCLI number and SongSelect's licence line) and everything below it in a column is dropped, never read as lyrics.
   The chords the reader was unsure of stay marked on the right chords in reading order, also on a row with a dash or bar marks (`PictureSheetRowWalkTests`).
   A section name read with a digit for a letter ("So1o 2") is still a section name.
-  **Add song › Scan a chord sheet** opens Apple's document camera (`Screens/Library/DocumentScanner.swift`, VisionKit), which finds, flattens and straightens each page; the pages scanned together are read in order as one song, as a PDF's pages are, and the overlay counts them.
+  **Add song › Import a chord sheet › Scan with the camera** opens Apple's document camera (`Screens/Library/DocumentScanner.swift`, VisionKit), which finds, flattens and straightens each page; the pages scanned together are read in order as one song, as a PDF's pages are, and the overlay counts them.
   The camera asks for permission on first use (`NSCameraUsageDescription`).
   The row shows only where the camera scan exists, so not on the simulator unless `-plScan` stands in.
   Nothing is uploaded or kept: only the chart text is saved.

@@ -24,7 +24,8 @@ final class PlusUITests: UITestCase {
 
     private func openPlusFromThirtyOfThirty(_ app: XCUIApplication) {
         app.buttons["Add song"].tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Paste chords and lyrics")).firstMatch.tap()
+        app.buttons["add-song-create"].tap()
+        app.buttons["add-song-write"].tap()
         XCTAssertTrue(app.buttons["buy-plus"].waitForExistence(timeout: 5), "the Plus sheet opens")
     }
 
@@ -41,7 +42,8 @@ final class PlusUITests: UITestCase {
         app.buttons["plus-done"].tap()
         app.buttons["Add song"].tap()
         XCTAssertFalse(app.staticTexts["add-song-free-count"].exists, "with Plus the free count is gone")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Paste chords and lyrics")).firstMatch.tap()
+        app.buttons["add-song-create"].tap()
+        app.buttons["add-song-write"].tap()
         XCTAssertFalse(app.buttons["buy-plus"].exists || app.buttons["plus-done"].exists, "Plus is not offered again; the editor opens")
         shoot(app, "plus-3-editor-after-plus")
     }

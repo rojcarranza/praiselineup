@@ -20,7 +20,7 @@ struct GettingStartedCard: View {
     private func detail(_ step: GuideStep) -> String {
         switch step {
         case .openSong: String(localized: "See a chart in the Library.")
-        case .addSong: String(localized: "Paste chords and lyrics, or import a file.")
+        case .addSong: String(localized: "Write a song, or import a chord sheet.")
         case .chooseSongs: String(localized: "Pick from the Songbook, or add one of your own.")
         case .buildSetlist: String(localized: "Pick the songs you play, in order.")
         case .playStage: String(localized: "Play your setlist full screen.")

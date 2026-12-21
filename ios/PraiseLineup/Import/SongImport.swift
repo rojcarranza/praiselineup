@@ -3,7 +3,7 @@ import ImageIO
 import PDFKit
 import UniformTypeIdentifiers
 
-// Import song files (PRE-9 piece 5): SongSelect PDFs, ChordPro, OnSong, plain text, Word and RTF files, pictures and any PDF chord sheet
+// Import a chord sheet, Files (PRE-9 piece 5): SongSelect PDFs, ChordPro, OnSong, plain text, Word and RTF files, pictures and any PDF chord sheet
 // become songs after a review. A file is read by what is inside it, never by its name (PLS-1190, model rule 1). A song with a CCLI number
 // is one song however many files hold it.
 

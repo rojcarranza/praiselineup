@@ -152,12 +152,13 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
-    /// Intent (PRD 6.1 J, piece 2): "Paste chords and lyrics ... text with chords on the line above the words ... becomes ChordPro, with a
-    /// preview to check before saving", and a list of the lines the app could not read.
-    func testPastingChordsAboveWordsShowsTheChartAndSavesIt() {
-        let app = launch(route: "paste-chords")
+    /// Intent (PRD 6.1 J, piece 2, and PLS-1190's plan: one editor that reads chords above the words, ChordPro and a mix): text with chords on
+    /// the line above the words becomes ChordPro, with a preview to check before saving, a line saying how many chords were read, and a list of
+    /// the lines the app could not read.
+    func testChordsAboveWordsTypedIntoTheOneEditorShowTheChartAndSaveIt() {
+        let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Paste chords and lyrics did not open")
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
         XCTAssertFalse(app.buttons["Save"].isEnabled, "Save is off until there is a chart and credits")
         let copyright = app.textFields["Public domain, or © and the publisher"]
         reveal(copyright, in: app)
@@ -168,6 +169,8 @@ final class EditorUITests: UITestCase {
         editor.typeText(
             "{title: Amazing Grace}\n{lyricist: John Newton}\nVerse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG  C  D  repeat\n")
         XCTAssertTrue(element(app, "unreadable-lines").waitForExistence(timeout: 5), "the line the app could not read as chords was not listed")
+        XCTAssertEqual(element(app, "chart-status").label, "4 chords read, written above the words", "the status line did not count the chords")
+        XCTAssertFalse(app.otherElements["beats-editor"].exists, "Beats per chord shows only for bracket chords")
         XCTAssertTrue(app.buttons["Save"].isEnabled, "Save did not come on with the chart and credits filled")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the pasted song's chart did not open")

@@ -203,12 +203,9 @@ final class LineupServerChurchUITests: UITestCase {
         isPad ? app.scrollViews.containing(.textView, identifier: "chart-editor").firstMatch : app
     }
 
-    /// Add song, Type ChordPro: Evening Hymn at 72 BPM, ready to save.
+    /// Add song, Create a song, Write it: Evening Hymn at 72 BPM, ready to save.
     private func typeEveningHymn(_ app: XCUIApplication) {
-        app.buttons["Add song"].tap()
-        let type = element(app, "Type ChordPro")
-        wait(type, 10, "Add song offers Type ChordPro")
-        type.tap()
+        app.openWriteIt()
         let chart = app.textViews["chart-editor"]
         wait(chart, 15, "the song editor opens")
         let copyright = app.textFields["Public domain, or © and the publisher"]
@@ -217,7 +214,7 @@ final class LineupServerChurchUITests: UITestCase {
         // The shared steps wait for the keys to come back after typing, so the swipes that follow move a page that is standing still,
         // and bring the whole chart editor below the bar: a sliver of it under the bar counts as hittable, but a tap there misses it.
         app.type("Public domain", into: copyright)
-        app.revealBelowTheBar(chart, bar: app.navigationBars["Song editor"], scroller: editorScroller(app))
+        app.revealBelowTheBar(chart, bar: app.navigationBars["New song"], scroller: editorScroller(app))
         chart.tap()
         chart.typeText(
             "{title: Evening Hymn}\n{lyricist: John Newton}\n{key: G}\n{tempo: 72}\n{time: 3/4}\n{start_of_verse}\nA[G]bide with [G7]me\n{end_of_verse}\n")

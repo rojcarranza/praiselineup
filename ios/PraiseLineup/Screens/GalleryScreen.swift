@@ -265,7 +265,7 @@ struct NavigationGallery: View {
             PLButton(title: "Open the Key sheet", variant: .tinted) { showSheet = true }
             PLCard(variant: .outline, padding: 0) {
                 PLSheetContent(title: "Add song", onClose: {}) {
-                    Text("Paste chords and lyrics, type ChordPro, import song files, or combine two songs.").plText(.body)
+                    Text("Import a chord sheet, or write or combine a song.").plText(.body)
                 } footer: {
                     PLButton(title: "Add", full: true)
                 }

@@ -12,11 +12,10 @@ struct SongEditorChartField: View, Equatable {
     /// What `text` reads, compared in its place: the binding is made anew each time the editor is drawn, and writes through an older one
     /// still reach the same text.
     let shown: String
-    let pasting: Bool
     let typing: Bool
     let focus: FocusState<Bool>.Binding
 
-    nonisolated static func == (a: Self, b: Self) -> Bool { a.shown == b.shown && a.pasting == b.pasting && a.typing == b.typing }
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.shown == b.shown && a.typing == b.typing }
 
     var body: some View {
         TextEditor(text: text)
@@ -37,14 +36,10 @@ struct SongEditorChartField: View, Equatable {
             }
             .overlay(alignment: .topLeading) {
                 if shown.isEmpty {
-                    Text(
-                        pasting
-                            ? "Paste chords and lyrics, with the chords on the line above the words they sit over."
-                            : "Type or paste ChordPro: chords in square brackets, like [G]grace, above the words they sit on."
-                    )
-                    .font(PLText.mono.font).foregroundStyle(PLColor.textTertiary)
-                    .padding(.horizontal, 15).padding(.vertical, 16).allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                    Text("Type or paste a chart: chords above the words, or in square brackets like [G]grace.")
+                        .font(PLText.mono.font).foregroundStyle(PLColor.textTertiary)
+                        .padding(.horizontal, 15).padding(.vertical, 16).allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
     }

@@ -1870,17 +1870,6 @@
         }
       }
     },
-    "Choose from Photos": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kies uit Foto's"
-          }
-        }
-      }
-    },
     "Choose the key the team plays in.": {
       "localizations": {
         "nl": {
@@ -1911,17 +1900,6 @@
         }
       }
     },
-    "Chord sheets from Files: PDF, Word, RTF, text, ChordPro or OnSong": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Akkoordenbladen uit Bestanden: PDF, Word, RTF, tekst, ChordPro of OnSong"
-          }
-        }
-      }
-    },
     "Chords": {
       "extractionState": "manual",
       "localizations": {
@@ -1929,28 +1907,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Akkoorden"
-          }
-        }
-      }
-    },
-    "Chords above the words, as copied from any chord sheet": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Akkoorden boven de woorden, zoals gekopieerd uit een akkoordenblad"
-          }
-        }
-      }
-    },
-    "Chords in square brackets, with a live preview and the credits": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Akkoorden tussen vierkante haken, met een live voorbeeld en de vermeldingen"
           }
         }
       }
@@ -2892,17 +2848,6 @@
         }
       }
     },
-    "Import song files": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nummerbestanden importeren"
-          }
-        }
-      }
-    },
     "Import songs": {
       "localizations": {
         "nl": {
@@ -3266,16 +3211,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toonsoort, %@"
-          }
-        }
-      }
-    },
-    "Labels such as Verse 1 and Chorus become sections. A line of chords alone stays a chord line.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Labels zoals Couplet 1 en Refrein worden secties. Een regel met alleen akkoorden blijft een akkoordenregel."
           }
         }
       }
@@ -3759,16 +3694,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nieuw nummer"
-          }
-        }
-      }
-    },
-    "New song, pasted": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nieuw nummer, geplakt"
           }
         }
       }
@@ -4498,17 +4423,6 @@
         }
       }
     },
-    "Paper, with the camera; pages scanned together are one song": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Papier, met de camera; pagina's die je samen scant zijn één nummer"
-          }
-        }
-      }
-    },
     "Paste ChordPro": {
       "extractionState": "manual",
       "localizations": {
@@ -4520,32 +4434,12 @@
         }
       }
     },
-    "Paste chords and lyrics": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Akkoorden en tekst plakken"
-          }
-        }
-      }
-    },
     "Paste chords and lyrics, type ChordPro, import song files, or combine two songs.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "Plak akkoorden en tekst, typ ChordPro, importeer nummerbestanden of combineer twee nummers."
-          }
-        }
-      }
-    },
-    "Paste chords and lyrics, with the chords on the line above the words they sit over.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plak akkoorden en tekst, met de akkoorden op de regel boven de woorden waar ze bij horen."
           }
         }
       }
@@ -5562,17 +5456,6 @@
         }
       }
     },
-    "Scan a chord sheet": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Akkoordenblad scannen"
-          }
-        }
-      }
-    },
     "Schedule": {
       "localizations": {
         "nl": {
@@ -6528,17 +6411,6 @@
         }
       }
     },
-    "Take sections from two songs, like one's chorus and another's verses": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neem secties uit twee nummers, zoals het refrein van het ene en de coupletten van het andere"
-          }
-        }
-      }
-    },
     "Tap a section to add it to the end": {
       "localizations": {
         "nl": {
@@ -7005,27 +6877,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Meldingen aanzetten"
-          }
-        }
-      }
-    },
-    "Type ChordPro": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ChordPro typen"
-          }
-        }
-      }
-    },
-    "Type or paste ChordPro: chords in square brackets, like [G]grace, above the words they sit on.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Typ of plak ChordPro: akkoorden tussen vierkante haken, zoals [G]grace, boven de woorden waar ze bij horen."
           }
         }
       }
@@ -14326,16 +14177,6 @@
         }
       }
     },
-    "Paste chords and lyrics, or import a file.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plak akkoorden en tekst, of importeer een bestand."
-          }
-        }
-      }
-    },
     "Pick the songs you play, in order.": {
       "localizations": {
         "nl": {
@@ -18612,6 +18453,386 @@
           "stringUnit": {
             "state": "translated",
             "value": "Als je Spotify koppelt, in Instellingen of in Luisteren, log je in op de eigen pagina van Spotify; je Spotify-inlog en weergavenaam worden alleen in de sleutelhanger van dit apparaat bewaard, nooit naar ons gestuurd, en Spotify ontkoppelen in Instellingen verwijdert ze.\n\nDaarmee zoekt de app in Spotify de opname van het nummer, bewaart de opname die je kiest (titel, artiest, lengte en Spotify-adres) alleen op dit apparaat, en vraagt de Spotify-app op dit apparaat om af te spelen, te pauzeren of te verspringen, met het nummer, de artiest en de hoes die worden afgespeeld in beeld; niets uit je Spotify-account of uit de catalogus van Spotify gaat naar onze server, naar LRCLIB, naar ReccoBeats of naar een andere dienst.\n\nSpotify behandelt wat je in Spotify doet volgens zijn eigen privacybeleid, op spotify.com/privacy, en wie Spotify in PraiseLineup gebruikt, gaat ook akkoord met onze gebruiksvoorwaarden, op praiselineup.com/terms."
+          }
+        }
+      }
+    },
+    "Import a chord sheet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importeer een akkoordenblad"
+          }
+        }
+      }
+    },
+    "One you already have": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eentje die je al hebt"
+          }
+        }
+      }
+    },
+    "Create a song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maak een nummer"
+          }
+        }
+      }
+    },
+    "Write one, or combine two": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrijf er een, of combineer er twee"
+          }
+        }
+      }
+    },
+    "Files": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestanden"
+          }
+        }
+      }
+    },
+    "Photos": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto's"
+          }
+        }
+      }
+    },
+    "Paste": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plak"
+          }
+        }
+      }
+    },
+    "Scan with the camera": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan met de camera"
+          }
+        }
+      }
+    },
+    "PDF, Word, text, ChordPro or OnSong": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF, Word, tekst, ChordPro of OnSong"
+          }
+        }
+      }
+    },
+    "Paper; pages scanned together are one song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papier; samen gescande pagina's zijn één nummer"
+          }
+        }
+      }
+    },
+    "Text, a picture or a PDF you copied": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekst, een afbeelding of een pdf die je kopieerde"
+          }
+        }
+      }
+    },
+    "Write it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrijf het"
+          }
+        }
+      }
+    },
+    "Chords above the words, or ChordPro": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoorden boven de woorden, of ChordPro"
+          }
+        }
+      }
+    },
+    "Sections from two songs, in one key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delen van twee nummers, in één toonsoort"
+          }
+        }
+      }
+    },
+    "%lld chords read, written above the words": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chord read, written above the words"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chords read, written above the words"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoord gelezen, boven de woorden geschreven"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoorden gelezen, boven de woorden geschreven"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld chords read, in ChordPro brackets": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chord read, in ChordPro brackets"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chords read, in ChordPro brackets"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoord gelezen, in ChordPro-haakjes"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoorden gelezen, in ChordPro-haakjes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld chords read, above the words and in brackets": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chord read, above the words and in brackets"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chords read, above the words and in brackets"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoord gelezen, boven de woorden en tussen haakjes"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld akkoorden gelezen, boven de woorden en tussen haakjes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This is a web address, not a chord sheet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit is een webadres, geen akkoordenblad"
+          }
+        }
+      }
+    },
+    "To read a chord page, open it in Safari and choose Share, then PraiseLineup.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wil je een akkoordenpagina lezen? Open die in Safari, kies Deel en dan PraiseLineup."
+          }
+        }
+      }
+    },
+    "No chords found yet. The words save as they are.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen akkoorden gevonden. De tekst wordt bewaard zoals die is."
+          }
+        }
+      }
+    },
+    "Type or paste a chart: chords above the words, or in square brackets like [G]grace.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ of plak een akkoordenblad: akkoorden boven de woorden, of tussen vierkante haakjes zoals [G]grace."
+          }
+        }
+      }
+    },
+    "Chords go above the words they sit over, or in square brackets like [G]grace. Labels such as Verse 1 become sections.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoorden staan boven de woorden waar ze bij horen, of tussen vierkante haakjes zoals [G]grace. Namen zoals Couplet 1 worden delen."
+          }
+        }
+      }
+    },
+    "Pasted PDF": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplakte pdf"
+          }
+        }
+      }
+    },
+    "Pasted picture": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplakte afbeelding"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uitgeklapt"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingeklapt"
+          }
+        }
+      }
+    },
+    "Write a song, or import a chord sheet.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrijf een nummer, of importeer een akkoordenblad."
+          }
+        }
+      }
+    },
+    "ChordPro, as the song editor reads it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChordPro, zoals de nummereditor het leest."
+          }
+        }
+      }
+    },
+    "Import a chord sheet, or write or combine a song.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importeer een akkoordenblad, of schrijf of combineer een nummer."
           }
         }
       }

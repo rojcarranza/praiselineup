@@ -9,7 +9,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// Intent (PLS-649, "Import a chord page shared from Safari or Chrome"): a chord page shared to PraiseLineup becomes the song the page shows,
-/// read the way Paste chords and lyrics reads text: the title and artist from the page's own title, the key the page states, every
+/// read the way the song editor reads pasted text: the title and artist from the page's own title, the key the page states, every
 /// section and chord placed, and none of the page's menus, related songs or lyrics-only copy. The fixture is a saved chord page in the layout of
 /// the chord sites people share, holding a hymn in the public domain. `SharePage.js` runs in a real web view, as it does in Safari.
 @MainActor
@@ -36,7 +36,7 @@ final class SharedPageTests: XCTestCase {
         let song = try XCTUnwrap(candidate.song)
         XCTAssertEqual(song.title, "Amazing Grace")
         XCTAssertEqual(song.artist, "John Newton")
-        // The page states G for its chords; the first chord on the page is D, which is what Paste chords and lyrics would have taken.
+        // The page states G for its chords; the first chord on the page is D, which is what pasting the text into the song editor would have taken.
         XCTAssertEqual(song.key, "G")
         XCTAssertEqual(candidate.sectionCount, 3, "Intro, Verse 1 and Verse 2")
         XCTAssertEqual(candidate.chordCount, 30, "2 in the intro and 14 in each verse, every one over its words")
