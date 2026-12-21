@@ -178,6 +178,55 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (PLS-1190 pasted-link): a web address alone in the chart box offers Read this page; with no connection the line says so, the address
+    /// stays in the box and Save stays off.
+    func testAnAddressThatDoesNotLoadSaysSoAndStaysInTheBox() {
+        let app = launch(route: "song-editor")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
+        editor.tap()
+        editor.typeText("http://127.0.0.1:1/song")
+        let read = element(app, "read-this-page")
+        XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
+        reveal(read, in: app)
+        shoot("read-page-offer", app)
+        read.tap()
+        let warning = app.staticTexts["This page did not load. Check your connection. The address stays in the box."]
+        XCTAssertTrue(warning.waitForExistence(timeout: 30), "the failed reading was not said")
+        shoot("read-page-offline", app)
+        XCTAssertEqual(editor.value as? String, "http://127.0.0.1:1/song", "the address left the box")
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        app.terminate()
+    }
+
+    /// Intent (PLS-1190 pasted-link): Read this page fills the title and the chart box with the page's song. The address of a saved chord page served
+    /// on this Mac comes in `TEST_RUNNER_PL_PAGE_URL`; skipped without it.
+    func testReadThisPageFillsTheTitleAndTheChart() throws {
+        let address = try XCTUnwrap(ProcessInfo.processInfo.environment["PL_PAGE_URL"], "PL_PAGE_URL names a served chord page")
+        let app = launch(route: "song-editor")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
+        editor.tap()
+        editor.typeText(address)
+        let read = element(app, "read-this-page")
+        XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
+        reveal(read, in: app)
+        read.tap()
+        let status = element(app, "chart-status")
+        let readIt = NSPredicate(format: "label CONTAINS 'chords read'")
+        expectation(for: readIt, evaluatedWith: status)
+        waitForExpectations(timeout: 60)
+        XCTAssertFalse((editor.value as? String ?? "").contains("http"), "the address stayed in the box")
+        shoot("read-page-filled-chart", app)
+        let title = app.staticTexts["Amazing Grace"]
+        reveal(title, in: app, swipes: 12)
+        shoot("read-page-filled-title", app)
+        XCTAssertFalse(app.staticTexts["Untitled"].exists, "the page's title did not fill the live preview")
+        app.terminate()
+    }
+
     /// Intent (PLS-46, the captain's words after scanning a sheet): "i want to change the title, i can't save to change the title of the
     /// song". The sheet they scanned, Hosanna in the Not SongSelect folder, has no writers or copyright line. It is imported in place,
     /// renamed in the song editor and saved. Skipped where the folder is absent; no song text is printed.
