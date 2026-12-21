@@ -1,3 +1,4 @@
+import ChordKit
 import SwiftUI
 
 // MARK: Chord chart layouts

@@ -1,3 +1,4 @@
+import ChordKit
 import SwiftUI
 
 /// The check page for a song read off a picture: the picture beside the chart the app read, chords it was unsure of marked, so

@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Asking ReccoBeats for a recording's tempo (PLS-767 part 1: "any failure leaves timing as built", a miss asked again at most once a day).

@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 /// Where the lyrics of the recording that plays come from: LRCLIB. A test launch with `-plState parts=demo` reads the three verses of "Amazing Grace"

@@ -1,3 +1,5 @@
+import ChordDiagrams
+import ChordKit
 import SwiftUI
 
 /// Key: the 12 keys, half steps and Original. A key is "Just for me" and leaves the team key untouched; a leader opening a setlist

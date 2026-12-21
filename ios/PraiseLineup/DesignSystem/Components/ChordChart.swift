@@ -1,3 +1,4 @@
+import ChordKit
 import SwiftUI
 
 // MARK: Chord chart
@@ -627,10 +628,6 @@ struct InkFramesKey: PreferenceKey {
     static func reduce(value: inout [InkAnchor: Anchor<CGRect>], nextValue: () -> [InkAnchor: Anchor<CGRect>]) {
         value.merge(nextValue()) { first, _ in first }
     }
-}
-
-extension InkAnchor {
-    func segment(_ index: Int) -> InkAnchor { InkAnchor(section: section, line: line, segment: index) }
 }
 
 extension View {

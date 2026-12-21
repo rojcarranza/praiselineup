@@ -1,3 +1,4 @@
+import ChordKit
 import CoreText
 import SwiftUI
 import UIKit

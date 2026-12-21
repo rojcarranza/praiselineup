@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PRD 6.1 J, piece 2 acceptance): "Parser tests built from public-domain chord sheets put every chord over the right

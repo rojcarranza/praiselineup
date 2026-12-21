@@ -1,3 +1,5 @@
+import ChordKit
+import PracticeAudio
 import SwiftUI
 
 extension SongScreen {

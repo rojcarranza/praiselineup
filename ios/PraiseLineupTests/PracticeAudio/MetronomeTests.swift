@@ -7,6 +7,7 @@ import AVFoundation
 import AudioToolbox
 import XCTest
 
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 final class MetronomeTests: XCTestCase {

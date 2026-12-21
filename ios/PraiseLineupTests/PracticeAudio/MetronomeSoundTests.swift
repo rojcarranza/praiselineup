@@ -4,6 +4,7 @@
 import AVFoundation
 import XCTest
 
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// PLS-67: the metronome's sound choice, drum beats and volume.

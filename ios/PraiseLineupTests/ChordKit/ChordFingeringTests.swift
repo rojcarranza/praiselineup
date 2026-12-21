@@ -3,6 +3,8 @@
 import Foundation
 import Testing
 
+@testable import ChordDiagrams
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PLS-463, the captain: "There are chords in the chart that's incorrect and it's confusing in what fret i should play the chords ...
@@ -17,8 +19,7 @@ import Testing
     static let flats = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"]
 
     static func bundled(_ instrument: DiagramInstrument) throws -> [String: [String: [ChordShape]]] {
-        let name = instrument == .guitar ? "ChordShapes" : "UkuleleShapes"
-        let url = try #require(Bundle.main.url(forResource: name, withExtension: "json"))
+        let url = try #require(ChordShapes.fileURL(ukulele: instrument == .ukulele))
         return try JSONDecoder().decode(File.self, from: Data(contentsOf: url)).keys
     }
 

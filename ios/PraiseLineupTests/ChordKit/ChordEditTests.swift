@@ -8,6 +8,7 @@
 
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PLS-112, the captain's ask): "easily modify the song and chords, like adjust in an interactive way that I can remove the chords,

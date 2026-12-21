@@ -2,6 +2,8 @@ import SwiftUI
 import UIKit
 import XCTest
 
+@testable import ChordDiagrams
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (issue #1126): chord names and the Key button draw a flat as one tight name (E♭, B♭7, B♭m) on the song page, as the design

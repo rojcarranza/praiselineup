@@ -56,6 +56,7 @@ flowchart LR
 ```
 ios/                 the iOS app, its extensions, tests and build and release scripts
   PraiseLineup/      the app target
+  Packages/          local Swift packages: ChordKit, ChordDiagrams and PracticeAudio
   PraiseLineupWidget/          the This Sunday widget and Live Activity
   PraiseLineupNotifications/   the reminder notification extension
   PraiseLineupShare/           the share extension that imports a chord page shared from Safari or Chrome

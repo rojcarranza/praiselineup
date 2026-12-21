@@ -54,6 +54,9 @@ class Fixture(unittest.TestCase):
         put_plist(os.path.join(self.app, "Info.plist"), dict(IDS, CFBundleExecutable="PraiseLineup"))
         put(os.path.join(self.app, "PraiseLineup"), b"\xcf\xfa\xed\xfe https://praiselineup.com https://test.praiselineup.com")
         put_plist(os.path.join(self.app, "PrivacyInfo.xcprivacy"), {"NSPrivacyTracking": False, "NSPrivacyCollectedDataTypes": []})
+        self.chords = os.path.join(self.app, "Frameworks", "ChordDiagrams.framework", check_archive.CHORD_BUNDLE)
+        for name in check_archive.CHORD_RESOURCES:
+            put(os.path.join(self.chords, name), b"{}")
         for name in check_archive.EXTENSIONS:
             appex = os.path.join(self.app, "PlugIns", f"{name}.appex")
             put_plist(os.path.join(appex, "Info.plist"), {"CFBundleExecutable": name})
@@ -130,6 +133,21 @@ class PrivacyManifest(Fixture):
     def test_an_unreadable_manifest_fails(self):
         put(os.path.join(self.app, "PrivacyInfo.xcprivacy"), b"not a plist")
         self.assertIn("cannot be read", self.problems()[0])
+
+
+class ChordResources(Fixture):
+    def test_an_app_without_the_chord_bundle_fails(self):
+        shutil.rmtree(self.chords)
+        self.assertEqual(self.problems(), ["the app holds no ChordDiagrams_ChordDiagrams.bundle, so the chord diagrams find no shapes"])
+
+    def test_a_bundle_without_the_ukulele_shapes_or_the_licence_names_them(self):
+        os.remove(os.path.join(self.chords, "UkuleleShapes.json"))
+        os.remove(os.path.join(self.chords, "chords-db-LICENSE.txt"))
+        self.assertEqual(self.problems(), ["the app's ChordDiagrams_ChordDiagrams.bundle lacks UkuleleShapes.json, chords-db-LICENSE.txt"])
+
+    def test_the_bundle_beside_the_app_binary_counts_too(self):
+        shutil.move(self.chords, os.path.join(self.app, check_archive.CHORD_BUNDLE))
+        self.assertEqual(self.problems(), [])
 
 
 class Extensions(Fixture):

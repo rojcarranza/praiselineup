@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Tapping a section's name while the click plays moves the chord light there at the next bar (PLS-706 part 4).

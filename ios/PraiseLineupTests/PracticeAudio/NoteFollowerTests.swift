@@ -4,6 +4,7 @@
 
 import XCTest
 
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// Intent (PLS-844, "the tuner is not accurate for acoustic guitar", "the measurement disappears faster"): the note follower keeps one string through

@@ -1,4 +1,5 @@
 import Accelerate
+import ChordKit
 import Foundation
 
 /// Finds the key of a recording by matching the song's own chart against what is heard (PLS-272, option B).

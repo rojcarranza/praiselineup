@@ -1,3 +1,4 @@
+import ChordKit
 import SwiftUI
 
 // The song editor's pieces whose size grows with the song. Each is equatable on what it shows, so a key typed elsewhere in the editor,

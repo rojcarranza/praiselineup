@@ -3,6 +3,7 @@
 import AVFoundation
 import XCTest
 
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// Intent (PLS-844 piece 3, the captain's "selecting what to tune ... is it electric, acoustic, ukulele"): the tuner is set to an instrument and one of its

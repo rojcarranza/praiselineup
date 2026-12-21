@@ -1,6 +1,7 @@
 import PencilKit
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (issue #782, the bug this fixes): a key chosen for a minor-key song before the Key sheet offered minor keys was saved as a major

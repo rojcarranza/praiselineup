@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 /// What the song editor's one chart box holds, read the same way however the text got there (model rule 2 of the Add song plan):

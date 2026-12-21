@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PLS-783, the captain's ask): "songs I want to have a rules that always make the capital g of the word God. when importing or existing,

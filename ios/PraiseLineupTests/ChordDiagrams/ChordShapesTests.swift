@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import ChordDiagrams
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PRE-9 piece 2, done when): "Tapping any chord in the five hymns shows its diagram with networking off" and

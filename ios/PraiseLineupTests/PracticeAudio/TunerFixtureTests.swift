@@ -18,6 +18,8 @@
 import AVFoundation
 import XCTest
 
+@testable import ChordKit
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// Intent (PLS-844, the captain's "the tuner is not accurate for acoustic guitar and ... the measurement disappears faster"): real recordings of acoustic

@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 /// What a person set on one song, kept on this device (PRD 6.1 C: key, capo, text size and lyrics-only are personal).

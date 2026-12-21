@@ -8,6 +8,8 @@ import Accelerate
 import Foundation
 import Testing
 
+@testable import ChordKit
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// Intent (the captain's pick, PLS-329): "Pads in the song's key. A soft pad, made on the device, follows each setlist song's key and

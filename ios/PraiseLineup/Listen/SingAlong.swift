@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 /// Which of a song's two picks plays in Listen: the recording itself, or a sing-along version of it (the same song without the lead singer).

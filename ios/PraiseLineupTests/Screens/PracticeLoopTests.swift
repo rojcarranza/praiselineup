@@ -1,6 +1,8 @@
 import AVFoundation
 import XCTest
 
+@testable import ChordKit
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// Intent (PLS-751, the plan the captain approved): on the song page a person loops one section by tapping its tag, and a tempo ladder starts

@@ -1,3 +1,6 @@
+import ChordDiagrams
+import ChordKit
+import PracticeAudio
 import SwiftUI
 
 // MARK: Chord diagram

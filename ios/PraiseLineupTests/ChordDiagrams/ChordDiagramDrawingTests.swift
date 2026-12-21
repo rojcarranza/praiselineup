@@ -6,6 +6,7 @@
 import Foundation
 import Testing
 
+@testable import ChordDiagrams
 @testable import PraiseLineup
 
 /// Intent (PLS-465, the captain's words): "There are chords in the chart that's incorrect and it's confusing in what fret i should play the chords
@@ -14,8 +15,7 @@ import Testing
 @Suite struct ChordDiagramDrawingTests {
     private static func shapes(_ instrument: DiagramInstrument) -> [(name: String, shape: ChordShape)] {
         struct File: Decodable { var keys: [String: [String: [ChordShape]]] }
-        let resource = instrument == .guitar ? "ChordShapes" : "UkuleleShapes"
-        guard let url = Bundle.main.url(forResource: resource, withExtension: "json"), let data = try? Data(contentsOf: url),
+        guard let url = ChordShapes.fileURL(ukulele: instrument == .ukulele), let data = try? Data(contentsOf: url),
             let file = try? JSONDecoder().decode(File.self, from: data)
         else { return [] }
         return file.keys.sorted { $0.key < $1.key }.flatMap { root, suffixes in
