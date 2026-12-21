@@ -5,7 +5,7 @@ import Foundation
 /// stage mode never waits for Wi-Fi. Without a church on the server (sample data, first run) none of this runs.
 extension ChurchStore {
     /// Whether this device keeps a church that lives on the server.
-    var isSynced: Bool { state.isSynced }
+    var isSynced: Bool { groupStore.isSynced }
     var outbox: Outbox { state.sync?.outbox ?? Outbox() }
     var conflicts: [SongConflict] { state.sync?.conflicts ?? [] }
     /// When the last sync round ended. Reading it follows `syncStamp`, which moves each round, so a page that shows it stays current.
@@ -299,7 +299,7 @@ extension ChurchStore {
         mutate { $0.renameSong(old, to: new) }
         songIDChanged(old, to: new)
     }
-    func currentSongID(_ id: String) -> String { state.currentSongID(id) }
+    func currentSongID(_ id: String) -> String { songStore.currentSongID(id) }
     /// Removes a date for good (a leader's choice, no undo): it leaves the schedule now, and the delete is queued so a sync cannot bring it back.
     /// A date the server never heard of is only dropped, unless its first save is being sent right now, which then needs the delete after it.
     func removeService(_ id: String) {

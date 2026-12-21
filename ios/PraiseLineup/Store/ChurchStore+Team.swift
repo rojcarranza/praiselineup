@@ -27,8 +27,8 @@ extension ChurchStore {
     var account: AccountSnapshot? { groupStore.account }
 
     /// The church's name: the signed-in church, or the sample church before sign-in.
-    var churchName: String { state.account?.church?.name ?? SampleChurch.churchName }
-    var teamName: String { state.account?.church == nil ? SampleChurch.teamName : state.account?.teamName ?? SampleChurch.teamName }
+    var churchName: String { groupStore.churchName }
+    var teamName: String { groupStore.teamName }
 
     func setAccount(_ account: AccountSnapshot) {
         var account = account

@@ -103,6 +103,16 @@ final class StoreRedrawTests: XCTestCase {
         _ = store.song(ownSong)
         _ = store.thisSunday
         _ = store.lineup(for: store.thisSunday.id)
+        // What the song page and the Sunday page read besides those.
+        _ = store.currentSongID(ownSong)
+        _ = store.canRemove(ownSong)
+        _ = store.isUsed(ownSong)
+        _ = store.isSynced
+        _ = store.churchName
+        _ = store.teamName
+        _ = store.parts
+        _ = store.myRoles(in: store.thisSunday)
+        _ = store.isReady(ownSong)
     }
 
     func testInkNotesAndSettingsDoNotTellAReaderOfThePersonTheSongOrTheDate() {
@@ -120,6 +130,10 @@ final class StoreRedrawTests: XCTestCase {
         var edited = Song(id: "own-new", title: "New", artist: "Ruth", key: "G", time: "4/4", bpm: 80, chordPro: "[G]Hello")
         edited.own = true
         XCTAssertTrue(told(seeded(), reading: { _ = $0.song("own-new") }, after: { _ = $0.add(edited) }))
+    }
+
+    func testMarkingASongReadyTellsAReaderOfThatMark() {
+        XCTAssertTrue(told(seeded(), reading: { _ = $0.isReady(self.ownSong) }, after: { $0.setReady(true, for: self.ownSong) }))
     }
 
     func testMarkingProgressDoesNotTellAReaderOfSongsButTellsAReaderOfThatSongsSettings() {

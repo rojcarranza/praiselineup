@@ -550,7 +550,7 @@ final class ChurchStore {
     /// Whether the song is marked ready for This Sunday, the one date a person marks from.
     func isReady(_ id: String) -> Bool { isReady(id, on: thisSunday.id) }
 
-    func isReady(_ id: String, on date: String) -> Bool { state.readyMarks.isReady(id, on: state.currentServiceID(date)) }
+    func isReady(_ id: String, on date: String) -> Bool { lineupStore.isReady(id, on: date) }
 
     /// Marks a song ready, or not, for This Sunday.
     func setReady(_ ready: Bool, for id: String) {
@@ -596,7 +596,7 @@ final class ChurchStore {
     var thisSunday: Service { lineupStore.thisSunday }
 
     /// The parts a date in this group can be filled with, in the group's order.
-    var parts: [String] { state.account?.church?.parts ?? state.localParts ?? kind.defaultParts }
+    var parts: [String] { groupStore.parts }
 
     func myRoles(in service: Service) -> [String] { service.roles(of: me.key, in: parts) }
 

@@ -70,10 +70,7 @@ extension ChurchStore {
     // MARK: Deleting a song
 
     /// Whether this person may delete the song: their own, or a group song when they lead the group. Starter songs and a parked group's songs never.
-    func canRemove(_ id: String) -> Bool {
-        guard let song = state.customSongs.first(where: { $0.id == id }) else { return false }
-        return canRemove(song, leader: isLeader)
-    }
+    func canRemove(_ id: String) -> Bool { songStore.canRemove(id) }
 
     /// Every song `canRemove` allows, found in one pass: a screen that asks about each of many rows (Library draws sixteen a letter, in a
     /// library of thousands) asks this once instead of scanning every song for each row (PLS-1166).
@@ -82,10 +79,10 @@ extension ChurchStore {
         return Set(state.customSongs.lazy.filter { self.canRemove($0, leader: leader) }.map(\.id))
     }
 
-    private func canRemove(_ song: Song, leader: Bool) -> Bool { !song.starter && (song.own == true || leader) }
+    func canRemove(_ song: Song, leader: Bool) -> Bool { !song.starter && (song.own == true || leader) }
 
     /// Whether a date's lineup or the Just me setlist plays the song, so deleting it archives it instead.
-    func isUsed(_ id: String) -> Bool { state.isUsed(id) }
+    func isUsed(_ id: String) -> Bool { lineupStore.isUsed(id) }
 
     /// Deletes a song, or archives it when a setlist uses it: archived, it leaves every list but still plays there.
     /// An own song frees its slot under the 30 free songs, and with Plus the deletion syncs to the other devices.

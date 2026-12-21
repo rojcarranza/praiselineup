@@ -13,6 +13,18 @@ import Foundation
 
     var account: AccountSnapshot? { store.reading(.groups) { $0.account } }
 
+    /// Whether this device keeps a church that lives on the server.
+    var isSynced: Bool { store.reading(.groups) { $0.isSynced } }
+
+    var churchName: String { store.reading(.groups) { $0.account?.church?.name ?? SampleChurch.churchName } }
+
+    var teamName: String {
+        store.reading(.groups) { $0.account?.church == nil ? SampleChurch.teamName : $0.account?.teamName ?? SampleChurch.teamName }
+    }
+
+    /// The parts a date in this group can be filled with, in the group's order.
+    var parts: [String] { store.reading(.groups) { $0.account?.church?.parts ?? $0.localParts ?? ($0.account?.church?.kind ?? .church).defaultParts } }
+
     var kind: GroupKind { store.reading(.groups) { $0.account?.church?.kind ?? .church } }
 
     /// Who is using this device (design: view as Leader or Member).
@@ -44,6 +56,18 @@ import Foundation
         }
     }
 
+    /// The id a song goes by now: the chart can open just before the song's first save is answered, and the answer renames it.
+    func currentSongID(_ id: String) -> String { store.reading(.songs, .groups, .practice) { $0.currentSongID(id) } }
+
+    /// Whether this person may delete the song: their own, or a group song when they lead the group. Starter songs and a parked group's songs never.
+    func canRemove(_ id: String) -> Bool {
+        let leader = store.isLeader
+        return store.reading(.songs, .groups) { s in
+            guard let song = s.customSongs.first(where: { $0.id == id }) else { return false }
+            return store.canRemove(song, leader: leader)
+        }
+    }
+
     /// A song of a group that is not open: it lives in that group's saved rows, not in this one's and not among the person's own.
     func isParkedSong(_ id: String) -> Bool { store.reading(.songs, .groups, .practice) { $0.song(id) == nil } && song(id) != nil }
 }
@@ -60,6 +84,14 @@ import Foundation
 
     /// The lineup saved for a service: the sample lineup for this Sunday until the leader changes it, none for other Sundays.
     func lineup(for serviceID: String) -> Lineup { store.reading(.lineups, .groups) { $0.lineup(for: serviceID) } }
+
+    /// Whether a date's lineup or the Just me setlist plays the song, so deleting it archives it instead.
+    func isUsed(_ id: String) -> Bool { store.reading(.lineups, .groups) { $0.isUsed(id) } }
+
+    /// Whether the song is marked ready for the date: the person's own mark on it.
+    func isReady(_ id: String, on date: String) -> Bool {
+        store.reading(.practice, .lineups, .groups) { $0.readyMarks.isReady(id, on: $0.currentServiceID(date)) }
+    }
 
     /// One date by the id a page was opened with, which follows the date to the server's id.
     func service(_ id: String) -> Service? {

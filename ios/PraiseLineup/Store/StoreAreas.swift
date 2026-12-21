@@ -57,6 +57,8 @@ struct SongsArea: Equatable {
     var catalog: [String: [Song]] = [:]
     /// The Songbook songs a church's own copy replaced, which `song(_:)` skips in the bundled list.
     var adopted: [String: Set<String>] = [:]
+    /// The id a song goes by now, once the server renamed the one made here (`currentSongID`).
+    var renamedSongs: [String: [String: String]] = [:]
 
     init() {}
     init(_ s: ChurchState) {
@@ -73,6 +75,7 @@ struct SongsArea: Equatable {
         starters = rowsByGroup(s) { $0.sync?.starters ?? [] }
         catalog = rowsByGroup(s) { $0.sync?.catalog ?? [] }
         adopted = rowsByGroup(s) { $0.sync?.adopted ?? [] }
+        renamedSongs = rowsByGroup(s) { $0.sync?.renamedSongs ?? [:] }
     }
 }
 
@@ -182,6 +185,7 @@ struct SyncQueueArea: Equatable {
             sync.starters = []
             sync.catalog = []
             sync.adopted = []
+            sync.renamedSongs = [:]
             sync.readyMarks = [:]
             sync.cantMake = []
             sync.unavailable = [:]
