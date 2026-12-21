@@ -710,6 +710,26 @@
 			};
 			name = Release;
 		};
+		AB0000000000000000000072 /* Speed */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				MARKETING_VERSION = 0.6.0;
+				CURRENT_PROJECT_VERSION = 6.1;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_SYMBOL_EXTENSIONS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) PL_SPEED";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Speed;
+		};
 		AA0000000000000000000073 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AA0000000000000000000103 /* Spotify.xcconfig */;
@@ -760,6 +780,31 @@
 			};
 			name = Release;
 		};
+		AB0000000000000000000074 /* Speed */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA0000000000000000000103 /* Spotify.xcconfig */;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiselineup;
+				SWIFT_VERSION = 6.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = Info.plist;
+				CODE_SIGN_ENTITLEMENTS = PraiseLineup.Release.entitlements;
+				DEVELOPMENT_TEAM = GS774V78F4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "PraiseLineup";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconEvergreen AppIconSunrise";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+			name = Speed;
+		};
 		AA0000000000000000000075 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -788,6 +833,20 @@
 			};
 			name = Release;
 		};
+		AB0000000000000000000076 /* Speed */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiselineup.tests;
+				SWIFT_VERSION = 6.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PraiseLineup.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PraiseLineup";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			};
+			name = Speed;
+		};
 		AA0000000000000000000077 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -815,6 +874,20 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
 			};
 			name = Release;
+		};
+		AB0000000000000000000078 /* Speed */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiselineup.uitests;
+				SWIFT_VERSION = 6.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSPrincipalClass = PraiseLineupUITests.PasteboardLinkCheck;
+				TEST_TARGET_NAME = PraiseLineup;
+				CODE_SIGN_IDENTITY = "-";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			};
+			name = Speed;
 		};
 		AA0000000000000000000215 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -853,6 +926,25 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 			};
 			name = Release;
+		};
+		AB0000000000000000000216 /* Speed */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiselineup.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = WidgetInfo.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "This Sunday";
+				CODE_SIGN_ENTITLEMENTS = PraiseLineupWidget.entitlements;
+				DEVELOPMENT_TEAM = GS774V78F4;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Speed;
 		};
 		AA0000000000000000000315 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -893,6 +985,26 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 			};
 			name = Release;
+		};
+		AB0000000000000000000316 /* Speed */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiselineup.notifications;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				INFOPLIST_FILE = NotificationsInfo.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "PraiseLineup reminders";
+				CODE_SIGN_ENTITLEMENTS = PraiseLineupNotifications.entitlements;
+				DEVELOPMENT_TEAM = GS774V78F4;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Speed;
 		};
 		AA0000000000000000000415 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -936,6 +1048,27 @@
 			};
 			name = Release;
 		};
+		AB0000000000000000000416 /* Speed */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiselineup.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) PL_SHARE_EXTENSION";
+				SWIFT_VERSION = 6.0;
+				INFOPLIST_FILE = ShareInfo.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = PraiseLineup;
+				CODE_SIGN_ENTITLEMENTS = PraiseLineupShare.entitlements;
+				DEVELOPMENT_TEAM = GS774V78F4;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Speed;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -944,6 +1077,7 @@
 			buildConfigurations = (
 				AA0000000000000000000071 /* Debug */,
 				AA0000000000000000000072 /* Release */,
+				AB0000000000000000000072 /* Speed */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -953,6 +1087,7 @@
 			buildConfigurations = (
 				AA0000000000000000000073 /* Debug */,
 				AA0000000000000000000074 /* Release */,
+				AB0000000000000000000074 /* Speed */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -962,6 +1097,7 @@
 			buildConfigurations = (
 				AA0000000000000000000075 /* Debug */,
 				AA0000000000000000000076 /* Release */,
+				AB0000000000000000000076 /* Speed */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -971,6 +1107,7 @@
 			buildConfigurations = (
 				AA0000000000000000000077 /* Debug */,
 				AA0000000000000000000078 /* Release */,
+				AB0000000000000000000078 /* Speed */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -980,6 +1117,7 @@
 			buildConfigurations = (
 				AA0000000000000000000215 /* Debug */,
 				AA0000000000000000000216 /* Release */,
+				AB0000000000000000000216 /* Speed */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -989,6 +1127,7 @@
 			buildConfigurations = (
 				AA0000000000000000000315 /* Debug */,
 				AA0000000000000000000316 /* Release */,
+				AB0000000000000000000316 /* Speed */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -998,6 +1137,7 @@
 			buildConfigurations = (
 				AA0000000000000000000415 /* Debug */,
 				AA0000000000000000000416 /* Release */,
+				AB0000000000000000000416 /* Speed */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

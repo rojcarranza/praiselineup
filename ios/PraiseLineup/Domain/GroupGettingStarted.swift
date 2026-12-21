@@ -24,11 +24,11 @@ extension ChurchStore {
     /// Whether this group's card applies to this person: they started or joined the group after it shipped, or turned it on in Settings.
     /// A group they were already in has no entry, so it shows nothing until Settings turns it on.
     private var guideEnrolled: Bool {
-        guideState?.enrolled == true || LaunchState.current.flag("guide") == true
+        guideState?.enrolled == true || launchOptions.showsGuide
     }
 
     /// A group's home page, not Just me or first run. The sample group counts only when a test launch turns its card on (`guide=1`, which also turns it on for a group of the sample band).
-    private var inGroup: Bool { !isJustMe && (state.account?.church != nil || LaunchState.current.flag("guide") == true) }
+    private var inGroup: Bool { !isJustMe && (state.account?.church != nil || launchOptions.showsGuide) }
 
     /// The card's steps for this person in this group, in order.
     var groupGuideSteps: [GroupGuideStep] {

@@ -13,6 +13,8 @@ final class SyncEngine {
     private let store: ChurchStore
     private let account: AccountModel
     private(set) var status = SyncStatus()
+    /// True for a seeded test church (`AppDependencies` sets it at start-up): it has no session on any server, so no round runs.
+    var hasNoServer = false
     /// How long the loop waits between rounds while the app is open.
     var interval: Duration = .seconds(30)
     /// How long a light round may stand in for a full refresh while the app is open.
@@ -98,7 +100,7 @@ final class SyncEngine {
 
     private func sync(full: Bool) async {
         // A seeded test state (`-plState groups=2`) has no session on any server: a round would be refused and sign it out.
-        guard store.isSynced, !LaunchState.current.hasNoServer, let group = store.state.account?.church?.id else { return }
+        guard store.isSynced, !hasNoServer, let group = store.state.account?.church?.id else { return }
         while let busy = current { await busy.value }
         // The round clears `current` itself, before it completes, so a waiter that wakes never sees a finished round and spins.
         let round = Task {

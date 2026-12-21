@@ -49,7 +49,7 @@ extension ChurchStore {
     func clearGroupAway() { if state.sync?.away.isEmpty == false { mutate { $0.sync?.away = [:] } } }
 
     /// A person's ranges: this person's own list, else what the server told this leader. A member knows only their own.
-    func awayRanges(of person: PersonKey) -> [AwayRange] { state.awayRanges(of: person, me: me.key) }
+    func awayRanges(of person: PersonKey) -> [AwayRange] { state.awayRanges(of: person, me: me.key, sample: launchOptions.sampleAway) }
 
     /// Whether the person marked the day of `date` away.
     func isAway(_ person: PersonKey, on date: Date) -> Bool { awayRanges(of: person).contains { $0.contains(date) } }
@@ -62,11 +62,11 @@ extension ChurchState {
     /// The list kept here, when it is the signed-in person's (or, before there is an account, this phone's).
     var myAwayRanges: [AwayRange] { myAway.userID == account?.user.id ? myAway.ranges : [] }
 
-    func awayRanges(of person: PersonKey, me: PersonKey) -> [AwayRange] {
+    func awayRanges(of person: PersonKey, me: PersonKey, sample: [String: [AwayRange]] = [:]) -> [AwayRange] {
         if person == me { return myAwayRanges }
         switch person {
         case .account(let id): return sync?.away[id.uuidString] ?? []
-        case .name(let name): return isSynced ? [] : LaunchState.current.sampleAway[name] ?? []
+        case .name(let name): return isSynced ? [] : sample[name] ?? []
         }
     }
 
@@ -74,23 +74,5 @@ extension ChurchState {
         var all: [String: [AwayRange]] = [:]
         for d in dtos { all[d.userID.uuidString, default: []].append(AwayRange(startsOn: d.startsOn, endsOn: d.endsOn)) }
         sync?.away = all
-    }
-}
-
-extension LaunchState {
-    /// `away=Ruth Jansen:2026-11-14:2026-11-16+Daniel Bakker:2026-11-22` marks those people away in the sample church, for pictures and
-    /// tests without a server: a range's first and last day, or one day. This person's own range goes into their list (`seedAway`).
-    var sampleAway: [String: [AwayRange]] {
-        var all: [String: [AwayRange]] = [:]
-        for entry in (values["away"] ?? "").split(separator: "+") {
-            let parts = entry.split(separator: ":").map(String.init)
-            guard parts.count >= 2 else { continue }
-            all[parts[0], default: []].append(AwayRange(startsOn: parts[1], endsOn: parts.count > 2 ? parts[2] : parts[1]))
-        }
-        return all
-    }
-
-    @MainActor func seedAway(in store: ChurchStore) {
-        if let mine = sampleAway[store.me.name] { store.setMyAway(mine) }
     }
 }

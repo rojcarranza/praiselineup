@@ -123,6 +123,9 @@ final class InkCanvasUIView: PKCanvasView {
 }
 
 struct InkCanvas: UIViewRepresentable {
+    /// A launch from an empty store starts the tool picker on the pen; set once at start-up (`AppDependencies`).
+    nonisolated(unsafe) static var startsOnPen = false
+
     var groups: [InkGroup]
     var frames: InkFrames
     var unit: CGFloat
@@ -195,7 +198,7 @@ struct InkCanvas: UIViewRepresentable {
             let picker = PKToolPicker()
             // Apple's picker keeps the tool last picked in the app's settings, which a launch from an empty store (`-plResetStore`, the UI
             // tests) does not clear; such a launch starts on the pen, so a lasso left from an earlier run does not select where a test draws.
-            if LaunchState.resetsStore { picker.selectedToolItem = PKToolPickerInkingItem(type: .pen) }
+            if InkCanvas.startsOnPen { picker.selectedToolItem = PKToolPickerInkingItem(type: .pen) }
             return picker
         }()
         private var pickerVisible = false

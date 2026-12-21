@@ -156,6 +156,34 @@ class Switches(Fixture):
         self.assertEqual(self.problems(), ["Payments.releaseEnabled cannot be checked: ios/PraiseLineup/Purchase/Payments.swift holds no `static let releaseEnabled`"])
 
 
+class TestOnlyCode(Fixture):
+    """Intent (PLS-1091 item 8): the seeds and stand-ins that put a church or a store into the app for pictures and tests compile only in Debug and
+    the Speed build, so an archive that holds one was built with a condition it must never set. The fixture binary's bytes stand in for the
+    names a real binary and its dSYM keep (a Swift symbol is its name with a length in front, such as `13seedTwoGroups`)."""
+
+    def put_dsym(self, data):
+        put(os.path.join(self.archive, check_archive.DSYM, "PraiseLineup.app.dSYM/Contents/Resources/DWARF/PraiseLineup"), data)
+
+    def test_a_seed_in_the_app_binary_fails_and_names_it(self):
+        put(os.path.join(self.app, "PraiseLineup"), b"\xcf\xfa\xed\xfe https://praiselineup.com $s12PraiseLineup11ChurchStoreC13seedTwoGroups3now")
+        self.assertEqual(len(self.problems()), 1)
+        self.assertIn("Products/Applications/PraiseLineup.app/PraiseLineup holds seedTwoGroups", self.problems()[0])
+
+    def test_a_stand_in_in_the_dsym_fails_even_when_the_binary_is_stripped(self):
+        self.put_dsym(b"\x00\x00FakeStorefront\x00DemoSpotifyWeb\x00")
+        problems = self.problems()
+        self.assertEqual(len(problems), 1)
+        self.assertIn("holds DemoSpotifyWeb, FakeStorefront", problems[0])
+
+    def test_a_name_across_two_reads_of_a_large_file_is_still_found(self):
+        self.put_dsym(b"a" * ((8 << 20) - 5) + b"seedLargeChurch" + b"b" * 100)
+        self.assertEqual(len(self.problems()), 1)
+
+    def test_a_dsym_without_any_is_clean(self):
+        self.put_dsym(b"ChurchStore startSampleBand SpotifyAccount StoreKitStorefront")
+        self.assertEqual(self.problems(), [])
+
+
 class Build(Fixture):
     """check_archive.build with a stand-in xcodebuild: the writers are the real release.IDS paths, as small scripts of a throwaway checkout."""
 

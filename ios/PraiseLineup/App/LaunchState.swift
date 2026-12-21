@@ -113,6 +113,18 @@ struct LaunchState {
 
     static var resetsStore: Bool { CommandLine.arguments.contains("-plResetStore") }
 
+    /// `-plSilentAudio` renders the audio engine into memory instead of the speaker (ios/README.md, "Silent audio").
+    static var silentAudio: Bool { CommandLine.arguments.contains("-plSilentAudio") }
+
+    /// `-plPayments` turns Plus on for one run, for the purchase code's UI tests. Debug builds only.
+    static var paymentsOn: Bool {
+        #if DEBUG
+            CommandLine.arguments.contains("-plPayments")
+        #else
+            false
+        #endif
+    }
+
     /// `-plImport /path/one.pdf|/path/folder` reads those song files at launch for the import review (`-plRoute import`);
     /// with `-plImportSave` they are saved straight away, for pictures and tests of imported charts.
     static var importURLs: [URL] {
@@ -176,17 +188,26 @@ struct LaunchState {
         if let forced = Self.forcedStarterSongs { store.mutate { $0.showStarterSongs = forced } }
         if flag("band") == true {
             store.startSampleBand()
-            if flag("rehearsalSetlist") == true { store.seedRehearsalSetlist() }
+            #if DEBUG
+                if flag("rehearsalSetlist") == true { store.seedRehearsalSetlist() }
+            #endif
         }
-        if seedsGroups {
-            store.seedTwoGroups()
-            if flag("earlier") == true {
-                store.seedEarlierDates()
-                if flag("lastused") == true { store.seedLastUsed() }
+        // The two groups and the large church are the seeds the speed stage's optimized build keeps (`PL_SPEED`); the rest are Debug only.
+        #if DEBUG || PL_SPEED
+            if seedsGroups {
+                store.seedTwoGroups(repro: values["repro"])
+                #if DEBUG
+                    if flag("earlier") == true {
+                        store.seedEarlierDates()
+                        if flag("lastused") == true { store.seedLastUsed() }
+                    }
+                #endif
             }
-        }
-        if seedsGroups, let n = int("large") { store.seedLargeChurch(songs: n) }
-        if let events = values["events"] { store.seedChurchEvents(events) }
+            if seedsGroups, let n = int("large") { store.seedLargeChurch(songs: n) }
+        #endif
+        #if DEBUG
+            if let events = values["events"] { store.seedChurchEvents(events) }
+        #endif
         // `offApp=<name>` adds a person who is not on the app to a synced group, so the list of them shows.
         if let name = values["offApp"] { store.mutate { $0.sync?.people = [PersonDTO(id: UUID(), displayName: name, userID: nil)] } }
         // `date=<id>` adds a date with that id a week from now, so `-plRoute date-<id>` has a page to open.
@@ -195,8 +216,10 @@ struct LaunchState {
             let dates = store.fullSchedule + [Service(id: id, date: day)]
             store.mutate { $0.services = dates }
         }
-        seedAway(in: store)
-        if let linked = values["appleLink"] { for id in linked.split(separator: "+") { store.seedAppleMusicLink(on: String(id)) } }
+        #if DEBUG
+            seedAway(in: store)
+            if let linked = values["appleLink"] { for id in linked.split(separator: "+") { store.seedAppleMusicLink(on: String(id)) } }
+        #endif
     }
 
     /// `groups=2` seeds Ruth Jansen in two groups, for pictures and tests: New Life Church (open) and The Wanderers, a band. Sync stays off, as
@@ -230,50 +253,54 @@ struct LaunchState {
         }
         // `sharedInk=1` stands in for a server on a lineup song: the sample lineup's entry for this song gets a lineup song id, so a leader can share
         // a drawing on it, and a member (`me=member`) finds Anna's drawing shared on it, so pictures and tests show both sides without a server.
-        if flag("sharedInk") == true { store.seedSharedInk(on: songID) }
+        #if DEBUG
+            if flag("sharedInk") == true { store.seedSharedInk(on: songID) }
+        #endif
     }
 }
 
-extension ChurchStore {
-    /// The sample lineup's entry for the song gets the Apple Music link of a song page, for pictures and tests of a setlist's playlist.
-    func seedAppleMusicLink(on songID: String) {
-        let sunday = thisSunday.id
-        var entries = lineup(for: sunday)
-        guard let i = entries.entries.firstIndex(where: { $0.songID == songID }) else { return }
-        entries.entries[i].links = ["https://music.apple.com/us/song/\(songID)/1000000001"]
-        mutate { state in
-            var all = state.lineups ?? [:]
-            all[sunday] = entries
-            state.lineups = all
+#if DEBUG
+    extension ChurchStore {
+        /// The sample lineup's entry for the song gets the Apple Music link of a song page, for pictures and tests of a setlist's playlist.
+        func seedAppleMusicLink(on songID: String) {
+            let sunday = thisSunday.id
+            var entries = lineup(for: sunday)
+            guard let i = entries.entries.firstIndex(where: { $0.songID == songID }) else { return }
+            entries.entries[i].links = ["https://music.apple.com/us/song/\(songID)/1000000001"]
+            mutate { state in
+                var all = state.lineups ?? [:]
+                all[sunday] = entries
+                state.lineups = all
+            }
         }
-    }
 
-    /// The sample lineup's entry for the song gets a lineup song id; for a member, Anna's drawing is shared on it: a ring round the second line's
-    /// third chord, in the key the lineup shows, drawn the way a finger draws it.
-    func seedSharedInk(on songID: String) {
-        let sunday = thisSunday.id
-        var entries = lineup(for: sunday)
-        guard let i = entries.entries.firstIndex(where: { $0.songID == songID }) else { return }
-        let lineupSongID = "5A1B2C3D-0000-4000-8000-00000000A110"
-        entries.entries[i].lineupSongID = lineupSongID
-        mutate { state in
-            var all = state.lineups ?? [:]
-            all[sunday] = entries
-            state.lineups = all
+        /// The sample lineup's entry for the song gets a lineup song id; for a member, Anna's drawing is shared on it: a ring round the second line's
+        /// third chord, in the key the lineup shows, drawn the way a finger draws it.
+        func seedSharedInk(on songID: String) {
+            let sunday = thisSunday.id
+            var entries = lineup(for: sunday)
+            guard let i = entries.entries.firstIndex(where: { $0.songID == songID }) else { return }
+            let lineupSongID = "5A1B2C3D-0000-4000-8000-00000000A110"
+            entries.entries[i].lineupSongID = lineupSongID
+            mutate { state in
+                var all = state.lineups ?? [:]
+                all[sunday] = entries
+                state.lineups = all
+            }
+            guard !isLeader, let song = lineupSong(songID) else { return }
+            let ink = PKInk(.pen, color: .label)
+            let points = stride(from: 0.0, through: 2 * Double.pi, by: Double.pi / 12).map { angle -> PKStrokePoint in
+                PKStrokePoint(
+                    location: CGPoint(x: 11 + 13 * cos(angle), y: 9 + 11 * sin(angle)), timeOffset: angle, size: CGSize(width: 3, height: 3),
+                    opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+            }
+            let drawing = PKDrawing(strokes: [PKStroke(ink: ink, path: PKStrokePath(controlPoints: points, creationDate: .now))])
+            let anchor = InkAnchor(section: 0, line: 1, segment: 2)
+            let groups = InkMath.groups(of: drawing, frames: [anchor: CGRect(x: 0, y: 0, width: 60, height: 40)], unit: 16)
+            let layer = InkLayer(
+                key: song.key, capo: 0, lyricsOnly: false, groups: groups, noteID: "sample-shared-ink", lineupSongID: lineupSongID, shared: true,
+                author: "Anna Visser")
+            setSharedInk([layer], for: songID)
         }
-        guard !isLeader, let song = lineupSong(songID) else { return }
-        let ink = PKInk(.pen, color: .label)
-        let points = stride(from: 0.0, through: 2 * Double.pi, by: Double.pi / 12).map { angle -> PKStrokePoint in
-            PKStrokePoint(
-                location: CGPoint(x: 11 + 13 * cos(angle), y: 9 + 11 * sin(angle)), timeOffset: angle, size: CGSize(width: 3, height: 3),
-                opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
-        }
-        let drawing = PKDrawing(strokes: [PKStroke(ink: ink, path: PKStrokePath(controlPoints: points, creationDate: .now))])
-        let anchor = InkAnchor(section: 0, line: 1, segment: 2)
-        let groups = InkMath.groups(of: drawing, frames: [anchor: CGRect(x: 0, y: 0, width: 60, height: 40)], unit: 16)
-        let layer = InkLayer(
-            key: song.key, capo: 0, lyricsOnly: false, groups: groups, noteID: "sample-shared-ink", lineupSongID: lineupSongID, shared: true,
-            author: "Anna Visser")
-        setSharedInk([layer], for: songID)
     }
-}
+#endif

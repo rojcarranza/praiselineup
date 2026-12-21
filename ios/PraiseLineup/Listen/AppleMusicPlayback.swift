@@ -239,73 +239,82 @@ final class AppleMusicPlayback {
         }
     }
 
-    /// Test launches only (`-plState appleMusic=demo`): a recording already playing for the song, so the strip and stage control can be seen without Apple Music.
-    func showDemo(songID: String) {
-        access = .ready
-        session.showDemo(songID: songID, service: .appleMusic)
-        // `current` is what `refresh()` rebuilds the state from: without it a seek in the demo would clear the strip.
-        current = AppleMusicTrack(id: "demo", title: "Who You Say I Am", artist: "Hillsong Worship", duration: 303)
-        state = SpotifyPlayerState(
-            uri: "demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
-        cover = DemoCover.image
-        openLink = URL(string: "https://music.apple.com/")
-    }
+    #if DEBUG
+        /// Test launches only (`-plState appleMusic=demo`): a recording already playing for the song, so the strip and stage control can be seen without Apple Music.
+        func showDemo(songID: String) {
+            access = .ready
+            session.showDemo(songID: songID, service: .appleMusic)
+            // `current` is what `refresh()` rebuilds the state from: without it a seek in the demo would clear the strip.
+            current = AppleMusicTrack(id: "demo", title: "Who You Say I Am", artist: "Hillsong Worship", duration: 303)
+            state = SpotifyPlayerState(
+                uri: "demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
+            cover = DemoCover.image
+            openLink = URL(string: "https://music.apple.com/")
+        }
+    #endif
 }
 
-/// A service that does nothing, for the `-plState appleMusic=demo` test launch.
-@MainActor final class DemoAppleMusic: AppleMusicService {
-    var isAuthorized: Bool? { true }
-    func requestAuthorization() async -> Bool { true }
-    func canPlayCatalog() async -> Bool { true }
-    /// A sing-along search finds three versions of the title, two with a key in their title; a recording search finds none.
-    func search(title: String) async throws -> [AppleMusicTrack] {
-        guard let word = SingAlong.words.first(where: { title.hasSuffix(" " + $0) }) else { return [] }
-        let base = String(title.dropLast(word.count + 1))
-        return [
-            AppleMusicTrack(id: "demo-\(base)-low", title: "\(base) (Low Key - E - Performance Backing Track)", artist: "Demo backing tracks", duration: 240),
-            AppleMusicTrack(
-                id: "demo-\(base)-medium", title: "\(base) (Medium Key - G - Performance Backing Track)", artist: "Demo backing tracks", duration: 240),
-            AppleMusicTrack(id: "demo-\(base)-plain", title: "\(base) (Instrumental)", artist: "Demo instrumentals", duration: 240),
-        ]
+#if DEBUG
+    /// A service that does nothing, for the `-plState appleMusic=demo` test launch.
+    @MainActor final class DemoAppleMusic: AppleMusicService {
+        var isAuthorized: Bool? { true }
+        func requestAuthorization() async -> Bool { true }
+        func canPlayCatalog() async -> Bool { true }
+        /// A sing-along search finds three versions of the title, two with a key in their title; a recording search finds none.
+        func search(title: String) async throws -> [AppleMusicTrack] {
+            guard let word = SingAlong.words.first(where: { title.hasSuffix(" " + $0) }) else { return [] }
+            let base = String(title.dropLast(word.count + 1))
+            return [
+                AppleMusicTrack(
+                    id: "demo-\(base)-low", title: "\(base) (Low Key - E - Performance Backing Track)", artist: "Demo backing tracks", duration: 240),
+                AppleMusicTrack(
+                    id: "demo-\(base)-medium", title: "\(base) (Medium Key - G - Performance Backing Track)", artist: "Demo backing tracks", duration: 240),
+                AppleMusicTrack(id: "demo-\(base)-plain", title: "\(base) (Instrumental)", artist: "Demo instrumentals", duration: 240),
+            ]
+        }
+        func play(_ track: AppleMusicTrack) async throws {}
+        func pause() {}
+        func resume() {}
+        /// The demo recording plays on from the second it is moved to, so a test sees where a button took the bar.
+        func seek(to seconds: TimeInterval) {
+            position = seconds
+            isPlaying = true
+        }
+        func stop() {}
+        private(set) var position: TimeInterval = 0
+        private(set) var isPlaying = false
+        var onChange: (() -> Void)?
     }
-    func play(_ track: AppleMusicTrack) async throws {}
-    func pause() {}
-    func resume() {}
-    /// The demo recording plays on from the second it is moved to, so a test sees where a button took the bar.
-    func seek(to seconds: TimeInterval) {
-        position = seconds
-        isPlaying = true
-    }
-    func stop() {}
-    private(set) var position: TimeInterval = 0
-    private(set) var isPlaying = false
-    var onChange: (() -> Void)?
-}
+#endif
 
-/// The `-plState appleMusic=demo` stand-in for the library, for pictures and UI tests: Apple Music finds every title but Come Thou Fount and
-/// every linked song, and a playlist is saved without reaching Apple Music.
-@MainActor final class DemoAppleMusicLibrary: AppleMusicLibrary {
-    func search(title: String) async throws -> [AppleMusicTrack] {
-        title.localizedCaseInsensitiveContains("Fount") ? [] : [AppleMusicTrack(id: "demo-\(title)", title: title, artist: "Demo recording", duration: 240)]
+#if DEBUG
+    /// The `-plState appleMusic=demo` stand-in for the library, for pictures and UI tests: Apple Music finds every title but Come Thou Fount and
+    /// every linked song, and a playlist is saved without reaching Apple Music.
+    @MainActor final class DemoAppleMusicLibrary: AppleMusicLibrary {
+        func search(title: String) async throws -> [AppleMusicTrack] {
+            title.localizedCaseInsensitiveContains("Fount") ? [] : [AppleMusicTrack(id: "demo-\(title)", title: title, artist: "Demo recording", duration: 240)]
+        }
+        func tracks(ids: [String]) async throws -> [AppleMusicTrack] {
+            ids.map { AppleMusicTrack(id: $0, title: "Linked recording", artist: "Demo recording", duration: 240) }
+        }
+        func savePlaylist(replacing id: String?, name: String, description: String, trackIDs: [String]) async throws -> AppleMusicPlaylist {
+            AppleMusicPlaylist(id: id ?? "demo-playlist", url: nil)
+        }
     }
-    func tracks(ids: [String]) async throws -> [AppleMusicTrack] {
-        ids.map { AppleMusicTrack(id: $0, title: "Linked recording", artist: "Demo recording", duration: 240) }
-    }
-    func savePlaylist(replacing id: String?, name: String, description: String, trackIDs: [String]) async throws -> AppleMusicPlaylist {
-        AppleMusicPlaylist(id: id ?? "demo-playlist", url: nil)
-    }
-}
+#endif
 
-/// The `-plState appleMusic=demo` stand-in for artists' releases: every artist has one single out this month and an album from last year.
-@MainActor final class DemoAppleMusicReleases: AppleMusicReleases {
-    func releases(ofArtist name: String) async throws -> [ArtistRelease] {
-        let now = Date()
-        return [
-            ArtistRelease(id: "demo-new-\(name)", title: "New Mercies", artist: name, date: now.addingTimeInterval(-86_400 * 9), kind: .single, url: nil),
-            ArtistRelease(id: "demo-old-\(name)", title: "Older Songs", artist: name, date: now.addingTimeInterval(-86_400 * 400), kind: .album, url: nil),
-        ]
+#if DEBUG
+    /// The `-plState appleMusic=demo` stand-in for artists' releases: every artist has one single out this month and an album from last year.
+    @MainActor final class DemoAppleMusicReleases: AppleMusicReleases {
+        func releases(ofArtist name: String) async throws -> [ArtistRelease] {
+            let now = Date()
+            return [
+                ArtistRelease(id: "demo-new-\(name)", title: "New Mercies", artist: name, date: now.addingTimeInterval(-86_400 * 9), kind: .single, url: nil),
+                ArtistRelease(id: "demo-old-\(name)", title: "Older Songs", artist: name, date: now.addingTimeInterval(-86_400 * 400), kind: .album, url: nil),
+            ]
+        }
     }
-}
+#endif
 
 /// The real service: MusicKit's catalog search and the app's own Apple Music player.
 @MainActor

@@ -3,7 +3,7 @@
   speed_baseline.py check <xcresult> <baseline.json> <xcodebuild exit status> [<busy>]   prints one nightly row: name, status, passed, failed, skipped, detail
   speed_baseline.py save <xcresult>... <baseline.json>                                   writes the baseline from these results, one per run
 
-<xcresult> may name several result bundles, separated by commas: the nightly run measures the tab switches in a Release build of their own
+<xcresult> may name several result bundles, separated by commas: the nightly run measures the tab switches in a Speed build of their own
 (PLS-567), so the speed numbers come from two bundles. Each measurement is read from whichever bundle holds it.
 
 The numbers are XCTest's own metrics from PerformanceUITests (five runs each), read with `xcresulttool get test-results metrics`; a

@@ -18,6 +18,7 @@ struct SongEditorScreen: View {
     var cancelsWith: (() -> Void)?
 
     @Environment(ChurchStore.self) private var store
+    @Environment(\.songEditorDemo) private var demo
     @Environment(LeaveGate.self) private var gate
     @Environment(\.dismiss) private var dismiss
     /// False at the root of the iPad Library's detail column, which has no Back: there the Library and sidebar taps ask instead.
@@ -140,14 +141,14 @@ struct SongEditorScreen: View {
             draft = SongEditorDraft(song: existing)
         } else if let starting {
             draft = SongEditorDraft(song: starting)
-        } else if pasting, LaunchState.current["editor"] == "pasted" {
+        } else if pasting, demo == "pasted" {
             // Pictures: Amazing Grace as a chord sheet, with one line the app cannot read.
             pastedText =
                 "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG            Em          D\nThat saved a wretch like me\nG  C  D  repeat"
             draft.title = "Amazing Grace"
             draft.writers = "John Newton"
             draft.copyright = "Public domain"
-        } else if LaunchState.current["editor"] == "sample" {
+        } else if demo == "sample" {
             // Pictures and tests: PRD 7.5's Amazing Grace pasted, the copyright line filled.
             draft.paste(SongEditorDraft.sampleChordPro)
             draft.copyright = "Public domain"
@@ -467,4 +468,9 @@ struct SongEditorScreen: View {
             }
         }
     }
+}
+
+extension EnvironmentValues {
+    /// A test launch's fill for the editor (`editor=sample`, or `pasted` on Paste chords and lyrics), put here by `AppDependencies`.
+    @Entry var songEditorDemo: String?
 }

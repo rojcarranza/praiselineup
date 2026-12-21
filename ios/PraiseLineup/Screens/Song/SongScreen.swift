@@ -55,6 +55,7 @@ struct SongScreen: View {
     var setlist: Setlist?
 
     @Environment(ChurchStore.self) var store
+    @Environment(\.songLaunch) private var launch
     @Environment(SyncEngine.self) var sync
     @Environment(SpotifyAccount.self) var spotify
     @Environment(SpotifyPlayback.self) var playback
@@ -630,25 +631,25 @@ struct SongScreen: View {
     // MARK: Launch state (screenshots and tests)
 
     private func applyLaunchState(_ song: Song, _ prefs: SongPrefs) {
-        guard !appliedLaunchState, LaunchRoute.current.songID == song.id else { return }
+        guard !appliedLaunchState, launch.songID == song.id else { return }
         appliedLaunchState = true
-        let state = LaunchState.current
-        if state.flag("playing") == true { toggleClick(song, prefs) }
+        let state = launch
+        if state.playing { toggleClick(song, prefs) }
         // `loop=<section>` loops that section (its place in the chart, from 0) once the click plays, and `ladder=1` turns the tempo ladder on.
-        if let section = state.int("loop") {
+        if let section = state.loopSection {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 practiceLoop.handle(.tagTapped(section: section))
                 apply(practiceLoop.handle(.loop), song)
-                if state.flag("ladder") == true {
+                if state.ladder {
                     apply(practiceLoop.handle(.ladder(on: true, target: song.bpm, saved: prefs.practiceBpm)), song)
                 }
             }
         }
-        if state.flag("focus") == true { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focus?.wrappedValue = true } }
-        if let p = state.int("page") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { page = p } }
+        if state.focus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focus?.wrappedValue = true } }
+        if let p = state.page { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { page = p } }
         // `edit=me` or `edit=all` opens Edit chart in that scope, for tests and pictures.
-        if let scope = state["edit"] { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { startEditing(song, scope: scope == "all" ? .all : .me) } }
-        if let s = state["sheet"] {
+        if let scope = state.edit { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { startEditing(song, scope: scope == "all" ? .all : .me) } }
+        if let s = state.sheet {
             let parts = s.split(separator: ":", maxSplits: 1).map(String.init)
             let item: SongSheet? =
                 switch parts[0] {
