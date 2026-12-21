@@ -163,7 +163,7 @@ Only the account and sync code call `APIClient`.
   A file saved before `rows` held a group's rows each beside the others still reads once.
   `StoreAreasTests` reads a file the previous release saved from the two-group seed (`Fixtures/Store/church-two-groups.church`) and saves it back with the same values.
 - **Areas of the store (PLS-1102):** `ChurchState` stays the one value `church.json` holds, in an unobserved property of `ChurchStore`.
-  The store also holds eight observed values cut from it (`StoreAreas.swift`): songs, lineups, groups, ink and notes, practice, prefs sync queue (the outbox, versions, conflicts) and sync bookkeeping (the two times a round's end writes, `since` and `lastSyncedAt`).
+  The store also holds eight observed values cut from it (`StoreAreas.swift`): songs, lineups, groups, ink and notes, practice, prefs, sync queue (the outbox, versions, conflicts) and sync bookkeeping (the two times a round's end writes, `since` and `lastSyncedAt`).
   Each is an `Equatable` slice, keyed by group id for what each group holds, and a write rebuilds the slices and assigns only the ones that changed, so a reader is told only when an area it reads changed.
   A read names its areas with `reading(.songs, .groups) { ... }`; a read through `state` registers every area except sync bookkeeping, so the end of a sync round redraws no screen (PLS-567) and Settings' sync line reads `.syncBookkeeping` itself.
   A field added to `ChurchState` is copied into the slice of the area it belongs to, or a write to it tells no reader.
