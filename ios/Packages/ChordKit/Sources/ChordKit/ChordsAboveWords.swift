@@ -20,9 +20,12 @@ public enum ChordsAboveWords: Sendable {
         public var bracketLines = 0
         public var labelLines = 0
 
-        public init(chordPro: String, unreadable: [String]) {
+        public init(chordPro: String, unreadable: [String], chordLines: Int = 0, bracketLines: Int = 0, labelLines: Int = 0) {
             self.chordPro = chordPro
             self.unreadable = unreadable
+            self.chordLines = chordLines
+            self.bracketLines = bracketLines
+            self.labelLines = labelLines
         }
     }
 
