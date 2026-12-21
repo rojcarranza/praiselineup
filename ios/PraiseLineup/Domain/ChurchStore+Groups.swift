@@ -823,7 +823,8 @@ extension ChurchStore {
             func next(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0, after: Date? = nil) -> Date {
                 let start = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) ?? now
                 let day =
-                    calendar.nextDate(after: calendar.startOfDay(for: after ?? now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime) ?? start
+                    calendar.nextDate(after: calendar.startOfDay(for: after ?? now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime)
+                    ?? start
                 let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
                 return calendar.date(byAdding: .day, value: 7 * weeks, to: at) ?? at
             }
@@ -920,7 +921,8 @@ extension ChurchStore {
             func last(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0) -> Date {
                 let day =
                     calendar.nextDate(
-                        after: calendar.startOfDay(for: now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime, direction: .backward) ?? now
+                        after: calendar.startOfDay(for: now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime, direction: .backward)
+                    ?? now
                 let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
                 return calendar.date(byAdding: .day, value: -7 * weeks, to: at) ?? at
             }

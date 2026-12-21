@@ -29,7 +29,8 @@ import Foundation
                 return s
             }
             let calendar = Calendar.current
-            let sunday = calendar.nextDate(after: calendar.startOfDay(for: now), matching: DateComponents(hour: 10, weekday: 1), matchingPolicy: .nextTime) ?? now
+            let sunday =
+                calendar.nextDate(after: calendar.startOfDay(for: now), matching: DateComponents(hour: 10, weekday: 1), matchingPolicy: .nextTime) ?? now
             let parts = ["Leader", "Keys", "Guitar", "Bass", "Drums", "Vocals"]
             // The church's members by account, the rest as people without the app.
             let members = state.account?.members ?? []
