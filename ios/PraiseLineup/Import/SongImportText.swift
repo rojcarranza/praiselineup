@@ -97,6 +97,10 @@ struct ImportReview: Hashable {
 enum SongImport {}
 
 extension SongImport {
+    /// The line the review shows for a file that holds no song, as the design draws it.
+    static var notReadLine: String { String(localized: "Not saved: this file could not be read") }
+    static var noChordsLine: String { String(localized: "Not saved: no chords found in this file") }
+
     /// The design's name for a written key; a minor key stays minor ("C#m" is filed under C♯m), so its Key sheet offers the minor keys.
     static func libraryKey(_ written: String) -> String { KeyNames.normalized(written) }
 
@@ -179,7 +183,7 @@ extension SongImport {
         c.sectionCount = chart.sections.count
         c.chordCount = chart.sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } }
         if title == nil { c.problems.append(String(localized: "No {title} line")) }
-        if c.chordCount == 0 { c.problems.append(String(localized: "No chords found")) }
+        if c.chordCount == 0 { c.problems.append(SongImport.noChordsLine) }
         guard let title, c.problems.isEmpty, let key = c.key else { return c }
         var credits: [String] = []
         if let composer = chart.meta["composer"] { credits.append("Music: \(composer)") }
