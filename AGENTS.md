@@ -58,6 +58,9 @@ xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
 UI tests use the same command with `-only-testing:PraiseLineupUITests`, or one suite, on an iPhone 18 Pro; read the `ios-tests` skill before running them.
 A change that edits a UI test file, or changes a screen that has a UI suite, runs those suites on the iPad Pro 11 too before it merges: `sh ios/Tools/task_simulator.sh run --device "iPad Pro 11-inch (M5)" -- xcodebuild ... -only-testing:PraiseLineupUITests/<Suite> test`.
 A change to a page's layout, navigation, the stage view, Edit chart, a sign-in or onboarding flow, or accessibility needs its UI suite and pictures from it as evidence; the skill names the suites.
+A task's check runs the UI suites the `ios-tests` skill names for what it changed, never whole nightly stages (`nightly_ui_tests.sh --only phones` or `--only ipad`).
+The nightly runs every stage after merge.
+A plan that needs a whole stage before merge says why and how many hours it takes.
 The nightly run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on an Apple silicon Mac.
 A change to the check itself, or a task chasing a failed Mac row of the nightly, runs it by hand: it signs with the Mac's development certificate, so ask the owner first (`ios/README.md`, "The Mac smoke check").
 
