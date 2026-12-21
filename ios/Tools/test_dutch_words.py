@@ -26,8 +26,9 @@ CATALOG = "ios/PraiseLineup/Localizable.xcstrings"
 WIDGET_CATALOG = "ios/PraiseLineupWidget/Localizable.xcstrings"
 SHARE_CATALOG = "ios/PraiseLineupShare/Localizable.xcstrings"
 SHORTCUTS_CATALOG = "ios/PraiseLineup/AppShortcuts.xcstrings"
-# Each catalog and the folder whose Swift it serves (the widget extension has its own).
-TARGETS = ((CATALOG, "ios/PraiseLineup/"), (WIDGET_CATALOG, "ios/PraiseLineupWidget/"), (SHARE_CATALOG, "ios/PraiseLineupShare/"))
+# Each catalog and the folder whose Swift it serves (the widget extension has its own). The three local packages ask for words with
+# String(localized:), which reads the app's own bundle, so their words are in the app's catalog.
+TARGETS = ((CATALOG, "ios/PraiseLineup/"), (CATALOG, "ios/Packages/"), (WIDGET_CATALOG, "ios/PraiseLineupWidget/"), (SHARE_CATALOG, "ios/PraiseLineupShare/"))
 
 # Files whose words stay English: the owner-only admin page (PLS-325 spec), the design-system gallery and its samples (a catalogue
 # for the team, not a screen a member reaches), the test builds' group.
