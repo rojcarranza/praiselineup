@@ -44,7 +44,12 @@ final class StoreAreaFieldsTests: XCTestCase {
     private let holders: Set<String> = ["ChurchState.groups", "ChurchState.looseRows", "ChurchState.focus", "ParkedGroup.rows", "GroupRows.sync"]
 
     private func writers() -> [String: Write] {
-        let song = song, day = day, someone = someone, layer = layer, note = note, event = event
+        let song = song
+        let day = day
+        let someone = someone
+        let layer = layer
+        let note = note
+        let event = event
         func parked(_ s: inout ChurchState, _ change: (inout ParkedGroup) -> Void) {
             if let key = s.groups.keys.sorted().first { change(&s.groups[key]!) }
         }
@@ -103,7 +108,8 @@ final class StoreAreaFieldsTests: XCTestCase {
             "ParkedGroup.church": { s in parked(&s) { $0.church.name += "x" } },
             "ParkedGroup.teamID": { s in parked(&s) { $0.teamID = UUID() } },
             "ParkedGroup.teamName": { s in parked(&s) { $0.teamName = "f" } },
-            "ParkedGroup.members": { s in parked(&s) { $0.members.append(MemberDTO(userID: someone, displayName: "f", role: .member, teamIDs: [], part: "p")) } },
+            "ParkedGroup.members": { s in parked(&s) { $0.members.append(MemberDTO(userID: someone, displayName: "f", role: .member, teamIDs: [], part: "p")) }
+            },
             "ParkedGroup.inviteCode": { s in parked(&s) { $0.inviteCode = "f" } },
             "ParkedGroup.ready": { s in parked(&s) { $0.ready = ($0.ready ?? []).union(["f"]) } },
             "ParkedGroup.dates": { s in parked(&s) { $0.dates.append(GroupDate(id: "f", groupID: someone, date: day)) } },
@@ -132,7 +138,8 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SyncState.firstSaves": { _ = $0.sync?.firstSave(.start(.song, key: "k"), for: "f") },
             "SyncState.people": { $0.sync?.people.append(PersonDTO(id: someone, displayName: "f")) },
             "SyncState.reports": {
-                $0.sync?.reports.append(ReportDTO(id: someone, postID: someone, postKind: "k", postBody: "b", postRemoved: false, authorName: "a", createdAt: nil))
+                $0.sync?.reports.append(
+                    ReportDTO(id: someone, postID: someone, postKind: "k", postBody: "b", postRemoved: false, authorName: "a", createdAt: nil))
             },
             "SyncState.events": { $0.sync?.events.append(event) },
             "SyncState.renamedEvents": { $0.sync?.renamedEvents["f"] = "g" },
