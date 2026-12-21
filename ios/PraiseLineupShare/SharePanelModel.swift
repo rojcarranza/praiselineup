@@ -29,6 +29,7 @@ final class SharePanelModel {
             switch effect {
             case .hand(let file):
                 do { try ShareHandOff.write(file) } catch {
+                    // The panel is its own target without `PLLog`, so the logger is made here.
                     Logger(subsystem: "com.rojcarranza.praiselineup", category: "share").error(
                         "The saved song could not be handed to the app: \(error.localizedDescription, privacy: .public)"
                     )
