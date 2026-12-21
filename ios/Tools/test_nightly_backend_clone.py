@@ -17,9 +17,9 @@ class HereRunChecksTheBackendClone(ScratchCheckouts):
     when the clone is behind its origin/main; PL_ALLOW_STALE_BACKEND=1 tests it anyway, and a stage that never uses the backend runs."""
     only = "tsan"
 
-    def here(self, **env):
-        proc = subprocess.run(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), "--here", "--only", "tsan", "--no-post"],
-                              env=dict(self.env, **env), capture_output=True, text=True, timeout=240)
+    def here(self, only="tsan", **env):
+        script = os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh")
+        proc = subprocess.run(["/bin/sh", script, "--here", "--only", only, "--no-post"], env=dict(self.env, **env), capture_output=True, text=True, timeout=240)  # baseline:allow-test-process: the script under test is a shell script
         return proc.returncode, proc.stdout + proc.stderr
 
     def advance_backend_origin(self):
@@ -47,9 +47,8 @@ class HereRunChecksTheBackendClone(ScratchCheckouts):
 
     def test_a_stage_that_never_uses_the_backend_runs_with_a_clone_behind(self):
         self.advance_backend_origin()
-        proc = subprocess.run(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), "--here", "--only", "archive", "--no-post"],
-                              env=self.env, capture_output=True, text=True, timeout=240)
-        self.assertNotIn("behind its origin/main", proc.stdout + proc.stderr)
+        status, out = self.here(only="archive")
+        self.assertNotIn("behind its origin/main", out)
 
     def test_a_clone_level_with_its_origin_runs(self):
         status, out = self.here()
