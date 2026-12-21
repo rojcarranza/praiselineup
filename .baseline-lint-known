@@ -87,7 +87,7 @@ step:test-actors	ios/PraiseLineupTests/Domain/GodRuleTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/MyPartTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/OriginalKeyTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/PLClockTests.swift	1
-step:test-actors	ios/PraiseLineupTests/Domain/ReferenceLinkTests.swift	1
+step:test-actors	ios/PraiseLineupTests/Listen/ReferenceLinkTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/RotaTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/ShortNameTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/SingerKeysTests.swift	1

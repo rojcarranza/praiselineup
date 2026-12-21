@@ -105,27 +105,27 @@
       "about": "Where one date's setlist stands: whether the team sees it, and teamSees answers that. SetlistPhase.after is the one function every move goes through.",
       "states": ["none", "draft", "publishing", "published", "edit waiting", "publishing edit"],
       "moves": [
-        { "from": "none", "to": "draft", "why": "a leader adds songs, or the server's copy arrives unpublished with songs", "by": "Domain" },
+        { "from": "none", "to": "draft", "why": "a leader adds songs, or the server's copy arrives unpublished with songs", "by": "Store" },
         { "from": "none", "to": "published", "why": "the server's copy arrives published", "by": "Sync" },
-        { "from": "draft", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Domain" },
-        { "from": "draft", "to": "publishing", "why": "Publish is tapped", "by": "Domain" },
+        { "from": "draft", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Store" },
+        { "from": "draft", "to": "publishing", "why": "Publish is tapped", "by": "Store" },
         { "from": "draft", "to": "published", "why": "the server's copy arrives published", "by": "Sync" },
         { "from": "publishing", "to": "published", "why": "the server took the publish, or its copy arrives published", "by": "Sync" },
         { "from": "publishing", "to": "draft", "why": "the server refused the publish for good", "by": "Sync" },
-        { "from": "publishing", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Domain" },
-        { "from": "published", "to": "draft", "why": "a leader edits the setlist on a phone with no group on the server", "by": "Domain" },
-        { "from": "published", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Domain" },
-        { "from": "published", "to": "edit waiting", "why": "a leader edits the setlist in a group on the server, or the server's copy arrives with an edit waiting", "by": "Domain" },
+        { "from": "publishing", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Store" },
+        { "from": "published", "to": "draft", "why": "a leader edits the setlist on a phone with no group on the server", "by": "Store" },
+        { "from": "published", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Store" },
+        { "from": "published", "to": "edit waiting", "why": "a leader edits the setlist in a group on the server, or the server's copy arrives with an edit waiting", "by": "Store" },
         { "from": "edit waiting", "to": "published", "why": "the leader's publish is taken, or the server's copy arrives published", "by": "Sync" },
-        { "from": "edit waiting", "to": "publishing edit", "why": "Publish changes is tapped", "by": "Domain" },
+        { "from": "edit waiting", "to": "publishing edit", "why": "Publish changes is tapped", "by": "Store" },
         { "from": "publishing edit", "to": "published", "why": "the server took the publish, or its copy arrives published", "by": "Sync" },
         { "from": "publishing edit", "to": "edit waiting", "why": "the server refused the publish for good", "by": "Sync" },
-        { "from": "edit waiting", "to": "none", "why": "a leader removes the last song", "by": "Domain" },
+        { "from": "edit waiting", "to": "none", "why": "a leader removes the last song", "by": "Store" },
         { "from": "none", "to": "edit waiting", "why": "the server's copy arrives with an edit waiting, on a new phone or a second leader's", "by": "Sync" },
         { "from": "edit waiting", "to": "draft", "why": "the server's copy arrives with no first publish", "by": "Sync" },
-        { "from": "publishing edit", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Domain" },
+        { "from": "publishing edit", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Store" },
         { "from": "draft", "to": "edit waiting", "why": "the server's copy arrives with an edit waiting", "by": "Sync" },
-        { "from": "published", "to": "publishing", "why": "Publish is tapped again", "by": "Domain" }
+        { "from": "published", "to": "publishing", "why": "Publish is tapped again", "by": "Store" }
       ]
     },
     {
@@ -176,7 +176,7 @@
         { "from": "arriving", "to": "here", "why": "the date is pulled onto the schedule", "by": "Sync" },
         { "from": "here", "to": "ended", "why": "the date has passed and left the shown list", "by": "Sync" },
         { "from": "here", "to": "gone", "why": "the date was removed", "by": "Sync" },
-        { "from": "ended", "to": "gone", "why": "a leader removed the passed date", "by": "Domain" },
+        { "from": "ended", "to": "gone", "why": "a leader removed the passed date", "by": "Store" },
         { "from": "arriving", "to": "gone", "why": "the date was removed before it arrived", "by": "Sync" }
       ]
     },
@@ -197,9 +197,9 @@
       "about": "The changes waiting for the server and the one on its way. Outbox.after is the one function; finishing or refusing acts on the change on its way, never on the first row.",
       "states": ["idle", "waiting", "sending", "sending with a follow-up"],
       "moves": [
-        { "from": "idle", "to": "waiting", "why": "an edit is queued", "by": "Domain" },
+        { "from": "idle", "to": "waiting", "why": "an edit is queued", "by": "Store" },
         { "from": "waiting", "to": "sending", "why": "a sync round starts the next change", "by": "Sync" },
-        { "from": "sending", "to": "sending with a follow-up", "why": "the change on its way is edited again, or a removal is queued behind it", "by": "Domain" },
+        { "from": "sending", "to": "sending with a follow-up", "why": "the change on its way is edited again, or a removal is queued behind it", "by": "Store" },
         { "from": "sending", "to": "idle", "why": "the server took the change, or refused it for good, and nothing else waits", "by": "Sync" },
         { "from": "sending", "to": "waiting", "why": "the server took or refused it and more waits, or the send stopped (offline, a fault, update required) and the change goes back first", "by": "Sync" },
         { "from": "sending with a follow-up", "to": "waiting", "why": "the answer finishes the change on its way and the follow-up waits for the next round", "by": "Sync" },
@@ -255,8 +255,8 @@
         { "from": "song loaded", "to": "song loaded", "why": "the person loads, steps to another song, or a sync moves the loaded song to its neighbour", "by": "Practice audio" },
         { "from": "song loaded", "to": "lineup empty", "why": "a sync leaves the date that plays with no songs", "by": "Sync" },
         { "from": "lineup empty", "to": "song loaded", "why": "a sync gives the date that plays its first songs", "by": "Sync" },
-        { "from": "song loaded", "to": "lineup empty", "why": "a Just me player takes every song out of their setlist", "by": "Domain" },
-        { "from": "lineup empty", "to": "song loaded", "why": "a Just me player puts songs in their setlist", "by": "Domain" },
+        { "from": "song loaded", "to": "lineup empty", "why": "a Just me player takes every song out of their setlist", "by": "Store" },
+        { "from": "lineup empty", "to": "song loaded", "why": "a Just me player puts songs in their setlist", "by": "Store" },
         { "from": "song loaded", "to": "free", "why": "the person picks Free", "by": "Practice audio" },
         { "from": "lineup empty", "to": "free", "why": "the person picks Free", "by": "Practice audio" },
         { "from": "free", "to": "song loaded", "why": "the person picks Lineup and its date, or a Just me player's setlist, has songs", "by": "Practice audio" },
@@ -665,10 +665,10 @@
         { "from": "not timed", "to": "waiting", "why": "a day after the answer was reached, the song is on the next lineup and the app comes to the front: it asks again, with the app kept open too", "by": "App shell" },
         { "from": "timed", "to": "waiting", "why": "a day after a timing reached without ReccoBeats' tempo, the song is shown again: it asks the tempo again; a timing with the tempo is kept for good", "by": "Song page" },
         { "from": "timed", "to": "waiting", "why": "a day after a timing reached without ReccoBeats' tempo, the song is on the next lineup and the app comes to the front: it asks the tempo again", "by": "App shell" },
-        { "from": "waiting", "to": "forgotten", "why": "this phone is erased (Start over, or an erasing sign-out or delete): the song is no longer wanted, as on a new install", "by": "Domain" },
-        { "from": "timed", "to": "forgotten", "why": "this phone is erased: the answer and the file it was kept in go, as on a new install", "by": "Domain" },
-        { "from": "not timed", "to": "forgotten", "why": "this phone is erased: the answer and the file it was kept in go, as on a new install", "by": "Domain" },
-        { "from": "unreachable", "to": "forgotten", "why": "this phone is erased: the song is no longer wanted, as on a new install", "by": "Domain" },
+        { "from": "waiting", "to": "forgotten", "why": "this phone is erased (Start over, or an erasing sign-out or delete): the song is no longer wanted, as on a new install", "by": "Store" },
+        { "from": "timed", "to": "forgotten", "why": "this phone is erased: the answer and the file it was kept in go, as on a new install", "by": "Store" },
+        { "from": "not timed", "to": "forgotten", "why": "this phone is erased: the answer and the file it was kept in go, as on a new install", "by": "Store" },
+        { "from": "unreachable", "to": "forgotten", "why": "this phone is erased: the song is no longer wanted, as on a new install", "by": "Store" },
         { "from": "running", "to": "forgotten", "why": "the run under way when this phone was erased answers, and its song was not shown or on the next lineup since: nothing is kept (one that was keeps its answer)", "by": "LRCLIB" },
         { "from": "forgotten", "to": "waiting", "why": "the song is shown again, or is on the next lineup: it is asked again", "by": "Song page" }
       ]
@@ -720,14 +720,14 @@
       "about": "Where one person stands on one date: free, playing, away, can't make it, or a part with away or can't make it. Rota.standing(of:) is the one function that says it, and the badges count Rota's people with a part, so the badge and the role rows agree. Rota holds no state of its own; it is built from the date's parts, the notices and the away dates.",
       "states": ["free", "playing", "away", "can't make it", "playing away", "playing can't make it"],
       "moves": [
-        { "from": "free", "to": "playing", "why": "a leader gives the person a part", "by": "Domain" },
-        { "from": "playing", "to": "free", "why": "a leader takes the part away", "by": "Domain" },
+        { "from": "free", "to": "playing", "why": "a leader gives the person a part", "by": "Store" },
+        { "from": "playing", "to": "free", "why": "a leader takes the part away", "by": "Store" },
         { "from": "free", "to": "can't make it", "why": "the server's list names a team member with no part", "by": "Sync" },
         { "from": "playing", "to": "playing can't make it", "why": "the person says they can't make it, or the leader's list names them", "by": "Sync" },
         { "from": "playing can't make it", "to": "playing", "why": "the person takes it back, or the date moved and the server cleared the answers", "by": "Sync" },
-        { "from": "playing can't make it", "to": "can't make it", "why": "a leader moves the part to someone else", "by": "Domain" },
-        { "from": "free", "to": "away", "why": "the person marks the day away", "by": "Domain" },
-        { "from": "playing", "to": "playing away", "why": "the person marks the day away", "by": "Domain" },
+        { "from": "playing can't make it", "to": "can't make it", "why": "a leader moves the part to someone else", "by": "Store" },
+        { "from": "free", "to": "away", "why": "the person marks the day away", "by": "Store" },
+        { "from": "playing", "to": "playing away", "why": "the person marks the day away", "by": "Store" },
         { "from": "playing away", "to": "playing can't make it", "why": "the person says they can't make it, which takes precedence", "by": "Sync" }
       ]
     },
@@ -870,8 +870,8 @@
     },
     {
       "name": "team tempo",
-      "in": "Domain",
-      "about": "Where Save for team writes a tempo, and whether it is offered, for a song and the place the chart opened from: the Library, This Sunday or another date, whose tempo it writes; a date that has passed offers none. ChurchStore.tempoTarget answers and ChurchStore.saveTeamTempo is the only writer; the date's and the song's writers are private to TempoTarget.swift.",
+      "in": "Store",
+      "about": "Where Save for team writes a tempo, and whether it is offered, for a song and the place the chart opened from: the Library, This Sunday or another date, whose tempo it writes; a date that has passed offers none. ChurchStore.tempoTarget answers and ChurchStore.saveTeamTempo is the only writer; the date's and the song's writers are private to Store/ChurchStore+TempoTarget.swift.",
       "states": ["date", "group song", "own song", "this phone", "not offered"],
       "moves": [
         { "from": "not offered", "to": "date", "why": "the chart opens from a date's setlist, This Sunday's or a later one, and the song is on that date", "by": "Song page" },
@@ -891,9 +891,9 @@
         { "from": "queued", "to": "sending", "why": "the round starts to send it", "by": "Sync" },
         { "from": "sending", "to": "sent", "why": "the server took it and gave it its own id", "by": "Sync" },
         { "from": "sending", "to": "refused", "why": "the server turned it down for good: it stays on the author's feed, marked, with Try again and Delete", "by": "Sync" },
-        { "from": "refused", "to": "queued", "why": "the author taps Try again", "by": "Domain" },
-        { "from": "queued", "to": "withdrawn", "why": "the author deletes it before it goes: the post and its queued send are dropped", "by": "Domain" },
-        { "from": "refused", "to": "withdrawn", "why": "the author deletes a refused post", "by": "Domain" }
+        { "from": "refused", "to": "queued", "why": "the author taps Try again", "by": "Store" },
+        { "from": "queued", "to": "withdrawn", "why": "the author deletes it before it goes: the post and its queued send are dropped", "by": "Store" },
+        { "from": "refused", "to": "withdrawn", "why": "the author deletes a refused post", "by": "Store" }
       ]
     },
     {
@@ -905,7 +905,7 @@
         { "from": "queued", "to": "sending", "why": "the first save starts to be sent", "by": "Sync" },
         { "from": "sending", "to": "sent", "why": "the server took it and gave it its own id", "by": "Sync" },
         { "from": "sending", "to": "refused", "why": "the server turned it down for good: it stays on the leader's Schedule, marked Not sent, with Edit and Delete", "by": "Sync" },
-        { "from": "refused", "to": "queued", "why": "the leader edits it, which sends it again", "by": "Domain" },
+        { "from": "refused", "to": "queued", "why": "the leader edits it, which sends it again", "by": "Store" },
         { "from": "refused", "to": "sending", "why": "an edit queued while the refused save was on its way starts to be sent", "by": "Sync" },
         { "from": "refused", "to": "sent", "why": "the server took the edit queued behind the refused save", "by": "Sync" },
         { "from": "refused", "to": "refused", "why": "the server turned down the queued edit too: the mark shows its new words", "by": "Sync" }
@@ -950,7 +950,7 @@
       "states": ["waiting", "started", "deleted here"],
       "moves": [
         { "from": "waiting", "to": "started", "why": "the first save is about to go: its key is kept so a repeat is the same save", "by": "Sync" },
-        { "from": "started", "to": "deleted here", "why": "the thing is deleted here before the server answered: it is kept so the delete follows the save", "by": "Domain" },
+        { "from": "started", "to": "deleted here", "why": "the thing is deleted here before the server answered: it is kept so the delete follows the save", "by": "Store" },
         { "from": "started", "to": "waiting", "why": "the server answered or refused the first save", "by": "Sync" },
         { "from": "deleted here", "to": "waiting", "why": "the server answered, then the delete was sent, or the server refused the save", "by": "Sync" }
       ]
