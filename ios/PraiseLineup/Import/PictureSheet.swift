@@ -9,7 +9,6 @@ import Vision
 /// unread are looked at again, and the chart is built with the same line kinds and chord placement as a SongSelect PDF.
 /// Nothing leaves the phone and nothing is kept: the picture is read where it is and only the chart text is saved.
 enum PictureSheet {
-    static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "heic", "heif", "tif", "tiff"]
 
     /// The longest side, in pixels, a picture is read at; a bigger photo is scaled down first.
     static let readSize = 3200

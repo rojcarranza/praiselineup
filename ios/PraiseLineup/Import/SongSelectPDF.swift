@@ -69,8 +69,6 @@ enum ImportProblem {
 }
 
 enum SongSelectPDF {
-    static let fileExtensions: Set<String> = ["pdf"]
-
     static func read(url: URL) -> SongSelectReading {
         var reading = SongSelectReading(fileName: url.lastPathComponent)
         guard let document = PDFDocument(url: url) else {

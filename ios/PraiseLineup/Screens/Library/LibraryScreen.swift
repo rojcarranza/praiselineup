@@ -193,7 +193,7 @@ struct LibraryScreen: View {
 
     /// Reads the picked files where they are, off the main thread, then the review opens. Nothing is saved until Save.
     private func importFiles(_ urls: [URL]) {
-        let pictures = urls.contains { [.picture, .songSelectPDF].contains(SongImport.kind(of: $0)) || $0.hasDirectoryPath }
+        let pictures = SongImport.mayHoldPictures(urls)
         imports.start(
             ImportProgress(pictures: pictures), target: store.addTarget, existing: { store.songs },
             work: { stop, progress in

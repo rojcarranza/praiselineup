@@ -1,0 +1,128 @@
+// One chord sheet, Amazing Grace, as every kind of file Add song reads, written the way each program writes it, so a test can bring
+// the same sheet under any file name and in any folder. The sheet is the one SongImportTests has always read.
+
+import PDFKit
+import UIKit
+
+@testable import PraiseLineup
+
+enum ImportSampleFiles {
+    /// Chords above the words, with the title, writer, key and tempo on top, as OnSong and plain text files hold it.
+    static let amazingGrace = """
+        Amazing Grace
+        John Newton
+        Key: G
+        Tempo: 72
+
+        Verse 1
+        G         G7        C      G
+        Amazing grace, how sweet the sound
+        Em       D
+        That saved a wretch like me
+        """
+
+    /// The same words with the chords in brackets, as a ChordPro file holds it.
+    static let amazingGraceChordPro = """
+        {title: Amazing Grace}
+        {artist: John Newton}
+        {key: G}
+        {tempo: 72}
+
+        {start_of_verse: Verse 1}
+        [G]Amazing [G7]grace, how [C]sweet the [G]sound
+        That [Em]saved a wretch like [D]me
+        {end_of_verse}
+        """
+
+    /// The chords every reading of the sheet finds, in order.
+    static let chords = ["G", "G7", "C", "Em", "D"]
+
+    /// The words of a sheet with no chord on it.
+    static let wordsOnly = "Amazing Grace\nAmazing grace, how sweet the sound\nThat saved a wretch like me\n"
+
+    /// A small .docx written the way Word does: a deflated zip holding word/document.xml, one paragraph per line.
+    static let docx = Data(
+        base64Encoded:
+            "UEsDBBQAAAAIADW6Yl3muHRrXAAAAGIAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbBXMTQqAIBBA4auE+xxr0SJKL9EFRKYfylGcIer22fLxwZvcE6/mxsJHoll12ihnp+XNyE0V4lntInkE4LBj9KxTRqqyphK91CwbZB9OvyH0xgwQEgmStPI/FNgPUEsDBBQAAAAIADW6Yl2on6WZFQEAAFUDAAARAAAAd29yZC9kb2N1bWVudC54bWydk0tPAyEUhf/KDWstbRfWTDrTGB+TaOKqusfhtkwcuIRLi/XXyzSduHFhYHF4ng+Sc1lvvuwARwzck6vFYjYXgK4j3bt9Ld62T9e3Ajgqp9VADmtxQhabZp0qTd3BoouQAY6rVAsTo6+k5M6gVTwjjy7v7ShYFf"
+            + "M07GWioH2gDpkz3w5yOZ/fSKt6J0bkB+nT2PtRwihnesVedflqH5AxHFE0d1Z9ZwC0IW+sZT7XjBrO6v+FeCbj4BVTJFcGeMFTBW2Zd4vWUwWrZZm9zPWeQ0ZYlJlbmFq7mkb3l4Uy4pThfszwCgwl4IQYIRoEpoPTZdxHe3neQ2E2RkVgdUQNClLA2BkY+k8E+1elyalq5e+PaH4AUEsBAhQDFAAAAAgANbpiXea4dGtcAAAAYgAAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAA1umJdqJ+lmRUBAABVAwAAEQAAAAAAAAAAAAAAgAGNAAAAd29yZC9kb2N1bWVudC54bWxQSwUGAAAAAAIAAgCAAAAA0QEAAAAA"
+    )!
+
+    /// The same Word file with a stored entry of `bytes` zeros added before the zip's directory, as a document with a large embedded picture is.
+    static func docx(paddedBy bytes: Int) -> Data {
+        func le(_ value: Int, _ width: Int) -> [UInt8] { (0..<width).map { UInt8((value >> (8 * $0)) & 0xFF) } }
+        let end = docx.count - 22
+        let directoryStart = docx[end + 16..<end + 20].enumerated().reduce(0) { $0 | Int($1.element) << (8 * $1.offset) }
+        let name = Array("word/padding.bin".utf8)
+        let local =
+            [0x50, 0x4B, 0x03, 0x04] + le(20, 2) + le(0, 2) + le(0, 2) + le(0, 4) + le(0, 4) + le(bytes, 4) + le(bytes, 4)
+            + le(name.count, 2) + le(0, 2)
+        let entry =
+            [0x50, 0x4B, 0x01, 0x02] + le(20, 2) + le(20, 2) + le(0, 2) + le(0, 2) + le(0, 4) + le(0, 4) + le(bytes, 4)
+            + le(bytes, 4) + le(name.count, 2) + le(0, 2 + 2 + 2 + 2 + 4) + le(directoryStart, 4)
+        var tail = Data(docx[end...])
+        let count = Int(tail[10]) | Int(tail[11]) << 8
+        let directorySize = (Int(tail[12]) | Int(tail[13]) << 8 | Int(tail[14]) << 16) + entry.count + name.count
+        tail.replaceSubrange(8..<12, with: le(count + 1, 2) + le(count + 1, 2))
+        tail.replaceSubrange(12..<16, with: le(directorySize, 4))
+        tail.replaceSubrange(16..<20, with: le(directoryStart + local.count + name.count + bytes, 4))
+        return Data(docx[..<directoryStart]) + Data(local + name) + Data(count: bytes) + Data(docx[directoryStart..<end]) + Data(entry + name) + tail
+    }
+
+    static var rtf: Data {
+        let font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        let body = NSAttributedString(string: amazingGrace, attributes: [.font: font])
+        return try! body.data(from: NSRange(location: 0, length: body.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+    }
+
+    /// An .rtfd package: a folder holding the text and its pictures, which is a file to the person who picks it.
+    static var rtfd: FileWrapper {
+        let font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        let body = NSAttributedString(string: amazingGrace, attributes: [.font: font])
+        return try! body.fileWrapper(from: NSRange(location: 0, length: body.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.rtfd])
+    }
+
+    /// A PDF with the sheet as selectable text.
+    static var textPDF: Data { pdf(footer: []) }
+
+    /// The same sheet with SongSelect's footer line, which with its key line is what makes a PDF a SongSelect sheet.
+    static var songSelectPDF: Data { pdf(footer: ["", "CCLI Song # 1234567"]) }
+
+    private static func pdf(footer: [String]) -> Data {
+        let font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        return UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
+            context.beginPage()
+            var y: CGFloat = 40
+            for line in amazingGrace.components(separatedBy: "\n") + footer {
+                (line as NSString).draw(at: CGPoint(x: 40, y: y), withAttributes: [.font: font])
+                y += 16
+            }
+        }
+    }
+
+    /// The sheet drawn as a picture.
+    static var image: UIImage {
+        let font = UIFont.monospacedSystemFont(ofSize: 40, weight: .regular)
+        let bounds = CGRect(x: 0, y: 0, width: 1200, height: 900)
+        return UIGraphicsImageRenderer(bounds: bounds).image { context in
+            UIColor.white.setFill()
+            context.fill(bounds)
+            var y: CGFloat = 60
+            for line in amazingGrace.components(separatedBy: "\n") {
+                (line as NSString).draw(at: CGPoint(x: 60, y: y), withAttributes: [.font: font, .foregroundColor: UIColor.black])
+                y += 60
+            }
+        }
+    }
+
+    static var png: Data { image.pngData()! }
+
+    /// A PDF whose one page is the picture of the sheet, with no text layer.
+    static var picturePDF: Data {
+        let bounds = CGRect(x: 0, y: 0, width: 1200, height: 900)
+        let picture = image
+        return UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+            context.beginPage()
+            picture.draw(in: bounds)
+        }
+    }
+}
