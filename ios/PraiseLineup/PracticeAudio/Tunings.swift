@@ -81,15 +81,6 @@ enum TunerKind: String, CaseIterable, Identifiable, Equatable {
         }
     }
 
-    /// The tuner a person starts on: what they play under My part. Anything but a bass or a ukulele starts on a guitar, the common case.
-    static func starting(for plays: PLPlays) -> TunerKind {
-        switch plays {
-        case .bass: .bass4
-        case .ukulele: .ukulele
-        default: .acousticGuitar
-        }
-    }
-
     /// The tunings of this instrument; none for Chromatic.
     var tunings: [Tuning] { Tuning.tunings(for: instrument) }
     var standardTuning: Tuning { instrument == .chromatic ? .chromatic : Tuning.standard(for: instrument) }

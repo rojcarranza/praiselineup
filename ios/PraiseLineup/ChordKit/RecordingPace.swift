@@ -14,15 +14,18 @@ enum RecordingPace {
         case far(chart: Int, recording: Int)
     }
 
+    /// The whole beats a minute the fit takes: the fitter is touchy at the edge (107.977 gives a line 8 beats, 108 gives it 10).
+    static func fitBPM(_ tempo: Double) -> Int { Int(tempo.rounded()) }
+
     /// `recording` is the tempo the recording's lookup gave, nil when it gave none: the chart is then timed at its own tempo, as before. A chart with no
     /// tempo (0) is timed at the recording's tempo as given.
     static func choose(chart: Int, recording: Double?) -> Choice {
         guard let recording, recording.isFinite, recording > 0 else { return .use(chart) }
-        let whole = RecordingTempo.fitBPM(recording)
+        let whole = fitBPM(recording)
         guard chart > 0 else { return .use(whole) }
         // Half and double are rounded from the recording's own tempo, not from the rounded whole one.
         let nearest =
-            [0.5, 1, 2].map { RecordingTempo.fitBPM(recording * $0) }.filter { $0 > 0 }.min {
+            [0.5, 1, 2].map { fitBPM(recording * $0) }.filter { $0 > 0 }.min {
                 abs(log(Double(chart) / Double($0))) < abs(log(Double(chart) / Double($1)))
             } ?? whole
         return abs(Double(chart - nearest)) <= farFraction * Double(nearest) ? .use(nearest) : .far(chart: chart, recording: whole)

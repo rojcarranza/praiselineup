@@ -14,8 +14,7 @@ struct CalendarEntry: Equatable, Codable {
 /// What the person's calendar should hold, from the schedule: one event per upcoming service they play a part in, and one per church event
 /// of the churches they are in (PLS-309).
 enum CalendarPlan {
-    /// A service runs an hour and a half (the lineup has no end time).
-    static let length: TimeInterval = 90 * 60
+    static let length = Service.length
 
     static func entries(services: [Service], me: PersonKey, team: String, now: Date = PLClock.now) -> [String: CalendarEntry] {
         var result: [String: CalendarEntry] = [:]

@@ -5,6 +5,41 @@ step:biome
 step:biome	docs/prototype/flows.js	1
 step:biome	docs/prototype/screens.js	40
 step:biome	ios/PraiseLineupShare/SharePage.js	12
+step:folder-order
+step:folder-order	ios/PraiseLineup/Account/AccountModel.swift	7
+step:folder-order	ios/PraiseLineup/Account/GoogleSignIn.swift	1
+step:folder-order	ios/PraiseLineup/Account/ProfilePhotos.swift	1
+step:folder-order	ios/PraiseLineup/DesignSystem/Components/GroupTitleLine.swift	1
+step:folder-order	ios/PraiseLineup/Import/ImportRun.swift	1
+step:folder-order	ios/PraiseLineup/Listen/ListenSheet.swift	1
+step:folder-order	ios/PraiseLineup/Listen/ListenStrip.swift	1
+step:folder-order	ios/PraiseLineup/Notifications/PushModel.swift	1
+step:folder-order	ios/PraiseLineup/Purchase/PlusModel.swift	1
+step:folder-order	ios/PraiseLineup/Screens/FirstRun/InstrumentAnswer.swift	2
+step:folder-order	ios/PraiseLineup/Screens/FirstRun/WelcomeScreen.swift	1
+step:folder-order	ios/PraiseLineup/Screens/Groups/LineupScreen.swift	2
+step:folder-order	ios/PraiseLineup/Screens/Library/LibraryScreen.swift	1
+step:folder-order	ios/PraiseLineup/Screens/MyPartTiles.swift	3
+step:folder-order	ios/PraiseLineup/Screens/Practice/PracticeScreen.swift	1
+step:folder-order	ios/PraiseLineup/Screens/SettingsScreen.swift	3
+step:folder-order	ios/PraiseLineup/Screens/Song/SongScreen.swift	1
+step:folder-order	ios/PraiseLineup/Screens/Song/SongSheets.swift	1
+step:folder-order	ios/PraiseLineup/Screens/Stage/StageView.swift	3
+step:folder-order	ios/PraiseLineup/Screens/StageFocusSetupScreen.swift	1
+step:folder-order	ios/PraiseLineup/Screens/Sunday/GroupGettingStartedCard.swift	1
+step:folder-order	ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift	1
+step:folder-order	ios/PraiseLineup/Screens/Sunday/SundayScreen.swift	2
+step:folder-order	ios/PraiseLineup/Screens/Tools/ToolsScreen.swift	1
+step:folder-order	ios/PraiseLineup/Store/ChurchStore+Away.swift	1
+step:folder-order	ios/PraiseLineup/Store/ChurchStore+ChartEdit.swift	1
+step:folder-order	ios/PraiseLineup/Store/ChurchStore+Events.swift	1
+step:folder-order	ios/PraiseLineup/Store/ChurchStore+Groups.swift	4
+step:folder-order	ios/PraiseLineup/Store/ChurchStore+LargeChurch.swift	1
+step:folder-order	ios/PraiseLineup/Store/ChurchStore+PersonKey.swift	1
+step:folder-order	ios/PraiseLineup/Store/ChurchStore+Team.swift	1
+step:folder-order	ios/PraiseLineup/Store/ChurchStore.swift	2
+step:folder-order	ios/PraiseLineup/Store/InkStore.swift	1
+step:folder-order	ios/PraiseLineup/Store/LineNotesStore.swift	1
 step:presentations
 step:secret-scan
 step:shellcheck
@@ -52,7 +87,7 @@ step:test-actors	ios/PraiseLineupTests/Domain/GodRuleTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/MyPartTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/OriginalKeyTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/PLClockTests.swift	1
-step:test-actors	ios/PraiseLineupTests/Domain/ReferenceLinkTests.swift	1
+step:test-actors	ios/PraiseLineupTests/Listen/ReferenceLinkTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/RotaTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/ShortNameTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Domain/SingerKeysTests.swift	1

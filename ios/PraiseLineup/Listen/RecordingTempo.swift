@@ -90,9 +90,6 @@ enum RecordingTempo {
         return nil
     }
 
-    /// The whole beats a minute the fit takes: the fitter is touchy at the edge (107.977 gives a line 8 beats, 108 gives it 10).
-    static func fitBPM(_ tempo: Double) -> Int { Int(tempo.rounded()) }
-
     /// What is kept for a recording: its tempo, or that none was found, with the moment it was asked.
     struct Entry: Codable, Equatable {
         var tempo: Double?

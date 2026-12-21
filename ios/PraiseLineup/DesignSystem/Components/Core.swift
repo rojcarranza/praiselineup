@@ -350,6 +350,12 @@ func plLocalizedString(_ text: String) -> String {
     Bundle.main.localizedString(forKey: text, value: text, table: nil)
 }
 
+/// A part or the line under a person's name ("Leader · Acoustic guitar") as a person reads it. The English words are what is saved and
+/// compared; a role a leader typed has no entry in the catalog and shows as typed.
+func plRoleText(_ role: String) -> String {
+    role.components(separatedBy: " · ").map(plLocalizedString).joined(separator: " · ")
+}
+
 func plLocalized(_ text: String) -> Text { Text(verbatim: plLocalizedString(text)) }
 
 /// The device the person holds, as words name it. Words that say what stays on, or is erased from, this device use these, so an iPad

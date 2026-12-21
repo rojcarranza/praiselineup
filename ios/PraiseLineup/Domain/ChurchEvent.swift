@@ -60,8 +60,8 @@ struct ChurchEvent: Codable, Hashable, Identifiable {
     static func isServerID(_ id: String) -> Bool { UUID(uuidString: id) != nil }
     var isOnServer: Bool { Self.isServerID(id) }
 
-    /// When it ends, or 90 minutes after it starts when no end is set, as a service does in the calendar (`CalendarPlan.length`).
-    var end: Date { endsAt ?? startsAt.addingTimeInterval(CalendarPlan.length) }
+    /// When it ends, or 90 minutes after it starts when no end is set, as a service does in the calendar (`Service.length`).
+    var end: Date { endsAt ?? startsAt.addingTimeInterval(Service.length) }
 
     /// "Thu 24 Dec" and "19:00", in the calendar and language the phone uses, as a date's are (`Service.longDate`).
     var day: String { Service(id: id, date: startsAt).longDate }
@@ -85,13 +85,6 @@ struct ChurchEvent: Codable, Hashable, Identifiable {
     init(_ dto: ChurchEventDTO) {
         self.init(id: dto.id.uuidString, title: dto.title, startsAt: dto.startsAt, endsAt: dto.endsAt, place: dto.place, note: dto.note)
     }
-}
-
-/// An event on Lineup, with the church it belongs to.
-struct LineupEvent: Identifiable, Hashable {
-    var group: GroupInfo
-    var event: ChurchEvent
-    var id: String { "\(group.id)-\(event.id)" }
 }
 
 /// `GET churches/{id}/events`, an event in `/changes` (a deleted one has `deletedAt` and empty words) and the answer to a save.

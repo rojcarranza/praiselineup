@@ -147,7 +147,7 @@ extension ChurchStore {
     /// The line under a teammate's name on the feed: their church role.
     func role(of person: PersonKey) -> String? {
         switch person {
-        case .name(let name): isSynced ? nil : SampleTeam.role(of: name)
+        case .name(let name): isSynced ? nil : SampleTeam.role(of: name).map(plRoleText)
         case .account(let id): state.account?.members.first { $0.userID == id }.map { plRoleText($0.role.detail(in: kind, part: $0.part)) }
         }
     }

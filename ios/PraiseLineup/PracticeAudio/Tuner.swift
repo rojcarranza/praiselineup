@@ -229,12 +229,6 @@ final class Tuner {
         changed()
     }
 
-    /// Starts on the instrument the person plays (My part), until they pick one themselves.
-    func adoptPart(_ plays: PLPlays) {
-        guard TunerChoice.stored() == nil else { return }
-        use(.starting(for: plays))
-    }
-
     /// `-plState tuner=demo-strum` shows the strum check with a result, without the microphone: one string off, one not heard, the rest in tune.
     /// It comes after `adoptPart`, whose choice of instrument closes a strum check.
     func showDemoState() {

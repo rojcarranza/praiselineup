@@ -67,9 +67,9 @@ What to build:
     Where: ios/PraiseLineup/Sync/ChurchStore+Sync.swift:57; ios/PraiseLineup/Screens/SettingsScreen.swift:72
   - [confirmed, a person meets it, loses work] sendSong returns for a non-leader and flush finishes the change as sent, with no refusal line.
     A member's new song in a one-group Library reaches this path today.
-    Where: ios/PraiseLineup/Sync/SyncEngine.swift:386, 123; ios/PraiseLineup/Domain/ChurchStore.swift:189, 194
+    Where: ios/PraiseLineup/Sync/SyncEngine.swift:386, 123; ios/PraiseLineup/Store/ChurchStore.swift:189, 194
   - [confirmed, a person meets it] A refused song delete leaves the song hidden here, archived while it waited, and live for the team; a refused date delete leaves the date gone here only.
-    Where: ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:69; ios/PraiseLineup/Sync/ChurchState+Sync.swift:342-345; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:74
+    Where: ios/PraiseLineup/Store/ChurchStore+JustMe.swift:69; ios/PraiseLineup/Sync/ChurchState+Sync.swift:342-345; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:74
 - Faults as the finder wrote them (kind, reach):
   - [inconsistent, shown] The comment says the next pull restores the truth, but the pull asks only since the last pull.
     A refused song, tempo or lineup edit stays on this phone, unlike what the team sees, until someone changes it.
@@ -114,26 +114,26 @@ What to build:
 - In one line: Away dates keep their own unsent flag, and an open conflict waits outside the outbox.
   The waiting count misses both, so Settings says Up to date and sign-out drops them without a warning.
 - What a person meets today: Sign-out drops away dates changed offline, with no warning.
-- Values today: MyAway.unsent @ ios/PraiseLineup/Domain/Away.swift:81; awayUnsent @ ios/PraiseLineup/Domain/ChurchStore+Away.swift:20; awayMissing @ ios/PraiseLineup/Sync/SyncEngine.swift:30; starterSongsUnsent @ ios/PraiseLineup/Domain/ChurchStore.swift:174; conflicts @ ios/PraiseLineup/Sync/SyncModels.swift:380; waitingChangeCount @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:220; myAway dropped @ ios/PraiseLineup/Domain/ChurchStore+Team.swift:61
+- Values today: MyAway.unsent @ ios/PraiseLineup/Domain/Away.swift:81; awayUnsent @ ios/PraiseLineup/Store/ChurchStore+Away.swift:20; awayMissing @ ios/PraiseLineup/Sync/SyncEngine.swift:30; starterSongsUnsent @ ios/PraiseLineup/Store/ChurchStore.swift:174; conflicts @ ios/PraiseLineup/Sync/SyncModels.swift:380; waitingChangeCount @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:220; myAway dropped @ ios/PraiseLineup/Store/ChurchStore+Team.swift:61
 - States today: nothing waiting; outbox waiting (counted); away dates unsent (not counted); starter switch unsent (not counted, kept); conflict open (not counted)
 - Faults as the second reader left them:
   - [confirmed, a person meets it, loses work] Away dates changed offline are not counted.
     The sign-out dialog shows no warning and no Sync now, and Sign out, keep my songs sets myAway to nil.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Groups.swift:220; ios/PraiseLineup/Screens/AccountExit.swift:19-20, 44-45; ios/PraiseLineup/Domain/ChurchStore+Team.swift:61
+    Where: ios/PraiseLineup/Store/ChurchStore+Groups.swift:220; ios/PraiseLineup/Screens/AccountExit.swift:19-20, 44-45; ios/PraiseLineup/Store/ChurchStore+Team.swift:61
   - [confirmed, a person meets it] Settings reads Up to date while away dates wait, because its count is the outboxes alone.
-    Where: ios/PraiseLineup/Screens/SettingsScreen.swift:57-63; ios/PraiseLineup/Domain/ChurchStore+Away.swift:20
+    Where: ios/PraiseLineup/Screens/SettingsScreen.swift:57-63; ios/PraiseLineup/Store/ChurchStore+Away.swift:20
   - [needs-a-run, a person meets it, loses work] An open conflict is not counted and sign-out drops it, but the root alert blocks Settings while it is open; only a conflict recorded while the dialog is up reaches this.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:60; ios/PraiseLineup/App/RootView.swift:143
+    Where: ios/PraiseLineup/Store/ChurchStore+Team.swift:60; ios/PraiseLineup/App/RootView.swift:143
 - Faults as the finder wrote them (kind, reach):
   - [inconsistent, shown] Away dates changed offline are not counted as waiting.
     The sign-out dialog then shows no warning and no Sync now, and Sign out, keep my songs sets myAway to nil, so the leaders never see them.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Groups.swift:220; ios/PraiseLineup/Screens/AccountExit.swift:19-20, 44-45; ios/PraiseLineup/Domain/ChurchStore+Team.swift:61
+    Where: ios/PraiseLineup/Store/ChurchStore+Groups.swift:220; ios/PraiseLineup/Screens/AccountExit.swift:19-20, 44-45; ios/PraiseLineup/Store/ChurchStore+Team.swift:61
   - [inconsistent, shown] Settings reads Up to date while away dates wait to be sent, because its count is the outboxes alone.
     Where: ios/PraiseLineup/Screens/SettingsScreen.swift:57-63
   - [inconsistent, shown] An open song conflict is not counted either.
     Sign-out sets sync to nil and drops it without a warning, with the version the person had not chosen yet.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:60; ios/PraiseLineup/Sync/SyncModels.swift:380
-- Shape after: type AwaySync in ChurchStore+Away.swift with after(_:); waitingChangeCount reads its unsent state and the open conflicts. | states inStep; unsent; sending; notOnServer | events changed; sent; refused; notFound; signedOut | home ios/PraiseLineup/Domain/ChurchStore+Away.swift | removes The second idea of waiting work: Settings and sign-out read one count that includes away dates and open conflicts.
+    Where: ios/PraiseLineup/Store/ChurchStore+Team.swift:60; ios/PraiseLineup/Sync/SyncModels.swift:380
+- Shape after: type AwaySync in ChurchStore+Away.swift with after(_:); waitingChangeCount reads its unsent state and the open conflicts. | states inStep; unsent; sending; notOnServer | events changed; sent; refused; notFound; signedOut | home ios/PraiseLineup/Store/ChurchStore+Away.swift | removes The second idea of waiting work: Settings and sign-out read one count that includes away dates and open conflicts.
 - First fix: Add unsent away dates and open song conflicts to waitingChangeCount, so Settings shows Waiting to send and the sign-out dialog warns and offers Sync now.
 - Second reader's summary: The away-date faults trace and lose work.
   The conflict fault mostly cannot happen: the conflict alert covers the app from the root, so Sign out is reachable only if a round records a conflict while the Sign out dialog is open.
@@ -165,16 +165,16 @@ What to build:
 - In one line: The rule that an archived song stays while a setlist uses it is written twice.
   The parked copy drops every archived song, so a parked group's setlist loses that song after a full sync.
 - What a person meets today: A date in another group loses songs a leader removed from the library.
-- Values today: parked filter @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:258; parked versions rebuilt @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:271; open-group rule @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:365; isUsed reads open lineups only @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:114-116; caller, no since @ ios/PraiseLineup/Account/AccountModel.swift:235
+- Values today: parked filter @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:258; parked versions rebuilt @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:271; open-group rule @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:365; isUsed reads open lineups only @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:114-116; caller, no since @ ios/PraiseLineup/Account/AccountModel.swift:235
 - States today: live; archived, used, kept while open; archived, used, dropped while parked (no name); deleted
 - Faults as the second reader left them:
   - [confirmed, a person meets it] At each full sync a parked group's song list drops archived songs its setlists use.
     Reopened, those setlists miss the song until it changes on the server.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Groups.swift:258, 269-273; ios/PraiseLineup/Account/AccountModel.swift:235; ios/PraiseLineup/Sync/SyncEngine.swift:475
+    Where: ios/PraiseLineup/Store/ChurchStore+Groups.swift:258, 269-273; ios/PraiseLineup/Account/AccountModel.swift:235; ios/PraiseLineup/Sync/SyncEngine.swift:475
 - Faults as the finder wrote them (kind, reach):
   - [duplicated-rule, likely] At each full sync a parked group's song list drops archived songs even when its setlists use them.
     Reopened, those setlists miss the song, and the since pull does not bring it back until it changes.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Groups.swift:258; ios/PraiseLineup/Account/AccountModel.swift:235; ios/PraiseLineup/Sync/SyncEngine.swift:475
+    Where: ios/PraiseLineup/Store/ChurchStore+Groups.swift:258; ios/PraiseLineup/Account/AccountModel.swift:235; ios/PraiseLineup/Sync/SyncEngine.swift:475
 - Shape after: type ChurchState.keeps(_:usedBy:) in ChurchState+Sync.swift answers keep, archive or drop, called by applyChanges and applyParkedSongs. | states live; archivedInUse; gone | events pulled; listedWhileParked | home ios/PraiseLineup/Sync/ChurchState+Sync.swift | removes The second, stricter filter in applyParkedSongs.
 - First fix: In applyParkedSongs, keep an archived song and its version when the parked group's lineups use it, as applyChanges does for the open group.
 - Second reader's summary: Traced: the parked list is read with no since and its filter drops archived songs, while the open-group merge keeps those a setlist uses.
@@ -207,31 +207,31 @@ What to build:
 - In one line: A group song being removed is marked archived on this phone at once, the same mark as a used song.
   A refusal or a second conflict leaves this phone's copy wrong.
 - What a person meets today: A song the group still has stays hidden on one phone.
-- Values today: archived while waiting @ ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:69; removal queued @ ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:80; finishRemovingSong @ ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:89; refuseFirst @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69; refusal caught @ ios/PraiseLineup/Sync/SyncEngine.swift:124; sendRemoveSong @ ios/PraiseLineup/Sync/SyncEngine.swift:365; pull skips pending @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:363
+- Values today: archived while waiting @ ios/PraiseLineup/Store/ChurchStore+JustMe.swift:69; removal queued @ ios/PraiseLineup/Store/ChurchStore+JustMe.swift:80; finishRemovingSong @ ios/PraiseLineup/Store/ChurchStore+JustMe.swift:89; refuseFirst @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69; refusal caught @ ios/PraiseLineup/Sync/SyncEngine.swift:124; sendRemoveSong @ ios/PraiseLineup/Sync/SyncEngine.swift:365; pull skips pending @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:363
 - States today: listed; hidden, waiting for server; archived, used; removed
 - Faults as the second reader left them:
   - [confirmed, a person meets it] A leader removes a group song offline, then loses the role.
     The server refuses, refuseFirst drops the change, and the incremental pull never resends the song, so it stays hidden here.
-    Where: ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:69, :80; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:68-75; ios/PraiseLineup/Sync/SyncEngine.swift:124-125, :475
+    Where: ios/PraiseLineup/Store/ChurchStore+JustMe.swift:69, :80; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:68-75; ios/PraiseLineup/Sync/SyncEngine.swift:124-125, :475
   - [confirmed, a person meets it] DELETE gets 409 and the archive PUT also gets 409, so the song leaves this phone.
     It returns only if no pull ran while the removal waited, since the pull skips pending songs.
     Where: ios/PraiseLineup/Sync/SyncEngine.swift:372-378; ios/PraiseLineup/Sync/ChurchState+Sync.swift:363
   - [confirmed, a person meets it] A used group song is archived here and queued as .song.
     If the server refuses it, refuseFirst drops it, and the song stays archived here while the group still lists it.
-    Where: ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:67-69, :80; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69-75
+    Where: ios/PraiseLineup/Store/ChurchStore+JustMe.swift:67-69, :80; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69-75
 - Faults as the finder wrote them (kind, reach):
   - [illegal-state, unknown] A leader removes a group song offline, then loses the leader role.
     The server refuses, refuseFirst drops the request, and the song stays hidden here while the group keeps it.
-    Where: ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:69; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69-75; ios/PraiseLineup/Sync/SyncEngine.swift:124
+    Where: ios/PraiseLineup/Store/ChurchStore+JustMe.swift:69; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69-75; ios/PraiseLineup/Sync/SyncEngine.swift:124
   - [stale-answer, unknown] When the delete gets 409 and the archive also conflicts, the song leaves this phone though a lineup uses it; the pull skipped the newer copy while the removal was pending.
     Where: ios/PraiseLineup/Sync/SyncEngine.swift:372-378; ios/PraiseLineup/Sync/ChurchState+Sync.swift:363
-- Shape after: type Removal gets its own removing mark apart from archived; a refusal or conflict clears it and fetches the server's copy. | states listed; removing; archived (used); gone | events remove; removed; refused; conflict | home ios/PraiseLineup/Domain/ChurchStore+JustMe.swift | removes Using archived to mean waiting for the server.
+- Shape after: type Removal gets its own removing mark apart from archived; a refusal or conflict clears it and fetches the server's copy. | states listed; removing; archived (used); gone | events remove; removed; refused; conflict | home ios/PraiseLineup/Store/ChurchStore+JustMe.swift | removes Using archived to mean waiting for the server.
 - First fix: When refuseFirst drops a removeSong, it unarchives the song unless a setlist uses it, so the song shows again.
 - Second reader's summary: Fault 1 holds, and the refuseFirst comment at ios/PraiseLineup/Sync/ChurchStore+Sync.swift:68 is wrong for songs: the pull is incremental (ios/PraiseLineup/Sync/SyncEngine.swift:475), so nothing brings the song back.
   Fault 2 holds only when a pull ran while the removal waited.
   The first fix misses a used song, which queues .song.
-- Missed in it: The used path at ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:80 queues .song with archived set, which a refusal leaves the same way.
-  Removal also drops a queued edit, ink or line note on that song from the outbox (ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:78), and a refusal does not bring them back.
+- Missed in it: The used path at ios/PraiseLineup/Store/ChurchStore+JustMe.swift:80 queues .song with archived set, which a refusal leaves the same way.
+  Removal also drops a queued edit, ink or line note on that song from the outbox (ios/PraiseLineup/Store/ChurchStore+JustMe.swift:78), and a refusal does not bring them back.
 - Shape holds: A removing mark apart from archived lets a refusal undo it.
   It must cover both queued kinds, and a refusal should fetch the server's copy, since queued edits were dropped.
   Saved stores hold archived songs with no mark.
@@ -273,28 +273,28 @@ What to build:
 - In one line: Which queued change is being sent is a Bool plus first place in the list.
   Only date removal respects it; deleting a song while its save is sent brings the song back or drops another change.
 - What a person meets today: Deleting a song during its save can drop the next waiting change unsent.
-- Values today: sendingFirst @ ios/PraiseLineup/Domain/ChurchStore.swift:107; outbox @ ios/PraiseLineup/Sync/SyncModels.swift:369; enqueue's sending rule @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:56; finishFirst by position @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:62-66; refuseFirst by position @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69-76; keepingFirst @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:342-356; creating @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:210; removeAll on song delete @ ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:78
+- Values today: sendingFirst @ ios/PraiseLineup/Store/ChurchStore.swift:107; outbox @ ios/PraiseLineup/Sync/SyncModels.swift:369; enqueue's sending rule @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:56; finishFirst by position @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:62-66; refuseFirst by position @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69-76; keepingFirst @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:342-356; creating @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:210; removeAll on song delete @ ios/PraiseLineup/Store/ChurchStore+JustMe.swift:78
 - States today: empty; waiting, nothing sending; first change being sent; being sent and queued again; change on its way removed (no name); delete queued behind a send (dates only)
 - Faults as the second reader left them:
   - [confirmed, a person meets it, loses work] Deleting a group song while its edit is on its way drops that edit; its answer shows the song again and finishes the next queued change unsent: the delete, or another waiting change.
-    Where: ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:78; ios/PraiseLineup/Sync/SyncEngine.swift:391, 123; ios/PraiseLineup/Sync/ChurchState+Sync.swift:110
+    Where: ios/PraiseLineup/Store/ChurchStore+JustMe.swift:78; ios/PraiseLineup/Sync/SyncEngine.swift:391, 123; ios/PraiseLineup/Sync/ChurchState+Sync.swift:110
   - [confirmed, a person meets it, loses work] Deleting a new group song during its first save removes it here; the answer adds it back, now on the server, and finishFirst drops the next waiting change unsent.
-    Where: ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:78-82; ios/PraiseLineup/Sync/SyncEngine.swift:402-405
+    Where: ios/PraiseLineup/Store/ChurchStore+JustMe.swift:78-82; ios/PraiseLineup/Sync/SyncEngine.swift:402-405
   - [confirmed] Date removal keeps the change on its way and queues the delete after it; song removal does not. finishFirst and refuseFirst both remove by position.
-    Where: ios/PraiseLineup/Sync/ChurchState+Sync.swift:342-356; ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:78; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:62-76
+    Where: ios/PraiseLineup/Sync/ChurchState+Sync.swift:342-356; ios/PraiseLineup/Store/ChurchStore+JustMe.swift:78; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:62-76
   - [cannot-happen-today] renameSong rewrites song, prefs, ready, tempo, ink and lineNote changes but not removeSong.
     A delete queued under a local id is then finished as local, and the server keeps the song.
     Where: ios/PraiseLineup/Sync/ChurchState+Sync.swift:172-182; ios/PraiseLineup/Sync/SyncEngine.swift:366
 - Faults as the finder wrote them (kind, reach):
   - [stale-answer, shown] Deleting a group song while its edit is being sent removes that edit from the queue, so the new delete sits first.
     When the edit's answer comes, finishFirst removes the delete unsent and applySaved shows the song again.
-    Where: ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:78; ios/PraiseLineup/Sync/SyncEngine.swift:123; ios/PraiseLineup/Sync/ChurchState+Sync.swift:132
+    Where: ios/PraiseLineup/Store/ChurchStore+JustMe.swift:78; ios/PraiseLineup/Sync/SyncEngine.swift:123; ios/PraiseLineup/Sync/ChurchState+Sync.swift:132
   - [stale-answer, shown] Deleting a new group song while its first save is being sent drops the save and the song here.
     The answer puts the song back, now on the server, and finishFirst removes the next waiting change unsent.
-    Where: ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:78-82; ios/PraiseLineup/Sync/SyncEngine.swift:402-405
+    Where: ios/PraiseLineup/Store/ChurchStore+JustMe.swift:78-82; ios/PraiseLineup/Sync/SyncEngine.swift:402-405
   - [duplicated-rule, na] Removing a date keeps the change on its way and queues the delete after it; removing a song does not.
     One rule is written two ways, and finishFirst and refuseFirst both remove by position.
-    Where: ios/PraiseLineup/Sync/ChurchState+Sync.swift:342-356; ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:78; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:62-76
+    Where: ios/PraiseLineup/Sync/ChurchState+Sync.swift:342-356; ios/PraiseLineup/Store/ChurchStore+JustMe.swift:78; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:62-76
 - Shape after: type Outbox in SyncModels.swift: sending, an OutboxOp or nil, apart from waiting; one after(_:) that every queue change goes through. | states idle; waiting; sending; sendingWithFollowUp | events enqueue; begin; finish; refuse; offline; drop | home ios/PraiseLineup/Sync/SyncModels.swift | removes ChurchStore.sendingFirst, finish and refuse by position, the keepingFirst and creating special cases, and the bare removeAll in removeSong.
 - First fix: removeSong keeps the first change when it is being sent, as removeService does, and always queues the delete when it kept a change on its way; finishFirst and refuseFirst check the first change is the one sent.
 - Second reader's summary: All three faults trace in the code.
@@ -511,7 +511,7 @@ What to build:
 
 - Finder of sync-store on PLS-418: still stands: partly.
   Changed since it was filed: PLS-414 (343b8f7) keeps a parked group's unsent song edits and counts every group's outbox in Settings and the sign-out dialog.
-  616c1b7 seeds a parked group's dates from its schedule (ios/PraiseLineup/Domain/ChurchStore+Groups.swift:92-100).
+  616c1b7 seeds a parked group's dates from its schedule (ios/PraiseLineup/Store/ChurchStore+Groups.swift:92-100).
   Three of seven faults are fixed.
   Still standing: parked changes never sent, recordSync unguarded, a group switch mid-send, a parked song edit saved as Mine.
   Plan change: Remove the built parts: the applyParkedSongs guard, the waiting count and Lineup's parked dates.
@@ -533,7 +533,7 @@ What to build:
 - In one line: Sync reads and writes only the open group's rows.
   A parked group's waiting changes are never sent, and a round that outlives a group switch writes its answers into the group opened since.
 - What a person meets today: Changes in a group that is not open are never sent.
-- Values today: outbox loop @ ios/PraiseLineup/Sync/SyncEngine.swift:117; churchPath @ ios/PraiseLineup/Sync/SyncEngine.swift:130; recordSync @ ios/PraiseLineup/Sync/SyncEngine.swift:499; park and unpark @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:79-120; group switch @ ios/PraiseLineup/Domain/ChurchStore+Team.swift:38-39; song() reads parked songs @ ios/PraiseLineup/Domain/ChurchStore.swift:155; isNew for a parked song @ ios/PraiseLineup/Domain/ChurchStore.swift:180; prefs queued to the open group @ ios/PraiseLineup/Domain/ChurchStore.swift:221
+- Values today: outbox loop @ ios/PraiseLineup/Sync/SyncEngine.swift:117; churchPath @ ios/PraiseLineup/Sync/SyncEngine.swift:130; recordSync @ ios/PraiseLineup/Sync/SyncEngine.swift:499; park and unpark @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:79-120; group switch @ ios/PraiseLineup/Store/ChurchStore+Team.swift:38-39; song() reads parked songs @ ios/PraiseLineup/Store/ChurchStore.swift:155; isNew for a parked song @ ios/PraiseLineup/Store/ChurchStore.swift:180; prefs queued to the open group @ ios/PraiseLineup/Store/ChurchStore.swift:221
 - States today: open group in step; open group waiting; parked group waiting, never sent (no name); round running, group switched (no name); parked song edited (no name)
 - Faults as the second reader left them:
   - [confirmed, a person meets it, loses work] A parked group's waiting changes are never sent.
@@ -542,13 +542,13 @@ What to build:
   - [confirmed, a person meets it] A full round calls recordSync after the unavailable, reports and away reads with no open-group check, so a group opened meanwhile takes the old group's since and skips its own changes.
     Where: ios/PraiseLineup/Sync/SyncEngine.swift:494-499
   - [confirmed, a person meets it, loses work] Opening a group mid-send: finishFirst drops the new group's first waiting change, and applySaved writes the old group's song into the new group's songs.
-    Where: ios/PraiseLineup/Sync/SyncEngine.swift:119-123; ios/PraiseLineup/Domain/ChurchStore+Team.swift:38-39
+    Where: ios/PraiseLineup/Sync/SyncEngine.swift:119-123; ios/PraiseLineup/Store/ChurchStore+Team.swift:38-39
   - [confirmed, a person meets it, loses work] A leader of the open group can edit a parked song from Library; add() sees it as new and saves it as Mine with the group's id.
     Unpark then holds two songs with that id.
-    Where: ios/PraiseLineup/Screens/Library/LibraryScreen.swift:89; ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:6; ios/PraiseLineup/Domain/ChurchStore.swift:180-189; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:109-110
+    Where: ios/PraiseLineup/Screens/Library/LibraryScreen.swift:89; ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:6; ios/PraiseLineup/Store/ChurchStore.swift:180-189; ios/PraiseLineup/Store/ChurchStore+Groups.swift:109-110
   - [needs-a-run, a person meets it] A personal tempo, drawing or note on a parked song is queued to the open group and sent to its address.
     What the server answers there is unread.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:221; ios/PraiseLineup/Domain/Ink.swift:235-237; ios/PraiseLineup/Sync/SyncEngine.swift:130, 137
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:221; ios/PraiseLineup/Domain/Ink.swift:235-237; ios/PraiseLineup/Sync/SyncEngine.swift:130, 137
 - Faults as the finder wrote them (kind, reach):
   - [missing-move, shown] A parked group's waiting changes are never sent.
     Settings says they go when online, and Sync now in the sign-out dialog does not send them, so signing out after it still drops them.
@@ -557,13 +557,13 @@ What to build:
     A group opened meanwhile takes the old group's since and skips its own earlier server changes.
     Where: ios/PraiseLineup/Sync/SyncEngine.swift:494-499
   - [stale-answer, shown] Opening another group while a change is being sent: finishFirst removes the new group's first waiting change unsent, and applySaved writes the old group's song into the new group's rows.
-    Where: ios/PraiseLineup/Sync/SyncEngine.swift:117-123; ios/PraiseLineup/Domain/ChurchStore+Team.swift:38-39
+    Where: ios/PraiseLineup/Sync/SyncEngine.swift:117-123; ios/PraiseLineup/Store/ChurchStore+Team.swift:38-39
   - [illegal-state, likely] Saving an edit to a parked group's song treats it as new.
     With Mine as the add target it becomes the person's own song with the group song's id, and the group never gets the edit.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:180-189
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:180-189
   - [inconsistent, likely] A personal tempo, drawing or typed note on a parked group's song is queued to the open group and sent to the open group's address, which the server likely refuses.
     It never reaches its own group.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:221; ios/PraiseLineup/Domain/Ink.swift:235-237; ios/PraiseLineup/Sync/SyncEngine.swift:137
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:221; ios/PraiseLineup/Domain/Ink.swift:235-237; ios/PraiseLineup/Sync/SyncEngine.swift:137
 - Shape after: type PLS-418's GroupSync per group: SyncEngine.round(for:) with handle(_:) as the one writer of a group's sync rows, on PLS-399's GroupRows. | states inStep; waiting; sending; reading | events queued; roundStarted; sent; refused; offline; pulled; parkedSongsListed; groupOpened; signOutAsked | home ios/PraiseLineup/Sync/SyncEngine.swift | removes Sends and merges that assume the open group: churchPath, finishFirst, recordSync, and the open group's queue for a change on a parked song.
 - First fix: Capture the group id when a round starts, and let finishFirst, applySaved and recordSync write that group's rows only.
   A change to a parked group's song goes into that group's rows and outbox.
@@ -575,7 +575,7 @@ What to build:
 - Shape holds: A round keyed by group removes faults 1, 2, 3 and 5. Fault 4 lives in add(), which no round touches: it needs a parked-aware save that writes the parked group's songs and outbox. serverRevisions and every churchPath send must also take the group id.
 - Break risk (finder): About 21 write sites gain a group id.
   Parked rows saved in church.json must still decode. ios/PraiseLineupTests/Account/GroupsTests.swift:328 pins PLS-414.
-  A parked-aware save sits beside add(); the free-song limit check at ios/PraiseLineup/Domain/ChurchStore.swift:188 stays as it is.
+  A parked-aware save sits beside add(); the free-song limit check at ios/PraiseLineup/Store/ChurchStore.swift:188 stays as it is.
 - Break risk (second reader): GroupsTests.swift:328 and :358 pin parked rows and the count; SyncLiveTests drive real rounds.
   Parked SyncState in church.json must still decode.
   The free-song check at ChurchStore.swift:188 stays as it is.
@@ -644,11 +644,11 @@ What to build:
     With no groups the person sits on Welcome signed in; a second Sign in tap moves to Choose.
     Where: ios/PraiseLineup/Screens/FirstRun/WelcomeScreen.swift:142-147; ios/PraiseLineup/App/RootView.swift:98; ios/PraiseLineup/Screens/FirstRun/SignInSheet.swift:21
   - [confirmed, a person meets it] A Just me player on Create who uses Sign out here and signs in to an account with groups stays on Create while that group opens, because joined ignores the create page.
-    Where: ios/PraiseLineup/Screens/FirstRun/WelcomeScreen.swift:142-147, :160; ios/PraiseLineup/Domain/ChurchStore+Team.swift:11, :66; ios/PraiseLineup/Domain/FirstRunFlow.swift:128-131
+    Where: ios/PraiseLineup/Screens/FirstRun/WelcomeScreen.swift:142-147, :160; ios/PraiseLineup/Store/ChurchStore+Team.swift:11, :66; ios/PraiseLineup/Domain/FirstRunFlow.swift:128-131
   - [confirmed, a person meets it, loses work] signedOut(signedIn: true) sends any page home.
     If the open group goes away on the server while a person types on Create from the app, the typed name is lost.
     Narrow.
-    Where: ios/PraiseLineup/Domain/FirstRunFlow.swift:119-121; ios/PraiseLineup/App/RootView.swift:97; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:284
+    Where: ios/PraiseLineup/Domain/FirstRunFlow.swift:119-121; ios/PraiseLineup/App/RootView.swift:97; ios/PraiseLineup/Store/ChurchStore+Groups.swift:284
 - Faults as the finder wrote them (kind, reach):
   - [stale-answer, likely] A made group that failed to load shows Try again.
     When the launch restore then loads that group, .joined ignores the made page, so Try again stays for a group already open.
@@ -718,7 +718,7 @@ What to build:
   The finder cites the wrong test: ios/PraiseLineupTests/Account/AccountTests.swift:75 is a sign-in test.
   A plain onlyIfOpen fix breaks ios/PraiseLineupTests/Account/GroupsTests.swift:365-373, where restore must open the first group when the open one is gone.
 - Missed in it: reconcileGroups at ios/PraiseLineup/Account/AccountModel.swift:133, and refreshGroups at ios/PraiseLineup/Account/AccountModel.swift:231, apply a late answer after sign-out and park the old account's groups as empty rows.
-  Sign out and erase during restore keeps a SyncState that :130 started through syncChurch (ios/PraiseLineup/Domain/ChurchStore+Team.swift:42).
+  Sign out and erase during restore keeps a SyncState that :130 started through syncChurch (ios/PraiseLineup/Store/ChurchStore+Team.swift:42).
 - Shape holds: Session.loadingGroups(user) dropping late answers removes both faults and the late parking.
   Its cost: every await in restore, start, refresh and refreshGroups must pass through it, and the open-the-first-group fallback that GroupsTests needs must become a named move.
 - Break risk (finder): ios/PraiseLineupTests/Account/AccountTests.swift:75 and :434 pin restore loading the saved group and signing out an ended session.
@@ -947,7 +947,7 @@ What to build:
 
 - Finder of launch-session on PLS-399: still stands: yes.
   Changed since it was filed: PLS-398 added FirstRunFlow; RootView now turns store changes into its joined and signedOut events (ios/PraiseLineup/App/RootView.swift:93-98), and AccountModel holds the made group (ios/PraiseLineup/Account/AccountModel.swift:23-27).
-  PLS-414 kept parked groups' unsent songs (ios/PraiseLineup/Domain/ChurchStore+Groups.swift:255-275) and added waitingChangeCount for the sign-out warning (:220).
+  PLS-414 kept parked groups' unsent songs (ios/PraiseLineup/Store/ChurchStore+Groups.swift:255-275) and added waitingChangeCount for the sign-out warning (:220).
   Getting started added groupGuide to a group's rows.
   All seven faults stand; fault 5 is narrower.
   Plan change: Session.handle should return the FirstRunFlow events and replace RootView's three onChange handlers.
@@ -956,7 +956,7 @@ What to build:
   Ship first: clearAccount parks the open group under the ended user, and parked groups list only while signed in (faults 1, 4, 5).
 - Second reader of launch-session on PLS-399: agrees: True.
   All seven faults stand.
-  Corrections: groupGuide is already a per-group map; parking under the ended user needs a user id on ParkedGroup (ios/PraiseLineup/Domain/ChurchStore+Groups.swift:5-22); parkOpenGroup and unpark skip sharedLineNotes (ios/PraiseLineup/Domain/ChurchStore+Groups.swift:79-120), and dropGroups keeps it (ios/PraiseLineup/Domain/ChurchStore+Team.swift:50-67), so a leader's shared notes outlive a switch.
+  Corrections: groupGuide is already a per-group map; parking under the ended user needs a user id on ParkedGroup (ios/PraiseLineup/Store/ChurchStore+Groups.swift:5-22); parkOpenGroup and unpark skip sharedLineNotes (ios/PraiseLineup/Store/ChurchStore+Groups.swift:79-120), and dropGroups keeps it (ios/PraiseLineup/Store/ChurchStore+Team.swift:50-67), so a leader's shared notes outlive a switch.
 
 ### The audit's records
 
@@ -969,19 +969,19 @@ What to build:
   Second reader: verdict holds-with-corrections, size S, payoff 2, decision fold-into.
 - In one line: Each way out of a session decides on its own where the person lands and what to clear, through justMe, hadGroup and the token, so the ways disagree.
 - What a person meets today: Two ways out of a last group land on different pages.
-- Values today: justMe @ ios/PraiseLineup/Domain/ChurchStore.swift:59; hadGroup @ ios/PraiseLineup/Domain/ChurchStore+Team.swift:52; clearAccount @ ios/PraiseLineup/Domain/ChurchStore+Team.swift:46; removeGroup @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:300; signOut() @ ios/PraiseLineup/Account/AccountModel.swift:160; signOut(_:) @ ios/PraiseLineup/Account/AccountModel.swift:181; deleteAccount @ ios/PraiseLineup/Account/AccountModel.swift:443; Start over @ ios/PraiseLineup/Screens/AccountExit.swift:62
+- Values today: justMe @ ios/PraiseLineup/Store/ChurchStore.swift:59; hadGroup @ ios/PraiseLineup/Store/ChurchStore+Team.swift:52; clearAccount @ ios/PraiseLineup/Store/ChurchStore+Team.swift:46; removeGroup @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:300; signOut() @ ios/PraiseLineup/Account/AccountModel.swift:160; signOut(_:) @ ios/PraiseLineup/Account/AccountModel.swift:181; deleteAccount @ ios/PraiseLineup/Account/AccountModel.swift:443; Start over @ ios/PraiseLineup/Screens/AccountExit.swift:62
 - States today: Just me tabs; Welcome; Choose; next group open
 - Faults as the second reader left them:
   - [confirmed, a person meets it] A Just me player who joined a band and picks Sign out, keep songs lands on Welcome; leaving that band instead keeps Just me.
     A test pins the Welcome landing.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:11, :52, :66; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:300-304; ios/PraiseLineupTests/Account/AccountTests.swift:305
+    Where: ios/PraiseLineup/Store/ChurchStore+Team.swift:11, :52, :66; ios/PraiseLineup/Store/ChurchStore+Groups.swift:300-304; ios/PraiseLineupTests/Account/AccountTests.swift:305
   - [confirmed, a person meets it] Delete account sets the token to nil itself and skips forgetToken, so onSignOut never runs.
     The server cascades the device row away, but PushModel.registered stays set, so a new sign-in in the same run never registers push.
     Where: ios/PraiseLineup/Account/AccountModel.swift:446; ios/PraiseLineup/Notifications/PushModel.swift:141; praiselineup-backend Sources/App/Migrations/Migrations.swift:244
 - Faults as the finder wrote them (kind, reach):
   - [inconsistent, likely] A Just me player who joined a band and picks Sign out, keep songs lands on Welcome and is asked what they play again.
     Leaving that band instead keeps Just me.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:52, :66; ios/PraiseLineup/Domain/ChurchStore+Team.swift:11; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:300-308
+    Where: ios/PraiseLineup/Store/ChurchStore+Team.swift:52, :66; ios/PraiseLineup/Store/ChurchStore+Team.swift:11; ios/PraiseLineup/Store/ChurchStore+Groups.swift:300-308
   - [duplicated-rule, unknown] Delete account clears the token itself and skips forgetToken, so onSignOut never runs and push is not unregistered, unlike every sign-out.
     Where: ios/PraiseLineup/Account/AccountModel.swift:446; ios/PraiseLineup/Account/AccountModel.swift:166-177; ios/PraiseLineup/App/PraiseLineupApp.swift:78
 - Shape after: type PLS-399's SessionEnd decides the landing once; ended(user) carries whether the person started as Just me. | states refused; signOut(LeaveChoice); deleted(LeaveChoice); startOver | events signOut(choice); deleteAccount(choice); startOver; refused; leftLastGroup | home PLS-399's Session type, beside AccountModel in ios/PraiseLineup/Account/ | removes hadGroup's landing rule in dropGroups and deleteAccount's own token clearing.
@@ -996,7 +996,7 @@ What to build:
   It needs the owner's answer first, and the push stop must finish before the session ends, an order an enum alone does not give.
 - Break risk (finder): ios/PraiseLineupTests/Account/AccountTests.swift:305 pins Welcome after Sign out, keep songs, and the dropGroups comment states it as intended.
   Changing it is a product choice, so the question comes first.
-- Break risk (second reader): ios/PraiseLineupTests/Account/AccountTests.swift:296-309 pins Welcome after Sign out, keep songs, and the comment at ios/PraiseLineup/Domain/ChurchStore+Team.swift:48-49 states it. ios/PraiseLineupTests/Notifications/NotificationTests.swift:182-197 covers only signOut(), so a delete-account push test is new.
+- Break risk (second reader): ios/PraiseLineupTests/Account/AccountTests.swift:296-309 pins Welcome after Sign out, keep songs, and the comment at ios/PraiseLineup/Store/ChurchStore+Team.swift:48-49 states it. ios/PraiseLineupTests/Notifications/NotificationTests.swift:182-197 covers only signOut(), so a delete-account push test is new.
   Routing delete through forgetToken also clears madeGroup.
 - Tests: Run FirstRunFlowTests, AccountTests and GroupsTests.
   Add an AccountTests case that delete account calls onSignOut, and one for the chosen landing.
@@ -1017,21 +1017,21 @@ What to build:
 - In one line: Teammates' shared drawings park with their group, but their shared typed notes do not.
   Opening a group for the first time clears them, and the since pull never brings them back.
 - What a person meets today: Shared typed notes leave the chart after a group switch and back.
-- Values today: sharedLineNotes @ ios/PraiseLineup/Domain/ChurchStore.swift:89; ParkedGroup.sharedInk only @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:21; sharedInk parked @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:91; cleared on a new group @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:29; sign-out keeps typed notes @ ios/PraiseLineup/Domain/ChurchStore+Team.swift:56-57
+- Values today: sharedLineNotes @ ios/PraiseLineup/Store/ChurchStore.swift:89; ParkedGroup.sharedInk only @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:21; sharedInk parked @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:91; cleared on a new group @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:29; sign-out keeps typed notes @ ios/PraiseLineup/Store/ChurchStore+Team.swift:56-57
 - States today: open group's notes shown; parked group's notes left in place (no name); cleared by a first group open; kept after sign-out (no name)
 - Faults as the second reader left them:
   - [confirmed, a person meets it] Joining or making a group clears every shared typed note; back in the first group they stay hidden until each changes, since the pull asks only for changes.
-    Where: ios/PraiseLineup/Sync/ChurchStore+Sync.swift:20, 29; ios/PraiseLineup/Domain/ChurchStore+Team.swift:38-42; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:269
+    Where: ios/PraiseLineup/Sync/ChurchStore+Sync.swift:20, 29; ios/PraiseLineup/Store/ChurchStore+Team.swift:38-42; ios/PraiseLineup/Store/ChurchStore+Groups.swift:269
   - [confirmed] Sign out, keep my songs drops group drawings and teammates' drawings but keeps typed notes on group songs and teammates' shared notes.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:50-67
+    Where: ios/PraiseLineup/Store/ChurchStore+Team.swift:50-67
 - Faults as the finder wrote them (kind, reach):
   - [illegal-state, shown] Opening a group for the first time clears every shared typed note.
     Back in the first group, teammates' shared notes stay hidden until each changes on the server, since the pull asks only for changes.
-    Where: ios/PraiseLineup/Sync/ChurchStore+Sync.swift:20-29; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:5-22
+    Where: ios/PraiseLineup/Sync/ChurchStore+Sync.swift:20-29; ios/PraiseLineup/Store/ChurchStore+Groups.swift:5-22
   - [duplicated-rule, na] Sign out, keep my songs drops drawings on group songs and teammates' drawings, but keeps typed notes on group songs and teammates' shared notes.
     One rule, two answers.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:50-62
-- Shape after: type PLS-399's GroupRows carries sharedLineNotes beside sharedInk; park, unpark and leave move or clear both. | states open; parked; gone | events park; unpark; leave | home ios/PraiseLineup/Domain/ChurchStore+Groups.swift | removes The clear in syncChurch for typed notes and the different sign-out rules for drawings and typed notes.
+    Where: ios/PraiseLineup/Store/ChurchStore+Team.swift:50-62
+- Shape after: type PLS-399's GroupRows carries sharedLineNotes beside sharedInk; park, unpark and leave move or clear both. | states open; parked; gone | events park; unpark; leave | home ios/PraiseLineup/Store/ChurchStore+Groups.swift | removes The clear in syncChurch for typed notes and the different sign-out rules for drawings and typed notes.
 - First fix: Add sharedLineNotes to ParkedGroup and move it in parkOpenGroup and unpark, as sharedInk is; in dropGroups, clear it and filter typed notes as drawings are.
 - Second reader's summary: Correction: the clear runs only when the opened group has no sync row yet, such as a group just joined or made.
   Groups listed by refreshGroups already have one, so syncChurch returns early.
@@ -1062,26 +1062,26 @@ What to build:
 - In one line: The home's kind is read from two predicates, isJustMe and hasSeveralGroups, in 55 lines across 19 files, and their order decides the screen.
   After the server drops the open group, both can be true.
 - What a person meets today: A removed open group leaves a mix of Just me and group tabs.
-- Values today: justMe @ ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:9; account.church @ ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:9; parked groups @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:144; hasSeveralGroups @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:152
+- Values today: justMe @ ios/PraiseLineup/Store/ChurchStore+JustMe.swift:9; account.church @ ios/PraiseLineup/Store/ChurchStore+JustMe.swift:9; parked groups @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:144; hasSeveralGroups @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:152
 - States today: Just me, no group; one open group; several groups, one open; justMe kept, parked groups, none open (no name); signed in, parked groups, none open (no name)
 - Faults as the second reader left them:
   - [confirmed, a person meets it] refreshGroups calls reconcileGroups, which forgets a dropped open group and opens none.
     With justMe kept and two parked groups, isJustMe and hasSeveralGroups are both true until the next restore.
-    Where: ios/PraiseLineup/Sync/SyncEngine.swift:96-98; ios/PraiseLineup/Account/AccountModel.swift:228-231; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:284; ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:9
+    Where: ios/PraiseLineup/Sync/SyncEngine.swift:96-98; ios/PraiseLineup/Account/AccountModel.swift:228-231; ios/PraiseLineup/Store/ChurchStore+Groups.swift:284; ios/PraiseLineup/Store/ChurchStore+JustMe.swift:9
   - [confirmed] The two predicates are read in 55 lines across 19 files; 5 files read both, and Shell.swift holds 14 of the lines.
     Where: ios/PraiseLineup/App/Shell.swift:31, 33, 72, 74, 168, 175, 187, 251
   - [confirmed, a person meets it] The same drop for a person who never chose Just me makes identity nil, so first run shows its home page although parked groups remain, until the next restore opens one.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:10-14; ios/PraiseLineup/App/RootView.swift:97; ios/PraiseLineup/Domain/FirstRunFlow.swift:119-121
+    Where: ios/PraiseLineup/Store/ChurchStore+Team.swift:10-14; ios/PraiseLineup/App/RootView.swift:97; ios/PraiseLineup/Domain/FirstRunFlow.swift:119-121
   - [confirmed, a person meets it] A 401 signs out through clearAccount, which keeps parked groups.
     A Just me player who joined groups then sees Lineup and Groups tabs while Settings says Not signed in.
-    Where: ios/PraiseLineup/Sync/SyncEngine.swift:104; ios/PraiseLineup/Account/AccountModel.swift:160-163; ios/PraiseLineup/Domain/ChurchStore+Team.swift:46
+    Where: ios/PraiseLineup/Sync/SyncEngine.swift:104; ios/PraiseLineup/Account/AccountModel.swift:160-163; ios/PraiseLineup/Store/ChurchStore+Team.swift:46
 - Faults as the finder wrote them (kind, reach):
   - [illegal-state, shown] When the server stops listing the open group, reconcileGroups forgets it and opens no other.
     With justMe kept and two parked groups, both predicates are true: the shell shows group tabs while checks that read isJustMe first act as Just me.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Groups.swift:284; ios/PraiseLineup/Domain/ChurchStore+Team.swift:66; ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:9; ios/PraiseLineup/App/Shell.swift:31-34
+    Where: ios/PraiseLineup/Store/ChurchStore+Groups.swift:284; ios/PraiseLineup/Store/ChurchStore+Team.swift:66; ios/PraiseLineup/Store/ChurchStore+JustMe.swift:9; ios/PraiseLineup/App/Shell.swift:31-34
   - [duplicated-rule, na] The order of the two checks is repeated per screen: 55 lines in 19 files, 14 in Shell.swift alone.
     Where: ios/PraiseLineup/App/Shell.swift:31, 33, 72, 74, 168, 175, 251
-- Shape after: type enum HomeKind { justMe, oneGroup, severalGroups, noGroupOpen }, derived once as ChurchStore.home from the PLS-399 session value. | states justMe; oneGroup; severalGroups; noGroupOpen | events joined; groupOpened; groupRemoved; leftAll; sessionEnded | home ios/PraiseLineup/Domain/ChurchStore+JustMe.swift | removes The paired checks of isJustMe and hasSeveralGroups in 19 files and the order each shell gives them.
+- Shape after: type enum HomeKind { justMe, oneGroup, severalGroups, noGroupOpen }, derived once as ChurchStore.home from the PLS-399 session value. | states justMe; oneGroup; severalGroups; noGroupOpen | events joined; groupOpened; groupRemoved; leftAll; sessionEnded | home ios/PraiseLineup/Store/ChurchStore+JustMe.swift | removes The paired checks of isJustMe and hasSeveralGroups in 19 files and the order each shell gives them.
 - First fix: In reconcileGroups, when the open group is gone, open the first parked group, as removeGroup already does.
 - Second reader's summary: The mix is real but comes only from a full sync's refreshGroups; restore opens the next group itself.
   55 lines in 19 files read one predicate; only 5 files read both, so order matters in 5. Two worse paths were missed.
@@ -1350,12 +1350,12 @@ What to build:
 - In one line: Blocked is a free string read in five places that each decide differently.
   Members silently lose the group and its unsent changes, cannot leave it, and its sole admin cannot delete their account.
 - What a person meets today: A blocked group disappears with its unsent changes and no message.
-- Values today: Church.status string @ backend:Sources/App/Models/Models.swift:53; ChurchMiddleware refusal @ backend:Sources/App/Auth/Auth.swift:163; myChurches filter @ backend:Sources/App/Handlers/Routes.swift:304; liveInvite filter @ backend:Sources/App/Handlers/Routes.swift:611; reminder skip @ backend:Sources/App/Reminders.swift:99; blockChurch @ backend:Sources/App/Handlers/AdminRoutes.swift:280-286; reconcileGroups @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:281-297
+- Values today: Church.status string @ backend:Sources/App/Models/Models.swift:53; ChurchMiddleware refusal @ backend:Sources/App/Auth/Auth.swift:163; myChurches filter @ backend:Sources/App/Handlers/Routes.swift:304; liveInvite filter @ backend:Sources/App/Handlers/Routes.swift:611; reminder skip @ backend:Sources/App/Reminders.swift:99; blockChurch @ backend:Sources/App/Handlers/AdminRoutes.swift:280-286; reconcileGroups @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:281-297
 - States today: active; blocked: missing from the group list; blocked: 403 on every group route; blocked: invite reads as not found; blocked sole admin with members: cannot delete account
 - Faults as the second reader left them:
   - [confirmed, a person meets it, loses work] GET /churches leaves a blocked group out; reconcileGroups then drops its rows and outbox with no message.
     A person with one group meets it at the next launch, through restore.
-    Where: backend:Sources/App/Handlers/Routes.swift:304; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:281-288, 314-320; ios/PraiseLineup/Account/AccountModel.swift:126-135, 229
+    Where: backend:Sources/App/Handlers/Routes.swift:304; ios/PraiseLineup/Store/ChurchStore+Groups.swift:281-288, 314-320; ios/PraiseLineup/Account/AccountModel.swift:126-135, 229
   - [confirmed, a person meets it, loses work] Each queued change gets 403 church blocked; flush treats any 4xx as a refusal and drops it, one by one, until the outbox is empty.
     Where: backend:Sources/App/Auth/Auth.swift:163; ios/PraiseLineup/Sync/SyncEngine.swift:115-127; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69-75
   - [confirmed, a person meets it] Leave and transfer sit behind ChurchMiddleware, so nobody can leave; deleteMe counts the blocked group, so its sole admin gets 409 hand over first with no way to hand over.
@@ -1369,7 +1369,7 @@ What to build:
     Where: ios/PraiseLineup/Screens/OwnerAdminScreen.swift:309-325; backend:Sources/App/Handlers/Routes.swift:304
 - Faults as the finder wrote them (kind, reach):
   - [inconsistent, shown] GET /churches leaves a blocked group out, so the app treats it as left elsewhere and drops its saved rows and its outbox of unsent changes, with no message saying why.
-    Where: backend:Sources/App/Handlers/Routes.swift:304; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:284-288, 314-319
+    Where: backend:Sources/App/Handlers/Routes.swift:304; ios/PraiseLineup/Store/ChurchStore+Groups.swift:284-288, 314-319
   - [inconsistent, shown] While the open group is blocked, a queued change gets 403 church blocked.
     Sync treats any 4xx as a refusal and drops that change.
     Where: backend:Sources/App/Auth/Auth.swift:163; ios/PraiseLineup/Sync/SyncEngine.swift:124-125; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69-75
@@ -1441,30 +1441,30 @@ What to build:
   Second reader: verdict holds-with-corrections, size S, payoff 4, decision first-fix-only.
 - In one line: A song of a group that is not open can be opened and edited for everyone, but Save goes through add() for the open group, so it becomes a new Mine song with that group's id.
 - What a person meets today: A leader's edit to another group's song is saved as a copy of their own.
-- Values today: song(_:) finds parked songs @ ios/PraiseLineup/Domain/ChurchStore.swift:155; isNew @ ios/PraiseLineup/Domain/ChurchStore.swift:180; own decided @ ios/PraiseLineup/Domain/ChurchStore.swift:189; parked rows listed @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:355-357; row tap opens no group @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:89; canEditTeam @ ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:6
+- Values today: song(_:) finds parked songs @ ios/PraiseLineup/Store/ChurchStore.swift:155; isNew @ ios/PraiseLineup/Store/ChurchStore.swift:180; own decided @ ios/PraiseLineup/Store/ChurchStore.swift:189; parked rows listed @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:355-357; row tap opens no group @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:89; canEditTeam @ ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:6
 - States today: Open group's song: saved to it; Own song: saved as Mine; Parked group's song: saved as a Mine copy
 - Faults as the second reader left them:
   - [confirmed, a person meets it] A leader of the open group edits another group's song from Library.
     Save adds it as new, so it becomes a Mine song, and the other group never hears the edit.
-    Where: ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:6, 42; ios/PraiseLineup/Domain/ChurchStore.swift:180-189
+    Where: ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:6, 42; ios/PraiseLineup/Store/ChurchStore.swift:180-189
   - [confirmed, a person meets it] Edit rights come from the open group, so a leader there may edit a song of a group where they are only a member.
     Where: ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:6
   - [confirmed, a person meets it] The Mine copy keeps the group song's id, so the Library lists two rows with one id, and lookups find the Mine copy first.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Groups.swift:351-357; ios/PraiseLineup/Domain/ChurchStore.swift:155
+    Where: ios/PraiseLineup/Store/ChurchStore+Groups.swift:351-357; ios/PraiseLineup/Store/ChurchStore.swift:155
   - [confirmed, a person meets it] New: with a group target left from an earlier Add song, Save opens that group and sends the parked group's song to it.
     This breaks the VISION.md rule that a group's songs stay in that group.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:182-185, :194; ios/PraiseLineup/Sync/SyncEngine.swift:385-401
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:182-185, :194; ios/PraiseLineup/Sync/SyncEngine.swift:385-401
   - [needs-a-run, a person meets it] New: personal settings changed on a parked group's song most likely queue in the open group's outbox.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:216-221
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:216-221
 - Faults as the finder wrote them (kind, reach):
   - [illegal-state, shown] A leader of the open group opens another group's song from Library and edits it for everyone.
     Save adds it as new, so it becomes a Mine song; the other group never gets the edit.
-    Where: ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:6, ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:42, ios/PraiseLineup/Domain/ChurchStore.swift:180-189
+    Where: ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:6, ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:42, ios/PraiseLineup/Store/ChurchStore.swift:180-189
   - [inconsistent, shown] Edit rights come from the open group, so a leader there may edit, for everyone, a song of a group where they are only a member.
     Where: ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:6
   - [illegal-state, shown] The Mine copy keeps the group song's id, so the Library lists two rows with one id, and later lookups find the Mine copy first.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Groups.swift:351-357, ios/PraiseLineup/Domain/ChurchStore.swift:155
-- Shape after: type SongOwner read where a song lives; a parked group's edit is kept in that group's rows and sent at full sync. | states mine; starter; openGroup; parkedGroup(id) | events open(song); save(edit); groupOpened(id) | home ios/PraiseLineup/Domain/ChurchStore+Groups.swift | removes add()'s guess that a song missing from the open group is new, and edit rights read from the open group for another group's song.
+    Where: ios/PraiseLineup/Store/ChurchStore+Groups.swift:351-357, ios/PraiseLineup/Store/ChurchStore.swift:155
+- Shape after: type SongOwner read where a song lives; a parked group's edit is kept in that group's rows and sent at full sync. | states mine; starter; openGroup; parkedGroup(id) | events open(song); save(edit); groupOpened(id) | home ios/PraiseLineup/Store/ChurchStore+Groups.swift | removes add()'s guess that a song missing from the open group is new, and edit rights read from the open group for another group's song.
 - First fix: Until PLS-418 lands, canEditTeam returns false for a song that is not in the open group's rows and is not the person's own, so team edits of a parked group's song are not offered.
 - Second reader's summary: All three faults trace.
   A stale group target makes it worse: Save can put a parked group's song into a third group and send it there.
@@ -1472,7 +1472,7 @@ What to build:
   The canEditTeam guard alone is small.
 - Missed in it: The stale group target from Add song also steers this Save (ChurchStore.swift:182-185).
   Personal settings of a parked song go through ChurchStore.swift:216-221 to the open group's outbox.
-  Edit as text takes the same path through saveEdited (ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:117).
+  Edit as text takes the same path through saveEdited (ios/PraiseLineup/Store/ChurchStore+Lineup.swift:117).
 - Shape holds: Folding into PLS-418 holds for the full fix.
   Until then the finder's first fix, canEditTeam refusing a song outside the open group and Mine, removes every fault a person meets.
   It needs one lookup of where the song lives.
@@ -1548,22 +1548,22 @@ What to build:
 - In one line: The Starter songs switch keeps an unsent mark beside its value.
   Any successful answer clears the mark, even one for an earlier value, so a quick second flip can be lost and later replaced by the server's.
 - What a person meets today: An older change of the Starter songs switch can replace the last one.
-- Values today: showStarterSongs @ ios/PraiseLineup/Domain/ChurchStore.swift:157; setShowStarterSongs @ ios/PraiseLineup/Domain/ChurchStore.swift:160-162; adoptStarterSongs @ ios/PraiseLineup/Domain/ChurchStore.swift:165-168; keepDeviceStarterSongs @ ios/PraiseLineup/Domain/ChurchStore.swift:171; starterSongsUnsent @ ios/PraiseLineup/Domain/ChurchStore.swift:174; sendStarterSongs @ ios/PraiseLineup/Account/AccountModel.swift:146-149
+- Values today: showStarterSongs @ ios/PraiseLineup/Store/ChurchStore.swift:157; setShowStarterSongs @ ios/PraiseLineup/Store/ChurchStore.swift:160-162; adoptStarterSongs @ ios/PraiseLineup/Store/ChurchStore.swift:165-168; keepDeviceStarterSongs @ ios/PraiseLineup/Store/ChurchStore.swift:171; starterSongsUnsent @ ios/PraiseLineup/Store/ChurchStore.swift:174; sendStarterSongs @ ios/PraiseLineup/Account/AccountModel.swift:146-149
 - States today: Unset; On or off, sent; On or off, unsent; An older value in flight: no name
 - Faults as the second reader left them:
   - [confirmed, a person meets it] Flip off, then on.
     The answer for off clears the unsent mark though on is not sent yet.
     If on then fails, the server keeps off and the next sign-in adopts it.
-    Where: ios/PraiseLineup/Account/AccountModel.swift:146-149; ios/PraiseLineup/Domain/ChurchStore.swift:165-168, :173-174
+    Where: ios/PraiseLineup/Account/AccountModel.swift:146-149; ios/PraiseLineup/Store/ChurchStore.swift:165-168, :173-174
   - [needs-a-run, a person meets it] Two sends can be in flight at once and nothing orders them, so the server can end on the earlier value.
     Where: ios/PraiseLineup/Account/AccountModel.swift:152-154
 - Faults as the finder wrote them (kind, reach):
   - [stale-answer, likely] Flip off, then on: the answer for off clears the unsent mark though on is not sent yet.
     If on then fails, the server keeps off, and the next restore sets the device back to off.
-    Where: ios/PraiseLineup/Account/AccountModel.swift:148, ios/PraiseLineup/Domain/ChurchStore.swift:166
+    Where: ios/PraiseLineup/Account/AccountModel.swift:148, ios/PraiseLineup/Store/ChurchStore.swift:166
   - [stale-answer, likely] Two sends can be in flight at once and nothing orders them, so the server can end on the earlier value.
     Where: ios/PraiseLineup/Account/AccountModel.swift:152-154
-- Shape after: type StarterSwitch value: unset, synced(on) or unsent(on), with after(_ event:) for flip, sent(on), serverSaid(on). | states unset; synced(on); unsent(on) | events flip(on); sent(on); sendFailed; serverSaid(on) | home ios/PraiseLineup/Domain/ChurchStore.swift | removes A cleared unsent mark for a value that was never sent.
+- Shape after: type StarterSwitch value: unset, synced(on) or unsent(on), with after(_ event:) for flip, sent(on), serverSaid(on). | states unset; synced(on); unsent(on) | events flip(on); sent(on); sendFailed; serverSaid(on) | home ios/PraiseLineup/Store/ChurchStore.swift | removes A cleared unsent mark for a value that was never sent.
 - First fix: In sendStarterSongs, clear the unsent mark only when the switch still holds the value that was sent; otherwise send again.
 - Second reader's summary: Both faults are in the code, but each needs a failed or slow send.
   The finder's first fix, clearing the mark only for the value sent, fixes the first fault, not the ordering one.
@@ -1591,7 +1591,7 @@ What to build:
 - In one line: archived marks a removed song kept for a setlist or waiting for the server.
   Edit as text builds a new Song without it, so the song returns to the Library and is sent unarchived.
 - What a person meets today: Edit as text brings a removed song back into the Library.
-- Where: ios/PraiseLineup/Domain/SongEditorDraft.swift:254-256; ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:67-70; ios/PraiseLineup/Sync/ChurchState+Sync.swift:84, :100; ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:143
+- Where: ios/PraiseLineup/Domain/SongEditorDraft.swift:254-256; ios/PraiseLineup/Store/ChurchStore+JustMe.swift:67-70; ios/PraiseLineup/Sync/ChurchState+Sync.swift:84, :100; ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:143
 - Faults:
   - A removed song still in a setlist, opened from This Sunday or Practice and saved through Edit as text, returns to the Library (SongEditorDraft.swift:254-256, ChurchState+Sync.swift:84).
   - The send carries archived unset (ChurchState+Sync.swift:100); what the server does then needs a run.
@@ -1644,7 +1644,7 @@ What to build:
     Where: ios/PraiseLineup/Screens/Library/SongEditorScreen.swift:19, ios/PraiseLineup/Screens/Library/SongEditorScreen.swift:87-95, ios/PraiseLineup/App/Shell.swift:145
   - [stale-answer, shown] Save decides new or edit from a live lookup.
     If the song is removed while open, by sync or the iPad context menu, Save makes a new song; from the song page onSaved does nothing, so a second Save adds a -2 copy.
-    Where: ios/PraiseLineup/Screens/Library/SongEditorScreen.swift:31, :91, :94; ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:122-128; ios/PraiseLineup/Screens/Song/SongScreen.swift:350
+    Where: ios/PraiseLineup/Screens/Library/SongEditorScreen.swift:31, :91, :94; ios/PraiseLineup/Store/ChurchStore+Lineup.swift:122-128; ios/PraiseLineup/Screens/Song/SongScreen.swift:350
   - [inconsistent, shown] With the song gone, the eyebrow changes from Editing to New song and the revision history disappears mid-edit, with no word of why.
     Where: ios/PraiseLineup/Screens/Library/SongEditorScreen.swift:100, ios/PraiseLineup/Screens/Library/SongEditorScreen.swift:404-406
   - [missing-move, shown] Restore replaces the whole draft, typed changes included, with no question and no undo.
@@ -1776,7 +1776,7 @@ What to build:
 - Second reader's summary: The run is still a detached task and one optional progress value, written three times.
   Six faults trace in the code; the scan's late update needs a run.
   I add two: an iPad Library tap replaces an open review, and an iPhone review Save ends an Edit chart session.
-- Missed in it: The review's Save goes through store.add, which reads the hidden add target and may open another group (ios/PraiseLineup/Domain/ChurchStore.swift:182-186).
+- Missed in it: The review's Save goes through store.add, which reads the hidden add target and may open another group (ios/PraiseLineup/Store/ChurchStore.swift:182-186).
   The launch routes at ios/PraiseLineup/App/RootView.swift:242 and ios/PraiseLineup/App/PraiseLineupApp.swift:33 are further writers. ios/PraiseLineupUITests/ScanChordSheetUITests.swift:35 waits for a label the overlay never shows.
 - Shape holds: One ImportRun held above the Library screen removes the faults.
   Costs left out: cancel can stop only between files and between pages, because PictureSheet.readLines blocks (ios/PraiseLineup/Import/PictureSheet.swift:137); the run must live in RootView or the store to outlive the iPad section switch; Cancel and the review prompt start in Claude Design.
@@ -1809,40 +1809,40 @@ What to build:
 - In one line: Where a new song goes is a shared store value read inside add(), not passed to it.
   Any Save reads what the last screen left there, so a long import or open editor can save to the wrong place.
 - What a person meets today: A song lands where the last plus tap pointed, not where it was started.
-- Values today: addTarget @ ios/PraiseLineup/Domain/ChurchStore.swift:109; pendingAddSong @ ios/PraiseLineup/Domain/ChurchStore.swift:111; pendingAddGroup @ ios/PraiseLineup/Domain/ChurchStore.swift:113; add reads it @ ios/PraiseLineup/Domain/ChurchStore.swift:182-187; Getting started sets it @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:115; plus resets it to Mine @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:121; sheet picks it @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:249-253; copyToGroup borrows it @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:368-370
+- Values today: addTarget @ ios/PraiseLineup/Store/ChurchStore.swift:109; pendingAddSong @ ios/PraiseLineup/Store/ChurchStore.swift:111; pendingAddGroup @ ios/PraiseLineup/Store/ChurchStore.swift:113; add reads it @ ios/PraiseLineup/Store/ChurchStore.swift:182-187; Getting started sets it @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:115; plus resets it to Mine @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:121; sheet picks it @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:249-253; copyToGroup borrows it @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:368-370
 - States today: Mine; A group, picked in Add song; A group, set by Getting started; Borrowed by copyToGroup; Stale: left by an earlier Add song
 - Faults as the second reader left them:
   - [confirmed, a person meets it] Pick a group in Add song and start a long import, then tap the plus again.
     The plus resets the target to Mine, so the review's Save puts every song in Mine.
-    Where: ios/PraiseLineup/Screens/Library/LibraryScreen.swift:121; ios/PraiseLineup/Screens/Library/ImportReviewScreen.swift:63; ios/PraiseLineup/Domain/ChurchStore.swift:182-186
+    Where: ios/PraiseLineup/Screens/Library/LibraryScreen.swift:121; ios/PraiseLineup/Screens/Library/ImportReviewScreen.swift:63; ios/PraiseLineup/Store/ChurchStore.swift:182-186
   - [confirmed, a person meets it] On iPad the plus stays reachable beside a new song in the editor.
     Opening Add song resets the target, so the song saves to Mine.
     Where: ios/PraiseLineup/App/Shell.swift:145; ios/PraiseLineup/Screens/Library/LibraryScreen.swift:121; ios/PraiseLineup/Screens/Library/SongEditorScreen.swift:93
   - [confirmed] Several writers and one hidden reader: no call site says where its song goes, so no unit test of a caller can see which target a Save used.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:109, :182-186
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:109, :182-186
   - [confirmed, a person meets it] New: with several groups, add() calls open(group:) for a group target, so a Save from the editor or review switches the whole app to that group with no word.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:185; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:155-158
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:185; ios/PraiseLineup/Store/ChurchStore+Groups.swift:155-158
   - [confirmed, a person meets it] New: in-library marks compare against the open group's songs, but Save adds to the target group, so the target's own songs are offered as new.
-    Where: ios/PraiseLineup/Screens/Library/LibraryScreen.swift:156; ios/PraiseLineup/Import/SongImport.swift:383; ios/PraiseLineup/Domain/ChurchStore.swift:185
+    Where: ios/PraiseLineup/Screens/Library/LibraryScreen.swift:156; ios/PraiseLineup/Import/SongImport.swift:383; ios/PraiseLineup/Store/ChurchStore.swift:185
   - [confirmed, a person meets it] New: a Getting started step sets a group target through pendingAddSong while a read runs, and the review's Save follows that target.
     Where: ios/PraiseLineup/Screens/Library/LibraryScreen.swift:112-117
 - Faults as the finder wrote them (kind, reach):
   - [stale-answer, shown] A leader picks a group in Add song and starts a long import, then taps the plus again.
     The plus resets the target to Mine, and the import's Save puts every song in Mine.
-    Where: ios/PraiseLineup/Screens/Library/LibraryScreen.swift:121, ios/PraiseLineup/Screens/Library/ImportReviewScreen.swift:63, ios/PraiseLineup/Domain/ChurchStore.swift:183-184
+    Where: ios/PraiseLineup/Screens/Library/LibraryScreen.swift:121, ios/PraiseLineup/Screens/Library/ImportReviewScreen.swift:63, ios/PraiseLineup/Store/ChurchStore.swift:183-184
   - [stale-answer, shown] On iPad the Library's plus stays reachable beside a new song open in the editor; opening and closing Add song there resets the target, so the song saves to Mine, not the picked group.
     Where: ios/PraiseLineup/App/Shell.swift:145, ios/PraiseLineup/Screens/Library/LibraryScreen.swift:121, ios/PraiseLineup/Screens/Library/SongEditorScreen.swift:93
   - [untestable, na] Four writers and one hidden reader: no call site says where its song goes, so no unit test of a caller can see which target a Save used.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:109, ios/PraiseLineup/Domain/ChurchStore.swift:183
-- Shape after: type The import run and the editor session take the AddTarget when they start and hand it to the store at Save. | states mine; group(id) | events pick(target); start(target); save(song, target) | home ios/PraiseLineup/Domain/ChurchStore.swift | removes A target read at Save time from whatever the last plus tap or Getting started step left.
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:109, ios/PraiseLineup/Store/ChurchStore.swift:183
+- Shape after: type The import run and the editor session take the AddTarget when they start and hand it to the store at Save. | states mine; group(id) | events pick(target); start(target); save(song, target) | home ios/PraiseLineup/Store/ChurchStore.swift | removes A target read at Save time from whatever the last plus tap or Getting started step left.
 - First fix: In import-run and the editor session, take addTarget when the run or editor starts and set it back just before their Save; add() and its free-song check stay unchanged.
 - Second reader's summary: The target is a hidden store value with five writers and one reader in add().
   The finder's faults trace.
   It missed that add() also opens the target group, which switches the whole app to it, and that in-library marks compare against the open group, not the target.
-- Missed in it: add() opens the target group as a side effect (ChurchStore.swift:185), and isNew is taken at :180, before that switch. pendingAddGroup (LibraryScreen.swift:115) is a fifth writer. copyToGroup borrows the target and restores it (ios/PraiseLineup/Domain/ChurchStore+Groups.swift:368-370).
+- Missed in it: add() opens the target group as a side effect (ChurchStore.swift:185), and isNew is taken at :180, before that switch. pendingAddGroup (LibraryScreen.swift:115) is a fifth writer. copyToGroup borrows the target and restores it (ios/PraiseLineup/Store/ChurchStore+Groups.swift:368-370).
 - Shape holds: Passing the target to add() and fixing it when the run or editor session starts removes the faults.
   Cost left out: the free-song check at ChurchStore.swift:188 reads the same branch, so the change must leave that payment check exactly as it is.
-- Break risk (finder): add() holds the free-song limit check at ios/PraiseLineup/Domain/ChurchStore.swift:188, and the Add song sheet's canAdd reads addTarget; both are payment code on hold and must not change.
+- Break risk (finder): add() holds the free-song limit check at ios/PraiseLineup/Store/ChurchStore.swift:188, and the Add song sheet's canAdd reads addTarget; both are payment code on hold and must not change.
   Passing the target as add's argument waits for that hold.
 - Break risk (second reader): copyToGroup and every add() caller change. ios/PraiseLineupTests/Account/GroupsTests.swift sets addTarget and needs updates.
   The free-song check sits on the same lines and is on hold.
@@ -1880,7 +1880,7 @@ What to build:
 - In one line: In one group, a member's Add song saves a group song that sendSong skips and flush finishes as sent.
   It lives only on this phone and leaves at Sign out, keep my songs, or after a group switch.
 - What a person meets today: A member's new song is never sent and leaves at sign-out.
-- Where: ios/PraiseLineup/Domain/ChurchStore.swift:180-194; ios/PraiseLineup/Screens/Library/LibraryScreen.swift:121, 127; ios/PraiseLineup/Screens/Library/SongEditorScreen.swift:93; ios/PraiseLineup/Sync/SyncEngine.swift:386, 123; ios/PraiseLineup/Domain/ChurchStore+Team.swift:55; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:260-268
+- Where: ios/PraiseLineup/Store/ChurchStore.swift:180-194; ios/PraiseLineup/Screens/Library/LibraryScreen.swift:121, 127; ios/PraiseLineup/Screens/Library/SongEditorScreen.swift:93; ios/PraiseLineup/Sync/SyncEngine.swift:386, 123; ios/PraiseLineup/Store/ChurchStore+Team.swift:55; ios/PraiseLineup/Store/ChurchStore+Groups.swift:260-268
 - Faults:
   - A member's typed or imported song is queued, skipped for not being a leader, and dropped as sent; the team never sees it (SyncEngine.swift:386, 123).
   - Sign out, keep my songs removes it, since it is not marked as theirs, while the dialog says own songs stay (ChurchStore+Team.swift:55; AccountExit.swift:21).
@@ -1911,7 +1911,7 @@ What to build:
 - In one line: The drawing's steps are one store value that ends on any key, capo or view change.
   Clear promises Undo until you leave the song, but tapping Lyrics twice while drawing ends it and the cleared drawing is gone.
 - What a person meets today: Clear, then a key, capo or Lyrics change: the drawing is gone for good.
-- Values today: inkSteps @ ios/PraiseLineup/Domain/ChurchStore.swift:117; InkSteps.place @ ios/PraiseLineup/Domain/InkSteps.swift:31; place change ends steps @ ios/PraiseLineup/Screens/Song/SongScreen.swift:356; page close ends steps @ ios/PraiseLineup/Screens/Song/SongScreen.swift:357; view's Place @ ios/PraiseLineup/Screens/Song/SongScreen+InkSteps.swift:26; store's Place @ ios/PraiseLineup/Domain/InkSteps.swift:79-81
+- Values today: inkSteps @ ios/PraiseLineup/Store/ChurchStore.swift:117; InkSteps.place @ ios/PraiseLineup/Domain/InkSteps.swift:31; place change ends steps @ ios/PraiseLineup/Screens/Song/SongScreen.swift:356; page close ends steps @ ios/PraiseLineup/Screens/Song/SongScreen.swift:357; view's Place @ ios/PraiseLineup/Screens/Song/SongScreen+InkSteps.swift:26; store's Place @ ios/PraiseLineup/Domain/InkSteps.swift:79-81
 - States today: no steps; steps for this place; steps void: changed elsewhere; steps ended by a view change (unnamed)
 - Faults as the second reader left them:
   - [confirmed, a person meets it, loses work] Clear, then a view, key or capo round trip while drawing: onChange of inkPlace ends the steps, Undo is off, and the cleared drawing is gone.
@@ -1990,7 +1990,7 @@ What to build:
     Where: ios/PraiseLineup/Screens/Song/SongScreen.swift:354, SongScreen+Edit.swift:42; ios/PraiseLineup/Domain/ChordMarks.swift:97
   - [confirmed, a person meets it] The session keeps the local id.
     If the first save is answered during the edit, renameSong moves the song; Save then calls add() with the old id, which is new, and queues a second song.
-    Where: ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:14, :42; ios/PraiseLineup/Sync/ChurchState+Sync.swift:126-133, 153-180; ios/PraiseLineup/Domain/ChurchStore.swift:180, 194
+    Where: ios/PraiseLineup/Screens/Song/SongScreen+Edit.swift:14, :42; ios/PraiseLineup/Sync/ChurchState+Sync.swift:126-133, 153-180; ios/PraiseLineup/Store/ChurchStore.swift:180, 194
 - Faults as the finder wrote them (kind, reach):
   - [missing-move, shown] A leader opens Edit chart; a teammate saves the same song; a pull brings it in.
     Save for everyone sends the old copy on the newest version.
@@ -2056,30 +2056,30 @@ What to build:
 - In one line: Where a Save for team lands, and whether it is sent, is decided in five places with different rules.
   PLS-487 and PLS-488 fix two faults of this one machine; a starter song fault remains.
 - What a person meets today: A leader's Save for team on a starter song stays on their own phone.
-- Values today: saveTeam @ ios/PraiseLineup/Screens/Song/SongScreen+Dock.swift:74; onSaveTeam @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:35; maySaveTeamTempo @ ios/PraiseLineup/Domain/ChurchStore.swift:210; setTeamBpm send rule @ ios/PraiseLineup/Domain/ChurchStore.swift:204; add send rule @ ios/PraiseLineup/Domain/ChurchStore.swift:194; teamBpm @ ios/PraiseLineup/Domain/ChurchStore.swift:40; LineupEntry.bpm @ ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:76; practiceBpm @ ios/PraiseLineup/Domain/ChurchStore.swift:22
+- Values today: saveTeam @ ios/PraiseLineup/Screens/Song/SongScreen+Dock.swift:74; onSaveTeam @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:35; maySaveTeamTempo @ ios/PraiseLineup/Store/ChurchStore.swift:210; setTeamBpm send rule @ ios/PraiseLineup/Store/ChurchStore.swift:204; add send rule @ ios/PraiseLineup/Store/ChurchStore.swift:194; teamBpm @ ios/PraiseLineup/Store/ChurchStore.swift:40; LineupEntry.bpm @ ios/PraiseLineup/Store/ChurchStore+Lineup.swift:76; practiceBpm @ ios/PraiseLineup/Store/ChurchStore.swift:22
 - States today: date tempo, sent as a tempo change; group song tempo, sent by a leader; own song tempo, sent as a new group song; starter tempo, on this phone only; practice tempo, cleared by every save; Tools: song tempo saved, date tempo shown; member in the Library: not offered
 - Faults as the second reader left them:
   - [confirmed, a person meets it] A leader's Save for team on an own song queues a song save; sendSong posts a local id as a new group song, while add() never queues own songs.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:194, 204; ios/PraiseLineup/Sync/SyncEngine.swift:386-398
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:194, 204; ios/PraiseLineup/Sync/SyncEngine.swift:386-398
   - [confirmed, a person meets it] Tools shows the date's tempo but Save for team calls setTeamBpm, which writes the song's own tempo and clears the practice tempo.
-    Where: ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:30-35; ios/PraiseLineup/Domain/ChurchStore.swift:199-205
+    Where: ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:30-35; ios/PraiseLineup/Store/ChurchStore.swift:199-205
   - [confirmed, a person meets it] A group leader's Save for team on a starter song writes teamBpm, which only this phone's library reads; nothing queues it.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:201, 204; ios/PraiseLineup/Sync/ChurchState+Sync.swift:77
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:201, 204; ios/PraiseLineup/Sync/ChurchState+Sync.swift:77
   - [confirmed] The nil-means-the-current-song rule for practice tempo and personal key is written in several places.
     The key half is not tempo and TempoTarget would not remove it.
     Where: ios/PraiseLineup/Screens/Song/SongScreen.swift:168, :198, SongScreen+Chart.swift:21, :33, SongScreen+Dock.swift:118, SongScreen+Sheets.swift:28; ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:113
   - [confirmed, a person meets it] Opened from This Sunday, the page falls back to the library song when the song leaves This Sunday's lineup; the drum panel still offers Save for team, and setLineupBpm then does nothing.
-    Where: ios/PraiseLineup/Screens/Song/SongScreen.swift:95, SongScreen+Dock.swift:73-75; ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:31-32, 75
+    Where: ios/PraiseLineup/Screens/Song/SongScreen.swift:95, SongScreen+Dock.swift:73-75; ios/PraiseLineup/Store/ChurchStore+Lineup.swift:31-32, 75
 - Faults as the finder wrote them (kind, reach):
   - [inconsistent, shown] A leader's Save for team on a song of their own queues a song save, which the send posts to the group as a new song. add() never queues own songs, so the two send rules disagree.
     PLS-487 is fixing this.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:194, 204
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:194, 204
   - [duplicated-rule, shown] In Tools, Metronome, This Sunday a leader sees the date tempo, but Save for team writes the song's own tempo and clears the practice tempo, so where the date has its own tempo the panel falls back to it.
     PLS-488 is fixing this.
     Where: ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:35; ios/PraiseLineup/Screens/Song/SongScreen+Dock.swift:74
   - [inconsistent, shown] A group leader's Save for team on a starter song writes teamBpm, which nothing queues or sends.
     The button says Save for team, but teammates keep the old tempo.
-    Where: ios/PraiseLineup/Domain/ChurchStore.swift:201-204; ios/PraiseLineup/Sync/ChurchState+Sync.swift:77
+    Where: ios/PraiseLineup/Store/ChurchStore.swift:201-204; ios/PraiseLineup/Sync/ChurchState+Sync.swift:77
   - [duplicated-rule, na] The practice tempo rule is written twice, and the personal key's nil-means-the-team rule four times, each working out nil on its own.
     Where: ios/PraiseLineup/Screens/Song/SongScreen.swift:198, SongScreen+Chart.swift:21, :33, SongScreen+Dock.swift:116-119, SongScreen+Sheets.swift:28; ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:111-115
 - Shape after: type TempoTarget, answered by ChurchStore.tempoTarget(for:from:), with saveTeamTempo(_:for:from:) as the one writer that sets and queues by it. | states date; groupSong; ownSong; thisPhone; notOffered | events saveForTeam; setPractice; backToTeam | home ios/PraiseLineup/Domain/TempoTarget.swift (new) | removes The three Save for team rules in SongScreen and MetronomeTool, the split send rule in add() and setTeamBpm, and the second setPractice.
@@ -2118,7 +2118,7 @@ What to build:
 - In one line: The page keeps inLineup but looks the song up in This Sunday's lineup each time.
   When the song leaves the lineup or the date rolls over, it shows the library song while offering date-only actions that do nothing.
 - What a person meets today: Date-only actions stay on screen and do nothing once the song left the date.
-- Where: ios/PraiseLineup/Screens/Song/SongScreen.swift:30, 95, SongScreen+Dock.swift:73-75, SongScreen+Sheets.swift:12; ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:31-32, 72-77
+- Where: ios/PraiseLineup/Screens/Song/SongScreen.swift:30, 95, SongScreen+Dock.swift:73-75, SongScreen+Sheets.swift:12; ios/PraiseLineup/Store/ChurchStore+Lineup.swift:31-32, 72-77
 - Faults:
   - The key and tempo jump to the library's with no notice (SongScreen.swift:95).
   - Save for team calls setLineupBpm, which returns without saving (ChurchStore+Lineup.swift:75).
@@ -2165,7 +2165,7 @@ What to build:
     Restore only fills the editor.
     Where: ios/PraiseLineup/Screens/Song/ChartEditSheets.swift:228, 242, 251-254
   - [confirmed, a person meets it] For a parked group's song the request goes to the open group's address, fails, and the sheet shows only this phone's versions or none.
-    Where: ios/PraiseLineup/Sync/SyncEngine.swift:54-55; ios/PraiseLineup/Domain/ChurchStore.swift:155
+    Where: ios/PraiseLineup/Sync/SyncEngine.swift:54-55; ios/PraiseLineup/Store/ChurchStore.swift:155
 - Faults as the finder wrote them (kind, reach):
   - [illegal-state, shown] Offline, with no versions kept on this phone, the sheet says No saved versions yet although the server holds some, because a failed load and a song with no versions read the same.
     Where: ios/PraiseLineup/Screens/Song/ChartEditSheets.swift:232-233; ios/PraiseLineup/Sync/SyncEngine.swift:55
@@ -2201,11 +2201,11 @@ What to build:
 - In one line: The Versions sheet keeps its load in two loose values, and the server read returns nil both for not on the server and for unreachable.
   Offline, a group song lists this phone's numbers, with no sign or retry.
 - What a person meets today: The same sheet: rows change under the finger while it loads.
-- Values today: serverVersions @ ios/PraiseLineup/Screens/Song/ChartEditSheets.swift:225; loading @ ios/PraiseLineup/Screens/Song/ChartEditSheets.swift:226; nil for two reasons @ ios/PraiseLineup/Sync/SyncEngine.swift:54-55; this phone's numbers @ ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:112
+- Values today: serverVersions @ ios/PraiseLineup/Screens/Song/ChartEditSheets.swift:225; loading @ ios/PraiseLineup/Screens/Song/ChartEditSheets.swift:226; nil for two reasons @ ios/PraiseLineup/Sync/SyncEngine.swift:54-55; this phone's numbers @ ios/PraiseLineup/Store/ChurchStore+Lineup.swift:112
 - States today: loading, this phone's rows shown; loaded, server rows; not on the server, this phone's rows; unreachable, same as not on server; empty, no saved versions yet
 - Faults as the second reader left them:
   - [confirmed, a person meets it] Unreachable, a group song lists this phone's versions under device numbers, with no sign the list is partial and no retry.
-    Where: ios/PraiseLineup/Screens/Song/ChartEditSheets.swift:228; ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:112
+    Where: ios/PraiseLineup/Screens/Song/ChartEditSheets.swift:228; ios/PraiseLineup/Store/ChurchStore+Lineup.swift:112
   - [needs-a-run, a person meets it] Rows swap when the answer lands.
     Device and server rows share ids v1, v2 (Lineup.swift:71), so a row keeps its place but holds another chart.
     Where: ios/PraiseLineup/Screens/Song/ChartEditSheets.swift:239-242, 251-254; ios/PraiseLineup/Domain/Lineup.swift:71
@@ -2444,7 +2444,7 @@ What to build:
   - [confirmed, a person meets it, loses work] An event saved under a local id is removed and saved as a new event after the rename, so alerts or notes the person added in Calendar meanwhile are lost.
     Where: ios/PraiseLineup/Notifications/CalendarSync.swift:180-187; ios/PraiseLineup/App/RootView.swift:140-141; ios/PraiseLineup/Sync/ChurchState+Sync.swift:302-307
   - [confirmed, a person meets it, loses work] A group parked before its new date is sent keeps that date in its parked list until refreshGroups replaces the list with the server's, which lacks it, so Calendar removes the event.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Groups.swift:94-99, 222; ios/PraiseLineup/Account/AccountModel.swift:236-241
+    Where: ios/PraiseLineup/Store/ChurchStore+Groups.swift:94-99, 222; ios/PraiseLineup/Account/AccountModel.swift:236-241
 - Faults as the finder wrote them (kind, reach):
   - [inconsistent, shown] A leader plans a date with a part for themselves while Calendar is on.
     The event is written under the local id; once the server's id arrives it is removed and saved new, losing alerts or notes the person added.
@@ -2492,7 +2492,7 @@ What to build:
     Changes without since include deleted dates, so the first pull fills removedServices.
     Where: praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:970-972; ios/PraiseLineup/Sync/ChurchState+Sync.swift:377-378
   - [confirmed, a person meets it] Lineup lists a parked group's dates from its fresher date list; opening one brings back older saved rows that may lack it, so offline it reads Loading.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Groups.swift:111, 155, 207; ios/PraiseLineup/Screens/Groups/LineupScreen.swift:14-17
+    Where: ios/PraiseLineup/Store/ChurchStore+Groups.swift:111, 155, 207; ios/PraiseLineup/Screens/Groups/LineupScreen.swift:14-17
   - [needs-a-run, a person meets it] A push for a date in a group this phone no longer holds finds no group, stays in the open group and may read Loading for good.
     Where: ios/PraiseLineup/App/RootView.swift:170-178; ios/PraiseLineup/Sync/ChurchState+Sync.swift:261
 - Faults as the finder wrote them (kind, reach):
@@ -2501,7 +2501,7 @@ What to build:
     Where: ios/PraiseLineup/Sync/ChurchState+Sync.swift:261; ios/PraiseLineup/Screens/Sunday/DateScreens.swift:169-172; ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift:33-34
   - [missing-move, likely] A date a full pull never returns, such as one deleted before this phone first pulled, stays arriving, since only a seen deletion fills removedServices.
     Where: ios/PraiseLineup/Sync/ChurchState+Sync.swift:246-251, 261
-- Shape after: type DateLookup gains notFound from ChurchState.lookup(_:pulledSince:): a server id still missing after a later full pull reads as not found. | states here; arriving; notFound; gone; ended | events opened; pullFinished; pullFailed; removed; dateEnded | home ios/PraiseLineup/Domain/ChurchStore+Dates.swift | removes The endless Loading card; both pages show a plain message and a retry.
+- Shape after: type DateLookup gains notFound from ChurchState.lookup(_:pulledSince:): a server id still missing after a later full pull reads as not found. | states here; arriving; notFound; gone; ended | events opened; pullFinished; pullFailed; removed; dateEnded | home ios/PraiseLineup/Store/ChurchStore+Dates.swift | removes The endless Loading card; both pages show a plain message and a retry.
 - First fix: Show the sync line's offline or failed message under Loading this date, with Try again, and read a date still missing after a finished full pull as gone.
 - Second reader's summary: Offline, a page for a date the phone has not pulled reads Loading with no reason, though Back works and the page fills itself once a pull lands.
   The finder's second example does not hold: a first pull sends deleted dates.
@@ -2584,7 +2584,7 @@ What to build:
 - In one line: A stage run stores the date id it began with.
   A leader who starts a set on a date planned offline and then reconnects gets a rename that empties that id's lineup, so stage draws library copies.
 - What a person meets today: A set started on a date planned offline can draw library copies of its songs.
-- Where: ios/PraiseLineup/App/RootView.swift:258-270; ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:130-132; ios/PraiseLineup/Screens/Stage/StageSession.swift:148-150; ios/PraiseLineup/Sync/ChurchState+Sync.swift:302-308
+- Where: ios/PraiseLineup/App/RootView.swift:258-270; ios/PraiseLineup/Store/ChurchStore+JustMe.swift:130-132; ios/PraiseLineup/Screens/Stage/StageSession.swift:148-150; ios/PraiseLineup/Sync/ChurchState+Sync.swift:302-308
 - Faults:
   - Mid-set, each chart falls back to the song's own key, tempo and note instead of the setlist's (StageSession.swift:148-150).
   - Set labels vanish, since stageSets reads the old id (RootView.swift:262-264).
@@ -2619,7 +2619,7 @@ What to build:
 - In one line: After a leader edits a published setlist, the server keeps showing the team the published copy, but the phone calls it draft.
   Leader follow and the can't make it list switch off, and the editor suggests the team sees nothing.
 - What a person meets today: After a leader's edit, page turns stop reaching the team.
-- Values today: Service.lineup @ ios/PraiseLineup/Domain/Schedule.swift:27; keepingPhase @ ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:37; keepPublished @ ios/PraiseLineup/Sync/SyncEngine.swift:443; publishedAt @ praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:470; publishedSetlist @ praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:468; firstPublishedAt @ praiselineup-backend/Sources/App/Models/ChurchDataModels.swift:164
+- Values today: Service.lineup @ ios/PraiseLineup/Domain/Schedule.swift:27; keepingPhase @ ios/PraiseLineup/Store/ChurchStore+Lineup.swift:37; keepPublished @ ios/PraiseLineup/Sync/SyncEngine.swift:443; publishedAt @ praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:470; publishedSetlist @ praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:468; firstPublishedAt @ praiselineup-backend/Sources/App/Models/ChurchDataModels.swift:164
 - States today: none: no songs; draft, never published: team sees nothing; draft after an edit: team sees the old copy (no name on the phone); publishing: waiting for the server; published: team sees these songs; published, tweaked: tempo or key kept published
 - Faults as the second reader left them:
   - [confirmed, a person meets it] After an editor edit the leader's phone reads draft, so leaderFollow returns nil and the leader sends no page turns.
@@ -2634,7 +2634,7 @@ What to build:
   - [confirmed, a person meets it] The button reads Publish and notify the team, but a publish after an edit tells nobody: the server notifies only on the first publish.
     Where: ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift:351; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:638-648
   - [confirmed] keepingPhase sets the phase outside after(), and keepPublished is read from the phone's phase at send time, so two rules beside after() decide whether an edit makes a draft.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:44-48; ios/PraiseLineup/Sync/SyncEngine.swift:443
+    Where: ios/PraiseLineup/Store/ChurchStore+Lineup.swift:44-48; ios/PraiseLineup/Sync/SyncEngine.swift:443
   - [confirmed, a person meets it] Any editor change, even one undone before it sends, flips the phone to draft at once.
     The server keeps it published when nothing differs, and the next pull flips it back.
     Where: ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift:101-105; ios/PraiseLineup/Domain/Schedule.swift:55; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:696-697
@@ -2650,7 +2650,7 @@ What to build:
     Where: ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift:63, 352; ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:232
   - [duplicated-rule, na] keepingPhase sets the phase directly and skips after(), and the keepPublished flag is chosen from the phone's phase at send time.
     Two rules outside the one function decide whether an edit makes a draft.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:44-48; ios/PraiseLineup/Sync/SyncEngine.swift:443
+    Where: ios/PraiseLineup/Store/ChurchStore+Lineup.swift:44-48; ios/PraiseLineup/Sync/SyncEngine.swift:443
 - Shape after: type SetlistPhase.after(_:) with a new case editWaiting and a new event tweaked; a teamSees property reads published or editWaiting. | states none; draft; publishing; published; editWaiting | events edited; tweaked; publishTapped; serverPublished; publishRefused; pulled | home ios/PraiseLineup/Domain/Schedule.swift | removes The keepingPhase branch, the checks for .published that mean the team sees it, and the draft text that hides the team's copy.
 - First fix: Send firstPublishedAt with each date the server returns, keep it on Service, and let leaderFollow, pullUnavailable and the editor's draft text read it, as the server's membersSee does.
 - Second reader's summary: Confirmed in the app and the server.
@@ -2705,13 +2705,13 @@ What to build:
 - In one line: The phone keeps one set of ready song ids for every date, corrected only for This Sunday's songs on a pull.
   Marks on other songs never clear, and later dates and parked groups count them.
 - What a person meets today: Old ready marks show on new setlists, so counts are wrong each week.
-- Values today: ready @ ios/PraiseLineup/Domain/ChurchStore.swift:224; sync.readyMarks @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:389; ParkedGroup.ready @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:14; GroupDate.ready @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:37; outbox .ready(date, song) @ ios/PraiseLineup/Domain/ChurchStore.swift:229
+- Values today: ready @ ios/PraiseLineup/Store/ChurchStore.swift:224; sync.readyMarks @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:389; ParkedGroup.ready @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:14; GroupDate.ready @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:37; outbox .ready(date, song) @ ios/PraiseLineup/Store/ChurchStore.swift:229
 - States today: not ready; ready on This Sunday, sent; ready, queued offline; ready on a song not on This Sunday: kept here only (no name); an old mark left on a song (no name); a parked group's mark counted on every date
 - Faults as the second reader left them:
   - [confirmed, a person meets it] refreshMyReady corrects only This Sunday's songs, so marks on last week's songs that are not on This Sunday stay, and the Library shows them ready.
     Where: ios/PraiseLineup/Sync/ChurchState+Sync.swift:481-487; ios/PraiseLineup/Screens/Library/LibraryScreen.swift:89
   - [confirmed, a person meets it] Lineup counts each open-group date's progress from the one set, so a later date sharing a song shows it ready before the person marked it there.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Groups.swift:201-204; ios/PraiseLineup/Screens/Groups/LineupScreen.swift:113-116
+    Where: ios/PraiseLineup/Store/ChurchStore+Groups.swift:201-204; ios/PraiseLineup/Screens/Groups/LineupScreen.swift:113-116
   - [confirmed, a person meets it] A parked group's dates count the ready set saved at parking against every date the server sends.
     Where: ios/PraiseLineup/Account/AccountModel.swift:237-240
   - [confirmed, a person meets it] The member's Mark ready step reads any mark, so an old one ticks it early, and refreshMyReady clearing marks unticks it later.
@@ -2722,7 +2722,7 @@ What to build:
   - [stale-answer, shown] refreshMyReady corrects only This Sunday's songs, so a song marked last week and not on This Sunday keeps its mark, and the Library shows it ready.
     Where: ios/PraiseLineup/Sync/ChurchState+Sync.swift:481-487; ios/PraiseLineup/Screens/Library/LibraryScreen.swift:89
   - [inconsistent, shown] Each date's progress counts the one set of song ids, so a later date that shares a song with This Sunday shows it ready before the person marked it for that date.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Groups.swift:204; ios/PraiseLineup/Screens/Groups/LineupScreen.swift:113-116
+    Where: ios/PraiseLineup/Store/ChurchStore+Groups.swift:204; ios/PraiseLineup/Screens/Groups/LineupScreen.swift:113-116
   - [stale-answer, shown] A parked group's dates count the ready set saved when the group was parked, for every date the server sends, so its ring can show old marks.
     Where: ios/PraiseLineup/Account/AccountModel.swift:237-240
   - [inconsistent, shown] The member's Mark ready step on the group card ticks when any mark exists, an old one too, so the step can read done before the person marked this date.
@@ -2780,7 +2780,7 @@ What to build:
 - In one line: A person's standing on a date (free, playing, away, can't make it) is derived on each screen from three lists.
   The badge counts differ from the role rows, and the assign sheet and band date page ignore can't make it.
 - What a person meets today: The badge and the rows count different people.
-- Values today: Service.assignments @ ios/PraiseLineup/Domain/Schedule.swift:93; sync.unavailable @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:503; sync.cantMake @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:499; sync.away @ ios/PraiseLineup/Domain/ChurchStore+Away.swift:64; myAway @ ios/PraiseLineup/Domain/Away.swift:77; away, the can't make it list @ ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:209; marked, the away list @ ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:210
+- Values today: Service.assignments @ ios/PraiseLineup/Domain/Schedule.swift:93; sync.unavailable @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:503; sync.cantMake @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:499; sync.away @ ios/PraiseLineup/Store/ChurchStore+Away.swift:64; myAway @ ios/PraiseLineup/Domain/Away.swift:77; away, the can't make it list @ ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:209; marked, the away list @ ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:210
 - States today: free; playing; playing and away; playing and can't make it; on the team, no part, can't make it (no name); away, no part; band date page: none of these shown
 - Faults as the second reader left them:
   - [confirmed, a person meets it] A leader gives a part to someone else after its player said can't make it. putRoles keeps the SundayUnavailable row, so the badge still counts them while no row shows them.
@@ -2790,7 +2790,7 @@ What to build:
   - [confirmed, a person meets it] The band's date page draws RoleRow with neither can't make it nor away, so the same date reads differently on the Schedule and on its own page.
     Where: ios/PraiseLineup/Screens/Sunday/DateScreens.swift:246
   - [confirmed] Precedence and counts are worked out per screen, and the can't make it list sits in a variable named away.
-    Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:159-160, 209-210, 311-319; ios/PraiseLineup/Domain/ChurchStore+Away.swift:50-55
+    Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:159-160, 209-210, 311-319; ios/PraiseLineup/Store/ChurchStore+Away.swift:50-55
   - [confirmed, a person meets it] After the part moves, the person's phone still holds their can't make it, but the Undo button shows only to people with a part, so they cannot take it back.
     Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:270-273; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:233-242
   - [confirmed] A date deleted by a pull leaves its cantMake and unavailable entries behind; removeService clears them, the pull does not.
@@ -2805,7 +2805,7 @@ What to build:
   - [inconsistent, shown] The band's date page draws role rows with neither can't make it nor away, so the same date reads differently on the Schedule and on its own page.
     Where: ios/PraiseLineup/Screens/Sunday/DateScreens.swift:246
   - [duplicated-rule, na] The precedence, can't make it before away, and the counts are written at each screen, and the can't make it list is held in a variable named away.
-    Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:159-160, 209-210, 311-319; ios/PraiseLineup/Domain/ChurchStore+Away.swift:50-55
+    Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:159-160, 209-210, 311-319; ios/PraiseLineup/Store/ChurchStore+Away.swift:50-55
 - Shape after: type Rota value per date: Rota.standing(of:) gives each person one Standing, and Rota.counts gives the badges. | states free; playing; away; cantMake; playingAway; playingCantMake | events assigned; unassigned; markedAway; toldCantMake; tookBack; pulledUnavailable; pulledAway | home ios/PraiseLineup/Domain/Rota.swift | removes The per-screen away and marked lists, awayAssigned and awayPeople, and the cantMake and away flags passed into RoleRow and PartsPicker.
 - First fix: Count the can't make it badge from people with a part, and show can't make it in PartsPicker, AwayLine and the band date page's role rows, all through one store function.
 - Second reader's summary: All four faults trace in the code.
@@ -3454,7 +3454,7 @@ What to build:
 - In one line: Tools' This Sunday metronome holds the song by its position in the lineup.
   When a sync changes the lineup, the panel can show another song or none highlighted while the click keeps the old tempo.
 - What a person meets today: The Tools click can play a song other than the one shown.
-- Values today: mode as the segment's label string @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:8; index @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:9; freeBpm and freeTime @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:10; clicking from ClickState @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:14; song falls back to the first @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:18; store.lineup @ ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:11
+- Values today: mode as the segment's label string @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:8; index @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:9; freeBpm and freeTime @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:10; clicking from ClickState @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:14; song falls back to the first @ ios/PraiseLineup/Screens/Tools/MetronomeTool.swift:18; store.lineup @ ios/PraiseLineup/Store/ChurchStore+Lineup.swift:11
 - States today: This Sunday, song at index, stopped or clicking; Free, stopped or clicking; index past the end: first song shown, none highlighted (no name); This Sunday with no songs: Free panel shown (no name); clicking at a tempo the panel no longer shows (no name)
 - Faults as the second reader left them:
   - [confirmed, a person meets it] A sync that removes, reorders or retimes This Sunday's songs while the Tools click plays: the panel shows the new song or tempo at that index, the click keeps the old.
@@ -3969,12 +3969,12 @@ What to build:
     On iPad the next sign-in opens on Settings.
     On both, a Library song of a dropped group shows Song not found.
     The iPhone section stays Sunday.
-    Where: ios/PraiseLineup/App/RootView.swift:36-39, 97; ios/PraiseLineup/Domain/ChurchStore+Team.swift:50-67; ios/PraiseLineup/Screens/Song/SongScreen.swift:102
+    Where: ios/PraiseLineup/App/RootView.swift:36-39, 97; ios/PraiseLineup/Store/ChurchStore+Team.swift:50-67; ios/PraiseLineup/Screens/Song/SongScreen.swift:102
   - [confirmed, a person meets it] On iPad a group opened from the Groups list is pushed in GroupsTab's own stack, so openGroup stays nil and the sidebar lights Groups, not the group on screen.
     Where: ios/PraiseLineup/App/Shell.swift:175-184, 281-282; ios/PraiseLineup/Screens/Groups/GroupsScreen.swift:14-19
   - [confirmed, a person meets it] With three or more groups, leaving a group from its Members page opens the next group, and the same pushed page now shows that group's Members.
     GroupsTab's path keeps the old id.
-    Where: ios/PraiseLineup/Screens/Groups/GroupsScreen.swift:19, 99; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:300-305; ios/PraiseLineup/Screens/Team/MembersSegment.swift:48
+    Where: ios/PraiseLineup/Screens/Groups/GroupsScreen.swift:19, 99; ios/PraiseLineup/Store/ChurchStore+Groups.swift:300-305; ios/PraiseLineup/Screens/Team/MembersSegment.swift:48
   - [confirmed, a person meets it] On iPad, sundayPath keeps a song of the group open before.
     After leaving a group so one remains, This Sunday's detail shows Song not found; the onAppear only fills an empty path.
     Where: ios/PraiseLineup/App/Shell.swift:236-240; ios/PraiseLineup/App/RootView.swift:39
@@ -3987,13 +3987,13 @@ What to build:
     Where: ios/PraiseLineup/App/Shell.swift:12, 84-91; ios/PraiseLineup/App/RootView.swift:37-39
   - [missing-move, shown] Signing out keeps section and every path.
     The next sign-in opens on the old page, such as Settings, or on a song of a dropped group, which shows Song not found.
-    Where: ios/PraiseLineup/App/RootView.swift:36-39, 97; ios/PraiseLineup/Domain/ChurchStore+Team.swift:50-67; ios/PraiseLineup/Screens/Song/SongScreen.swift:102
+    Where: ios/PraiseLineup/App/RootView.swift:36-39, 97; ios/PraiseLineup/Store/ChurchStore+Team.swift:50-67; ios/PraiseLineup/Screens/Song/SongScreen.swift:102
   - [inconsistent, shown] On iPad a group page has two owners: the sidebar's openGroup and the Groups list's own stack.
     A group opened from the list lights Groups in the sidebar, not the group on screen.
     Where: ios/PraiseLineup/App/Shell.swift:175-184, 281-282; ios/PraiseLineup/Screens/Groups/GroupsScreen.swift:14-19
   - [stale-answer, shown] The iPhone Groups stack keeps a group id but draws whichever group is open.
     When the open group is removed and the next one opens, the same page shows the other group's feed with no notice.
-    Where: ios/PraiseLineup/Screens/Groups/GroupsScreen.swift:19; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:300-305
+    Where: ios/PraiseLineup/Screens/Groups/GroupsScreen.swift:19; ios/PraiseLineup/Store/ChurchStore+Groups.swift:300-305
 - Shape after: type struct AppPlace: section, one path per section and the open group page; mutating handle(_ event) -> [Effect], as FirstRunFlow does. | states justMe; oneGroup; severalGroups; groupPage; pageGone; signedOut | events tabChosen; groupChosen; pushOpened; guideStep; shellChanged; signedOut; groupRemoved; itemGone | home ios/PraiseLineup/App/AppPlace.swift | removes sundayNav in PhoneShell, openGroup in PadShell, the GroupsTab path, the iPhone Settings conversion and the push guards; both shells read one AppPlace held by RootView.
 - First fix: Hold the Sunday stack in RootView for both shells, carry Settings routes across a shell swap, and reset section and every path when the person signs out.
 - Second reader's summary: The place is held in five views and the two shells disagree.
@@ -4042,7 +4042,7 @@ What to build:
 - In one line: A tapped push, a Getting started step and the review list each ask a screen to open something through a loose flag that screen clears.
   A flag can wait for the wrong screen or fire too early.
 - What a person meets today: A group page can open on Members unasked.
-- Values today: push.opened @ ios/PraiseLineup/Notifications/PushModel.swift:96; push.holdsStage @ ios/PraiseLineup/Notifications/PushModel.swift:98; push.page @ ios/PraiseLineup/Notifications/PushModel.swift:100; pendingAddSong @ ios/PraiseLineup/Domain/ChurchStore.swift:111; pendingAddGroup @ ios/PraiseLineup/Domain/ChurchStore.swift:113; pendingMembers @ ios/PraiseLineup/Domain/ChurchStore.swift:115; showingReports @ ios/PraiseLineup/Screens/Team/TeamScreen.swift:19
+- Values today: push.opened @ ios/PraiseLineup/Notifications/PushModel.swift:96; push.holdsStage @ ios/PraiseLineup/Notifications/PushModel.swift:98; push.page @ ios/PraiseLineup/Notifications/PushModel.swift:100; pendingAddSong @ ios/PraiseLineup/Store/ChurchStore.swift:111; pendingAddGroup @ ios/PraiseLineup/Store/ChurchStore.swift:113; pendingMembers @ ios/PraiseLineup/Store/ChurchStore.swift:115; showingReports @ ios/PraiseLineup/Screens/Team/TeamScreen.swift:19
 - States today: no request; push held while a set plays; page waiting for its screen; page taken and cleared by a screen; flag left for a later screen (no name)
 - Faults as the second reader left them:
   - [confirmed, a person meets it] With several groups, Invite sets pendingMembers and opens the Groups list, which has no TeamScreen.
@@ -4173,11 +4173,11 @@ What to build:
 - In one line: A post's delivery is read from its id's shape, a queued outbox entry, the removed set and a refusal message.
   Nothing names sending, refused or withdrawn, so a deleted post still goes and a refused post stays.
 - What a person meets today: A post deleted before it is sent still reaches the team.
-- Values today: Post.id, local or server @ ios/PraiseLineup/Domain/ChurchStore+Team.swift:118; .post outbox entry @ ios/PraiseLineup/Domain/ChurchStore+Team.swift:122; reported @ ios/PraiseLineup/Domain/Team.swift:72; removed @ ios/PraiseLineup/Domain/Team.swift:74; blocked @ ios/PraiseLineup/Domain/Team.swift:76; lastRefusal @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:75; local posts kept on pull @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:555
+- Values today: Post.id, local or server @ ios/PraiseLineup/Store/ChurchStore+Team.swift:118; .post outbox entry @ ios/PraiseLineup/Store/ChurchStore+Team.swift:122; reported @ ios/PraiseLineup/Domain/Team.swift:72; removed @ ios/PraiseLineup/Domain/Team.swift:74; blocked @ ios/PraiseLineup/Domain/Team.swift:76; lastRefusal @ ios/PraiseLineup/Sync/ChurchStore+Sync.swift:75; local posts kept on pull @ ios/PraiseLineup/Sync/ChurchState+Sync.swift:555
 - States today: held by the word filter in the sheet; queued with a local id; sent, with a server id; removed before it was sent (no name); refused, shown only to its author (no name); reported or removed; author blocked
 - Faults as the second reader left them:
   - [confirmed, a person meets it] Deleting an unsent post marks it removed but keeps .post in the outbox. sendPost sends it, the server pushes teammates, then the renamed .removePost deletes it.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:140-145; ios/PraiseLineup/Sync/SyncEngine.swift:166, 459-465; ios/PraiseLineup/Sync/ChurchState+Sync.swift:516-524; praiselineup-backend Sources/App/Handlers/FeedRoutes.swift:157
+    Where: ios/PraiseLineup/Store/ChurchStore+Team.swift:140-145; ios/PraiseLineup/Sync/SyncEngine.swift:166, 459-465; ios/PraiseLineup/Sync/ChurchState+Sync.swift:516-524; praiselineup-backend Sources/App/Handlers/FeedRoutes.swift:157
   - [confirmed, a person meets it] A 4xx drops the send.
     The local-id post stays on the author's feed for good, kept by applyFeed.
     Only Settings' sync line says so.
@@ -4191,11 +4191,11 @@ What to build:
     Where: ios/PraiseLineup/Sync/SyncEngine.swift:181-183; ios/PraiseLineup/Sync/ChurchState+Sync.swift:557-559
   - [confirmed, a person meets it] removed and reported are never reconciled with the server.
     A refused delete, such as by a leader who lost the role, hides the post on this phone for good while everyone else still sees it.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:87-90, 142; ios/PraiseLineup/Sync/ChurchState+Sync.swift:553-561; praiselineup-backend Sources/App/Handlers/FeedRoutes.swift:178-179
+    Where: ios/PraiseLineup/Store/ChurchStore+Team.swift:87-90, 142; ios/PraiseLineup/Sync/ChurchState+Sync.swift:553-561; praiselineup-backend Sources/App/Handlers/FeedRoutes.swift:178-179
 - Faults as the finder wrote them (kind, reach):
   - [missing-move, shown] Deleting a post before it is sent marks it removed but keeps its queued send.
     The post reaches the server, teammates get a push, and only then the queued delete removes it.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:140-145; ios/PraiseLineup/Sync/SyncEngine.swift:166, 459-465; ios/PraiseLineup/Sync/ChurchState+Sync.swift:516-524
+    Where: ios/PraiseLineup/Store/ChurchStore+Team.swift:140-145; ios/PraiseLineup/Sync/SyncEngine.swift:166, 459-465; ios/PraiseLineup/Sync/ChurchState+Sync.swift:516-524
   - [illegal-state, shown] When the server refuses a post, as over 2000 characters or from a leader who lost the role, the send is dropped.
     The post stays on the author's feed for good, unmarked, and teammates never see it.
     Where: ios/PraiseLineup/Sync/SyncEngine.swift:125; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69-76; ios/PraiseLineup/Sync/ChurchState+Sync.swift:555
@@ -4280,7 +4280,7 @@ What to build:
   - [confirmed, a person meets it] The server trusts keepPublished.
     A phone that queued a chart tweak offline sends its whole stale list with it, and members see that list at once with no draft.
     The app decides what a tweak is.
-    Where: ios/PraiseLineup/Sync/SyncEngine.swift:442-443; ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:44-48; backend:Sources/App/Handlers/ChurchDataRoutes.swift:697; backend:docs/TECH-SPEC.md:224
+    Where: ios/PraiseLineup/Sync/SyncEngine.swift:442-443; ios/PraiseLineup/Store/ChurchStore+Lineup.swift:44-48; backend:Sources/App/Handlers/ChurchDataRoutes.swift:697; backend:docs/TECH-SPEC.md:224
   - [confirmed, a person meets it] While an edit waits, reads use the copy, a tempo save writes both, ready marks use live rows, the reminder uses both.
     TECH-SPEC 3i documents most.
     Live follow sends draft places; the app falls back to song id.
@@ -4299,7 +4299,7 @@ What to build:
     Where: backend:Sources/App/Handlers/ChurchDataRoutes.swift:638-648
   - [confirmed, a person meets it] A leader who empties a published setlist gets phase none and no publish move, while the server keeps the members' copy.
     Members keep the old songs until songs are added and published.
-    Where: ios/PraiseLineup/Domain/Schedule.swift:55-56, :61-62; ios/PraiseLineup/Domain/ChurchStore+Lineup.swift:49; backend:Sources/App/Handlers/ChurchDataRoutes.swift:697, :441
+    Where: ios/PraiseLineup/Domain/Schedule.swift:55-56, :61-62; ios/PraiseLineup/Store/ChurchStore+Lineup.swift:49; backend:Sources/App/Handlers/ChurchDataRoutes.swift:697, :441
 - Faults as the finder wrote them (kind, reach):
   - [illegal-state, likely] A team tempo save that lands while a leader publishes writes the old copy back.
     The date is then published with a stale copy, so deleting a song in it answers 409.
@@ -4656,18 +4656,18 @@ What to build:
 - In one line: Removing a post leaves its reports open on the server.
   Only the app hides them and resolves them, so another client would list them.
 - What a person meets today: A report stays open after its post is removed.
-- Values today: Report.status @ backend:Sources/App/Models/FeedModels.swift:27; Post.removedAt @ backend:Sources/App/Models/FeedModels.swift:16; removePost @ backend:Sources/App/Handlers/FeedRoutes.swift:176; open filter in listReports @ backend:Sources/App/Handlers/FeedRoutes.swift:226; resolveReport @ backend:Sources/App/Handlers/FeedRoutes.swift:236; hiding reports on removed posts @ ios/PraiseLineup/Domain/ChurchStore+Team.swift:102
+- Values today: Report.status @ backend:Sources/App/Models/FeedModels.swift:27; Post.removedAt @ backend:Sources/App/Models/FeedModels.swift:16; removePost @ backend:Sources/App/Handlers/FeedRoutes.swift:176; open filter in listReports @ backend:Sources/App/Handlers/FeedRoutes.swift:226; resolveReport @ backend:Sources/App/Handlers/FeedRoutes.swift:236; hiding reports on removed posts @ ios/PraiseLineup/Store/ChurchStore+Team.swift:102
 - States today: open; resolved; unnamed: open on a removed post
 - Faults as the second reader left them:
   - [confirmed] removePost leaves the post's reports open and listReports keeps returning them.
     The app hides them and queues a resolve itself, so the rule lives on the client.
-    Where: backend:Sources/App/Handlers/FeedRoutes.swift:176-186, :223-228; ios/PraiseLineup/Domain/ChurchStore+Team.swift:102, :140-150
+    Where: backend:Sources/App/Handlers/FeedRoutes.swift:176-186, :223-228; ios/PraiseLineup/Store/ChurchStore+Team.swift:102, :140-150
   - [confirmed] An author who is not a leader removes their own post: their phone holds no reports, so no resolve is sent and the reports stay open on the server.
-    Where: ios/PraiseLineup/Domain/ChurchStore+Team.swift:147-150; backend:Sources/App/Handlers/FeedRoutes.swift:224
+    Where: ios/PraiseLineup/Store/ChurchStore+Team.swift:147-150; backend:Sources/App/Handlers/FeedRoutes.swift:224
 - Faults as the finder wrote them (kind, reach):
   - [duplicated-rule, na] removePost leaves the post's reports open and listReports keeps returning them.
     The app hides them and queues a resolve itself, so the rule lives on the client.
-    Where: backend:Sources/App/Handlers/FeedRoutes.swift:176-186, backend:Sources/App/Handlers/FeedRoutes.swift:223-228; ios/PraiseLineup/Domain/ChurchStore+Team.swift:102,140-144
+    Where: backend:Sources/App/Handlers/FeedRoutes.swift:176-186, backend:Sources/App/Handlers/FeedRoutes.swift:223-228; ios/PraiseLineup/Store/ChurchStore+Team.swift:102,140-144
 - Shape after: type removePost resolves the post's open reports in the same transaction, so the server alone closes a report. | states open; resolved | events report; resolve; removePost | home backend:Sources/App/Handlers/FeedRoutes.swift | removes The app's own hiding of reports on removed posts.
 - First fix: removePost resolves the post's open reports in the same transaction.
 - Second reader's summary: Holds.
@@ -5296,12 +5296,12 @@ What to build:
 - In one line: Blocked is a free string read in five places that each decide differently.
   Members silently lose the group and its unsent changes, cannot leave it, and its sole admin cannot delete their account.
 - What a person meets today: A blocked group disappears with its unsent changes and no message.
-- Values today: Church.status string @ backend:Sources/App/Models/Models.swift:53; ChurchMiddleware refusal @ backend:Sources/App/Auth/Auth.swift:163; myChurches filter @ backend:Sources/App/Handlers/Routes.swift:304; liveInvite filter @ backend:Sources/App/Handlers/Routes.swift:611; reminder skip @ backend:Sources/App/Reminders.swift:99; blockChurch @ backend:Sources/App/Handlers/AdminRoutes.swift:280-286; reconcileGroups @ ios/PraiseLineup/Domain/ChurchStore+Groups.swift:281-297
+- Values today: Church.status string @ backend:Sources/App/Models/Models.swift:53; ChurchMiddleware refusal @ backend:Sources/App/Auth/Auth.swift:163; myChurches filter @ backend:Sources/App/Handlers/Routes.swift:304; liveInvite filter @ backend:Sources/App/Handlers/Routes.swift:611; reminder skip @ backend:Sources/App/Reminders.swift:99; blockChurch @ backend:Sources/App/Handlers/AdminRoutes.swift:280-286; reconcileGroups @ ios/PraiseLineup/Store/ChurchStore+Groups.swift:281-297
 - States today: active; blocked: missing from the group list; blocked: 403 on every group route; blocked: invite reads as not found; blocked sole admin with members: cannot delete account
 - Faults as the second reader left them:
   - [confirmed, a person meets it, loses work] GET /churches leaves a blocked group out; reconcileGroups then drops its rows and outbox with no message.
     A person with one group meets it at the next launch, through restore.
-    Where: backend:Sources/App/Handlers/Routes.swift:304; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:281-288, 314-320; ios/PraiseLineup/Account/AccountModel.swift:126-135, 229
+    Where: backend:Sources/App/Handlers/Routes.swift:304; ios/PraiseLineup/Store/ChurchStore+Groups.swift:281-288, 314-320; ios/PraiseLineup/Account/AccountModel.swift:126-135, 229
   - [confirmed, a person meets it, loses work] Each queued change gets 403 church blocked; flush treats any 4xx as a refusal and drops it, one by one, until the outbox is empty.
     Where: backend:Sources/App/Auth/Auth.swift:163; ios/PraiseLineup/Sync/SyncEngine.swift:115-127; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69-75
   - [confirmed, a person meets it] Leave and transfer sit behind ChurchMiddleware, so nobody can leave; deleteMe counts the blocked group, so its sole admin gets 409 hand over first with no way to hand over.
@@ -5315,7 +5315,7 @@ What to build:
     Where: ios/PraiseLineup/Screens/OwnerAdminScreen.swift:309-325; backend:Sources/App/Handlers/Routes.swift:304
 - Faults as the finder wrote them (kind, reach):
   - [inconsistent, shown] GET /churches leaves a blocked group out, so the app treats it as left elsewhere and drops its saved rows and its outbox of unsent changes, with no message saying why.
-    Where: backend:Sources/App/Handlers/Routes.swift:304; ios/PraiseLineup/Domain/ChurchStore+Groups.swift:284-288, 314-319
+    Where: backend:Sources/App/Handlers/Routes.swift:304; ios/PraiseLineup/Store/ChurchStore+Groups.swift:284-288, 314-319
   - [inconsistent, shown] While the open group is blocked, a queued change gets 403 church blocked.
     Sync treats any 4xx as a refusal and drops that change.
     Where: backend:Sources/App/Auth/Auth.swift:163; ios/PraiseLineup/Sync/SyncEngine.swift:124-125; ios/PraiseLineup/Sync/ChurchStore+Sync.swift:69-75
@@ -5550,7 +5550,7 @@ What to build:
 - In one line: The Library's chip is a string kept apart from the chips on offer.
   When groups, Just me or the starter switch change, it can stay on a chip that is gone: none lit, the list empty or unfiltered.
 - What a person meets today: The Library shows 0 songs because of a chip no longer on screen.
-- Values today: filter @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:14; several @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:31; chips @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:34-38; chipRows @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:43-62; showStarterSongs @ ios/PraiseLineup/Domain/ChurchStore.swift:157; isJustMe @ ios/PraiseLineup/Domain/ChurchStore+JustMe.swift:9
+- Values today: filter @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:14; several @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:31; chips @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:34-38; chipRows @ ios/PraiseLineup/Screens/Library/LibraryScreen.swift:43-62; showStarterSongs @ ios/PraiseLineup/Store/ChurchStore.swift:157; isJustMe @ ios/PraiseLineup/Store/ChurchStore+JustMe.swift:9
 - States today: All; Mine; The one group's chip; A group's id, several groups; Starter; A chip that is gone: none lit
 - Faults as the second reader left them:
   - [cannot-happen-today, a person meets it] Joining a second group while on the one group's chip: joining goes through first run, which replaces the shell and resets the filter.

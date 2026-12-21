@@ -45,37 +45,6 @@ struct GroupWords: Equatable {
     var libraryChip: String { isBand ? String(localized: "Band") : String(localized: "Church") }
 }
 
-extension ChurchStore {
-    var kind: GroupKind { state.account?.church?.kind ?? .church }
-    var words: GroupWords { GroupWords(kind: kind) }
-}
-
-extension AppSection {
-    /// The first and fourth tab follow the group's kind, or Just me (PRD 7.2).
-    func title(_ words: GroupWords, justMe: Bool = false) -> String {
-        if justMe { return title(justMe: true) }
-        return switch self {
-        case .sunday: words.homeTab
-        case .team: words.groupTab
-        default: title
-        }
-    }
-}
-
-extension AppSection {
-    /// The tab's name for this person right now: Practice and Groups for Just me, the group's words for one group, Lineup and Groups for two or more.
-    @MainActor func title(_ store: ChurchStore) -> String {
-        if store.hasSeveralGroups {
-            return switch self {
-            case .sunday: String(localized: "Lineup")
-            case .team: String(localized: "Groups")
-            default: title
-            }
-        }
-        return title(store.words, justMe: store.isJustMe)
-    }
-}
-
 /// A church's name for tight places, without the word for church: "New Life Church" reads "New Life".
 enum ShortName {
     /// The word for church at the end of a name, in languages that put it last as a word of its own.
@@ -114,22 +83,5 @@ enum ShortName {
         }
         guard let head = rest.first, !linking.contains(head.lowercased()) else { return name }
         return rest.joined(separator: " ")
-    }
-}
-
-extension ShortName {
-    /// The name for chips and tags: the short form, unless another of this person's groups would show the same words.
-    static func tag(of church: ChurchDTO, among all: [ChurchDTO]) -> String {
-        let short = of(church.name, kind: church.kind)
-        let clash = all.contains { $0.id != church.id && ($0.name == short || of($0.name, kind: $0.kind) == short) }
-        return clash ? church.name : short
-    }
-}
-
-extension ChurchStore {
-    /// Each group's name for chips and tags: "New Life" for "New Life Church". VoiceOver and every other place keep the full name.
-    func tagName(of id: UUID) -> String {
-        guard let group = groups.first(where: { $0.id == id }) else { return "" }
-        return ShortName.tag(of: group.church, among: groups.map(\.church))
     }
 }

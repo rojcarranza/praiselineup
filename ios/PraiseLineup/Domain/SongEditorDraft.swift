@@ -232,7 +232,7 @@ struct SongEditorDraft: Equatable {
         take(&copyright, meta["copyright"])
         take(&ccli, meta["ccli"])
         func isFresh(_ name: String, _ value: String) -> Bool { freshLines?.contains("\(name)=\(value)") ?? true }
-        if let k = meta["key"], Note.parse(k) != nil, isFresh("key", k) { key = SongImport.libraryKey(k) }
+        if let k = meta["key"], Note.parse(k) != nil, isFresh("key", k) { key = KeyNames.normalized(k) }
         if let k = meta["original_key"] {
             let trimmed = k.trimmingCharacters(in: .whitespaces)
             if Note.parse(trimmed) != nil, !fillOnly || originalKey.isEmpty { originalKey = KeyNames.normalized(trimmed) }
