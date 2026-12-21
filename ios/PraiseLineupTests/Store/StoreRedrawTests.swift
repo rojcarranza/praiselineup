@@ -191,6 +191,22 @@ final class StoreRedrawTests: XCTestCase {
         XCTAssertTrue(told(seeded(), reading: { _ = $0.practiceTarget() }, after: markProgress))
     }
 
+    /// The members screens read through `contentState` hear a write to each of its four areas: songs, lineups, groups and practice.
+    func testAWriteToEachContentAreaTellsAReaderThroughContentState() {
+        var own = Song(id: "own-new", title: "New", artist: "Ruth", key: "G", time: "4/4", bpm: 80, chordPro: "[G]Hello")
+        own.own = true
+        XCTAssertTrue(told(seeded(), reading: { _ = $0.ownSongCount }, after: { _ = $0.add(own) }), "songs")
+        let dated = seeded()
+        let date = dated.thisSunday.id
+        XCTAssertTrue(
+            told(
+                dated, reading: { _ = $0.lookup(date) },
+                after: { $0.saveLineup(Lineup(entries: [], scriptNote: "Hold the last chord"), for: date) }), "lineups")
+        XCTAssertTrue(told(seeded(), reading: { _ = $0.hasPlus }, after: { $0.grantPlus() }), "groups")
+        XCTAssertTrue(
+            told(seeded(), reading: { _ = $0.isGroupStepDone(.markReady) }, after: { $0.setReady(true, for: self.ownSong) }), "practice")
+    }
+
     func testMarkingASongReadyTellsAReaderOfThatMark() {
         let store = seeded()
         let date = store.thisSunday.id
