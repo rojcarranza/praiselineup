@@ -36,6 +36,8 @@ struct SongEditorScreen: View {
     @State private var startedFor: AddTarget = .mine
     @State private var width: CGFloat = 0
     @State private var detectingKey = false
+    /// Read this page, over the web address the box holds alone (`PageLinkRead`).
+    @State private var link = PageLinkRead()
     /// A tag typed but not added yet; Save adds it.
     @State private var typedTag = ""
     /// The tags the library's other songs have, read once when the editor opens rather than on every key typed.
@@ -171,6 +173,42 @@ struct SongEditorScreen: View {
         }
     }
 
+    /// Only the person's tap reads the page, and the song replaces the address only while the box still holds it (`SongEditorDraft.fill`).
+    private func readPage() {
+        typing = false
+        let address = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        for effect in link.handle(.tap(text: draft.text)) {
+            guard case .read(let url) = effect else { continue }
+            Task {
+                let result = await PageLinkReading.read(link: url)
+                let filled = perform(link.handle(.finished(address: address, result)))
+                announce(filled: filled, failed: { if case .failure = result { true } else { false } }())
+            }
+        }
+    }
+
+    /// Says only what the editor did: a late answer the moves dropped, because the box changed meanwhile, changes nothing and so says nothing.
+    private func announce(filled: Bool, failed: Bool) {
+        let words: String
+        switch failed ? link.problem : nil {
+        case .needsConnection?: words = String(localized: "This page did not load. Check your connection. The address stays in the box.")
+        case .noChords?: words = String(localized: "No chords found on this page. The address stays in the box.")
+        case nil:
+            guard filled else { return }
+            words = String(localized: "Page read. The title and chart are filled in.")
+        }
+        AccessibilityNotification.Announcement(words).post()
+    }
+
+    /// True when the song went into the box.
+    private func perform(_ effects: [PageLinkRead.Effect]) -> Bool {
+        var filled = false
+        for effect in effects {
+            if case .fill(let song, let address) = effect { filled = draft.fill(from: song, replacing: address) }
+        }
+        return filled
+    }
+
     private func save() {
         typing = false
         send(.save(songThere: existing != nil))
@@ -218,7 +256,10 @@ struct SongEditorScreen: View {
             }
             SongEditorChartField(text: $draft.text.timedKey("EditorChartKey"), shown: draft.text, typing: typing, focus: $typing)
                 .equatable()
-                .onChange(of: draft.text) { _, _ in draft.textChanged() }
+                .onChange(of: draft.text) { _, now in
+                    draft.textChanged()
+                    link.handle(.boxChanged(now))
+                }
             chartStatus
             Text("Chords go above the words they sit over, or in square brackets like [G]grace. Labels such as Verse 1 become sections.")
                 .plText(.caption, color: PLColor.textSecondary)
@@ -244,7 +285,21 @@ struct SongEditorScreen: View {
         case .webAddress:
             VStack(alignment: .leading, spacing: PLSpace.s2) {
                 statusLine("This is a web address, not a chord sheet", icon: "circle-alert", warning: true)
-                Text("To read a chord page, open it in Safari and choose Share, then PraiseLineup.").plText(.caption, color: PLColor.textSecondary)
+                PLButton(
+                    title: link.isReading ? "Reading the page" : "Read this page", variant: .tinted, size: .md, icon: "languages", full: true,
+                    action: readPage
+                )
+                .disabled(link.isReading).accessibilityIdentifier("read-this-page")
+                Text("Reads the page as the share panel does. Needs a connection; the address is sent only to that site.")
+                    .plText(.caption, color: PLColor.textSecondary).padding(.horizontal, 4)
+                switch link.problem {
+                case .needsConnection:
+                    statusLine("This page did not load. Check your connection. The address stays in the box.", icon: "circle-alert", warning: true)
+                case .noChords:
+                    statusLine("No chords found on this page. The address stays in the box.", icon: "circle-alert", warning: true)
+                case nil:
+                    EmptyView()
+                }
             }
         case .wordsOnly:
             statusLine("No chords found yet. The words save as they are.", icon: "info", warning: false)

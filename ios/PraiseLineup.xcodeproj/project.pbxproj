@@ -51,6 +51,7 @@
 		AA00000000000000000B210 /* ChordDiagrams in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000000000000000A101 /* ChordDiagrams */; };
 		AA00000000000000000B220 /* PracticeAudio in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000000000000000A201 /* PracticeAudio */; };
 		AA00000000000000000B300 /* ChordKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000000000000000A001 /* ChordKit */; };
+		AA0000000000000000000730 /* SharePage.js in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000530 /* SharePage.js */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -132,6 +133,7 @@
 		AA0000000000000000000513 /* SharedPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SharedPage.swift; path = PraiseLineup/Import/SharedPage.swift; sourceTree = "<group>"; };
 		AA0000000000000000000514 /* SharedPageWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SharedPageWebView.swift; path = PraiseLineup/Import/SharedPageWebView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000515 /* ShareHandOff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ShareHandOff.swift; path = PraiseLineup/Import/ShareHandOff.swift; sourceTree = "<group>"; };
+		AA0000000000000000000530 /* SharePage.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = SharePage.js; path = PraiseLineupShare/SharePage.js; sourceTree = "<group>"; };
 		AA0000000000000000000516 /* ShareImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ShareImport.swift; path = PraiseLineup/Import/ShareImport.swift; sourceTree = "<group>"; };
 		AA0000000000000000000517 /* DesignTokens.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DesignTokens.generated.swift; path = PraiseLineup/DesignSystem/Tokens/DesignTokens.generated.swift; sourceTree = "<group>"; };
 		AA0000000000000000000518 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Theme.swift; path = PraiseLineup/DesignSystem/Tokens/Theme.swift; sourceTree = "<group>"; };
@@ -278,6 +280,7 @@
 				AA0000000000000000000514 /* SharedPageWebView.swift */,
 				AA0000000000000000000515 /* ShareHandOff.swift */,
 				AA0000000000000000000516 /* ShareImport.swift */,
+				AA0000000000000000000530 /* SharePage.js */,
 				AA0000000000000000000517 /* DesignTokens.generated.swift */,
 				AA0000000000000000000518 /* Theme.swift */,
 				AA0000000000000000000519 /* Typography.swift */,
@@ -518,6 +521,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA0000000000000000000730 /* SharePage.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

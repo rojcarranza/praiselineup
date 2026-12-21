@@ -135,6 +135,13 @@ struct SharedPage: Equatable {
         raw.components(separatedBy: CharacterSet(charactersIn: "{}\r\n")).joined(separator: " ").trimmingCharacters(in: .whitespaces)
     }
 
+    /// The song a complete chord chart on this page makes, the share panel's reading (`SharePanelModel.start`): nil when no text carries a chord or
+    /// the chart is missing what a song needs.
+    var song: Song? {
+        guard let candidate = candidate(), candidate.isComplete else { return nil }
+        return candidate.song
+    }
+
     /// The song this page makes, read as the song editor reads pasted text: the title, artist and key the page states are written in as ChordPro
     /// directives first, so the shared reader (`SongImport.textCandidate`) takes the rest. Nil when no text carries a chord.
     func candidate() -> ImportCandidate? {
