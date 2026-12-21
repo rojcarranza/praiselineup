@@ -137,7 +137,7 @@ struct SongImportContentTests {
     }
 
     /// The plan's table has a SongSelect PDF kind; its sample must be one by the reader's own test (a key line and a CCLI footer), so the
-    /// cases above that run it under every name and in a folder cover that kind and not only a plain text PDF.
+    /// cases above that run it under every name, by its first bytes and in a picked folder cover that kind and not only a plain text PDF.
     @Test
     func theSongSelectSampleHasTheLayoutTheAppCountsAsSongSelects() throws {
         let scratch = try Scratch()
@@ -207,7 +207,7 @@ struct SongImportContentTests {
         // Chord sheets under names the app never knew, and files that are none.
         let sheets: [(String, Data)] = [
             ("grace.md", Sheet.chordsAboveWords.data), ("grace", Sheet.chordProBrackets.data), ("grace.csv", Sheet.rtf.data),
-            ("grace.bin", Sheet.word.data), ("grace.dat", Sheet.textPDF.data),
+            ("grace.bin", Sheet.word.data), ("grace.dat", Sheet.textPDF.data), ("grace.txt", Sheet.songSelectPDF.data),
         ]
         for (name, data) in sheets { try scratch.write(data, named: name, in: folder) }
         let others = NotSheet.all
@@ -219,7 +219,7 @@ struct SongImportContentTests {
         #expect(candidates.count == sheets.count + others.count + 1, "every visible entry of the folder is a candidate")
         let review = SongImport.review(candidates, existing: [])
         #expect(review.fileCount == candidates.count)
-        #expect(review.songs.count == 1, "five files of one song are one song")
+        #expect(review.songs.count == 1, "six files of one song are one song")
         #expect(review.songs.first?.files.count == sheets.count)
         #expect(
             review.unreadable.map(\.fileName).sorted() == (others.indices.map { "other-\($0).xyz" } + ["Archive"]).sorted(),
