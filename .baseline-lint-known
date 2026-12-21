@@ -11,7 +11,7 @@ step:doc-facts	docs/CI-CD.md	9
 step:doc-facts	docs/RELEASE.md	2
 step:doc-facts	docs/SERVICES.md	3
 step:doc-facts	docs/SETUP-FROM-ZERO.md	1
-step:doc-facts	docs/TECH-SPEC.md	10
+step:doc-facts	docs/TECH-SPEC.md	11
 step:doc-facts	ios/README.md	3
 step:folder-order
 step:folder-order	ios/PraiseLineup/Account/AccountModel.swift	7

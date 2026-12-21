@@ -181,13 +181,107 @@ A few settings outside `App/` (`-plServer`, `-plAnalyticsEcho`, `-plScan`, `-plD
 The launch arguments the app code names (what each does is in the comment beside it, in `ios/PraiseLineup/App/LaunchState.swift` and the files that read it):
 
 <!-- generated:launch-arguments by ios/Tools/doc_blocks.py; run it with --write -->
-`-plAnalyticsEcho`, `-plDesignSystem`, `-plIdentity`, `-plImport`, `-plImportLineup`, `-plImportSave`, `-plOpenLink`, `-plOpenPush`, `-plPayments`, `-plResetStore`, `-plRoute`, `-plScan`, `-plServer`, `-plSilentAudio`, `-plSmoke`, `-plSmokeShots`, `-plState`, `-plStore`, `-plSwitchesOn`, `-plTestName`, `-plTestSignIn`, `-plTiming`, `-plTimingReadout`, `-plTimingServices`, `-plTimingStore`
+- `-plAnalyticsEcho`
+- `-plDesignSystem`
+- `-plIdentity`
+- `-plImport`
+- `-plImportLineup`
+- `-plImportSave`
+- `-plOpenLink`
+- `-plOpenPush`
+- `-plPayments`
+- `-plResetStore`
+- `-plRoute`
+- `-plScan`
+- `-plServer`
+- `-plSilentAudio`
+- `-plSmoke`
+- `-plSmokeShots`
+- `-plState`
+- `-plStore`
+- `-plSwitchesOn`
+- `-plTestName`
+- `-plTestSignIn`
+- `-plTiming`
+- `-plTimingReadout`
+- `-plTimingServices`
+- `-plTimingStore`
 <!-- /generated:launch-arguments -->
 
 The UI test classes in `ios/PraiseLineupUITests`:
 
 <!-- generated:ui-suites by ios/Tools/doc_blocks.py; run it with --write -->
-`AccessibilityAuditTests`, `AppStoreScreenshots`, `AppleMusicStripUITests`, `BandUITests`, `ChartEditUITests`, `ChartStateScreenshots`, `ChordDiagramUITests`, `ChordLightsUITests`, `ChordTimingUITests`, `ChurchEventsUITests`, `CrashReportsTests`, `DeviceWordsUITests`, `EditorScreenshots`, `EditorUITests`, `FirstRunUITests`, `FirstSongsUITests`, `FixedDateUITests`, `GigUITests`, `GroupsUITests`, `InkUITests`, `JustMeUITests`, `LibraryHomeUITests`, `LicensedCatalogUITests`, `LightThemePickerUITests`, `LineNoteUITests`, `LineupServerChurchUITests`, `LineupStageUITests`, `ListenStripUITests`, `MetronomeSoundUITests`, `MetronomeToolUITests`, `MicrophoneListenUITests`, `NewReleasesUITests`, `NotificationSettingsUITests`, `OwnerAdminUITests`, `PadChartColumnUITests`, `PadLibrarySearchUITests`, `PerformanceUITests`, `PlusUITests`, `PracticeLoopUITests`, `PushDeliveryUITests`, `PushOpensUITests`, `RolesUITests`, `RotatedPadUITests`, `SameNameUITests`, `ScanChordSheetUITests`, `SetlistPlaylistUITests`, `SettingsRowsUITests`, `ShareFromSafariUITests`, `SheetPressUITests`, `ShotComparisonTests`, `SidebarSelectionUITests`, `SingerKeysUITests`, `SongChartUITests`, `SongOrderUITests`, `SongProgressUITests`, `SongTagsUITests`, `SpotifyAttributionUITests`, `StageModeUITests`, `StarterSongsUITests`, `SundayStageScreenshots`, `SundayUITests`, `TaglineAndVerseUITests`, `TeamFeedUITests`, `TeamToolsScreenshots`, `TodaysPracticeUITests`, `TunerPickerUITests`, `TunerUITests`, `TwoDeviceJourney`, `UITestCase`, `WelcomeSignInUITests`, `WelcomeStatusBarUITests`
+- `AccessibilityAuditTests`
+- `AppStoreScreenshots`
+- `AppleMusicStripUITests`
+- `BandUITests`
+- `ChartEditUITests`
+- `ChartStateScreenshots`
+- `ChordDiagramUITests`
+- `ChordLightsUITests`
+- `ChordTimingUITests`
+- `ChurchEventsUITests`
+- `CrashReportsTests`
+- `DeviceWordsUITests`
+- `EditorScreenshots`
+- `EditorUITests`
+- `FirstRunUITests`
+- `FirstSongsUITests`
+- `FixedDateUITests`
+- `GigUITests`
+- `GroupsUITests`
+- `InkUITests`
+- `JustMeUITests`
+- `LibraryHomeUITests`
+- `LicensedCatalogUITests`
+- `LightThemePickerUITests`
+- `LineNoteUITests`
+- `LineupServerChurchUITests`
+- `LineupStageUITests`
+- `ListenStripUITests`
+- `MetronomeSoundUITests`
+- `MetronomeToolUITests`
+- `MicrophoneListenUITests`
+- `NewReleasesUITests`
+- `NotificationSettingsUITests`
+- `OwnerAdminUITests`
+- `PadChartColumnUITests`
+- `PadLibrarySearchUITests`
+- `PerformanceUITests`
+- `PlusUITests`
+- `PracticeLoopUITests`
+- `PushDeliveryUITests`
+- `PushOpensUITests`
+- `RolesUITests`
+- `RotatedPadUITests`
+- `SameNameUITests`
+- `ScanChordSheetUITests`
+- `SetlistPlaylistUITests`
+- `SettingsRowsUITests`
+- `ShareFromSafariUITests`
+- `SheetPressUITests`
+- `ShotComparisonTests`
+- `SidebarSelectionUITests`
+- `SingerKeysUITests`
+- `SongChartUITests`
+- `SongOrderUITests`
+- `SongProgressUITests`
+- `SongTagsUITests`
+- `SpotifyAttributionUITests`
+- `StageModeUITests`
+- `StarterSongsUITests`
+- `SundayStageScreenshots`
+- `SundayUITests`
+- `TaglineAndVerseUITests`
+- `TeamFeedUITests`
+- `TeamToolsScreenshots`
+- `TodaysPracticeUITests`
+- `TunerPickerUITests`
+- `TunerUITests`
+- `TwoDeviceJourney`
+- `UITestCase`
+- `WelcomeSignInUITests`
+- `WelcomeStatusBarUITests`
 <!-- /generated:ui-suites -->
 
 Launch arguments (used by tests and screenshots): every Debug launch with `-plResetStore` or `-plRoute` (all the UI tests) and no `-plTestSignIn` reads a fixed clock, Wednesday 11 November 2026 at 09:00 running on from launch (`PLClock`), so seeded dates and what is coming or past do not move with the day the suite runs (a server-signed-in launch keeps the device's clock, since the server stamps its own dates); `-plState groups=2` seeds Ruth Jansen, a drummer in New Life Church and The Wanderers (a band), with no server behind her and sync off, for Lineup, Groups and the group chips in the Library; with `earlier=1` it adds three past Sundays and a past gig for Lineup's Earlier list, and `lastused=1` after it makes her the church's leader with a song in the third-last Sunday, for the setlist editor's Last used marks, and `large=400` adds a big church for the speed tests (`ChurchStore+LargeChurch.swift`);

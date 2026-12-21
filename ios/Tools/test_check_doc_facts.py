@@ -2,11 +2,12 @@
 """Tests ios/Tools/check_doc_facts.py, the lint step that fails a document naming something the tree does not have (PLS-1234, area 6).
 
 Intent: a code span in a document that names a repository path, a test class or method, a -pl launch argument or a PL_ setting that the tree
-lacks fails the lint, one finding each; the same words when the tree has them pass; a placeholder, a URL, a glob that matches, a git-ignored
+lacks fails the lint, one finding each; the same words when the tree has them pass, also when a path is written from the app folder or a package; a placeholder, a URL, a glob that matches, a git-ignored
 file and docs/PRD.md are not findings; a document does not vouch for another. Run with: python3 ios/Tools/test_check_doc_facts.py
 """
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,13 +20,16 @@ SOURCES = {
     "ios/Tools/test_release.py": "class ReleaseNotesTests(unittest.TestCase):\n    def test_notes(self):\n        pass\n",
     "ios/PraiseLineup/App/LaunchState.swift": "/// `-plRoute` opens a page. PL_SPEED turns the speed build on.\nlet a = \"-plResetStore\"\n",
     "ios/PraiseLineupTests/Sync/SyncTests.swift": "final class SyncTests: XCTestCase {\n    func testOutboxEmpties() {}\n}\n",
+    "ios/PraiseLineupTests/Store/StoreTests.swift": "@Suite struct StoreTests {\n    @Test func keepsSongsInOrder() {}\n}\n",
+    "ios/PraiseLineup/Domain/FirstSongs.swift": "struct FirstSongs {}\n",
     "ios/PraiseLineupUITests/BandUITests.swift": "final class BandUITests: UITestCase {\n    func testBandPage() {}\n}\n",
 }
 
 
 def tree(files, documents):
     root = tempfile.mkdtemp()
-    for path, text in {**SOURCES, **files, **documents}.items():
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)  # baseline:allow-test-process the lint reads the tree through git
+    for path, text in {".gitignore": "ios/Config/*.local.xcconfig\n", **SOURCES, **files, **documents}.items():
         full = os.path.join(root, path)
         os.makedirs(os.path.dirname(full), exist_ok=True)
         with open(full, "w", encoding="utf-8") as fh:
@@ -93,6 +97,28 @@ class FactTests(unittest.TestCase):
             "`ios/Tools/release.py#top`, `PL_`, and prose ios/Tools/gone.py outside a code span.\n"
         )
         self.assertEqual(stale(document), [])
+
+    def test_a_path_written_from_the_app_folder_is_checked(self):
+        self.assertEqual(stale("`Domain/FirstSongs.swift` and `PraiseLineup/Domain/FirstSongs.swift`.\n"), [])
+        found = stale("`Domain/MovedSongs.swift`\n")
+        self.assertEqual(len(found), 1)
+        self.assertIn("path `Domain/MovedSongs.swift`", found[0])
+
+    def test_a_swift_testing_method_is_checked_when_its_class_is_named(self):
+        self.assertEqual(stale("`StoreTests/keepsSongsInOrder`\n"), [])
+        found = stale("`StoreTests/keepsSongsInOrderNow`\n")
+        self.assertEqual(len(found), 1)
+        self.assertIn("test method `StoreTests/keepsSongsInOrderNow`", found[0])
+        self.assertEqual(stale("`SyncTests.swift`\n"), [])
+
+    def test_a_git_ignored_file_is_not_a_finding(self):
+        self.assertEqual(stale("`ios/Config/Google.local.xcconfig`\n"), [])
+        self.assertEqual(len(stale("`ios/Config/Google.xcconfig`\n")), 1)
+
+    def test_a_document_anywhere_is_read(self):
+        root = tree({}, {"ios/PraiseLineupTests/Fixtures/README.md": "`testGone`\n", "docs/state-machines/x.md": "`ios/Tools/gone.py`\n"})
+        self.assertEqual(sorted(line.split(":")[0] for line in facts.findings(root)),
+                         ["docs/state-machines/x.md", "ios/PraiseLineupTests/Fixtures/README.md"])
 
     def test_a_glob_that_matches_nothing_fails(self):
         self.assertEqual(len(stale("`ios/Tools/nothing_*.py`\n")), 1)

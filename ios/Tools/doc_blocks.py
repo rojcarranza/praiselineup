@@ -9,7 +9,7 @@ is wrong the day the list changes. The documents carry each such list between tw
     <!-- /generated:extra-tests -->
 
   doc_blocks.py            fail for each block whose text differs from what the script writes (the lint step)
-  doc_blocks.py --write    rewrite every block of every document
+  doc_blocks.py --write    rewrite every block of every document (the documents check_doc_facts.py reads); fails on an unknown or unpaired one
 Blocks: extra-tests and lint-steps (from .baseline/profile.json), launch-arguments (the -pl words written in ios/PraiseLineup) and ui-suites
 (the classes of ios/PraiseLineupUITests). A marker pair with a name this script does not know fails too.
 Stdlib only, so the gate needs nothing installed.
@@ -21,12 +21,14 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from check_doc_facts import documents, project_files  # noqa: E402
+
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True,
                       cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
 OPEN = "<!-- generated:{name} by ios/Tools/doc_blocks.py; run it with --write -->"
 BLOCK = re.compile(r"(<!-- generated:([\w-]+) by ios/Tools/doc_blocks\.py[^>]*-->\n)(.*?)(<!-- /generated:\2 -->)", re.S)
 STRAY = re.compile(r"<!-- /?generated:([\w-]+)")
-DOCUMENTS = ["README.md", "ios/README.md", "AGENTS.md", "docs", ".claude/skills"]
 LAUNCH = re.compile(r"(?<![\w-])-pl[A-Z]\w*")
 UI_SUITE = re.compile(r"^(?:final )?class (\w+): (?:UITestCase|XCTestCase)", re.M)
 
@@ -58,7 +60,7 @@ def launch_arguments(root):
     for path in swift_files(root, "ios/PraiseLineup"):
         with open(path, encoding="utf-8") as fh:
             found.update(LAUNCH.findall(fh.read()))
-    return ", ".join(f"`{word}`" for word in sorted(found)) + "\n"
+    return "".join(f"- `{word}`\n" for word in sorted(found))
 
 
 def ui_suites(root):
@@ -66,23 +68,14 @@ def ui_suites(root):
     for path in swift_files(root, "ios/PraiseLineupUITests"):
         with open(path, encoding="utf-8") as fh:
             found.update(UI_SUITE.findall(fh.read()))
-    return ", ".join(f"`{name}`" for name in sorted(found)) + "\n"
+    return "".join(f"- `{name}`\n" for name in sorted(found))
 
 
 MAKERS = {"extra-tests": extra_tests, "lint-steps": lint_steps, "launch-arguments": launch_arguments, "ui-suites": ui_suites}
 
 
 def document_paths(root):
-    paths = []
-    for entry in DOCUMENTS:
-        full = os.path.join(root, entry)
-        if os.path.isfile(full):
-            paths.append(entry)
-        for base, _, names in os.walk(full) if os.path.isdir(full) else []:
-            if entry == "docs" and base != full:
-                continue
-            paths += [os.path.relpath(os.path.join(base, n), root).replace(os.sep, "/") for n in sorted(names) if n.endswith(".md")]
-    return paths
+    return documents(project_files(root))
 
 
 def rewrite(root, path, text):
@@ -116,7 +109,7 @@ def main(root=ROOT, args=()):
             with open(os.path.join(root, path), "w", encoding="utf-8") as fh:
                 fh.write(new)
     if "--write" in args:
-        return 0
+        bad = [line for line in bad if "differs from the tree" not in line]
     if bad:
         print("\n".join(bad))
     return 1 if bad else 0

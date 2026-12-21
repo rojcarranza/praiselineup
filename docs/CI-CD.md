@@ -50,7 +50,9 @@ flowchart TD
 - A crew push is the quick check, `baseline gate`, then `git push origin <branch>`: the gate runs the lint and the tests the change reaches and writes a record named for the tree in the clone's shared git folder (`baseline/gate-records/`), which the hook reads.
   (Fact: `AGENTS.md`, "Pushing".)
 - `baseline gate` runs no AI review: it runs `baseline lint .`, then the `extra_tests` list in `.baseline/profile.json` beside the picker.
-  `extra_tests` is, in the order the gate runs it:
+  `baseline tests` picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh` on a gate simulator copy of the run's own, the gate's runs sharing one build, every class when the change touches shared set-up.
+
+The `extra_tests` list, in the order the gate runs it:
 
 <!-- generated:extra-tests by ios/Tools/doc_blocks.py; run it with --write -->
 - `python3 scripts/test_gate_guard_clone.py`
@@ -69,7 +71,7 @@ flowchart TD
 - `python3 ios/Tools/test_check_doc_facts.py`
 - `python3 ios/Tools/test_doc_blocks.py`
 <!-- /generated:extra-tests -->
-  `baseline tests` picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh` on a gate simulator copy of the run's own, the gate's runs sharing one build, every class when the change touches shared set-up.
+
   (Fact: `.baseline/profile.json`.)
 - The `lint` command is `baseline lint .`: the steps below (what each checks is in the top comment of its script, or the tool's own help), the baseline's own secret scan, and a file-size limit of 1000 lines (files over it are listed in `.baseline-long-files` and may not grow).
 
@@ -84,7 +86,8 @@ flowchart TD
 - `doc-facts`: `python3 ios/Tools/check_doc_facts.py`
 - `doc-blocks`: `python3 ios/Tools/doc_blocks.py`
 <!-- /generated:lint-steps -->
-  (Fact: `.baseline/profile.json`.)
+
+(Fact: `.baseline/profile.json`.)
 - A task's sender pushes the branch, opens the pull request and writes its description.
   (Fact: `AGENTS.md`, "Pushing".)
 

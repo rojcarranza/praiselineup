@@ -15,4 +15,4 @@ These are stand-ins: no public recording of single open ukulele or bass-guitar s
 The guitar D2, F-sharp 3 and C4 there are from the NSynth validation split, chosen because they hold one pitch for the whole ring (the test split's notes at those pitches glide or are broad), so every string is held to 6 cents.
 
 `Rooms/` holds a room with nothing played, not a note: `demand-ohallway-first60s.wav` is the first 60 seconds of microphone 1 of the office hallway recording (OHALLWAY) of the DEMAND corpus (Thiemann, Ito and Vincent, 2013, CC BY 4.0, https://zenodo.org/records/1227121), unchanged 16 kHz mono samples.
-Its low hum sits at 51 to 76 Hz, under the guitar's lowest string, and `testNothingPlayedInARoomShowsNoReading` plays it through the tuner.
+Its low hum sits at 51 to 76 Hz, under the guitar's lowest string, and `testNothingPlayedInARoomShowsNoReadingForLong` plays it through the tuner.

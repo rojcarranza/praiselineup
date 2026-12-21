@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -32,6 +33,7 @@ def marked(name, body):
 
 def tree(document, sources=None):
     root = tempfile.mkdtemp()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)  # baseline:allow-test-process the lint reads the tree through git
     for path, text in {**SOURCES, "README.md": document, **(sources or {})}.items():
         full = os.path.join(root, path)
         os.makedirs(os.path.dirname(full), exist_ok=True)
@@ -55,8 +57,8 @@ def readme(root):
 RIGHT = {
     "extra-tests": "- `python3 a/test_one.py`\n- `python3 b/test_two.py`\n",
     "lint-steps": "- `biome`: `npx biome lint x.js`\n- `scan`: `python3 scan.py`\n",
-    "launch-arguments": "`-plResetStore`, `-plRoute`, `-plState`\n",
-    "ui-suites": "`AdminUITests`, `BandUITests`\n",
+    "launch-arguments": "- `-plResetStore`\n- `-plRoute`\n- `-plState`\n",
+    "ui-suites": "- `AdminUITests`\n- `BandUITests`\n",
 }
 
 
@@ -96,6 +98,20 @@ class BlockTests(unittest.TestCase):
         status, out = run(tree("<!-- generated:ui-suites by ios/Tools/doc_blocks.py; run it with --write -->\nno end\n"))
         self.assertEqual(status, 1)
         self.assertIn("a generated marker has no matching pair", out)
+
+    def test_write_fails_on_an_unknown_name_and_an_unpaired_marker(self):
+        self.assertEqual(run(tree(marked("made-up", "x\n")), "--write")[0], 1)
+        self.assertEqual(run(tree("<!-- generated:ui-suites by ios/Tools/doc_blocks.py; run it with --write -->\n"), "--write")[0], 1)
+
+    def test_a_block_in_any_document_is_checked_but_not_in_the_prd(self):
+        root = tree("", {"docs/state-machines/x.md": marked("ui-suites", "old\n"), "docs/PRD.md": marked("ui-suites", "old\n")})
+        status, out = run(root)
+        self.assertEqual(status, 1)
+        self.assertIn("docs/state-machines/x.md:1:", out)
+        self.assertNotIn("PRD", out)
+
+    def test_each_name_is_on_a_line_of_its_own(self):
+        self.assertEqual(blocks.ui_suites(tree("")).count("\n"), 2)
 
     def test_a_document_without_blocks_passes(self):
         self.assertEqual(run(tree("Plain text with `-plRoute`.\n")), (0, ""))

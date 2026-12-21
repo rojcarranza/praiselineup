@@ -191,18 +191,8 @@ Follow [iphone-and-testflight.md](iphone-and-testflight.md), part 2, and [RELEAS
 
 ## 14. Check your set-up
 
-Run these from the repository root.
+Run the quick check, `baseline lint .`, and the tests that `baseline gate` runs (the `extra_tests` list in `docs/CI-CD.md`), from the repository root.
 Each one should pass.
-
-```sh
-python3 ios/Tools/test_old_names.py
-python3 ios/Tools/test_dutch_words.py
-python3 ios/Tools/secret_scan.py
-python3 ios/Tools/check_presentations.py
-python3 ios/Tools/test_release.py
-python3 ios/Tools/test_release_changelog.py
-python3 ios/Tools/test_release_login.py
-```
 
 Run the quick check, `baseline lint .`, commit, run `baseline gate`, then push with `git push origin <branch>`; `.githooks/pre-push` refuses a branch with no gate record for its tree, `main`, `release/*` and every other ref but a branch or a new `v*` tag.
 Open the pull request yourself with `Closes #<issue number>` in its text.
