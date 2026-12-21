@@ -5,13 +5,13 @@ import Foundation
 
 extension ChurchStore {
     /// This person's notes on a song, as the outbox sends them: the ones deleted and not yet gone from the server too.
-    func rawLineNotes(_ songID: String) -> [LineNote] { state.lineNotes[songID] ?? [] }
+    func rawLineNotes(_ songID: String) -> [LineNote] { reading(.inkNotes) { $0.lineNotes[songID] ?? [] } }
 
     /// This person's notes on a song.
     func lineNotes(_ songID: String) -> [LineNote] { rawLineNotes(songID).filter { $0.deleted != true } }
 
     /// Teammates' notes a leader shared on this song, as the server last sent them.
-    func sharedLineNotes(_ songID: String) -> [LineNote] { state.sharedLineNotes[songID] ?? [] }
+    func sharedLineNotes(_ songID: String) -> [LineNote] { reading(.inkNotes) { $0.sharedLineNotes[songID] ?? [] } }
 
     /// Every note the chart of this song shows: this person's, and the shared ones.
     func shownLineNotes(_ songID: String) -> [LineNote] { lineNotes(songID) + sharedLineNotes(songID) }

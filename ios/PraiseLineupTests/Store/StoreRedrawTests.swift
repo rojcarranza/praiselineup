@@ -20,7 +20,8 @@ final class StoreRedrawTests: XCTestCase {
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
     private func seeded() -> ChurchStore {
-        let store = ChurchStore(directory: dir)
+        // A folder of its own for each store, so a second one in the same test does not read the first one's saved file.
+        let store = ChurchStore(directory: dir.appendingPathComponent(UUID().uuidString, isDirectory: true))
         store.seedTwoGroups()
         return store
     }
@@ -54,9 +55,11 @@ final class StoreRedrawTests: XCTestCase {
         XCTAssertTrue(told(seeded(), reading: { _ = $0.ink(self.ownSong, key: "D", capo: 0, lyricsOnly: false) }, after: draw))
     }
 
-    func testWritingALineNoteDoesNotTellAReaderOfSongsOrOfInk() {
+    /// Drawings and typed notes are one area, so a note tells a reader of notes and of ink, and no reader of songs or settings.
+    func testWritingALineNoteTellsAReaderOfNotesButNotOfSongsOrSettings() {
         XCTAssertFalse(told(seeded(), reading: { _ = $0.songs }, after: note))
-        XCTAssertFalse(told(seeded(), reading: { _ = $0.ink(self.ownSong, key: "D", capo: 0, lyricsOnly: false) }, after: note))
+        XCTAssertFalse(told(seeded(), reading: { _ = $0.prefs(self.churchSong) }, after: note))
+        XCTAssertTrue(told(seeded(), reading: { _ = $0.lineNotes(self.churchSong) }, after: note))
     }
 
     func testEndingASyncRoundDoesNotTellAReaderOfSongsOrOfTheLibrary() {
