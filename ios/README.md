@@ -28,7 +28,7 @@ The Swift code is formatted with swift-format and the rules in `.swift-format` (
 `.git-blame-ignore-revs` lists the commits that reformatted code and fixed what the formatter flagged: run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in each clone so `git blame` skips them (GitHub reads the file by itself).
 The sender opens the pull request, with a plain `Closes #<issue number>` in the text so GitHub links the issue.
 `.githooks/pre-push` refuses any push whose remote is not `origin`, and takes only two kinds of ref there: a branch other than `main` and `release/*` whose tree has a gate record (a `tmp/` branch or a commit already on `origin`'s default branch needs none), and new `refs/tags/v*` tags, which `ios/Tools/release.py upload` makes (`docs/RELEASING.md`); turn it on once in each clone with `git config core.hooksPath .githooks`.
-`baseline gate` runs its tests in two parts: the `extra_tests` list in `.baseline/profile.json` runs the push hook's tests (`python3 scripts/test_gate_guard_clone.py`), `python3 ios/Tools/test_task_simulator.py`, `python3 ios/Tools/test_hot_reload.py` and the release and name tests, and `baseline tests` picks the unit test classes a change reaches (`.baseline/profile.json`, `picker`) and runs them with `ios/Tools/gate_unit_tests.sh`, each test allowed 60 seconds, every class when the change touches shared set-up.
+`baseline gate` runs its tests in two parts: the `extra_tests` list in `.baseline/profile.json` runs the tests listed in `docs/CI-CD.md`, and `baseline tests` picks the unit test classes a change reaches (`.baseline/profile.json`, `picker`) and runs them with `ios/Tools/gate_unit_tests.sh`, each test allowed 60 seconds, every class when the change touches shared set-up.
 The runs of one gate (the `baseline tests` process, which `baseline gate` starts and which is the nearest ancestor of `gate_unit_tests.sh`) share one build: the first run builds with `build-for-testing` and leaves a marker named for the gate in `$TMPDIR/PL-gate-build`, and each run tests with `test-without-building`; the next run that finds the gate gone deletes the marker.
 A run with no such gate above it, such as one by hand or the nightly run's, runs one `xcodebuild test` (`python3 ios/Tools/test_gate_unit_tests.py` tests this).
 Each unit test run goes on its own copy of `PL-gate iPhone 18 Pro`, named `PL-gate run <the run's process id> iPhone 18 Pro` and deleted when the run ends, so every run starts with the app's data fresh; `ios/Tools/make_gate_simulator.sh` makes the simulator it copies the first time: the unit tests run inside the app, and on a simulator another run uses at the same time, that run's own app can come to the front and leave this one in the background, where `ScreenAwakeTests` rightly finds auto-lock back on.
@@ -87,7 +87,7 @@ The lint step also runs `ios/Tools/check_presentations.py`, which fails a sheet 
   - the song editor's draft (`SongEditorDraft.swift`: the chart as typed, the credits and tags lifted from its directives and written back above it on save),
   - song tags (`ChordKit/SongTags.swift`, the Song-dependent parts in `Domain/SongTagsOfSongs.swift`, PLS-330: each tag a ChordPro `{tag: ...}` line in the chart, compared without case or accents, and the Library's tag filter) and, in `PraiseLineup/Store`, the church store (`ChurchStore` and its extensions: songs, per-song preferences, team tempo, ready marks, who this person is, the leader's assignments, lineups, song revisions, the feed) saved to Application Support.
 - `PraiseLineup/Import` – the SongSelect PDF reader (PDFKit text layer to chart, chords over their syllables), the readers for ChordPro, OnSong, plain text, Word (.docx), RTF, any other PDF chord sheet with selectable text and pictures (read on the phone, then checked on a page showing the picture beside the chart; Add song's Import a chord sheet also offers Photos, and Scan with the camera, `Screens/Library/DocumentScanner.swift`, whose pages scanned together are one song) of chord sheets (PDF or image files, read by `PictureSheet` with Vision text recognition, each chord kept over its words) (all through the pasted-chart reader; a sheet needs no CCLI number, copyright line or key, and a missing title is the file name), and the import model: one song per CCLI number, the review of what will be saved and what could not be read.
-- `PraiseLineup/PracticeAudio` – the metronome: sample-accurate scheduling on an `AVAudioEngine` with a player node pair for each voice (`DrumKit` makes the click, kick, snare, hi-hat, side stick, shaker and drumsticks in code; `MetronomePattern` holds each sound's hits per time signature and counts 6/8 as two big beats), a sound choice and volume kept on the phone, count-in, tap tempo; stage mode's pad (`PadSound` makes a soft loop in code on a key's root with its fifth and octaves and no third, `PadEngine` loops each key on a player node of its own, `PadMix` fades one key across to the next on an equal-power curve, and `PlaybackSession` lets the audio session go only once the click, the pad and any microphone listen are all done); the tuner (YIN pitch detection on 2,048-sample windows from a microphone tap, asked for only when the Tuner page opens).
+- `Packages/PracticeAudio` – the metronome: sample-accurate scheduling on an `AVAudioEngine` with a player node pair for each voice (`DrumKit` makes the click, kick, snare, hi-hat, side stick, shaker and drumsticks in code; `MetronomePattern` holds each sound's hits per time signature and counts 6/8 as two big beats), a sound choice and volume kept on the phone, count-in, tap tempo; stage mode's pad (`PadSound` makes a soft loop in code on a key's root with its fifth and octaves and no third, `PadEngine` loops each key on a player node of its own, `PadMix` fades one key across to the next on an equal-power curve, and `PlaybackSession` lets the audio session go only once the click, the pad and any microphone listen are all done); the tuner (YIN pitch detection on 2,048-sample windows from a microphone tap, asked for only when the Tuner page opens).
   The Play along tool (an own-audio player) was removed in PLS-890; `PlayAlongLeftovers` deletes the Audio folder and the `playerFile` setting once at launch.
 - `PraiseLineup/KeyFinder` – FFT analysis to find a recording's key: analyzes the song chart in all 12 keys and scores each against the microphone input or an audio file (`KeyFinder`), shows the three best matches on a sheet (`KeyDetectionSheet`), and saves the chosen key when the user taps one.
   Audio files are imported from the Files app (MP3, M4A, WAV, AIFF).
@@ -153,6 +153,9 @@ The lint step also runs `ios/Tools/check_presentations.py`, which fails a sheet 
   Main-actor code is tested in XCTest or in a `.serialized` Swift Testing suite: Swift Testing starts tests together, and each test's time limit runs while it waits for the main actor.
   `ios/Tools/check_test_actors.py` (tested by `test_check_test_actors.py`) is a lint step that fails a unit test file that uses XCTest and has no main-actor test; the files written before the rule are on `.baseline-lint-known`.
   `ios/Tools/check_folder_order.py` (tested by `test_check_folder_order.py`) is a lint step that fails a new reference from a folder of `ios/PraiseLineup` to a folder above it in the order in `docs/ARCHITECTURE.md` ("Folder order"); the references from before the rule are on `.baseline-lint-known`, per file, and `python3 ios/Tools/check_folder_order.py --report` counts them for each pair of folders.
+  `ios/Tools/check_doc_facts.py` (tested by `test_check_doc_facts.py`) is a lint step that fails a code span in a document that names a path, a test class or method, a `-pl` launch argument or a `PL_` setting the tree lacks.
+  `ios/Tools/doc_blocks.py` (tested by `test_doc_blocks.py`) writes the generated lists in the documents (`--write`) and fails when one differs.
+  The misses from before the rules are on `.baseline-lint-known`.
   The UI suites also include four screenshot harnesses.
   Suites that need set-up:
   - `MicrophoneListenUITests` listens through the Mac's microphone, so it runs only with `TEST_RUNNER_PL_LIVE_MICROPHONE=1` and skips otherwise.
@@ -174,6 +177,112 @@ Test set-up is compiled by configuration: the seeds that fill the store for a pi
 `ios/Tools/check_archive.py` fails an archive whose binary or dSYM holds one of those names.
 `AppDependencies.make()` (`App/AppDependencies.swift`) reads `LaunchState` and `LaunchRoute` once at start-up, builds the store, models and services (live or with a test's stand-ins), and gives each type what it needs (a property, a constructor argument or an environment value such as `\.songLaunch`); no file outside `App/` reads `LaunchState`, `LaunchRoute` or `CommandLine`, and `PraiseLineupApp.init` only calls it.
 A few settings outside `App/` (`-plServer`, `-plAnalyticsEcho`, `-plScan`, `-plDesignSystem`, `-plTiming`) are still read from user defaults where they are used.
+
+The launch arguments the app code names (what each does is in the comment beside it, in `ios/PraiseLineup/App/LaunchState.swift` and the files that read it):
+
+<!-- generated:launch-arguments by ios/Tools/doc_blocks.py; run it with --write -->
+- `-plAnalyticsEcho`
+- `-plDesignSystem`
+- `-plIdentity`
+- `-plImport`
+- `-plImportLineup`
+- `-plImportSave`
+- `-plOpenLink`
+- `-plOpenPush`
+- `-plPayments`
+- `-plResetStore`
+- `-plRoute`
+- `-plScan`
+- `-plServer`
+- `-plSilentAudio`
+- `-plSmoke`
+- `-plSmokeShots`
+- `-plState`
+- `-plStore`
+- `-plSwitchesOn`
+- `-plTestName`
+- `-plTestSignIn`
+- `-plTiming`
+- `-plTimingReadout`
+- `-plTimingServices`
+- `-plTimingStore`
+<!-- /generated:launch-arguments -->
+
+The UI test classes in `ios/PraiseLineupUITests`:
+
+<!-- generated:ui-suites by ios/Tools/doc_blocks.py; run it with --write -->
+- `AccessibilityAuditTests`
+- `AppStoreScreenshots`
+- `AppleMusicStripUITests`
+- `BandUITests`
+- `ChartEditUITests`
+- `ChartStateScreenshots`
+- `ChordDiagramUITests`
+- `ChordLightsUITests`
+- `ChordTimingUITests`
+- `ChurchEventsUITests`
+- `CrashReportsTests`
+- `DeviceWordsUITests`
+- `EditorScreenshots`
+- `EditorUITests`
+- `FirstRunUITests`
+- `FirstSongsUITests`
+- `FixedDateUITests`
+- `GigUITests`
+- `GroupsUITests`
+- `InkUITests`
+- `JustMeUITests`
+- `LibraryHomeUITests`
+- `LicensedCatalogUITests`
+- `LightThemePickerUITests`
+- `LineNoteUITests`
+- `LineupServerChurchUITests`
+- `LineupStageUITests`
+- `ListenStripUITests`
+- `MetronomeSoundUITests`
+- `MetronomeToolUITests`
+- `MicrophoneListenUITests`
+- `NewReleasesUITests`
+- `NotificationSettingsUITests`
+- `OwnerAdminUITests`
+- `PadChartColumnUITests`
+- `PadLibrarySearchUITests`
+- `PerformanceUITests`
+- `PlusUITests`
+- `PracticeLoopUITests`
+- `PushDeliveryUITests`
+- `PushOpensUITests`
+- `RolesUITests`
+- `RotatedPadUITests`
+- `SameNameUITests`
+- `ScanChordSheetUITests`
+- `SetlistPlaylistUITests`
+- `SettingsRowsUITests`
+- `ShareFromSafariUITests`
+- `SheetPressUITests`
+- `ShotComparisonTests`
+- `SidebarSelectionUITests`
+- `SingerKeysUITests`
+- `SongChartUITests`
+- `SongOrderUITests`
+- `SongProgressUITests`
+- `SongTagsUITests`
+- `SpotifyAttributionUITests`
+- `StageModeUITests`
+- `StarterSongsUITests`
+- `SundayStageScreenshots`
+- `SundayUITests`
+- `TaglineAndVerseUITests`
+- `TeamFeedUITests`
+- `TeamToolsScreenshots`
+- `TodaysPracticeUITests`
+- `TunerPickerUITests`
+- `TunerUITests`
+- `TwoDeviceJourney`
+- `UITestCase`
+- `WelcomeSignInUITests`
+- `WelcomeStatusBarUITests`
+<!-- /generated:ui-suites -->
 
 Launch arguments (used by tests and screenshots): every Debug launch with `-plResetStore` or `-plRoute` (all the UI tests) and no `-plTestSignIn` reads a fixed clock, Wednesday 11 November 2026 at 09:00 running on from launch (`PLClock`), so seeded dates and what is coming or past do not move with the day the suite runs (a server-signed-in launch keeps the device's clock, since the server stamps its own dates); `-plState groups=2` seeds Ruth Jansen, a drummer in New Life Church and The Wanderers (a band), with no server behind her and sync off, for Lineup, Groups and the group chips in the Library; with `earlier=1` it adds three past Sundays and a past gig for Lineup's Earlier list, and `lastused=1` after it makes her the church's leader with a song in the third-last Sunday, for the setlist editor's Last used marks, and `large=400` adds a big church for the speed tests (`ChurchStore+LargeChurch.swift`);
 
