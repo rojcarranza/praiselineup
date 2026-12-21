@@ -20,12 +20,12 @@ struct SongEditorDraft: Equatable {
     /// Tags such as Communion or Fast (PLS-330), saved as `{tag: ...}` lines above the chart.
     var tags: [String] = []
 
-    /// The chart as `text` reads, parsed once each time the text changes rather than each time the editor reads it: a key typed into any field
+    /// What the text holds, read with the chart: the chord count and notation for the status line, a lone web address, and whether Beats per chord
+    /// applies. The chart is parsed once each time the text changes rather than each time the editor reads it: a key typed into any field
     /// redraws the editor, which reads the chart for Save, the live preview and the beats per chord, and on a long song each read took a whole
     /// parse (issue #1209). Only `read()` writes it.
-    private(set) var chart = ChordPro.parse("")
-    /// What the text holds, read with the chart: the chord count and notation for the status line, a lone web address, and whether Beats per chord applies.
     private(set) var reading = SongTextReading.read("")
+    var chart: ChordProSong { reading.chart }
     /// The chart's lines that have chords, but not bar rows, whose beats the bars already say: worked out with the chart and again when the
     /// time signature changes, as each guesses its beats from the words.
     private(set) var beatsLines: [BeatsLine] = []
@@ -75,7 +75,6 @@ struct SongEditorDraft: Equatable {
     /// Reads `text` once: the chart, the status and, only when the text holds nothing but bracket chords, the lines Beats per chord offers.
     private mutating func read() {
         reading = SongTextReading.read(text)
-        chart = reading.chart
         refreshBeats()
     }
 

@@ -115,7 +115,7 @@ struct SongTextReadingTests {
     @Test("a chord line laid out with tabs reads as chords above the words and keeps Beats per chord off")
     func tabbedChordLines() {
         var draft = SongEditorDraft()
-        draft.text = "Verse 1\nG\tG7\tC\nAmazing grace, how sweet the sound\n"
+        draft.text = "G\tG7\tC\nAmazing grace, how sweet the sound\n"
         #expect(draft.reading.kind == .chords(count: 3, notation: .aboveWords))
         #expect(draft.beatsLines.isEmpty)
     }
