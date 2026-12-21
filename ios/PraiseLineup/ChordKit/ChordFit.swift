@@ -4,7 +4,7 @@ import Foundation
 /// is kept beside the chart and never written into it.
 enum ChordFit {
     /// `recordingTempo` is the recording's, when its lookup found one: the chart is timed at that pace, or not at all when its own tempo is too far from it.
-    static func outcome(chordPro: String, beatsPerBar: Int, chartTempo: Int, lyrics: TimedLyrics, recordingTempo: Double?) -> ChordTimingMachine.Outcome {
+    static func outcome(chordPro: String, beatsPerBar: Int, chartTempo: Int, lyrics: TimedLyrics, recordingTempo: Double?) -> ChordFitOutcome {
         let chart = ChordPro.parse(chordPro)
         let sections = chart.sections
         let tempo: Double

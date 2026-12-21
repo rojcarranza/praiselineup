@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA0000000000000000009D03 /* GroupColorTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000009C03 /* GroupColorTokens.swift */; };
+		AA0000000000000000009D02 /* ChordMarkKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000009C02 /* ChordMarkKind.swift */; };
+		AA0000000000000000009D01 /* InkAnchor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000009C01 /* InkAnchor.swift */; };
 		AA0000000000000000000201 /* PraiseLineupWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000204 /* PraiseLineupWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA0000000000000000000301 /* PraiseLineupNotifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000304 /* PraiseLineupNotifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA0000000000000000000101 /* SpotifyiOS in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000102 /* SpotifyiOS */; };
@@ -109,6 +112,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AA0000000000000000009C03 /* GroupColorTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GroupColorTokens.swift; path = PraiseLineup/DesignSystem/Tokens/GroupColorTokens.swift; sourceTree = "<group>"; };
+		AA0000000000000000009C02 /* ChordMarkKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordMarkKind.swift; path = PraiseLineup/ChordKit/ChordMarkKind.swift; sourceTree = "<group>"; };
+		AA0000000000000000009C01 /* InkAnchor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = InkAnchor.swift; path = PraiseLineup/ChordKit/InkAnchor.swift; sourceTree = "<group>"; };
 		AA0000000000000000000002 /* PraiseLineup.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PraiseLineup.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000003 /* PraiseLineupTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PraiseLineupTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000004 /* PraiseLineupUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PraiseLineupUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -132,7 +138,7 @@
 		AA0000000000000000000505 /* ChordsAboveWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordsAboveWords.swift; path = PraiseLineup/ChordKit/ChordsAboveWords.swift; sourceTree = "<group>"; };
 		AA0000000000000000000506 /* PitchSpelling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PitchSpelling.swift; path = PraiseLineup/ChordKit/PitchSpelling.swift; sourceTree = "<group>"; };
 		AA0000000000000000000507 /* Song.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Song.swift; path = PraiseLineup/Domain/Song.swift; sourceTree = "<group>"; };
-		AA0000000000000000000508 /* SongTags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SongTags.swift; path = PraiseLineup/Domain/SongTags.swift; sourceTree = "<group>"; };
+		AA0000000000000000000508 /* SongTags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SongTags.swift; path = PraiseLineup/ChordKit/SongTags.swift; sourceTree = "<group>"; };
 		AA0000000000000000009A01 /* GodRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GodRule.swift; path = PraiseLineup/Domain/GodRule.swift; sourceTree = "<group>"; };
 		AA0000000000000000000509 /* ChordMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordMarks.swift; path = PraiseLineup/Domain/ChordMarks.swift; sourceTree = "<group>"; };
 		AA0000000000000000000510 /* CCLINumber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CCLINumber.swift; path = PraiseLineup/Domain/CCLINumber.swift; sourceTree = "<group>"; };
@@ -303,6 +309,9 @@
 				AA0000000000000000000527 /* Avatar.swift */,
 				AA0000000000000000000528 /* LineNotes.swift */,
 				AA0000000000000000000529 /* SongLicence.swift */,
+				AA0000000000000000009C03 /* GroupColorTokens.swift */,
+				AA0000000000000000009C02 /* ChordMarkKind.swift */,
+				AA0000000000000000009C01 /* InkAnchor.swift */,
 				AA0000000000000000000900 /* Figtree-Regular.ttf */,
 				AA0000000000000000000901 /* Figtree-Medium.ttf */,
 				AA0000000000000000000902 /* Figtree-SemiBold.ttf */,
@@ -635,6 +644,9 @@
 				AA0000000000000000000727 /* Avatar.swift in Sources */,
 				AA0000000000000000000728 /* LineNotes.swift in Sources */,
 				AA0000000000000000000729 /* SongLicence.swift in Sources */,
+				AA0000000000000000009D03 /* GroupColorTokens.swift in Sources */,
+				AA0000000000000000009D02 /* ChordMarkKind.swift in Sources */,
+				AA0000000000000000009D01 /* InkAnchor.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

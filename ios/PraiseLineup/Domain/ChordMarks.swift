@@ -5,15 +5,6 @@ import Foundation
 // again when the team changes a line, and drop it, with a word to the person, when its chord is gone. Chords are kept as the team
 // writes them, in the song's key, and move with the key and the capo as the chart does. Marks travel with the song's prefs.
 
-enum ChordMarkKind: Hashable, Codable {
-    case hide
-    case strike
-    /// The chord played instead, written in the song's key.
-    case play(String)
-    /// A chord this person added over a word (PLS-171). Only the chart's drawing carries it, a ChordMark never does.
-    case added
-}
-
 struct ChordMark: Hashable, Codable {
     var anchor: InkAnchor
     /// The team's chord as written in the chart.

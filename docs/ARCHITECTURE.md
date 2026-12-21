@@ -64,11 +64,12 @@ Folders inside the app target, as built:
 | Folder | Responsibility |
 |---|---|
 | `App/` | Launch, `AppDependencies` (builds the store, models and services from the launch arguments, live or for a UI test; no file outside `App/` reads `LaunchState`, `LaunchRoute` or `CommandLine`), root view, the tab bar and iPad sidebar, Stage opening (App Intents, the `praiselineup://stage` link), Focus filter, Live Activity start and end, screen-awake control, and the erase of this device's choices (`DeviceErase`, TECH-SPEC section 7). |
-| `Domain/` | `ChurchStore` (the one state object, saved to `church.json`), the models, and the rules as plain functions: roles, schedule, chord marks, ink, song tags, word filter. |
+| `Domain/` | The models and the rules as plain functions: roles, schedule, chord marks, ink, song tags of songs, word filter, group looks and kinds, the library's rows. Nothing here reads `ChurchStore`, the server's types or a screen. |
+| `Store/` | `ChurchStore` (the one state object, saved to `church.json`) with its extensions by area, `ChurchState` and `StoreFile`, the drawings and line notes it keeps, and the pieces of the models that need the store or the server's types. |
 | `Sync/` | The outbox (`Outbox.swift`, one value: queued changes that name a thing, not a request body, and the one on its way), light and full sync rounds (a round keeps the group it started with and also sends every group's waiting changes), one first-save value per new item (`FirstSave.swift`), conflict handling. See [TECH-SPEC.md](TECH-SPEC.md) section 6. |
 | `Account/` | `APIClient` (hand-written, no generated client), account and session state (`Session`: signed out, loading groups, no groups, in group, ended), profile photos (`ProfilePhotos.swift`), Sign in with Apple, Google sign-in, the Keychain session store, server choice, app status and banners. |
 | `Screens/` | Every screen, including the song page, chart editor, stage mode, Settings, Members, Owner admin. |
-| `ChordKit/` | ChordPro parsing, transposing with sharps and flats, capo, Nashville numbers, arrangement, the SongSelect and paste readers' output. |
+| `ChordKit/` | ChordPro parsing, the chart's anchors (`InkAnchor`), chord mark kinds, song tags, the outcome of fitting a chart to a recording (`ChordFitOutcome`), transposing with sharps and flats, capo, Nashville numbers, arrangement, the SongSelect and paste readers' output. |
 | `ChordDiagrams/` | Guitar and ukulele shapes from chords-db (MIT), bundled as JSON and corrected by `patch_chords.py`; a lookup that shows a fingering only when its notes are the chord's (`ChordShapes.swift`, reading the quality with `ChordKit/ChordQuality.swift`); and a piano keyboard worked out from the same reading. |
 | `PracticeAudio/` | Metronome on the audio clock, tuner (YIN pitch), stage pad, and the backing band: `BandArranger` and `BandStyle` turn the chart's chords in time into drum hits, bass notes and pad chords, `BandSound` makes the bass and pad in code, and `BandLanes` plays them beside the click's drum lanes in `ClickPlayer` on the same sample clock. |
 | `KeyFinder/` | Key detection from a recording against the chart, in 12 keys. |
@@ -84,6 +85,33 @@ The code as built is the folders above.
 ChordKit and the other modules are folders in the app target, not Swift packages.
 The only Swift package is Spotify's SDK.
 
+## Folder order
+
+Each folder of the app target uses only folders below it in this list, lowest first (item 5 of PLS-1091, step one).
+The app is one Swift module, so the compiler does not enforce it: `ios/Tools/check_folder_order.py`, a lint step of `baseline lint .`, fails a new reference to a name declared in a folder above (`--report` counts them for each pair of folders).
+
+1. `ChordKit/` - ChordPro, chords, timing, song tags and the anchors of a chart.
+2. `ChordDiagrams/` - guitar, ukulele and piano shapes.
+3. `PracticeAudio/` - click, pad, tuner and the backing band.
+4. `Domain/` - the models and rules.
+5. `Import/` - song readers.
+6. `Account/` - sign-in, the session and the server client.
+7. `Diagnostics/` - crash and hang reports.
+8. `Purchase/` - Plus.
+9. `DesignSystem/` - tokens and components.
+10. `Store/` - `ChurchStore` and its areas.
+11. `Listen/` - Spotify, Apple Music, timed lyrics.
+12. `Sync/` - the outbox and rounds.
+13. `Notifications/` - push, reminders and the Calendar link.
+14. `KeyFinder/` - key detection.
+15. `Analytics/` - anonymous signals.
+16. `Screens/` - every screen.
+17. `App/` - launch, the root view and where a person is.
+
+`ChordKit/`, `ChordDiagrams/`, `PracticeAudio/` and `Domain/` are the bottom: they use nothing above them, so they can become packages (step two).
+Middle folders still hold upward references from before the check existed (for example `Store/` reading Sync's types, and `Screens/` reading `App/`'s); `.baseline-lint-known` lists them per file, and a count may shrink but never grow.
+To move a type down, move the declaration to the lowest folder that uses it, or split the part that needs a higher folder into an extension in that folder.
+
 ## State machines
 
 The app's state machines (one thing with a few named states, such as first run, a setlist's phase or the click's owner) are listed with their states and moves in the map file `ios/PraiseLineup/.architecture.json`, beside the top `.architecture.json`.
@@ -95,7 +123,7 @@ The four rules every machine follows, and the plan that fixes the machines not y
 
 | What | Where | Notes |
 |---|---|---|
-| Songs, dates, groups, own songs, preferences, ink, chord marks | `church.json` in Application Support | One JSON file, written atomically by `ChurchStore`. A parked group's rows are saved under `rows` and carry the person they belong to (`owner`); a file saved before reads the old shape once and writes the new one, and a file with no saved `sessionState` reads as the session its account implies. A file the app cannot decode at launch is moved aside, unchanged, as `church-unreadable-<UTC time>.json` in the same folder and a new store starts; a file it cannot read at all is left in place and nothing writes it that launch (`Domain/StoreFile.swift`). Either is logged under subsystem `com.rojcarranza.praiselineup`, category `store`, and Start over deletes what was kept. A saved field a file from an earlier build may lack is a plain value that decodes a missing key as its default (`init(from:)` with `KeyedDecodingContainer.decode(_:default:)` in `Domain/SavedField.swift`); key names do not change, so the file and the server's JSON read as before. Saves and sends log their failure instead of dropping it, through `PLLog` (`Domain/PLLog.swift`): `ChurchStore.save()` logs an encode or write failure under category `store`, and the API client logs a request it could not send, refuse or decode under category `sync`, with the invite code and push token of a path hidden (paths and key names as public; never a song's words, a name or post text). Smaller saves log under `practice`, `account`, `notifications`, `listen` (chord timing, recording answers, listen links) and `share` (the share panel's and widget's files). Reads that fall back to a default on purpose (a missing cache, a refresh that is tried again) are left as `try?`. GRDB was the plan ([TECH-SPEC.md](TECH-SPEC.md) section 2); it is not used. |
+| Songs, dates, groups, own songs, preferences, ink, chord marks | `church.json` in Application Support | One JSON file, written atomically by `ChurchStore`. A parked group's rows are saved under `rows` and carry the person they belong to (`owner`); a file saved before reads the old shape once and writes the new one, and a file with no saved `sessionState` reads as the session its account implies. A file the app cannot decode at launch is moved aside, unchanged, as `church-unreadable-<UTC time>.json` in the same folder and a new store starts; a file it cannot read at all is left in place and nothing writes it that launch (`Store/StoreFile.swift`). Either is logged under subsystem `com.rojcarranza.praiselineup`, category `store`, and Start over deletes what was kept. A saved field a file from an earlier build may lack is a plain value that decodes a missing key as its default (`init(from:)` with `KeyedDecodingContainer.decode(_:default:)` in `Domain/SavedField.swift`); key names do not change, so the file and the server's JSON read as before. Saves and sends log their failure instead of dropping it, through `PLLog` (`Domain/PLLog.swift`): `ChurchStore.save()` logs an encode or write failure under category `store`, and the API client logs a request it could not send, refuse or decode under category `sync`, with the invite code and push token of a path hidden (paths and key names as public; never a song's words, a name or post text). Smaller saves log under `practice`, `account`, `notifications`, `listen` (chord timing, recording answers, listen links) and `share` (the share panel's and widget's files). Reads that fall back to a default on purpose (a missing cache, a refresh that is tried again) are left as `try?`. GRDB was the plan ([TECH-SPEC.md](TECH-SPEC.md) section 2); it is not used. |
 | Changes waiting to be sent | The outbox, inside the same store | Sent in order when online. |
 | Session token | Keychain (`KeychainSessionStorage`) | Never in defaults or files. |
 | Spotify tokens | Keychain, marked "this device only" | Nothing reaches the server. Erasing the phone removes them. |

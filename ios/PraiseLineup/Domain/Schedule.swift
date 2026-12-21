@@ -164,6 +164,9 @@ struct GigSet: Hashable, Codable {
 
 /// One Sunday, gig or rehearsal on the schedule: when it is, how far its lineup is, and who plays what (nil means unassigned).
 struct Service: Identifiable, Hashable, Codable {
+    /// A service runs an hour and a half (the lineup has no end time).
+    static let length: TimeInterval = 90 * 60
+
     var id: String
     var date: Date
     var lineup: SetlistPhase = .none
@@ -338,12 +341,6 @@ extension ServiceRole {
         if has(["kid", "youth", "child", "choir", "team"]) { return "users" }
         return "user"
     }
-}
-
-/// A part or the line under a person's name ("Leader · Acoustic guitar") as a person reads it. The English words are what is saved and
-/// compared; a role a leader typed has no entry in the catalog and shows as typed.
-func plRoleText(_ role: String) -> String {
-    role.components(separatedBy: " · ").map(plLocalizedString).joined(separator: " · ")
 }
 
 /// "3 of 5 songs ready", with the singular for a setlist of one.
