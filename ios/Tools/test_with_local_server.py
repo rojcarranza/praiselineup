@@ -143,5 +143,86 @@ class TheServerBuild(unittest.TestCase):
             os.kill(pid, 0)
 
 
+class BackendCloneBehindItsOrigin(unittest.TestCase):
+    """Intent (PLS-1219: a backend clone behind its origin lacked the licensed catalog's routes, so the app's catalog test failed for the
+    clone, not the app): a run whose backend clone is on a branch behind its origin/main stops, naming the clone, before it uses Docker;
+    PL_ALLOW_STALE_BACKEND=1 tests it anyway; a detached checkout, as the nightly's own, is tested as it is."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        self.git_env = dict(os.environ, GIT_CONFIG_GLOBAL=os.path.join(self.tmp, "gitconfig"), GIT_CONFIG_NOSYSTEM="1")
+        with open(os.path.join(self.tmp, "gitconfig"), "w") as f:
+            f.write("[user]\n\tname = Test\n\temail = test@example.invalid\n[commit]\n\tgpgsign = false\n")
+        self.origin = os.path.join(self.tmp, "origin.git")
+        self.backend = os.path.join(self.tmp, "backend")
+        self.git(self.tmp, "init", "--quiet", "--bare", "-b", "main", self.origin)
+        self.git(self.tmp, "init", "--quiet", "-b", "main", self.backend)
+        self.commit(self.backend, "Package.swift")
+        self.git(self.backend, "remote", "add", "origin", self.origin)
+        self.git(self.backend, "push", "--quiet", "origin", "main")
+        bins, home = os.path.join(self.tmp, "bin"), os.path.join(self.tmp, "home")
+        for d in (bins, home):
+            os.makedirs(d)
+        self.marks = os.path.join(self.tmp, "marks.txt")
+        self.engine_up = os.path.join(self.tmp, "engine-up")
+        open(self.marks, "w").close()
+        open(self.engine_up, "w").close()
+        path = os.path.join(bins, "docker")
+        with open(path, "w") as f:
+            f.write(DOCKER)
+        os.chmod(path, 0o755)
+        self.env = dict(self.git_env, PATH=bins + ":" + os.environ["PATH"], HOME=home, PL_BACKEND_DIR=self.backend,
+                        PL_MARKS=self.marks, PL_ENGINE_UP=self.engine_up)
+
+    def git(self, cwd, *args):
+        return subprocess.run(["git", *args], cwd=cwd, env=self.git_env, capture_output=True, text=True, check=True).stdout  # baseline:allow-test-process: a scratch git repository
+
+    def commit(self, repo, name):
+        with open(os.path.join(repo, name), "w") as f:
+            f.write("x\n")
+        self.git(repo, "add", "-A")
+        self.git(repo, "commit", "--quiet", "-m", name)
+
+    def advance_origin(self):
+        other = os.path.join(self.tmp, "other")
+        self.git(self.tmp, "clone", "--quiet", self.origin, other)
+        self.commit(other, "newer.txt")
+        self.git(other, "push", "--quiet", "origin", "main")
+
+    def run_script(self, **env):
+        proc = subprocess.run(["/bin/sh", SCRIPT, "true"], env=dict(self.env, **env), capture_output=True, text=True, timeout=60)  # baseline:allow-test-process: the script under test is a shell script
+        with open(self.marks) as f:
+            return proc, f.read()
+
+    def test_a_clone_behind_its_origin_stops_before_docker(self):
+        self.advance_origin()
+        proc, marks = self.run_script()
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn(f"The backend clone {self.backend} is 1 commits behind its origin/main", proc.stderr)
+        self.assertEqual(marks, "", "the run reached Docker")
+
+    def test_a_clone_behind_its_origin_runs_when_allowed(self):
+        self.advance_origin()
+        proc, marks = self.run_script(PL_ALLOW_STALE_BACKEND="1")
+        self.assertNotIn("behind its origin/main", proc.stderr)
+        self.assertIn("docker", marks)
+
+    def test_a_clone_level_with_its_origin_runs(self):
+        proc, marks = self.run_script()
+        self.assertNotIn("behind its origin/main", proc.stderr)
+        self.assertIn("docker", marks)
+
+    def test_a_detached_checkout_is_tested_as_it_is(self):
+        checkout = os.path.join(self.tmp, "checkout")
+        self.git(self.backend, "worktree", "add", "--detach", "--quiet", checkout, "main")
+        self.advance_origin()
+        self.git(self.backend, "fetch", "--quiet", "origin", "main")
+        proc, marks = self.run_script(PL_BACKEND_DIR=checkout)
+        self.assertNotIn("behind its origin/main", proc.stderr)
+        self.assertIn("docker", marks)
+
+
 if __name__ == "__main__":
     unittest.main()

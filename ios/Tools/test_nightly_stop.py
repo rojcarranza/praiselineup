@@ -139,7 +139,7 @@ class StoppedRun(unittest.TestCase):
         self.home = os.path.join(self.tmp.name, "nightly")
         self.marks = os.path.join(self.tmp.name, "marks.txt")
         open(self.marks, "w").close()
-        self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PL_NIGHTLY_HOME=self.home, PL_MARKS=self.marks, PL_BACKEND_DIR="/nonexistent")
+        self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PL_NIGHTLY_HOME=self.home, PL_MARKS=self.marks)
 
     def run_script(self, args, stop_in_build=False, env=None):
         """Runs the script in its own process group; with stop_in_build, once the build has started (its stand-in marks it)

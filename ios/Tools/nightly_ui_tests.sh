@@ -50,7 +50,7 @@
 #
 # It tests origin/main in a checkout of its own (--ref picks another ref, --here the working copy this script is in), so the
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PL_BACKEND_DIR is
-# the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend; a --here run tests that clone as it is and stops when it is behind its origin/main, unless PL_ALLOW_STALE_BACKEND=1). The result goes to the run's folder (summary.md, the logs and the .xcresult
+# the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend, which a --here run tests as it is; with_local_server.sh stops when that clone is behind its origin/main unless PL_ALLOW_STALE_BACKEND=1). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and, when PL_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
 # on that issue; a comment that fails says why (post_summary). A run deletes its DerivedData folders and checkouts when it ends, and the next run what a killed one left; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh starts it once a night with launchd.
 #
@@ -411,20 +411,6 @@ else
 fi
 if [ $mode = here ]; then
   backend_src=$backend_repo
-  # The clone is tested as it is, so one that is behind its origin lacks routes the app's tests need (the licensed catalog test failed
-  # for it) and fails them as if the app were broken. Only the stages that start the backend's server or run its tests look: speed,
-  # archive and mac never use it. PL_ALLOW_STALE_BACKEND=1 tests the clone anyway.
-  uses_backend=""
-  case " $only " in *" phones "*|*" ipad "*|*" live "*|*" journey "*|*" tsan "*) uses_backend=1 ;; esac
-  [ -n "$only" ] || uses_backend=1
-  if [ -n "$uses_backend" ] && [ -f "$backend_repo/Package.swift" ] && [ -z "${PL_ALLOW_STALE_BACKEND:-}" ]; then
-    git -C "$backend_repo" fetch --quiet origin main || log "could not fetch the backend's origin"
-    behind=$(git -C "$backend_repo" rev-list --count HEAD..origin/main 2> /dev/null || echo 0)
-    if [ "${behind:-0}" -gt 0 ]; then
-      log "the backend clone $backend_repo is $behind commits behind its origin/main: update it, or set PL_BACKEND_DIR to another checkout, or PL_ALLOW_STALE_BACKEND=1 to test it as it is"
-      exit 1
-    fi
-  fi
 elif [ -f "$backend_repo/Package.swift" ]; then
   backend_work="$home_dir/backend-$stamp"
   git -C "$backend_repo" fetch --quiet origin main || log "could not fetch the backend's origin"
