@@ -10,24 +10,24 @@
     { "name": "App shell", "path": "ios/PraiseLineup/App", "about": "Launch, the root view and where a person is", "group": "What a person sees" },
     { "name": "Song page", "path": "ios/PraiseLineup/Screens/Song", "about": "A song's chart, drawing, Edit chart and the click beside it", "group": "What a person sees" },
     { "name": "Stage mode", "path": "ios/PraiseLineup/Screens/Stage", "about": "The full-screen set a band plays from", "group": "What a person sees" },
+    { "name": "Tools", "path": "ios/PraiseLineup/Screens/Tools", "about": "The Tools page: the metronome and the tuner", "group": "What a person sees" },
     { "name": "Import", "path": "ios/PraiseLineup/Import", "about": "Reads songs from pictures and files", "group": "What a person sees" },
-    { "name": "ChordKit", "path": "ios/PraiseLineup/ChordKit", "about": "Reads and writes ChordPro, transposes, times a chart to a recording; uses no other folder", "group": "What the app knows" },
-    { "name": "ChordDiagrams", "path": "ios/PraiseLineup/ChordDiagrams", "about": "Guitar, ukulele and piano shapes for a chord", "group": "What the app knows" },
     { "name": "Domain", "path": "ios/PraiseLineup/Domain", "about": "The church's songs, dates, lineups and groups as models and rules, with no store, server or screen", "group": "What the app knows" },
     { "name": "Store", "path": "ios/PraiseLineup/Store", "about": "ChurchStore, the one state object saved to church.json, and its areas", "group": "What the app knows" },
     { "name": "Account", "path": "ios/PraiseLineup/Account", "about": "Sign-in, the session and the server client", "group": "What the app knows" },
     { "name": "Sync", "path": "ios/PraiseLineup/Sync", "about": "Sends waiting changes and pulls the server's", "group": "What the app knows" },
     { "name": "Notifications", "path": "ios/PraiseLineup/Notifications", "about": "Push, reminders and the Calendar link", "group": "What the app knows" },
-    { "name": "Practice audio", "path": "ios/PraiseLineup/PracticeAudio", "about": "Click, pad, tuner and the one audio session", "group": "Sound" },
     { "name": "Listen", "path": "ios/PraiseLineup/Listen", "about": "A song's recording from Spotify or Apple Music", "group": "Sound" }
   ],
   "outside": [
     { "name": "server", "about": "praiselineup-backend" },
     { "name": "Calendar", "about": "The person's calendar, through EventKit" },
-    { "name": "iOS audio", "about": "The system's audio session, shared with other apps" },
     { "name": "Spotify and Apple Music", "about": "Where a recording plays from" },
     { "name": "LRCLIB", "about": "A free public library of timed lyrics, asked by title and artist" },
-    { "name": "ReccoBeats", "about": "A free tempo-by-track service, asked by title" }
+    { "name": "ReccoBeats", "about": "A free tempo-by-track service, asked by title" },
+    { "name": "ChordKit", "path": "ios/Packages/ChordKit", "about": "Reads and writes ChordPro, transposes, times a chart to a recording; a local Swift package that uses nothing of the app" },
+    { "name": "ChordDiagrams", "path": "ios/Packages/ChordDiagrams", "about": "Guitar, ukulele and piano shapes for a chord; a local Swift package" },
+    { "name": "Practice audio", "path": "ios/Packages/PracticeAudio", "about": "Click, pad, tuner and the one audio session; a local Swift package" }
   ],
   "links": [
     { "from": "App shell", "to": "Store", "why": "shows and changes the church's rows" },
@@ -35,6 +35,9 @@
     { "from": "App shell", "to": "Stage mode", "why": "opens a set" },
     { "from": "App shell", "to": "Account", "why": "knows who is signed in; forgets the app's switches and closed announcements when the phone is erased" },
     { "from": "Song page", "to": "Store", "why": "reads and saves a song" },
+    { "from": "Tools", "to": "Practice audio", "why": "plays the metronome and the tuner" },
+    { "from": "Tools", "to": "Store", "why": "reads the setlist the metronome loads a song from" },
+    { "from": "App shell", "to": "Tools", "why": "opens the Tools page" },
     { "from": "Song page", "to": "Practice audio", "why": "starts the click" },
     { "from": "Song page", "to": "Listen", "why": "plays a recording; has the song on screen timed" },
     { "from": "App shell", "to": "Listen", "why": "has the next lineup's songs timed ahead; forgets the timings and the charts opened last, and disconnects Spotify, when the phone is erased" },
@@ -46,8 +49,6 @@
     { "from": "Store", "to": "Sync", "why": "keeps the outbox and the sync state in church.json" },
     { "from": "Store", "to": "Account", "why": "keeps the signed-in person, the groups and the session in church.json" },
     { "from": "Domain", "to": "ChordKit", "why": "reads and writes a song's chart" },
-    { "from": "ChordDiagrams", "to": "ChordKit", "why": "reads a chord's notes and quality" },
-    { "from": "Practice audio", "to": "ChordKit", "why": "reads the chart's chords for the band" },
     { "from": "Listen", "to": "ChordKit", "why": "times a chart to a recording" },
     { "from": "Stage mode", "to": "Store", "why": "reads the set's songs" },
     { "from": "Stage mode", "to": "Practice audio", "why": "plays the click" },
@@ -58,7 +59,6 @@
     { "from": "Account", "to": "server", "why": "signs in and reads groups" },
     { "from": "Notifications", "to": "Store", "why": "reads dates to remind about and write" },
     { "from": "Notifications", "to": "Calendar", "why": "writes services as events" },
-    { "from": "Practice audio", "to": "iOS audio", "why": "claims and releases the audio session" },
     { "from": "Listen", "to": "Spotify and Apple Music", "why": "starts and stops a recording" },
     { "from": "Listen", "to": "LRCLIB", "why": "timed lyrics, to time chords, light them and find the song's parts" },
     { "from": "Listen", "to": "ReccoBeats", "why": "a recording's tempo, and the recording itself when no Listen pick or lineup link names one; a failure keeps a day only" },
@@ -224,71 +224,6 @@
         { "from": "failed", "to": "idle", "why": "a round ends well", "by": "Sync" },
         { "from": "failed", "to": "offline", "why": "a round ends with the server out of reach", "by": "Sync" },
         { "from": "failed", "to": "update required", "why": "the server answers that this app is too old", "by": "Sync" }
-      ]
-    },
-    {
-      "name": "click owner",
-      "in": "Practice audio",
-      "about": "Who started the click that is running. Each screen follows and stops only its own click. ClickState.after is the one function.",
-      "states": ["stopped", "running for Tools", "running for the song page", "running for stage mode"],
-      "moves": [
-        { "from": "stopped", "to": "running for Tools", "why": "the Tools metronome starts its click", "by": "Practice audio" },
-        { "from": "stopped", "to": "running for the song page", "why": "the song page starts its click", "by": "Practice audio" },
-        { "from": "stopped", "to": "running for stage mode", "why": "stage mode starts its click", "by": "Practice audio" },
-        { "from": "running for Tools", "to": "stopped", "why": "the person stops the click, Tools leaves, the tuner opens, or stage mode opens over it", "by": "Practice audio" },
-        { "from": "running for the song page", "to": "stopped", "why": "the person stops the click, the song page leaves, the tuner opens, or stage mode opens over it", "by": "Practice audio" },
-        { "from": "running for stage mode", "to": "stopped", "why": "the person stops the click, or stage mode leaves", "by": "Practice audio" },
-        { "from": "running for Tools", "to": "running for the song page", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" },
-        { "from": "running for Tools", "to": "running for stage mode", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" },
-        { "from": "running for the song page", "to": "running for Tools", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" },
-        { "from": "running for the song page", "to": "running for stage mode", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" },
-        { "from": "running for stage mode", "to": "running for Tools", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" },
-        { "from": "running for stage mode", "to": "running for the song page", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" }
-      ]
-    },
-    {
-      "name": "tools metronome",
-      "in": "Practice audio",
-      "about": "Which song or free tempo the Tools metronome plays. MetronomeWalk.handle is the one function every move goes through; it holds the loaded song by id and says whether a playing click restarts or stops. The page opens on Free when the next date has no songs on this phone or the player is Just me, until the person picks a side or starts the click. The Lineup side plays the next date or an earlier date the person picks in Choose a lineup, which only moves the loaded song; for a Just me player it plays their setlist, as stage mode does.",
-      "states": ["song loaded", "lineup empty", "free"],
-      "moves": [
-        { "from": "song loaded", "to": "song loaded", "why": "the person loads, steps to another song, or a sync moves the loaded song to its neighbour", "by": "Practice audio" },
-        { "from": "song loaded", "to": "lineup empty", "why": "a sync leaves the date that plays with no songs", "by": "Sync" },
-        { "from": "lineup empty", "to": "song loaded", "why": "a sync gives the date that plays its first songs", "by": "Sync" },
-        { "from": "song loaded", "to": "lineup empty", "why": "a Just me player takes every song out of their setlist", "by": "Store" },
-        { "from": "lineup empty", "to": "song loaded", "why": "a Just me player puts songs in their setlist", "by": "Store" },
-        { "from": "song loaded", "to": "free", "why": "the person picks Free", "by": "Practice audio" },
-        { "from": "lineup empty", "to": "free", "why": "the person picks Free", "by": "Practice audio" },
-        { "from": "free", "to": "song loaded", "why": "the person picks Lineup and its date, or a Just me player's setlist, has songs", "by": "Practice audio" },
-        { "from": "free", "to": "lineup empty", "why": "the person picks Lineup and its date, or a Just me player's setlist, has no songs", "by": "Practice audio" },
-        { "from": "song loaded", "to": "song loaded", "why": "the person picks another date in Choose a lineup, an earlier one included, and its first song loads", "by": "Practice audio" },
-        { "from": "lineup empty", "to": "song loaded", "why": "the person picks another date in Choose a lineup and it has songs", "by": "Practice audio" },
-        { "from": "free", "to": "song loaded", "why": "the person picks a date in Choose a lineup, which turns Lineup on", "by": "Practice audio" },
-        { "from": "song loaded", "to": "free", "why": "the page opens with no side picked yet and the next date has no songs on this phone, or the player is Just me", "by": "Practice audio" },
-        { "from": "lineup empty", "to": "free", "why": "the page opens with no side picked yet and the next date has no songs on this phone, or the player is Just me", "by": "Practice audio" },
-        { "from": "free", "to": "song loaded", "why": "the page opens with no side picked yet and the next date now has songs on this phone, such as after a sync while the person was away from Tools", "by": "Practice audio" }
-      ]
-    },
-    {
-      "name": "audio session",
-      "in": "Practice audio",
-      "about": "What the app's one audio session is doing: the click, pad and recording claim it while they sound, the tuner and key finder hold it while they listen.",
-      "states": ["inactive", "playing", "listening", "interrupted"],
-      "moves": [
-        { "from": "inactive", "to": "playing", "why": "the click, pad or recording claims it", "by": "Practice audio" },
-        { "from": "playing", "to": "inactive", "why": "the last holder is done", "by": "Practice audio" },
-        { "from": "inactive", "to": "listening", "why": "the tuner or key finder opens the microphone", "by": "Practice audio" },
-        { "from": "playing", "to": "listening", "why": "the tuner or key finder opens the microphone", "by": "Practice audio" },
-        { "from": "listening", "to": "playing", "why": "the listen ends under a holder still playing", "by": "Practice audio" },
-        { "from": "listening", "to": "inactive", "why": "the listen ends and nobody holds it", "by": "Practice audio" }, { "from": "listening", "to": "playing", "why": "the tuner's Hear the note closes the microphone and holds the session for the note's playback", "by": "Practice audio" }, { "from": "playing", "to": "listening", "why": "the note ended and the tuner opened the microphone again", "by": "Practice audio" },
-        { "from": "playing", "to": "interrupted", "why": "iOS took the audio (a call, Siri, an alarm); every holder is told once", "by": "Practice audio" },
-        { "from": "listening", "to": "interrupted", "why": "iOS took the audio; every holder is told once", "by": "Practice audio" },
-        { "from": "interrupted", "to": "playing", "why": "iOS gave the audio back; holders carry on only when it offered to resume", "by": "Practice audio" },
-        { "from": "interrupted", "to": "listening", "why": "iOS gave the audio back and the microphone is still held", "by": "Practice audio" },
-        { "from": "inactive", "to": "interrupted", "why": "iOS took the audio", "by": "Practice audio" },
-        { "from": "interrupted", "to": "inactive", "why": "the last holder lets go after iOS gave the audio back", "by": "Practice audio" },
-        { "from": "interrupted", "to": "playing", "why": "a new claim after iOS never said it ended", "by": "Practice audio" },
-        { "from": "interrupted", "to": "listening", "why": "a new listen after iOS never said it ended", "by": "Practice audio" }
       ]
     },
     {
@@ -776,74 +711,6 @@
       ]
     },
     {
-      "name": "audio run",
-      "in": "Practice audio",
-      "about": "Where one sound stands - the click and the pad - when iOS stops and gives back the audio (a call, Siri, an alarm). AudioRun.after is the one function; PlaybackSession observes the interruption once and tells each holder. After a call a sound carries on by itself only when iOS says it may (resume: carry-on).",
-      "states": ["stopped", "starting", "running", "suspended", "failed"],
-      "moves": [
-        { "from": "stopped", "to": "starting", "why": "the person starts it", "by": "Practice audio" },
-        { "from": "starting", "to": "running", "why": "the engine is going", "by": "Practice audio" },
-        { "from": "starting", "to": "failed", "why": "the engine could not start", "by": "Practice audio" },
-        { "from": "running", "to": "suspended", "why": "iOS took the audio: a call, Siri or an alarm", "by": "Practice audio" },
-        { "from": "suspended", "to": "starting", "why": "iOS ended the interruption and offered to resume, or the person taps", "by": "Practice audio" },
-        { "from": "suspended", "to": "stopped", "why": "iOS ended the interruption without an offer (the pad stays suspended and waits for the next song), or the person stops it", "by": "Practice audio" },
-        { "from": "running", "to": "stopped", "why": "the person stops it", "by": "Practice audio" },
-        { "from": "failed", "to": "starting", "why": "the person taps again", "by": "Practice audio" },
-        { "from": "running", "to": "failed", "why": "the engine would not start again after a route change", "by": "Practice audio" },
-        { "from": "starting", "to": "suspended", "why": "iOS took the audio while it was starting", "by": "Practice audio" },
-        { "from": "starting", "to": "stopped", "why": "the person stops it while it is starting", "by": "Practice audio" },
-        { "from": "failed", "to": "stopped", "why": "the person stops it", "by": "Practice audio" }
-      ]
-    },
-    {
-      "name": "tuner microphone",
-      "in": "Practice audio",
-      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools sends want and unwant from its page and its segment, so a stop during the permission question is not lost, and a call closes the microphone and opens it again when iOS says it may. Hear the note closes the microphone and keeps the phase at listening, the tuner holding the session for the note so a call still reaches it: the call ends the note and moves to suspended, the tuner keeps its claim through the call so it still hears iOS give the audio back, and the end of a note or the audio coming back opens the microphone again.",
-      "states": ["off", "asking", "listening", "suspended", "denied", "unavailable"],
-      "moves": [
-        { "from": "off", "to": "asking", "why": "the Tuner page is shown", "by": "Practice audio" },
-        { "from": "asking", "to": "listening", "why": "the person allowed the microphone", "by": "Practice audio" },
-        { "from": "asking", "to": "denied", "why": "the person refused the microphone", "by": "Practice audio" },
-        { "from": "asking", "to": "off", "why": "the page was left during the question", "by": "Practice audio" },
-        { "from": "asking", "to": "unavailable", "why": "the device has no input or the engine failed", "by": "Practice audio" },
-        { "from": "listening", "to": "off", "why": "the page is left", "by": "Practice audio" },
-        { "from": "listening", "to": "suspended", "why": "iOS took the audio for a call", "by": "Practice audio" },
-        { "from": "suspended", "to": "asking", "why": "iOS gave the audio back, or the person returns to the page", "by": "Practice audio" },
-        { "from": "suspended", "to": "off", "why": "the page is left", "by": "Practice audio" },
-        { "from": "unavailable", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" },
-        { "from": "asking", "to": "suspended", "why": "iOS took the audio during the question", "by": "Practice audio" },
-        { "from": "listening", "to": "unavailable", "why": "the engine failed", "by": "Practice audio" },
-        { "from": "denied", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" },
-        { "from": "unavailable", "to": "off", "why": "the page is left", "by": "Practice audio" }
-      ]
-    },
-    {
-      "name": "note follower",
-      "in": "Practice audio",
-      "about": "Which string the tuner thinks is ringing. NoteFollower.handle is the one function every move goes through; state is private(set). A pluck starts a note, three agreeing readings (the first 40 ms of the pluck not counted) settle it, a reading near the note's current pitch moves it with a turned peg, harmonics keep it unless the ring has grown 3.5 dB louder than its quietest clear window since it settled (then, for the next 40 clear windows, a harmonic counts as a new pitch, and the quietest level starts again from where the ring got to), and another string takes over only at the next pluck or after four steady readings of a new pitch. A new tuning or string is a new follower, which starts idle.",
-      "states": ["idle", "settling", "following"],
-      "moves": [
-        { "from": "idle", "to": "settling", "why": "a pluck, or sound already ringing when the tuner opened", "by": "Practice audio" },
-        { "from": "settling", "to": "settling", "why": "a reading is taken in, or a new pluck starts the note again", "by": "Practice audio" },
-        { "from": "settling", "to": "following", "why": "three readings agree, the first 40 ms of the pluck not counted", "by": "Practice audio" },
-        { "from": "following", "to": "following", "why": "a reading near the note's pitch moves it, a reading of its harmonic keeps it unless the ring has grown louder again, or four steady readings of a louder new pitch (a harmonic counts as one within 40 clear windows of the ring growing 3.5 dB louder again); a string that took over that way also keeps readings at 1/2, 1/3 or 1/4 of its pitch, the two strings' common period, for half a second after the takeover unless the ring grows louder again", "by": "Practice audio" },
-        { "from": "following", "to": "settling", "why": "a new pluck: the last reading stays shown until the new note settles", "by": "Practice audio" }
-      ]
-    },
-    {
-      "name": "strum check",
-      "in": "Practice audio",
-      "about": "Whether the tuner's Strum all strings check is closed, waiting for a strum or showing the last strum's result. StrumState.after is the one function every move goes through; Tuner.strum is private(set). A strum is read from the same samples as the string-by-string tuning, on the tap's thread, and a result stays until the next strum.",
-      "states": ["off", "waiting", "result"],
-      "moves": [
-        { "from": "off", "to": "waiting", "why": "the person chose Strum all strings", "by": "Practice audio" },
-        { "from": "waiting", "to": "result", "why": "the microphone heard a strum and its ring was read", "by": "Practice audio" },
-        { "from": "result", "to": "result", "why": "a new strum replaces the result", "by": "Practice audio" },
-        { "from": "waiting", "to": "off", "why": "Auto was chosen, a string was tapped to tune on its own, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" },
-        { "from": "result", "to": "off", "why": "Auto was chosen, a string was tapped to tune on its own, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" }
-      ]
-    },
-    {
       "name": "owner admin read",
       "in": "Account",
       "about": "Whether the owner admin page knows what the server holds for the maintenance message and minimum version, and for the counts; each has its own. Save waits for a good read. OwnerAdminModel.ReadState.after is the one function every move goes through.",
@@ -977,6 +844,29 @@
         { "from": "offered", "to": "looping", "why": "Loop: the click and band go to the section's first beat and play it over, and a loop start is counted", "by": "Song page" },
         { "from": "looping", "to": "looping", "why": "a pass ends (the ladder climbs by its step, unless Again held it), Again or a pedal press, the ladder or its settings change (turning it on counts a ladder start), or another tag moves the loop", "by": "Song page" },
         { "from": "looping", "to": "off", "why": "the close button, the click stopping, another song or leaving the page: the song plays on from the next bar", "by": "Song page" }
+      ]
+    },
+    {
+      "name": "tools metronome",
+      "in": "Tools",
+      "about": "Which song or free tempo the Tools metronome plays. MetronomeWalk.handle is the one function every move goes through; it holds the loaded song by id and says whether a playing click restarts or stops. The page opens on Free when the next date has no songs on this phone or the player is Just me, until the person picks a side or starts the click. The Lineup side plays the next date or an earlier date the person picks in Choose a lineup, which only moves the loaded song; for a Just me player it plays their setlist, as stage mode does.",
+      "states": ["song loaded", "lineup empty", "free"],
+      "moves": [
+        { "from": "song loaded", "to": "song loaded", "why": "the person loads, steps to another song, or a sync moves the loaded song to its neighbour", "by": "Tools" },
+        { "from": "song loaded", "to": "lineup empty", "why": "a sync leaves the date that plays with no songs", "by": "Sync" },
+        { "from": "lineup empty", "to": "song loaded", "why": "a sync gives the date that plays its first songs", "by": "Sync" },
+        { "from": "song loaded", "to": "lineup empty", "why": "a Just me player takes every song out of their setlist", "by": "Store" },
+        { "from": "lineup empty", "to": "song loaded", "why": "a Just me player puts songs in their setlist", "by": "Store" },
+        { "from": "song loaded", "to": "free", "why": "the person picks Free", "by": "Tools" },
+        { "from": "lineup empty", "to": "free", "why": "the person picks Free", "by": "Tools" },
+        { "from": "free", "to": "song loaded", "why": "the person picks Lineup and its date, or a Just me player's setlist, has songs", "by": "Tools" },
+        { "from": "free", "to": "lineup empty", "why": "the person picks Lineup and its date, or a Just me player's setlist, has no songs", "by": "Tools" },
+        { "from": "song loaded", "to": "song loaded", "why": "the person picks another date in Choose a lineup, an earlier one included, and its first song loads", "by": "Tools" },
+        { "from": "lineup empty", "to": "song loaded", "why": "the person picks another date in Choose a lineup and it has songs", "by": "Tools" },
+        { "from": "free", "to": "song loaded", "why": "the person picks a date in Choose a lineup, which turns Lineup on", "by": "Tools" },
+        { "from": "song loaded", "to": "free", "why": "the page opens with no side picked yet and the next date has no songs on this phone, or the player is Just me", "by": "Tools" },
+        { "from": "lineup empty", "to": "free", "why": "the page opens with no side picked yet and the next date has no songs on this phone, or the player is Just me", "by": "Tools" },
+        { "from": "free", "to": "song loaded", "why": "the page opens with no side picked yet and the next date now has songs on this phone, such as after a sync while the person was away from Tools", "by": "Tools" }
       ]
     }
   ]

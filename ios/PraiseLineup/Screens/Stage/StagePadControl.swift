@@ -1,3 +1,4 @@
+import PracticeAudio
 import SwiftUI
 
 /// Stage mode's Pad button (PLS-329), in the top bar beside Play recording and in the same capsule. Off until the person taps it; then

@@ -1,3 +1,4 @@
+import ChordKit
 import SwiftUI
 
 enum GalleryGroup: String, CaseIterable, Identifiable, Hashable, Codable {

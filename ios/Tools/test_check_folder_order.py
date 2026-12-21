@@ -2,8 +2,8 @@
 """Tests ios/Tools/check_folder_order.py, the lint step behind the folder order (docs/ARCHITECTURE.md, "Folder order"; item 5 of PLS-1091).
 
 Intent: a new reference from a folder to a folder above it fails the lint; a reference downward, a name in a comment or a string, a private
-name and a name two folders declare pass; ChordKit, ChordDiagrams, PracticeAudio and Domain, the bottom of the order, reference nothing above
-them; the document lists the folders in the order the script checks. Run with: python3 ios/Tools/test_check_folder_order.py
+name and a name two folders declare pass; Domain, the bottom of the order, references nothing above
+it; the document lists the folders in the order the script checks. Run with: python3 ios/Tools/test_check_folder_order.py
 """
 
 import contextlib
@@ -73,8 +73,8 @@ class FolderOrderTests(unittest.TestCase):
         self.assertIn("1  upward references in 1 pairs of folders", out)
 
     def test_the_bottom_of_the_order_reaches_nothing_above_it(self):
-        bottom = {"ChordKit", "ChordDiagrams", "PracticeAudio", "Domain"}
-        self.assertEqual(order.ORDER[:4], ["ChordKit", "ChordDiagrams", "PracticeAudio", "Domain"])
+        bottom = {"Domain"}
+        self.assertEqual(order.ORDER[:1], ["Domain"])
         bad = [line for line in order.findings(order.read_app(order.ROOT)) if line.split("/")[2] in bottom]
         self.assertEqual(bad, [])
 

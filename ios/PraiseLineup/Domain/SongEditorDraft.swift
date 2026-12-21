@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 /// What the song editor holds (PRD 6.1 B, wireframe screen 12): the ChordPro chart as typed and the credits beside it.

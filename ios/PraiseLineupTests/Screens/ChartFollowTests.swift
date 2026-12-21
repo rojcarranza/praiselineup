@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent: the captain's pick on PLS-400 candidate 5 (Chart follow while the click plays): the five faults found there stay fixed. Turning Auto-scroll

@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// Intent (PLS-844 piece 2, the captain's "the measurement disappears faster and the numbers can't read properly"): the last reading stays through

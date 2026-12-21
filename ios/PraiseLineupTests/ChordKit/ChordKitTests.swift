@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PRE-9 piece 2, done when): "every chord in the five hymns spells correctly in all 12 keys" and

@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 /// The name a person gives the tab of their own songs (PLS-524). The tab shows it as typed, so only characters every font draws are allowed:

@@ -1,4 +1,5 @@
 import Foundation
+import PracticeAudio
 
 /// What a person chose for the backing band on one song (PLS-489), kept on this device with the rest of their song settings and never changing the team's song.
 struct BandPrefs: Codable, Hashable {

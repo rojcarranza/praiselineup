@@ -1,3 +1,4 @@
+import ChordKit
 import SwiftUI
 
 /// One tag as a capsule, drawn like the song editor's "+ Verse" chips: grey with a tag mark, or green with a check while picked.

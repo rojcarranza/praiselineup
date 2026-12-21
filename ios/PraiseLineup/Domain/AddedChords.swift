@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 // A chord a person added over a word on their own chart (PLS-171, the captain's ask to add F#m where the chart has none). It is theirs alone,

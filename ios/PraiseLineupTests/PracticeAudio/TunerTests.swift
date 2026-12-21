@@ -1,6 +1,7 @@
 import AVFoundation
 import XCTest
 
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// Intent (PLS-104, the captain's "I can't see ... if it's up or down"): the Tuner measures against the string being

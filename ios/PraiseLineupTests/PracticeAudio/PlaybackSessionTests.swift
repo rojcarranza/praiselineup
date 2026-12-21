@@ -3,6 +3,7 @@
 import Foundation
 import Testing
 
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// Who holds the audio session (PLS-400, candidate 11): letting it go stops every engine still sounding, so it goes only when the

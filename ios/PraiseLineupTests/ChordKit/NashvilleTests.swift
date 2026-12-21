@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PLS-277 plan item): "the chart toolbar offers Nashville numbers, showing each chord as its number in the current key".

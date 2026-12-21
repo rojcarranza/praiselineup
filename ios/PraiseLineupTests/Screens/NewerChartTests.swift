@@ -5,6 +5,7 @@
 
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PLS-492, change Newer chart, "a teammate's newer chart is never replaced without asking", and PLS-529, "chord marks are matched to a

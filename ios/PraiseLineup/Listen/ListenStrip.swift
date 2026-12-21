@@ -1,4 +1,5 @@
 import AuthenticationServices
+import ChordKit
 import SwiftUI
 
 /// The strip that floats above the dock while a recording plays: cover art, track, play or pause, Stop, position, Change recording, and Open in the app that plays it. Spotify and Apple Music get the same controls.

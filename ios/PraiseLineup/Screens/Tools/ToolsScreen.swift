@@ -1,3 +1,4 @@
+import PracticeAudio
 import SwiftUI
 
 enum ToolSegment: String, CaseIterable, Hashable {

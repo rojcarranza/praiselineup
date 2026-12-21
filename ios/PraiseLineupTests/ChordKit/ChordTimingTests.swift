@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Timing a chart's chords from a recording's timed lyrics (PLS-706 part 2: "time each chord from the Listen recording's LRCLIB timed

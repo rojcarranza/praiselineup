@@ -3,6 +3,7 @@
 
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (captain, PLS-330): "Song tags and themes. Tags such as Communion, Christmas or Fast, and a Library filter for them when

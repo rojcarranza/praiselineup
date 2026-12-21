@@ -2,7 +2,7 @@
 """Turns one of chords-db's instrument files (MIT, @tombatossals/chords-db) into the compact shapes file the app bundles.
 
 Usage: python3 ios/Tools/generate_chords.py guitar|ukulele path/to/<instrument>.json path/to/LICENSE
-Guitar writes ios/PraiseLineup/ChordDiagrams/ChordShapes.json, ukulele UkuleleShapes.json; both write chords-db-LICENSE.txt.
+Guitar writes ios/Packages/ChordDiagrams/Sources/ChordDiagrams/ChordShapes.json, ukulele UkuleleShapes.json; both write chords-db-LICENSE.txt beside them.
 Frets are kept as chords-db gives them, low string to high (ukulele G C E A): relative to baseFret (1 = the base fret), 0 open, -1 muted.
 Keys are named C C# D Eb E F F# G Ab A Bb B in every file, whichever spelling chords-db uses for the instrument.
 """
@@ -27,7 +27,7 @@ for dbkey, chords in db["chords"].items():
         suffixes[chord["suffix"]] = positions
     out["keys"][names.get(dbkey, dbkey)] = suffixes
 here = os.path.dirname(os.path.abspath(__file__))
-dest = os.path.join(here, "..", "PraiseLineup", "ChordDiagrams")
+dest = os.path.join(here, "..", "Packages", "ChordDiagrams", "Sources", "ChordDiagrams")
 os.makedirs(dest, exist_ok=True)
 with open(os.path.join(dest, outputs[instrument]), "w", encoding="utf-8") as f:
     json.dump(out, f, separators=(",", ":"), ensure_ascii=False)

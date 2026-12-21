@@ -1,6 +1,7 @@
 import PencilKit
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Sync tests for drawings: notes on a group's song that follow a person to their other devices, and notes shared on a lineup song.

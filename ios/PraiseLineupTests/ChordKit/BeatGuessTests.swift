@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Songs with no beats entered get beats guessed from the words (PLS-489 piece 2): a beat for each syllable, each line scaled to whole bars,

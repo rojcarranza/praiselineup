@@ -1,5 +1,8 @@
 import XCTest
 
+@testable import ChordDiagrams
+@testable import ChordKit
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// Intent (PLS-347, the captain's words "Approve all songs that we can use for free"): the approved starter songs of PLS-341's list

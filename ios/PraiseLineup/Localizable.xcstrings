@@ -60,7 +60,8 @@
             "value": "Rechte achtsten"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Ballad": {
       "localizations": {
@@ -70,7 +71,8 @@
             "value": "Ballade"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Waltz": {
       "localizations": {
@@ -80,7 +82,8 @@
             "value": "Wals"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Play a band with the click": {
       "localizations": {
@@ -1549,7 +1552,8 @@
             "value": "De basnoot %@ zit niet in deze vingerzetting."
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Bass note %@ is not the lowest note in this shape.": {
       "localizations": {
@@ -1559,7 +1563,8 @@
             "value": "De basnoot %@ is niet de laagste noot in deze vingerzetting."
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "BPM": {
       "localizations": {
@@ -3601,7 +3606,8 @@
             "value": "Deel %lld"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Move the chord light to %@": {
       "extractionState": "manual",
@@ -5806,7 +5812,8 @@
             "value": "Dit is %1$@: voor %2$@ is er nog geen vingerzetting."
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Showing the setlist saved on this iPhone.": {
       "extractionState": "manual",
@@ -6315,7 +6322,8 @@
             "value": "Zoals Avondmaal, Kerst of Snel. De bibliotheek toont nummers per tag als je plant."
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Such as Opener, Ballad or Fast. The Library shows songs by tag when you plan.": {
       "localizations": {
@@ -6325,7 +6333,8 @@
             "value": "Zoals Opener, Ballade of Snel. De bibliotheek toont nummers per tag als je plant."
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Sunday": {
       "localizations": {
@@ -6889,7 +6898,8 @@
             "value": "Ukelele"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Unassigned": {
       "localizations": {
@@ -9943,7 +9953,8 @@
             "value": "Aanspannen"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Loosen": {
       "localizations": {
@@ -9953,7 +9964,8 @@
             "value": "Losdraaien"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "%lld cents flat": {
       "localizations": {
@@ -9993,7 +10005,8 @@
             }
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "%lld cents sharp": {
       "localizations": {
@@ -10033,7 +10046,8 @@
             }
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "low E": {
       "localizations": {
@@ -10063,7 +10077,8 @@
             "value": "%@-snaar, gestemd"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "%@ string, %@, %@": {
       "localizations": {
@@ -10073,7 +10088,8 @@
             "value": "%@-snaar, %@, %@"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "%@ string": {
       "localizations": {
@@ -13253,7 +13269,8 @@
             "value": "Capo %1$lld: speel %2$@-vormen, klinkt in %3$@"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "No capo. Chords show as they sound.": {
       "localizations": {
@@ -13263,7 +13280,8 @@
             "value": "Geen capo. Akkoorden worden getoond zoals ze klinken."
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "%lld strokes": {
       "localizations": {
@@ -16455,7 +16473,8 @@
             "value": "Gitaar, akoestisch"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Guitar, electric": {
       "localizations": {
@@ -16465,7 +16484,8 @@
             "value": "Gitaar, elektrisch"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Bass, 4 strings": {
       "localizations": {
@@ -16475,7 +16495,8 @@
             "value": "Bas, 4 snaren"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Bass, 5 strings": {
       "localizations": {
@@ -16485,7 +16506,8 @@
             "value": "Bas, 5 snaren"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Chromatic": {
       "localizations": {
@@ -16495,7 +16517,8 @@
             "value": "Chromatisch"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "low %@": {
       "localizations": {
@@ -16505,7 +16528,8 @@
             "value": "lage %@"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "high %@": {
       "localizations": {
@@ -16515,7 +16539,8 @@
             "value": "hoge %@"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Any note": {
       "localizations": {
@@ -16525,7 +16550,8 @@
             "value": "Elke noot"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Choose the instrument and tuning": {
       "localizations": {
@@ -16964,7 +16990,8 @@
             "value": "%@, gestemd"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "%@, %@, %@": {
       "localizations": {
@@ -16974,7 +17001,8 @@
             "value": "%@, %@, %@"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
     "Play a note": {
       "localizations": {

@@ -9,7 +9,7 @@ stage: it writes the ids from Infisical into the checkout (release.write_ids, th
 own Infisical login when the nightly folder holds one (identity_env), makes the unsigned Release archive
 (CODE_SIGNING_ALLOWED=NO, so it needs no certificate), then runs the first on it; every line it prints starts with `problem:`. The full run (nightly_ui_tests.sh) builds an
 unsigned Release archive of each tested commit and runs this on it, so a build that would ship without its ids, its live server address,
-its privacy manifest or an extension, or with a test seed or stand-in compiled in (PLS-1091 item 8), shows up the night it came in, not on upload day (0.2.1 and 0.2.2 shipped without the Google, Spotify
+its privacy manifest, the chord shapes or an extension, or with a test seed or stand-in compiled in (PLS-1091 item 8), shows up the night it came in, not on upload day (0.2.1 and 0.2.2 shipped without the Google, Spotify
 and TelemetryDeck ids). release.py upload runs the id check on its own archive too, through release.empty_ids.
 
 An unsigned archive carries no entitlements, so the live address is read from two places: the app's binary, and the Release entitlements
@@ -44,6 +44,9 @@ SWITCH = re.compile(r"static\s+let\s+releaseEnabled\s*(?::\s*Bool\s*)?=\s*(\w+)"
 TEST_ONLY_NAMES = ("seedAppleMusicLink", "seedSharedInk", "seedChurchEvents", "seedTwoGroups", "seedEarlierDates", "seedLastUsed",
                    "seedRehearsalSetlist", "seedAway", "seedPractice", "seedLargeChurch",
                    "DemoCover", "DemoSpotifyWeb", "DemoRemote", "DemoAppleMusic", "FakeStorefront")
+# The ChordDiagrams package's resource bundle and what it must hold (ios/Packages/ChordDiagrams/Package.swift lists the same resources).
+CHORD_BUNDLE = "ChordDiagrams_ChordDiagrams.bundle"
+CHORD_RESOURCES = ("ChordShapes.json", "UkuleleShapes.json", "chords-db-LICENSE.txt")
 DSYM = "dSYMs"
 # The nightly's own Infisical login (a machine identity with Universal Auth, read-only on the app's project), kept in the nightly folder
 # as one KEY=value line for each of IDENTITY_KEYS, the names `infisical login --method=universal-auth` reads them under.
@@ -97,6 +100,16 @@ def check_privacy_manifest(archive):
         return [f"the app's PrivacyInfo.xcprivacy cannot be read ({why})"]
     missing = [k for k in ("NSPrivacyTracking", "NSPrivacyCollectedDataTypes") if k not in manifest]
     return [f"the app's PrivacyInfo.xcprivacy lacks {', '.join(missing)}"] if missing else []
+
+
+def check_chord_resources(archive):
+    """The chord shapes and their licence ship in the ChordDiagrams package's resource bundle, which Bundle.module reads. Where Xcode puts the
+    bundle depends on how it links the package (in the app, or inside a framework), so it is looked for under the whole app."""
+    for folder, _, _ in os.walk(os.path.join(archive, APP)):
+        if os.path.basename(folder) == CHORD_BUNDLE:
+            missing = [name for name in CHORD_RESOURCES if not os.path.isfile(os.path.join(folder, name))]
+            return [f"the app's {CHORD_BUNDLE} lacks {', '.join(missing)}"] if missing else []
+    return [f"the app holds no {CHORD_BUNDLE}, so the chord diagrams find no shapes"]
 
 
 def check_extensions(archive):
@@ -162,7 +175,7 @@ def check_switches(source):
 def check(archive, source):
     """Every failed check of the archive, as one sentence each."""
     return (check_ids(archive) + check_live_server(archive, source) + check_privacy_manifest(archive)
-            + check_extensions(archive) + check_test_only_code(archive) + check_switches(source))
+            + check_chord_resources(archive) + check_extensions(archive) + check_test_only_code(archive) + check_switches(source))
 
 
 def identity_env(nightly_home):

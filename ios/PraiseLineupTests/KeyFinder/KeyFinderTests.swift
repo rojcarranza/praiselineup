@@ -8,6 +8,7 @@
 import AVFoundation
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// PLS-272 option B: the app finds a recording's key by matching the chart in each of the 12 keys, and the editor keeps the answer

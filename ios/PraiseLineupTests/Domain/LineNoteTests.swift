@@ -9,6 +9,7 @@
 
 import XCTest
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PRD 6.1 C "Notes in songs" and Q17, the plan the captain asked to have built): tapping a line or a section's heading adds a typed

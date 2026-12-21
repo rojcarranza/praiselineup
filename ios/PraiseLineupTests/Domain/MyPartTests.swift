@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import ChordDiagrams
 @testable import PraiseLineup
 
 /// Intent (PLS-583, the captain: "guitar, drummers, Vocals, SongLeader etc", and "most [song leaders] hold instruments ... guitar or keys"):

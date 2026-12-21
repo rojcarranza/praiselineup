@@ -53,11 +53,20 @@ The Worship Lineup web app and its database are not connected to this app in any
 | App target `PraiseLineup` | `ios/PraiseLineup/` | The whole app. Swift 6 language mode. Bundle `com.rojcarranza.praiselineup`. The unit-test and UI-test targets are also Swift 6. |
 | Widget extension `PraiseLineupWidget` | `ios/PraiseLineupWidget/` | The This Sunday widget (small and medium) and the Lock Screen and Dynamic Island "now and next" Live Activity. Reads a file, makes no network call. Bundle `com.rojcarranza.praiselineup.widget`. |
 | Notification service extension `PraiseLineupNotifications` | `ios/PraiseLineupNotifications/` | Rewrites a day-before reminder's text with song titles from `reminder-songs.json`. Bundle `com.rojcarranza.praiselineup.notifications`. |
-| Share extension `PraiseLineupShare` | `ios/PraiseLineupShare/` | The share sheet entry "PraiseLineup" for a web page, a link or text (PLS-649). Safari runs `SharePage.js` in the open page and hands the result over; Chrome hands only the link, so the panel loads it in a hidden `WKWebView` (`SharedPageWebView`) and runs the same script. `SharedPage` picks the block with the most chord lines, the title, artist and stated key, and the app's own reader (`SongImport.textCandidate`) makes the song. The panel's state is one value, `ShareImport`, moved only by `handle(_:)`. Save writes the song to `shared-songs/` in the app group; the app adds it on launch and each return to the front (`ChurchStore.pickUpSharedSongs`). The app writes `add-to.json` (the library's name, the groups led with their looks, the ids and CCLI numbers already held) for the panel to read; the last Add to pick is kept in the group's user defaults. It compiles the files it needs by target membership (ChordKit, `Song` with its `SongLicence`, `SongImportText`, the hand-over types and the design system), not the whole app. Bundle `com.rojcarranza.praiselineup.share`, same App Group. |
+| Share extension `PraiseLineupShare` | `ios/PraiseLineupShare/` | The share sheet entry "PraiseLineup" for a web page, a link or text (PLS-649). Safari runs `SharePage.js` in the open page and hands the result over; Chrome hands only the link, so the panel loads it in a hidden `WKWebView` (`SharedPageWebView`) and runs the same script. `SharedPage` picks the block with the most chord lines, the title, artist and stated key, and the app's own reader (`SongImport.textCandidate`) makes the song. The panel's state is one value, `ShareImport`, moved only by `handle(_:)`. Save writes the song to `shared-songs/` in the app group; the app adds it on launch and each return to the front (`ChurchStore.pickUpSharedSongs`). The app writes `add-to.json` (the library's name, the groups led with their looks, the ids and CCLI numbers already held) for the panel to read; the last Add to pick is kept in the group's user defaults. It links the ChordKit package and compiles the other files it needs by target membership (`Song` with its `SongLicence`, `SongImportText`, the hand-over types and the design system), not the whole app. Bundle `com.rojcarranza.praiselineup.share`, same App Group. |
 | Unit tests | `ios/PraiseLineupTests/` | Bundle `com.rojcarranza.praiselineup.tests`. Run by `ios/Tools/gate_unit_tests.sh` and by hand. |
 | UI tests | `ios/PraiseLineupUITests/` | Bundle `com.rojcarranza.praiselineup.uitests`. Run per suite, see [ios/README.md](../ios/README.md); each suite's description is the comment at the top of its file. |
+| Local packages | `ios/Packages/` | `ChordKit`, `ChordDiagrams` and `PracticeAudio`, each a local Swift package (table below); their own map file is `ios/Packages/.architecture.json`. |
 | Shared code | `ios/Shared/` | Compiled into the app, the widget and the notification extension: the This Sunday snapshot, the reminder song list and the Live Activity's state. |
 | Design system | `design-system/` and `ios/PraiseLineup/DesignSystem/` | Tokens are generated into Swift by `ios/Tools/generate_tokens.py`; fonts are bundled with their OFL licence texts. |
+
+Local Swift packages in `ios/Packages/`, as built (each is Swift 6 for iOS 27; the app and the unit tests link all three, the share extension links ChordKit):
+
+| Package | Responsibility |
+|---|---|
+| `Packages/ChordKit/` | ChordPro parsing, the chart's anchors (`InkAnchor`), chord mark kinds, song tags, the outcome of fitting a chart to a recording (`ChordFitOutcome`), transposing with sharps and flats, capo, Nashville numbers, arrangement, the SongSelect and paste readers' output. |
+| `Packages/ChordDiagrams/` | Guitar and ukulele shapes from chords-db (MIT), bundled as JSON and corrected by `patch_chords.py`; a lookup that shows a fingering only when its notes are the chord's (`ChordShapes.swift`, reading the quality with `ChordKit/ChordQuality.swift`); and a piano keyboard worked out from the same reading. |
+| `Packages/PracticeAudio/` | Metronome on the audio clock, tuner (YIN pitch), stage pad, and the backing band: `BandArranger` and `BandStyle` turn the chart's chords in time into drum hits, bass notes and pad chords, `BandSound` makes the bass and pad in code, and `BandLanes` plays them beside the click's drum lanes in `ClickPlayer` on the same sample clock. |
 
 Folders inside the app target, as built:
 
@@ -69,9 +78,6 @@ Folders inside the app target, as built:
 | `Sync/` | The outbox (`Outbox.swift`, one value: queued changes that name a thing, not a request body, and the one on its way), light and full sync rounds (a round keeps the group it started with and also sends every group's waiting changes), one first-save value per new item (`FirstSave.swift`), conflict handling. See [TECH-SPEC.md](TECH-SPEC.md) section 6. |
 | `Account/` | `APIClient` (hand-written, no generated client), account and session state (`Session`: signed out, loading groups, no groups, in group, ended), profile photos (`ProfilePhotos.swift`), Sign in with Apple, Google sign-in, the Keychain session store, server choice, app status and banners. |
 | `Screens/` | Every screen, including the song page, chart editor, stage mode, Settings, Members, Owner admin. |
-| `ChordKit/` | ChordPro parsing, the chart's anchors (`InkAnchor`), chord mark kinds, song tags, the outcome of fitting a chart to a recording (`ChordFitOutcome`), transposing with sharps and flats, capo, Nashville numbers, arrangement, the SongSelect and paste readers' output. |
-| `ChordDiagrams/` | Guitar and ukulele shapes from chords-db (MIT), bundled as JSON and corrected by `patch_chords.py`; a lookup that shows a fingering only when its notes are the chord's (`ChordShapes.swift`, reading the quality with `ChordKit/ChordQuality.swift`); and a piano keyboard worked out from the same reading. |
-| `PracticeAudio/` | Metronome on the audio clock, tuner (YIN pitch), stage pad, and the backing band: `BandArranger` and `BandStyle` turn the chart's chords in time into drum hits, bass notes and pad chords, `BandSound` makes the bass and pad in code, and `BandLanes` plays them beside the click's drum lanes in `ClickPlayer` on the same sample clock. |
 | `KeyFinder/` | Key detection from a recording against the chart, in 12 keys. |
 | `Listen/` | Spotify (App Remote SDK, its own sign-in), Apple Music (MusicKit), setlist playlists, new releases of the artists in a group's songs, LRCLIB's timed lyrics and a recording's tempo from ReccoBeats (`LRCLib`, `RecordingTempo`, `RecordingFinder` for a song with no Listen pick), from which each phone times a song by itself when it shows and ahead of time for the next lineup (`ChordTimer` runs the one-at-a-time queue `ChordTimingMachine` decides, `ChordKit/ChordFit` and `ChordKit/RecordingPace` fit the chart, and `ChordTimingStore` keeps what it found in the phone's caches, never synced; erasing the phone forgets it, with every Listen key `DeviceKeys` lists). `ChordKit/SongParts` turns the playing recording's timed lyrics into the part buttons on the Listen strip, the same for Spotify and Apple Music. |
 | `Import/` | SongSelect PDFs (PDFKit), ChordPro files, pictures of sheets (Vision), document camera scans (VisionKit). One import run at a time is `ImportRun` (`ImportRun.swift`), held by the shell's `ImportRunHost`: Cancel, a Review button while an editor holds typed work, and the add target taken when the run starts. |
@@ -81,40 +87,38 @@ Folders inside the app target, as built:
 | `Purchase/` | Plus, a StoreKit 2 product. Off in every shipped build (`Payments.releaseEnabled` is `false`). See [TECH-SPEC.md](TECH-SPEC.md) section 22. |
 
 Note on the layout: [TECH-SPEC.md](TECH-SPEC.md) section 4 describes a `Packages/` layout that was planned.
-The code as built is the folders above.
-ChordKit and the other modules are folders in the app target, not Swift packages.
-The only Swift package is Spotify's SDK.
+As built, three of its modules are local Swift packages in `ios/Packages/` (`ChordKit`, `ChordDiagrams` and `PracticeAudio`, the first three rows of the table above), linked into the app, the share extension (ChordKit) and the unit tests; the other folders above are in the app target.
+Spotify's SDK is the only remote Swift package.
 
 ## Folder order
 
-Each folder of the app target uses only folders below it in this list, lowest first (item 5 of PLS-1091, step one).
-The app is one Swift module, so the compiler does not enforce it: `ios/Tools/check_folder_order.py`, a lint step of `baseline lint .`, fails a new reference to a name declared in a folder above (`--report` counts them for each pair of folders).
+Each folder of the app target uses only folders below it in this list, lowest first, and the packages below them (item 5 of PLS-1091, steps one and two).
+The app is one Swift module, so the compiler does not enforce the order of its folders: `ios/Tools/check_folder_order.py`, a lint step of `baseline lint .`, fails a new reference to a name declared in a folder above (`--report` counts them for each pair of folders).
 
-1. `ChordKit/` - ChordPro, chords, timing, song tags and the anchors of a chart.
-2. `ChordDiagrams/` - guitar, ukulele and piano shapes.
-3. `PracticeAudio/` - click, pad, tuner and the backing band.
-4. `Domain/` - the models and rules.
-5. `Import/` - song readers.
-6. `Account/` - sign-in, the session and the server client.
-7. `Diagnostics/` - crash and hang reports.
-8. `Purchase/` - Plus.
-9. `DesignSystem/` - tokens and components.
-10. `Store/` - `ChurchStore` and its areas.
-11. `Listen/` - Spotify, Apple Music, timed lyrics.
-12. `Sync/` - the outbox and rounds.
-13. `Notifications/` - push, reminders and the Calendar link.
-14. `KeyFinder/` - key detection.
-15. `Analytics/` - anonymous signals.
-16. `Screens/` - every screen.
-17. `App/` - launch, the root view and where a person is.
+1. `Domain/` - the models and rules.
+2. `Import/` - song readers.
+3. `Account/` - sign-in, the session and the server client.
+4. `Diagnostics/` - crash and hang reports.
+5. `Purchase/` - Plus.
+6. `DesignSystem/` - tokens and components.
+7. `Store/` - `ChurchStore` and its areas.
+8. `Listen/` - Spotify, Apple Music, timed lyrics.
+9. `Sync/` - the outbox and rounds.
+10. `Notifications/` - push, reminders and the Calendar link.
+11. `KeyFinder/` - key detection.
+12. `Analytics/` - anonymous signals.
+13. `Screens/` - every screen.
+14. `App/` - launch, the root view and where a person is.
 
-`ChordKit/`, `ChordDiagrams/`, `PracticeAudio/` and `Domain/` are the bottom: they use nothing above them, so they can become packages (step two).
+Below all of them are three local Swift packages in `ios/Packages/` (step two): `ChordKit` (ChordPro, chords, timing, song tags and the anchors of a chart), `ChordDiagrams` (guitar, ukulele and piano shapes; uses ChordKit) and `PracticeAudio` (click, pad, tuner and the backing band; uses ChordKit).
+Each is built in Swift 6 language mode for iOS 27 and uses nothing of the app, which the compiler enforces; what the app reads from a package is `public`.
+`Domain/` is the bottom of the folders left in the app: it uses nothing above it, so it can become a package later.
 Middle folders still hold upward references from before the check existed (for example `Store/` reading Sync's types, and `Screens/` reading `App/`'s); `.baseline-lint-known` lists them per file, and a count may shrink but never grow.
 To move a type down, move the declaration to the lowest folder that uses it, or split the part that needs a higher folder into an extension in that folder.
 
 ## State machines
 
-The app's state machines (one thing with a few named states, such as first run, a setlist's phase or the click's owner) are listed with their states and moves in the map file `ios/PraiseLineup/.architecture.json`, beside the top `.architecture.json`.
+The app's state machines (one thing with a few named states, such as first run, a setlist's phase or the click's owner) are listed with their states and moves in the map files `ios/PraiseLineup/.architecture.json` (the app) and `ios/Packages/.architecture.json` (the three packages), beside the top `.architecture.json`.
 A change that adds or moves a machine updates that list.
 The picture sheet's row walk (`Import/PictureSheet.swift`) is left out on purpose: it is a layout reader with no states a person would talk about.
 The four rules every machine follows, and the plan that fixes the machines not yet built, are in [state-machines/build-plan.md](state-machines/build-plan.md) (details in [build-plan-details.md](state-machines/build-plan-details.md)).
@@ -202,7 +206,7 @@ Third-party code:
 | Code | Version or source | Where | Licence |
 |---|---|---|---|
 | Spotify iOS SDK (`ios-sdk`) | Exact version 5.0.1, Swift Package Manager, pinned in the project and `Package.resolved` | App target, `Listen/SpotifyPlayback.swift` | Spotify's terms |
-| chords-db | MIT, from `@tombatossals/chords-db`; `ios/Tools/generate_chords.py` turns it into the bundled JSON and `ios/Tools/patch_chords.py` corrects and extends it from chords-db's master branch (commit `df06fa7`, October 2025) | `ChordDiagrams/` | MIT (`chords-db-LICENSE.txt`) |
+| chords-db | MIT, from `@tombatossals/chords-db`; `ios/Tools/generate_chords.py` turns it into the bundled JSON and `ios/Tools/patch_chords.py` corrects and extends it from chords-db's master branch (commit `df06fa7`, October 2025) | `Packages/ChordDiagrams/` | MIT (`Sources/ChordDiagrams/chords-db-LICENSE.txt`, a package resource shipped in the app) |
 | Figtree, Newsreader, JetBrains Mono | Static TTF files | `DesignSystem/Fonts/` | SIL Open Font License (texts bundled) |
 | Songbook (starter songs) | Public-domain hymns, checked folk songs and CC BY 3.0 and CC BY 4.0 worship songs | Bundled data | See [VISION.md](../VISION.md) |
 

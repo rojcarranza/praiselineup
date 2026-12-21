@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 /// LRCLIB (lrclib.net): a free, public library of timed lyrics that people post, read with no key and no sign-in. A search sends the recording's

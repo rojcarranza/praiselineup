@@ -1,6 +1,8 @@
 import AVFoundation
 import XCTest
 
+@testable import ChordKit
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// Chord lights on the beat (PRD 6.3, Q16): beats per chord entered once in the song editor, and the chord sounding found from the click's beat.

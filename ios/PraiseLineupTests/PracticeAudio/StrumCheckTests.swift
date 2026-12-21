@@ -2,6 +2,7 @@
 
 import XCTest
 
+@testable import PracticeAudio
 @testable import PraiseLineup
 
 /// Intent (the captain picked "Strum check: strum all strings at once and see which are off", PLS-844 piece 3): one strum of the open strings, recorded notes of

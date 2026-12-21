@@ -5,6 +5,8 @@
 import Foundation
 import Testing
 
+@testable import ChordDiagrams
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (PLS-332, the captain's pick from the market research): "Tapping a chord shows the keyboard or ukulele shape as well as guitar,

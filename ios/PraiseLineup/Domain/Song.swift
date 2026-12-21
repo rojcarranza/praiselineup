@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 /// A song as the church keeps it. The chart is ChordPro text (tech spec principle 2); every view is computed from it.
