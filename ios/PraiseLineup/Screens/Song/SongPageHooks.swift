@@ -1,3 +1,5 @@
+import ChordKit
+import PracticeAudio
 import SwiftUI
 
 /// What the song page does as things change around the chart, with nothing on screen of its own: it times the song, lights the chord the

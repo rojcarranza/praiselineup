@@ -1,3 +1,5 @@
+import ChordKit
+import PracticeAudio
 import SwiftUI
 
 /// The song page's sheets: the dock's (Key, Capo, Display, Sound), Listen, the section order, the tempo ladder, a chord's diagram, a line's

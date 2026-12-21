@@ -1,3 +1,4 @@
+import PracticeAudio
 import SwiftUI
 
 /// The Band choice: whether a band plays with the click, its style and which players sound.

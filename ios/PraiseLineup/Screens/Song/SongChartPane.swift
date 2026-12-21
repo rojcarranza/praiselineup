@@ -1,3 +1,5 @@
+import ChordKit
+import PracticeAudio
 import SwiftUI
 
 /// The song's chart with its header: the fitted pages or the scrolling chart, the drawing over it, and how it follows the click's chord

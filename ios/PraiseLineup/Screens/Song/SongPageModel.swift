@@ -1,3 +1,5 @@
+import ChordKit
+import PracticeAudio
 import SwiftUI
 
 /// What the song page's children share. Everything one child alone uses is that child's own private `@State`; what is here is read or moved
