@@ -28,9 +28,12 @@ final class ScanChordSheetUITests: UITestCase {
         XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 30))
         app.buttons["Add song"].tap()
 
+        let opener = app.buttons["add-song-import"]
+        XCTAssertTrue(opener.waitForExistence(timeout: 5), "Add song offers Import a chord sheet")
+        opener.tap()
         let scan = app.buttons["add-song-scan"]
-        XCTAssertTrue(scan.waitForExistence(timeout: 5), "Add song offers Scan a chord sheet")
-        XCTAssertTrue(scan.label.hasPrefix("Scan a chord sheet"), scan.label)
+        XCTAssertTrue(scan.waitForExistence(timeout: 5), "Import a chord sheet offers Scan with the camera")
+        XCTAssertTrue(scan.label.hasPrefix("Scan with the camera"), scan.label)
         for _ in 0..<3 where !scan.isHittable { app.scrollViews.containing(.button, identifier: "add-song-scan").firstMatch.swipeUp() }
         shoot(app, "1-add-song")
         scan.tap()

@@ -12,7 +12,7 @@ import XCTest
 /// in New Life Church and The Wanderers, is seeded by `-plState groups=2`; no server stands behind her. With PL_SHOTS_DIR set the
 /// journey also photographs each step, for the pictures that go with the change.
 /// Intent (PLS-618, "On an iPad, every sentence outside Settings and the account questions that names the device says this iPad, and an
-/// iPhone keeps its words"): the Leave sheet and Add song's Choose from Photos name the device the test runs on.
+/// iPhone keeps its words"): the Leave sheet and Add song's Photos row names the device the test runs on.
 final class GroupsUITests: UITestCase {
     private func launch(_ route: String = "sunday", dark: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
@@ -321,11 +321,12 @@ final class GroupsUITests: UITestCase {
         app.buttons["Add song"].tap()
         XCTAssertTrue(app.staticTexts["Add to"].waitForExistence(timeout: 3), "Add song asks where the song goes")
         XCTAssertTrue(app.buttons["Mine"].exists || app.staticTexts["Mine"].exists)
+        app.buttons["add-song-import"].tap()
         shoot("add-song")
-        // PLS-618: Choose from Photos says the picture is read on this iPad on an iPad, and an iPhone keeps "this phone".
+        // PLS-618: Photos, under Import a chord sheet, says the picture is read on this iPad on an iPad, and an iPhone keeps "this phone".
         XCTAssertTrue(
             app.words("A picture of a chord sheet, read on this \(thisDeviceWord)").firstMatch.exists,
-            "Choose from Photos says the picture is read on this \(thisDeviceWord)")
+            "Photos says the picture is read on this \(thisDeviceWord)")
         XCTAssertEqual(app.wordsNamingAnotherDevice.count, 0, "no words on Add song name another device")
     }
 

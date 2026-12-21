@@ -147,7 +147,8 @@ struct SongEditorScreen: View {
         } else if demo == "pasted" {
             // Pictures: Amazing Grace as a chord sheet, with one line the app cannot read.
             draft.paste(
-                "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG            Em          D\nThat saved a wretch like me\nG  C  D  repeat")
+                "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG            Em          D\nThat saved a wretch like me\nG  C  D  repeat"
+            )
             draft.title = "Amazing Grace"
             draft.writers = "John Newton"
             draft.copyright = "Public domain"

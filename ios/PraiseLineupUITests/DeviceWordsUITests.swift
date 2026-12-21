@@ -1,5 +1,5 @@
 // the words that name the device the person holds (`DeviceWordsUITests` and `GroupsUITests`: the Leave sheet and Add
-// song's Choose from Photos say this iPad on an iPad and this phone on an iPhone, and the privacy policy names no
+// song's Photos row say this iPad on an iPad and this phone on an iPhone, and the privacy policy names no
 // device)
 
 import XCTest

@@ -63,7 +63,7 @@ struct CatalogSongBody: Encodable, Equatable {
         licensedUntil = song.licensedUntil
     }
 
-    /// A new catalog song read from a pasted chart, the way Paste chords reads one: the title, artist, key, tempo, time, copyright and
+    /// A new catalog song read from a pasted chart, the way the song editor reads one: the title, artist, key, tempo, time, copyright and
     /// CCLI number come from the chart's own lines. nil while the chart has no title or no chords.
     init?(chart text: String, licensor: String, licenceReference: String, until: Date?) {
         let read = SongImport.textCandidate(url: URL(fileURLWithPath: "catalog.cho"), kind: .chordPro, text: text, emptyProblem: "")

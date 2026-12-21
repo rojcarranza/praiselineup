@@ -121,20 +121,42 @@ final class FirstSongsUITests: UITestCase {
         XCTAssertFalse(row(app, "Praise to the Lord, the Almighty").exists, "the unticked song left Keep practising")
     }
 
+    /// PLS-1190 plan, two-menus: Import a chord sheet and Create a song each open their own rows, one panel at a time, and Paste is the system's button.
+    func testTheAddSongSheetOpensOneMenuAtATimeWithPasteAmongTheImportRows() {
+        let app = launch()
+        startJustMe(app)
+        app.buttons["guide-add-own"].tap()
+        let importRow = app.buttons["add-song-import"]
+        XCTAssertTrue(importRow.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["add-song-files"].exists, "the import rows start folded")
+        XCTAssertFalse(app.buttons["add-song-write"].exists, "the create rows start folded")
+        importRow.tap()
+        XCTAssertTrue(app.buttons["add-song-files"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["add-song-photos"].exists)
+        XCTAssertTrue(app.buttons["add-song-paste"].exists || app.otherElements["add-song-paste"].exists, "Paste is on the import rows")
+        XCTAssertEqual(importRow.value as? String, "Expanded")
+        app.buttons["add-song-create"].tap()
+        XCTAssertTrue(app.buttons["add-song-write"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["add-song-combine"].exists)
+        XCTAssertFalse(app.buttons["add-song-files"].exists, "opening Create a song folds the import rows")
+        XCTAssertEqual(importRow.value as? String, "Collapsed")
+    }
+
     /// The captain's words: "clicking add a song of your own, nothing happen and crashed". Add your own opens Add song, whose first row picks
-    /// from the Songbook, and a pasted song is listed first under Keep practising.
+    /// from the Songbook, and a song written in the one editor is listed first under Keep practising.
     func testAddYourOwnOpensAddSongAndTheSongIsListedFirst() {
         let app = launch()
         startJustMe(app)
         app.buttons["guide-add-own"].tap()
         let songbook = app.buttons["add-song-songbook"]
-        let paste = row(app, "Paste chords and lyrics")
+        let importRow = app.buttons["add-song-import"]
         XCTAssertTrue(songbook.waitForExistence(timeout: 5), "Add song opened, with Pick from the Songbook")
-        XCTAssertLessThan(songbook.frame.minY, paste.frame.minY, "Pick from the Songbook is the first row")
+        XCTAssertLessThan(songbook.frame.minY, importRow.frame.minY, "Pick from the Songbook is the first row")
         shoot(app, "6-add-song")
-        paste.tap()
+        app.buttons["add-song-create"].tap()
+        app.buttons["add-song-write"].tap()
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Paste chords and lyrics opened")
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Write it opened the editor")
         let copyright = app.textFields["Public domain, or © and the publisher"]
         for _ in 0..<6 where !copyright.isHittable { app.swipeUp() }
         copyright.tap()

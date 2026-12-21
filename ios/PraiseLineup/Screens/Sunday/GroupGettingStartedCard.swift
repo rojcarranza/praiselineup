@@ -46,7 +46,7 @@ struct GroupGettingStartedCard: View {
         case .invite: return String(localized: "Share the invite link or the code.")
         case .addSongs:
             if picksFromSongbook { return String(localized: "Pick from the Songbook, or add your own.") }
-            return String(localized: "Paste chords and lyrics, or import a file.")
+            return String(localized: "Write a song, or import a chord sheet.")
         case .choosePlayers: return String(localized: "Fill the parts for a Sunday.")
         case .planDate: return String(localized: "Pick a date, a place and its sets.")
         case .buildSetlist: return String(localized: "Pick the songs, in order.")

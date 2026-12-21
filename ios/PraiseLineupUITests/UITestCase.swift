@@ -444,3 +444,16 @@ struct CrashReports {
         return "\(name) (\(simulator))"
     }
 }
+
+extension XCUIApplication {
+    /// Add song, Create a song, Write it: a new song in the one editor.
+    func openWriteIt() {
+        buttons["Add song"].tap()
+        let create = buttons["add-song-create"]
+        XCTAssertTrue(create.waitForExistence(timeout: 10), "Add song did not offer Create a song")
+        create.tap()
+        let write = buttons["add-song-write"]
+        XCTAssertTrue(write.waitForExistence(timeout: 5), "Create a song did not offer Write it")
+        write.tap()
+    }
+}

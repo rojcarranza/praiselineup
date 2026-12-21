@@ -88,7 +88,8 @@ struct SongEditorDraft: Equatable {
     /// so an edit never removes a credit (PRD 8, rule 2); a song that came without one, such as a chord sheet read with no copyright
     /// line, saves without it. A public domain song has no CCLI number.
     var isComplete: Bool {
-        hasChart && !reading.isWebAddress && !Self.isBlank(title) && !(requiresWriters && Self.isBlank(writers)) && !(requiresCopyright && Self.isBlank(copyright))
+        hasChart && !reading.isWebAddress && !Self.isBlank(title) && !(requiresWriters && Self.isBlank(writers))
+            && !(requiresCopyright && Self.isBlank(copyright))
     }
     var requiresWriters: Bool { loaded.map { !Self.isBlank($0.writers) } ?? true }
     var requiresCopyright: Bool { loaded.map { !Self.isBlank($0.copyright) } ?? true }

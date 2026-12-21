@@ -78,7 +78,7 @@ struct SharePanelView: View {
         case .noChords:
             PLBanner(
                 tone: .danger, icon: "circle-alert", title: "No chords found on this page",
-                message: "Select the chords on the page and share again, or use Paste chords and lyrics in PraiseLineup."
+                message: "Select the chords on the page and share again, or paste the sheet in PraiseLineup, under Add song."
             )
             .padding(.top, PLSpace.s6).accessibilityIdentifier("share-no-chords")
         case .needsConnection:

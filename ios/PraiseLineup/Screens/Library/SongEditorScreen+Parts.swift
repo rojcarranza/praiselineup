@@ -37,9 +37,9 @@ struct SongEditorChartField: View, Equatable {
             .overlay(alignment: .topLeading) {
                 if shown.isEmpty {
                     Text("Type or paste a chart: chords above the words, or in square brackets like [G]grace.")
-                    .font(PLText.mono.font).foregroundStyle(PLColor.textTertiary)
-                    .padding(.horizontal, 15).padding(.vertical, 16).allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                        .font(PLText.mono.font).foregroundStyle(PLColor.textTertiary)
+                        .padding(.horizontal, 15).padding(.vertical, 16).allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
     }

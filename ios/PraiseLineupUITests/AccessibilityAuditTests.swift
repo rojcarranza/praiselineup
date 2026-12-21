@@ -511,13 +511,27 @@ final class AccessibilityAuditTests: UITestCase {
                     "Smallest text size", "Songbook", "Stage Focus setup", "Add my services to Calendar", "Notifications",
                     "Design system",
                 ], scrolls: true),
+            // Add song shows one list at a time under its row, so each list is read on its own page.
             Page(
-                name: "add song", route: "library", extra: [],
+                name: "add song import", route: "library", extra: [],
                 open: { app in
                     XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
                     app.buttons["Add song"].tap()
-                    return row(app, "Type ChordPro")
-                }, rows: ["Paste chords and lyrics", "Type ChordPro", "Import song files", "Choose from Photos", "Combine songs"], scrolls: true, rises: true),
+                    let opener = app.buttons["add-song-import"]
+                    XCTAssertTrue(opener.waitForExistence(timeout: 10), "Add song did not offer Import a chord sheet")
+                    opener.tap()
+                    return row(app, "Paste")
+                }, rows: ["Import a chord sheet", "Files", "Photos", "Scan with the camera", "Paste"], scrolls: true, rises: true),
+            Page(
+                name: "add song create", route: "library", extra: [],
+                open: { app in
+                    XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
+                    app.buttons["Add song"].tap()
+                    let opener = app.buttons["add-song-create"]
+                    XCTAssertTrue(opener.waitForExistence(timeout: 10), "Add song did not offer Create a song")
+                    opener.tap()
+                    return row(app, "Combine songs")
+                }, rows: ["Create a song", "Write it", "Combine songs"], scrolls: true, rises: true),
             // Ruth Jansen in a church and a band (`groups=2`), leaving the band.
             Page(
                 name: "leave", route: "team", extra: ["-plState", "groups=2"],
@@ -568,6 +582,7 @@ final class AccessibilityAuditTests: UITestCase {
                         XCTAssertTrue(findings.isEmpty, "\(page.name) in dark mode: \(findings.joined(separator: "; "))")
                     }
                     var tiles: [RowTileReading] = []
+                    var read: [RowTileReading] = []
                     var pictures = 0
                     for title in page.rows {
                         let element = row(app, title)
@@ -581,15 +596,16 @@ final class AccessibilityAuditTests: UITestCase {
                             // behind a sheet or in the iPad's sidebar, is not this page's: the page's tiles stand in line with the one beside this row.
                             // A raised sheet covers the bars of the page behind it, so no bar blurs its tiles.
                             let clear = page.rises ? 0...app.frame.maxY : clearOfBars(in: app)
-                            let read = try RowTileReading.tiles(on: picture, of: app).filter { clear.contains($0.frame.minY) && clear.contains($0.frame.maxY) }
-                            let column = read.first { abs($0.frame.midY - element.frame.midY) <= 8 }?.frame.minX
-                            tiles = read.filter { tile in column.map { abs(tile.frame.minX - $0) <= 4 } ?? false }
-                            for tile in tiles {
-                                XCTAssertGreaterThanOrEqual(
-                                    tile.ratio, 4.5,
-                                    "\(page.name) in \(mode) mode: the glyph on the \(tile.hex) tile at \(tile.frame) reads at \(String(format: "%.2f", tile.ratio)):1"
-                                )
-                            }
+                            read = try RowTileReading.tiles(on: picture, of: app).filter { clear.contains($0.frame.minY) && clear.contains($0.frame.maxY) }
+                        }
+                        // A row inside an opened menu stands in its own column, indented from the menu's row, so each row picks its column.
+                        let column = read.first { abs($0.frame.midY - element.frame.midY) <= 8 }?.frame.minX
+                        tiles = read.filter { tile in column.map { abs(tile.frame.minX - $0) <= 4 } ?? false }
+                        for tile in tiles {
+                            XCTAssertGreaterThanOrEqual(
+                                tile.ratio, 4.5,
+                                "\(page.name) in \(mode) mode: the glyph on the \(tile.hex) tile at \(tile.frame) reads at \(String(format: "%.2f", tile.ratio)):1"
+                            )
                         }
                         XCTAssertTrue(tiles.contains { abs($0.frame.midY - element.frame.midY) <= 8 }, "\(page.name) in \(mode) mode: no tile beside \(title)")
                     }

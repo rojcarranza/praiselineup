@@ -76,7 +76,9 @@ struct SongTextReadingTests {
         #expect(!draft.isComplete, "so Save stays off")
     }
 
-    @Test("a web address among words or chords is still a song", arguments: ["See https://example.org for the sheet\n" + words, "ftp://example.org", "example.org"])
+    @Test(
+        "a web address among words or chords is still a song",
+        arguments: ["See https://example.org for the sheet\n" + words, "ftp://example.org", "example.org"])
     func anAddressBesideWordsIsNotBlocked(text: String) {
         #expect(SongTextReading.read(text).kind != .webAddress)
     }

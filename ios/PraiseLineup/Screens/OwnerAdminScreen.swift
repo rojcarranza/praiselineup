@@ -459,7 +459,7 @@ private struct NewCatalogSongSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: PLSpace.s5) {
                     PLTextField(
-                        label: "Chart", placeholder: "{title: Song title}", text: $chart, helper: "ChordPro, as Paste chords takes it.", mono: true,
+                        label: "Chart", placeholder: "{title: Song title}", text: $chart, helper: "ChordPro, as the song editor reads it.", mono: true,
                         multiline: true, rows: 8
                     )
                     .autocorrectionDisabled().textInputAutocapitalization(.never).accessibilityIdentifier("admin-catalog-chart")

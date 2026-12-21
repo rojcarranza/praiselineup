@@ -372,7 +372,8 @@ struct AddSongSheet: View {
             ) { showImporter = true }
             .accessibilityIdentifier("add-song-files")
             PLListRow(
-                icon: "photo-on-rectangle", tile: .shout, title: "Photos", subtitle: String(localized: "A picture of a chord sheet, read on this \(plDeviceWord)"),
+                icon: "photo-on-rectangle", tile: .shout, title: "Photos",
+                subtitle: String(localized: "A picture of a chord sheet, read on this \(plDeviceWord)"),
                 wholeWords: true
             ) { showPhotos = true }
             .accessibilityIdentifier("add-song-photos")
@@ -407,11 +408,13 @@ struct AddSongSheet: View {
     @ViewBuilder private var createRows: some View {
         listRows {
             PLListRow(
-                icon: "pencil-line", tile: .green, title: "Write it", subtitle: "Chords above the words, or ChordPro", wholeWords: true, action: onWrite)
-                .accessibilityIdentifier("add-song-write")
+                icon: "pencil-line", tile: .green, title: "Write it", subtitle: "Chords above the words, or ChordPro", wholeWords: true, action: onWrite
+            )
+            .accessibilityIdentifier("add-song-write")
             PLListRow(
-                icon: "layers", tile: .dawn, title: "Combine songs", subtitle: "Sections from two songs, in one key", wholeWords: true, action: onCombine)
-                .accessibilityIdentifier("add-song-combine")
+                icon: "layers", tile: .dawn, title: "Combine songs", subtitle: "Sections from two songs, in one key", wholeWords: true, action: onCombine
+            )
+            .accessibilityIdentifier("add-song-combine")
         }
     }
 }
