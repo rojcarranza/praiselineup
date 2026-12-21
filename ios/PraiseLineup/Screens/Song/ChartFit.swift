@@ -65,6 +65,7 @@ struct ChartFitter {
             plan.headings.merge(planned.headings) { $1 }
             plan.lines.merge(planned.lines) { $1 }
             plan.creditsHeight = planned.creditsHeight
+            plan.inputs = planned.inputs
         }
         chosen.plan = plan
         return chosen
@@ -155,6 +156,7 @@ struct ChartFitter {
             for line in section.lines where plan.lines[line] == nil { plan.lines[line] = linePlan(line, size: size, width: width) }
         }
         plan.creditsHeight = creditsHeight(width: width)
+        plan.inputs = ChartPlan.Inputs(lyricsOnly: lyricsOnly, showNotes: showNotes, beatsPerBar: beatsPerBar, display: display, size: size)
         return plan
     }
 
@@ -393,7 +395,7 @@ struct ChartFitter {
 
     /// The height of a section: its heading blocks and lines as planned, a line's gap apart.
     func sectionHeight(_ s: ChartSectionModel, size: CGFloat, width: CGFloat) -> CGFloat {
-        let lines = s.repeatOf == nil ? s.lines.map { linePlan($0, size: size, width: width) } : []
+        let lines = s.repeatOf == nil ? s.lines.map { lineExtent($0, size: size, width: width) } : []
         return ChartPlan.sectionHeight(
             heading: headingPlan(s, size: size, width: width), lines: lines, isRepeat: s.repeatOf != nil, lineGap: size * ChartSpacing.line)
     }
@@ -533,14 +535,20 @@ struct ChartFitter {
     /// Packing asks the height of the same line at the same size and width many times over (each size tried, each column count, both packings
     /// of a page, each line added to a split section); planning it each time made fitting every bundled song in three iPhone areas take 40 s
     /// in a test build. The key holds everything a plan depends on.
-    func linePlan(_ line: ChartLineModel, size: CGFloat, width: CGFloat) -> ChartLinePlan {
+    private func lineExtent(_ line: ChartLineModel, size: CGFloat, width: CGFloat) -> ChartLinePlan {
         let key = MeasureCache.LineKey(
             line: line, size: size, width: width, lyricsOnly: lyricsOnly, showNotes: showNotes, display: display, beatsPerBar: beatsPerBar,
             category: traits.preferredContentSizeCategory, scale: scale)
-        return MeasureCache.shared.linePlan(key) { linePlan(line, size: size, width: width, chipHeight: chipHeight(size)) }
+        // Only what a height needs is kept: a plan's frames would hold several times the memory of every size and width packing tries.
+        return MeasureCache.shared.linePlan(key) {
+            let plan = linePlan(line, size: size, width: width)
+            return ChartLinePlan(kind: plan.kind, height: plan.height, gap: plan.gap)
+        }
     }
 
-    private func linePlan(_ line: ChartLineModel, size: CGFloat, width: CGFloat, chipHeight chip: CGFloat) -> ChartLinePlan {
+    /// A line as it is drawn at `size` in a column `width` wide: for the chosen layout's lines, not for packing (`lineExtent`).
+    func linePlan(_ line: ChartLineModel, size: CGFloat, width: CGFloat) -> ChartLinePlan {
+        let chip = chipHeight(size)
         if let row = BarRow(line, beatsPerBar: beatsPerBar) { return ChartLinePlan(kind: .barRow, height: barRowHeight(row, size: size, width: width)) }
         let hasChords = !lyricsOnly && line.hasChords
         let lyricH = lineHeight("Figtree-Regular", size, .body)
@@ -575,7 +583,9 @@ struct ChartFitter {
         var items = wrapItems(pieces, size: size, hasChords: hasChords)
         // A word wider than the row wraps inside it, so it stands as many lines tall as it needs; a note wraps between its words.
         func lines(_ itemWidth: CGFloat) -> CGFloat { max((itemWidth / width).rounded(.up), 1) }
-        var heights = zip(pieces, items).map { piece, item in (piece.chord == nil ? 0 : chordH) + lyricH * lines(item.width) }
+        // A chord wider than the row wraps inside it too (PREB-55), as tall as its lines.
+        func chordLines(_ item: ChartLineWrap.Item) -> CGFloat { item.chordWidth > width ? lines(item.chordWidth) : 1 }
+        var heights = zip(pieces, items).map { piece, item in (piece.chord == nil ? 0 : chordH * chordLines(item)) + lyricH * lines(item.width) }
         var noteLines: CGFloat = 1
         if let noteWidth, let note = line.note {
             items.append(ChartLineWrap.Item(width: noteWidth))
@@ -605,10 +615,12 @@ struct ChartFitter {
                 continue
             }
             let wraps = items[i].width > width
+            let frameWidth = wraps || (pieces[i].chord != nil && items[i].chordWidth > width) ? width : items[i].width
             var item = ChartLinePlan.Item(
                 index: i,
-                frame: CGRect(x: placement.x, y: bottom - heights[i], width: wraps ? width : items[i].width, height: heights[i]),
-                chordHeight: pieces[i].chord == nil ? 0 : chordH, wraps: wraps)
+                frame: CGRect(x: placement.x, y: bottom - heights[i], width: frameWidth, height: heights[i]),
+                chordHeight: pieces[i].chord == nil ? 0 : chordH * chordLines(items[i]), wraps: wraps,
+                chordWraps: pieces[i].chord != nil && items[i].chordWidth > width)
             if let from = placement.hyphenFrom { item.hyphen = CGRect(x: from, y: bottom - lyricH, width: placement.x - from, height: lyricH) }
             plan.items.append(item)
         }

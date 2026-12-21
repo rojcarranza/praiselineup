@@ -334,6 +334,17 @@ struct ChartPlan: Equatable {
     var headings: [ChartSectionModel: ChartHeadingPlan] = [:]
     /// The credits under the last column, and the room they take there.
     var creditsHeight: CGFloat = 0
+    /// What the plan was made for. A plan stands for the words, chords and notes it was made with: the chart draws it only while they are still
+    /// the chart's own, because a line's pieces number differently once Lyrics only, Notes or the time signature change.
+    var inputs: Inputs?
+
+    struct Inputs: Equatable {
+        var lyricsOnly: Bool
+        var showNotes: Bool
+        var beatsPerBar: Int
+        var display: ChordDisplay
+        var size: CGFloat
+    }
 
     /// A section as its heading plan is keyed: nothing of its lines or of where it stands.
     static func headingKey(_ section: ChartSectionModel) -> ChartSectionModel {
@@ -393,6 +404,8 @@ struct ChartLinePlan: Equatable {
         var chordHeight: CGFloat
         /// A word wider than its row wraps inside its frame, which is as tall as its rows.
         var wraps = false
+        /// A chord wider than its row wraps inside the frame too, as tall as its lines (`chordHeight`).
+        var chordWraps = false
         /// Where the hyphen standing in the gap before this piece, or after its syllable, goes.
         var hyphen: CGRect?
     }

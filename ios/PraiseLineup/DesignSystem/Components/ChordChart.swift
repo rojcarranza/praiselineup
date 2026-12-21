@@ -44,6 +44,13 @@ struct PLChordChart: View {
     var onPartTap: ((Int) -> Void)?
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// The plan, while it is the plan of what this chart draws. The song page and stage mode change Lyrics only, Notes or the part shown a
+    /// render before their refit hands a new plan; for that render the chart is word by word.
+    private var activePlan: ChartPlan? {
+        let mine = ChartPlan.Inputs(lyricsOnly: lyricsOnly, showNotes: showNotes, beatsPerBar: beatsPerBar, display: display, size: size)
+        return plan?.inputs == mine ? plan : nil
+    }
+
     var body: some View {
         let cols = columnsContent ?? ChartColumns.evenSplit(count: sections.count, columns: max(1, columns)).map { $0.map { sections[$0] } }
         VStack(alignment: .leading, spacing: 0) {
@@ -53,7 +60,7 @@ struct PLChordChart: View {
                         VStack(alignment: .leading, spacing: size * ChartSpacing.section) {
                             ForEach(Array(col.enumerated()), id: \.offset) { i, section in sectionView(section, first: i == 0) }
                         }
-                        .plannedHeightCheck(plan: editing == nil ? plan : nil, column: col, size: size)
+                        .plannedHeightCheck(plan: editing == nil ? activePlan : nil, column: col, size: size)
                         // The credits and Mark ready stand under the last column, the one the sections fill last (ChartFitter leaves it the room).
                         if index == cols.count - 1 {
                             if !credits.isEmpty {
@@ -61,7 +68,7 @@ struct PLChordChart: View {
                                     ForEach(credits, id: \.self) { Text($0).plText(.caption, color: PLColor.textTertiary) }
                                 }
                                 .padding(.top, PLSpace.s4)
-                                .frame(height: plan?.creditsHeight, alignment: .topLeading)
+                                .frame(height: activePlan?.creditsHeight, alignment: .topLeading)
                             }
                             footer
                         }
@@ -94,7 +101,7 @@ struct PLChordChart: View {
 
     /// `first`: the section heads its column, so nothing of the chart stands above it.
     private func sectionView(_ s: ChartSectionModel, first: Bool) -> some View {
-        let heading = plan?.headings[ChartPlan.headingKey(s)]
+        let heading = activePlan?.headings[ChartPlan.headingKey(s)]
         return VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
             if s.label != nil || (showNotes && s.note != nil) {
                 // A name never wraps; where the tag and its note do not fit one row, the note stands under the tag.
@@ -202,7 +209,7 @@ struct PLChordChart: View {
         if let row = BarRow(line, beatsPerBar: beatsPerBar) {
             // A bar row has no lyric to sit over: it is chords on their beats, and a lyrics-only chart leaves it out.
             if !lyricsOnly {
-                barRowView(row, at: anchor).frame(height: plan?.lines[line]?.height, alignment: .topLeading).inkFrame(anchor, reports: reportsInkFrames)
+                barRowView(row, at: anchor).frame(height: activePlan?.lines[line]?.height, alignment: .topLeading).inkFrame(anchor, reports: reportsInkFrames)
             }
         } else {
             textLineView(line, at: anchor)
@@ -244,7 +251,7 @@ struct PLChordChart: View {
 
     @ViewBuilder private func textLineView(_ line: ChartLineModel, at anchor: InkAnchor) -> some View {
         let hasChords = !lyricsOnly && line.hasChords
-        if editing == nil, let planned = plan?.lines[line] {
+        if editing == nil, let planned = activePlan?.lines[line] {
             plannedLine(line, planned, hasChords: hasChords, at: anchor)
         } else {
             // Editing, the line is always word by word, so every word is a place a chord can go. Without a plan it is word by word too,
@@ -293,7 +300,8 @@ struct PLChordChart: View {
         return readAsText(chord: chord, mark: mark, text: text, hasChords: hasChords, lit: lit == at) {
             VStack(alignment: .leading, spacing: 0) {
                 if item.chordHeight > 0 {
-                    chordView(chord, mark: mark, lit: lit == at).fixedSize().frame(height: item.chordHeight, alignment: .bottomLeading)
+                    chordView(chord, mark: mark, lit: lit == at).fixedSize(horizontal: !item.chordWraps, vertical: true)
+                        .frame(height: item.chordHeight, alignment: .bottomLeading)
                 }
                 lyricText(text, hasChords: hasChords).fixedSize(horizontal: !item.wraps, vertical: true)
             }

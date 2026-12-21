@@ -9,6 +9,8 @@ import XCTest
 /// Intent (the owner's goal for the chart plan: "the chart fit and the chart drawing disagreeing" caused nine fixes): for each chart the fit
 /// plans, at 2x and 3x, at every Dynamic Type size and a spread of column widths (397 pt at Accessibility XXL among them), the page the chart
 /// draws is as tall as the plan's page, within a pixel. The drawn page is what the song page puts in a pager page: the chart over its credits.
+/// The chart is drawn without the plan, left to SwiftUI's own wrapping: it frames every block to a plan it is given, so only a chart left alone
+/// can show a measuring error.
 final class ChartPlanPageHeightTests: XCTestCase {
     private static let songs =
         SampleChurch.songs + StarterLibrary.songs.filter { ["jesus-lives-thy-terrors-now", "how-shall-the-young-secure-their-hearts"].contains($0.id) }
@@ -43,7 +45,7 @@ final class ChartPlanPageHeightTests: XCTestCase {
                                 let last = index == layout.pages.count - 1
                                 let planned = fitter.pageHeight(page, size: layout.size, in: area, tail: 0, credits: last)
                                 let chart = PLChordChart(
-                                    sections: fitter.sections, size: layout.size, columns: page.count, columnsContent: page, plan: layout.plan,
+                                    sections: fitter.sections, size: layout.size, columns: page.count, columnsContent: page,
                                     credits: last ? song.credits : [], beatsPerBar: song.beatsPerBar
                                 ).environment(\.dynamicTypeSize, typeSize)
                                 let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude)).height

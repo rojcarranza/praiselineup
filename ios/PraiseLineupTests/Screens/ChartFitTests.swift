@@ -298,8 +298,9 @@ final class ChartFitTests: XCTestCase {
         XCTAssertEqual(failures.count, 0, "\(failures.count) texts differ:\n" + failures.prefix(30).joined(separator: "\n"))
     }
 
-    /// Intent (the owner's goal for the chart plan): the chart draws each line as the fit planned it, so a section is drawn as tall as the fit's
-    /// height of it, on a 2x and a 3x screen, at every Dynamic Type size and in columns of several widths.
+    /// Intent (the owner's goal for the chart plan): the fit plans each line as SwiftUI lays it out, so a section's planned height is as tall as
+    /// the chart draws it left to its own wrapping (no plan), on a 2x and a 3x screen, at every Dynamic Type size and in columns of several
+    /// widths. The chart frames every block to the plan, so only the unplanned drawing can show a measuring error.
     @MainActor func testASectionIsDrawnAsTallAsItsPlan() {
         var failures: [String] = []
         for song in Self.drawnSongs {
@@ -308,12 +309,11 @@ final class ChartFitTests: XCTestCase {
                     let section = ChartSectionModel(label: "Verse 1", note: "build", lines: song.chart.sections.flatMap(\.lines))
                     let fitter = fitter([section], lyricsOnly: false, typeSize.uiCategory, scale: scale)
                     for width in [300, 397, 560, 770] as [CGFloat] {
-                        let plan = fitter.plan(of: [section], size: 14, width: width)
-                        let chart = PLChordChart(sections: [section], size: 14, plan: plan).environment(\.dynamicTypeSize, typeSize)
+                        let chart = PLChordChart(sections: [section], size: 14).environment(\.dynamicTypeSize, typeSize)
                         let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
                         let planned = fitter.sectionHeight(section, size: 14, width: width)
                         if abs(drawn - planned) > 1 / scale + 0.001 {
-                            failures.append("\(song.id) \(typeSize) \(width) \(scale)x: drawn \(drawn), planned \(planned)")
+                            failures.append("\(song.id) \(typeSize) \(width) \(scale)x: natural \(drawn), planned \(planned)")
                         }
                     }
                 }
@@ -385,13 +385,11 @@ final class ChartFitTests: XCTestCase {
                     let section = ChartSectionModel(lines: [line])
                     let fitter = fitter([section], lyricsOnly: lyricsOnly, .accessibilityExtraExtraExtraLarge, scale: scale)
                     wrapped = wrapped || !ChartLineWrap.keepsWordsWhole(measured(line, fitter, size: 20).items, in: width)
-                    let plan = fitter.plan(of: [section], size: 20, width: width)
-                    let chart = PLChordChart(sections: [section], lyricsOnly: lyricsOnly, size: 20, plan: plan).environment(\.dynamicTypeSize, .accessibility5)
+                    let chart = PLChordChart(sections: [section], lyricsOnly: lyricsOnly, size: 20).environment(\.dynamicTypeSize, .accessibility5)
                     let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude))
                     let context = "\(song.id) \"\(line.lyrics)\", lyrics only \(lyricsOnly), \(scale)x"
                     XCTAssertLessThanOrEqual(drawn.width, width, context)
-                    let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: 20, compatibleWith: fitter.traits)
-                    XCTAssertEqual(drawn.height, fitter.sectionHeight(section, size: 20, width: width), accuracy: 1 / scale + row, context)
+                    XCTAssertEqual(drawn.height, fitter.sectionHeight(section, size: 20, width: width), accuracy: 1 / scale + 0.001, context)
                 }
             }
         }
