@@ -52,7 +52,8 @@ struct LibraryScreen: View {
                 openPendingAddSong()
             }
             .toolbar { toolbar(entries) }
-            .plSheet(isPresented: $showAdd, detent: store.isJustMe || store.hasSeveralGroups ? .large : .auto) {
+            // Large for every group size: an opened Import panel lists four rows and the half-height detent cut Scan and Paste off.
+            .plSheet(isPresented: $showAdd, detent: .large) {
                 // At 30 of 30 free songs a Just me player gets the Plus offer instead of a new song (PRD I).
                 let canAdd = { store.canAddNewSong }
                 let add: (@escaping () -> Void) -> () -> Void = { go in
