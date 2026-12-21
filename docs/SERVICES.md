@@ -283,7 +283,7 @@ Its services (Google Cloud Run, Neon Postgres, the push key, the backend's own s
 ### baseline gate
 
 - **Where it lives:** the `baseline` command, installed from its own repository with its `install.sh`, run on the owner's Mac.
-  `.baseline/profile.json` names what it runs: the lint, `baseline lint .` (swift-format in strict mode, shellcheck, the secret scan, the file-size limit), the `extra_tests` list (the push hook's tests, the release and name tests) and the unit tests the change reaches (`baseline tests`).
+  `.baseline/profile.json` names what it runs: the lint (`baseline lint .`), the `extra_tests` list and the unit tests the change reaches (`baseline tests`); the lint steps and `extra_tests` are listed in `docs/CI-CD.md`.
   It runs no AI review.
 - **Used for:** the sender runs it on the committed tree, then pushes the branch to GitHub (`git push origin <branch>`), which `.githooks/pre-push` allows for a branch other than `main` and `release/*` once the gate has passed on its tree, and opens the pull request with `Closes #<n>` in its text.
 - **Set up from scratch:** install `baseline` from its own repository with its `install.sh`, then `git config core.hooksPath .githooks` in each clone.

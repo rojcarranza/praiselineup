@@ -37,6 +37,8 @@ Every change that affects the app's architecture, an outside service or account,
 Facts come from the code, the project files and the scripts, and each one is checked before it is written.
 Never write a secret value into a document; name where it is kept (Infisical project, environment and key name).
 Mark any fact you could not check as unverified.
+A document points to where a number, a list or a name lives (the file, the setting, the script) rather than restating it.
+A list the code owns (the `extra_tests`, the lint steps, the launch arguments, the UI suites) sits in a generated block between `<!-- generated:... -->` markers, which `python3 ios/Tools/doc_blocks.py --write` writes and the `doc-blocks` lint step checks; `ios/Tools/check_doc_facts.py` (lint step `doc-facts`) fails a code span that names a path, a test, a `-pl` launch argument or a `PL_` setting the tree lacks, and a finding left on purpose goes on `.baseline-lint-known`.
 
 Secrets live in Infisical, already set up on the Mac: read them from it when building or testing, and never commit one or put one on a command line.
 

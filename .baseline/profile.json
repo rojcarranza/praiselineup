@@ -19,7 +19,9 @@
     "python3 ios/Tools/test_release_login.py",
     "python3 ios/Tools/test_hot_reload.py",
     "python3 ios/Tools/test_gate_unit_tests.py",
-    "python3 ios/Tools/test_mac_smoke.py"
+    "python3 ios/Tools/test_mac_smoke.py",
+    "python3 ios/Tools/test_check_doc_facts.py",
+    "python3 ios/Tools/test_doc_blocks.py"
   ],
   "generated_folders": [
     "design-system/delivered"
@@ -31,7 +33,9 @@
     "secret-scan": "python3 ios/Tools/secret_scan.py",
     "presentations": "python3 ios/Tools/check_presentations.py",
     "test-actors": "python3 ios/Tools/check_test_actors.py",
-    "folder-order": "python3 ios/Tools/check_folder_order.py"
+    "folder-order": "python3 ios/Tools/check_folder_order.py",
+    "doc-facts": "python3 ios/Tools/check_doc_facts.py",
+    "doc-blocks": "python3 ios/Tools/doc_blocks.py"
   },
   "quick_check": "baseline lint .",
   "test_picker": "baseline tests",
