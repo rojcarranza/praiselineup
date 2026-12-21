@@ -249,15 +249,24 @@ For everyone since 0.6.0 (the `song-progress` switch is gone), each song carries
 It is a person-set value like capo, not a state machine: the person's tap sets it through `ChurchStore.setProgress`, and nothing else writes it.
 It travels with the person's other song preferences as `progress` on the prefs body ("" is no mark; a server that leaves the field out keeps the device's mark).
 `ChurchStore.setReady` offers Can play (`SongPrefs.canPlayOffer`, kept on the device only) while the song is unmarked or Learning, and `SongPrefs.ladderReached` does the same for the tempo ladder; `shownOffer` hides an offer below the mark.
-`SongProgressRow` draws the marks, the offer and the practice tempo against the song's at the end of the chart, above Mark ready; `SongScreen.progressBlock` keeps its height free when the chart is fitted, as `readyBlock` does for Mark ready.
+`SongProgressRow` draws the marks, the offer and the practice tempo against the song's at the end of the chart, above Mark ready; `SongContext.progressBlock` keeps its height free when the chart is fitted, as `readyBlock` does for Mark ready.
 `PLSongRow` shows the mark as `PLProgressBadge` from a `PLProgressLabel`, so the design system, which the share extension also builds, needs no app type.
+
+## The song page's views
+
+`SongScreen` keeps only what its children share (the page's `SongPageModel`, the song it shows and the sheet that is up) and builds them in `content`.
+`SongChartPane` draws the chart and header and owns how the chart is laid out and scrolled; `SongControlsLayer` owns the heights of the Listen strip, dock and click's bar around it; `SongToolbar` owns the delete and clear-drawing questions; `SongEditHost` owns Edit chart's way out and the text editor; `SongPageSheets` shows the sheets; `SongPageHooks` times the song, lights the chord the click is on, reads the recording's parts and keeps the follow, band and loop in step.
+Each of them holds the rest of its own state as `private @State`.
+`SongPageModel` keeps the page's machines, each one value written only from the model: `ChartFollow` through `send(_:)` and `PracticeLoop` through `handle(_:)`.
+The Edit chart draft is written by `beginEdit`, `endEdit`, `save(in:)` and `withEdit(_:)`, and what each move does is decided inside `ChartEditSession` (`send`, `setSide` and its save rule).
+`SongClick` carries out what the click, the band and the loop ask for, and `SongContext` reads the song as this person sees it; both are built again on each draw and keep nothing.
 
 ## Looping a section and the tempo ladder (PLS-751)
 
 For everyone since 0.6.0 (the `practice-loop` switch is gone), a tap on a section's tag while the song page's click plays offers Loop (`LoopOffer`), and the loop's panel (`LoopPanel`, with `LadderSheet` for the ladder's start and step) floats over the chart on the dock's side.
 The offer and the panel share the floating stack with the click's bar, which `hideBarLater` hides 3 s after the count-in or the last touch, so anything above the bar drops by its height when it goes.
-`sectionTapped` therefore sets `barShown` to false as an offer appears, and `hideBarLater` keeps a bar brought back over an offer until the offer goes; a drummer's panel opens over the offer instead and folds on time (issue #1038).
-`PracticeLoop` is the state machine (off, offered, looping with an optional ladder): `handle` is its only move and returns effects that `SongScreen+Loop.swift` carries out.
+`SongClick.sectionTapped` therefore sets `barShown` to false as an offer appears, and `SongClick.hideBarLater` keeps a bar brought back over an offer until the offer goes; a drummer's panel opens over the offer instead and folds on time (issue #1038).
+`PracticeLoop` is the state machine (off, offered, looping with an optional ladder): `handle` is its only move and returns effects that `SongClick.apply` carries out.
 Looping sets `MetronomeEngine.loop(_:)` to the section's song beats (`ChordTimeline.sectionBeats`): the engine resumes at the section's first beat once, then `ClickPlayer` wraps the band's ticks inside `loopTicks` as it schedules them, so every later pass follows with no gap, and `songBeat` wraps the light the same way.
 `MetronomeEngine.loopPasses(for:)` counts the passes played from the audio clock; the page reads it and tells the machine each one.
 The ladder's start goes through `setPractice`, and each climb at the end of a pass through `SongPrefs.ladderReached`, which offers Can play when it reaches the target: either way it is the song's personal practice tempo and never the team's.

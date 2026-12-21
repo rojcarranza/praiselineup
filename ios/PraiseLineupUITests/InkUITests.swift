@@ -171,7 +171,7 @@ final class InkUITests: UITestCase {
 
     /// Intent (issue #657): on an iPad with the sidebar open, the song page's dock sits inside the song column with even margins and both
     /// rounded ends whole, at the bottom and while Draw is on, upright and on its side. The column is the width of the song page's bar,
-    /// which holds Draw; the dock's capsule reaches 5 points past its first and last buttons (`SongScreen.dock`). Each margin is at least
+    /// which holds Draw; the dock's capsule reaches 5 points past its first and last buttons (`SongDock`). Each margin is at least
     /// the design system's 12 points (`design-system/README.md`, the song dock's width), within a point of rounding, and wider where the
     /// column is wider than the dock's widest. Each place is checked even when one before it failed, so a failure names every place.
     /// Fails before the fix: on an iPad Pro 11 upright, the Library beside the song leaves it a column of 461 points, and the dock filled
