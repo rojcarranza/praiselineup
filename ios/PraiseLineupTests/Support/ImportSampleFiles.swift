@@ -82,12 +82,17 @@ enum ImportSampleFiles {
     }
 
     /// A PDF with the sheet as selectable text.
-    static var textPDF: Data {
+    static var textPDF: Data { pdf(footer: []) }
+
+    /// The same sheet with SongSelect's footer line, which with its key line is what makes a PDF a SongSelect sheet.
+    static var songSelectPDF: Data { pdf(footer: ["", "CCLI Song # 1234567"]) }
+
+    private static func pdf(footer: [String]) -> Data {
         let font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
         return UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
             context.beginPage()
             var y: CGFloat = 40
-            for line in amazingGrace.components(separatedBy: "\n") {
+            for line in amazingGrace.components(separatedBy: "\n") + footer {
                 (line as NSString).draw(at: CGPoint(x: 40, y: y), withAttributes: [.font: font])
                 y += 16
             }

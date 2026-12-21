@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 
 /// The kinds of file that hold a chord sheet, each as a program writes it.
 private enum Sheet: String, CaseIterable, Sendable {
-    case chordsAboveWords, chordProBrackets, bothMixed, word, rtf, textPDF, picturePDF, picture
+    case chordsAboveWords, chordProBrackets, bothMixed, word, rtf, textPDF, songSelectPDF, picturePDF, picture
 
     var data: Data {
         switch self {
@@ -33,6 +33,7 @@ private enum Sheet: String, CaseIterable, Sendable {
         case .word: ImportSampleFiles.docx
         case .rtf: ImportSampleFiles.rtf
         case .textPDF: ImportSampleFiles.textPDF
+        case .songSelectPDF: ImportSampleFiles.songSelectPDF
         case .picturePDF: ImportSampleFiles.picturePDF
         case .picture: ImportSampleFiles.png
         }
@@ -43,7 +44,7 @@ private enum Sheet: String, CaseIterable, Sendable {
         switch self {
         case .chordsAboveWords, .chordProBrackets, .bothMixed: .chordPro
         case .word, .rtf: .document
-        case .textPDF, .picturePDF: .songSelectPDF
+        case .textPDF, .songSelectPDF, .picturePDF: .songSelectPDF
         case .picture: .picture
         }
     }
@@ -133,6 +134,15 @@ struct SongImportContentTests {
         for name in ["grace", "grace.md", "grace.pdf", "grace.png", "grace.txt"] {
             #expect(SongImport.kind(of: try scratch.write(sheet.data, named: name)) == sheet.kind, "\(sheet) named \(name)")
         }
+    }
+
+    /// The plan's table has a SongSelect PDF kind; its sample must be one by the reader's own test (a key line and a CCLI footer), so the
+    /// cases above that run it under every name and in a folder cover that kind and not only a plain text PDF.
+    @Test
+    func theSongSelectSampleHasTheLayoutTheAppCountsAsSongSelects() throws {
+        let scratch = try Scratch()
+        #expect(SongSelectPDF.read(url: try scratch.write(Sheet.songSelectPDF.data, named: "grace.pdf")).isSongSelectLayout)
+        #expect(!SongSelectPDF.read(url: try scratch.write(Sheet.textPDF.data, named: "grace.pdf")).isSongSelectLayout)
     }
 
     @Test
