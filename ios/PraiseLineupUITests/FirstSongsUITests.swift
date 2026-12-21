@@ -145,6 +145,7 @@ final class FirstSongsUITests: UITestCase {
     /// PLS-1190 plan, "Paste takes the clipboard: text opens a new editor with the text already read", and model rule 7 (typed work is kept):
     /// a chord sheet copied elsewhere comes in through the sheet's Paste button, is read at once, and Back asks before it is lost.
     func testPasteInTheAddSongSheetOpensANewSongWithTheCopiedSheetReadAndBackAsks() {
+        addTeardownBlock { UIPasteboard.general.items = [] }
         UIPasteboard.general.string = "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\n"
         let app = launch()
         startJustMe(app)
@@ -183,6 +184,7 @@ final class FirstSongsUITests: UITestCase {
     }
 
     func testPasteInTheAddSongSheetTakesACopiedPictureAndStartsAnImport() {
+        addTeardownBlock { UIPasteboard.general.items = [] }
         let bounds = CGRect(x: 0, y: 0, width: 900, height: 420)
         UIPasteboard.general.image = UIGraphicsImageRenderer(bounds: bounds).image { context in
             UIColor.white.setFill()
@@ -198,6 +200,7 @@ final class FirstSongsUITests: UITestCase {
     }
 
     func testPasteInTheAddSongSheetTakesACopiedPDFAndReadsItsText() {
+        addTeardownBlock { UIPasteboard.general.items = [] }
         let bounds = CGRect(x: 0, y: 0, width: 612, height: 400)
         let pdf = UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
             context.beginPage()
