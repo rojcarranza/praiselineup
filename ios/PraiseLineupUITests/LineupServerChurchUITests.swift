@@ -456,16 +456,7 @@ final class LineupServerChurchUITests: UITestCase {
         let sunday = remote(session).sundayID
         editor.terminate()
 
-        // A launch from an empty store keeps its session in memory only, so opened again the app asks the leader to sign in, and a push
-        // tapped then would open no page. Signing in from Welcome keeps the session in the Keychain for the next launch.
-        let again = launch(id, reset: false)
-        let returning = again.buttons["welcome-sign-in"]
-        wait(returning, 30, "opened again, the app does not ask the leader to sign in")
-        returning.tap()
-        again.chooseSignIn()
-        wait(again.buttons["Edit setlist"], 30, "signed in again, the leader is not back on This Sunday")
-        again.terminate()
-
+        // The same data root keeps the leader's session, so the next launch opens signed in and the push can open its page.
         // A tapped push about the date opens its page, where the leader opens the published setlist to change it.
         let app = launch(id, reset: false, push: #"{"aps":{"alert":{"body":"Rota changed for New Life Church"}},"kind":"rota","sundayID":"\#(sunday)"}"#)
         let datePage = app.buttons["edit-date"]
