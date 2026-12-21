@@ -178,7 +178,8 @@ final class StoreAreasTests: XCTestCase {
 
     func testSharedDrawingsStayWithTheirGroup() {
         let store = seeded()
-        let layer = InkLayer(key: "D", capo: 0, lyricsOnly: false, groups: [InkGroup(anchor: InkAnchor(section: 0, line: 0, segment: 0), drawing: Data([1, 2, 3]))])
+        let anchor = InkAnchor(section: 0, line: 0, segment: 0)
+        let layer = InkLayer(key: "D", capo: 0, lyricsOnly: false, groups: [InkGroup(anchor: anchor, drawing: Data([1, 2, 3]))])
         store.setSharedInk([layer], for: churchSong)
         XCTAssertEqual(store.sharedInk(churchSong, key: "D", capo: 0, lyricsOnly: false), [layer])
         store.open(group: bandID)

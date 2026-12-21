@@ -276,6 +276,10 @@ What to build:
 - It waits for Outbox value, because it moves that queue into each group's rows.
   PLS-418 and Push device wait for it.
 
+Shape since PLS-1101 (item 6, first half): the group rows machine holds every group the same way, in `ChurchState.groups` under its church id, with the open group an id (`openGroupID`); fault 4's owner stays on each group.
+There is no park, unpark or swap: opening a group moves the id (`ChurchStore.setAccount`), `ChurchStore.inGroup` points the store at another group for one call (`ChurchState.focus`), and `ChurchState.clearRows` is the one place a group's rows are emptied.
+The saved file keeps its shape (TECH-SPEC section 6), so the machine's states are the same ones the person sees: open, held beside the open one, hidden and gone.
+
 ## Change 10: Push device (the app, row Session)
 
 - Kind: one value built as a machine.

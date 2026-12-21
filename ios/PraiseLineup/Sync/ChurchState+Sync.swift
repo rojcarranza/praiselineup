@@ -153,7 +153,7 @@ extension ChurchState {
     /// One song by id, the same answer as finding it in `library`, without building the library: a lookup per date on Lineup was
     /// rebuilding the whole array each time (PLS-567). A saved song hides the starter of its id, so it is looked up first.
     func song(_ id: String) -> Song? {
-        if let saved = customSongs.first(where: { $0.id == id }) { return saved }
+        if let saved = customSong(id) { return saved }
         var found: Song?
         if let sync, !sync.starters.isEmpty {
             found = sync.starters.first { $0.id == id }

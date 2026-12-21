@@ -96,32 +96,32 @@ final class SessionTests: XCTestCase {
 
     // MARK: One list of a group's rows
 
-    func testEveryRowMovesWithTheGroupAndEveryRowLeavesWithIt() throws {
+    func testEveryRowStaysWithItsGroupAndEveryRowLeavesWithClearRows() throws {
         let rows = filledRows()
         for child in Mirror(reflecting: rows).children {
             let empty = (child.value as? [Any])?.isEmpty ?? (child.value as? [String: Any])?.isEmpty ?? false
             XCTAssertFalse(empty || "\(child.value)" == "nil", "the fixture fills \(child.label ?? "?") so this test sees a field that is skipped")
         }
+        let user = UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true)
+        func church(_ id: String, _ name: String) -> ChurchDTO {
+            ChurchDTO(id: UUID(uuidString: id)!, name: name, country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
+        }
         var state = ChurchState()
+        state.account = AccountSnapshot(user: user, church: church(churchID, "New Life Church"))
         state.customSongs = [song("mine", own: true)]
-        state.putRows(rows)
+        state.currentRows = rows
         XCTAssertEqual(state.customSongs.map(\.id).sorted(), ["group-song", "mine"])
-        XCTAssertEqual(state.takeRows(), rows, "taking the rows gives back every one that was put in")
+        state.account = AccountSnapshot(user: user, church: church(bandID, "The Wanderers"))
+        XCTAssertEqual(state.currentRows.songs, [], "the group that opens has none of the other's rows")
         XCTAssertEqual(state.customSongs.map(\.id), ["mine"], "this person's own song stays")
-        XCTAssertEqual(state.takeRows().songs, [], "and nothing of the group is left in the state")
-        XCTAssertNil(state.services)
-        XCTAssertNil(state.lineups)
-        XCTAssertEqual(state.readyByDate, ReadyMarks())
-        XCTAssertNil(state.sync)
-        XCTAssertTrue(state.sharedInk.isEmpty)
-        XCTAssertTrue(state.sharedLineNotes.isEmpty)
-        XCTAssertNil(state.dismissedAnnouncement)
-        XCTAssertTrue(state.teamBpm.isEmpty)
+        XCTAssertEqual(state.groups[churchID]?.rows, rows, "and the other group holds every one that was put in")
+        state.account = AccountSnapshot(user: user, church: church(churchID, "New Life Church"))
+        XCTAssertEqual(state.currentRows, rows)
 
-        state.putRows(rows)
         state.clearRows()
         XCTAssertEqual(state.customSongs.map(\.id), ["mine"])
-        XCTAssertEqual(state.takeRows(), GroupRows(team: TeamState()), "clearing leaves the same as taking")
+        XCTAssertEqual(state.currentRows, GroupRows(team: TeamState()), "clearing leaves every row empty")
+        XCTAssertEqual(state.groups[churchID]?.rows, GroupRows(team: TeamState()))
     }
 
     // MARK: Saved files
