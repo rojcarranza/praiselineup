@@ -1,15 +1,34 @@
 (() => {
-const { NavBar, Button, TextField, SegmentedControl, ChordChart, Badge, Icon, IconButton, Card } = window.PraiseLineupDesignSystem_3c8864;
+const { NavBar, Button, TextField, SegmentedControl, ChordChart, Badge, Icon, IconButton, Card, Sheet, SearchField, ListGroup, SongRow } = window.PraiseLineupDesignSystem_3c8864;
 const chipStyle = { height: 32, padding: '0 12px 0 8px', border: 0, borderRadius: 999, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, background: 'var(--accent-soft)', color: 'var(--accent-soft-text)', font: '600 13px/1 var(--font-sans)' };
 const label = { font: '600 13px/18px var(--font-sans)', color: 'var(--text-secondary)', padding: '0 4px' };
-function SongPick({ title, value, onChange, exclude }) {
+// The app opens a large sheet instead of a dropdown, so a church with thousands of songs builds no entry for each: the kit's Sheet (detent large,
+// grabber, X) holds one SearchField (title, artist or key, case folded) over every listed song A to Z as SongRow, and a tap on a row picks it and
+// closes the sheet. components/lists/combine-song-sheet.card.html draws it.
+function SongPick({ title, value, onChange }) {
+  const [open, setOpen] = React.useState(false);
+  const [q, setQ] = React.useState('');
+  const picked = window.PL.songs.find(s => s.id === value);
+  const needle = q.trim().toLowerCase();
+  const rows = window.PL.songs.slice().sort((x, y) => x.title.localeCompare(y.title))
+    .filter(s => !needle || (s.title + ' ' + (s.artist || '') + ' ' + s.key).toLowerCase().includes(needle));
+  const close = () => { setOpen(false); setQ(''); };
   return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
       <span style={{ font: 'var(--type-footnote)', fontWeight: 500, color: 'var(--text-secondary)' }}>{title}</span>
-      <select value={value} onChange={e => onChange(e.target.value)} style={{ height: 44, borderRadius: 12, border: 0, padding: '0 10px', background: 'var(--surface-card)', boxShadow: 'inset 0 0 0 1px var(--border-subtle)', font: 'var(--type-subhead)', color: 'var(--text-primary)', minWidth: 0 }}>
-        {window.PL.songs.filter(s => s.id !== exclude).map(s => <option key={s.id} value={s.id}>{s.title} · {s.key}</option>)}
-      </select>
-    </label>
+      <button type="button" onClick={() => setOpen(true)} style={{ height: 44, borderRadius: 12, border: 0, padding: '0 10px', background: 'var(--surface-card)', boxShadow: 'inset 0 0 0 1px var(--border-subtle)', font: 'var(--type-subhead)', color: 'var(--text-primary)', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, textAlign: 'left', cursor: 'pointer' }}>
+        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{picked.title} · {picked.key}</span>
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', color: 'var(--text-secondary)' }}><Icon name="chevron-up" size={10} /><Icon name="chevron-down" size={10} /></span>
+      </button>
+      <Sheet open={open} title={title} detent="large" onClose={close}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <SearchField value={q} onChange={setQ} placeholder="Title, artist or key" />
+          {rows.length
+            ? <ListGroup inset={false}>{rows.map(s => <SongRow key={s.id} title={s.title} artist={s.artist} keyName={s.key} time={s.time} tempo={s.bpm} onClick={() => { onChange(s.id); close(); }} />)}</ListGroup>
+            : <ListGroup inset={false}><div style={{ padding: 16, font: 'var(--type-body)', color: 'var(--text-secondary)' }}>No songs match “{q.trim()}”.</div></ListGroup>}
+        </div>
+      </Sheet>
+    </div>
   );
 }
 function MergeScreen({ back, onSaved, wide }) {
@@ -38,13 +57,13 @@ function MergeScreen({ back, onSaved, wide }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <TextField label="Name" value={name} onChange={setName} />
       <div style={{ display: 'flex', gap: 10 }}>
-        <SongPick title="First song" value={a} exclude={b} onChange={v => { setArr(arr.filter(x => x.id !== a)); setA(v); }} />
-        <SongPick title="Second song" value={b} exclude={a} onChange={v => { setArr(arr.filter(x => x.id !== b)); setB(v); }} />
+        <SongPick title="First song" value={a} onChange={v => { setArr(arr.filter(x => x.id !== a)); setA(v); }} />
+        <SongPick title="Second song" value={b} onChange={v => { setArr(arr.filter(x => x.id !== b)); setB(v); }} />
       </div>
       <Card padding={14} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <span style={{ font: 'var(--type-footnote)', color: 'var(--text-secondary)' }}>Tap a section to add it to the end</span>
-        {[sa, sb].map(s => (
-          <div key={s.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {[sa, sb].map((s, n) => (
+          <div key={n} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <span style={{ font: '600 15px/20px var(--font-sans)' }}>{s.title} <span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>· {s.key} · {s.time}</span></span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{s.sections.map((sec, si) => sec.lines ? <button key={si} type="button" style={chipStyle} onClick={() => setArr([...arr, { id: s.id, si }])}><Icon name="plus" size={14} />{sec.label}</button> : null)}</div>
           </div>

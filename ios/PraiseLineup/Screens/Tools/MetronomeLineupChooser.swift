@@ -83,10 +83,10 @@ struct MetronomeLineupChooser: View {
                     Text("No dates yet.").plText(.body, color: PLColor.textTertiary)
                 }
                 if !next.isEmpty {
-                    PLListGroup(header: "Next date", inset: false) { ForEach(next) { row($0, earlier: false) } }
+                    PLList(header: "Next date", inset: false, items: next) { row($0, earlier: false) }
                 }
-                ForEach(months, id: \.id) { month in
-                    PLListGroup(header: month.title, inset: false) { ForEach(month.dates) { row($0, earlier: true) } }
+                PLList(style: .plain(spacing: PLSpace.s6), items: months) { month in
+                    PLList(header: month.title, inset: false, items: month.dates) { row($0, earlier: true) }
                 }
             }
         }

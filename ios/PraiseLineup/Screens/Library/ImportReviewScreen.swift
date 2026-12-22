@@ -34,7 +34,7 @@ struct ImportReviewScreen: View {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 Text(summary).plText(.body, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
                 if !review.songs.isEmpty {
-                    PLLazyListGroup(header: String(localized: "Songs (\(review.songs.count))"), inset: false, items: review.songs) { item in
+                    PLList(header: String(localized: "Songs (\(review.songs.count))"), inset: false, items: review.songs) { item in
                         PLListRow(title: item.song.title, subtitle: subtitle(item)) {
                             if item.alreadyInLibrary {
                                 PLBadge(text: "In library", tone: .neutral, compact: true)

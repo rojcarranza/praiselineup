@@ -20,7 +20,7 @@ private struct SongTagChip: View {
 /// The tag filter under the Library's search (PLS-330): one chip per tag on the songs listed, sideways when they do not all fit. Picking
 /// chips leaves only the songs that have every picked tag; picking one again lets it go. Shown only when a listed song has a tag.
 struct SongTagFilter: View {
-    /// The tags to offer, from `SongTags.all(in:)`.
+    /// The tags to offer, from `SongsReadModel.tags(in:)`.
     let tags: [String]
     /// The picked tags, by `SongTags.key`.
     @Binding var picked: Set<String>

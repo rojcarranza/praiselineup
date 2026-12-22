@@ -139,7 +139,7 @@ struct SongEditorScreen: View {
         guard !seeded else { return }
         seeded = true
         startedFor = target ?? store.addTarget
-        otherTags = SongTags.all(in: store.songs.filter { $0.id != existing?.id })
+        otherTags = store.library.tags(in: .listed(besides: existing.map { [$0.id] } ?? []))
         if let existing {
             draft = SongEditorDraft(song: existing)
         } else if let starting {

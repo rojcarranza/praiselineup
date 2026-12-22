@@ -45,11 +45,9 @@ struct EarlierDatesScreen: View {
                 if months.isEmpty {
                     PLCard(variant: .tint) { Text("No earlier dates yet.").plText(.body) }
                 }
-                ForEach(months, id: \.id) { month in
-                    PLListGroup(header: month.title, inset: false) {
-                        ForEach(month.dates) { date in
-                            LineupDateRow(date: date, earlier: true) { if let onOpen { onOpen(date) } else { opened = date.date.id } }
-                        }
+                PLList(style: .plain(spacing: PLSpace.s6), items: months) { month in
+                    PLList(header: month.title, inset: false, items: month.dates) { date in
+                        LineupDateRow(date: date, earlier: true) { if let onOpen { onOpen(date) } else { opened = date.date.id } }
                     }
                 }
             }
@@ -62,7 +60,7 @@ struct EarlierDatesScreen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    struct Month {
+    struct Month: Identifiable {
         let id: String
         let title: String
         let dates: [LineupDate]

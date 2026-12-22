@@ -100,7 +100,7 @@ struct LibraryHomeView<Row: View>: View {
             VStack(alignment: .leading, spacing: 6) {
                 plLocalized("Recently opened").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
                     .padding(.horizontal, PLSpace.s6).accessibilityAddTraits(.isHeader)
-                PLLazyListGroup(inset: false, items: songs) {
+                PLList(inset: false, items: songs) {
                     row($0)
                 } empty: {
                     EmptyView()
@@ -123,7 +123,11 @@ struct LibraryHomeView<Row: View>: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: PLSpace.s3) {
                     LibraryTile(entry: entry, size: 20)
-                    Text(verbatim: "\(entry.name) · \(found.count)").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+                    // `formatted()` groups a thousand the way "See all" under it does, so the two numbers read the same.
+                    Text(verbatim: "\(entry.name) · \(found.count.formatted())")
+                        .font(PLFont.sans(600, 13, relativeTo: .footnote))
+                        .foregroundStyle(PLColor.textSecondary)
+                        .accessibilityIdentifier("results-\(entry.id)")
                 }
                 .padding(.horizontal, PLSpace.s6).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
                 PLListGroup(inset: false) {
@@ -169,12 +173,10 @@ struct LibraryListView<Row: View>: View {
         let model = store.library
         let tags = model.tags(in: entry.id)
         let picked = SongTagFilter.active(pickedTags, among: tags)
-        let searching = !query.trimmingCharacters(in: .whitespaces).isEmpty
-        let sorted =
-            order == .alphabetical
-            ? model.rows(in: entry.id, query: query, picked: picked, alphabetical: true)
-            : LibraryHome.recentlyAdded(model.rows(in: entry.id, query: query, picked: picked))
-        let sections = order == .alphabetical && !searching ? LibraryHome.sections(sorted) : []
+        let searching = !SongSearch.trimmed(query).isEmpty
+        let alphabetical = order == .alphabetical
+        let found = model.songs(in: .library(entry.id), query: query, tags: picked, order: alphabetical ? .alphabetical : .recent)
+        let sections = alphabetical && !searching ? model.sections(in: entry.id, tags: picked) : []
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: PLSpace.s5) {
@@ -183,7 +185,7 @@ struct LibraryListView<Row: View>: View {
                         options: [PLOption(value: Order.alphabetical, label: "A to Z"), PLOption(value: Order.recent, label: "Recently added")],
                         selection: $order, compact: true)
                     if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
-                    list(rows: sorted, sections: sections, picked: picked, searching: searching)
+                    list(rows: found.rows, count: found.count, sections: sections, picked: picked, searching: searching)
                 }
                 .padding(.leading, PLLayout.screenMargin).padding(.trailing, sections.count > 1 ? 26 : PLLayout.screenMargin).padding(.bottom, PLSpace.s8)
             }
@@ -197,7 +199,9 @@ struct LibraryListView<Row: View>: View {
         }
     }
 
-    @ViewBuilder private func list(rows: [LibrarySong], sections: [(letter: String, songs: [LibrarySong])], picked: Set<String>, searching: Bool) -> some View {
+    @ViewBuilder private func list(
+        rows: [LibrarySong], count: Int, sections: [(letter: String, songs: [LibrarySong])], picked: Set<String>, searching: Bool
+    ) -> some View {
         if rows.isEmpty {
             Text(searching ? "No songs match “\(query)”." : picked.isEmpty ? "No songs here yet." : "No songs have every tag you picked.")
                 .plText(.body, color: PLColor.textSecondary)
@@ -222,7 +226,7 @@ struct LibraryListView<Row: View>: View {
                 }
             }
         } else {
-            PLLazyListGroup(header: String(localized: "\(rows.count) songs"), inset: false, items: rows) {
+            PLList(header: String(localized: "\(count) songs"), inset: false, items: rows) {
                 row($0)
             } empty: {
                 EmptyView()

@@ -20,6 +20,12 @@ struct CombineScreen: View {
     /// Where the combined song goes, taken when the page opened: on iPad the Library's plus button beside this page sets the store's pick
     /// before it opens its sheet, and Save must not follow it (PLS-1204, the editor's `startedFor`).
     @State private var startedFor: AddTarget = .mine
+    /// The song picker that is open, and for which of the two.
+    @State private var picking: Slot?
+    private enum Slot: String, Identifiable {
+        case first, second
+        var id: String { rawValue }
+    }
     /// What the page held when it opened on its default, so a change from it is work leaving would lose.
     @State private var seedState = ""
     private var draftState: String { "\(name)|\(firstID)|\(secondID)|\(key)|\(picks)" }
@@ -67,6 +73,14 @@ struct CombineScreen: View {
             // The design's plain green pill, not a pill inside the bar's glass capsule (which also fails the contrast audit).
             .sharedBackgroundVisibility(.hidden)
         }
+        .plSheet(item: $picking, detent: .large, takesTyping: true) { slot in
+            CombineSongSheet(title: slot == .first ? "First song" : "Second song") { id in
+                if slot == .first { firstID = id } else { secondID = id }
+                picking = nil
+            } onClose: {
+                picking = nil
+            }
+        }
         .onAppear(perform: seed)
         .holdsUnsavedWork(.combine, seeded && draftState != seedState, in: gate)
     }
@@ -110,8 +124,8 @@ struct CombineScreen: View {
     @ViewBuilder private var setup: some View {
         PLTextField(label: "Name", placeholder: "Song name", text: $name)
         HStack(spacing: PLSpace.s4) {
-            songPicker("First song", id: $firstID)
-            songPicker("Second song", id: $secondID)
+            songPicker("First song", id: firstID, slot: .first)
+            songPicker("Second song", id: secondID, slot: .second)
         }
         .onChange(of: firstID) { _, _ in
             if let first { key = first.key }
@@ -145,15 +159,15 @@ struct CombineScreen: View {
         }
     }
 
-    private func songPicker(_ title: String, id: Binding<String>) -> some View {
+    private func songPicker(_ title: String, id: String, slot: Slot) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             plLocalized(title).plText(.footnote, color: PLColor.textSecondary)
-            Menu {
-                ForEach(store.songs) { s in Button(s.title) { id.wrappedValue = s.id } }
+            Button {
+                picking = slot
             } label: {
                 HStack(spacing: 6) {
                     // A long title wraps to a second line rather than being cut ("It Is Well with My…" beside another picker on iPhone).
-                    Text(verbatim: store.song(id.wrappedValue)?.title ?? String(localized: "Choose")).plText(.subhead).lineLimit(2).multilineTextAlignment(
+                    Text(verbatim: store.song(id)?.title ?? String(localized: "Choose")).plText(.subhead).lineLimit(2).multilineTextAlignment(
                         .leading
                     )
                     .fixedSize(horizontal: false, vertical: true)
@@ -164,6 +178,7 @@ struct CombineScreen: View {
                 .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).strokeBorder(PLColor.borderSubtle))
             }
+            .buttonStyle(PLPressStyle())
             .accessibilityLabel(title)
         }
         .frame(maxWidth: .infinity)
@@ -260,6 +275,34 @@ struct CombineScreen: View {
                         }
                     }
                     ForEach(song.credits, id: \.self) { Text($0).plText(.caption, color: PLColor.textTertiary) }
+                }
+            }
+        }
+    }
+}
+
+/// Which song a Combine slot takes: every listed song A to Z, found by one search and drawn lazily, since a church can list thousands and a menu
+/// would build a button for each.
+private struct CombineSongSheet: View {
+    let title: String
+    var onPick: (String) -> Void
+    var onClose: () -> Void
+    @Environment(ChurchStore.self) private var store
+    @State private var query = ""
+
+    var body: some View {
+        let found = store.library.songs(in: .listed(), query: query, order: .alphabetical)
+        PLSheetContent(title: title, onClose: onClose) {
+            VStack(spacing: PLSpace.s4) {
+                PLSearchField(text: $query, placeholder: "Title, artist or key")
+                PLList(inset: false, items: found.rows) { entry in
+                    PLSongRow(title: entry.song.title, artist: entry.song.artist, keyName: entry.song.key, tempo: entry.song.bpm, time: entry.song.time) {
+                        onPick(entry.song.id)
+                    }
+                    .accessibilityIdentifier("combine-pick-\(entry.song.id)")
+                } empty: {
+                    Text("No songs match “\(query)”.").plText(.body, color: PLColor.textSecondary)
+                        .padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }

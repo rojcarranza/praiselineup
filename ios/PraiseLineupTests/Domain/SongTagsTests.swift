@@ -71,7 +71,7 @@ final class SongTagsTests: XCTestCase {
         XCTAssertEqual(store.song(id.uuidString)?.tags, ["Communion"])
     }
 
-    /// The Library and the setlist editor's Add from library offer each tag once and leave the songs that have every picked tag.
+    /// Every list of songs (Library, Add from library, Build a setlist) offers each tag once and leaves the songs that have every picked tag, as `SongsReadModel` answers.
     func testTheTagFilterLeavesOnlySongsWithEveryPickedTag() {
         func song(_ id: String, _ tags: [String]) -> Song {
             let lines = tags.map { "{tag: \($0)}" }.joined(separator: "\n")
@@ -81,12 +81,13 @@ final class SongTagsTests: XCTestCase {
             song("When I Survey", ["Communion", "Slow"]), song("Joy to the World", ["Christmas", "Fast"]),
             song("Here Is Love", ["communion", "Fast"]), song("Be Thou My Vision", []),
         ]
-        let tags = SongTags.all(in: songs)
+        let model = SongsReadModel(songs: songs.map { LibrarySong(song: $0, owner: .mine, groupID: nil) }, chips: ["All"]) { _, _ in true }
+        let tags = model.tags(in: "All")
         XCTAssertEqual(tags, ["Christmas", "Communion", "Fast", "Slow"], "each tag once, in the first song's spelling, in order")
 
         func titles(_ picked: [String]) -> [String] {
             let active = SongTagFilter.active(Set(picked.map(SongTags.key)), among: tags)
-            return songs.filter { SongTags.matches($0, picked: active) }.map(\.title)
+            return model.rows(in: .library("All"), query: "", tags: active).ids.compactMap { id in songs.first { $0.id == id }?.title }
         }
         XCTAssertEqual(titles([]), songs.map(\.title), "no tag picked shows every song")
         XCTAssertEqual(titles(["Communion"]), ["When I Survey", "Here Is Love"])
