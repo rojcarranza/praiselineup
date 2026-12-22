@@ -9,8 +9,9 @@ import XCTest
 /// Intent (the owner's goal for the chart plan: "the chart fit and the chart drawing disagreeing" caused nine fixes): for each chart the fit
 /// plans, at 2x and 3x, at every Dynamic Type size and a spread of column widths (397 pt at Accessibility XXL among them), the page the chart
 /// draws is as tall as the plan's page, within a pixel. The drawn page is what the song page puts in a pager page: the chart over its credits.
-/// The chart is drawn without the plan, left to SwiftUI's own wrapping: it frames every block to a plan it is given, so only a chart left alone
-/// can show a measuring error.
+/// The chart is drawn with only the plan's headings and its whole-segment lines (`onlyWholeSegmentLines`), every other line left to SwiftUI's
+/// own wrapping: the chart frames each planned block to the plan, so only a line left alone can show a measuring error. The whole-segment rows
+/// are checked in ChartFitTests.testTheFitMeasuresEveryTextAsWideAndTallAsSwiftUIDrawsIt, the headings in testAHeadingIsDrawnAsTallAsItsPlan.
 final class ChartPlanPageHeightTests: XCTestCase {
     private static let songs =
         SampleChurch.songs + StarterLibrary.songs.filter { ["jesus-lives-thy-terrors-now", "how-shall-the-young-secure-their-hearts"].contains($0.id) }
@@ -53,7 +54,8 @@ final class ChartPlanPageHeightTests: XCTestCase {
                             let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
                             checked += 1
                             let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: layout.size, compatibleWith: fitter.traits)
-                            // SwiftUI rounds each row of a wrapped credit to a pixel too: a credit takes at most four rows in the narrowest column at the largest size.
+                            // Each wrapped row of a credit sets its pitch to a rounding coarser than a pixel on a 2x screen, as far as a pixel from the exact pitch, and
+                            // a credit takes at most four rows in the narrowest column at the largest size.
                             let blocks = page.joined().reduce(last ? song.credits.count * 4 : 0) { $0 + $1.lines.count + 2 }
                             if abs(drawn - planned) > pixelRoundingBound(blocks: blocks, scale: scale, row: row) {
                                 failures.append(

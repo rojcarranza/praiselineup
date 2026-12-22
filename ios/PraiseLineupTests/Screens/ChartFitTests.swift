@@ -317,9 +317,44 @@ final class ChartFitTests: XCTestCase {
         XCTAssertEqual(failures.count, 0, "\(failures.count) texts differ:\n" + failures.prefix(30).joined(separator: "\n"))
     }
 
+    /// Intent (the owner's goal for the chart plan: "a measuring error is at most a pixel of overlap, never an extra row"): a section's name and
+    /// its note take the height the fit plans, whether the note is short, wraps under the name, or stands alone wider than the column. The
+    /// heading is drawn left to its own layout (no plan), since the chart frames a planned heading to the plan.
+    @MainActor func testAHeadingIsDrawnAsTallAsItsPlan() {
+        let notes = ["build", "softly, with the keyboard only, then the whole band comes in", "all in one breath without stopping for the second line"]
+        var failures: [String] = []
+        var wrapped = 0
+        for scale in [2, 3] as [CGFloat] {
+            for typeSize in [DynamicTypeSize.large, .xxxLarge, .accessibility1, .accessibility3, .accessibility5] {
+                for label in [nil, "Verse 1", "Pre-chorus"] as [String?] {
+                    for note in notes {
+                        let section = ChartSectionModel(label: label, note: note, lines: [])
+                        let fitter = fitter([section], lyricsOnly: false, typeSize.uiCategory, scale: scale)
+                        for width in [300, 397, 560] as [CGFloat] {
+                            let drawn = drawnSize(
+                                PLChordChart(sections: [section], size: 14).environment(\.dynamicTypeSize, typeSize), scale: scale,
+                                in: CGSize(width: width, height: .greatestFiniteMagnitude)
+                            ).height
+                            let planned = fitter.headingPlan(section, size: 14, width: width).header?.height ?? 0
+                            let short = ChartSectionModel(label: label, note: "build", lines: [])
+                            if planned > 2 * (fitter.headingPlan(short, size: 14, width: width).header?.height ?? 0) { wrapped += 1 }
+                            if abs(drawn - planned) > 2 / scale + 0.001 {
+                                failures.append("\(label ?? "no name") \"\(note)\" \(typeSize) \(width) \(scale)x: drawn \(drawn), planned \(planned)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(wrapped, 0, "no heading wrapped its note, so nothing here tests a wrapped one")
+        XCTAssertEqual(failures.count, 0, "\(failures.count) headings differ:\n" + failures.prefix(30).joined(separator: "\n"))
+    }
+
     /// Intent (the owner's goal for the chart plan): the fit plans each line as SwiftUI lays it out, so a section's planned height is as tall as
-    /// the chart draws it left to its own wrapping (no plan), on a 2x and a 3x screen, at every Dynamic Type size and in columns of several
-    /// widths. The chart frames every block to the plan, so only the unplanned drawing can show a measuring error.
+    /// the chart draws it, on a 2x and a 3x screen, at every Dynamic Type size and in columns of several widths. The chart takes the plan's
+    /// headings and whole-segment lines (`onlyWholeSegmentLines`) and leaves every other line to its own wrapping, since the chart frames each
+    /// planned block to the plan and only a line left alone can show a measuring error. The headings are checked in
+    /// testAHeadingIsDrawnAsTallAsItsPlan and the whole-segment rows in testTheFitMeasuresEveryTextAsWideAndTallAsSwiftUIDrawsIt.
     @MainActor func testASectionIsDrawnAsTallAsItsPlan() {
         var failures: [String] = []
         for song in Self.drawnSongs {

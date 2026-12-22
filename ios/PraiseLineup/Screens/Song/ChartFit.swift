@@ -256,7 +256,9 @@ struct ChartFitter {
         guard !credits.isEmpty else { return 0 }
         let style = PLText.caption.token
         let face = font(PLFont.faceName(family: style.family, weight: style.weight), style.size, .caption1)
-        let rowGap = max(0, (style.lineHeight - style.size * 1.2) * scaled(1, .body))
+        // SwiftUI sets a wrapped credit's rows apart by the gap to its own, coarser rounding: on a 2x screen a row came out 0.5 pt short of the
+        // exact pitch at Accessibility 3 and 0.6 pt over it at Accessibility 5. A pixel more per row keeps the plan from falling short.
+        let rowGap = max(0, (style.lineHeight - style.size * 1.2) * scaled(1, .body)) + 1 / scale
         let lines = credits.reduce(CGFloat(0)) { total, credit in
             let wrapped = (credit as NSString).boundingRect(
                 with: CGSize(width: max(width, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: face], context: nil
@@ -411,11 +413,23 @@ struct ChartFitter {
         let spacing = size * ChartSpacing.line
         if s.label != nil || (showNotes && s.note != nil) {
             let tagH = s.label == nil ? 0 : tagHeight(size)
-            let noteH = showNotes && s.note != nil ? chipHeight(size) : 0
-            if let label = s.label, showNotes, let note = s.note,
-                tagWidth(label, size) + PLSpace.s4 + textWidth(note, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 > width
+            // A note wider than the column wraps inside its chip, whose two points of padding stand once around its rows.
+            let noteRows: CGFloat = {
+                guard let note = s.note, showNotes else { return 1 }
+                let face = font("Newsreader-MediumItalic", size * 0.72, .caption1)
+                let wrapped = (note as NSString).boundingRect(
+                    with: CGSize(width: max(width - 16, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin,
+                    attributes: [.font: face], context: nil
+                ).height
+                return max((wrapped / face.lineHeight).rounded(), 1)
+            }()
+            let noteH = showNotes && s.note != nil ? (chipHeight(size) - 2) * noteRows + 2 : 0
+            // A note with no name stands alone, so it wraps in the column like a stacked one.
+            if showNotes, let note = s.note,
+                s.label == nil
+                    || tagWidth(s.label ?? "", size) + PLSpace.s4 + textWidth(note, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 > width
             {
-                plan.header = ChartHeadingBlock(stacked: true, height: tagH + spacing + noteH)  // the note stands under a tag it does not fit beside
+                plan.header = ChartHeadingBlock(stacked: true, height: tagH + (s.label == nil ? 0 : spacing) + noteH)
             } else {
                 plan.header = ChartHeadingBlock(stacked: false, height: max(tagH, noteH))
             }

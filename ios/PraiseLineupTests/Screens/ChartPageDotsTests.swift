@@ -119,8 +119,7 @@ final class ChartPageDotsTests: XCTestCase {
                 let chart = PLChordChart(sections: [], size: 14, columns: 1, columnsContent: [[]], credits: song.credits)
                     .environment(\.dynamicTypeSize, typeSize.swiftUI)
                 let drawn = UIHostingController(rootView: chart).sizeThatFits(in: CGSize(width: column, height: 10_000)).height
-                // The hosting controller rounds its height up to a whole point; the fit measures to the screen's pixels (at most a third of a point short).
-                XCTAssertGreaterThanOrEqual(measured + 1 / 3, drawn, "\(song.id) at \(typeSize.uiKit.rawValue)")
+                XCTAssertGreaterThanOrEqual(measured, drawn, "\(song.id) at \(typeSize.uiKit.rawValue)")
             }
         }
     }
