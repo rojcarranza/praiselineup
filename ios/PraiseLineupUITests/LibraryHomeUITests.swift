@@ -27,7 +27,9 @@ final class LibraryHomeUITests: UITestCase {
 
     /// The first number in a label such as "See all 7 in Mine".
     private static func count(in label: String) -> Int? {
-        label.split(whereSeparator: { !$0.isNumber }).first.flatMap { Int($0) }
+        // A thousand reads "1.136" or "1,136", by the language.
+        label.split(whereSeparator: { !$0.isNumber && $0 != "." && $0 != "," }).first(where: { $0.first?.isNumber == true })
+            .flatMap { Int($0.filter(\.isNumber)) }
     }
 
     private func library(_ id: String, in app: XCUIApplication) -> XCUIElement {
@@ -74,7 +76,7 @@ final class LibraryHomeUITests: UITestCase {
         seeAll.tap()
         XCTAssertTrue(app.buttons["A to Z"].waitForExistence(timeout: 10), "See all opens that library")
         XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'a'")).count, 1, "its search keeps what was typed")
-        let opened = app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9]+ songs?$'")).firstMatch
+        let opened = app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9][0-9.,]* songs?$'")).firstMatch
         XCTAssertTrue(opened.waitForExistence(timeout: 5), "the opened library says how many songs its search finds")
         XCTAssertEqual(Self.count(in: opened.label), underLibrary, "the opened library finds as many songs as the count under it said")
         app.terminate()
