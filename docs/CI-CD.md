@@ -62,6 +62,8 @@ The `extra_tests` list, in the order the gate runs it:
 - `python3 ios/Tools/test_dutch_words.py`
 - `python3 ios/Tools/test_check_test_actors.py`
 - `python3 ios/Tools/test_check_folder_order.py`
+- `python3 ios/Tools/test_check_ui_waits.py`
+- `python3 ios/Tools/test_slow_proxy.py`
 - `python3 ios/Tools/test_release.py`
 - `python3 ios/Tools/test_release_changelog.py`
 - `python3 ios/Tools/test_release_login.py`
@@ -85,6 +87,7 @@ The `extra_tests` list, in the order the gate runs it:
 - `folder-order`: `python3 ios/Tools/check_folder_order.py`
 - `doc-facts`: `python3 ios/Tools/check_doc_facts.py`
 - `doc-blocks`: `python3 ios/Tools/doc_blocks.py`
+- `ui-waits`: `python3 ios/Tools/check_ui_waits.py`
 <!-- /generated:lint-steps -->
 
 (Fact: `.baseline/profile.json`.)

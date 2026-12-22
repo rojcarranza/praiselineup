@@ -182,6 +182,7 @@ The launch arguments the app code names (what each does is in the comment beside
 
 <!-- generated:launch-arguments by ios/Tools/doc_blocks.py; run it with --write -->
 - `-plAnalyticsEcho`
+- `-plDataRoot`
 - `-plDesignSystem`
 - `-plIdentity`
 - `-plImport`
@@ -190,7 +191,6 @@ The launch arguments the app code names (what each does is in the comment beside
 - `-plOpenLink`
 - `-plOpenPush`
 - `-plPayments`
-- `-plResetStore`
 - `-plRoute`
 - `-plScan`
 - `-plServer`
@@ -232,6 +232,7 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `GroupsUITests`
 - `InkUITests`
 - `JustMeUITests`
+- `LaunchContractUITests`
 - `LibraryHomeUITests`
 - `LicensedCatalogUITests`
 - `LightThemePickerUITests`
