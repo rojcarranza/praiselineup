@@ -666,7 +666,8 @@ struct ChartFitter {
             let wraps = items[i].width > width
             let frameWidth = wraps || (pieces[i].chord != nil && items[i].chordWidth > width) ? width : items[i].width
             // Every piece of a row takes the row's whole height, its content standing on the bottom: the accessibility tree orders a row's
-            // elements by their tops, so a piece with no chord, shorter, would be read before the pieces that follow it.
+            // elements by their tops, so a shorter piece with no chord would be read after the pieces with chords that follow it. The chart
+            // keeps a piece's ink frame on its chord or its words, not on this frame.
             var item = ChartLinePlan.Item(
                 index: i,
                 frame: CGRect(x: placement.x, y: tops[placement.row]!, width: frameWidth, height: rowHeights[placement.row]!),

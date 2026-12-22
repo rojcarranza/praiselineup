@@ -317,19 +317,24 @@ struct PLChordChart: View {
             let piece = pieces[item.index]
             (chord, mark, text, at) = (piece.chord, piece.mark, piece.text, anchor.segment(piece.segment))
         }
+        // A segment on a one-row line reports its whole frame. A piece of a wrapped line reports its chord, or its words where it has no chord:
+        // its planned frame is as tall as its row, and ink is stored from the frame's origin, so a frame a chord row higher would move the ink.
+        let wholeFrame = kind == .wholeSegments
         return readAsText(chord: chord, mark: mark, text: text, hasChords: hasChords, lit: lit == at) {
             VStack(alignment: .leading, spacing: 0) {
                 if item.chordHeight > 0 {
                     chordView(chord, mark: mark, lit: lit == at).fixedSize(horizontal: !item.chordWraps, vertical: true)
+                        .inkFrame(at, reports: reportsInkFrames && !wholeFrame)
                         .frame(height: item.chordHeight, alignment: .bottomLeading)
                 }
                 lyricText(text, hasChords: hasChords).fixedSize(horizontal: !item.wraps, vertical: true)
+                    .inkFrame(at, reports: reportsInkFrames && !wholeFrame && chord == nil)
             }
             .frame(width: item.frame.width, height: item.frame.height, alignment: .bottomLeading)
             // The accessibility frame follows a view's content, not the empty room of its frame, so the whole frame is named.
             .contentShape(.accessibility, Rectangle())
         }
-        .inkFrame(at, reports: reportsInkFrames)
+        .inkFrame(at, reports: reportsInkFrames && wholeFrame)
     }
 
     private func wrappedLine(_ line: ChartLineModel, hasChords: Bool, at anchor: InkAnchor) -> some View {
