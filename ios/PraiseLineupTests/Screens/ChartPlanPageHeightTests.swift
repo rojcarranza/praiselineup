@@ -14,7 +14,7 @@ import XCTest
 /// are checked in ChartFitTests.testTheFitMeasuresEveryTextAsWideAndTallAsSwiftUIDrawsIt, the headings in testAHeadingIsDrawnAsTallAsItsPlan.
 final class ChartPlanPageHeightTests: XCTestCase {
     private static let songs =
-        SampleChurch.songs + StarterLibrary.songs.filter { ["jesus-lives-thy-terrors-now", "how-shall-the-young-secure-their-hearts"].contains($0.id) }
+        SampleGroup.songs + StarterLibrary.songs.filter { ["jesus-lives-thy-terrors-now", "how-shall-the-young-secure-their-hearts"].contains($0.id) }
     private static let widths: [CGFloat] = [300, 362, 397, 560, 770]
     private static let heights: [CGFloat] = [380, 725.61]
 
