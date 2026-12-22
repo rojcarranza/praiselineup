@@ -13,6 +13,11 @@ import XCTest
 final class ChartPlanInkFrameTests: XCTestCase {
     private final class Frames {
         var byAnchor: [InkAnchor: CGRect] = [:]
+
+        func keep(_ found: [InkAnchor: CGRect]) -> Color {
+            byAnchor = found
+            return .clear
+        }
     }
 
     private struct Reader<Content: View>: View {
@@ -22,8 +27,7 @@ final class ChartPlanInkFrameTests: XCTestCase {
         var body: some View {
             content.overlayPreferenceValue(InkFramesKey.self) { anchors in
                 GeometryReader { proxy in
-                    let _ = (frames.byAnchor = anchors.mapValues { proxy[$0] })
-                    Color.clear
+                    frames.keep(anchors.mapValues { proxy[$0] })
                 }
             }
         }
