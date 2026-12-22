@@ -60,7 +60,7 @@ struct SongbookPickerSheet: View {
     private var removed: Int { earlier.subtracting(ticked).count }
 
     var body: some View {
-        let shown = songbook.filter { LibraryScreen.matches($0, query: query) }
+        let shown = songbook.filter { SongSearch.matches($0, query: query) }
         let held = group.map { store.groupHeld(group: $0) } ?? []
         PLSheetContent(title: "Songbook", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {

@@ -98,12 +98,10 @@ struct LineupScreen: View {
                 if !items.isEmpty {
                     if let next = dates.first { nextCard(next) }
                     TodaysPracticeCard(onOpen: openPractice)
-                    PLListGroup(header: "Coming up", inset: false) {
-                        ForEach(items) { item in
-                            switch item {
-                            case .date(let date): LineupDateRow(date: date, highlight: date.id == dates.first?.id) { onOpen(date) }
-                            case .event(let event): LineupEventRow(item: event) { onOpenEvent(event) }
-                            }
+                    PLList(header: "Coming up", inset: false, items: items) { item in
+                        switch item {
+                        case .date(let date): LineupDateRow(date: date, highlight: date.id == dates.first?.id) { onOpen(date) }
+                        case .event(let event): LineupEventRow(item: event) { onOpenEvent(event) }
                         }
                     }
                 } else {

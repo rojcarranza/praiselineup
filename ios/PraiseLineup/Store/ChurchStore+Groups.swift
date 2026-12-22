@@ -482,7 +482,7 @@ extension ChurchStore {
     }
 
     /// Two or more groups: Lineup and Groups take the first and fourth tab (PRD 7.2).
-    var hasSeveralGroups: Bool { groups.count >= 2 }
+    var hasSeveralGroups: Bool { contentState.groupCount >= 2 }
 
     /// Opens another group of this person's: only the id of the open group moves, no row does.
     func open(group id: UUID) {
@@ -719,32 +719,10 @@ extension ChurchStore {
 
 extension ChurchStore {
     /// The songs this phone lists, the open group's, this person's own and the starter songs, each with its owner (PRD screen 10).
-    var builtOpenLibrarySongs: [LibrarySong] {
-        let open = state.account?.church?.name ?? ""
-        let openID = state.account?.church?.id
-        return state.listedSongs.map { song -> LibrarySong in
-            let mine = song.own == true
-            let group = !mine && !song.starter && !song.isCatalog
-            let owner: LibraryOwner = mine ? .mine : song.starter ? .starter : song.isCatalog ? .catalog : .group(open)
-            return LibrarySong(song: song, owner: owner, groupID: group ? openID : nil)
-        }.ownFirst()
-    }
+    var builtOpenLibrarySongs: [LibrarySong] { state.openLibrarySongs(from: state.listedSongs) }
 
-    /// Every song this person can see, across all their groups, each with its owner (PRD screen 10). Songs of a group that is not open show as
-    /// the group last saved them. The licensed catalog is one list for every church, so a catalog song shows once, from whichever church
-    /// group holds it first.
-    var builtLibrarySongs: [LibrarySong] {
-        var all = openLibrarySongs
-        var listed = Set(all.map(\.song.id))
-        let now = PLClock.now
-        for group in state.visibleParked.values.sorted(by: { $0.church.name < $1.church.name }) {
-            all += group.songs.filter { $0.archived != true }.map { LibrarySong(song: $0, owner: .group(group.church.name), groupID: group.church.id) }
-            let catalog = (group.rows.sync?.catalog ?? []).filter { $0.archived != true && $0.licence?.isRunning(at: now) != false && !listed.contains($0.id) }
-            all += catalog.map { LibrarySong(song: $0, owner: .catalog, groupID: nil) }
-            listed.formUnion(catalog.map(\.id))
-        }
-        return all.ownFirst()
-    }
+    /// Every song this person can see, across all their groups, each with its owner (PRD screen 10).
+    var builtLibrarySongs: [LibrarySong] { state.librarySongs(open: builtOpenLibrarySongs) }
 
     /// The groups a new song can go to: the ones this person leads, since only a leader adds to a group's library.
     var groupsToAddTo: [GroupInfo] { groups.filter { $0.church.role.isLeader } }
@@ -779,13 +757,7 @@ extension ChurchStore {
     }
 
     /// The open group's copy of a song of this person's, while the group still lists it; nil for any other song.
-    func groupCopy(of songID: String) -> Song? {
-        guard let group = contentState.account?.church?.id, let own = contentState.customSongs.first(where: { $0.id == songID && $0.own == true }),
-            let linked = own.groupCopies?[group.uuidString]
-        else { return nil }
-        let id = contentState.currentSongID(linked)
-        return contentState.customSongs.first { $0.id == id && $0.own != true && $0.archived != true }
-    }
+    func groupCopy(of songID: String) -> Song? { contentState.groupCopy(of: songID) }
 
     /// The song a date's setlist in the open group plays for `songID`. A song of this person's own never goes into a group's setlist
     /// itself, or the setlist's sync would make it the group's (PLS-517): it plays as the group's copy, the one made before or a new
@@ -800,7 +772,8 @@ extension ChurchStore {
     /// Add from library in a date's setlist editor: every song not yet in the setlist. A song of this person's own whose group's copy
     /// is listed, or already in the setlist, is left out: the group's copy stands for it.
     func setlistChoices(besides lineup: Lineup) -> [Song] {
-        songs.filter { song in !lineup.contains(song.id) && (song.own != true || groupCopy(of: song.id) == nil) }
+        let model = library
+        return model.rows(in: .setlist(besides: Set(lineup.songIDs)), query: "").ids.compactMap { model.song(id: $0)?.song }
     }
 
     /// A date's setlist the open group's server is about to receive: each song of this person's own in it is swapped for the group's

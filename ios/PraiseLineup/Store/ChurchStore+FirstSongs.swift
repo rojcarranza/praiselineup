@@ -17,10 +17,7 @@ extension ChurchStore {
     }
 
     /// The Songbook as the picker and the Songbook tab list it: every Songbook song the app carries or the server sent, A to Z.
-    var songbookSongs: [Song] {
-        let songs = contentState.library.filter { $0.starter && $0.archived != true }
-        return LibraryHome.alphabeticalOrder(songs.map { LibrarySong(song: $0, owner: .starter, groupID: nil) }).map { songs[$0] }
-    }
+    var songbookSongs: [Song] { contentState.songbookSongs }
 
     /// The group a new song from Add song goes to, nil for the person's own songs: the chosen group, or for a leader of one group the
     /// open group, where every row of Add song adds (`newSongIsMine`). Pick from the Songbook on that sheet copies into it.

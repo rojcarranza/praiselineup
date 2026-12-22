@@ -12,12 +12,12 @@ final class PLListGroupLimitTests: XCTestCase {
     func testTheSongbookInAListWithAHeaderStopsAndNamesIt() {
         XCTAssertEqual(
             PLListGroupLimit.message(rows: 1182, header: "Songs"),
-            "PLListGroup holds 1182 rows in the list headed \"Songs\"; above 100 rows draw it with PLLazyListGroup.")
+            "PLListGroup holds 1182 rows in the list headed \"Songs\"; above 100 rows draw it with PLList.")
     }
 
     func testAListWithNoHeaderStopsToo() {
         XCTAssertEqual(
             PLListGroupLimit.message(rows: 101, header: nil),
-            "PLListGroup holds 101 rows in a list with no header; above 100 rows draw it with PLLazyListGroup.")
+            "PLListGroup holds 101 rows in a list with no header; above 100 rows draw it with PLList.")
     }
 }

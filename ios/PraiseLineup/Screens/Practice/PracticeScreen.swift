@@ -187,7 +187,7 @@ struct SetlistEditorSheet: View {
         VStack(alignment: .leading, spacing: PLSpace.s6) {
             PLTextField(label: "Name", placeholder: "Open mic, Friday", text: $draft.name).autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier(
                 "setlist-name")
-            PLLazyListGroup(header: "Songs", footer: "Songs play in the order you tap them.", inset: false, items: store.songs) { song in
+            PLList(header: "Songs", footer: "Songs play in the order you tap them.", inset: false, items: store.songs) { song in
                 let place = draft.songIDs.firstIndex(of: song.id)
                 PLListRow(
                     title: song.title, subtitle: place.map { String(localized: "Song \($0 + 1)") } ?? song.artist, accessory: place == nil ? .none : .check

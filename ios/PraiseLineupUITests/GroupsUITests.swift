@@ -364,6 +364,30 @@ final class GroupsUITests: UITestCase {
             libraryRow("Mine", in: app).label.contains("1 song"), "the song did not follow the plus button into Mine: \(libraryRow("Mine", in: app).label)")
     }
 
+    /// Intent (the songs read model task): Combine songs picks each of its two songs from a sheet that lists every listed song and finds one by a search,
+    /// so a church with thousands of songs does not build a menu entry for each; the picked song takes the slot.
+    func testCombineSongsPicksASongFromTheSheetByASearch() {
+        let app = launch("combine", state: "groups=2")
+        let first = app.buttons["First song"]
+        XCTAssertTrue(first.waitForExistence(timeout: 10), "Combine songs shows its first song picker")
+        first.tap()
+        let search = app.textFields["Title, artist or key"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "the picker opens a sheet with a search")
+        shoot("combine-sheet")
+        search.tap()
+        search.typeText("zzzzqq")
+        XCTAssertTrue(app.staticTexts["No songs match “zzzzqq”."].waitForExistence(timeout: 5), "a search that finds nothing says so")
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6))
+        search.typeText("Dove Divine")
+        let dove = app.descendants(matching: .any)["combine-pick-come-holy-spirit-dove-divine"].firstMatch
+        XCTAssertTrue(dove.waitForExistence(timeout: 5), "the search finds Come, Holy Spirit, Dove Divine")
+        XCTAssertFalse(app.descendants(matching: .any)["combine-pick-ah-holy-jesus"].firstMatch.exists, "the search leaves out a song that does not match")
+        dove.tap()
+        XCTAssertFalse(search.waitForExistence(timeout: 2), "picking a song closes the sheet")
+        XCTAssertTrue(app.staticTexts["Come, Holy Spirit, Dove Divine"].firstMatch.exists, "the first slot now holds the picked song")
+        shoot("combine-picked")
+    }
+
     func testAMemberOfBothGroupsLeavingTheBandGoesBackToSundayAndTeam() throws {
         throw XCTSkip("Leaving needs the server; the unit test GroupsTests covers it against the server's answers")
     }

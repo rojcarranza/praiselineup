@@ -27,13 +27,16 @@ extension Array where Element == LibrarySong {
     /// Library's All list order: songs of the person's own and of their groups, then the licensed catalog, then the Songbook, so a
     /// group's first song is never hundreds of rows down once the Songbook grows. Stable, so each part keeps its order.
     func ownFirst() -> [LibrarySong] {
-        func rank(_ owner: LibraryOwner) -> Int {
-            switch owner {
-            case .mine, .group: 0
-            case .catalog: 1
-            case .starter: 2
+        var own: [LibrarySong] = []
+        var catalog: [LibrarySong] = []
+        var starter: [LibrarySong] = []
+        for entry in self {
+            switch entry.owner {
+            case .mine, .group: own.append(entry)
+            case .catalog: catalog.append(entry)
+            case .starter: starter.append(entry)
             }
         }
-        return enumerated().sorted { (rank($0.element.owner), $0.offset) < (rank($1.element.owner), $1.offset) }.map(\.element)
+        return own + catalog + starter
     }
 }

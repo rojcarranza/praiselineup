@@ -223,11 +223,25 @@ The app does not link ChordSheetJS or any other GPL code ([TECH-SPEC.md](TECH-SP
 - Every change reaches `main` through a pull request after Infinitary's own review and checks, with no no-mistakes gate ([AGENTS.md](../AGENTS.md)).
   GitHub runs no checks; its one workflow, `.github/workflows/close-batched-issues.yml`, closes the issues of changes Infinitary merges through a batch pull request, calling `gh-axi` at the version the workflow pins, never plain `gh`.
 
+## The songs read model
+
+Every list of songs, Library, Add from library, Build a setlist, Combine's picker and the song editor's tags, reads one object, `SongsReadModel` (`ChurchStore.library`), and asks it one question: `rows(in: scope, query:, tags:, order:)` answers the ids to draw and the one count of all that match (`SongRows`), so two lists that ask the same thing show the same number.
+A scope is a library by its tab (`.library("All")`, a group, Mine, Catalog, Songbook), every listed song (`.listed(besides:)`) or the songs a setlist can still take (`.setlist(besides:)`); the order is the tab's own, A to Z or recently added.
+The one search rule is `SongSearch` (`Domain/SongSearch.swift`): title and artist, with case folded and an accent counted as one character or two (an accent or punctuation mark is not dropped), a one or two letter query also a key.
+The model holds the listed rows, a lookup by id, each library's rows, the A-to-Z order, the search text, each song's tags and the set of songs a person may remove, and it answers from them; a screen does no filtering, sorting or splitting of its own.
+`SongsModelBuild.parts` makes the model's contents from a copy of the store's state alone (`Store/SongsModelBuild.swift`), so after a write to the songs, the groups or the practice area `ChurchStore.buildLibraryAhead` makes them on another thread and installs them when the revision still stands, then warms the search index; each write cancels the build its turn queued before, so one turn makes one build.
+A model carries what the one before it worked out (folded search text, letters, A-to-Z place) for each song whose title and writers did not change (`SongsReadModel.Carry`), so a read that comes before that build finishes builds the rows on the main thread but folds and sorts only the songs that changed.
+A model built either way answers alike (`SongsReadModelTests`).
+`Song.chart` parses the chart once and keeps it with the song (`ParsedChart`, not saved: `church.json` is unchanged) and `ChurchStore.songs` reads the model's rows, so neither parses a chart or filters the songs on a read (the first read after a write builds the model's rows, as above).
+`PLList` (`DesignSystem/Components/Lists.swift`) draws every list that grows with the church, always lazily, from items; `ios/Tools/check_lazy_lists.py` (a lint step) fails a `ForEach` over a store collection, or over a local set from one, anywhere else.
+The store's two dates a group (`earlierDates(perGroup:)`) is not such a collection.
+`SongsSpeedTests` holds a letter in Library, a letter in Add from library, a letter right after a write, one song write with the redraw that follows it and a second read of every chart at 5,000 songs to budgets written in the test (a Debug simulator build runs several times slower than the 0.15 s a letter that `docs/TECH-SPEC.md` section 16 sets for Release).
+
 ## A new player's first songs (PLS-923)
 
 With no feature switch (PLS-1074: every new Just me start; a new signed-in account follows once the server stops starting it with the Songbook on, PLS-1077), a new Just me start leaves the Songbook switch off, and an install whose switch is already set keeps it.
 The person picks Songbook songs in `SongbookPickerSheet`, and `ChurchState.songbookPicks` keeps them on the device as Songbook ids in the order picked, never copies, so a correction to a Songbook song reaches them; `listedSongs` lists a Songbook song while it is picked, and Start over erases the picks.
-While the Songbook switch is off, `LibraryModel` still lists every Songbook song under the Songbook tab, browse-only: they stay out of All and every other list until picked.
+While the Songbook switch is off, `SongsReadModel` still lists every Songbook song under the Songbook tab, browse-only: they stay out of All and every other list until picked.
 A leader picking for a group adds each song as the group's own copy (`copySongbookSongs`, through `addGroupCopy`), sent to the server like any other group song.
 Nothing new goes to the server for a person's own picks.
 
@@ -277,6 +291,6 @@ Nothing new is kept: the practice tempo is the one the song page already keeps, 
 ## Library, libraries first (PLS-765)
 
 For everyone since 0.6.0 (the `library-home` switch and the flat Library are gone), `LibraryScreen` shows `LibraryHomeView` (one search across every library, the libraries, the Recently opened shelf) or `LibraryListView` (one library: its own search, A to Z or Recently added, tags).
-`ChurchStore.libraryEntries` lists the libraries from `LibraryModel`'s tabs (each group, Mine, Catalog, Songbook).
+`ChurchStore.libraryEntries` lists the libraries from `SongsReadModel`'s tabs (each group, Mine, Catalog, Songbook).
 Where Library was left is `LibraryNav`, shared by the phone and the iPad, where the sidebar lists only sections and groups; `RecentlyOpened` keeps the shelf's chart ids on the device in user defaults, and forgets them when the phone is erased.
 Nothing new is stored on the server or synced except the song's `createdAt`, read when the server sends it.

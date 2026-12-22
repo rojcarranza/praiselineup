@@ -23,11 +23,14 @@ struct Song: Identifiable, Hashable, Codable {
         didSet {
             if GodRule.chart(chordPro) != chordPro { chordPro = GodRule.chart(chordPro) }
             tags = ChordPro.tags(in: chordPro)
+            parsed = ParsedChart()
         }
     }
     /// The song's tags, from its chart's `{tag: ...}` lines in the order written. Kept with the song and read from the chart only when the
     /// chart is set, so a list of 5,000 songs asks each chart for its tags once (PLS-743); never saved, as the chart holds them.
     private(set) var tags: [String] = []
+    /// The chart read from `chordPro`, filled the first time `chart` is asked and shared by every copy of the song that holds the same text.
+    private var parsed = ParsedChart()
     /// The leader's note for Sunday, shown to drummers and in stage mode.
     var stageNote: String? { didSet { if let note = stageNote, GodRule.text(note) != note { stageNote = GodRule.text(note) } } }
     /// Drummer's feel line and subdivision ("8ths").
@@ -98,7 +101,9 @@ struct Song: Identifiable, Hashable, Codable {
     }
 
     var beatsPerBar: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }
-    var chart: ChordProSong { ChordPro.parse(chordPro) }
+    /// The parsed chart. It is read from the text once, the first time anything asks, and not again for this text: a list that asks every song's
+    /// original key or sections used to parse each chart on every redraw. Setting `chordPro` drops it, and it is never saved.
+    var chart: ChordProSong { parsed.value(of: chordPro) }
     /// The key of the recording people play along with, when a leader has set it (`{original_key: ...}` in the chart, so it syncs with the song).
     /// `key` stays the written key of the chart. A recording plays the song in the song's mode, so the key is read in that mode, as the singers'
     /// keys are: before the song editor offered minor keys it saved a minor song's recording key as a major name ("F#" for a song in Em).
@@ -124,4 +129,23 @@ struct Song: Identifiable, Hashable, Codable {
     }
     /// "John Newton · 3/4 · 72 BPM"; a song without writers reads "4/4 · 80 BPM" (PLS-50).
     var subtitle: String { [artist, time, "\(bpm) BPM"].filter { !$0.isEmpty }.joined(separator: " · ") }
+}
+
+/// The parsed chart a `Song` keeps beside its text. A class, so the copies of a song a list makes share one parse; equal to every other
+/// instance, since the text it was read from is the song's own value and is already compared.
+final class ParsedChart: Hashable, @unchecked Sendable {
+    private let lock = NSLock()
+    private var song: ChordProSong?
+
+    func value(of text: String) -> ChordProSong {
+        lock.lock()
+        defer { lock.unlock() }
+        if let song { return song }
+        let parsed = ChordPro.parse(text)
+        song = parsed
+        return parsed
+    }
+
+    static func == (_: ParsedChart, _: ParsedChart) -> Bool { true }
+    func hash(into _: inout Hasher) {}
 }
