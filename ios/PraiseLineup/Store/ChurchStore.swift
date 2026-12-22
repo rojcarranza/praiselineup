@@ -200,7 +200,107 @@ final class SyncStamp {
 @Observable
 @MainActor
 final class ChurchStore {
-    private(set) var state: ChurchState
+    /// What the church keeps, in one value. Not observed itself: the areas below are (`StoreAreas.swift`), refreshed after every write, so a
+    /// screen reads through `state` (every area) or `reading(_:_:)` (the areas it names) and is told only about those.
+    @ObservationIgnored private var held: ChurchState
+    private(set) var songsArea = SongsArea()
+    private(set) var lineupsArea = LineupsArea()
+    private(set) var groupsArea = GroupsArea()
+    private(set) var inkNotesArea = InkNotesArea()
+    private(set) var practiceArea = PracticeArea()
+    private(set) var prefsArea = PrefsArea()
+    private(set) var syncBookkeepingArea = SyncBookkeepingArea()
+    private(set) var syncQueueArea = SyncQueueArea()
+
+    /// Every area but sync bookkeeping: a read that names none of them is told about a write to any other, and not about the end of a sync
+    /// round, which writes only the bookkeeping times (PLS-567). A read of those times names `.syncBookkeeping`.
+    private(set) var state: ChurchState {
+        get {
+            track(StoreArea.allCases.filter { $0 != .syncBookkeeping })
+            return held
+        }
+        _modify {
+            yield &held
+            refreshAreas()
+        }
+    }
+
+    /// The value for a read that shows content (songs, dates, groups, ready marks): it registers those four areas and not prefs, ink and notes or the
+    /// sync queue, so a screen that reads only content is not redrawn by a write to those.
+    var contentState: ChurchState {
+        track([.songs, .lineups, .groups, .practice])
+        return held
+    }
+
+    /// Reads `body` against the store's value and registers only `areas` with the screen that is reading, so a write to another area does not redraw it.
+    func reading<T>(_ areas: StoreArea..., body: (ChurchState) -> T) -> T {
+        track(areas)
+        return body(held)
+    }
+
+    @ObservationIgnored private var untrackedDepth = 0
+
+    /// Runs `body` so the reads it makes register nothing with the screen that is reading: for work that reads the whole state but whose
+    /// answer the caller has already tied to the areas it depends on.
+    func untracked<T>(_ body: () -> T) -> T {
+        untrackedDepth += 1
+        defer { untrackedDepth -= 1 }
+        return body()
+    }
+
+    /// Moves when the songs, the groups or the practice area changes: what `library` was built from (`makeLibraryModel`, and the team tempos
+    /// `listedSongs` applies). Library keeps its model while this stands, so typing a search or picking a tag reads it instead of building it (PLS-743).
+    @ObservationIgnored private(set) var libraryRevision = 0
+    @ObservationIgnored var libraryCache: (revision: Int, model: LibraryModel)?
+
+    private func track(_ areas: [StoreArea]) {
+        guard untrackedDepth == 0 else { return }
+        for area in areas {
+            switch area {
+            case .songs: _ = songsArea
+            case .lineups: _ = lineupsArea
+            case .groups: _ = groupsArea
+            case .inkNotes: _ = inkNotesArea
+            case .practice: _ = practiceArea
+            case .prefs: _ = prefsArea
+            case .syncBookkeeping: _ = syncBookkeepingArea
+            case .syncQueue: _ = syncQueueArea
+            }
+        }
+    }
+
+    /// Sets each area's observed value from the state, and only an area whose value changed, so only its readers are told. A write while
+    /// `inGroup` runs on another group waits: `inGroup` refreshes once when it ends.
+    private func refreshAreas() {
+        guard held.focus == nil else { return }
+        let songs = SongsArea(held)
+        var libraryChanged = false
+        if songs != songsArea {
+            songsArea = songs
+            libraryChanged = true
+        }
+        let lineups = LineupsArea(held)
+        if lineups != lineupsArea { lineupsArea = lineups }
+        let groups = GroupsArea(held)
+        if groups != groupsArea {
+            groupsArea = groups
+            libraryChanged = true
+        }
+        let inkNotes = InkNotesArea(held)
+        if inkNotes != inkNotesArea { inkNotesArea = inkNotes }
+        let practice = PracticeArea(held)
+        if practice != practiceArea {
+            practiceArea = practice
+            libraryChanged = true
+        }
+        let prefs = PrefsArea(held)
+        if prefs != prefsArea { prefsArea = prefs }
+        let bookkeeping = SyncBookkeepingArea(held)
+        if bookkeeping != syncBookkeepingArea { syncBookkeepingArea = bookkeeping }
+        let queue = SyncQueueArea(held)
+        if queue != syncQueueArea { syncQueueArea = queue }
+        if libraryChanged { libraryRevision &+= 1 }
+    }
     private let fileURL: URL?
     /// False while `church.json` was left in place unread at launch (`StoreFile.Load.leftInPlace`): no save may replace it, until Start over
     /// erases it (`eraseFiles`).
@@ -246,30 +346,31 @@ final class ChurchStore {
         if reset, let fileURL { try? FileManager.default.removeItem(at: fileURL) }
         switch fileURL.map({ StoreFile.load($0) }) ?? .missing {
         case .read(let saved):
-            state = saved
+            held = saved
         case .missing, .keptAside:
-            state = ChurchState()
+            held = ChurchState()
         case .leftInPlace:
-            state = ChurchState()
+            held = ChurchState()
             writesFile = false
         }
-        state.migrateLegacyReady()
+        held.migrateLegacyReady()
         // The first-save values come first, so the person-key migration finds a deleted date's copy in one place.
-        state.migrateLegacyFirstSaves()
-        state.keyMembersByAccount()
-        if state.team == nil { state.team = TeamState(posts: SampleTeam.posts(now: PLClock.now)) }
-        state.migrateLegacyAnnouncement()
+        held.migrateLegacyFirstSaves()
+        held.keyMembersByAccount()
+        if held.team == nil { held.team = TeamState(posts: SampleTeam.posts(now: PLClock.now)) }
+        held.migrateLegacyAnnouncement()
         settleGuides()
+        refreshAreas()
     }
 
     /// Changes the state and saves it; the extensions in other files write through here.
     func mutate(_ change: (inout ChurchState) -> Void) {
         // While `inGroup` runs on another group nothing observes the write: it tells the screens once, afterwards.
-        if _state.focus != nil { change(&_state) } else { change(&state) }
+        change(&held)
         wrote = true
-        libraryWrites &+= 1
         settleGuides()
         save()
+        refreshAreas()
     }
 
     /// Writes `finished` on Just me's card (`group` nil) or on a group's; only `settleGuides` calls it, from `mutate` and the initialiser.
@@ -287,19 +388,6 @@ final class ChurchStore {
         }
     }
 
-    /// Counts the writes that can change what Library lists; `library` is built again when it moves. `mutateQuietly` does not move it, so
-    /// it must never touch a song, a group or a setting a Library tab reads.
-    @ObservationIgnored var libraryWrites = 0
-    @ObservationIgnored var libraryCache: (writes: Int, model: LibraryModel)?
-    /// Changes the state and saves it without telling the screens. For bookkeeping no screen draws, such as when the last sync ended: the state is
-    /// one observed value, so a plain `mutate` redraws every screen that reads any of it, which froze the open screen for up to 1.6 s at the end of
-    /// each sync round (PLS-567).
-    func mutateQuietly(_ change: (inout ChurchState) -> Void) {
-        change(&_state)
-        wrote = true
-        save()
-    }
-
     /// Set by every write; `inGroup` saves and tells the screens only when its body wrote.
     @ObservationIgnored private var wrote = false
 
@@ -309,15 +397,14 @@ final class ChurchStore {
     @discardableResult
     func inGroup<T>(_ id: UUID, _ body: (ChurchStore) -> T) -> T? {
         if state.account?.church?.id == id { return body(self) }
-        guard state.visibleParked[id.uuidString] != nil, _state.focus == nil else { return nil }
-        _state.focus(on: id)
+        guard held.visibleParked[id.uuidString] != nil, held.focus == nil else { return nil }
+        held.focus(on: id)
         wrote = false
         let answer = body(self)
-        _state.focus(on: nil)
+        held.focus(on: nil)
         // A read leaves the rows and the file as they were; a write is saved once and announced once.
         if wrote {
-            libraryWrites &+= 1
-            withMutation(keyPath: \ChurchStore.state) {}
+            refreshAreas()
             save()
         }
         return answer
@@ -325,7 +412,7 @@ final class ChurchStore {
 
     func save() {
         // A write while `inGroup` runs on another group is saved once, by `inGroup`, when it ends.
-        if _state.focus != nil {
+        if held.focus != nil {
             wrote = true
             return
         }
@@ -334,7 +421,7 @@ final class ChurchStore {
         encoder.outputFormatting = [.sortedKeys]
         let data: Data
         do {
-            data = try encoder.encode(state)
+            data = try encoder.encode(held)
         } catch {
             StoreFile.log.fault("church.json could not be encoded, nothing saved: \(StoreFile.describe(error), privacy: .public)")
             return
@@ -363,24 +450,22 @@ final class ChurchStore {
     // MARK: Songs
 
     /// The songs every list offers: starter songs while Starter songs is on, otherwise only the picked ones, then the songs added on this device.
-    var songs: [Song] { state.listedSongs }
+    var songs: [Song] { reading(.songs, .groups, .practice) { $0.listedSongs } }
 
     /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off. A parked group's songs too.
-    func song(_ id: String) -> Song? {
-        state.song(id) ?? state.visibleParked.values.lazy.compactMap { $0.songs.first { $0.id == id } ?? $0.rows.sync?.catalog.first { $0.id == id } }.first
-    }
+    func song(_ id: String) -> Song? { songStore.song(id) }
 
     /// A song of a group that is not open: it lives in that group's saved rows, not in this one's and not among the person's own.
-    func isParkedSong(_ id: String) -> Bool { state.song(id) == nil && song(id) != nil }
+    func isParkedSong(_ id: String) -> Bool { songStore.isParkedSong(id) }
 
-    var showStarterSongs: Bool { state.showStarterSongs == true }
+    var showStarterSongs: Bool { contentState.showStarterSongs == true }
 
     /// The tab of the person's own songs is listed only while they have one that is not archived (PLS-524).
-    var hasOwnSongs: Bool { state.listedSongs.contains { $0.own == true } }
+    var hasOwnSongs: Bool { contentState.listedSongs.contains { $0.own == true } }
     /// The name of that tab, as the person set it or "Mine" in the app's language. Always shown as it is, never translated again.
     /// A saved name that another tab has since taken, such as Church after joining one church, shows as "Mine" but is kept, and comes back once free (PLS-493).
     var libraryName: String {
-        guard let name = state.libraryName, case .name = LibraryName.check(name, taken: libraryNamesTaken) else { return plLocalizedString("Mine") }
+        guard let name = contentState.libraryName, case .name = LibraryName.check(name, taken: libraryNamesTaken) else { return plLocalizedString("Mine") }
         return name
     }
     /// The names another tab already has, which the library's name may not take: All, Starter, every group's full and tab name, and with one
@@ -421,7 +506,7 @@ final class ChurchStore {
 
     /// The server has the value that was sent. The mark clears only while the switch still holds it: an answer for an earlier flip leaves it.
     func starterSongsSent(_ on: Bool) { if state.showStarterSongs == on { mutate { $0.starterSongsUnsent = nil } } }
-    var starterSongsUnsent: Bool { state.starterSongsUnsent == true }
+    var starterSongsUnsent: Bool { contentState.starterSongsUnsent == true }
 
     /// Saves a song. A new song of this person's own past the free limit is refused (PRD I, L); editing one always saves.
     @discardableResult
@@ -441,8 +526,8 @@ final class ChurchStore {
             song.addedAt = existing?.addedAt
         }
         if song.own == true { song.changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
-        // Through `mutate`, which counts the write: Library builds its list again only after a counted write, and playing alone or
-        // before sign-in no sync write follows the save to count it (issue #1000).
+        // Through `mutate`, which refreshes the songs area: Library builds its list again after that change, and playing alone or
+        // before sign-in no sync write follows the save to show it (issue #1000).
         mutate { state in
             state.customSongs.removeAll { $0.id == song.id }
             state.customSongs.append(song)
@@ -453,7 +538,7 @@ final class ChurchStore {
 
     // MARK: Personal settings
 
-    func prefs(_ id: String) -> SongPrefs { state.prefs[id] ?? SongPrefs() }
+    func prefs(_ id: String) -> SongPrefs { reading(.prefs) { $0.prefs[id] ?? SongPrefs() } }
 
     /// Changes this person's settings on a song. On a group's song they wait in the group's queue; on a starter song the app carries they
     /// are marked unsent for the person, in every group, when a value the server keeps changed.
@@ -472,7 +557,7 @@ final class ChurchStore {
     /// Whether the song is marked ready for This Sunday, the one date a person marks from.
     func isReady(_ id: String) -> Bool { isReady(id, on: thisSunday.id) }
 
-    func isReady(_ id: String, on date: String) -> Bool { state.readyMarks.isReady(id, on: state.currentServiceID(date)) }
+    func isReady(_ id: String, on date: String) -> Bool { lineupStore.isReady(id, on: date) }
 
     /// Marks a song ready, or not, for This Sunday.
     func setReady(_ ready: Bool, for id: String) {
@@ -503,18 +588,7 @@ final class ChurchStore {
     // MARK: This Sunday, the team and the schedule
 
     /// Who is using this device (design: view as Leader or Member).
-    var me: Member {
-        if state.justMe, state.account?.church == nil {
-            return Member(name: state.account?.user.displayName ?? state.memberName ?? String(localized: "You"), role: "Member")
-        }
-        if let account = state.account {
-            return Member(
-                name: account.user.displayName,
-                role: account.church?.role.detail(in: kind, part: account.members.first { $0.userID == account.user.id }?.part) ?? "Member",
-                key: account.church == nil ? nil : .account(account.user.id))
-        }
-        return SampleChurch.people.first { $0.name == state.memberName } ?? SampleChurch.people[0]
-    }
+    var me: Member { groupStore.me }
     var isLeader: Bool { me.isLeader }
 
     func setMe(_ name: String) {
@@ -523,13 +597,13 @@ final class ChurchStore {
     }
 
     /// The services in date order; the sample schedule until a leader changes it.
-    var services: [Service] { state.serviceList() }
+    var services: [Service] { lineupStore.services }
 
     /// The next service: the first on the schedule.
-    var thisSunday: Service { services[0] }
+    var thisSunday: Service { lineupStore.thisSunday }
 
     /// The parts a date in this group can be filled with, in the group's order.
-    var parts: [String] { state.account?.church?.parts ?? state.localParts ?? kind.defaultParts }
+    var parts: [String] { groupStore.parts }
 
     func myRoles(in service: Service) -> [String] { service.roles(of: me.key, in: parts) }
 
@@ -542,7 +616,7 @@ final class ChurchStore {
     /// Whether a band member has marked the whole lineup ready: this person's own marks, the sample answer for the others.
     func isTeammateReady(_ member: Member) -> Bool {
         if member.key == me.key { return readyForSunday }
-        return isSynced ? state.serverSaysReady(member.key) : SampleChurch.teammatesReady[member.name] ?? false
+        return isSynced ? contentState.serverSaysReady(member.key) : SampleChurch.teammatesReady[member.name] ?? false
     }
 
     /// The leader's assign sheet: who plays what on one service.

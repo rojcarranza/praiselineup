@@ -4,9 +4,7 @@ import Foundation
 /// The leader's lineups (PRD 6.1 D, piece 6): one per service, saved on this device, each song played as the lineup says.
 extension ChurchStore {
     /// The lineup saved for a service: the sample lineup for this Sunday until the leader changes it, none for other Sundays.
-    func lineup(for serviceID: String) -> Lineup {
-        state.lineup(for: serviceID)
-    }
+    func lineup(for serviceID: String) -> Lineup { lineupStore.lineup(for: serviceID) }
 
     /// This Sunday's songs in order, each as the lineup says it is played; a song removed from the library is skipped.
     var lineup: [Song] { lineupSongs(for: thisSunday.id) }
@@ -84,7 +82,9 @@ extension ChurchStore {
     // MARK: Song editor
 
     /// The versions of a song saved on this device, newest first.
-    func revisions(of songID: String) -> [SongRevision] { (state.revisions?[songID] ?? []).sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) } }
+    func revisions(of songID: String) -> [SongRevision] {
+        (contentState.revisions?[songID] ?? []).sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+    }
 
     /// Saves a song from the editor and keeps the version saved as a revision (the last ten).
     @discardableResult func saveEdited(_ song: Song, at date: Date = .now) -> Int {

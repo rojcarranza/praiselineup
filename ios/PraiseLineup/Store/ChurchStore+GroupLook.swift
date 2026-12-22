@@ -7,7 +7,7 @@ extension ChurchStore {
     }
 
     /// The open group's look, for the Settings row and the iPad name card.
-    var openLook: GroupLook? { state.account?.church.map { look(of: $0.id) } }
+    var openLook: GroupLook? { contentState.account?.church.map { look(of: $0.id) } }
 
     /// Whether the group marks show under a group's page titles: only people in two or more groups need them.
     var showsGroupMark: Bool { hasSeveralGroups }

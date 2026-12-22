@@ -254,6 +254,6 @@ struct SongClick {
             ChartEditSession(
                 song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
                 scope: scope ?? settings.lastEditScope, mayChangeTeam: context.canEditTeam(master),
-                base: store.state.sync?.songVersions[master.id]))
+                base: store.songVersion(master.id)))
     }
 }

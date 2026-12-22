@@ -10,8 +10,8 @@ extension ChurchStore {
         var entries: [LibraryEntry] = []
         for chip in model.chips where chip != "All" && chip != "Mine" && chip != "Catalog" && chip != "Starter" {
             // With one group the chip is the group's word ("Church"); with several it is the group's id.
-            let id = UUID(uuidString: chip) ?? state.account?.church?.id
-            guard let id, groupIDs.contains(id) || state.account?.church?.id == id else { continue }
+            let id = UUID(uuidString: chip) ?? contentState.account?.church?.id
+            guard let id, groupIDs.contains(id) || contentState.account?.church?.id == id else { continue }
             let name = groups.first { $0.church.id == id }?.church.name ?? churchName
             entries.append(LibraryEntry(id: chip, kind: .group(id), name: name, count: model.count(in: chip)))
         }

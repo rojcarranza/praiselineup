@@ -12,7 +12,7 @@ extension ChurchStore {
     /// The open church's events, soonest first; none for a band or a group that is not on the server.
     var churchEvents: [ChurchEvent] {
         guard hasEvents else { return [] }
-        return (state.sync?.events ?? []).sorted { ($0.startsAt, $0.id) < ($1.startsAt, $1.id) }
+        return (contentState.sync?.events ?? []).sorted { ($0.startsAt, $0.id) < ($1.startsAt, $1.id) }
     }
 
     /// The open church's events that have not ended, for the Schedule and the calendar.
@@ -25,7 +25,7 @@ extension ChurchStore {
     }
 
     /// Where an event stands for a page that holds its id. A group that has no events (a band, a phone with no church) holds none.
-    func eventLookup(_ id: String) -> EventLookup { hasEvents ? state.lookup(event: id) : .gone }
+    func eventLookup(_ id: String) -> EventLookup { hasEvents ? contentState.lookup(event: id) : .gone }
 
     /// The words an event takes: trimmed, a title of 1 to 80 characters, a place up to 120 and a note up to 1,000, an end not before the start.
     static func eventIsValid(title: String, startsAt: Date, endsAt: Date?, place: String, note: String) -> Bool {
@@ -132,7 +132,7 @@ extension ChurchStore {
     func lineupEvents(now: Date = PLClock.now) -> [LineupEvent] {
         var all: [LineupEvent] = []
         for group in groups where group.church.kind == .church {
-            let events = group.isOpen ? (hasEvents ? state.sync?.events : nil) : state.parked[group.id.uuidString]?.sync?.events
+            let events = group.isOpen ? (hasEvents ? contentState.sync?.events : nil) : contentState.parked[group.id.uuidString]?.sync?.events
             all += (events ?? []).filter { $0.end >= now }.map { LineupEvent(group: group, event: $0) }
         }
         return all.sorted { ($0.event.startsAt, $0.group.church.name) < ($1.event.startsAt, $1.group.church.name) }

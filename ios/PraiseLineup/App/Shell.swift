@@ -156,7 +156,7 @@ struct PadShell: View {
         let dateID: String
         switch open.setlist {
         case .thisSunday: dateID = store.thisSunday.id
-        case .date(let id): dateID = store.state.currentServiceID(id)
+        case .date(let id): dateID = store.currentServiceID(id)
         }
         let onSetlist = store.lineup(for: dateID).entries.contains { $0.songID == shownID(open) }
         return onSetlist || gate.held.contains(.chartEdit) ? open : nil
@@ -170,7 +170,7 @@ struct PadShell: View {
         guard let shown = shownSundaySong else { return nil }
         switch shown.setlist {
         case .thisSunday: return shown.songID
-        case .date(let id): return store.state.currentServiceID(id) == store.thisSunday.id ? shown.songID : nil
+        case .date(let id): return store.currentServiceID(id) == store.thisSunday.id ? shown.songID : nil
         }
     }
     private static func isSong(_ route: SundayRoute) -> Bool { if case .song = route { true } else { false } }

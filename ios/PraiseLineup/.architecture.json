@@ -13,7 +13,7 @@
     { "name": "Tools", "path": "ios/PraiseLineup/Screens/Tools", "about": "The Tools page: the metronome and the tuner", "group": "What a person sees" },
     { "name": "Import", "path": "ios/PraiseLineup/Import", "about": "Reads songs from pictures and files", "group": "What a person sees" },
     { "name": "Domain", "path": "ios/PraiseLineup/Domain", "about": "The church's songs, dates, lineups and groups as models and rules, with no store, server or screen", "group": "What the app knows" },
-    { "name": "Store", "path": "ios/PraiseLineup/Store", "about": "ChurchStore, the one state object saved to church.json, and its areas", "group": "What the app knows" },
+    { "name": "Store", "path": "ios/PraiseLineup/Store", "about": "ChurchStore: church.json held as eight observed areas (songs, lineups, groups, ink and notes, practice, prefs, sync queue, sync times), so a write redraws only the screens that read its area; GroupStore, SongStore and LineupStore answer the person, song and date reads from their own areas", "group": "What the app knows" },
     { "name": "Account", "path": "ios/PraiseLineup/Account", "about": "Sign-in, the session and the server client", "group": "What the app knows" },
     { "name": "Sync", "path": "ios/PraiseLineup/Sync", "about": "Sends waiting changes and pulls the server's", "group": "What the app knows" },
     { "name": "Notifications", "path": "ios/PraiseLineup/Notifications", "about": "Push, reminders and the Calendar link", "group": "What the app knows" },

@@ -33,7 +33,7 @@ struct SongContext {
         switch setlist {
         case nil: nil
         case .thisSunday: store.thisSunday.id
-        case .date(let id): store.state.currentServiceID(id)
+        case .date(let id): store.currentServiceID(id)
         }
     }
 
