@@ -522,13 +522,13 @@ final class ChartFitTests: XCTestCase {
         // library's 781 songs, past the 60 seconds gate_unit_tests.sh gives a unit test; xcodebuild rounds this allowance up to whole minutes.
         executionTimeAllowance = 1800
         let looks: [(UIContentSizeCategory, CGFloat)] = [(.large, 14), (.large, 12), (.large, 20), (.extraExtraExtraLarge, 14), (.accessibilityLarge, 14)]
-        // The fits are independent and the measuring cache is locked, so each screen and look fits its songs on all cores: `baseline tests` runs this
-        // file four times (three rounds and once alone) inside one hour. A failure is collected with its context and asserted here, on the test's own thread.
+        // The fits are independent and the measuring cache is locked, so each screen and look fits its songs through `BoundedParallel` (utility priority, at most the core count minus 2;
+        // on every core at full priority it froze the Mac): `baseline tests` runs this file four times (three rounds and once alone) inside one hour. A failure is collected with its context and asserted here, on the test's own thread.
         let failures = NSMutableArray()
         for screen in Self.screens {
             for (category, smallest) in looks {
                 let songs = Self.bundledSongs
-                DispatchQueue.concurrentPerform(iterations: songs.count) { index in
+                BoundedParallel.perform(iterations: songs.count) { index in
                     let song = songs[index]
                     let f = chartFitter(song, screen, category)
                     let auto = fit(f, screen, smallest: smallest)
