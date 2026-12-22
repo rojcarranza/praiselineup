@@ -30,6 +30,9 @@ class UITestCase: XCTestCase {
 
     func startNewDataRoot() { dataRoot = UUID().uuidString }
 
+    /// Opens the root an earlier test run made, for a journey whose phases are separate runs on one simulator (`TwoDeviceJourney`).
+    func resumeDataRoot(_ id: String) { dataRoot = id }
+
     nonisolated override func record(_ issue: XCTIssue) {
         super.record(CrashReports.onThisMac.issue(for: issue, since: testRun?.startDate))
     }
