@@ -30,7 +30,7 @@ final class PerformanceUITests: UITestCase {
     /// From the start of the app until it can take a tap, on the sample lineup.
     func testLaunchTime() {
         let app = app(route: "sunday", state: "offline=1")
-        measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: options) { app.launch() }
+        measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: options) { launchOnFreshDataRoot(app) }
         XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10), "This Sunday did not show")
     }
 
@@ -42,7 +42,7 @@ final class PerformanceUITests: UITestCase {
     func testStageModeMemory() {
         let app = app(route: "stage")
         measure(metrics: [XCTMemoryMetric(application: app)], options: manualOptions) {
-            app.launch()
+            launchOnFreshDataRoot(app)
             XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 30), "stage mode did not open")
             startMeasuring()
             for _ in 0..<5 { app.buttons["stage-next"].tap() }
@@ -107,7 +107,7 @@ final class PerformanceUITests: UITestCase {
             XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Library", name: "Search"),
         ]
         measure(metrics: metrics, options: options) {
-            app.launch()
+            launchOnFreshDataRoot(app)
             let bar = app.tabBars.firstMatch
             XCTAssertTrue(bar.waitForExistence(timeout: 60), "the tab bar did not show")
             bar.buttons["Library"].tap()
@@ -136,7 +136,7 @@ final class PerformanceUITests: UITestCase {
             XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Library", name: "AddSearch"),
         ]
         measure(metrics: metrics, options: options) {
-            app.launch()
+            launchOnFreshDataRoot(app)
             let add = app.buttons["Add from library"]
             XCTAssertTrue(add.waitForExistence(timeout: 60), "the lineup editor did not open")
             for _ in 0..<6 where !add.isHittable { app.swipeDown() }
@@ -220,7 +220,7 @@ final class PerformanceUITests: UITestCase {
         let app = app(route: "sunday", state: "justMe=1", songbook: true)
         let metrics = [XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Sheet", name: "SetlistOpen")]
         measure(metrics: metrics, options: options) {
-            app.launch()
+            launchOnFreshDataRoot(app)
             let build = app.buttons["build-setlist"]
             XCTAssertTrue(build.waitForExistence(timeout: 60), "Practice did not show")
             for _ in 0..<6 where !build.isHittable { app.swipeUp() }

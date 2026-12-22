@@ -1,7 +1,7 @@
 import Foundation
 
-/// Where one launch keeps everything it saves: a folder and a UserDefaults suite of its own. A launch with `-plDataRoot <id>` (Debug builds
-/// only; the UI tests start every test this way, `UITestCase.launch`) starts on an empty root, so nothing an earlier test chose or saved on
+/// Where one launch keeps everything it saves: a folder and a UserDefaults suite of its own. A launch with `-plDataRoot <id>` (Debug and Speed
+/// builds, `PL_SPEED`; the UI tests start every test this way, `UITestCase.launch`) starts on an empty root, so nothing an earlier test chose or saved on
 /// the simulator reaches it, and a launch with the same id meets what the first one kept. A launch with no id keeps its data where the
 /// person's app does: `UserDefaults.standard` and the Application Support folder.
 ///
@@ -19,9 +19,10 @@ struct DataRoot: Sendable {
 
     static func suiteName(for id: String) -> String { suitePrefix + id }
 
-    /// The root of this launch; nil in a Release build, and in a Debug launch that names none.
+    /// The root of this launch; nil in a Release build without `PL_SPEED` (the speed stage's optimized build keeps it, as it keeps the
+    /// seeds), and in a launch that names none.
     static let current: DataRoot? = {
-        #if DEBUG
+        #if DEBUG || PL_SPEED
             guard let id = UserDefaults.standard.string(forKey: "plDataRoot"),
                 let support = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
             else { return nil }

@@ -56,6 +56,14 @@ extension UITestCase {
         app.launchArguments = scenario.launchArguments(root: dataRoot)
         return app
     }
+
+    /// Launches a prepared `app` on a data root no earlier launch used. A `measure` block that launches one app five times calls it, so
+    /// each measured launch starts on an empty store as a reset launch did, not on what the one before saved.
+    func launchOnFreshDataRoot(_ app: XCUIApplication) {
+        startNewDataRoot()
+        if let flag = app.launchArguments.firstIndex(of: "-plDataRoot") { app.launchArguments[flag + 1] = dataRoot }
+        app.launch()
+    }
 }
 
 extension XCUIApplication {
