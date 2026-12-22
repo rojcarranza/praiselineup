@@ -20,20 +20,21 @@ struct SongsModelInputs: @unchecked Sendable {
 enum SongsModelBuild {
     nonisolated static func parts(_ inputs: SongsModelInputs) -> SongsParts {
         let state = inputs.state
-        let listed = state.listedSongs
+        let library = state.library
+        let listed = state.listedSongs(of: library)
         let open = state.openLibrarySongs(from: listed)
         var songs = inputs.several ? state.librarySongs(open: open) : open
         let browseOnly: Set<String>
         if state.showStarterSongs != true {
             let listedIDs = Set(songs.map(\.song.id))
-            let unpicked = state.songbookSongs.filter { !listedIDs.contains($0.id) }
+            let unpicked = state.songbookSongs(of: library).filter { !listedIDs.contains($0.id) }
             songs += unpicked.map { LibrarySong(song: $0, owner: .starter, groupID: nil) }
             browseOnly = Set(unpicked.map(\.id))
         } else {
             browseOnly = []
         }
         let removable = state.removableSongIDs(leader: inputs.leader)
-        let copied = Set(state.customSongs.lazy.filter { $0.own == true && state.groupCopy(of: $0.id) != nil }.map(\.id))
+        let copied = Set(state.customSongs.lazy.filter { $0.own == true && $0.groupCopies?.isEmpty == false && state.groupCopy(of: $0.id) != nil }.map(\.id))
         let mine = listed.contains { $0.own == true } ? ["Mine"] : []
         let catalog = songs.contains { $0.owner == .catalog } ? ["Catalog"] : []
         if inputs.several {
@@ -106,7 +107,10 @@ extension ChurchState {
     var groupCount: Int { (account?.church == nil ? 0 : 1) + visibleParked.count }
 
     /// The Songbook as the picker and the Songbook tab list it: every Songbook song the app carries or the server sent, A to Z.
-    var songbookSongs: [Song] {
+    var songbookSongs: [Song] { songbookSongs(of: library) }
+
+    /// `songbookSongs` from a `library` already read.
+    func songbookSongs(of library: [Song]) -> [Song] {
         let songs = library.filter { $0.starter && $0.archived != true }
         return LibraryHome.alphabeticalOrder(songs.map { LibrarySong(song: $0, owner: .starter, groupID: nil) }).map { songs[$0] }
     }

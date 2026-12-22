@@ -25,6 +25,11 @@ final class LibraryHomeUITests: UITestCase {
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name)-\(isPad ? "ipad" : "iphone").png"))
     }
 
+    /// The first number in a label such as "See all 7 in Mine".
+    private static func count(in label: String) -> Int? {
+        label.split(whereSeparator: { !$0.isNumber }).first.flatMap { Int($0) }
+    }
+
     private func library(_ id: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)["library-\(id)"].firstMatch
     }
@@ -63,9 +68,15 @@ final class LibraryHomeUITests: UITestCase {
         let seeAll = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'see-all-'")).firstMatch
         XCTAssertTrue(seeAll.waitForExistence(timeout: 10), "a library with more than four matches ends its songs with See all")
         shoot(app, "5-search")
+        // PLS-1194: the count under a library in the search across libraries is the count of the library it opens.
+        let underLibrary = Self.count(in: seeAll.label)
+        XCTAssertNotNil(underLibrary, "See all names how many songs match: \(seeAll.label)")
         seeAll.tap()
         XCTAssertTrue(app.buttons["A to Z"].waitForExistence(timeout: 10), "See all opens that library")
         XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'a'")).count, 1, "its search keeps what was typed")
+        let opened = app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9]+ songs?$'")).firstMatch
+        XCTAssertTrue(opened.waitForExistence(timeout: 5), "the opened library says how many songs its search finds")
+        XCTAssertEqual(Self.count(in: opened.label), underLibrary, "the opened library finds as many songs as the count under it said")
         app.terminate()
     }
 

@@ -27,5 +27,5 @@ extension ChurchStore {
     }
 
     /// The model for the songs as they are now, built here and now.
-    func makeLibraryModel() -> SongsReadModel { SongsReadModel(SongsModelBuild.parts(libraryInputs())) }
+    func makeLibraryModel() -> SongsReadModel { SongsReadModel(SongsModelBuild.parts(libraryInputs()), after: libraryCache?.model) }
 }

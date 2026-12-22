@@ -6,8 +6,10 @@ import XCTest
 /// `docs/TECH-SPEC.md` section 16: a letter within 0.15 s on a Release build, a Debug simulator build being several times slower):
 /// a letter in Library, a letter in Add from library, one song write with the redraw that follows it, and a second read of every song's chart.
 /// The store here writes no file: saving church.json is the write's other main-thread cost (about 65 ms a save at 5,000 songs, and a song save
-/// saves twice), and it is not the read model's. Medians over several runs, so one slow frame of the Mac's load does not fail it. Before the songs read model (`SongsReadModel`) a write cost
-/// the main thread 0.2 s with the file and the redraw 0.18 s more, a letter in Add from library 17 to 22 ms, and 5,000 chart reads 0.68 s, each time.
+/// saves twice), and it is not the read model's. Medians over several runs, so one slow frame of the Mac's load does not fail it.
+/// On the commit before the songs read model (`SongsReadModel`) the same calls cost, on this simulator: a letter in Add from library 55 to 63 ms,
+/// a song write and the redraw right after it 160 ms (about 80 ms with the model, of which the build of the rows is 60), and 5,000 chart reads after the first 571 ms; a letter in Library was already 4 to 5 ms there.
+/// Each screen's call is the one the screen makes: `LibraryListView` and `AddToLineupSheet` ask `songs(in:query:tags:)` and `tags(in:)`.
 @MainActor
 final class SongsSpeedTests: XCTestCase {
     private var store: ChurchStore!
@@ -40,9 +42,9 @@ final class SongsSpeedTests: XCTestCase {
         let model = store.library
         let times = Self.letters.map { query in
             ms {
-                let found = model.songs(in: .library("All"), query: query, tags: [], order: .scope)
+                let found = model.songs(in: .library("All"), query: query, tags: [])
                 _ = model.tags(in: "All")
-                XCTAssertLessThanOrEqual(found.rows.count, found.count)
+                if query == "g" { XCTAssertGreaterThan(found.count, 0, "the letter finds songs, so the measured work was a search") }
             }
         }
         print("PL-SPEED library letters \(times)")
@@ -54,30 +56,45 @@ final class SongsSpeedTests: XCTestCase {
         let times = Self.letters.map { query in
             ms {
                 let model = store.library
-                let found = model.songs(in: .setlist(besides: besides), query: query, tags: [], order: .alphabetical)
+                let found = model.songs(in: .setlist(besides: besides), query: query, tags: [])
                 _ = model.tags(in: .setlist(besides: besides))
-                XCTAssertFalse(found.rows.contains { besides.contains($0.song.id) })
+                if query == "g" { XCTAssertGreaterThan(found.count, 0, "the letter finds songs, so the measured work was a search") }
             }
         }
         print("PL-SPEED add letters \(times)")
         XCTAssertLessThan(median(times), 15, "a letter in Add from library, ms on the main thread")
     }
 
-    func testOneSongWriteAndTheRedrawAfterItStayUnderTheBudget() async {
+    /// The redraw right after a write, before any background build has had a turn: the read builds the rows itself, from what the model
+    /// before it worked out for the songs that did not change, so it does not fold, sort or parse all 5,000 songs again.
+    func testOneSongWriteAndTheRedrawRightAfterItStayUnderTheBudget() async {
         var times: [Double] = []
         for round in 0..<5 {
             var song = store.songs[10 + round]
             song.title = "Changed title \(round)"
             let write = ms { store.saveEdited(song) }
-            await store.libraryIsReady()
             let redraw = ms {
-                _ = store.library.songs(in: .library("All"), query: "g", tags: [], order: .scope)
+                let found = store.library.songs(in: .library("All"), query: "changed", tags: [])
+                XCTAssertTrue(found.rows.contains { $0.song.id == song.id }, "the redraw shows the write")
                 _ = store.songs.count
             }
             times.append(write + redraw)
             print("PL-SPEED write \(write) redraw \(redraw)")
+            await store.libraryIsReady()
         }
-        XCTAssertLessThan(median(times), 50, "one song write and the redraw after it, ms on the main thread")
+        XCTAssertLessThan(median(times), 100, "one song write and the redraw right after it, ms on the main thread")
+    }
+
+    /// A letter typed once the background build the write started has finished.
+    func testALetterAfterAWriteAndItsBuildStaysUnderTheBudget() async {
+        var song = store.songs[20]
+        song.title = "Glorious changed"
+        store.saveEdited(song)
+        await store.libraryIsReady()
+        let model = store.library
+        let times = Self.letters.map { query in ms { _ = model.songs(in: .library("All"), query: query, tags: []) } }
+        print("PL-SPEED letters after a write \(times)")
+        XCTAssertLessThan(median(times), 25, "a letter in Library after a write, ms on the main thread")
     }
 
     func testASecondReadOfEverySongsChartDoesNoParsing() {

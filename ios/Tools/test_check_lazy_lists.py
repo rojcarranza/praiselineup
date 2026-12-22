@@ -54,6 +54,27 @@ class LazyListLintTests(unittest.TestCase):
         status, _ = run({SCREEN: "ForEach(store.setlistChoices(besides: lineup), id: \\.id) { _ in }\n"})
         self.assertEqual(status, 1)
 
+    def test_a_local_set_from_a_store_read_fails_where_it_is_looped_over(self):
+        text = "var body: some View {\n    let months = Self.months(store.earlierDates())\n    ScrollView {\n        ForEach(months, id: \\.id) { _ in }\n    }\n}\n"
+        status, out = run({SCREEN: text})
+        self.assertEqual(status, 1)
+        self.assertIn(SCREEN + ":4: ForEach over store.earlierDates", out)
+
+    def test_a_local_set_from_another_such_local_fails_too(self):
+        text = "var body: some View {\n    let dates = store.lineupDates()\n    let items = Merged.of(dates: dates)\n    ForEach(items) { _ in }\n}\n"
+        status, out = run({SCREEN: text})
+        self.assertEqual(status, 1)
+        self.assertIn("ForEach over store.lineupDates", out)
+
+    def test_a_local_of_another_block_with_the_same_name_passes(self):
+        text = "var a: some View {\n    let found = model.songs(in: scope)\n    Text(\"x\")\n}\nvar b: some View {\n    ForEach(hits) { entry, found in ForEach(found.first) { _ in } }\n}\n"
+        status, out = run({SCREEN: text})
+        self.assertEqual((status, out), (0, "\n"))
+
+    def test_the_stores_two_a_group_answer_passes(self):
+        status, out = run({SCREEN: "let dates = store.earlierDates(perGroup: 2)\nForEach(dates) { _ in }\n"})
+        self.assertEqual((status, out), (0, "\n"))
+
     def test_a_short_list_of_the_screens_own_passes(self):
         status, out = run({SCREEN: "ForEach(store.groups) { _ in }\nForEach(store.parts, id: \\.self) { _ in }\nForEach(entries) { _ in }\n"})
         self.assertEqual((status, out), (0, "\n"))

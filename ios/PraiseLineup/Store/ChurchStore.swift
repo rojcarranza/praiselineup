@@ -255,18 +255,21 @@ final class ChurchStore {
     /// The build that follows a write, so the model is ready by the time a screen asks for it (`buildLibraryAhead`).
     @ObservationIgnored private var libraryAhead: Task<Void, Never>?
 
-    /// Builds the read model for the songs as they now are, rows and search index, on another thread, once the writes of this turn are done.
-    /// Only while a screen has read the model before: a store nothing lists never builds one. A read that comes first builds it itself, from the
-    /// same function, so the answers do not depend on this having run (`SongsReadModelTests.testAWarmedModelAnswersWhatTheScreenRulesAnswer`).
+    /// Builds the read model for the songs as they now are, on another thread, after the writes of this turn: each write cancels the build
+    /// its turn queued before, and a build starts only for the last one, from the state as it is then. Only while a screen has read the model
+    /// before, so a store nothing lists builds none. A read that comes first builds it itself, from the same function, so the answers do not
+    /// depend on this having run (`SongsReadModelTests.testAModelBuiltAfterAWriteAnswersAsAColdOneDoes`).
     private func buildLibraryAhead() {
         guard libraryCache != nil else { return }
         libraryAhead?.cancel()
-        let revision = libraryRevision
-        let inputs = libraryInputs()
         libraryAhead = Task { [weak self] in
+            await Task.yield()
+            guard !Task.isCancelled, let self, self.libraryCache?.revision != self.libraryRevision else { return }
+            let revision = self.libraryRevision
+            let inputs = self.libraryInputs()
             let parts = await Task.detached(priority: .utility) { SongsModelBuild.parts(inputs) }.value
-            guard !Task.isCancelled, let self, revision == self.libraryRevision else { return }
-            let model = SongsReadModel(parts)
+            guard revision == self.libraryRevision, self.libraryCache?.revision != revision else { return }
+            let model = SongsReadModel(parts, after: self.libraryCache?.model)
             self.libraryCache = (revision, model)
             await model.warm()
         }

@@ -1,0 +1,33 @@
+<!-- @dsCard group="Lists" viewport="780x900" name="Combine songs, the song sheet" subtitle="Each song slot opens a large sheet of every listed song A to Z with one search, instead of a dropdown with a menu entry for every song" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
+body{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);margin:0 0 8px}
+.phone{border:1px solid var(--surface-sunken);border-radius:28px;background:var(--bg-app);padding:14px 16px 18px;display:flex;flex-direction:column;gap:10px;min-height:520px}
+.head{display:flex;align-items:center;justify-content:space-between;min-height:44px}.head b{font:600 17px/1.2 var(--font-sans)}.head span{font:600 15px/1 var(--font-sans);color:var(--accent)}
+.search{height:44px;border-radius:12px;background:var(--surface-card);box-shadow:inset 0 0 0 1px var(--border-subtle);display:flex;align-items:center;padding:0 12px;font:400 15px/1 var(--font-sans);color:var(--text-tertiary)}.search.on{color:var(--text-primary)}
+.group{background:var(--surface-card);border-radius:var(--radius-lg);overflow:hidden}
+.row{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 16px;border-bottom:1px solid var(--surface-sunken)}.row:last-child{border-bottom:0}
+.row .t{flex:1;display:flex;flex-direction:column;min-width:0}.row .t b{font:500 16px/1.3 var(--font-sans)}.row .t span{font:400 12.5px/1.3 var(--font-sans);color:var(--text-secondary)}
+.row .k{font:600 13px/1 var(--font-mono);color:var(--text-secondary)}
+.empty{padding:16px;font:400 15px/1.4 var(--font-sans);color:var(--text-secondary)}
+.note{margin:16px 0 0;font:400 12.5px/1.35 var(--font-sans);color:var(--text-secondary)}
+</style></head><body><div class="grid">
+<div><p class="lbl">First song, opened</p><div class="phone">
+<div class="head"><b>First song</b><span>Close</span></div>
+<div class="search">Title, artist or key</div>
+<div class="group">
+<div class="row"><div class="t"><b>Amazing Grace</b><span>John Newton</span></div><span class="k">G</span></div>
+<div class="row"><div class="t"><b>Be Thou My Vision</b><span>Traditional Irish</span></div><span class="k">D</span></div>
+<div class="row"><div class="t"><b>Holy, Holy, Holy</b><span>Reginald Heber</span></div><span class="k">D</span></div>
+<div class="row"><div class="t"><b>It Is Well with My Soul</b><span>Horatio Spafford</span></div><span class="k">C</span></div></div></div></div>
+<div><p class="lbl">A search narrows the list</p><div class="phone">
+<div class="head"><b>First song</b><span>Close</span></div>
+<div class="search on">holy</div>
+<div class="group"><div class="row"><div class="t"><b>Holy, Holy, Holy</b><span>Reginald Heber</span></div><span class="k">D</span></div></div></div></div>
+<div><p class="lbl">Nothing matches</p><div class="phone">
+<div class="head"><b>Second song</b><span>Close</span></div>
+<div class="search on">zzz</div>
+<div class="empty">No songs match “zzz”.</div></div></div>
+</div>
+<p class="note">Combine songs' First song and Second song pickers (the field with the up-down chevrons) open a large sheet instead of a dropdown, so a church with thousands of songs does not build an entry for each. The sheet is titled with the slot's name and closes with Close at the top right. Under it sit one search field, placeholder "Title, artist or key", and every listed song A to Z as song rows (title, artist, key, tempo) on one rounded card, drawn as the person scrolls. A tap on a row picks that song for the slot and closes the sheet. With no match the card is replaced by the line "No songs match “…”." in secondary text. The same search rule as the Library's: case and accents are ignored.</p>
+</body></html>

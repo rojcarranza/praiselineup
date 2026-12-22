@@ -105,27 +105,84 @@ final class SongsReadModel {
 
     private var alphabeticalRank: [Int] {
         if let rank { return rank }
-        let built = Self.rank(of: all)
+        let built = Self.rank(of: all, carry: carry)
         rank = built
         return built
     }
 
     private var textBytes: [[UInt8]] {
         if let searchBytes { return searchBytes }
-        let built = Self.bytes(of: all)
+        let built = Self.bytes(of: all, carry: carry)
         searchBytes = built
         return built
     }
 
-    private nonisolated static func rank(of all: [LibrarySong]) -> [Int] {
+    /// What the model before this one worked out for a song, kept for the songs a write left as they were: a write changes a few songs, and
+    /// folding, sorting and parsing all 5,000 again on the main thread was the redraw after it (`SongsSpeedTests`).
+    /// Only a song with the same title and writers takes it, so the answers are those of a model built with none.
+    struct Carry: Sendable {
+        let songs: [LibrarySong]
+        let index: [String: Int]
+        var bytes: [[UInt8]]?
+        var letters: [String]?
+        var rank: [Int]?
+
+        func earlier(of entry: LibrarySong) -> Int? {
+            guard let j = index[entry.song.id], songs[j].song.title == entry.song.title, songs[j].song.artist == entry.song.artist else { return nil }
+            return j
+        }
+    }
+
+    private var carry: Carry?
+
+    /// What this model has worked out so far, for the one built after it.
+    func carrying() -> Carry { Carry(songs: all, index: indexByID, bytes: searchBytes, letters: letters, rank: rank) }
+
+    /// Every song's place A to Z. Songs the earlier model placed keep their order among themselves, and the changed ones are placed among
+    /// them, which is the order a sort of all of them gives because the order is a total one (title, writers, id).
+    private nonisolated static func rank(of all: [LibrarySong], carry: Carry?) -> [Int] {
+        var order: [Int]
+        if let carry, let earlier = carry.rank {
+            var kept: [(rank: Int, at: Int)] = []
+            var changed: [Int] = []
+            for i in all.indices {
+                if let j = carry.earlier(of: all[i]) { kept.append((earlier[j], i)) } else { changed.append(i) }
+            }
+            if changed.count * 8 <= all.count {
+                order = kept.sorted { $0.rank < $1.rank }.map(\.at)
+                for i in changed {
+                    var low = 0
+                    var high = order.count
+                    while low < high {
+                        let mid = (low + high) / 2
+                        if LibraryHome.isAlphabetical(all[order[mid]], before: all[i]) { low = mid + 1 } else { high = mid }
+                    }
+                    order.insert(i, at: low)
+                }
+            } else {
+                order = LibraryHome.alphabeticalOrder(all)
+            }
+        } else {
+            order = LibraryHome.alphabeticalOrder(all)
+        }
         var rank = [Int](repeating: 0, count: all.count)
-        for (position, i) in LibraryHome.alphabeticalOrder(all).enumerated() { rank[i] = position }
+        for (position, i) in order.enumerated() { rank[i] = position }
         return rank
     }
 
-    private nonisolated static func letters(of all: [LibrarySong]) -> [String] { all.map { LibraryHome.letter(of: $0.song.title) } }
+    private nonisolated static func letters(of all: [LibrarySong], carry: Carry?) -> [String] {
+        all.map { entry in
+            if let carry, let letters = carry.letters, let j = carry.earlier(of: entry) { return letters[j] }
+            return LibraryHome.letter(of: entry.song.title)
+        }
+    }
 
-    private nonisolated static func bytes(of all: [LibrarySong]) -> [[UInt8]] { all.map { Array(SongSearch.text(of: $0.song).utf8) } }
+    private nonisolated static func bytes(of all: [LibrarySong], carry: Carry?) -> [[UInt8]] {
+        all.map { entry in
+            if let carry, let bytes = carry.bytes, let j = carry.earlier(of: entry) { return bytes[j] }
+            return Array(SongSearch.text(of: entry.song).utf8)
+        }
+    }
 
     /// Whether `warm()` has filled what the A-to-Z lists and a search read.
     var isWarm: Bool { rank != nil && searchBytes != nil && letters != nil && alphabeticalByChip.count == rowsByChip.count && alphabeticalListed != nil }
@@ -139,20 +196,24 @@ final class SongsReadModel {
         let songs = all
         let rows = rowsByChip
         let listedAt = listedIndices
+        let earlier = carry
         let (builtRank, builtBytes, builtLetters, orders, listedOrder) = await Task.detached(priority: .utility) {
-            let rank = Self.rank(of: songs)
+            let rank = Self.rank(of: songs, carry: earlier)
             let orders = rows.mapValues { $0.sorted { rank[$0] < rank[$1] } }
-            return (rank, Self.bytes(of: songs), Self.letters(of: songs), orders, listedAt.sorted { rank[$0] < rank[$1] })
+            return (rank, Self.bytes(of: songs, carry: earlier), Self.letters(of: songs, carry: earlier), orders, listedAt.sorted { rank[$0] < rank[$1] })
         }.value
         if rank == nil { rank = builtRank }
         if searchBytes == nil { searchBytes = builtBytes }
         if letters == nil { letters = builtLetters }
         alphabeticalByChip.merge(orders) { current, _ in current }
         if alphabeticalListed == nil { alphabeticalListed = listedOrder }
+        carry = nil
     }
     private lazy var tagKeys: [Set<String>] = all.map { Set($0.song.tags.map(SongTags.key)) }
 
-    init(_ parts: SongsParts) {
+    /// `earlier` is the model this one follows: what it worked out for songs that did not change is not worked out again (`Carry`).
+    init(_ parts: SongsParts, after earlier: SongsReadModel? = nil) {
+        carry = earlier?.carrying()
         all = parts.songs
         chips = parts.chips
         removable = parts.removable
@@ -217,7 +278,7 @@ final class SongsReadModel {
     func sections(in chip: String, tags picked: Set<String>) -> [(letter: String, songs: [LibrarySong])] {
         let key = SectionsKey(chip: chip, picked: picked)
         if let known = sectionsByKey[key] { return known }
-        let letters = self.letters ?? Self.letters(of: all)
+        let letters = self.letters ?? Self.letters(of: all, carry: carry)
         self.letters = letters
         let built = LibraryHome.sections(songs(in: .library(chip), query: "", tags: picked, order: .alphabetical).rows) { letters[self.indexByID[$0.id] ?? 0] }
         if sectionsByKey.count >= 16 { sectionsByKey.removeAll() }
@@ -243,7 +304,7 @@ final class SongsReadModel {
         let filtering = !q.isEmpty || !picked.isEmpty
         var found: [Int] = []
         var count = 0
-        for i in ordered(scope, by: order) where !filtering || (match(i) && (picked.isEmpty || picked.isSubset(of: tagKeys[i]))) {
+        for i in ordered(scope, by: order) where !filtering || (match(i) && (picked.isEmpty || SongTags.matches(keys: tagKeys[i], picked: picked))) {
             count += 1
             if limit.map({ found.count < $0 }) ?? true { found.append(i) }
         }
@@ -273,7 +334,7 @@ final class SongsReadModel {
         }
     }
 
-    /// The last A-to-Z answer for a scope that leaves songs out, kept because Add from library asks the same scope on every letter.
+    /// The last answer for a scope that leaves songs out, in the order asked, kept because Add from library asks the same scope on every letter.
     private var scopedMemo: (scope: SongScope, order: SongSort, indices: [Int])?
 
     /// The positions in `all` the scope holds, in its own order.
@@ -288,7 +349,15 @@ final class SongsReadModel {
 
     private func ordered(_ scope: SongScope, by order: SongSort) -> [Int] {
         switch order {
-        case .scope: return positions(in: scope)
+        case .scope:
+            guard case .library = scope else {
+                if case .listed(let besides) = scope, besides.isEmpty { return listedIndices }
+                if let known = scopedMemo, known.scope == scope, known.order == order { return known.indices }
+                let found = positions(in: scope)
+                scopedMemo = (scope, order, found)
+                return found
+            }
+            return positions(in: scope)
         case .alphabetical:
             switch scope {
             case .library(let chip):

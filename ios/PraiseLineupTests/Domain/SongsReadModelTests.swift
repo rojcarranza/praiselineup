@@ -43,7 +43,7 @@ final class SongsReadModelTests: XCTestCase {
     func testAWarmedModelAnswersWhatTheScreenRulesAnswer() async {
         let (store, dir) = largeStore(songs: 300)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let model = store.makeLibraryModel()
+        let model = SongsReadModel(SongsModelBuild.parts(store.libraryInputs()))
         XCTAssertFalse(model.isWarm)
         await model.warm()
         XCTAssertTrue(model.isWarm)
@@ -126,62 +126,89 @@ final class SongsReadModelTests: XCTestCase {
         }
     }
 
-    /// Intent (PLS-1237): a model a write built on another thread and warmed answers every question as one built cold in the draw, whatever the
-    /// scope, order, search or picked tags, so no list depends on whether the background build ran first.
-    func testAModelBuiltAfterAWriteAnswersAsAColdOneDoes() async {
+    /// Intent (PLS-1237): a model a write built on another thread and warmed, and one the next read built itself, answer every question as one built
+    /// from nothing does, whatever the scope, order, search or picked tags, so no list depends on whether the background build ran first or on what
+    /// the model before it had worked out for the songs the writes left as they were.
+    func testAModelBuiltAfterWritesAnswersAsOneBuiltFromNothingDoes() async {
         let (store, dir) = largeStore(songs: 300)
         defer { try? FileManager.default.removeItem(at: dir) }
-        _ = store.library
-        var song = store.songs[3]
-        song.title = "Grace changed"
-        store.saveEdited(song)
-        await store.libraryIsReady()
-        let warmed = store.library
-        XCTAssertTrue(warmed.isWarm)
-        let cold = store.makeLibraryModel()
+        await store.library.warm()
+        var songs = store.songs
+        songs[3].title = "Grace changed"
+        songs[40].title = "\u{2019}Zebra crossing"
+        songs[41].title = "Aardvark"
+        for song in [songs[3], songs[40], songs[41]] { store.saveEdited(song) }
+        store.addTarget = .mine
+        XCTAssertTrue(store.add(Song(id: "added-late", title: "Grace anew", artist: "Trad", key: "G", time: "4/4", bpm: 80, chordPro: "[G]La")))
         let besides = Set(store.songs.prefix(5).map(\.id))
-        let scopes = warmed.chips.map { SongScope.library($0) } + [.listed(), .listed(besides: besides), .setlist(besides: besides)]
-        for scope in scopes {
-            for query in ["", "grace", "G", "d♯", "no such song"] {
-                for order in [SongSort.scope, .alphabetical, .recent] {
-                    let answer = warmed.rows(in: scope, query: query, order: order)
-                    XCTAssertEqual(answer, cold.rows(in: scope, query: query, order: order), "\(scope) \(query) \(order)")
+        func scopes(_ model: SongsReadModel) -> [SongScope] {
+            model.chips.map { SongScope.library($0) } + [.listed(), .listed(besides: besides), .setlist(besides: besides)]
+        }
+        func check(_ model: SongsReadModel, _ label: String) {
+            let fresh = SongsReadModel(SongsModelBuild.parts(store.libraryInputs()))
+            for scope in scopes(fresh) {
+                for query in ["", "grace", "G", "d♯", "zebra", "no such song"] {
+                    for order in [SongSort.scope, .alphabetical, .recent] {
+                        XCTAssertEqual(
+                            model.rows(in: scope, query: query, order: order), fresh.rows(in: scope, query: query, order: order),
+                            "\(label) \(scope) \(query) \(order)")
+                    }
+                }
+                XCTAssertEqual(model.tags(in: scope), fresh.tags(in: scope), "\(label) \(scope) tags")
+                if case .library(let chip) = scope {
+                    XCTAssertEqual(
+                        model.sections(in: chip, tags: []).map { [$0.letter] + $0.songs.map(\.id) },
+                        fresh.sections(in: chip, tags: []).map { [$0.letter] + $0.songs.map(\.id) },
+                        "\(label) \(chip) sections")
                 }
             }
-            XCTAssertEqual(warmed.tags(in: scope), cold.tags(in: scope), "\(scope) tags")
         }
-        XCTAssertTrue(warmed.rows(in: .library("All"), query: "Grace changed").ids.contains(song.id), "the write is in the answer")
+        check(store.library, "built by the read")
+        await store.libraryIsReady()
+        songs[5].title = "A later change"
+        store.saveEdited(songs[5])
+        await store.libraryIsReady()
+        XCTAssertTrue(store.library.isWarm)
+        check(store.library, "built in the background")
+        XCTAssertTrue(store.library.rows(in: .library("All"), query: "Grace changed").ids.contains(songs[3].id), "the write is in the answer")
     }
 
-    /// Intent (PLS-1194): the count a library shows under a search across libraries is the count its own list opens with, and one query gives
-    /// the ids and that count together.
+    /// Intent (PLS-1194): the count a library shows under a search across libraries is the count its own list opens with, and both are the number of
+    /// songs of that tab that `SongSearch.matches`, the rule a short list applies to one song at a time.
     func testTheCountUnderALibraryIsTheCountItsListOpensWith() {
         let (store, dir) = largeStore(songs: 300)
         defer { try? FileManager.default.removeItem(at: dir) }
         let model = store.library
         for chip in model.chips {
             for query in ["", "g", "grace", "a"] {
-                let rows = model.rows(in: .library(chip), query: query)
-                XCTAssertEqual(rows.ids.count, rows.count, "\(chip) \(query): the ids are all the matches")
-                XCTAssertEqual(model.firstMatches(in: chip, query: query, limit: 3).count, rows.count, "\(chip) \(query)")
-                XCTAssertEqual(model.rows(in: chip, query: query, picked: []).count, rows.count, "\(chip) \(query)")
+                let expected = model.songs(in: chip).filter { SongSearch.matches($0.song, query: query) }
+                let opened = model.rows(in: .library(chip), query: query)
+                XCTAssertEqual(opened.count, expected.count, "\(chip) \(query): the opened library's count")
+                XCTAssertEqual(opened.ids, expected.map(\.id), "\(chip) \(query): its rows")
+                XCTAssertEqual(model.firstMatches(in: chip, query: query, limit: 3).count, expected.count, "\(chip) \(query): the count under it in a search")
             }
         }
     }
 
     /// Intent (PLS-1237): Add from library lists the listed songs a setlist can still take: none already in it, and none that is the leader's own
-    /// copy of a group song.
-    func testASetlistScopeLeavesOutWhatTheSetlistHolds() {
-        let (store, dir) = largeStore(songs: 300)
+    /// copy of a group song (the group's copy stands for it), while Library lists both.
+    func testASetlistScopeLeavesOutWhatTheSetlistHoldsAndTheSongAGroupCopyStandsFor() throws {
+        let (store, dir) = largeStore(songs: 50)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let model = store.library
+        store.mutate { $0.account?.church?.role = .leader }
+        store.addTarget = .mine
+        XCTAssertTrue(
+            store.add(Song(id: "my-wayfaring", title: "Wayfaring Stranger", artist: "Trad", key: "Em", time: "4/4", bpm: 72, chordPro: "[Em]I'm a poor")))
+        let copy = try XCTUnwrap(store.copyToGroup("my-wayfaring", group: try XCTUnwrap(store.state.account?.church?.id)))
         let besides = Set(store.songs.prefix(10).map(\.id))
-        let all = model.rows(in: .listed(), query: "").ids
-        let rows = model.rows(in: .setlist(besides: besides), query: "")
-        XCTAssertTrue(besides.isDisjoint(with: rows.ids))
-        XCTAssertEqual(rows.count, rows.ids.count)
-        XCTAssertEqual(all.filter { !besides.contains($0) }.count, model.rows(in: .listed(besides: besides), query: "").count)
-        XCTAssertLessThanOrEqual(rows.count, all.count - besides.count)
+        let model = store.library
+        let offered = model.rows(in: .setlist(besides: besides), query: "").ids
+        XCTAssertTrue(besides.isDisjoint(with: offered), "a song already in the setlist is not offered")
+        XCTAssertFalse(offered.contains("my-wayfaring"), "the leader's own song is not offered beside the group's copy of it")
+        XCTAssertTrue(offered.contains(copy.id), "the group's copy is offered")
+        let listed = model.rows(in: .listed(), query: "").ids
+        XCTAssertTrue(listed.contains("my-wayfaring") && listed.contains(copy.id), "Library lists both")
+        XCTAssertEqual(offered.count, listed.filter { !besides.contains($0) && $0 != "my-wayfaring" }.count)
     }
 
     /// Intent (PLS-1237): a song's parsed chart follows its text, and church.json holds no parsed chart.

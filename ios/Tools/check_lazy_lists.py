@@ -8,7 +8,8 @@ and builds a row only as it scrolls near the screen, so a screen cannot forget t
 such as a library's tabs, a group's parts or a sheet's options, is not checked: only the names in COLLECTIONS are.
 
 A finding is a `ForEach(` whose first argument, with comments and strings blanked, names a store collection as `store.<name>`,
-`library.<name>` or `model.<name>`. PLList's own file is skipped. Stdlib only, so the gate needs nothing installed.
+`library.<name>` or `model.<name>`, or names a local `let` or `var` of the same file that was set from one (`let months = Self.months(store.earlierDates())`,
+then `ForEach(months)`). PLList's own file is skipped. Stdlib only, so the gate needs nothing installed.
 
   check_lazy_lists.py     list the findings of the working copy
 """
@@ -27,7 +28,8 @@ COLLECTIONS = [
     "songs", "librarySongs", "openLibrarySongs", "songbookSongs", "setlistChoices", "lineupDates", "earlierDates", "comingChurchEvents",
     "services",
 ]
-READ = re.compile(r"(?<![\w.])(?:store|library|model)(?:\.library)?\.(" + "|".join(COLLECTIONS) + r")\b")
+# `earlierDates(perGroup:)` is the store's own short answer, two dates a group, and is not a collection that grows with the church.
+READ = re.compile(r"(?<![\w.])(?:store|library|model)(?:\.library)?\.(" + "|".join(COLLECTIONS) + r")\b(?!\(perGroup)")
 
 
 def code_only(text):
@@ -56,14 +58,32 @@ def first_argument(code, start):
     return code[start:]
 
 
+BINDING = re.compile(r"\b(?:let|var)\s+(\w+)\s*(?::[^=\n]*)?=([^\n]*)")
+
+
 def findings_in(path, text):
+    """Each `ForEach(` over a store read, or over a local set from one (or from another such local) in a block that still encloses it."""
     code = code_only(text)
     bad = []
-    for match in re.finditer(r"\bForEach\(", code):
-        read = READ.search(first_argument(code, match.end()))
-        if read:
-            number = code.count("\n", 0, match.start()) + 1
-            bad.append(f"{path}:{number}: ForEach over {read.group(0)}; draw a list that grows with the church with PLList (DesignSystem/Components/Lists.swift)")
+    tainted = []  # (name, brace depth where it was set, the read it came from)
+    depth = 0
+    offset = 0
+    for line in code.split("\n"):
+        tainted = [t for t in tainted if t[1] <= depth]
+        for binding in BINDING.finditer(line):
+            read = READ.search(binding.group(2)) or next(
+                (t[2] for t in tainted if re.search(r"(?<![\w.])" + re.escape(t[0]) + r"\b", binding.group(2))), None)
+            if read:
+                tainted.append((binding.group(1), depth, read))
+        for match in re.finditer(r"\bForEach\(", line):
+            argument = first_argument(code, offset + match.end())
+            read = READ.search(argument) or next(
+                (t[2] for t in tainted if re.search(r"(?<![\w.])" + re.escape(t[0]) + r"\b", argument)), None)
+            if read:
+                number = code.count("\n", 0, offset + match.start()) + 1
+                bad.append(f"{path}:{number}: ForEach over {read.group(0)}; draw a list that grows with the church with PLList (DesignSystem/Components/Lists.swift)")
+        depth += line.count("{") - line.count("}")
+        offset += len(line) + 1
     return bad
 
 

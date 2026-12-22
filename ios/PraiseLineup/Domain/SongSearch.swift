@@ -2,7 +2,7 @@ import ChordKit
 import Foundation
 
 /// The one rule every song search follows, in Library, Add from library, the editor's tag list and the Songbook picker: a query finds a song
-/// when its title or writers hold it, ignoring case and accents and whether an accent is one character or two, or when the query is a key
+/// when its title or writers hold it, ignoring case and whether an accent is one character or two (no accent or punctuation is dropped), or when the query is a key
 /// name of one or two characters and it is the song's key. `SongsReadModel` searches the folded text of every song by bytes with this rule;
 /// `matches` is the same rule for a short list that holds no model.
 enum SongSearch {

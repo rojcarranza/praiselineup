@@ -19,6 +19,15 @@ enum LibraryHome {
         return String(base)
     }
 
+    /// Whether `a` comes before `b` A to Z: the order `alphabeticalOrder` sorts by, for one pair.
+    static func isAlphabetical(_ a: LibrarySong, before b: LibrarySong) -> Bool {
+        let left = String(a.song.title.drop { "’'\"“‘".contains($0) })
+        let right = String(b.song.title.drop { "’'\"“‘".contains($0) })
+        let order = left.localizedStandardCompare(right)
+        if order != .orderedSame { return order == .orderedAscending }
+        return (a.song.artist, a.song.id) < (b.song.artist, b.song.id)
+    }
+
     /// The positions of `songs` A to Z: by title without leading quotes, then by writers, then by id, so the order never depends on how
     /// the store listed them.
     static func alphabeticalOrder(_ songs: [LibrarySong]) -> [Int] {
