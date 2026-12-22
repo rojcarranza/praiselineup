@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Tests ios/Tools/slow_proxy.py's `.held` and `.reached` files, which LineupServerChurchUITests waits on instead of a fixed sleep.
+"""Tests ios/Tools/slow_proxy.py's `.held` and `.inflight` files, which LineupServerChurchUITests waits on instead of a fixed sleep.
 
 Intent (PLS-1234, UI launch part): a test can tell that a request the phone gave up on has reached the server: the proxy lists a held
-request in `.held` as its hold starts and in `.reached` once the server has answered it; an unheld request is in neither.
+request in `.held` as its hold starts and counts it in `.inflight` until the server has answered it, even when the test emptied `.held`
+meanwhile; an unheld request is in neither.
 Run with: python3 ios/Tools/test_slow_proxy.py
 """
 
@@ -82,14 +83,15 @@ class SlowProxyTests(unittest.TestCase):
         asked = threading.Thread(target=lambda: answer.append(self.post("/churches/c1/songs")))
         asked.start()
         self.until(lambda: self.lines(".held") == ["POST", "/churches/c1/songs"])
-        self.assertEqual(self.lines(".reached"), [])
+        self.assertEqual(self.lines(".inflight"), ["1"])
+        open(self.rules + ".held", "w").close()
         asked.join()
         self.assertEqual(answer, [200])
-        self.assertEqual(self.lines(".reached"), ["POST", "/churches/c1/songs"])
+        self.assertEqual(self.lines(".inflight"), ["0"])
 
     def test_a_request_no_rule_holds_is_in_neither_file(self):
         self.assertEqual(self.post("/me"), 200)
-        self.assertEqual((self.lines(".held"), self.lines(".reached")), ([], []))
+        self.assertEqual((self.lines(".held"), self.lines(".inflight")), ([], []))
 
 
 if __name__ == "__main__":

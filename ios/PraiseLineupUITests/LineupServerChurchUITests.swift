@@ -171,18 +171,16 @@ final class LineupServerChurchUITests: UITestCase {
     private func hold(_ rule: String) throws {
         let file = try XCTUnwrap(env["PL_SLOW_RULES"])
         try "".write(toFile: file + ".held", atomically: true, encoding: .utf8)
-        try "".write(toFile: file + ".reached", atomically: true, encoding: .utf8)
         try rule.write(toFile: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? "".write(toFile: file, atomically: true, encoding: .utf8) }
     }
 
     /// Waits until the server has answered every request the proxy held, such as a try the phone gave up on.
     private func waitUntilHeldRequestsReachedTheServer(timeout: TimeInterval = 120, file: StaticString = #filePath, line: UInt = #line) throws {
-        let rules = try XCTUnwrap(env["PL_SLOW_RULES"])
-        func count(_ suffix: String) -> Int {
-            ((try? String(contentsOfFile: rules + suffix, encoding: .utf8)) ?? "").split(separator: "\n").count
+        let inFlight = try XCTUnwrap(env["PL_SLOW_RULES"]) + ".inflight"
+        let landed = NSPredicate { _, _ in
+            (Int((try? String(contentsOfFile: inFlight, encoding: .utf8)) ?? "0") ?? 0) == 0
         }
-        let landed = NSPredicate { _, _ in count(".held") == count(".reached") }
         let done = XCTNSPredicateExpectation(predicate: landed, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: timeout), .completed, "a request the proxy held never reached the server", file: file, line: line)
     }

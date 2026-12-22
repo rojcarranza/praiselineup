@@ -10,7 +10,8 @@ until-released rule in the file matches it any more, so the test that wrote the 
 the proxy answers the phone "102 Processing" every few seconds, so the app's timeout, which counts only time with nothing received,
 never ends the request; the phone then gets the server's own answer. Each request a rule holds is added, as METHOD path, to the rules
 file's name with .held after it as its hold starts, so a test can wait until a request has left the phone before it acts inside that
-hold, and, with .reached, once the server has answered it, so a test can wait until a request the phone gave up on has landed. The log, when named, gets a line for each request as it is answered.
+hold. The file named with .inflight after it holds how many held requests the server has not answered yet, so a test can wait until a
+request the phone gave up on has landed, whatever it did to the .held file meanwhile. The log, when named, gets a line for each request as it is answered.
 """
 import http.client
 import re
@@ -21,12 +22,22 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LISTEN, SERVER, RULES = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 HELD = RULES + ".held"
-REACHED = RULES + ".reached"
+INFLIGHT = RULES + ".inflight"
+in_flight = 0
 LOG = sys.argv[4] if len(sys.argv) > 4 else None
 UNTIL_RELEASED = "until-released"
 # Well under the app's 20 seconds, so a late interim answer on a loaded Mac still comes in time.
 INTERIM_EVERY = 5.0
 log_lock = threading.Lock()
+
+
+def count_in_flight(change):
+    """Moves the number of held requests still on their way to the server, and writes it where a test can read it."""
+    global in_flight
+    with log_lock:
+        in_flight += change
+        with open(INFLIGHT, "w") as shown:
+            shown.write(str(in_flight))
 
 
 def hold_for(method, path):
@@ -67,6 +78,7 @@ class Handler(BaseHTTPRequestHandler):
         hold = hold_for(self.command, self.path)
         started = time.monotonic()
         if hold:
+            count_in_flight(1)
             with log_lock, open(HELD, "a") as listed:
                 listed.write(f"{self.command} {self.path}\n")
             if hold == UNTIL_RELEASED:
@@ -79,8 +91,7 @@ class Handler(BaseHTTPRequestHandler):
         response = connection.getresponse()
         data = response.read()
         if hold:
-            with log_lock, open(REACHED, "a") as listed:
-                listed.write(f"{self.command} {self.path}\n")
+            count_in_flight(-1)
         if LOG:
             until = " until released" if hold == UNTIL_RELEASED else ""
             with log_lock, open(LOG, "a") as log:
