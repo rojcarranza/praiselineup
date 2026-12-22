@@ -41,8 +41,9 @@ case "$*" in
   "simctl list -j runtimes available")
     python3 -I -c '
 import json
-print(json.dumps({"runtimes": [{"version": v, "identifier": i, "supportedDeviceTypes": [{"name": "iPhone 18 Pro"}]}
+print(json.dumps({"runtimes": [{"version": v, "identifier": i, "supportedDeviceTypes": [{"name": "iPhone 18 Pro", "identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro"}]}
                                 for v, i in (l.split() for l in open("'"$FAKE"'/runtimes"))]}))' ;;
+  "simctl list devicetypes") echo "== Device Types =="; echo "iPhone 18 Pro (com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro)" ;;
   "simctl list -j devices available")
     python3 -I -c '
 import json
@@ -54,7 +55,7 @@ print(json.dumps({"devices": out}))' ;;
   "simctl list devices available")
     echo "== Devices =="
     while read -r runtime udid name; do echo "    $name ($udid) (Shutdown) "; done < "$FAKE/placed" ;;
-  "simctl create"*) echo "$2" > /dev/null; echo "${@: -1} NEW0 $3" >> "$FAKE/placed"; echo NEW0 ;;
+  "simctl create"*) echo "$5 NEW0 $3" >> "$FAKE/placed"; echo NEW0 ;;
   "simctl delete"*) grep -v " $3 " "$FAKE/placed" > "$FAKE/placed.new"; mv "$FAKE/placed.new" "$FAKE/placed" ;;
   "simctl rename"*) while read -r runtime udid name; do [ "$udid" = "$3" ] && name=$4; echo "$runtime $udid $name"; done < "$FAKE/placed" > "$FAKE/placed.new"; mv "$FAKE/placed.new" "$FAKE/placed" ;;
 esac
@@ -210,13 +211,13 @@ class GateSimulatorRuntime(unittest.TestCase):
         os.makedirs(bin_dir)
         path = os.path.join(bin_dir, "xcrun")
         with open(path, "w") as f:
-            f.write(XCRUN_RUNTIMES.replace('"${@: -1} NEW0 $3"', '"$5 NEW0 $3"'))
+            f.write(XCRUN_RUNTIMES)
         os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
         with open(os.path.join(self.fake, "runtimes"), "w") as f:
             f.write(self.RUNTIMES)
         with open(os.path.join(self.fake, "placed"), "w") as f:
             f.write(placed)
-        env = dict(os.environ, PATH=bin_dir + ":" + os.environ["PATH"], FAKE=self.fake)
+        env = dict(os.environ, PL_SIM_RUNTIME="", PATH=bin_dir + ":" + os.environ["PATH"], FAKE=self.fake)
         return subprocess.run(["sh", os.path.join(TOOLS, "make_gate_simulator.sh")], env=env, capture_output=True, text=True, timeout=60)  # baseline:allow-test-process: the script under test is a shell script
 
     def placed(self):
