@@ -19,24 +19,24 @@ enum LibraryHome {
         return String(base)
     }
 
-    /// Whether `a` comes before `b` A to Z: the order `alphabeticalOrder` sorts by, for one pair.
-    static func isAlphabetical(_ a: LibrarySong, before b: LibrarySong) -> Bool {
-        let left = String(a.song.title.drop { "’'\"“‘".contains($0) })
-        let right = String(b.song.title.drop { "’'\"“‘".contains($0) })
+    /// A song's title as A to Z sorts it: without leading quotes.
+    private static func sortTitle(_ song: LibrarySong) -> String { String(song.song.title.drop { "’'\"“‘".contains($0) }) }
+
+    /// The one definition of the A-to-Z order, for two songs and their `sortTitle`s: by title, then by writers, then by id.
+    private static func precedes(_ a: LibrarySong, _ left: String, _ b: LibrarySong, _ right: String) -> Bool {
         let order = left.localizedStandardCompare(right)
         if order != .orderedSame { return order == .orderedAscending }
         return (a.song.artist, a.song.id) < (b.song.artist, b.song.id)
     }
 
+    /// Whether `a` comes before `b` A to Z: the order `alphabeticalOrder` sorts by, for one pair.
+    static func isAlphabetical(_ a: LibrarySong, before b: LibrarySong) -> Bool { precedes(a, sortTitle(a), b, sortTitle(b)) }
+
     /// The positions of `songs` A to Z: by title without leading quotes, then by writers, then by id, so the order never depends on how
     /// the store listed them.
     static func alphabeticalOrder(_ songs: [LibrarySong]) -> [Int] {
-        let titles = songs.map { String($0.song.title.drop { "’'\"“‘".contains($0) }) }
-        return songs.indices.sorted { a, b in
-            let order = titles[a].localizedStandardCompare(titles[b])
-            if order != .orderedSame { return order == .orderedAscending }
-            return (songs[a].song.artist, songs[a].song.id) < (songs[b].song.artist, songs[b].song.id)
-        }
+        let titles = songs.map(sortTitle)
+        return songs.indices.sorted { precedes(songs[$0], titles[$0], songs[$1], titles[$1]) }
     }
 
     /// The songs under each letter in order, # last.
