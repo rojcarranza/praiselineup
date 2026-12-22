@@ -312,7 +312,7 @@ struct SongEditorDraft: Equatable {
             var lines = [writers, copyright].filter { !$0.isEmpty }
             if !ccli.isEmpty { lines.append("CCLI Song #\(ccli)") }
             let licence = (existing?.credits ?? []).filter { $0.hasPrefix("CCLI Lic") }
-            lines += licence.isEmpty && !ccli.isEmpty ? [SampleChurch.ccliLicence] : licence
+            lines += licence.isEmpty && !ccli.isEmpty ? [SampleGroup.ccliLicence] : licence
             credits = lines
         }
         return Song(

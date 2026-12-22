@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PhoneShell: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(ImportRunHost.self) private var imports
     @Environment(PushModel.self) private var push
     @Environment(LeaveGate.self) private var gate
@@ -34,12 +34,12 @@ struct PhoneShell: View {
                                         }
                                     }
                             }
-                        } else if s == .sunday && store.hasSeveralGroups {
+                        } else if s == .lineup && store.hasSeveralGroups {
                             LineupTab()
-                        } else if s == .sunday && store.isJustMe {
+                        } else if s == .lineup && store.isJustMe {
                             NavigationStack(path: $sundayNav) {
                                 PracticeScreen(
-                                    onOpen: { sundayNav.append(SundayRoute.song($0)) }, onStage: onStage, onGroups: onGroups, onLibrary: { section = .library }
+                                    onOpen: { sundayNav.append(DateRoute.song($0)) }, onStage: onStage, onGroups: onGroups, onLibrary: { section = .library }
                                 )
                                 .toolbar {
                                     ToolbarItem(placement: .topBarTrailing) {
@@ -47,27 +47,27 @@ struct PhoneShell: View {
                                             .accessibilityLabel("Settings, \(store.me.name)")
                                     }
                                 }
-                                .navigationDestination(for: SundayRoute.self) { route in
+                                .navigationDestination(for: DateRoute.self) { route in
                                     if case .song(let id, _) = route { SongScreen(songID: id) }
                                 }
                                 .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
                             }
-                        } else if s == .sunday {
+                        } else if s == .lineup {
                             NavigationStack(path: $sundayNav) {
-                                SundayScreen(onOpen: { sundayNav.append($0) }, onStage: onStage)
+                                NextDateScreen(onOpen: { sundayNav.append($0) }, onStage: onStage)
                                     .toolbar {
                                         ToolbarItem(placement: .topBarTrailing) {
                                             NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
                                                 .accessibilityLabel("Settings, \(store.me.name)")
                                         }
                                     }
-                                    .navigationDestination(for: SundayRoute.self) { route in
+                                    .navigationDestination(for: DateRoute.self) { route in
                                         switch route {
                                         case .song(let id, let setlist): SongScreen(songID: id, setlist: setlist)
                                         case .schedule: ScheduleScreen()
                                         case .lineupEditor: LineupEditorScreen()
                                         case .date(let id): DatePageScreen(serviceID: id)
-                                        case .event(let id): ChurchEventScreen(eventID: id)
+                                        case .event(let id): GroupEventScreen(eventID: id)
                                         }
                                     }
                                     .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
@@ -97,10 +97,10 @@ struct PhoneShell: View {
             switch page {
             case .date(let id):
                 push.page = nil
-                sundayNav = NavigationPath([SundayRoute.date(id)])
+                sundayNav = NavigationPath([DateRoute.date(id)])
             case .event(let id):
                 push.page = nil
-                sundayNav = NavigationPath([SundayRoute.event(id)])
+                sundayNav = NavigationPath([DateRoute.event(id)])
             default: return
             }
         }
@@ -112,10 +112,10 @@ struct PadShell: View {
     @Binding var settingsPath: [SettingsRoute]
     @Binding var libraryPath: [LibraryRoute]
     /// `.song` is the chart open beside This Sunday, or beside a date page it was opened from; `.schedule` is pushed over This Sunday in its column.
-    @Binding var sundayPath: [SundayRoute]
+    @Binding var sundayPath: [DateRoute]
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(PushModel.self) private var push
     @Environment(LeaveGate.self) private var gate
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
@@ -155,7 +155,7 @@ struct PadShell: View {
         guard let open = openedSong else { return nil }
         let dateID: String
         switch open.setlist {
-        case .thisSunday: dateID = store.thisSunday.id
+        case .nextDate: dateID = store.nextDate.id
         case .date(let id): dateID = store.currentServiceID(id)
         }
         let onSetlist = store.lineup(for: dateID).entries.contains { $0.songID == shownID(open) }
@@ -166,22 +166,22 @@ struct PadShell: View {
         sundaySong.map { (shownID($0), $0.setlist) }
     }
     /// The open chart when it plays as This Sunday's setlist, so This Sunday lights its row; one opened from another date lights that date's.
-    private var thisSundaySong: String? {
+    private var nextDateSong: String? {
         guard let shown = shownSundaySong else { return nil }
         switch shown.setlist {
-        case .thisSunday: return shown.songID
-        case .date(let id): return store.currentServiceID(id) == store.thisSunday.id ? shown.songID : nil
+        case .nextDate: return shown.songID
+        case .date(let id): return store.currentServiceID(id) == store.nextDate.id ? shown.songID : nil
         }
     }
-    private static func isSong(_ route: SundayRoute) -> Bool { if case .song = route { true } else { false } }
+    private static func isSong(_ route: DateRoute) -> Bool { if case .song = route { true } else { false } }
 
     /// One song, at the front: the detail shows the first song in the path, and the page it was opened from stays in its column. Asks
     /// first when the chart there holds unsaved work. A tap on the song the chart shows does nothing; a tap on another opens it, even when
     /// the path still holds it from before a drummer's Next, which `reopened` counts so the chart is built again. What the chart showed is
     /// forgotten, since a chart that has left the setlist never reports again to replace it.
     private static func openSong(
-        _ route: SundayRoute, shown: (songID: String, setlist: SongScreen.Setlist)?, store: ChurchStore,
-        in path: Binding<[SundayRoute]>, reopened: Binding<Int>, chartShows: Binding<(opened: String, shown: String)?>,
+        _ route: DateRoute, shown: (songID: String, setlist: SongScreen.Setlist)?, store: Store,
+        in path: Binding<[DateRoute]>, reopened: Binding<Int>, chartShows: Binding<(opened: String, shown: String)?>,
         gate: LeaveGate
     ) {
         if case .song(let id, let setlist) = route, let shown, shown.songID == store.currentSongID(id), shown.setlist == setlist { return }
@@ -200,7 +200,7 @@ struct PadShell: View {
         }
     }
     /// The schedule and the lineup editor push over This Sunday in its column; the song stays in the detail column.
-    private var columnPath: Binding<[SundayRoute]> {
+    private var columnPath: Binding<[DateRoute]> {
         Binding(
             get: { sundayPath.filter { !Self.isSong($0) } },
             set: { new in sundayPath = sundayPath.filter(Self.isSong) + new })
@@ -256,7 +256,7 @@ struct PadShell: View {
                 }
             }
             .navigationSplitViewStyle(.balanced)
-        } else if section == .sunday && store.hasSeveralGroups {
+        } else if section == .lineup && store.hasSeveralGroups {
             NavigationSplitView {
                 PadSidebar(section: $section, group: $openGroup)
             } detail: {
@@ -276,13 +276,13 @@ struct PadShell: View {
                 }
             }
             .navigationSplitViewStyle(.balanced)
-        } else if section == .sunday && !store.isJustMe {
+        } else if section == .lineup && !store.isJustMe {
             NavigationSplitView(columnVisibility: $sundayColumns) {
                 PadSidebar(section: $section, group: $openGroup)
             } content: {
                 NavigationStack(path: columnPath) {
-                    SundayScreen(
-                        selection: thisSundaySong,
+                    NextDateScreen(
+                        selection: nextDateSong,
                         onOpen: { route in
                             switch route {
                             case .song:
@@ -306,12 +306,12 @@ struct PadShell: View {
                             }
                         }
                     }
-                    .navigationDestination(for: SundayRoute.self) { route in
+                    .navigationDestination(for: DateRoute.self) { route in
                         switch route {
                         case .schedule: ScheduleScreen()
                         case .lineupEditor: LineupEditorScreen()
                         case .date(let id): DatePageScreen(serviceID: id)
-                        case .event(let id): ChurchEventScreen(eventID: id)
+                        case .event(let id): GroupEventScreen(eventID: id)
                         case .song: EmptyView()
                         }
                     }
@@ -322,7 +322,7 @@ struct PadShell: View {
                     Group {
                         if let shown = sundaySong {
                             SongScreen(songID: shown.songID, focus: focus($sundayColumns), setlist: shown.setlist, onShown: { chartShows = (shown.songID, $0) })
-                                .id(SundayRoute.song(shown.songID, from: shown.setlist)).id(chartReopened)
+                                .id(DateRoute.song(shown.songID, from: shown.setlist)).id(chartReopened)
                         } else {
                             ContentUnavailableView {
                                 Label("Choose a song", systemImage: "music.note.list")
@@ -360,7 +360,7 @@ struct PadShell: View {
                         case .tools: ToolsScreen(segment: $toolSegment, walk: $walk)
                         case .team where store.isJustMe: JustMeGroupsScreen(onGroups: onGroups)
                         case .team: TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed)
-                        case .sunday: PadPractice(onStage: onStage, onGroups: onGroups, onLibrary: { section = .library })
+                        case .lineup: PadPractice(onStage: onStage, onGroups: onGroups, onLibrary: { section = .library })
                         default: PlaceholderScreen(section: section)
                         }
                     }
@@ -386,7 +386,7 @@ struct PadSidebar: View {
     @Binding var group: UUID?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(LeaveGate.self) private var gate
     /// The row a finger rests on, washed until it lifts or moves.
@@ -596,12 +596,12 @@ struct PadPractice: View {
 
 /// Stands in for each tab until its own piece is built.
 struct PlaceholderScreen: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     let section: AppSection
 
     private var copy: (eyebrow: String?, message: String) {
         switch section {
-        case .sunday: (nil, "")
+        case .lineup: (nil, "")
         case .library: (nil, String(localized: "Your songs, search and filters arrive in a later build."))
         case .tools: (nil, String(localized: "The tuner and metronome arrive in a later build."))
         case .team: (nil, String(localized: "The team feed, schedule and members arrive in a later build."))
@@ -624,7 +624,7 @@ struct PlaceholderScreen: View {
             .padding(.horizontal, PLLayout.screenMargin)
         }
         .background(PLColor.bgApp)
-        .navigationTitle(section == .sunday ? store.words.homeTitle : section.title(store.words))
+        .navigationTitle(section == .lineup ? store.words.homeTitle : section.title(store.words))
     }
 }
 
@@ -632,7 +632,7 @@ struct PlaceholderScreen: View {
 struct ToolbarAvatar: View {
     let name: String
     @Environment(\.displayScale) private var displayScale
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(ProfilePhotos.self) private var photos: ProfilePhotos?
 
     var body: some View {

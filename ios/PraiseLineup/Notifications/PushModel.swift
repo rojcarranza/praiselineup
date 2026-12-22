@@ -54,7 +54,7 @@ enum PushDestination: Equatable {
             if let raw = userInfo["eventID"] as? String, let id = UUID(uuidString: raw) {
                 self = .event(id.uuidString, church: church)
             } else {
-                self = .section(.sunday)
+                self = .section(.lineup)
             }
         case .moved, .reminder, .lineup, .rota, .unavailable:
             // A date's push opens that date's page: a published setlist, a rota change, someone who can't make it, a moved date and the day-before
@@ -62,13 +62,13 @@ enum PushDestination: Equatable {
             if let raw = userInfo["sundayID"] as? String, !raw.isEmpty {
                 self = .date(UUID(uuidString: raw)?.uuidString ?? raw, team: team)
             } else {
-                self = .section(.sunday)
+                self = .section(.lineup)
             }
         case .post:
             self = .section(.team)
         case nil:
             // The daily practice reminder is made on this device, not sent by the server: it opens the first tab, where Today's practice is.
-            self = .section((userInfo["kind"] as? String) == PracticeReminder.kind ? .sunday : .team)
+            self = .section((userInfo["kind"] as? String) == PracticeReminder.kind ? .lineup : .team)
         }
     }
 
@@ -76,7 +76,7 @@ enum PushDestination: Equatable {
         switch self {
         case .section(let section): section
         case .reports: .team
-        case .date, .event: .sunday
+        case .date, .event: .lineup
         }
     }
 

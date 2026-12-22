@@ -6,7 +6,7 @@ struct PlusSheet: View {
     var onClose: () -> Void
     @Environment(PlusModel.self) private var plus
     @Environment(AccountModel.self) private var account
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(\.authorizationController) private var authorization
     @State private var signInRequest = SignInRequest()
 

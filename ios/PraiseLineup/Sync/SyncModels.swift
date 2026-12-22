@@ -148,7 +148,7 @@ protocol SongPrefValues {
 extension PrefDTO: SongPrefValues {}
 extension StarterPrefDTO: SongPrefValues {}
 
-struct SundayBody: Encodable {
+struct DateBody: Encodable {
     var teamID: UUID?
     var serviceAt: Date?
     var title: String?
@@ -161,7 +161,7 @@ struct SundayBody: Encodable {
     var clientID: String?
 
     /// Whether the server's copy has this body's link and script note. A Sunday's local id comes from its date, so a repeat cannot differ there.
-    func isSaved(in dto: SundayDTO) -> Bool {
+    func isSaved(in dto: DateDTO) -> Bool {
         (notes ?? "") == dto.notes && (scriptNote ?? "") == dto.scriptNote && (place ?? "") == dto.place
             && (sets ?? []) == dto.sets
     }
@@ -237,7 +237,7 @@ struct LinkPersonBody: Encodable { var userID: UUID }
 
 struct RolesBody: Encodable { var roles: [RoleAssignmentDTO] }
 
-struct SundayDTO: Codable, Hashable {
+struct DateDTO: Codable, Hashable {
     var id: UUID
     var teamID: UUID
     var serviceAt: Date
@@ -336,14 +336,14 @@ struct ChangesDTO: Decodable {
     var prefs: [PrefDTO]
     /// This person's settings on the starter songs the app carries, the same in every group; a server from before them sends none.
     var starterPrefs: [StarterPrefDTO]?
-    var sundays: [SundayDTO]
+    var sundays: [DateDTO]
     var readyMarks: [ReadyDTO]
     /// Own notes and the ones shared with this person's teams, drawings among them; tombstones for the ones gone.
     var notes: [NoteDTO]?
     /// A server from before people without the app sends none.
     var people: [PersonDTO]?
     /// The church's events, deleted ones with empty words; a band's is always empty, and a server from before church events sends none.
-    var events: [ChurchEventDTO]?
+    var events: [GroupEventDTO]?
 }
 
 /// `clientID` is the post's id on this device: sent again after a kill mid-send, the server answers with the post it already has.
@@ -520,7 +520,7 @@ extension SyncState {
     mutating func move(_ event: Outbox.Event) { outbox = outbox.after(event) }
 }
 
-/// Where this device stands with the server for one church. Optional on `ChurchState`: nil until there is a church. A field a store saved earlier
+/// Where this device stands with the server for one church. Optional on `SavedState`: nil until there is a church. A field a store saved earlier
 /// lacks decodes to its default (`init(from:)`).
 struct SyncState: Codable, Equatable {
     /// The church these rows belong to; a different church starts over.
@@ -575,7 +575,7 @@ struct SyncState: Codable, Equatable {
     /// For a leader: the open reports on the group's posts, as the server last said, less the ones decided here.
     var reports: [ReportDTO] = []
     /// The church's events, as the server last said, with the ones added or changed here that are still waiting to be sent.
-    var events: [ChurchEvent] = []
+    var events: [GroupEvent] = []
     /// Local event ids the server has replaced, old to new, so a page opened before an event's first save was answered finds it.
     var renamedEvents: [String: String] = [:]
     /// The events deleted here or by the server, so an event page that holds one of their ids says it was removed, where an id this phone has
@@ -586,8 +586,8 @@ struct SyncState: Codable, Equatable {
     var legacySongClientIDs: [String: String]?
     var legacySundayClientIDs: [String: String]?
     var legacyEventsTried: Set<String>?
-    var legacyEventsLeaving: [String: ChurchEvent]?
-    var legacySundaysLeaving: [String: Service]?
+    var legacyEventsLeaving: [String: GroupEvent]?
+    var legacySundaysLeaving: [String: GroupDate]?
 
     private enum CodingKeys: String, CodingKey {
         case churchID, since, lastSyncedAt, outbox, songVersions, readyMarks, cantMake, unavailable, away, conflicts, starters, catalog, adopted, lastRefusal
@@ -634,8 +634,8 @@ extension SyncState {
         legacySongClientIDs = try c.decodeIfPresent([String: String].self, forKey: .legacySongClientIDs)
         legacySundayClientIDs = try c.decodeIfPresent([String: String].self, forKey: .legacySundayClientIDs)
         legacyEventsTried = try c.decodeIfPresent(Set<String>.self, forKey: .legacyEventsTried)
-        legacyEventsLeaving = try c.decodeIfPresent([String: ChurchEvent].self, forKey: .legacyEventsLeaving)
-        legacySundaysLeaving = try c.decodeIfPresent([String: Service].self, forKey: .legacySundaysLeaving)
+        legacyEventsLeaving = try c.decodeIfPresent([String: GroupEvent].self, forKey: .legacyEventsLeaving)
+        legacySundaysLeaving = try c.decodeIfPresent([String: GroupDate].self, forKey: .legacySundaysLeaving)
     }
 
     /// The one move of a first save. Answers the key a first save goes with after `.start`.
@@ -651,7 +651,7 @@ extension SyncState {
 
 extension SyncState {
     /// Gives each date deleted here after its first save started the same change as the schedule's, through the first save's one move.
-    mutating func mapLeavingSundays(_ change: (Service) -> Service) {
+    mutating func mapLeavingSundays(_ change: (GroupDate) -> GroupDate) {
         for (id, save) in firstSaves {
             if case .sunday(let service)? = save.leaving { firstSave(.deletedHere(.sunday(change(service))), for: id) }
         }

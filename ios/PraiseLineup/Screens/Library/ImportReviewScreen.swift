@@ -6,7 +6,7 @@ struct ImportReviewScreen: View {
     /// Where the songs go: what the person picked when the import started, not what a later plus tap left in the store.
     var target: AddTarget
     var onSaved: ([Song]) -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(LeaveGate.self) private var gate
     @State private var review: ImportReview
     @State private var showPlus = false

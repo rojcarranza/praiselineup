@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a test launch changes about `ChurchStore`, set by `AppDependencies` at start-up and empty for the app a person holds, so no
+/// What a test launch changes about `Store`, set by `AppDependencies` at start-up and empty for the app a person holds, so no
 /// store file reads launch arguments.
 struct StoreLaunchOptions: Sendable {
     /// `-showStarterSongs 1|0`: the Starter songs switch for a run; the server's answer does not change it.

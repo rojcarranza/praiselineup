@@ -8,7 +8,7 @@ import Testing
 
 /// Intent (PLS-1097, saved fields decode a missing key as their default): the fixture is what the unchanged build (commit 013190a9, before this
 /// change) wrote for a seeded store, so it holds the keys that build wrote. It sets the `SyncState` fields, a parked group's rows, the notes and
-/// drawings, but no `GroupDate.myParts` or `SongConflict.standing`: it has no date or conflict. Its values are typed here from what the seed held.
+/// drawings, but no `GroupDateSummary.myParts` or `SongConflict.standing`: it has no date or conflict. Its values are typed here from what the seed held.
 @Suite struct SavedFieldTests {
     private static let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Fixtures/Store/church-release-seeded.church")
@@ -17,8 +17,8 @@ import Testing
         try #require(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
     }
 
-    private static func decode(_ object: [String: Any]) throws -> ChurchState {
-        try JSONDecoder().decode(ChurchState.self, from: JSONSerialization.data(withJSONObject: object))
+    private static func decode(_ object: [String: Any]) throws -> SavedState {
+        try JSONDecoder().decode(SavedState.self, from: JSONSerialization.data(withJSONObject: object))
     }
 
     @Test func theReleaseBuildsFileReadsToTheValuesItWasSavedWith() throws {
@@ -38,7 +38,7 @@ import Testing
         #expect(prefs.showDiagrams && prefs.nashville && prefs.band.on)
     }
 
-    /// The keys a store saved before each field existed lacks: `ChurchState`'s own optional-no-more fields.
+    /// The keys a store saved before each field existed lacks: `SavedState`'s own optional-no-more fields.
     static let changedKeys = [
         "deletedOwnSongs", "readyByDate", "justMe", "songbookPicks", "libraryNameHintSeen", "guide", "groupGuide", "parked", "myAway", "ink",
         "sharedInk", "lineNotes", "sharedLineNotes",
@@ -49,10 +49,10 @@ import Testing
         #expect(object[key] != nil, "the seeded file holds \(key), so removing it is a real change")
         object[key] = nil
         let read = try Self.decode(object)
-        let fresh = ChurchState()  // the default each field declares, which the decode must repeat
+        let fresh = SavedState()  // the default each field declares, which the decode must repeat
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        func value(_ s: ChurchState) throws -> NSDictionary? { try JSONSerialization.jsonObject(with: encoder.encode(s)) as? NSDictionary }
+        func value(_ s: SavedState) throws -> NSDictionary? { try JSONSerialization.jsonObject(with: encoder.encode(s)) as? NSDictionary }
         let got = try #require(try value(read))
         let want = try #require(try value(fresh))
         #expect((got[key] as AnyObject).isEqual(want[key]), "\(key) reads as the default its declaration gives")
@@ -127,11 +127,11 @@ import Testing
 
     /// A date saved before `myParts` existed: the fixture holds no date, so the date is encoded by the app itself with the key removed.
     @Test func aDateMissingMyPartsReadsNoParts() throws {
-        let date = GroupDate(id: "d1", groupID: UUID(), date: Date(timeIntervalSince1970: 821_692_800), myParts: ["Drums", "Keys"])
+        let date = GroupDateSummary(id: "d1", groupID: UUID(), date: Date(timeIntervalSince1970: 821_692_800), myParts: ["Drums", "Keys"])
         var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(date)) as? [String: Any])
         #expect(object["myParts"] != nil)
         object["myParts"] = nil
-        let read = try JSONDecoder().decode(GroupDate.self, from: JSONSerialization.data(withJSONObject: object))
+        let read = try JSONDecoder().decode(GroupDateSummary.self, from: JSONSerialization.data(withJSONObject: object))
         #expect(read.myParts == [])
         #expect(read.id == "d1")
     }

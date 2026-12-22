@@ -9,7 +9,7 @@ enum TeamSegment: String, CaseIterable, Hashable {
 /// The Team tab (PRD 7.3 screens 20 to 22, design TeamScreen): the feed of announcements and posts, the schedule,
 /// and the members. The nav bar names the church under the team.
 struct TeamScreen: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(SyncEngine.self) private var sync
     @Environment(PushModel.self) private var push
     @State var segment: TeamSegment = .feed
@@ -120,7 +120,7 @@ enum ReviewListRequest: Equatable {
 
 /// The feed: pinned announcement first, then newest first; refreshed each minute so the time labels keep up.
 private struct FeedList: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     let onRequest: () -> Void
     let onMenu: (Post) -> Void
 
@@ -150,7 +150,7 @@ private struct FeedList: View {
 }
 
 private struct PostRow: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     let post: Post
     let now: Date
     let onMenu: (Post) -> Void
@@ -187,7 +187,7 @@ private struct PostRow: View {
 /// What the ⋯ on a post offers: your own post can be deleted; a teammate's can be reported or their posts blocked,
 /// and the leader can remove it for everyone.
 private struct PostMenu: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     let post: Post
     @Binding var confirming: PostConfirm?
 
@@ -215,7 +215,7 @@ enum PostConfirm: Identifiable {
         }
     }
 
-    @MainActor func alert(store: ChurchStore) -> Alert {
+    @MainActor func alert(store: Store) -> Alert {
         switch self {
         case .report(let post):
             let message =

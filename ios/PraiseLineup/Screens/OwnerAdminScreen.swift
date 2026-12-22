@@ -4,7 +4,7 @@ import SwiftUI
 /// licensed catalog and blocked groups.
 struct OwnerAdminScreen: View {
     @Environment(AccountModel.self) private var account
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AppStatusModel.self) private var status
     @State private var admin: OwnerAdminModel?
     @State private var posting = false
@@ -300,7 +300,7 @@ private struct SwitchSheet: View {
     let admin: OwnerAdminModel
     let key: String
     let done: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var version = ""
     @State private var groupID = ""
 
@@ -385,7 +385,7 @@ private struct SwitchSheet: View {
 private struct BlockSheet: View {
     let admin: OwnerAdminModel
     let done: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var groupID = ""
 
     private var typedGroup: UUID? { UUID(uuidString: groupID.trimmingCharacters(in: .whitespacesAndNewlines)) }

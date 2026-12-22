@@ -29,7 +29,7 @@ final class SyncTimingTests {
 
     /// A signed-in phone whose engine runs on `clock`. `roundEnded` yields each time the server has answered a round's `/changes` call,
     /// which is the last call of a light round; a full round goes on past it to the other groups' dates, the feed and the rest.
-    private func signedIn() async throws -> (store: ChurchStore, engine: SyncEngine, roundEnded: AsyncStream<Void>) {
+    private func signedIn() async throws -> (store: Store, engine: SyncEngine, roundEnded: AsyncStream<Void>) {
         let (ends, roundEnded) = AsyncStream<Void>.makeStream()
         let armed = Armed()
         let user = #"{"ageConfirmed16":true,"displayName":"Anna Probe","id":"\#(me)"}"#
@@ -54,7 +54,7 @@ final class SyncTimingTests {
             "GET blocks": { _ in (200, "[]") },
             "PUT churches/\(church)/parts": { _ in (200, "{}") },
         ]
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SyncStub.self]
         let account = AccountModel(

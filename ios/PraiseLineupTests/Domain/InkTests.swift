@@ -107,7 +107,7 @@ final class InkTests: XCTestCase {
     }
 
     func testInkBelongsToTheKeyCapoAndViewItWasDrawnIn() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let group = InkGroup(anchor: first, drawing: PKDrawing(strokes: [stroke(from: .zero, to: CGPoint(x: 5, y: 5))]).dataRepresentation())
         store.setInk([group], for: "song", key: "A", capo: 0, lyricsOnly: false)
         XCTAssertEqual(store.ink("song", key: "A", capo: 0, lyricsOnly: false)?.groups, [group])
@@ -126,10 +126,10 @@ final class InkTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ink-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
         let group = InkGroup(anchor: second, drawing: PKDrawing(strokes: [stroke(from: .zero, to: CGPoint(x: 5, y: 5))]).dataRepresentation())
-        ChurchStore(directory: dir).setInk([group], for: "song", key: "G", capo: 1, lyricsOnly: false)
-        XCTAssertEqual(ChurchStore(directory: dir).ink("song", key: "G", capo: 1, lyricsOnly: false)?.groups, [group])
+        Store(directory: dir).setInk([group], for: "song", key: "G", capo: 1, lyricsOnly: false)
+        XCTAssertEqual(Store(directory: dir).ink("song", key: "G", capo: 1, lyricsOnly: false)?.groups, [group])
         // Nothing about ink is queued for the server without a group.
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         var queued = false
         store.onOutboxChange = { queued = true }
         store.setInk([group], for: "song2", key: "G", capo: 1, lyricsOnly: false)

@@ -25,8 +25,8 @@ final class AccountTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func model(token: String? = nil) -> (AccountModel, ChurchStore, MemorySessionStorage) {
-        let store = ChurchStore(directory: dir)
+    private func model(token: String? = nil) -> (AccountModel, Store, MemorySessionStorage) {
+        let store = Store(directory: dir)
         let storage = MemorySessionStorage(token: token)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
@@ -94,7 +94,7 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(store.people.map(\.name), ["Anna Visser", "Daniel Bakker"])
         XCTAssertEqual(store.people.map(\.role), ["Leader · Church admin", "Member"])
         XCTAssertEqual(account.inviteLink?.absoluteString, "https://pe.test/join/RT4MWL")
-        let again = ChurchStore(directory: dir)
+        let again = Store(directory: dir)
         XCTAssertEqual(again.identity?.name, "Anna Visser", "the church shows offline after a relaunch")
     }
 
@@ -139,7 +139,7 @@ final class AccountTests: XCTestCase {
 
         await account.restore()
         XCTAssertEqual(store.account?.signedInWith, .google, "a refresh from the server keeps it")
-        XCTAssertEqual(ChurchStore(directory: dir).account?.signedInWith, .google, "and so does a relaunch")
+        XCTAssertEqual(Store(directory: dir).account?.signedInWith, .google, "and so does a relaunch")
 
         account.signOut()
         await account.signInForTest(id: "anna", name: "Anna Visser")
@@ -157,7 +157,7 @@ final class AccountTests: XCTestCase {
         await account.signInForTest(id: "new", name: "New")
         XCTAssertNil(store.identity, "signed in without a church still shows first run")
         XCTAssertTrue(account.snapshot != nil)
-        let ok = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        let ok = await account.createGroup(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
         XCTAssertTrue(ok)
         XCTAssertNil(account.madeGroup, "a group that loaded is not waiting for a retry")
         XCTAssertNotNil(store.identity)
@@ -178,13 +178,13 @@ final class AccountTests: XCTestCase {
         StubServer.routes["GET churches/\(churchID)/members"] = (500, #"{"error":true,"reason":"Try again later"}"#)
         await account.signInForTest(id: "new", name: "New")
 
-        let first = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        let first = await account.createGroup(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
         XCTAssertFalse(first, "the load failed")
         XCTAssertEqual(account.madeGroup?.id.uuidString, churchID, "the made group is kept for the retry")
         XCTAssertNil(store.identity)
 
         StubServer.routes["GET churches/\(churchID)/members"] = loadable
-        let again = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        let again = await account.createGroup(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
         XCTAssertTrue(again, account.failure ?? "")
         XCTAssertEqual(StubServer.log.filter { $0 == "POST churches" }.count, 1, "tapping Create again does not make a second group")
         XCTAssertNil(account.madeGroup)
@@ -204,12 +204,12 @@ final class AccountTests: XCTestCase {
         StubServer.routes["GET churches/\(churchID)/members"] = (500, #"{"error":true,"reason":"Try again later"}"#)
         await account.signInForTest(id: "new", name: "New")
 
-        _ = await account.createChurch(name: "Youth Church ", country: "Netherlands", ccli: "", team: "Sunday band")
-        _ = await account.createChurch(name: " Youth Church ", country: "Netherlands", ccli: "", team: "Sunday band")
+        _ = await account.createGroup(name: "Youth Church ", country: "Netherlands", ccli: "", team: "Sunday band")
+        _ = await account.createGroup(name: " Youth Church ", country: "Netherlands", ccli: "", team: "Sunday band")
         XCTAssertEqual(StubServer.log.filter { $0 == "POST churches" }.count, 1, "the same request loads the kept group")
         XCTAssertEqual(account.madeGroup?.id.uuidString, churchID)
 
-        _ = await account.createChurch(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        _ = await account.createGroup(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
         XCTAssertEqual(StubServer.log.filter { $0 == "POST churches" }.count, 2, "a different name makes its own group")
 
         StubServer.routes["POST churches"] = (200, #"{"name":"The Wanderers","id":"\#(bandID)","role":"church_admin","country":"","kind":"band"}"#)
@@ -235,7 +235,7 @@ final class AccountTests: XCTestCase {
         await account.signInForTest(id: "new", name: "New")
 
         StubServer.hold(members)
-        let create = Task { await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band") }
+        let create = Task { await account.createGroup(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band") }
         await StubServer.waitUntilHeld(members)
         StubServer.stopHolding(members)
         StubServer.routes["GET churches"] = (200, "[\(made)]")
@@ -262,7 +262,7 @@ final class AccountTests: XCTestCase {
         let loadable = StubServer.routes["GET churches/\(churchID)/members"]!
         StubServer.routes["GET churches/\(churchID)/members"] = (500, #"{"error":true,"reason":"Try again later"}"#)
         await account.signInForTest(id: "new", name: "New")
-        _ = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        _ = await account.createGroup(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
         let stillFailing = await account.loadMadeGroup()
         XCTAssertFalse(stillFailing)
         XCTAssertNotNil(account.madeGroup, "a failed retry keeps the group for the next one")
@@ -420,7 +420,7 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(store.churchName, "Praise")
         XCTAssertEqual(store.groups.map(\.church.name), ["Praise"])
         XCTAssertEqual(store.teamName, "Sunday band", "a church's team keeps its own name")
-        XCTAssertEqual(ChurchStore(directory: dir).churchName, "Praise", "the new name stays after a relaunch")
+        XCTAssertEqual(Store(directory: dir).churchName, "Praise", "the new name stays after a relaunch")
     }
 
     /// Intent (PLS-47): a refused rename says why in the server's words and keeps the name the server still has.
@@ -466,7 +466,7 @@ final class AccountTests: XCTestCase {
         XCTAssertTrue(removed)
         XCTAssertTrue(StubServer.log.contains("DELETE churches/\(churchID)/members/\(otherID)"))
         XCTAssertEqual(store.people.map(\.name), ["Anna Visser"])
-        XCTAssertEqual(ChurchStore(directory: dir).people.map(\.name), ["Anna Visser"], "the list stays right after a relaunch")
+        XCTAssertEqual(Store(directory: dir).people.map(\.name), ["Anna Visser"], "the list stays right after a relaunch")
     }
 
     /// Intent (PLS-47): a refused removal says why in the server's words and keeps the person listed.
@@ -528,7 +528,7 @@ final class AccountTests: XCTestCase {
         StubServer.hold("GET churches")
         let restoring = Task { await account.restore() }
         await StubServer.waitUntilHeld("GET churches")
-        let youth = try JSONDecoder().decode(ChurchDTO.self, from: Data(other.utf8))
+        let youth = try JSONDecoder().decode(GroupDTO.self, from: Data(other.utf8))
         store.setAccount(AccountSnapshot(user: store.account!.user, church: youth))
         StubServer.release("GET churches")
         await restoring.value
@@ -604,19 +604,19 @@ final class AccountTests: XCTestCase {
             let body = try JSONSerialization.jsonObject(with: StubServer.bodies["POST churches"] ?? Data()) as? [String: Any]
             return try XCTUnwrap(body?["clientID"] as? String)
         }
-        _ = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        _ = await account.createGroup(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
         let first = try sentID()
-        _ = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        _ = await account.createGroup(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
         XCTAssertEqual(try sentID(), first, "a repeat of a request that got no answer names the same group")
-        _ = await account.createChurch(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        _ = await account.createGroup(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
         XCTAssertNotEqual(try sentID(), first, "another group is another request")
 
         StubServer.routes["POST churches"] = (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}"#)
-        _ = await account.createChurch(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        _ = await account.createGroup(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
         let made = try sentID()
         account.signOut()
         await account.signInForTest(id: "new", name: "New")
-        _ = await account.createChurch(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        _ = await account.createGroup(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
         XCTAssertNotEqual(try sentID(), made, "a group made and loaded is not asked for again under its id")
     }
 

@@ -25,19 +25,19 @@ final class InkStepsTests: XCTestCase {
         return InkGroup(anchor: InkAnchor(section: 0, line: 0, segment: n), drawing: PKDrawing(strokes: [stroke]).dataRepresentation())
     }
 
-    private func strokes(_ store: ChurchStore, key: String = "A") -> Int {
+    private func strokes(_ store: Store, key: String = "A") -> Int {
         (store.ink(song, key: key, capo: 0, lyricsOnly: false)?.groups ?? []).reduce(0) { $0 + ((try? PKDrawing(data: $1.drawing).strokes.count) ?? 0) }
     }
 
-    private func draw(_ store: ChurchStore, _ lines: [InkGroup], key: String = "A") {
+    private func draw(_ store: Store, _ lines: [InkGroup], key: String = "A") {
         store.drawInk(lines, for: song, key: key, capo: 0, lyricsOnly: false)
     }
 
-    @discardableResult private func undo(_ store: ChurchStore) -> Bool { store.undoInk(for: song, key: key, capo: 0, lyricsOnly: false) }
-    @discardableResult private func redo(_ store: ChurchStore) -> Bool { store.redoInk(for: song, key: key, capo: 0, lyricsOnly: false) }
+    @discardableResult private func undo(_ store: Store) -> Bool { store.undoInk(for: song, key: key, capo: 0, lyricsOnly: false) }
+    @discardableResult private func redo(_ store: Store) -> Bool { store.redoInk(for: song, key: key, capo: 0, lyricsOnly: false) }
 
     func testUndoStepsBackOneLineAtATimeAndRedoForward() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let (a, b, c) = (line(1), line(2), line(3))
         draw(store, [a])
         draw(store, [a, b])
@@ -58,7 +58,7 @@ final class InkStepsTests: XCTestCase {
     }
 
     func testANewLineAfterUndoDropsWhatWasUndone() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let (a, b, c) = (line(1), line(2), line(3))
         draw(store, [a])
         draw(store, [a, b])
@@ -70,7 +70,7 @@ final class InkStepsTests: XCTestCase {
     }
 
     func testOnlyTheLastFiftyStepsAreKept() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         var all: [InkGroup] = []
         for n in 1...60 {
             all.append(line(n))
@@ -83,7 +83,7 @@ final class InkStepsTests: XCTestCase {
     }
 
     func testStepsEndWhenTheViewChangesOrTheSongPageCloses() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         draw(store, [line(1)])
         draw(store, [line(1), line(2)])
         XCTAssertTrue(store.canUndoInk(song, key: key, capo: 0, lyricsOnly: false))
@@ -99,7 +99,7 @@ final class InkStepsTests: XCTestCase {
     /// Intent (PLS-492 change 16, drawing-undo-lifetime): Clear promises Undo until the person leaves the song, so a key, capo or Lyrics round
     /// trip while drawing keeps each place's steps; only closing the song page ends them.
     func testStepsSurviveAKeyCapoOrViewRoundTripAndEndOnlyWhenTheSongPageCloses() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let (a, b) = (line(1), line(2))
         draw(store, [a])
         draw(store, [a, b])
@@ -118,7 +118,7 @@ final class InkStepsTests: XCTestCase {
     }
 
     func testADrawingChangedFromElsewhereVoidsTheSteps() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         draw(store, [line(1)])
         XCTAssertTrue(store.canUndoInk(song, key: key, capo: 0, lyricsOnly: false))
         // Another device's change arrives as a plain setInk; the steps no longer describe what is stored.
@@ -133,7 +133,7 @@ final class InkStepsTests: XCTestCase {
     }
 
     func testClearRemovesEveryPageInOneStepAndUndoBringsItBackWithTheSharedSetting() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let onThisPage = line(1)
         let onAnotherPage = InkGroup(anchor: InkAnchor(section: 4, line: 0, segment: 0), drawing: line(2).drawing)
         draw(store, [onThisPage])
@@ -154,7 +154,7 @@ final class InkStepsTests: XCTestCase {
 
     /// A leader turned Share off after drawing: neither Undo nor Redo shares the drawing with the team again.
     func testUndoAndRedoKeepTheShareSettingTheLeaderLastChose() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let (a, b) = (line(1), line(2))
         func shared() -> Bool? { store.ink(song, key: key, capo: 0, lyricsOnly: false)?.shared }
         draw(store, [a])

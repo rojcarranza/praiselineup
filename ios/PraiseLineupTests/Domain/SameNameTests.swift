@@ -14,7 +14,7 @@ import XCTest
 @MainActor
 final class SameNameTests: SyncTestCase {
     /// Me and Daniel, both named Member by the server; Daniel plays keys on the date and I play drums; each has a post on the feed.
-    private func twoMembers() async -> (ChurchStore, AccountModel, SyncEngine) {
+    private func twoMembers() async -> (Store, AccountModel, SyncEngine) {
         stubChurch(changes: changes())
         let user = #"{"ageConfirmed16":true,"displayName":"Member","id":"\#(me)"}"#
         SyncStub.routes["POST auth/test"] = { _ in (200, #"{"user":\#(user),"token":"tok"}"#) }
@@ -54,7 +54,7 @@ final class SameNameTests: SyncTestCase {
             sent = json["roles"] as! [[String: String]]
             return (200, "{}")
         }
-        var parts = store.thisSunday.assignments
+        var parts = store.nextDate.assignments
         parts["Vocals"] = parts["Drums"]
         store.assign(parts, to: sunday)
         await engine.syncNow()
@@ -67,7 +67,7 @@ final class SameNameTests: SyncTestCase {
     func testIAmOnMyOwnPartsAndListedOnceAsYou() async throws {
         let (store, _, _) = await twoMembers()
 
-        XCTAssertEqual(store.myRoles(in: store.thisSunday), ["Drums"], "Daniel's keys are not mine")
+        XCTAssertEqual(store.myRoles(in: store.nextDate), ["Drums"], "Daniel's keys are not mine")
         XCTAssertEqual(store.people.count, 2, "Members lists both")
         XCTAssertEqual(store.people.filter { $0.id == store.me.id }.count, 1, "and only one of them is me")
     }
@@ -103,7 +103,7 @@ final class SameNameTests: SyncTestCase {
     // MARK: A phone updated from a build that held people by name
 
     /// Puts back what a build before PLS-587 saved for this group: names on the date, in the blocks, in a waiting block and as post authors.
-    private func saveAsAnEarlierBuild(_ store: ChurchStore, parts: [String: PersonKey], blocked: Set<PersonKey>, posts: [Post]? = nil) {
+    private func saveAsAnEarlierBuild(_ store: Store, parts: [String: PersonKey], blocked: Set<PersonKey>, posts: [Post]? = nil) {
         store.mutate { state in
             state.membersByAccount = nil
             let i = state.services!.firstIndex { $0.id == self.sunday }!
@@ -127,7 +127,7 @@ final class SameNameTests: SyncTestCase {
         XCTAssertTrue(
             saved.contains(#""Drums":"Daniel Bakker""#) && saved.contains(#"{"block":{"_0":"Daniel Bakker"}}"#), "saved in the shape earlier builds saved")
 
-        let updated = ChurchStore(directory: dir)
+        let updated = Store(directory: dir)
 
         XCTAssertEqual(
             updated.service(sunday)?.assignments, ["Keys": "Maya Keys", "Drums": key(other), "Leader": key(me)],
@@ -143,7 +143,7 @@ final class SameNameTests: SyncTestCase {
         let (store, _, engine) = await signedIn(changes: changesWithPeople())
         await engine.syncNow()
         let account = try XCTUnwrap(store.account)
-        var services: [Service]?
+        var services: [GroupDate]?
         store.mutate { services = $0.services }
         store.wipe()
         store.mutate { state in
@@ -153,7 +153,7 @@ final class SameNameTests: SyncTestCase {
             state.services![i].assignments = ["Drums": .name("Daniel Bakker")]
         }
 
-        let reopened = ChurchStore(directory: dir)
+        let reopened = Store(directory: dir)
 
         XCTAssertEqual(
             reopened.service(sunday)?.assignments, ["Drums": .name("Daniel Bakker")],
@@ -172,7 +172,7 @@ final class SameNameTests: SyncTestCase {
             state.parked[id]!.team?.posts = [Post(id: "post-unsent", kind: .post, author: name, body: "Thank you all", createdAt: .now)]
         }
 
-        let updated = ChurchStore(directory: dir)
+        let updated = Store(directory: dir)
 
         var posts: [Post] = []
         updated.mutate { posts = $0.parked.values.first?.team?.posts ?? [] }
@@ -183,7 +183,7 @@ final class SameNameTests: SyncTestCase {
         let (store, _, _) = await twoMembers()
         saveAsAnEarlierBuild(store, parts: ["Keys": "Member", "Drums": "Member"], blocked: ["Member"])
 
-        let updated = ChurchStore(directory: dir)
+        let updated = Store(directory: dir)
         XCTAssertEqual(updated.team.blocked, [], "a block by a name two members share says nothing about whom")
         XCTAssertEqual(updated.outbox, [], "so it is not sent either")
         XCTAssertNil(updated.since, "the dates are read again from the start")

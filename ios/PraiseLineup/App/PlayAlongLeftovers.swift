@@ -5,7 +5,7 @@ import Foundation
 enum PlayAlongLeftovers {
     private static let doneKey = "playAlongLeftoversRemoved"
 
-    static func removeOnce(base: URL? = ChurchStore.defaultDirectory, defaults: UserDefaults = DataRoot.defaults) {
+    static func removeOnce(base: URL? = Store.defaultDirectory, defaults: UserDefaults = DataRoot.defaults) {
         guard !defaults.bool(forKey: doneKey) else { return }
         if let base { try? FileManager.default.removeItem(at: base.appendingPathComponent("Audio", isDirectory: true)) }
         defaults.removeObject(forKey: "playerFile")

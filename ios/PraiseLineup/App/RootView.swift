@@ -2,11 +2,12 @@ import PracticeAudio
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case sunday, library, tools, team, settings
+    case lineup = "sunday"
+    case library, tools, team, settings
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .sunday: String(localized: "Sunday")
+        case .lineup: String(localized: "Sunday")
         case .library: String(localized: "Library")
         case .tools: String(localized: "Tools")
         case .team: String(localized: "Team")
@@ -16,14 +17,14 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     /// The first and fourth tab follow who is using the app (PRD 7.2): a Just me player sees Practice and Groups.
     func title(justMe: Bool) -> String {
         switch self {
-        case .sunday where justMe: String(localized: "Practice")
+        case .lineup where justMe: String(localized: "Practice")
         case .team where justMe: String(localized: "Groups")
         default: title
         }
     }
     var icon: String {
         switch self {
-        case .sunday: "sun"
+        case .lineup: "sun"
         case .library: "library-big"
         case .tools: "audio-lines"
         case .team: "users"
@@ -31,14 +32,14 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         }
     }
     /// The four tabs of the design; Settings sits behind the avatar on iPhone and in the sidebar on iPad.
-    static let tabs: [AppSection] = [.sunday, .library, .tools, .team]
+    static let tabs: [AppSection] = [.lineup, .library, .tools, .team]
 }
 
 /// iPhone: four tabs. iPad: sidebar with the same sections plus Settings. Both start where `-plRoute` says (used for screenshots and tests).
 /// Stage mode covers either shell full screen.
 struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(SpotifyAccount.self) private var spotify
@@ -59,7 +60,7 @@ struct RootView: View {
     @State private var section: AppSection = LaunchRoute.current.section
     @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
     @State private var libraryPath: [LibraryRoute] = LaunchRoute.current.libraryPath
-    @State private var sundayPath: [SundayRoute] = LaunchRoute.current.sundayPath
+    @State private var sundayPath: [DateRoute] = LaunchRoute.current.sundayPath
     /// The iPhone's Sunday stack, held here beside the iPad's `sundayPath` so a change of shell carries the pages across (`ShellCarry`).
     /// First run opened from inside the app leaves it as it is, so closing first run returns to the page it was opened from, such as
     /// Settings, as an iPad does (`JustMeUITests`).
@@ -326,7 +327,7 @@ struct RootView: View {
 
     /// Asks for stage mode. A person on first run, or a date with no songs, has nothing to play, so the request ends there.
     private func startStage(on dateID: String?, index: Int = 0) {
-        let date = store.isJustMe ? nil : (dateID ?? store.thisSunday.id)
+        let date = store.isJustMe ? nil : (dateID ?? store.nextDate.id)
         let ids = store.identity == nil ? [] : store.stageSongs(on: date).map(\.id)
         let answer = run.start(dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index, practice: store.isPassedDate(date))
         if answer == .refused(.noSongs) { nothingToPlay = true }
@@ -342,7 +343,7 @@ struct RootView: View {
     private func leaderFollow(for dateID: String?) -> LeaderFollow? {
         guard let dateID, !store.isJustMe, store.isSynced, let church = store.account?.church else { return nil }
         let id = store.currentServiceID(dateID)
-        guard ChurchState.isServerID(id), store.teamSees(date: id) else { return nil }
+        guard SavedState.isServerID(id), store.teamSees(date: id) else { return nil }
         let link = ServerLiveLink(api: account.api, path: "churches/\(church.id.uuidString)/sundays/\(id)/live")
         return LeaderFollow(
             role: church.role.isLeader ? .leader : .follower, link: link,
@@ -381,7 +382,7 @@ struct RootView: View {
     /// The songs of the next lineup, the charts they have and what names their recording (a pick, else their links), while the app is open.
     private var lineupTimingWanted: [String]? {
         guard scenePhase == .active else { return nil }
-        return store.stageSongs(on: store.thisSunday.id).compactMap { store.song($0.id) }.compactMap { song in
+        return store.stageSongs(on: store.nextDate.id).compactMap { store.song($0.id) }.compactMap { song in
             ChordTimer.chartHash(of: song) + song.id
                 + (TimingPick.current(for: song.id)?.id ?? TimingPick.lineupLinks(of: song.id, in: store).map(\.id).joined(separator: ","))
         }
@@ -389,7 +390,7 @@ struct RootView: View {
 
     private func timeLineupAhead() async {
         guard lineupTimingWanted != nil else { return }
-        for song in store.stageSongs(on: store.thisSunday.id).compactMap({ store.song($0.id) }) {
+        for song in store.stageSongs(on: store.nextDate.id).compactMap({ store.song($0.id) }) {
             let pick = await TimingPick.resolved(for: song, in: store, apple: appleMusic)
             guard !Task.isCancelled else { return }
             chordTimer.want(song, pick: pick, priority: .ahead)
@@ -401,7 +402,7 @@ struct RootView: View {
         guard !launchedStage, LaunchRoute.current.stage else { return }
         launchedStage = true
         let index = LaunchState.current.int("stageSong").map { $0 - 1 } ?? 0
-        let ids = store.identity == nil ? [] : store.stageSongs(on: store.thisSunday.id).map(\.id)
+        let ids = store.identity == nil ? [] : store.stageSongs(on: store.nextDate.id).map(\.id)
         // `columns=` sets the staged song's column choice, as it does the routed song of a song page (pictures and tests of stage following 1 or 2).
         if let columns = LaunchState.current.int("columns"), ids.indices.contains(index) { store.update(ids[index]) { $0.columns = columns } }
         // `spotify=demo` plays the demo recording for the staged song, as it does for the routed song of a song page.
@@ -459,10 +460,10 @@ struct LaunchRoute {
     /// The review of the files `-plImport` named, read by the app at launch before the route is built.
     nonisolated(unsafe) static var importReview: ImportReview?
 
-    var section: AppSection = .sunday
+    var section: AppSection = .lineup
     var settingsPath: [SettingsRoute] = []
     var libraryPath: [LibraryRoute] = []
-    var sundayPath: [SundayRoute] = []
+    var sundayPath: [DateRoute] = []
     var stage = false
     var toolSegment: ToolSegment?
     var teamSegment: TeamSegment?
@@ -478,8 +479,8 @@ struct LaunchRoute {
 
     static let current: LaunchRoute = {
         guard let raw = UserDefaults.standard.string(forKey: "plRoute") else { return LaunchRoute() }
-        if raw == "schedule" { return LaunchRoute(section: .sunday, sundayPath: [.schedule]) }
-        if raw == "stage" { return LaunchRoute(section: .sunday, stage: true) }
+        if raw == "schedule" { return LaunchRoute(section: .lineup, sundayPath: [.schedule]) }
+        if raw == "stage" { return LaunchRoute(section: .lineup, stage: true) }
         if raw == "welcome" { return LaunchRoute(firstRun: .welcome) }
         if raw == "join" { return LaunchRoute(firstRun: .join) }
         if raw.hasPrefix("tools-") { return LaunchRoute(section: .tools, toolSegment: ToolSegment.allCases.first { $0.route == String(raw.dropFirst(6)) }) }
@@ -491,16 +492,16 @@ struct LaunchRoute {
         if raw.hasPrefix("gallery-"), let g = GalleryGroup(rawValue: String(raw.dropFirst(8))) {
             return LaunchRoute(section: .settings, settingsPath: [.gallery, .group(g)])
         }
-        if raw == "lineup-editor" { return LaunchRoute(section: .sunday, sundayPath: [.lineupEditor]) }
+        if raw == "lineup-editor" { return LaunchRoute(section: .lineup, sundayPath: [.lineupEditor]) }
         if raw == "song-editor" { return LaunchRoute(section: .library, libraryPath: [.songEditor(nil)]) }
         if raw.hasPrefix("song-editor-") { return LaunchRoute(section: .library, libraryPath: [.songEditor(String(raw.dropFirst(12)))]) }
-        if raw.hasPrefix("date-") { return LaunchRoute(section: .sunday, sundayPath: [.date(String(raw.dropFirst(5)))]) }
-        if raw.hasPrefix("event-") { return LaunchRoute(section: .sunday, sundayPath: [.event(String(raw.dropFirst(6)))]) }
-        if raw.hasPrefix("lineup-song-") { return LaunchRoute(section: .sunday, sundayPath: [.song(String(raw.dropFirst(12)))]) }
+        if raw.hasPrefix("date-") { return LaunchRoute(section: .lineup, sundayPath: [.date(String(raw.dropFirst(5)))]) }
+        if raw.hasPrefix("event-") { return LaunchRoute(section: .lineup, sundayPath: [.event(String(raw.dropFirst(6)))]) }
+        if raw.hasPrefix("lineup-song-") { return LaunchRoute(section: .lineup, sundayPath: [.song(String(raw.dropFirst(12)))]) }
         if raw.hasPrefix("song-") { return LaunchRoute(section: .library, libraryPath: [.song(String(raw.dropFirst(5)))]) }
         if raw == "combine" { return LaunchRoute(section: .library, libraryPath: [.combine]) }
         if raw == "import", let review = importReview { return LaunchRoute(section: .library, libraryPath: [.importReview(review, .mine)]) }
-        return LaunchRoute(section: AppSection(rawValue: raw) ?? .sunday)
+        return LaunchRoute(section: AppSection(rawValue: raw) ?? .lineup)
     }()
 }
 
@@ -510,7 +511,7 @@ private struct StageRunHost: ViewModifier {
     let run: StageRun
     let launch: () -> Void
     let openPush: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(PushModel.self) private var push
     /// The last set that played, kept so the cover still draws it while it slides away.
     @State private var shown: StageRun.Play?

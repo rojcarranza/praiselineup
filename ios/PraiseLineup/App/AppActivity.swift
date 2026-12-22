@@ -27,7 +27,7 @@ struct AppActivity: Equatable {
 }
 
 extension AppActivity {
-    @MainActor init(store: ChurchStore, sync: SyncEngine, imports: ImportRunHost) {
+    @MainActor init(store: Store, sync: SyncEngine, imports: ImportRunHost) {
         groupsSaving = store.groupsWithWaitingChanges.count
         syncing = sync.status.isRunning || sync.isFlushPending
         if case .reading = imports.run.state { importing = true }
@@ -38,7 +38,7 @@ extension AppActivity {
 #if DEBUG
     /// The Debug build's `pl-idle` element, a 2 point square in the top corner that draws nothing.
     struct IdleReadout: View {
-        @Environment(ChurchStore.self) private var store
+        @Environment(Store.self) private var store
         @Environment(SyncEngine.self) private var sync
         @Environment(ImportRunHost.self) private var imports
 

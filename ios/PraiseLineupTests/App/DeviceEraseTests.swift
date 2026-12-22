@@ -9,7 +9,7 @@ import XCTest
 
 /// Intent (the Start over question: "This erases your songs, your setlist and your settings from this iPhone"; the privacy page: Start over
 /// erases everything on this device): erasing this device leaves none of the person's choices behind, kept on it or on screen, so the app
-/// reads as a new install. Start over and a sign-out or deletion that erases all run `ChurchStore.wipe`, which runs this erase.
+/// reads as a new install. Start over and a sign-out or deletion that erases all run `Store.wipe`, which runs this erase.
 @MainActor
 final class DeviceEraseTests: XCTestCase {
     private let appSuite = "DeviceEraseTests-app-\(UUID().uuidString)"
@@ -71,7 +71,7 @@ final class DeviceEraseTests: XCTestCase {
         let spotify = SpotifyAccount(clientID: "cid", storage: spotifyStorage)
         let playback = SpotifyPlayback(remote: DemoRemote(), installed: { true })
         playback.showDemo(songID: "amazing-grace")
-        let store = ChurchStore(directory: nil, listenDefaults: defaults)
+        let store = Store(directory: nil, listenDefaults: defaults)
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), photosDirectory: nil)
         let appStatus = AppStatusModel(account: account, defaults: defaults)
         let analytics = Analytics(appID: "APP-1", defaults: defaults, signedIn: { true }, send: { _ in })

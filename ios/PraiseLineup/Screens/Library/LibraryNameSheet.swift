@@ -3,7 +3,7 @@ import SwiftUI
 /// Rename the tab of the person's own songs (PLS-524). Reached by holding the tab in Library and from Settings.
 struct LibraryNameSheet: View {
     var onClose: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var text = ""
 
     private var result: LibraryName.Result { LibraryName.check(text, taken: store.libraryNamesTaken) }

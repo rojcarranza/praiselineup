@@ -8,9 +8,9 @@ import XCTest
 /// are the nightly Library journeys (`PerformanceUITests`); these pin that the faster answers are the answers the screen gave before.
 @MainActor
 final class SongsReadModelTests: XCTestCase {
-    private func largeStore(songs: Int) -> (ChurchStore, URL) {
+    private func largeStore(songs: Int) -> (Store, URL) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-library-\(UUID().uuidString)")
-        let store = ChurchStore(directory: dir, reset: true)
+        let store = Store(directory: dir, reset: true)
         store.seedTwoGroups()
         store.seedLargeChurch(songs: songs)
         return (store, dir)
@@ -18,7 +18,7 @@ final class SongsReadModelTests: XCTestCase {
 
     func testASongKeepsItsTagsAcrossTheLimitTheOldCacheHad() {
         let songs = (0..<5000).map { i -> Song in
-            var s = SampleChurch.allStarters[0]
+            var s = SampleGroup.allStarters[0]
             s.id = "s\(i)"
             s.chordPro = "{tag: Tag\(i % 7)}\n{comment: song \(i)}\n" + s.chordPro
             return s
@@ -28,7 +28,7 @@ final class SongsReadModelTests: XCTestCase {
     }
 
     func testTagsFollowTheChartAndAreNotSavedBesideIt() throws {
-        var song = SampleChurch.allStarters[0]
+        var song = SampleGroup.allStarters[0]
         song.chordPro = "{tag: Fast}\n" + song.chordPro
         XCTAssertEqual(song.tags, ["Fast"])
         let json = try JSONEncoder().encode(song)
@@ -115,10 +115,10 @@ final class SongsReadModelTests: XCTestCase {
         for start in ["Just me", "the sample church's leader"] {
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-library-\(UUID().uuidString)")
             defer { try? FileManager.default.removeItem(at: dir) }
-            let store = ChurchStore(directory: dir, reset: true)
+            let store = Store(directory: dir, reset: true)
             if start == "Just me" { store.startJustMe(starterSongs: false) } else { store.setIdentity(.leader) }
             XCTAssertEqual(store.library.songs(in: "All").map(\.id), [], "\(start): Library is shown, and empty, before the save")
-            var song = SampleChurch.allStarters[0]
+            var song = SampleGroup.allStarters[0]
             song.id = "typed-\(song.id)"
             song.starter = false
             XCTAssertTrue(store.add(song, to: .mine), "\(start): Save keeps the song")
@@ -213,7 +213,7 @@ final class SongsReadModelTests: XCTestCase {
 
     /// Intent (PLS-1237): a song's parsed chart follows its text, and church.json holds no parsed chart.
     func testASongsParsedChartFollowsItsTextAndIsNotSaved() throws {
-        var song = SampleChurch.allStarters[0]
+        var song = SampleGroup.allStarters[0]
         let first = song.chart.meta["title"]
         let copy = song
         song.chordPro = "{title: Another}\n[G]Hello"

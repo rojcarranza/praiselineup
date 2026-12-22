@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests ios/Tools/slow_proxy.py's `.held` and `.inflight` files, which LineupServerChurchUITests waits on instead of a fixed sleep.
+"""Tests ios/Tools/slow_proxy.py's `.held` and `.inflight` files, which LineupServerGroupUITests waits on instead of a fixed sleep.
 
 Intent (PLS-1234, UI launch part): a test can tell that a request the phone gave up on has reached the server: the proxy lists a held
 request in `.held` as its hold starts and counts it in `.inflight` until the server has answered it, even when the test emptied `.held`

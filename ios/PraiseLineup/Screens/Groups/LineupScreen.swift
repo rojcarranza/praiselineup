@@ -9,7 +9,7 @@ enum LineupRoute: Hashable {
 
 /// The first tab for a person in two or more groups (PRD 7.3 screen 27): every group's coming dates in one list.
 struct LineupTab: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(PushModel.self) private var push
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -42,16 +42,16 @@ struct LineupTab: View {
                     switch route {
                     case .date(let id): DatePageScreen(serviceID: id)
                     case .earlier: EarlierDatesScreen(onOpen: open)
-                    case .event(let id): ChurchEventScreen(eventID: id)
+                    case .event(let id): GroupEventScreen(eventID: id)
                     }
                 }
-                .navigationDestination(for: SundayRoute.self) { route in
+                .navigationDestination(for: DateRoute.self) { route in
                     switch route {
                     case .song(let id, let setlist): SongScreen(songID: id, setlist: setlist)
                     case .schedule: ScheduleScreen()
                     case .lineupEditor: LineupEditorScreen()
                     case .date(let id): DatePageScreen(serviceID: id)
-                    case .event(let id): ChurchEventScreen(eventID: id)
+                    case .event(let id): GroupEventScreen(eventID: id)
                     }
                 }
                 .navigationDestination(for: LibraryRoute.self) { route in
@@ -81,10 +81,10 @@ struct LineupScreen: View {
     var onOpenEvent: (LineupEvent) -> Void = { _ in }
     var onAll: () -> Void = {}
     /// A Getting started step's page, pushed over Lineup.
-    var onRoute: (SundayRoute) -> Void = { _ in }
+    var onRoute: (DateRoute) -> Void = { _ in }
 
     @Environment(\.startStage) private var startStage
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(SyncEngine.self) private var sync
 
     var body: some View {
@@ -132,7 +132,7 @@ struct LineupScreen: View {
     }
 
     private func nextCard(_ next: LineupDate) -> some View {
-        let service = Service(id: next.date.id, date: next.date.date)
+        let service = GroupDate(id: next.date.id, date: next.date.date)
         return PLCard(padding: 18) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 Text("\(service.longDate) · \(service.time) · \(next.kind.title)").plText(.overline, color: PLColor.accent)
@@ -197,11 +197,11 @@ struct LineupDateRow: View {
     var action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         let look = store.look(of: date.group.id)
-        let service = Service(id: date.date.id, date: date.date.date)
+        let service = GroupDate(id: date.date.id, date: date.date.date)
         let weekday = date.date.date.formatted(.dateTime.weekday(.abbreviated)).uppercased()
         let day = date.date.date.formatted(.dateTime.day())
         Button(action: action) {

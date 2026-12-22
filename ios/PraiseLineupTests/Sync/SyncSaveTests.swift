@@ -33,7 +33,7 @@ final class SyncSaveTests: SyncTestCase {
     }
 
     /// A leader whose church has no songs yet: the save this test sends is the first the server hears of.
-    private func leaderWithNoSongs() async -> (ChurchStore, SyncEngine) {
+    private func leaderWithNoSongs() async -> (Store, SyncEngine) {
         let (store, _, engine) = await signedIn(
             changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
@@ -52,7 +52,7 @@ final class SyncSaveTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [.song(typed.id)], "and keeps the save to send again")
         let key = sent().first?["clientID"] as? String
         XCTAssertNotNil(UUID(uuidString: key ?? ""), "the first send carries a key that is not made from the title")
-        XCTAssertEqual(ChurchStore(directory: dir).state.sync?.firstSaves[typed.id]?.key, key, "a relaunch sends the same save")
+        XCTAssertEqual(Store(directory: dir).state.sync?.firstSaves[typed.id]?.key, key, "a relaunch sends the same save")
 
         await engine.syncNow()
         XCTAssertEqual(engine.status.outcome, .idle)
@@ -225,7 +225,7 @@ final class SyncSaveTests: SyncTestCase {
         let (store, engine) = await leaderWithNoSongs()
         _ = stubOneSundayPerKey()
         SyncStub.lostAnswers = [sundayPost]
-        let local = store.thisSunday.id
+        let local = store.nextDate.id
         store.saveLineup(Lineup(scriptNote: "Pray first"), for: local)
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [.sunday(local), .lineup(local)], "the answer was lost")
@@ -264,14 +264,14 @@ final class SyncSaveTests: SyncTestCase {
         let (store, engine) = await leaderWithNoSongs()
         let sent = stubOneSundayPerKey()
         SyncStub.lostAnswers = [sundayPost]
-        let local = store.thisSunday.id
+        let local = store.nextDate.id
         store.saveLineup(Lineup(scriptNote: "Pray first"), for: local)
         await engine.syncNow()
         XCTAssertEqual(engine.status.outcome, .offline, "the phone gave up on the answer")
         XCTAssertEqual(store.outbox, [.sunday(local), .lineup(local)], "and keeps the save to send again")
         let key = sent().first?["clientID"] as? String
         XCTAssertNotNil(UUID(uuidString: key ?? ""), "the first send carries a key that is not made from the date")
-        XCTAssertEqual(ChurchStore(directory: dir).state.sync?.firstSaves[local]?.key, key, "a relaunch sends the same save")
+        XCTAssertEqual(Store(directory: dir).state.sync?.firstSaves[local]?.key, key, "a relaunch sends the same save")
 
         SyncStub.log.removeAll()
         await engine.syncNow()
@@ -290,7 +290,7 @@ final class SyncSaveTests: SyncTestCase {
         let (store, engine) = await leaderWithNoSongs()
         let sent = stubOneSundayPerKey()
         SyncStub.lostAnswers = [sundayPost]
-        let local = store.thisSunday.id
+        let local = store.nextDate.id
         store.saveLineup(Lineup(), for: local)
         await engine.syncNow()
         store.saveLineup(Lineup(scriptNote: "Pray first"), for: local)
@@ -419,11 +419,11 @@ final class SyncSaveTests: SyncTestCase {
     }
 
     func testWithoutAChurchNothingIsQueuedAndTheSampleChurchWorksAsBefore() {
-        let store = ChurchStore(directory: dir, reset: true)
+        let store = Store(directory: dir, reset: true)
         store.setReady(true, for: "holy")
         store.update("holy") { $0.capo = 1 }
         XCTAssertEqual(store.outbox, [])
-        XCTAssertEqual(store.thisSunday.id, SampleChurch.schedule[0].id)
+        XCTAssertEqual(store.nextDate.id, SampleGroup.schedule[0].id)
         XCTAssertEqual(store.lineup.count, 5)
     }
 

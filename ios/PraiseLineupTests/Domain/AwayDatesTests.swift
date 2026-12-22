@@ -36,7 +36,7 @@ final class AwayDatesTests: SyncTestCase {
         XCTAssertEqual(store.myAway, [weekend, christmas], "soonest first, on the Schedule at once")
         await engine.syncNow()
         XCTAssertTrue(store.awayUnsent, "offline keeps the list to send")
-        XCTAssertEqual(ChurchStore(directory: dir).myAway, [weekend, christmas], "and a relaunch keeps it")
+        XCTAssertEqual(Store(directory: dir).myAway, [weekend, christmas], "and a relaunch keeps it")
 
         SyncStub.offline = false
         let calls = await requests { await engine.syncLight() }

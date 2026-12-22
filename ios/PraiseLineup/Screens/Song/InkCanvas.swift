@@ -35,7 +35,7 @@ private struct InkOverlay: View {
     let editable: Bool
     let fingerPassesAbove: CGFloat
     let paletteFloats: ((Bool) -> Void)?
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         let groups = store.ink(songID, key: key, capo: capo, lyricsOnly: lyricsOnly)?.groups ?? []

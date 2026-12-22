@@ -23,13 +23,13 @@ final class StoreAreasTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func seeded() -> ChurchStore {
-        let store = ChurchStore(directory: dir)
+    private func seeded() -> Store {
+        let store = Store(directory: dir)
         store.seedTwoGroups()
         return store
     }
 
-    private func relaunched() -> ChurchStore { ChurchStore(directory: dir) }
+    private func relaunched() -> Store { Store(directory: dir) }
 
     // MARK: Songs and Library
 
@@ -79,11 +79,11 @@ final class StoreAreasTests: XCTestCase {
 
     func testEachGroupKeepsItsOwnDatesAndLineupWhileAnotherIsOpen() {
         let store = seeded()
-        XCTAssertEqual(store.thisSunday.id, "sun-1")
+        XCTAssertEqual(store.nextDate.id, "sun-1")
         store.saveLineup(Lineup(entries: [LineupEntry(songID: churchSong)]), for: "sun-1")
         XCTAssertEqual(store.lineup(for: "sun-1").entries.map(\.songID), [churchSong])
         store.open(group: bandID)
-        XCTAssertEqual(store.thisSunday.id, "gig-1", "the band's first date is the open group's now")
+        XCTAssertEqual(store.nextDate.id, "gig-1", "the band's first date is the open group's now")
         XCTAssertTrue(store.lineup(for: "sun-1").entries.isEmpty, "New Life's lineup is not the band's")
         XCTAssertEqual(Set(store.lineupDates().map(\.group.church.name)), ["New Life Church", "The Wanderers"], "Lineup lists both groups' dates")
         store.open(group: churchID)
@@ -104,7 +104,8 @@ final class StoreAreasTests: XCTestCase {
 
     func testTheServersDatesForAnotherGroupReplaceTheOnesKept() {
         let store = seeded()
-        let gig = GroupDate(id: "gig-9", groupID: bandID, date: PLClock.now.addingTimeInterval(86_400 * 3), myPart: "Drums", kind: .gig, songs: 2, ready: 1)
+        let gig = GroupDateSummary(
+            id: "gig-9", groupID: bandID, date: PLClock.now.addingTimeInterval(86_400 * 3), myPart: "Drums", kind: .gig, songs: 2, ready: 1)
         store.applyDates([gig], to: bandID)
         XCTAssertEqual(store.lineupDates().filter { $0.group.id == bandID }.map(\.date.id), ["gig-9"])
         XCTAssertEqual(store.lineupDates().filter { $0.group.id == bandID }.first?.progress?.ready, 1)
@@ -283,12 +284,12 @@ final class StoreAreasTests: XCTestCase {
         XCTAssertEqual(parked.keys.sorted(), [bandID.uuidString])
     }
 
-    private func storeFromFixture() throws -> (ChurchStore, URL) {
+    private func storeFromFixture() throws -> (Store, URL) {
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Fixtures/Store/church-two-groups.church")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: fixture, to: dir.appendingPathComponent("church.json"))
-        return (ChurchStore(directory: dir), fixture)
+        return (Store(directory: dir), fixture)
     }
 
     /// The fixture is `church.json` as the release before the groups were held one way saved it from `seedTwoGroups`, after a lineup, a ready
@@ -297,7 +298,7 @@ final class StoreAreasTests: XCTestCase {
         let (store, _) = try storeFromFixture()
         XCTAssertEqual(store.groups.map(\.church.name), ["New Life Church", "The Wanderers"])
         XCTAssertEqual(store.churchName, "New Life Church")
-        XCTAssertEqual(store.thisSunday.id, "sun-1")
+        XCTAssertEqual(store.nextDate.id, "sun-1")
         XCTAssertEqual(store.lineup(for: "sun-1").entries.map(\.songID), [churchSong])
         XCTAssertTrue(store.isReady(churchSong))
         XCTAssertEqual(store.shownLineNotes(churchSong).map(\.text), ["Hold the last chord", "Anna: softer here"])
@@ -310,7 +311,7 @@ final class StoreAreasTests: XCTestCase {
         XCTAssertEqual(store.song(bandSong)?.title, "House of the Rising Sun")
         XCTAssertEqual(store.song(ownSong)?.own, true)
         store.open(group: bandID)
-        XCTAssertEqual(store.thisSunday.id, "gig-1")
+        XCTAssertEqual(store.nextDate.id, "gig-1")
         XCTAssertEqual(store.people.count, 4)
         XCTAssertEqual(store.outbox.waiting, [.prefs(bandSong)])
         store.open(group: churchID)

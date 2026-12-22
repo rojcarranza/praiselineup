@@ -5,7 +5,7 @@ extension PersonDTO: Identifiable {}
 /// Members' "Not on the app yet" section (PLS-85): the people a leader schedules who have no app, an Invite for each, and Add a person.
 /// They show in the assign chips and on the Schedule by name. Nobody is told in the app: they have none.
 struct PeopleWithoutAppSection: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @State private var adding = false
     @State private var editing: PersonDTO?
@@ -55,7 +55,7 @@ struct PeopleWithoutAppSection: View {
 }
 
 private struct AddPersonSheet: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     let done: () -> Void
     @State private var name = ""
@@ -87,7 +87,7 @@ private struct AddPersonSheet: View {
 
 /// Rename a person, link them to a member who has joined, or remove them from dates still to start (past and started dates keep their name).
 private struct EditPersonSheet: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     let person: PersonDTO
     let done: () -> Void

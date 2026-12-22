@@ -23,9 +23,9 @@ final class BlockedGroupTests: SyncTestCase {
 
     func testAGroupFromAnOlderServerIsNotBlocked() throws {
         let old = #"{"name":"A","id":"\#(church)","role":"member","country":"NL"}"#
-        XCTAssertFalse(try JSONDecoder().decode(ChurchDTO.self, from: Data(old.utf8)).blocked)
+        XCTAssertFalse(try JSONDecoder().decode(GroupDTO.self, from: Data(old.utf8)).blocked)
         let new = #"{"name":"A","id":"\#(church)","role":"member","country":"NL","blocked":true}"#
-        XCTAssertTrue(try JSONDecoder().decode(ChurchDTO.self, from: Data(new.utf8)).blocked)
+        XCTAssertTrue(try JSONDecoder().decode(GroupDTO.self, from: Data(new.utf8)).blocked)
     }
 
     func testARefusalIsToldByItsCodeNotItsWords() async {

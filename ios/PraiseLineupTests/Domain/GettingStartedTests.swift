@@ -14,8 +14,8 @@ final class GettingStartedTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func justMe(starters: Bool = true) -> ChurchStore {
-        let store = ChurchStore(directory: dir)
+    private func justMe(starters: Bool = true) -> Store {
+        let store = Store(directory: dir)
         store.startJustMe(starterSongs: starters)
         return store
     }
@@ -80,7 +80,7 @@ final class GettingStartedTests: XCTestCase {
         store.hideGuide()
         XCTAssertFalse(store.showsGuide)
         XCTAssertTrue(store.guideIsHidden)
-        let again = ChurchStore(directory: dir)
+        let again = Store(directory: dir)
         XCTAssertFalse(again.showsGuide, "hidden is kept on the device")
         again.showGuide()
         XCTAssertTrue(again.showsGuide)
@@ -88,7 +88,7 @@ final class GettingStartedTests: XCTestCase {
     }
 
     func testTheCardIsOnlyForJustMeAndOnlyOpeningASongAsJustMeCounts() {
-        let band = ChurchStore(directory: dir)
+        let band = Store(directory: dir)
         band.noteSongOpened()
         XCTAssertFalse(band.showsGuide, "no card for a group")
         XCTAssertFalse(band.isDone(.openSong), "a song opened outside Just me is not noted")
@@ -102,7 +102,7 @@ final class GettingStartedTests: XCTestCase {
         var json = try JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as! [String: Any]
         json["guide"] = nil
         try JSONSerialization.data(withJSONObject: json).write(to: dir.appendingPathComponent("church.json"))
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         XCTAssertTrue(store.showsGuide)
         XCTAssertEqual(store.guideDoneCount, 2)
     }
@@ -121,7 +121,7 @@ final class GettingStartedTests: XCTestCase {
         XCTAssertFalse(store.isDone(.buildSetlist))
         XCTAssertFalse(store.showsGuide, "an emptied setlist does not bring the card back")
         XCTAssertFalse(store.guideIsHidden, "nor does Settings offer it")
-        XCTAssertFalse(ChurchStore(directory: dir).showsGuide, "and it stays gone after a relaunch")
+        XCTAssertFalse(Store(directory: dir).showsGuide, "and it stays gone after a relaunch")
     }
 
     func testAGuideThatWasFinishedBeforeItWasKeptIsNotedWhenTheStoreLoads() throws {
@@ -137,17 +137,17 @@ final class GettingStartedTests: XCTestCase {
         try saved.replacingOccurrences(of: #""finished":true,"#, with: "").replacingOccurrences(of: #","finished":true"#, with: "").write(
             to: file, atomically: true, encoding: .utf8)
         XCTAssertFalse(try String(contentsOf: file, encoding: .utf8).contains("finished"))
-        XCTAssertEqual(ChurchStore(directory: dir).state.guide.finished, true)
+        XCTAssertEqual(Store(directory: dir).state.guide.finished, true)
     }
 
     private let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!
     private let meID = UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!
 
     /// A signed-in group with this person in it and, if given, a teammate. `enrolled` is a group started or joined after the card shipped.
-    private func group(kind: GroupKind = .church, role: ServerRole = .churchAdmin, teammate: Bool = false, enrolled: Bool = true) -> ChurchStore {
-        let store = ChurchStore(directory: dir)
+    private func group(kind: GroupKind = .church, role: ServerRole = .churchAdmin, teammate: Bool = false, enrolled: Bool = true) -> Store {
+        let store = Store(directory: dir)
         let user = UserDTO(id: meID, displayName: "Ruth Jansen", ageConfirmed16: true)
-        let church = ChurchDTO(id: churchID, name: "Riverside", country: "NL", ccliLicenceNumber: nil, role: role, kind: kind)
+        let church = GroupDTO(id: churchID, name: "Riverside", country: "NL", ccliLicenceNumber: nil, role: role, kind: kind)
         var members = [MemberDTO(userID: meID, displayName: "Ruth Jansen", role: role, teamIDs: [], part: nil)]
         if teammate { members.append(MemberDTO(userID: UUID(), displayName: "Sam Mulder", role: .member, teamIDs: [], part: nil)) }
         if enrolled { store.enrollGuide(group: churchID) }
@@ -258,7 +258,7 @@ final class GettingStartedTests: XCTestCase {
         store.hideGroupGuide()
         XCTAssertFalse(store.showsGroupGuide)
         XCTAssertTrue(store.groupGuideOffered)
-        let again = ChurchStore(directory: dir)
+        let again = Store(directory: dir)
         XCTAssertFalse(again.showsGroupGuide, "hidden is kept on the device")
         again.showGroupGuide()
         XCTAssertTrue(again.showsGroupGuide)
@@ -270,7 +270,7 @@ final class GettingStartedTests: XCTestCase {
         let otherID = UUID()
         store.enrollGuide(group: otherID)
         let user = UserDTO(id: meID, displayName: "Ruth Jansen", ageConfirmed16: true)
-        let other = ChurchDTO(id: otherID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
+        let other = GroupDTO(id: otherID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
         store.setAccount(AccountSnapshot(user: user, church: other, members: []))
         XCTAssertFalse(store.isGroupStepDone(.seeSchedule), "the other group has not opened its Schedule")
         store.open(group: churchID)
@@ -290,7 +290,7 @@ final class GettingStartedTests: XCTestCase {
         let otherID = UUID()
         store.enrollGuide(group: otherID)
         let user = UserDTO(id: meID, displayName: "Ruth Jansen", ageConfirmed16: true)
-        let other = ChurchDTO(id: otherID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
+        let other = GroupDTO(id: otherID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
         store.setAccount(AccountSnapshot(user: user, church: other, members: []))
         XCTAssertNotNil(store.state.groupGuide[churchID.uuidString], "parked, its card state stays")
         store.reconcileGroups([other])
@@ -310,7 +310,7 @@ final class GettingStartedTests: XCTestCase {
     }
 
     func testTheSampleGroupShowsNoCardWithoutALaunchArgument() {
-        let sample = ChurchStore(directory: dir)
+        let sample = Store(directory: dir)
         XCTAssertFalse(sample.showsGroupGuide)
         XCTAssertFalse(sample.groupGuideOffered, "so Settings and the approved pictures stay as they were")
     }

@@ -9,13 +9,13 @@ struct ReminderSongs: Codable, Equatable {
 
     static let fileName = "reminder-songs.json"
 
-    func write(in folder: URL? = ThisSundaySnapshot.sharedFolder()) throws {
+    func write(in folder: URL? = NextDateSnapshot.sharedFolder()) throws {
         guard let folder else { return }
         try JSONEncoder().encode(self).write(
             to: folder.appendingPathComponent(Self.fileName), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
-    static func read(in folder: URL? = ThisSundaySnapshot.sharedFolder()) -> ReminderSongs? {
+    static func read(in folder: URL? = NextDateSnapshot.sharedFolder()) -> ReminderSongs? {
         guard let folder, let data = try? Data(contentsOf: folder.appendingPathComponent(fileName)) else { return nil }
         return try? JSONDecoder().decode(ReminderSongs.self, from: data)
     }

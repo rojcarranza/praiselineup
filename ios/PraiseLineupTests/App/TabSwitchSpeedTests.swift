@@ -13,9 +13,9 @@ final class Flag: @unchecked Sendable { var value = false }
 
 @MainActor
 final class TabSwitchSpeedTests: XCTestCase {
-    private func largeStore(songs: Int = 90) -> (ChurchStore, URL) {
+    private func largeStore(songs: Int = 90) -> (Store, URL) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-speed-\(UUID().uuidString)")
-        let store = ChurchStore(directory: dir, reset: true)
+        let store = Store(directory: dir, reset: true)
         store.seedTwoGroups()
         store.seedLargeChurch(songs: songs)
         return (store, dir)
@@ -27,7 +27,7 @@ final class TabSwitchSpeedTests: XCTestCase {
         store.mutate { state in
             // A starter whose tempo the team changed, and a bundled hymn a lineup adopted, as a signed-in church has.
             if let last = state.library.last(where: \.starter) { state.teamBpm[last.id] = 71 }
-            state.sync?.adopted.insert(SampleChurch.bundled[0].id)
+            state.sync?.adopted.insert(SampleGroup.bundled[0].id)
         }
         let state = store.state
         let library = state.library
@@ -40,7 +40,7 @@ final class TabSwitchSpeedTests: XCTestCase {
     func testASavedSongHidesTheStarterOfItsIdWhenFoundById() throws {
         let (store, dir) = largeStore(songs: 3)
         defer { try? FileManager.default.removeItem(at: dir) }
-        var edited = try XCTUnwrap(SampleChurch.bundled.first)
+        var edited = try XCTUnwrap(SampleGroup.bundled.first)
         edited.title = "Edited here"
         store.mutate { $0.customSongs.append(edited) }
         XCTAssertEqual(store.state.song(edited.id)?.title, "Edited here")
@@ -48,7 +48,7 @@ final class TabSwitchSpeedTests: XCTestCase {
     }
 
     func testTagsAreReadFromTheChartOnceAndAgainAfterAnEdit() {
-        var song = SampleChurch.allStarters[0]
+        var song = SampleGroup.allStarters[0]
         song.chordPro = "{tag: Communion}\n{tag: Fast}\n" + song.chordPro
         XCTAssertEqual(song.tags, ChordPro.tags(in: song.chordPro))
         XCTAssertEqual(song.tags, ["Communion", "Fast"])
@@ -73,7 +73,7 @@ final class TabSwitchSpeedTests: XCTestCase {
         XCTAssertFalse(redrawn.value, "the sync line's time is not what a list draws")
         XCTAssertEqual(store.lastSyncedAt, ended)
         XCTAssertEqual(store.since, served)
-        XCTAssertEqual(ChurchStore(directory: dir).lastSyncedAt, ended, "the time is saved with the store")
+        XCTAssertEqual(Store(directory: dir).lastSyncedAt, ended, "the time is saved with the store")
     }
 
     func testThePageThatShowsWhenTheLastSyncEndedIsToldWhenAnotherRoundEnds() {

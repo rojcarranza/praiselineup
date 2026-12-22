@@ -9,7 +9,7 @@ enum ProfileName {
 
 /// The name field and its Save, shared by the Profile page and the Add your name prompt.
 private struct ProfileNameForm: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     /// Runs once the server has taken the new name.
     var saved: () -> Void = {}
@@ -57,7 +57,7 @@ private struct ProfileNameForm: View {
 
 /// Settings > Profile: the person's photo and the one name every group shows.
 struct ProfileScreen: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         ScrollView {

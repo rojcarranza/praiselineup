@@ -12,7 +12,7 @@ enum ShareTarget: Codable, Hashable {
 }
 
 /// What the panel offers in Add to. The app writes it each time its groups, their looks, the library's name or its songs change, as
-/// `ThisSundaySnapshot` does for the widget; the panel only reads it, so it needs no sign-in, no network and no copy of the store.
+/// `NextDateSnapshot` does for the widget; the panel only reads it, so it needs no sign-in, no network and no copy of the store.
 struct AddToSnapshot: Codable, Equatable {
     struct Group: Codable, Hashable, Identifiable {
         var id: UUID

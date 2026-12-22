@@ -18,8 +18,8 @@ final class BandTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func model() -> (AccountModel, ChurchStore) {
-        let store = ChurchStore(directory: dir)
+    private func model() -> (AccountModel, Store) {
+        let store = Store(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
         let account = AccountModel(
@@ -61,12 +61,12 @@ final class BandTests: XCTestCase {
         XCTAssertEqual(store.people.map(\.role), ["Leader · Drums"])
         XCTAssertEqual(store.me.roleLabel, "Leader")
         XCTAssertEqual(account.inviteLink?.absoluteString, "https://pe.test/join/RT4MWL")
-        XCTAssertEqual([AppSection.sunday, .library, .tools, .team].map { $0.title(store.words) }, ["Gigs", "Library", "Tools", "Band"])
-        XCTAssertEqual(ChurchStore(directory: dir).kind, .band, "the band shows after a relaunch")
+        XCTAssertEqual([AppSection.lineup, .library, .tools, .team].map { $0.title(store.words) }, ["Gigs", "Library", "Tools", "Band"])
+        XCTAssertEqual(Store(directory: dir).kind, .band, "the band shows after a relaunch")
     }
 
     func testAGroupSavedOrServedBeforeBandsIsAChurch() throws {
-        let church = try JSONDecoder().decode(ChurchDTO.self, from: Data(#"{"name":"New Life Church","id":"\#(bandID)","role":"leader","country":"NL"}"#.utf8))
+        let church = try JSONDecoder().decode(GroupDTO.self, from: Data(#"{"name":"New Life Church","id":"\#(bandID)","role":"leader","country":"NL"}"#.utf8))
         XCTAssertEqual(church.kind, .church)
         let preview = try JSONDecoder().decode(
             InvitePreviewDTO.self, from: Data(#"{"churchName":"New Life Church","teamName":"Sunday band","role":"member"}"#.utf8))
@@ -74,9 +74,9 @@ final class BandTests: XCTestCase {
         let band = try JSONDecoder().decode(
             InvitePreviewDTO.self, from: Data(#"{"churchName":"The Wanderers","teamName":"The Wanderers","role":"member","kind":"band"}"#.utf8))
         XCTAssertEqual(band.kind, .band)
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         XCTAssertEqual(store.kind, .church)
-        XCTAssertEqual([AppSection.sunday, .team].map { $0.title(store.words) }, ["Sunday", "Team"])
+        XCTAssertEqual([AppSection.lineup, .team].map { $0.title(store.words) }, ["Sunday", "Team"])
     }
 
     func testABandNeverReadsChurchWords() {

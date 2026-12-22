@@ -14,7 +14,7 @@ struct ListenSheet: View {
     var onClose: () -> Void
     @Environment(\.openURL) private var openURL
     @Environment(\.webAuthenticationSession) private var webAuthentication
-    @Environment(ChurchStore.self) private var church
+    @Environment(Store.self) private var church
     @Environment(SpotifyAccount.self) private var spotify
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(AppleMusicPlayback.self) private var apple
@@ -57,7 +57,7 @@ struct ListenSheet: View {
     var body: some View {
         PLSheetContent(title: "Listen", onClose: onClose) {
             VStack(alignment: .leading, spacing: 16) {
-                let linked = ReferenceLink.links(church.lineup(for: church.thisSunday.id).entries.first { $0.songID == song.id }?.links)
+                let linked = ReferenceLink.links(church.lineup(for: church.nextDate.id).entries.first { $0.songID == song.id }?.links)
                 if !linked.isEmpty {
                     Text("Reference links for this Sunday").plText(.footnote, color: PLColor.textSecondary)
                     ReferenceLinkRow(links: linked)

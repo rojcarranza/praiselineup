@@ -81,7 +81,7 @@ struct DisplaySheet: View {
     /// The lineup song a leader may share this view's drawing on (PLS-110); nil for everyone else, and before the lineup is on the server.
     var shareLineupSongID: String?
     var onClose: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(DisplaySettings.self) private var settings
 
     private var prefs: SongPrefs { store.prefs(songID) }

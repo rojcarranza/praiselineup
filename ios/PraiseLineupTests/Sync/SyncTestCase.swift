@@ -69,14 +69,14 @@ class SyncTestCase: XCTestCase {
         ]
     }
 
-    func signedIn(role: String = "church_admin", changes: String? = nil) async -> (ChurchStore, AccountModel, SyncEngine) {
+    func signedIn(role: String = "church_admin", changes: String? = nil) async -> (Store, AccountModel, SyncEngine) {
         stubChurch(role: role, changes: changes)
         return await device(at: dir)
     }
 
     /// One more phone of the same person, against the routes as they stand.
-    func device(at directory: URL) async -> (ChurchStore, AccountModel, SyncEngine) {
-        let store = ChurchStore(directory: directory)
+    func device(at directory: URL) async -> (Store, AccountModel, SyncEngine) {
+        let store = Store(directory: directory)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SyncStub.self]
         let account = AccountModel(

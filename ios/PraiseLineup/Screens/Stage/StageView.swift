@@ -13,7 +13,7 @@ struct StageView: View {
     var places: [StagePlace] = []
     var onExit: () -> Void
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(DisplaySettings.self) private var settings
     @Environment(RecordingSession.self) private var recording
     @Environment(SpotifyPlayback.self) private var spotifyPlayback

@@ -73,7 +73,7 @@ class ChangeLogTests(ReleaseCase):
         self.change("fix(tools): put the TelemetryDeck app id into every TestFlight upload",
                     "ios/Config/TelemetryDeck.xcconfig", "ios/Tools/release.py", "docs/RELEASING.md")
         self.change("fix(tools): the metronome's Save for team saves this Sunday's tempo",
-                    "docs/TECH-SPEC.md", "ios/PraiseLineup/Domain/ChurchStore+Lineup.swift", "ios/PraiseLineupUITests/MetronomeToolUITests.swift")
+                    "docs/TECH-SPEC.md", "ios/PraiseLineup/Domain/Store+Lineup.swift", "ios/PraiseLineupUITests/MetronomeToolUITests.swift")
         self.change("feat(tools): name the failing tests and commits of a failed full run, and mark the tested commit",
                     "ios/Tools/nightly_summary.py", "ios/Tools/test_nightly_failures.py", "docs/CI-CD.md")
         self.repo.git("tag", "-a", "v0.3.0-b7", "-m", "x")

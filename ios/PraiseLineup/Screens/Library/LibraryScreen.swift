@@ -8,7 +8,7 @@ struct LibraryScreen: View {
     var selection: String?
     var onOpen: (LibraryRoute) -> Void
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(SyncEngine.self) private var sync
     @Environment(LibraryNav.self) private var nav
     @State private var query = ""
@@ -271,7 +271,7 @@ struct AddSongSheet: View {
     @State private var photos: [PhotosPickerItem] = []
     @State private var showScanner = false
     @State private var showSongbook = false
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     private var targetGroup: UUID? { store.newSongGroup }
 
@@ -328,7 +328,7 @@ struct AddSongSheet: View {
                 if panel == .creating { createRows }
             }
             if let freeSongs {
-                Text("\(min(freeSongs, ChurchStore.freeSongLimit)) of \(ChurchStore.freeSongLimit) free songs used").plText(
+                Text("\(min(freeSongs, Store.freeSongLimit)) of \(Store.freeSongLimit) free songs used").plText(
                     .subhead, color: PLColor.textSecondary
                 )
                 .padding(.top, PLSpace.s4).accessibilityIdentifier("add-song-free-count")

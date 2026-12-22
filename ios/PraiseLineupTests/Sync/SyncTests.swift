@@ -23,7 +23,7 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(engine.status.outcome, .idle)
         XCTAssertEqual(store.song(song)?.title, "Holy")
         XCTAssertEqual(store.song(song)?.bpm, 92)
-        let service = store.thisSunday
+        let service = store.nextDate
         XCTAssertEqual(service.id, sunday)
         XCTAssertEqual(service.lineup, .published)
         XCTAssertEqual(service.assignments["Keys"], key(other), "Daniel, by his account")
@@ -47,8 +47,8 @@ final class SyncTests: SyncTestCase {
     func testAPersonWithoutTheAppIsNamedOnTheSundayAndOfferedBesideTheMembersButIsNotATeammate() async {
         let (store, _, engine) = await signedIn(changes: changesWithPeople())
         await engine.syncNow()
-        XCTAssertEqual(store.thisSunday.assignments["Keys"], "Maya Keys")
-        XCTAssertEqual(store.thisSunday.assignments["Drums"], key(other))
+        XCTAssertEqual(store.nextDate.assignments["Keys"], "Maya Keys")
+        XCTAssertEqual(store.nextDate.assignments["Drums"], key(other))
         XCTAssertEqual(store.assignablePeople.map(\.name), ["Anna Probe", "Daniel Bakker", "Maya Keys", "Sam Drums"])
         XCTAssertEqual(store.people.map(\.name), ["Anna Probe", "Daniel Bakker"], "the teammates ready count never includes them")
         XCTAssertEqual(store.peopleWithoutApp.map(\.displayName), ["Maya Keys", "Sam Drums"])
@@ -75,8 +75,8 @@ final class SyncTests: SyncTestCase {
         SyncStub.routes["DELETE churches/\(church)/people/\(sam)"] = { _ in (204, "") }
         let removed = await account.remove(store.peopleWithoutApp.first { $0.displayName == "Sam Drums" }!)
         XCTAssertTrue(removed, account.failure ?? "")
-        XCTAssertNil(store.thisSunday.assignments["Keys"], "coming dates are free again")
-        XCTAssertEqual(store.thisSunday.assignments["Drums"], key(other))
+        XCTAssertNil(store.nextDate.assignments["Keys"], "coming dates are free again")
+        XCTAssertEqual(store.nextDate.assignments["Drums"], key(other))
         XCTAssertEqual(store.peopleWithoutApp.map(\.displayName), ["Maya Keys"])
     }
 
@@ -194,7 +194,7 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [.ready(sunday, song)], "offline keeps the change")
         XCTAssertTrue(store.isReady(song), "and the screens show it at once")
 
-        let relaunched = ChurchStore(directory: dir)
+        let relaunched = Store(directory: dir)
         XCTAssertEqual(relaunched.outbox, [.ready(sunday, song)])
 
         SyncStub.offline = false
@@ -221,7 +221,7 @@ final class SyncTests: SyncTestCase {
         store.removeService(sunday)
         XCTAssertFalse((store.state.services ?? []).contains { $0.id == sunday }, "gone from the schedule at once")
         XCTAssertEqual(store.outbox, [.removeService(sunday)], "the delete is queued and what was queued for the date is dropped")
-        XCTAssertEqual(ChurchStore(directory: dir).outbox, [.removeService(sunday)], "a relaunch still holds it")
+        XCTAssertEqual(Store(directory: dir).outbox, [.removeService(sunday)], "a relaunch still holds it")
         await engine.syncNow()
         XCTAssertEqual(engine.status.outcome, .offline)
 
@@ -275,7 +275,7 @@ final class SyncTests: SyncTestCase {
         let post = store.post(.post, body: "Please pray for my exam on Thursday.")
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [.post(post.id)], "offline keeps the post")
-        XCTAssertEqual(ChurchStore(directory: dir).outbox, [.post(post.id)], "a relaunch sends the same post under the same id")
+        XCTAssertEqual(Store(directory: dir).outbox, [.post(post.id)], "a relaunch sends the same post under the same id")
 
         SyncStub.offline = false
         var sent: [[String: Any]] = []
@@ -312,8 +312,8 @@ final class SyncTests: SyncTestCase {
             changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
         SyncStub.offline = true
-        let service = store.thisSunday
-        XCTAssertFalse(ChurchState.isServerID(service.id), "a church with no Sunday shows an empty one to fill")
+        let service = store.nextDate
+        XCTAssertFalse(SavedState.isServerID(service.id), "a church with no Sunday shows an empty one to fill")
         var lineup = Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")])
         lineup.scriptNote = "Pray first"
         store.saveLineup(lineup, for: service.id, publish: true)
@@ -375,8 +375,8 @@ final class SyncTests: SyncTestCase {
                 "PUT churches/\(church)/sundays/\(newSunday)/songs", "POST churches/\(church)/sundays/\(newSunday)/publish",
                 "PUT churches/\(church)/sundays/\(newSunday)/roles",
             ])
-        XCTAssertEqual(store.thisSunday.id, newSunday)
-        XCTAssertEqual(store.thisSunday.lineup, .published)
+        XCTAssertEqual(store.nextDate.id, newSunday)
+        XCTAssertEqual(store.nextDate.lineup, .published)
         XCTAssertEqual(
             store.lineup(for: newSunday).entries.map(\.lineupSongID), ["CCCCCCCC-0000-4000-8000-000000000001", "CCCCCCCC-0000-4000-8000-000000000002"])
         XCTAssertEqual(store.songs.filter { $0.title == "Holy, Holy, Holy" }.count, 1, "the bundled hymn is replaced by the church's copy, not shown twice")
@@ -390,7 +390,7 @@ final class SyncTests: SyncTestCase {
             changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
         let (sunday, _) = stubNewSunday()
-        store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: store.thisSunday.id)
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: store.nextDate.id)
         XCTAssertEqual(store.currentSongID("grace"), "grace", "nothing has been renamed yet")
 
         await engine.syncNow()
@@ -409,12 +409,12 @@ final class SyncTests: SyncTestCase {
         await engine.syncNow()
         let (sunday, saves) = stubNewSunday(duringSave: [
             1: {
-                var lineup = store.lineup(for: store.thisSunday.id)
+                var lineup = store.lineup(for: store.nextDate.id)
                 lineup.entries.append(LineupEntry(songID: "holy"))
-                store.saveLineup(lineup, for: store.thisSunday.id)
+                store.saveLineup(lineup, for: store.nextDate.id)
             }
         ])
-        store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: store.thisSunday.id)
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: store.nextDate.id)
 
         await engine.syncNow()
 
@@ -441,7 +441,7 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [.cantMake(sunday)])
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [.cantMake(sunday)], "offline keeps the notice")
-        XCTAssertEqual(ChurchStore(directory: dir).outbox, [.cantMake(sunday)], "and a relaunch keeps it")
+        XCTAssertEqual(Store(directory: dir).outbox, [.cantMake(sunday)], "and a relaunch keeps it")
 
         SyncStub.offline = false
         SyncStub.routes["PUT \(path)"] = { _ in (204, "") }
@@ -570,7 +570,7 @@ final class SyncTests: SyncTestCase {
 
         let picked = try XCTUnwrap(store.setlistSongID(for: annasGroove.id))
         XCTAssertNotEqual(picked, annasGroove.id, "the setlist does not hold her own song")
-        store.saveLineup(Lineup(entries: [LineupEntry(songID: picked)]), for: store.thisSunday.id)
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: picked)]), for: store.nextDate.id)
         _ = await requests { await engine.syncNow() }
 
         XCTAssertEqual(songsSentToTheGroup(), ["Anna's groove"], "the group gets one copy")
@@ -597,7 +597,7 @@ final class SyncTests: SyncTestCase {
         store.mutate { $0.customSongs.append(annasGroove) }
         _ = stubNewSunday()
         let first = try XCTUnwrap(store.setlistSongID(for: annasGroove.id))
-        store.saveLineup(Lineup(entries: [LineupEntry(songID: first)]), for: store.thisSunday.id)
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: first)]), for: store.nextDate.id)
         await engine.syncNow()
 
         let offered = store.setlistChoices(besides: Lineup()).map(\.id)
@@ -624,7 +624,7 @@ final class SyncTests: SyncTestCase {
         await engine.syncNow()
         store.mutate { $0.customSongs.append(annasGroove) }
         let (sunday, saves) = stubNewSunday()
-        store.saveLineup(Lineup(entries: [LineupEntry(songID: annasGroove.id)]), for: store.thisSunday.id)
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: annasGroove.id)]), for: store.nextDate.id)
         _ = await requests { await engine.syncNow() }
 
         XCTAssertEqual(songsSentToTheGroup(), ["Anna's groove"])

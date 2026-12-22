@@ -6,7 +6,7 @@ struct StageActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StageActivityAttributes.self) { context in
             StageActivityLockScreen(groupName: context.attributes.groupName, state: context.state)
-                .widgetURL(ThisSundaySnapshot.stageURL)
+                .widgetURL(NextDateSnapshot.stageURL)
                 .activityBackgroundTint(.black.opacity(0.85))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
@@ -40,7 +40,7 @@ struct StageActivityWidget: Widget {
             } minimal: {
                 Text(state.key).font(.caption2.monospaced().weight(.semibold))
             }
-            .widgetURL(ThisSundaySnapshot.stageURL)
+            .widgetURL(NextDateSnapshot.stageURL)
         }
     }
 }

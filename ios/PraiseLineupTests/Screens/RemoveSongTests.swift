@@ -107,8 +107,8 @@ final class RemoveSongTests: SyncTestCase {
             id: "mine-\(n)", title: "Song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90,
             chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la\n{end_of_verse}")
     }
-    private func makeStore() -> ChurchStore {
-        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-remove-\(UUID().uuidString)"))
+    private func makeStore() -> Store {
+        Store(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-remove-\(UUID().uuidString)"))
     }
 
     func testDeletingAnOwnSongFreesASlotAtThirtyOfThirty() {

@@ -59,13 +59,13 @@ enum DeviceKeys {
     /// Moves every key named by a song id. A key already kept under the new id stays as it is; the old one goes either way, except under
     /// a bundled starter's id, which Just me and other groups still show: those keys are copied, so the starter keeps its picks.
     static func renameSong(from old: String, to new: String, in defaults: UserDefaults) {
-        move(songPrefixes, from: old, to: new, in: defaults, keepOld: SampleChurch.bundled.contains { $0.id == old })
+        move(songPrefixes, from: old, to: new, in: defaults, keepOld: SampleGroup.bundled.contains { $0.id == old })
     }
 
     /// Moves every key named by a date id.
     static func renameDate(from old: String, to new: String, in defaults: UserDefaults) { move(datePrefixes, from: old, to: new, in: defaults) }
 
-    /// Forgets every key named by a song or a date id, and the answers kept about recordings. Erasing this device does (`ChurchStore.wipe`):
+    /// Forgets every key named by a song or a date id, and the answers kept about recordings. Erasing this device does (`Store.wipe`):
     /// a starter song has the same id on every start, so a pick kept under it would come back after Start over.
     static func forgetAll(in defaults: UserDefaults) {
         let prefixes = songPrefixes + datePrefixes

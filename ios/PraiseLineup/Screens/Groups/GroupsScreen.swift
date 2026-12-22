@@ -6,7 +6,7 @@ struct GroupsTab: View {
     /// Where a group's page lives when the shell holds it, as the iPad sidebar does. Without it the page is pushed on this tab's own stack.
     var onOpenGroup: ((UUID) -> Void)?
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(PushModel.self) private var push
     @State private var path: [UUID] = []
@@ -47,7 +47,7 @@ struct GroupsScreen: View {
     var onOpen: (UUID) -> Void
     var onGroups: (FirstRunStep) -> Void
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     /// The group whose Icon and color sheet is open (PLS-89), from holding its row.
     @State private var changingLook: LookTarget?
 
@@ -87,7 +87,7 @@ struct LookTarget: Identifiable { var id: UUID }
 struct LeaveGroupSheet: View {
     var onClose: () -> Void
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
 
     private var name: String { store.churchName }

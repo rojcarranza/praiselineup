@@ -70,11 +70,11 @@ final class ContractAnswersTests: XCTestCase {
         "me": { try $0.keptFields(UserDTO.self, $1) },
         "me-update": { try $0.keptFields(UserDTO.self, $1) },
         "me-photo-put": { try $0.keptFields(UserDTO.self, $1) },
-        "churches": { try $0.keptFields([ChurchDTO].self, $1) },
-        "church-create": { try $0.keptFields(ChurchDTO.self, $1) },
-        "church-get": { try $0.keptFields(ChurchDTO.self, $1) },
-        "church-rename": { try $0.keptFields(ChurchDTO.self, $1) },
-        "invite-accept": { try $0.keptFields(ChurchDTO.self, $1) },
+        "churches": { try $0.keptFields([GroupDTO].self, $1) },
+        "church-create": { try $0.keptFields(GroupDTO.self, $1) },
+        "church-get": { try $0.keptFields(GroupDTO.self, $1) },
+        "church-rename": { try $0.keptFields(GroupDTO.self, $1) },
+        "invite-accept": { try $0.keptFields(GroupDTO.self, $1) },
         "members": { try $0.keptFields([MemberDTO].self, $1) },
         "teams": { try $0.keptFields([TeamDTO].self, $1) },
         "invite-create": { try $0.keptFields(InviteDTO.self, $1) },
@@ -95,13 +95,13 @@ final class ContractAnswersTests: XCTestCase {
         "prefs-put": { try $0.keptFields(PrefDTO.self, $1) },
         "prefs-get": { try $0.keptFields(PrefDTO.self, $1) },
         "starter-prefs-put": { try $0.keptFields(StarterPrefDTO.self, $1) },
-        "sunday-create": { try $0.keptFields(SundayDTO.self, $1) },
-        "sunday-update": { try $0.keptFields(SundayDTO.self, $1) },
-        "sunday-lineup": { try $0.keptFields(SundayDTO.self, $1) },
-        "sunday-roles": { try $0.keptFields(SundayDTO.self, $1) },
-        "sunday-publish": { try $0.keptFields(SundayDTO.self, $1) },
-        "sunday-get": { try $0.keptFields(SundayDTO.self, $1) },
-        "sundays": { try $0.keptFields([SundayDTO].self, $1) },
+        "sunday-create": { try $0.keptFields(DateDTO.self, $1) },
+        "sunday-update": { try $0.keptFields(DateDTO.self, $1) },
+        "sunday-lineup": { try $0.keptFields(DateDTO.self, $1) },
+        "sunday-roles": { try $0.keptFields(DateDTO.self, $1) },
+        "sunday-publish": { try $0.keptFields(DateDTO.self, $1) },
+        "sunday-get": { try $0.keptFields(DateDTO.self, $1) },
+        "sundays": { try $0.keptFields([DateDTO].self, $1) },
         "sunday-tempo": { try $0.keptFields(LineupSongDTO.self, $1) },
         "sunday-ready": { try $0.keptFields([ReadyDTO].self, $1) },
         "sunday-live": { try $0.keptFields(LivePosition.self, $1) },
@@ -117,9 +117,9 @@ final class ContractAnswersTests: XCTestCase {
         "blocks": { try $0.keptFields([BlockDTO].self, $1) },
         "changes": { try $0.readOnly(ChangesDTO.self, $1) },
         "changes-events": { try $0.readOnly(ChangesDTO.self, $1) },
-        "events": { try $0.keptFields([ChurchEventDTO].self, $1) },
-        "event-create": { try $0.keptFields(ChurchEventDTO.self, $1) },
-        "event-update": { try $0.keptFields(ChurchEventDTO.self, $1) },
+        "events": { try $0.keptFields([GroupEventDTO].self, $1) },
+        "event-create": { try $0.keptFields(GroupEventDTO.self, $1) },
+        "event-update": { try $0.keptFields(GroupEventDTO.self, $1) },
         "calendar-link": { try $0.keptFields(CalendarLinkDTO.self, $1) },
         "calendar-link-get": { try $0.keptFields(CalendarLinkDTO.self, $1) },
         "plus-songs": { try $0.keptFields([OwnSongDTO].self, $1) },
@@ -142,13 +142,13 @@ final class ContractAnswersTests: XCTestCase {
         for (name, reader) in Self.readers.sorted(by: { $0.key < $1.key }) where Self.files[name] != nil { try reader(self, name) }
     }
 
-    /// The changes answer carries the church's events, which the app reads into its own event (a tombstone's shape is in `ChurchEventTests`).
-    func testChangesCarryChurchEvents() throws {
+    /// The changes answer carries the church's events, which the app reads into its own event (a tombstone's shape is in `GroupEventTests`).
+    func testChangesCarryGroupEvents() throws {
         let changes = try read(ChangesDTO.self, "changes-events")
         let live = try XCTUnwrap(changes.events?.first)
-        XCTAssertEqual(ChurchEvent(live).title, "Christmas Eve service")
-        XCTAssertEqual(ChurchEvent(live).place, "Main hall")
-        XCTAssertEqual(try read([ChurchEventDTO].self, "events").first?.place, "Main hall")
+        XCTAssertEqual(GroupEvent(live).title, "Christmas Eve service")
+        XCTAssertEqual(GroupEvent(live).place, "Main hall")
+        XCTAssertEqual(try read([GroupEventDTO].self, "events").first?.place, "Main hall")
     }
 
     /// A refusal carries the server's reason, which the app shows a person as it is (`APIClient.words`).

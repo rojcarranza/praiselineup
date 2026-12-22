@@ -58,7 +58,7 @@ final class ListenFixesTests: XCTestCase {
     func testASongsFirstSaveKeepsEveryListenPick() {
         let d = defaults()
         let remembered = RememberedRecordings(defaults: d)
-        let store = ChurchStore(directory: nil, listenDefaults: d)
+        let store = Store(directory: nil, listenDefaults: d)
         let local = "local-song"
         store.mutate { $0.sync = SyncState(churchID: UUID()) }
         fill(remembered, local)
@@ -79,8 +79,8 @@ final class ListenFixesTests: XCTestCase {
     func testAnAdoptedStarterKeepsItsPicks() throws {
         let d = defaults()
         let remembered = RememberedRecordings(defaults: d)
-        let store = ChurchStore(directory: nil, listenDefaults: d)
-        let starter = try XCTUnwrap(SampleChurch.bundled.first).id
+        let store = Store(directory: nil, listenDefaults: d)
+        let starter = try XCTUnwrap(SampleGroup.bundled.first).id
         store.mutate { $0.sync = SyncState(churchID: UUID()) }
         fill(remembered, starter)
         let server = UUID()
@@ -107,7 +107,7 @@ final class ListenFixesTests: XCTestCase {
     // Intent: the playlist made for a date before its first save answered is still the date's playlist after, so the next tap updates it.
     func testADatesPlaylistFollowsItsRename() {
         let d = defaults()
-        let store = ChurchStore(directory: nil, listenDefaults: d)
+        let store = Store(directory: nil, listenDefaults: d)
         store.mutate { $0.sync = SyncState(churchID: UUID()) }
         RememberedPlaylists(defaults: d).set("p1", for: "local-date")
         store.renameService("local-date", to: "server-date")
@@ -139,13 +139,13 @@ final class ListenFixesTests: XCTestCase {
     // as on a new install. A starter song keeps its id on every start, so a pick kept under it came back on the next start.
     func testErasingThisDeviceForgetsEveryListenRecord() throws {
         let d = defaults()
-        let store = ChurchStore(directory: nil, listenDefaults: d)
+        let store = Store(directory: nil, listenDefaults: d)
         store.startJustMe(starterSongs: true)
         let starter = try XCTUnwrap(store.songs.first { $0.id == "mighty-fortress" }, "Just me starts with the starter songs")
         let remembered = RememberedRecordings(defaults: d)
         fill(remembered, starter.id)
         remembered.set(SpotifyListen.parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"), for: starter.id)
-        RememberedPlaylists(defaults: d).set("p1", for: store.thisSunday.id)
+        RememberedPlaylists(defaults: d).set("p1", for: store.nextDate.id)
         let recording = RecordingTempo.Recording(title: "A Mighty Fortress Is Our God", artist: "Chris Rice", duration: 186)
         RecordingTempo.Store(defaults: d).keep(RecordingTempo.Entry(tempo: 92, asked: Date()), for: recording)
         let found = RecordingFinder.Found(title: "A Mighty Fortress Is Our God", artist: "Chris Rice", duration: 186, id: "spotify:track:abc")
@@ -162,7 +162,7 @@ final class ListenFixesTests: XCTestCase {
         XCTAssertNil(remembered.singAlongTrack(for: starter.id))
         XCTAssertNil(remembered.appleSingAlongTrack(for: starter.id))
         XCTAssertEqual(remembered.mode(for: starter.id), .recording)
-        XCTAssertNil(RememberedPlaylists(defaults: d).id(for: store.thisSunday.id))
+        XCTAssertNil(RememberedPlaylists(defaults: d).id(for: store.nextDate.id))
         XCTAssertNil(RecordingTempo.Store(defaults: d).entry(for: recording), "the recording's tempo outlived Start over")
         XCTAssertNil(RecordingFinder.Store(defaults: d).entry(searched), "the recording found for the song outlived Start over")
         XCTAssertEqual(erasedOutside, 1, "what keeps records outside the store hears of the erase once")

@@ -29,7 +29,7 @@ enum AnalyticsNextDate: String, CaseIterable, Sendable {
     }
 }
 
-extension ChurchStore {
+extension Store {
     func practiceContext(now: Date = PLClock.now) -> AnalyticsPracticeContext {
         let group: AnalyticsGroup =
             switch state.account?.church?.kind {

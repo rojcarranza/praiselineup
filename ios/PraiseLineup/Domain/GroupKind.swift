@@ -11,6 +11,6 @@ enum GroupKind: String, Codable, Hashable {
 
     /// A church starts with the six parts of a Sunday band, a band with five (PRD M). A leader can change the list.
     var defaultParts: [String] {
-        self == .band ? ["Vocals", "Guitar", "Bass", "Drums", "Keys"] : ServiceRole.allCases.map(\.rawValue)
+        self == .band ? ["Vocals", "Guitar", "Bass", "Drums", "Keys"] : DateRole.allCases.map(\.rawValue)
     }
 }

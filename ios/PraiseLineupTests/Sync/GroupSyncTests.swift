@@ -60,8 +60,8 @@ final class GroupSyncTests: XCTestCase {
         ]
     }
 
-    private func model() -> (AccountModel, ChurchStore, SyncEngine) {
-        let store = ChurchStore(directory: dir)
+    private func model() -> (AccountModel, Store, SyncEngine) {
+        let store = Store(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SyncStub.self]
         let account = AccountModel(
@@ -70,7 +70,7 @@ final class GroupSyncTests: XCTestCase {
     }
 
     /// Signed in with New Life read, then Praise Church opened: New Life is parked with its song.
-    private func praiseOpen() async -> (AccountModel, ChurchStore, SyncEngine) {
+    private func praiseOpen() async -> (AccountModel, Store, SyncEngine) {
         stubServer()
         let (account, store, engine) = model()
         await account.signInForTest(id: "roj", name: "Roj")
@@ -278,7 +278,7 @@ final class GroupSyncTests: XCTestCase {
     }
 
     func testADeleteAfterTheFirstSaveStartedIsKeptButOneBeforeItIsNot() {
-        let service = Service(id: "s", date: .now)
+        let service = GroupDate(id: "s", date: .now)
         XCTAssertNil(FirstSave.after(.deletedHere(.sunday(service)), from: nil))
         let started = FirstSave.after(.start(.sunday, key: "k"), from: nil)
         let left = FirstSave.after(.deletedHere(.sunday(service)), from: started)
@@ -294,11 +294,11 @@ final class GroupSyncTests: XCTestCase {
         json["songClientIDs"] = ["song-1": "key-1"]
         json["sundayClientIDs"] = ["sun-1": "key-2"]
         json["eventsTried"] = ["ev-1"]
-        let service = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Service(id: "sun-2", date: Date(timeIntervalSince1970: 0))))
+        let service = try JSONSerialization.jsonObject(with: JSONEncoder().encode(GroupDate(id: "sun-2", date: Date(timeIntervalSince1970: 0))))
         json["sundayClientIDs"] = ["sun-1": "key-2", "sun-3": "key-3"]
         json["sundaysLeaving"] = ["sun-2": service, "sun-3": service]
         let event = try JSONSerialization.jsonObject(
-            with: JSONEncoder().encode(ChurchEvent(id: "ev-2", title: "Picnic", startsAt: Date(timeIntervalSince1970: 0), endsAt: nil, place: "", note: "")))
+            with: JSONEncoder().encode(GroupEvent(id: "ev-2", title: "Picnic", startsAt: Date(timeIntervalSince1970: 0), endsAt: nil, place: "", note: "")))
         json["eventsLeaving"] = ["ev-2": event]
         var old = try JSONDecoder().decode(SyncState.self, from: JSONSerialization.data(withJSONObject: json))
         old.migrateLegacyFirstSaves()

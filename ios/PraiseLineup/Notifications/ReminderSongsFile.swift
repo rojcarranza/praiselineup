@@ -5,7 +5,7 @@ import SwiftUI
 /// group on the server, and signing out empties it.
 @MainActor
 enum ReminderSongsFile {
-    static func make(from store: ChurchStore) -> ReminderSongs {
+    static func make(from store: Store) -> ReminderSongs {
         guard let songs = store.reminderSongs else { return ReminderSongs(titles: [:]) }
         var titles: [String: String] = [:]
         for song in songs {
@@ -25,7 +25,7 @@ enum ReminderSongsFile {
 }
 
 private struct KeepsReminderSongsCurrent: ViewModifier {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     func body(content: Content) -> some View {
         let songs = ReminderSongsFile.make(from: store)
         content.task(id: songs) { ReminderSongsFile.publish(songs) }

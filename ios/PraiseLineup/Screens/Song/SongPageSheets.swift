@@ -16,7 +16,7 @@ struct SongPageSheets: ViewModifier {
 
     private var model: SongPageModel { click.model }
     private var context: SongContext { click.context }
-    private var store: ChurchStore { click.store }
+    private var store: Store { click.store }
     private var edit: ChartEditSession? { model.edit }
 
     /// At the accessibility text sizes the chord sheet's drawing, key of fingers and instrument switch stack taller than an automatic sheet, so it opens full height and nothing is cut off.
@@ -49,7 +49,7 @@ struct SongPageSheets: ViewModifier {
             ? (sections.indices.contains(section) ? sections[section].label : nil) ?? String(localized: "this section") : String(localized: "this line")
         let notes = store.lineNotes(song.id, section: section, line: line)
         let mine = notes.first
-        let shareID = context.fromThisSunday && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil
+        let shareID = context.fromNextDate && store.isLeader ? store.nextDateLineupSongID(song.id) : nil
         let here = LineNotes.resolved(store.sharedLineNotes(song.id), lineCounts: sections.map(\.lines.count)).filter { $0.sits(at: section, line) }
         return LineNoteSheet(
             place: place, existing: notes.map(\.text).joined(separator: "\n"), shared: here, wasShared: mine?.shared == true,
@@ -87,7 +87,7 @@ struct SongPageSheets: ViewModifier {
             // A leader opening a song from This Sunday can share this view's drawing on its lineup song, once the lineup is on the server.
             DisplaySheet(
                 songID: song.id, key: song.chartKey(prefs), size: Int(model.fittedSize), largest: Int(model.largestSize), lyricsOnly: context.lyricsOnly(prefs),
-                shareLineupSongID: context.fromThisSunday && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil, onClose: close)
+                shareLineupSongID: context.fromNextDate && store.isLeader ? store.nextDateLineupSongID(song.id) : nil, onClose: close)
         case .listen(let mode, let changing):
             ListenSheet(
                 song: song, chartKey: song.chartKey(prefs), singerKeys: song.singerKeys.map(\.key), initialMode: mode,

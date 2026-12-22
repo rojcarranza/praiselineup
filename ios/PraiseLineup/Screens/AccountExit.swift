@@ -15,7 +15,7 @@ enum AccountExit {
 /// it is attached to, so on a whole screen it pointed at the screen's middle and covered other rows (PLS-620); on its row it points there.
 /// The delete failure alert stays on the page, not here: a failed delete that ends the session (a 401) removes the row before the alert could show.
 struct AccountExitQuestion: ViewModifier {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(SyncEngine.self) private var sync
     let exit: AccountExit
