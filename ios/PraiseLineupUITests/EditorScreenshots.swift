@@ -40,12 +40,11 @@ final class EditorScreenshots: UITestCase {
         for shot in Self.shots where run.wants(shot.name) {
             for variant in run.variants(dark: shot.dark, steady: shot.steady) {
                 XCUIDevice.shared.orientation = .portrait
-                let app = XCUIApplication()
                 var args =
-                    ["-plRoute", shot.route, "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords"] + run.arguments(dark: shot.dark, variant: variant)
+                    ["-plRoute", shot.route, "-smallestTextSize", "14", "-myPart", "Chords"] + run.arguments(dark: shot.dark, variant: variant)
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
-                app.launchArguments = args
-                app.launch()
+                var arguments: [String] = args
+                let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
                 let landmark =
                     shot.route == "song-editor"
                     ? app.buttons["Save"]

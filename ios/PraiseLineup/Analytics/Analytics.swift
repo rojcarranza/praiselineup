@@ -68,7 +68,7 @@ final class Analytics: @unchecked Sendable {
     private var lastScreen: AnalyticsScreen?
 
     /// Without an app id (the project's `TelemetryDeck.local.xcconfig`) or while `enabled` is false, nothing is sent.
-    init(appID: String, enabled: Bool = true, defaults: UserDefaults = .standard, signedIn: @escaping @Sendable () -> Bool, send: @escaping Send) {
+    init(appID: String, enabled: Bool = true, defaults: UserDefaults = DataRoot.defaults, signedIn: @escaping @Sendable () -> Bool, send: @escaping Send) {
         self.appID = appID
         self.signedIn = signedIn
         self.enabled = enabled && !appID.isEmpty

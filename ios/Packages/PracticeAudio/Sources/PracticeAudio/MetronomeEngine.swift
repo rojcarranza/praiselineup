@@ -147,7 +147,7 @@ public final class MetronomeEngine {
 
     /// `engine` is the test rig's hook for offline rendering; `managesSession` is false there, so a test never starts the
     /// Mac's audio output, which takes in nothing while the Mac is in a dark wake (see ios/README.md).
-    public init(defaults: UserDefaults = .standard, engine: AVAudioEngine = AVAudioEngine(), managesSession: Bool = true) {
+    public init(defaults: UserDefaults = PracticeDefaults.current, engine: AVAudioEngine = AVAudioEngine(), managesSession: Bool = true) {
         self.defaults = defaults
         self.engine = engine
         self.managesSession = managesSession

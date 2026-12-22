@@ -25,6 +25,8 @@ final class SyncEngine {
     private var lastFull: Duration?
     private var current: Task<Void, Never>?
     private var scheduled: Task<Void, Never>?
+    /// True from a change being queued until its round starts: the pause before the round counts as work still to do (`AppActivity`).
+    private(set) var isFlushPending = false
     /// The server answered 404 to away dates: it does not have them yet, so only a full round asks it again.
     private var awayMissing = false
     /// The same for the settings on the starter songs the app carries.
@@ -77,9 +79,13 @@ final class SyncEngine {
     /// A short pause so a burst of edits (a slider, typing) goes as one round.
     private func flushSoon() {
         scheduled?.cancel()
+        isFlushPending = true
         scheduled = Task {
             try? await clock.sleep(for: Self.editPause)
-            if !Task.isCancelled { await sync(full: isFullDue) }
+            if !Task.isCancelled {
+                isFlushPending = false
+                await sync(full: isFullDue)
+            }
         }
     }
 
@@ -700,6 +706,8 @@ struct SyncStatus: Equatable {
     /// How the last round ended; idle before the first round ends.
     private(set) var outcome: Outcome = .idle
     private(set) var isRunning = false
+    /// How many rounds have ended since launch, whatever their outcome.
+    private(set) var rounds = 0
 
     mutating func after(_ event: Event) {
         switch event {
@@ -707,6 +715,7 @@ struct SyncStatus: Equatable {
         case .roundEnded(let ended):
             outcome = ended
             isRunning = false
+            rounds += 1
         }
     }
 }

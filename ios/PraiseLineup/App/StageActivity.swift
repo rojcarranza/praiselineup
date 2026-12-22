@@ -5,7 +5,7 @@ import Foundation
 /// needs no network, and does nothing when this person turned Live Activities off for the app, so stage mode never depends on it.
 @MainActor
 final class StageActivity {
-    static let shared = StageActivity(liveActivities: .system, marks: .standard)
+    static let shared = StageActivity(liveActivities: .system, marks: DataRoot.defaults)
 
     /// Set from just before this app requests an activity until no activity it started can be left on the Lock Screen.
     private static let mayBeShowingKey = "stageActivityMayBeShowing"

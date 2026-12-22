@@ -4,7 +4,7 @@ import Foundation
 /// Debug build run by a UI test, where it starts at a fixed Wednesday and runs on from there: a test that seeds "next Friday" or "this
 /// Sunday" then sees the same dates on a weekend, at a month's end or on any other day (PLS-828).
 ///
-/// `AppDependencies` pins it for a UI test's launch, one with `-plResetStore` or `-plRoute` (a unit test's host app has neither). A launch
+/// `AppDependencies` pins it for a UI test's launch, one with `-plDataRoot` or `-plRoute` (a unit test's host app has neither). A launch
 /// signed in to a server (`-plTestSignIn`) keeps the real clock, since the server stamps its own dates from the real one.
 enum PLClock {
     /// Wednesday 11 November 2026 at 09:00 in this device's time zone: mid-month, in the middle of the working day, not a weekend, not near

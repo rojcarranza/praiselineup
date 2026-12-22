@@ -109,7 +109,7 @@ final class AppStatusModel {
         var groupFlags: [GroupSwitchDTO]
     }
 
-    init(account: AccountModel, defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init) {
+    init(account: AccountModel, defaults: UserDefaults = DataRoot.defaults, now: @escaping () -> Date = Date.init) {
         self.account = account
         self.defaults = defaults
         self.now = now

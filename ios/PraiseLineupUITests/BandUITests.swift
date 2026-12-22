@@ -9,11 +9,10 @@ final class BandUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(_ route: String = "song-grace", part: String = "Chords", sheet: Bool = true, extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
-            ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", part, "-smallestTextSize", "14"] + (sheet ? ["-plState", "sheet=sound"] : [])
-            + extra
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: ["-plRoute", route, "-plSilentAudio", "-myPart", part, "-smallestTextSize", "14"] + (sheet ? ["-plState", "sheet=sound"] : [])
+                    + extra, freshRoot: true))
         return app
     }
 

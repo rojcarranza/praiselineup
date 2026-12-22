@@ -27,7 +27,8 @@ struct ChordTimingStore {
     let file: URL?
 
     static var standard: ChordTimingStore {
-        ChordTimingStore(file: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("ChordTimings.json"))
+        let folder = DataRoot.current?.folder ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        return ChordTimingStore(file: folder?.appendingPathComponent("ChordTimings.json"))
     }
 
     private func all() -> [String: Entry] {

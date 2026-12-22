@@ -115,7 +115,7 @@ final class RecentlyOpened {
     private static let key = "recentlyOpenedCharts"
     private(set) var ids: [String]
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = DataRoot.defaults) {
         self.defaults = defaults
         ids = defaults.stringArray(forKey: Self.key) ?? []
     }

@@ -95,7 +95,7 @@ extension ReferenceLink {
 struct RememberedPlaylists {
     private static let prefix = "appleMusicPlaylist."
     private let defaults: UserDefaults
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+    init(defaults: UserDefaults = DataRoot.defaults) { self.defaults = defaults }
 
     func id(for serviceID: String) -> String? { defaults.string(forKey: Self.prefix + serviceID) }
 

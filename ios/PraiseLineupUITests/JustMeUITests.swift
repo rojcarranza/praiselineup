@@ -7,17 +7,19 @@ final class JustMeUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     /// `-plPayments` turns the purchase code on for the run (PLS-320: it is off in every shipped build); the tests of the free app leave it out.
-    private func launch(state: String? = nil, route: String? = nil, extra: [String] = [], payments: Bool = true, starterSwitch: String? = "1")
+    private func launch(
+        state: String? = nil, route: String? = nil, extra: [String] = [], payments: Bool = true, starterSwitch: String? = "1",
+        freshRoot: Bool = false
+    )
         -> XCUIApplication
     {
-        let app = XCUIApplication()
-        app.launchArguments =
-            ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light"]
+        var arguments: [String] =
+            ["-smallestTextSize", "14", "-appearance", "Light"]
             + (starterSwitch.map { ["-showStarterSongs", $0] } ?? []) + extra
-        if payments { app.launchArguments.append("-plPayments") }
-        if let state { app.launchArguments += ["-plState", state] }
-        if let route { app.launchArguments += ["-plRoute", route] }
-        app.launch()
+        if payments { arguments.append("-plPayments") }
+        if let state { arguments += ["-plState", state] }
+        if let route { arguments += ["-plRoute", route] }
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: freshRoot))
         return app
     }
 
@@ -106,7 +108,7 @@ final class JustMeUITests: UITestCase {
         app.terminate()
 
         // The launch arguments stand in for earlier choices (this device keeps My part between runs): Skip must leave both as they are.
-        let skipped = launch(extra: ["-myPart", "Vocals"], starterSwitch: nil)
+        let skipped = launch(extra: ["-myPart", "Vocals"], starterSwitch: nil, freshRoot: true)
         skipped.buttons["Get started"].tap()
         skipped.buttons["choice-just-me"].tap()
         skipped.buttons["instrument-skip"].tap()
@@ -285,12 +287,11 @@ final class JustMeUITests: UITestCase {
     /// screen at once and when the app opens again, as on a new install. The launch leaves out the appearance and text size the other tests
     /// pass, which would stand in for this device's own choices.
     func testStartOverPutsEveryDisplayChoiceBackAsOnANewInstall() {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plResetStore", "-plServer", "http://127.0.0.1:9", "-showStarterSongs", "1", "-plState", "justMe=1", "-plRoute", "settings", "-plDesignSystem",
-            "0",
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: [
+                "-showStarterSongs", "1", "-plState", "justMe=1", "-plRoute", "settings", "-plDesignSystem",
+                "0",
+            ]))
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
         app.chooseDisplayChoices()
         app.chooseDrumBeat()
@@ -310,9 +311,8 @@ final class JustMeUITests: UITestCase {
         app.assertNewInstallChoices("after Start over")
         app.assertClickSound("after Start over")
 
-        // A new launch reads what the device kept: nothing. It leaves out the reset, which forgets My part whatever the erase kept.
+        // A new launch in the same data root reads what the device kept: nothing.
         app.terminate()
-        app.launchArguments.removeAll { $0 == "-plResetStore" }
         app.launch()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
         app.assertNewInstallChoices("on the next launch")

@@ -39,14 +39,13 @@ final class SongOrderUITests: UITestCase {
 
     /// `shown` true starts with the Display switch on, whatever an earlier run left on the simulator; false reads what it left.
     private func launch(route: String, state: String = "", shown: Bool = true, extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
+        var arguments: [String] =
             [
-                "-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
+                "-plRoute", route, "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
                 "-appearance", "Light",
             ] + (shown ? ["-songOrder", "YES"] : []) + extra
-        if !state.isEmpty { app.launchArguments += ["-plState", state] }
-        app.launch()
+        if !state.isEmpty { arguments += ["-plState", state] }
+        let app = launch(LaunchScenario(arguments: arguments))
         return app
     }
 

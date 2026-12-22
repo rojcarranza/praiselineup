@@ -7,9 +7,7 @@ import XCTest
 /// reads them, and church admins reach the Calendar link in Members.
 final class ChurchEventsUITests: UITestCase {
     private func launch(_ route: String, _ state: String) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", state]
-        app.launch()
+        let app = launch(LaunchScenario(arguments: ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-plState", state], freshRoot: true))
         return app
     }
 

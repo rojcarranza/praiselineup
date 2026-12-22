@@ -10,13 +10,12 @@ final class LibraryHomeUITests: UITestCase {
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func launch(state: String?) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", "library", "-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light",
+        var arguments: [String] = [
+            "-plRoute", "library", "-smallestTextSize", "14", "-appearance", "Light",
             "-showStarterSongs", "1",
         ]
-        if let state { app.launchArguments += ["-plState", state] }
-        app.launch()
+        if let state { arguments += ["-plState", state] }
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         return app
     }
 

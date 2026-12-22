@@ -23,9 +23,8 @@ final class LightThemePickerUITests: UITestCase {
                 return true
             }
         }
-        let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "settings", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", appearance] + extra
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "settings", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", appearance] + extra))
         XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 15), "Settings did not open")
         return app
     }

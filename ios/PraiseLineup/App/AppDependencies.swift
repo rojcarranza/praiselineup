@@ -2,7 +2,7 @@ import PracticeAudio
 import SwiftUI
 
 /// Everything the app is made of, built once at start-up in one place, from the launch arguments `LaunchState` and `LaunchRoute` read. A
-/// launch with none builds the live app; a UI test or a picture launch (`-plResetStore`, `-plRoute`, `-plState`, ...) builds the same
+/// launch with none builds the live app; a UI test or a picture launch (`-plDataRoot`, `-plRoute`, `-plState`, ...) builds the same
 /// objects with the test's stand-ins and set-up. Each type is given what it needs here, so no file outside `App/` reads `LaunchState`,
 /// `LaunchRoute` or `CommandLine`.
 struct AppDependencies {
@@ -36,11 +36,8 @@ struct AppDependencies {
         PLNavigationAppearance.apply()
         StageActivity.shared.endLeftoversAtLaunch()
         installSwitches(launch)
-        let resets = LaunchState.resetsStore
-        // Before the settings read what is kept, and before the state below picks a part for this launch.
-        if resets { DisplaySettings.forgetPlays() }
         let settings = DisplaySettings()
-        let store = ChurchStore(reset: resets)
+        let store = ChurchStore()
         store.launchOptions = StoreLaunchOptions(
             forcedStarterSongs: LaunchState.forcedStarterSongs, teamSize: launch.int("team"), showsGuide: launch.flag("guide") == true,
             sampleAway: launch.sampleAway)
@@ -57,12 +54,6 @@ struct AppDependencies {
             default: store.setIdentity(.leader)
             }
         }
-        if resets {
-            DeviceKeys.forgetAll(in: .standard)
-            TunerChoice.forget()
-            TunerReference.forget()
-            PracticeModel.shared.forget()
-        }
         #if DEBUG
             launch.seedPractice(.shared)
         #endif
@@ -73,7 +64,7 @@ struct AppDependencies {
         store.onSongRenamed = { old, new in recordings.handle(.songRenamed(from: old, to: new)) }
         let (spotify, playback) = makeSpotify(launch, route: route, recordings: recordings)
         let appleMusic = makeAppleMusic(launch, route: route, recordings: recordings)
-        let account = AccountModel(store: store, storage: resets ? MemorySessionStorage() : KeychainSessionStorage())
+        let account = AccountModel(store: store, storage: sessionStorage())
         SessionMirror.shared.set(account.isSignedIn)
         let appStatus = AppStatusModel(account: account)
         appStatus.forcedOn = LaunchState.switchedOn
@@ -110,8 +101,14 @@ struct AppDependencies {
             songEditorDemo: launch["editor"], firstRunRoute: route.firstRun, inviteCode: LaunchState.openLink.flatMap(ServerConfig.inviteCode(in:)))
     }
 
+    /// A launch with a data root keeps the session in that root, so it neither meets an earlier test's nor leaves one in the Keychain.
+    private static func sessionStorage() -> SessionStorage {
+        DataRoot.current.map { FileSessionStorage(folder: $0.folder) } ?? KeychainSessionStorage()
+    }
+
     /// The types that keep one setting for the whole app are given it here, before anything reads it.
     @MainActor private static func installSwitches(_ launch: LaunchState) {
+        PracticeDefaults.current = DataRoot.defaults
         AudioOutput.isSilent = LaunchState.silentAudio
         Tuner.demoState = launch["tuner"].flatMap { $0.hasPrefix("demo") ? $0 : nil }
         SongPartsSource.showsDemoLyrics = launch["parts"] == "demo"
@@ -142,7 +139,7 @@ struct AppDependencies {
     /// A launch that starts from an empty store keeps no timings either, so a test never meets one an earlier run kept; a debug launch can name the
     /// file (`-plTimingStore`) and make the services fail (`-plTimingServices`).
     @MainActor private static func makeChordTimer() -> ChordTimer {
-        let store = LaunchState.timingStoreFile.map { ChordTimingStore(file: $0) } ?? (LaunchState.resetsStore ? ChordTimingStore(file: nil) : .standard)
+        let store = LaunchState.timingStoreFile.map { ChordTimingStore(file: $0) } ?? .standard
         switch LaunchState.timingServices {
         case "offline":
             return ChordTimer(store: store, lyrics: { _ in throw URLError(.notConnectedToInternet) }, tempo: { _ in throw URLError(.notConnectedToInternet) })

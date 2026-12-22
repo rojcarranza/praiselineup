@@ -28,10 +28,9 @@ final class FirstRunUITests: UITestCase {
     }
 
     func launch(_ id: String, name: String, extra: [String] = [], readsDeviceChoices: Bool = false) -> XCUIApplication {
-        let app = XCUIApplication()
         let choices = readsDeviceChoices ? [] : ["-myPart", "Chords", "-smallestTextSize", "14"]
-        app.launchArguments = ["-plResetStore"] + choices + ["-plTestSignIn", id, "-plTestName", name, "-plServer", server.absoluteString] + extra
-        app.launch()
+        var arguments: [String] = [] + choices + ["-plTestSignIn", id, "-plTestName", name] + extra
+        let app = launch(LaunchScenario(server: server, arguments: arguments, freshRoot: true))
         // Every journey here starts on Welcome. The first launch after an install can still be zooming in from the Home Screen when
         // launch() returns; a tap then finds no point to land on ({-1, -1}) and Welcome stays as it was (seen once in eighty runs).
         let welcome = app.buttons["I have an invite code"]

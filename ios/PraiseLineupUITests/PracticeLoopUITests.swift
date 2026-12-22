@@ -9,13 +9,12 @@ final class PracticeLoopUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(state: String = "playing=1,practice=36,autoScroll=1", extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
-            [
-                "-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
-                "-plState", state,
-            ] + extra
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
+                    "-plState", state,
+                ] + extra, freshRoot: true))
         return app
     }
 

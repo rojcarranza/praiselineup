@@ -3,9 +3,11 @@
 #
 # The live sync tests (SyncLiveTests), the first-run UI tests (FirstRunUITests), the lineup-server UI tests (LineupServerChurchUITests)
 # and the two-device journey (TwoDeviceJourney) need a real server. They must never use the shared test server, which holds the church's real songs, and two
-# runs must never meet. So this script starts the backend's server (its checkout is PL_BACKEND_DIR, default
-# ~/Dev/github.com/rojcarranza/praiselineup-backend) on a free port of 127.0.0.1, against a database made for this run alone in the
-# backend's test Postgres (docker container praiselineup-test-pg, started if it is not running). It runs the command with the server's
+# runs must never meet. So this script starts the backend's server on a free port of 127.0.0.1, against a database made for this run alone in the
+# backend's test Postgres (docker container praiselineup-test-pg, started if it is not running).
+# The backend is the commit ios/Tools/backend-commit pins, checked out into a scratch clone of its own from the clone PL_BACKEND_SOURCE
+# (default ~/Dev/github.com/rojcarranza/praiselineup-backend), so the Mac's clone being behind or on another branch changes nothing.
+# PL_BACKEND_DIR names a checkout to run as it is instead. It runs the command with the server's
 # address in TEST_RUNNER_PL_SYNC_SERVER, TEST_RUNNER_PL_FIRSTRUN_SERVER, TEST_RUNNER_PL_LINEUP_SERVER and TEST_RUNNER_PL_JOURNEY_SERVER,
 # then stops the server and drops the database, whatever the command did, and exits with the command's status.
 #
@@ -15,16 +17,46 @@
 set -u
 
 [ "$#" -gt 0 ] || { echo "usage: with_local_server.sh <command> [arguments]" >&2; exit 2; }
-backend="${PL_BACKEND_DIR:-$HOME/Dev/github.com/rojcarranza/praiselineup-backend}"
-[ -f "$backend/Package.swift" ] || { echo "The backend is not at $backend. Set PL_BACKEND_DIR to its folder." >&2; exit 1; }
-# A clone behind its origin lacks routes the app's tests need (the licensed catalog test failed for it as if the app were broken), so a
-# clone on a branch that is behind its origin/main stops the run. A detached checkout, such as the nightly's own of origin/main, is
-# tested as it is: fetching there could move origin/main past the commit the run was made to test. PL_ALLOW_STALE_BACKEND=1 tests the
-# clone anyway.
-if [ -z "${PL_ALLOW_STALE_BACKEND:-}" ] && git -C "$backend" symbolic-ref -q HEAD > /dev/null 2>&1; then
-  git -C "$backend" fetch --quiet origin main || echo "Could not fetch the backend's origin." >&2
-  behind=$(git -C "$backend" rev-list --count HEAD..origin/main 2> /dev/null || echo 0)
-  [ "${behind:-0}" -eq 0 ] || { echo "The backend clone $backend is $behind commits behind its origin/main: update it, or set PL_BACKEND_DIR to another checkout, or PL_ALLOW_STALE_BACKEND=1 to test it as it is." >&2; exit 1; }
+here=$(cd "$(dirname "$0")" && pwd)
+if [ -n "${PL_BACKEND_DIR:-}" ]; then
+  # A checkout named by the caller (the nightly run's own checkout of origin/main, a backend change under test) is run as it is.
+  backend="$PL_BACKEND_DIR"
+  [ -f "$backend/Package.swift" ] || { echo "The backend is not at $backend. Set PL_BACKEND_DIR to its folder." >&2; exit 1; }
+  # A clone behind its origin lacks routes the app's tests need (the licensed catalog test failed for it as if the app were broken), so a
+  # clone on a branch that is behind its origin/main stops the run. A detached checkout, such as the nightly's own of origin/main, is
+  # tested as it is: fetching there could move origin/main past the commit the run was made to test. PL_ALLOW_STALE_BACKEND=1 tests the
+  # clone anyway.
+  if [ -z "${PL_ALLOW_STALE_BACKEND:-}" ] && git -C "$backend" symbolic-ref -q HEAD > /dev/null 2>&1; then
+    git -C "$backend" fetch --quiet origin main || echo "Could not fetch the backend's origin." >&2
+    behind=$(git -C "$backend" rev-list --count HEAD..origin/main 2> /dev/null || echo 0)
+    [ "${behind:-0}" -eq 0 ] || { echo "The backend clone $backend is $behind commits behind its origin/main: update it, or set PL_BACKEND_DIR to another checkout, or PL_ALLOW_STALE_BACKEND=1 to test it as it is." >&2; exit 1; }
+  fi
+else
+  # Without PL_BACKEND_DIR the server is the backend at the commit this repository pins (ios/Tools/backend-commit), checked out into a
+  # scratch clone of its own, so what the Mac's clone holds (behind, ahead, on a branch of its own work) cannot change a run.
+  pin_file="${PL_BACKEND_PIN_FILE:-$here/backend-commit}"
+  pinned=$(grep -E '^[0-9a-f]{40}$' "$pin_file" 2> /dev/null | head -n 1)
+  [ -n "$pinned" ] || { echo "$pin_file names no backend commit (a line of 40 hex digits)." >&2; exit 1; }
+  source_clone="${PL_BACKEND_SOURCE:-$HOME/Dev/github.com/rojcarranza/praiselineup-backend}"
+  backend="${PL_BACKEND_CHECKOUTS:-$HOME/Library/Caches/PraiseLineup/backend-checkouts}/$pinned"
+  if [ "$(git -C "$backend" rev-parse HEAD 2> /dev/null)" != "$pinned" ]; then
+    [ -d "$source_clone/.git" ] || [ -f "$source_clone/HEAD" ] || { echo "The backend is not cloned at $source_clone. Set PL_BACKEND_SOURCE to a clone of it." >&2; exit 1; }
+    # A fetch only adds the backend's objects to the clone; its checkout and branches stay as they are.
+    git -C "$source_clone" cat-file -e "$pinned^{commit}" 2> /dev/null || git -C "$source_clone" fetch --quiet origin || echo "Could not fetch the backend's origin." >&2
+    git -C "$source_clone" cat-file -e "$pinned^{commit}" 2> /dev/null || { echo "The backend clone $source_clone does not hold the pinned commit $pinned." >&2; exit 1; }
+    rm -rf "$backend"
+    mkdir -p "$(dirname "$backend")" || exit 1
+    if ! { git clone --quiet --no-checkout "$source_clone" "$backend" && git -C "$backend" checkout --quiet --detach "$pinned"; }; then
+      rm -rf "$backend"
+      echo "Could not check out the pinned backend commit $pinned." >&2
+      exit 1
+    fi
+  else
+    # A reused checkout starts clean: a build can rewrite Package.resolved.
+    git -C "$backend" reset --quiet --hard "$pinned" && git -C "$backend" clean --quiet -fd
+  fi
+  [ -f "$backend/Package.swift" ] || { echo "The pinned backend commit $pinned has no Package.swift." >&2; exit 1; }
+  echo "Backend $pinned, the commit ios/Tools/backend-commit pins, checked out in $backend" >&2
 fi
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 export PATH="$HOME/.rd/bin:$PATH"

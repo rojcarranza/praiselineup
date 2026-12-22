@@ -43,6 +43,7 @@ final class TwoDeviceJourney: UITestCase {
     func testPhaseALeaderCreatesTheChurchPublishesTheLineupAndTurnsOnNotifications() throws {
         try phase("A")
         let app = launch(leaderID, name: leaderName, reset: true)
+        keepRoot("leader")
         wait(app.staticTexts["Your songs, in your key, ready to play."], 10, "a fresh app opens on Welcome")
         app.buttons["Get started"].tap()
         app.buttons["choice-church"].tap()
@@ -90,7 +91,7 @@ final class TwoDeviceJourney: UITestCase {
         shoot("a4-leader-sunday-lineup")
         app.terminate()
 
-        // Opened again without the reset, the session goes to the Keychain; the leader turns notifications on.
+        // Opened again without the reset, the session stays in the data root; the leader turns notifications on.
         keepSignedIn(leaderID, name: leaderName)
         let again = launch(leaderID, name: leaderName, reset: false, route: "notifications")
         allowNotifications(again, picture: "a5-leader-notifications-on")
@@ -101,6 +102,7 @@ final class TwoDeviceJourney: UITestCase {
         try phase("B")
         let shared = try loadShared()
         let app = launch(memberID, name: memberName, reset: true, extra: ["-plOpenLink", shared.link])
+        keepRoot("member")
         // The app reads the link before its first frame and first run opens on Join, so Welcome never shows (issue #157).
         wait(app.staticTexts["Join with a code"], 20, "a fresh app given the invite link opens on Join")
         XCTAssertEqual(app.textFields["invite-code"].value as? String, shared.code, "the link's code is in the field")
@@ -152,7 +154,7 @@ final class TwoDeviceJourney: UITestCase {
         team.terminate()
 
         let settings = launch(memberID, name: memberName, reset: false, route: "notifications")
-        XCTAssertFalse(settings.buttons["Sign in"].waitForExistence(timeout: 3), "the app remembers the member's session")
+        XCTAssertFalse(settings.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "the app remembers the member's session")
         allowNotifications(settings, picture: "b6-member-notifications-on")
     }
 
@@ -160,8 +162,9 @@ final class TwoDeviceJourney: UITestCase {
     /// (phase D), the leader posts an announcement.
     func testPhaseCLeaderSeesTheReadyMarkAndThePostAndPostsAnAnnouncement() throws {
         try phase("C")
+        try resumeRoot("leader")
         let app = launch(leaderID, name: leaderName, reset: false)
-        XCTAssertFalse(app.buttons["Sign in"].waitForExistence(timeout: 3), "the app remembers the leader's session")
+        XCTAssertFalse(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "the app remembers the leader's session")
         wait(app.staticTexts["1 of 2 teammates ready"], 60, "the member's ready marks reach the leader")
         shoot("c1-leader-teammate-ready")
         app.terminate()
@@ -187,8 +190,9 @@ final class TwoDeviceJourney: UITestCase {
     /// The push makes the open app fetch the feed; without one, its next fetch of the feed comes after this wait.
     func testPhaseDMemberSeesTheAnnouncementAndThePushBanner() throws {
         try phase("D")
+        try resumeRoot("member")
         let app = launch(memberID, name: memberName, reset: false, route: "team")
-        XCTAssertFalse(app.buttons["Sign in"].waitForExistence(timeout: 3), "the app remembers the member's session")
+        XCTAssertFalse(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "the app remembers the member's session")
         wait(app.staticTexts[request], 20, "the member's own post is in the feed")
         mark("member-waiting")
         let banner = springboard.descendants(matching: .any)
@@ -222,18 +226,16 @@ final class TwoDeviceJourney: UITestCase {
     // MARK: Driving the app
 
     private func launch(_ id: String, name: String, reset: Bool, route: String? = nil, extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
-            [
-                "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name, "-showStarterSongs", "1", "-plServer",
-                server.absoluteString,
-            ]
-            + (reset ? ["-plResetStore"] : []) + (route.map { ["-plRoute", $0] } ?? []) + extra
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                server: server,
+                arguments: [
+                    "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name, "-showStarterSongs", "1",
+                ] + (route.map { ["-plRoute", $0] } ?? []) + extra, freshRoot: reset))
         return app
     }
 
-    /// Opened once without the reset, the test sign-in from Welcome puts the session in the Keychain, so later launches
+    /// Opened once without the reset, the test sign-in from Welcome puts the session in the data root, so later launches
     /// follow their route; a sign-in from Welcome lands on This Sunday whatever the route says. It signs in with Welcome's
     /// "I already have an account", which opens no keyboard: Join focuses its code field, and a tap made while the keyboard
     /// slides in goes to the keyboard's window, so Join's sign-in button sometimes never ran (issue #145).
@@ -292,6 +294,14 @@ final class TwoDeviceJourney: UITestCase {
     private var sharedFile: URL { dir.appendingPathComponent("journey.json") }
     private func save(_ shared: Shared) throws { try JSONEncoder().encode(shared).write(to: sharedFile) }
     private func loadShared() throws -> Shared { try JSONDecoder().decode(Shared.self, from: Data(contentsOf: sharedFile)) }
+    /// Phases A and C run on one simulator and B and D on another, each as its own test run, so a run's data root is handed on in a file:
+    /// C and D open the root their role's first phase made, with the session and store it saved, as main's launches without a reset did.
+    private func keepRoot(_ role: String) {
+        try? dataRoot.write(to: dir.appendingPathComponent("root-\(role)"), atomically: true, encoding: .utf8)
+    }
+    private func resumeRoot(_ role: String) throws {
+        resumeDataRoot(try String(contentsOf: dir.appendingPathComponent("root-\(role)"), encoding: .utf8))
+    }
     private func mark(_ name: String) { FileManager.default.createFile(atPath: dir.appendingPathComponent(name).path, contents: nil) }
 
     private func waitForMark(_ name: String, _ timeout: TimeInterval) -> Bool {

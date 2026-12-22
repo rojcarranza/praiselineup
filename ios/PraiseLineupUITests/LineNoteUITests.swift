@@ -11,9 +11,9 @@ final class LineNoteUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(route: String = "song-grace", state: String = "me=member") -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-plResetStore", "-plState", state]
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-plState", state], freshRoot: true))
         return app
     }
 

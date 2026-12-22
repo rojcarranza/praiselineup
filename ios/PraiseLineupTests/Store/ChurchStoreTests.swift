@@ -95,7 +95,7 @@ final class ChurchStoreTests: XCTestCase {
         XCTAssertFalse(p.fit)
         XCTAssertEqual(p.size, 20)
         XCTAssertEqual(p.columns, 2)
-        XCTAssertEqual(ChurchStore(directory: dir, reset: true).prefs("holy"), SongPrefs(), "-plResetStore starts clean")
+        XCTAssertEqual(ChurchStore(directory: dir, reset: true).prefs("holy"), SongPrefs(), "reset: true starts clean")
     }
 
     /// Library fixes (PLS-492 combine-key): a mix is in one of the two songs' keys, never a key a changed song left behind.

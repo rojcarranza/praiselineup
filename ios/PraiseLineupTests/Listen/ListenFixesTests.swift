@@ -115,7 +115,7 @@ final class ListenFixesTests: XCTestCase {
         XCTAssertNil(RememberedPlaylists(defaults: d).id(for: "local-date"))
     }
 
-    // Intent (a leftover pasted link failed SongChartUITests.testListenSheetKeepsAPastedLink): a launch from an empty store forgets every
+    // Intent (a leftover pasted link failed SongChartUITests.testListenSheetKeepsAPastedLink): Start over and an erasing sign-out forget every
     // song's and date's Listen keys, a pasted link included, and leaves the device's other settings as they are.
     func testAFreshStoreForgetsEveryListenKey() {
         let d = defaults()

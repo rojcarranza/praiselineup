@@ -6,10 +6,9 @@ final class SundayUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(route: String, state: String = "", extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
-        if !state.isEmpty { app.launchArguments += ["-plState", state] }
-        app.launch()
+        var arguments: [String] = ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
+        if !state.isEmpty { arguments += ["-plState", state] }
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         return app
     }
 

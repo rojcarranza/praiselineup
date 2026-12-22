@@ -12,11 +12,10 @@ extension XCUIApplication {
         displaySegment("appearance", "Dark").tap()
         let sunrise = buttons["light-theme-sunrise"]
         reveal(sunrise, file: file, line: line)
-        // From Volt by day, so the pick always changes the app icon, whatever this simulator was left with.
-        if sunrise.isSelected {
-            buttons["light-theme-volt"].tap()
-            closeIconAlert()
-        }
+        // From Volt by day, so the pick always changes the app icon. The icon is the simulator's, not this launch's data root, so an
+        // earlier test can have left Sunrise on it while the app's own choice reads Volt: the pick of Volt changes it back, or changes nothing.
+        buttons["light-theme-volt"].tap()
+        closeIconAlert()
         sunrise.tap()
         XCTAssertTrue(closeIconAlert(), "picking Sunrise changes the app icon", file: file, line: line)
         displaySegment("stage-appearance", "Light").tap()

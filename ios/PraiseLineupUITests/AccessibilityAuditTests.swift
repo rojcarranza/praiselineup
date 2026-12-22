@@ -125,14 +125,13 @@ final class AccessibilityAuditTests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     func launch(route: String, extra: [String] = [], reset: Bool = true) -> XCUIApplication {
-        let app = XCUIApplication()
         let part = route == "stage-drums" ? "Drums" : "Chords"
         // `song-edit` is Amazing Grace's chart open for editing (PLS-112, done when: "the accessibility audit passes in edit mode").
-        app.launchArguments =
-            ["-plRoute", route == "stage-drums" ? "stage" : route == "song-edit" ? "song-grace" : route] + (reset ? ["-plResetStore"] : []) + [
+        var arguments: [String] =
+            ["-plRoute", route == "stage-drums" ? "stage" : route == "song-edit" ? "song-grace" : route] + [
                 "-myPart", part, "-smallestTextSize", "14", "-showStarterSongs", "1",
             ] + extra
-        app.launch()
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: reset))
         return app
     }
 

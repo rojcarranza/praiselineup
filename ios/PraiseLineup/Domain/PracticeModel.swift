@@ -22,7 +22,7 @@ final class PracticeModel {
     /// When the reminder comes, in minutes after midnight on this device's clock.
     private(set) var reminderMinutes: Int
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = DataRoot.defaults) {
         self.defaults = defaults
         log = defaults.data(forKey: Self.logKey).flatMap { try? JSONDecoder().decode(PracticeLog.self, from: $0) } ?? PracticeLog()
         let goal = defaults.integer(forKey: Self.goalKey)
