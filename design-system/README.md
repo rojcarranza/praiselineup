@@ -150,7 +150,7 @@ These files are ahead of the Claude Design page, which still has to be brought i
   At the default sizes the title row and the song row are as drawn.
   Mark ready (`PLReadyCheck`) keeps its words on one line at the default text size, also in the song page's narrow chart column; from the accessibility sizes it may wrap between words.
 - Combine songs' song pickers (the songs read model task, built in the app first and recorded here; the Claude Design page could not be reached from a crew session, and its standalone product is closing): `ui_kits/ios/MergeScreen.jsx`'s `SongPick` draws a dropdown with an entry for every song, and the app instead opens a large sheet with one search and every listed song A to Z as song rows, drawn lazily. `delivered/components/lists/combine-song-sheet.card.html` draws the sheet.
-  Ahead of the Claude Design page, which still has to be brought in line.
+  The card is also on the Claude Design page (added through its Ask Claude, at the same path); the page's `MergeScreen.jsx` still draws the dropdown and has not been brought in line.
 
 ## Updating
 
