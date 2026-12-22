@@ -414,18 +414,18 @@ extension SavedState {
     // MARK: Sundays
 
     /// The next Sunday at ten, for a church that has no Sunday on the server yet.
-    static func placeholderService(now: Date = PLClock.now, calendar: Calendar = .current) -> Service {
+    static func placeholderService(now: Date = PLClock.now, calendar: Calendar = .current) -> GroupDate {
         let next =
             calendar.nextDate(
                 after: calendar.startOfDay(for: now).addingTimeInterval(-1), matching: DateComponents(hour: 10, minute: 0, weekday: 1),
                 matchingPolicy: .nextTime) ?? now
-        return Service(id: "s-\(Int(next.timeIntervalSince1970))", date: next)
+        return GroupDate(id: "s-\(Int(next.timeIntervalSince1970))", date: next)
     }
 
     /// The services shown, never none because This Sunday reads the first: the schedule saved from the server from today on, or one
     /// empty Sunday when there is none yet. Without a church it is the sample schedule, or the copy kept for signing back in, which
     /// can be empty.
-    func serviceList(now: Date = PLClock.now) -> [Service] {
+    func serviceList(now: Date = PLClock.now) -> [GroupDate] {
         let today = Calendar.current.startOfDay(for: now)
         let shown = isSynced ? (services ?? []).filter { $0.date >= today }.sorted { $0.date < $1.date } : services ?? SampleGroup.schedule
         return shown.isEmpty ? [Self.placeholderService(now: now)] : shown
@@ -480,7 +480,7 @@ extension SavedState {
     }
 
     /// The body that saves a Sunday's date, link and script note on the server. The reference link is the Sunday's `notes`.
-    func sundayBody(_ service: Service) -> SundayBody {
+    func sundayBody(_ service: GroupDate) -> SundayBody {
         let lineup = lineup(for: service.id)
         return SundayBody(
             serviceAt: service.date, notes: lineup.link ?? "", scriptNote: lineup.scriptNote ?? "", kind: service.kind.rawValue, place: service.place,
@@ -488,7 +488,7 @@ extension SavedState {
     }
 
     /// A Sunday from the server as the app keeps it: the service and its lineup. The reference link is the Sunday's `notes`.
-    func apply(_ d: SundayDTO, from current: SetlistPhase = .none) -> (Service, Lineup) {
+    func apply(_ d: SundayDTO, from current: SetlistPhase = .none) -> (GroupDate, Lineup) {
         var assignments: [String: PersonKey] = [:]
         for role in d.roles {
             // A member by account, while the list holds them; a person without the app by the name they go by.
@@ -509,7 +509,7 @@ extension SavedState {
         let lineup = Lineup(entries: entries, scriptNote: d.scriptNote.isEmpty ? nil : d.scriptNote, link: d.notes.isEmpty ? nil : d.notes)
         let state = current.after(.pulled(publishedAt: d.publishedAt, firstPublishedAt: d.firstPublishedAt, songCount: d.songs.count))
         return (
-            Service(
+            GroupDate(
                 id: d.id.uuidString, date: d.serviceAt, lineup: state, assignments: assignments, kind: DateKind(rawValue: d.kind) ?? .service,
                 place: d.place, sets: d.sets.map { GigSet(name: $0.name, minutes: $0.minutes) }), lineup
         )

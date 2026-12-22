@@ -587,7 +587,7 @@ struct SyncState: Codable, Equatable {
     var legacySundayClientIDs: [String: String]?
     var legacyEventsTried: Set<String>?
     var legacyEventsLeaving: [String: GroupEvent]?
-    var legacySundaysLeaving: [String: Service]?
+    var legacySundaysLeaving: [String: GroupDate]?
 
     private enum CodingKeys: String, CodingKey {
         case churchID, since, lastSyncedAt, outbox, songVersions, readyMarks, cantMake, unavailable, away, conflicts, starters, catalog, adopted, lastRefusal
@@ -635,7 +635,7 @@ extension SyncState {
         legacySundayClientIDs = try c.decodeIfPresent([String: String].self, forKey: .legacySundayClientIDs)
         legacyEventsTried = try c.decodeIfPresent(Set<String>.self, forKey: .legacyEventsTried)
         legacyEventsLeaving = try c.decodeIfPresent([String: GroupEvent].self, forKey: .legacyEventsLeaving)
-        legacySundaysLeaving = try c.decodeIfPresent([String: Service].self, forKey: .legacySundaysLeaving)
+        legacySundaysLeaving = try c.decodeIfPresent([String: GroupDate].self, forKey: .legacySundaysLeaving)
     }
 
     /// The one move of a first save. Answers the key a first save goes with after `.start`.
@@ -651,7 +651,7 @@ extension SyncState {
 
 extension SyncState {
     /// Gives each date deleted here after its first save started the same change as the schedule's, through the first save's one move.
-    mutating func mapLeavingSundays(_ change: (Service) -> Service) {
+    mutating func mapLeavingSundays(_ change: (GroupDate) -> GroupDate) {
         for (id, save) in firstSaves {
             if case .sunday(let service)? = save.leaving { firstSave(.deletedHere(.sunday(change(service))), for: id) }
         }

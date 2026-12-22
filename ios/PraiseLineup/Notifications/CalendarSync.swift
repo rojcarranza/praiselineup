@@ -14,9 +14,9 @@ struct CalendarEntry: Equatable, Codable {
 /// What the person's calendar should hold, from the schedule: one event per upcoming service they play a part in, and one per church event
 /// of the churches they are in (PLS-309).
 enum CalendarPlan {
-    static let length = Service.length
+    static let length = GroupDate.length
 
-    static func entries(services: [Service], me: PersonKey, team: String, now: Date = PLClock.now) -> [String: CalendarEntry] {
+    static func entries(services: [GroupDate], me: PersonKey, team: String, now: Date = PLClock.now) -> [String: CalendarEntry] {
         var result: [String: CalendarEntry] = [:]
         for service in services where service.date >= now {
             let roles = service.roles(of: me)
@@ -76,7 +76,7 @@ struct EventKitCalendar: CalendarWriting {
 
 /// One group's services and the name its events carry.
 struct CalendarGroup: Equatable {
-    var services: [Service]
+    var services: [GroupDate]
     var team: String
     /// The church's events, and its name for their titles; none for a band.
     var events: [GroupEvent] = []
@@ -201,7 +201,7 @@ final class CalendarSync {
     }
 
     /// One group's schedule; see `refresh(groups:me:now:)`.
-    func refresh(services: [Service], me: PersonKey, team: String, now: Date = PLClock.now) {
+    func refresh(services: [GroupDate], me: PersonKey, team: String, now: Date = PLClock.now) {
         refresh(groups: [CalendarGroup(services: services, team: team)], me: me, now: now)
     }
 

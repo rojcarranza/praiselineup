@@ -278,7 +278,7 @@ final class GroupSyncTests: XCTestCase {
     }
 
     func testADeleteAfterTheFirstSaveStartedIsKeptButOneBeforeItIsNot() {
-        let service = Service(id: "s", date: .now)
+        let service = GroupDate(id: "s", date: .now)
         XCTAssertNil(FirstSave.after(.deletedHere(.sunday(service)), from: nil))
         let started = FirstSave.after(.start(.sunday, key: "k"), from: nil)
         let left = FirstSave.after(.deletedHere(.sunday(service)), from: started)
@@ -294,7 +294,7 @@ final class GroupSyncTests: XCTestCase {
         json["songClientIDs"] = ["song-1": "key-1"]
         json["sundayClientIDs"] = ["sun-1": "key-2"]
         json["eventsTried"] = ["ev-1"]
-        let service = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Service(id: "sun-2", date: Date(timeIntervalSince1970: 0))))
+        let service = try JSONSerialization.jsonObject(with: JSONEncoder().encode(GroupDate(id: "sun-2", date: Date(timeIntervalSince1970: 0))))
         json["sundayClientIDs"] = ["sun-1": "key-2", "sun-3": "key-3"]
         json["sundaysLeaving"] = ["sun-2": service, "sun-3": service]
         let event = try JSONSerialization.jsonObject(

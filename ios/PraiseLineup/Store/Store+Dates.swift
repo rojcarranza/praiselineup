@@ -13,10 +13,10 @@ struct StagePlace: Hashable {
 
 /// What a page that holds a date's id finds (`SavedState.lookup`).
 enum DateLookup: Equatable {
-    case here(Service)
+    case here(GroupDate)
     case arriving
     case gone
-    case ended(Service)
+    case ended(GroupDate)
 }
 
 /// What an event page that holds an event's id finds (`SavedState.lookup(event:)`), shaped like `DateLookup`.
@@ -30,7 +30,7 @@ enum EventLookup: Equatable {
 
 /// When a song was last in an earlier setlist of the group, for the mark in the setlist editor and in Add from library (PRD screen 8).
 struct LastUsed: Equatable {
-    var service: Service
+    var service: GroupDate
     /// The use is one of the `LastUsed.window` counted dates before the planned one.
     var recent: Bool
     /// How many dates before the planned one count as recent.
@@ -49,7 +49,7 @@ extension Store {
     }
 
     /// One date by the id a page was opened with, which follows the date to the server's id.
-    func service(_ id: String) -> Service? { lineupStore.service(id) }
+    func service(_ id: String) -> GroupDate? { lineupStore.service(id) }
 
     /// Dates held by the ids they were opened with, as the ids they go by now (the Schedule's open cards).
     func currentServiceIDs(_ ids: Set<String>) -> Set<String> { Set(ids.map(contentState.currentServiceID)) }
@@ -57,7 +57,7 @@ extension Store {
     /// For each song of this group, its latest use before `planned`, read from the whole schedule the editor plans from (the sample one
     /// for a group that is not synced): only services and gigs count, passed or coming, published or draft; a rehearsal, a removed date
     /// (not stored) and the planned date itself do not. `recent` marks a use on one of the 2 counted dates just before.
-    func lastUsed(before planned: Service) -> [String: LastUsed] {
+    func lastUsed(before planned: GroupDate) -> [String: LastUsed] {
         let earlier = fullSchedule.filter { $0.kind != .rehearsal && $0.id != planned.id && $0.date < planned.date }
             .sorted { $0.date > $1.date }
         let recent = Set(earlier.prefix(LastUsed.window).map(\.id))
@@ -79,7 +79,7 @@ extension Store {
 
     /// The whole schedule to save: every stored date, the ones that have passed too, and a shown date not stored yet (the empty one a
     /// group with no date shows). Saving the shown list would drop every date that has passed.
-    var fullSchedule: [Service] {
+    var fullSchedule: [GroupDate] {
         let stored = contentState.services ?? []
         return stored + services.filter { shown in !stored.contains { $0.id == shown.id } }
     }
@@ -87,7 +87,7 @@ extension Store {
     /// The one way to change a date: the id may be the local one a page opened before the server answered, so it is resolved first and
     /// the change is queued under the id the date goes by now. False, with nothing changed, when the date is not on the schedule.
     @discardableResult
-    func changeDate(_ id: String, _ change: (inout Service) -> Void) -> Bool {
+    func changeDate(_ id: String, _ change: (inout GroupDate) -> Void) -> Bool {
         let id = state.currentServiceID(id)
         var all = fullSchedule
         guard let i = all.firstIndex(where: { $0.id == id }) else { return false }
@@ -101,9 +101,9 @@ extension Store {
 
     /// Plans a new date and queues it for the server. The leader builds its setlist next.
     @discardableResult
-    func planDate(kind: DateKind, date: Date, place: String, sets: [GigSet], assignments: [String: PersonKey]) -> Service {
+    func planDate(kind: DateKind, date: Date, place: String, sets: [GigSet], assignments: [String: PersonKey]) -> GroupDate {
         var all = state.services ?? []
-        let service = Service(
+        let service = GroupDate(
             id: newServiceID(for: date), date: date, assignments: assignments, kind: kind,
             place: place.trimmingCharacters(in: .whitespacesAndNewlines), sets: sets)
         all.append(service)

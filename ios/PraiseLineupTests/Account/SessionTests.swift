@@ -62,7 +62,7 @@ final class SessionTests: XCTestCase {
         sync.move(.enqueue(.song("group-song")))
         let marks = ReadyMarks().after(.marked(date: "sun-1", song: "group-song"))
         return GroupRows(
-            songs: [song("group-song", own: false)], services: [Service(id: "sun-1", date: Date(timeIntervalSince1970: 1_800_000_000))],
+            songs: [song("group-song", own: false)], services: [GroupDate(id: "sun-1", date: Date(timeIntervalSince1970: 1_800_000_000))],
             lineups: ["sun-1": Lineup(entries: [LineupEntry(songID: "group-song")])], readyMarks: marks, teamBpm: ["group-song": 80],
             dismissedAnnouncement: "Rehearsal moved", team: TeamState(posts: SampleTeam.posts(now: .now)), sync: sync,
             sharedInk: ["group-song": [InkLayer(key: "D", capo: 0, lyricsOnly: false, author: "Daniel")]],

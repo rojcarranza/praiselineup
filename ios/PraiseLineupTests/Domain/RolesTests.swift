@@ -21,7 +21,7 @@ final class RolesTests: XCTestCase {
         XCTAssertTrue(store.addRole("  Devotion "))
         XCTAssertEqual(store.parts.last, "Devotion")
         XCTAssertTrue(store.services.allSatisfy { $0.member(for: "Devotion") == nil }, "unassigned until filled")
-        XCTAssertEqual(store.parts.count, ServiceRole.allCases.count + 1)
+        XCTAssertEqual(store.parts.count, DateRole.allCases.count + 1)
     }
 
     func testAddedRoleSurvivesARelaunch() {
@@ -34,7 +34,7 @@ final class RolesTests: XCTestCase {
         let store = makeStore()
         XCTAssertFalse(store.addRole("keys"))
         XCTAssertFalse(store.addRole("   "))
-        XCTAssertEqual(store.parts.count, ServiceRole.allCases.count)
+        XCTAssertEqual(store.parts.count, DateRole.allCases.count)
     }
 
     func testTheListStopsAtTwenty() {
@@ -45,13 +45,13 @@ final class RolesTests: XCTestCase {
     }
 
     func testIconsAreGuessedFromTheName() {
-        XCTAssertEqual(ServiceRole.icon(forPart: "Devotion"), "book-open")
-        XCTAssertEqual(ServiceRole.icon(forPart: "Welcome team"), "hand-heart")
-        XCTAssertEqual(ServiceRole.icon(forPart: "Sound"), "audio-lines")
-        XCTAssertEqual(ServiceRole.icon(forPart: "Slides"), "presentation")
-        XCTAssertEqual(ServiceRole.icon(forPart: "Kids"), "users")
-        XCTAssertEqual(ServiceRole.icon(forPart: "Keys"), "piano", "default roles keep their icon")
-        XCTAssertEqual(ServiceRole.icon(forPart: "Banner waver"), "user", "nothing fits: a neutral person")
+        XCTAssertEqual(DateRole.icon(forPart: "Devotion"), "book-open")
+        XCTAssertEqual(DateRole.icon(forPart: "Welcome team"), "hand-heart")
+        XCTAssertEqual(DateRole.icon(forPart: "Sound"), "audio-lines")
+        XCTAssertEqual(DateRole.icon(forPart: "Slides"), "presentation")
+        XCTAssertEqual(DateRole.icon(forPart: "Kids"), "users")
+        XCTAssertEqual(DateRole.icon(forPart: "Keys"), "piano", "default roles keep their icon")
+        XCTAssertEqual(DateRole.icon(forPart: "Banner waver"), "user", "nothing fits: a neutral person")
         for name in ["book-open", "hand-heart", "audio-lines", "presentation", "users", "user"] {
             XCTAssertNotNil(PLIcon.symbols[name], "\(name) has a symbol")
         }
@@ -59,9 +59,9 @@ final class RolesTests: XCTestCase {
 
     /// Intent (PLS-592): a part named for a lead instrument, such as Lead guitar, shows that instrument, not the leader's flag.
     func testALeadInstrumentShowsTheInstrumentNotTheFlag() {
-        let guitar = ServiceRole.acousticGuitar.icon
-        XCTAssertEqual(ServiceRole.icon(forPart: "Lead guitar"), guitar)
-        XCTAssertEqual(ServiceRole.icon(forPart: "Lead bass"), guitar)
-        XCTAssertEqual(ServiceRole.icon(forPart: "Worship leader"), ServiceRole.leader.icon, "a leader without an instrument keeps the flag")
+        let guitar = DateRole.acousticGuitar.icon
+        XCTAssertEqual(DateRole.icon(forPart: "Lead guitar"), guitar)
+        XCTAssertEqual(DateRole.icon(forPart: "Lead bass"), guitar)
+        XCTAssertEqual(DateRole.icon(forPart: "Worship leader"), DateRole.leader.icon, "a leader without an instrument keeps the flag")
     }
 }

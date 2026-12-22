@@ -153,10 +153,10 @@ final class GroupsTests: XCTestCase {
         let church = UUID(uuidString: churchID)!
         let me = store.me.key
         store.mutate {
-            $0.services = [Service(id: "gig-1", date: day(11), assignments: ["Drums": me])]
+            $0.services = [GroupDate(id: "gig-1", date: day(11), assignments: ["Drums": me])]
             $0.parked[self.churchID]?.dates = [
-                GroupDate(id: "sun-1", groupID: church, date: day(5), myPart: "Drums", myParts: ["Drums", "Keys"]),
-                GroupDate(id: "sun-2", groupID: church, date: day(12), myPart: nil),
+                GroupDateSummary(id: "sun-1", groupID: church, date: day(5), myPart: "Drums", myParts: ["Drums", "Keys"]),
+                GroupDateSummary(id: "sun-2", groupID: church, date: day(12), myPart: nil),
             ]
         }
         func wanted() -> [CalendarEntry] {
@@ -168,7 +168,7 @@ final class GroupsTests: XCTestCase {
             wanted().map(\.title), ["Sunday band · Keys, Drums", "The Wanderers · Drums"],
             "both groups, the parked one from its dates, none for a date without a part")
         // The leader moves the parked group's date and takes the person off it: the sync answer replaces its dates.
-        store.applyDates([GroupDate(id: "sun-1", groupID: church, date: day(6), myPart: nil)], to: church)
+        store.applyDates([GroupDateSummary(id: "sun-1", groupID: church, date: day(6), myPart: nil)], to: church)
         XCTAssertEqual(wanted().map(\.title), ["The Wanderers · Drums"], "the parked group's stale snapshot is not used once it has fresh dates")
     }
 
@@ -179,7 +179,7 @@ final class GroupsTests: XCTestCase {
         let now = Date()
         store.open(group: church)
         let me = store.me.key
-        store.mutate { $0.services = [Service(id: "sun-1", date: now.addingTimeInterval(5 * 86_400), assignments: ["Drums": me])] }
+        store.mutate { $0.services = [GroupDate(id: "sun-1", date: now.addingTimeInterval(5 * 86_400), assignments: ["Drums": me])] }
         store.open(group: UUID(uuidString: bandID)!)
         XCTAssertEqual(store.state.parked[churchID]?.dates.map(\.id), ["sun-1"], "seeded from the schedule it held when parked")
         func wanted() -> [String] {
@@ -196,10 +196,10 @@ final class GroupsTests: XCTestCase {
         let day = { (n: Double) in now.addingTimeInterval(n * 86_400) }
         let me = store.me.key
         store.mutate {
-            $0.services = [Service(id: "gig-1", date: day(11), assignments: ["Drums": me]), Service(id: "gig-0", date: day(3))]
+            $0.services = [GroupDate(id: "gig-1", date: day(11), assignments: ["Drums": me]), GroupDate(id: "gig-0", date: day(3))]
             $0.parked[self.churchID]?.dates = [
-                GroupDate(id: "sun-1", groupID: UUID(uuidString: self.churchID)!, date: day(5), myPart: nil),
-                GroupDate(id: "old", groupID: UUID(uuidString: self.churchID)!, date: day(-9), myPart: nil),
+                GroupDateSummary(id: "sun-1", groupID: UUID(uuidString: self.churchID)!, date: day(5), myPart: nil),
+                GroupDateSummary(id: "old", groupID: UUID(uuidString: self.churchID)!, date: day(-9), myPart: nil),
             ]
         }
         let dates = store.lineupDates(now: now)
@@ -217,14 +217,14 @@ final class GroupsTests: XCTestCase {
         let church = UUID(uuidString: churchID)!
         store.mutate {
             $0.services = [
-                Service(id: "gig-a", date: day(-2)), Service(id: "gig-b", date: day(-9), kind: .rehearsal), Service(id: "gig-c", date: day(-16)),
-                Service(id: "gig-now", date: Calendar.current.startOfDay(for: now).addingTimeInterval(3_600)), Service(id: "gig-next", date: day(4)),
+                GroupDate(id: "gig-a", date: day(-2)), GroupDate(id: "gig-b", date: day(-9), kind: .rehearsal), GroupDate(id: "gig-c", date: day(-16)),
+                GroupDate(id: "gig-now", date: Calendar.current.startOfDay(for: now).addingTimeInterval(3_600)), GroupDate(id: "gig-next", date: day(4)),
             ]
             $0.parked[self.churchID]?.dates = [
-                GroupDate(id: "sun-3", groupID: church, date: day(-23), myPart: nil, songs: 1),
-                GroupDate(id: "sun-2", groupID: church, date: day(-9), myPart: "Drums", songs: 5),
-                GroupDate(id: "sun-1", groupID: church, date: day(-3), myPart: nil, songs: 1),
-                GroupDate(id: "sun-next", groupID: church, date: day(5), myPart: nil),
+                GroupDateSummary(id: "sun-3", groupID: church, date: day(-23), myPart: nil, songs: 1),
+                GroupDateSummary(id: "sun-2", groupID: church, date: day(-9), myPart: "Drums", songs: 5),
+                GroupDateSummary(id: "sun-1", groupID: church, date: day(-3), myPart: nil, songs: 1),
+                GroupDateSummary(id: "sun-next", groupID: church, date: day(5), myPart: nil),
             ]
         }
         let last2 = store.earlierDates(perGroup: 2, now: now)
@@ -244,9 +244,9 @@ final class GroupsTests: XCTestCase {
         func date(_ year: Int, _ month: Int, _ day: Int) -> Date { calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 10))! }
         store.mutate {
             $0.parked[self.churchID]?.dates = [
-                GroupDate(id: "a", groupID: church, date: date(thisYear, 3, 8), myPart: nil),
-                GroupDate(id: "b", groupID: church, date: date(thisYear, 3, 1), myPart: nil),
-                GroupDate(id: "c", groupID: church, date: date(thisYear - 1, 12, 7), myPart: nil),
+                GroupDateSummary(id: "a", groupID: church, date: date(thisYear, 3, 8), myPart: nil),
+                GroupDateSummary(id: "b", groupID: church, date: date(thisYear, 3, 1), myPart: nil),
+                GroupDateSummary(id: "c", groupID: church, date: date(thisYear - 1, 12, 7), myPart: nil),
             ]
         }
         let months = EarlierDatesScreen.months(store.earlierDates(now: date(thisYear, 4, 1)), thisYear: thisYear)
@@ -262,9 +262,9 @@ final class GroupsTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 1_793_000_000)
         let day = { (n: Double) in now.addingTimeInterval(n * 86_400) }
         store.mutate {
-            $0.services = [Service(id: "reh-0", date: day(3), kind: .rehearsal)]
+            $0.services = [GroupDate(id: "reh-0", date: day(3), kind: .rehearsal)]
             $0.parked[self.churchID]?.dates = [
-                GroupDate(id: "sun-1", groupID: UUID(uuidString: self.churchID)!, date: day(5), myPart: nil, songs: 4, ready: 9)
+                GroupDateSummary(id: "sun-1", groupID: UUID(uuidString: self.churchID)!, date: day(5), myPart: nil, songs: 4, ready: 9)
             ]
         }
         let dates = store.lineupDates(now: now)

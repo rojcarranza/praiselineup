@@ -104,7 +104,7 @@ final class StoreAreasTests: XCTestCase {
 
     func testTheServersDatesForAnotherGroupReplaceTheOnesKept() {
         let store = seeded()
-        let gig = GroupDate(id: "gig-9", groupID: bandID, date: PLClock.now.addingTimeInterval(86_400 * 3), myPart: "Drums", kind: .gig, songs: 2, ready: 1)
+        let gig = GroupDateSummary(id: "gig-9", groupID: bandID, date: PLClock.now.addingTimeInterval(86_400 * 3), myPart: "Drums", kind: .gig, songs: 2, ready: 1)
         store.applyDates([gig], to: bandID)
         XCTAssertEqual(store.lineupDates().filter { $0.group.id == bandID }.map(\.date.id), ["gig-9"])
         XCTAssertEqual(store.lineupDates().filter { $0.group.id == bandID }.first?.progress?.ready, 1)

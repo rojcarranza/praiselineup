@@ -83,9 +83,9 @@ struct LineupsArea: Equatable {
     var open: UUID?
     var setlist: PersonalSetlist?
     var myAway: MyAway = MyAway()
-    var services: [String: [Service]?] = [:]
+    var services: [String: [GroupDate]?] = [:]
     var lineups: [String: [String: Lineup]?] = [:]
-    var dates: [String: [GroupDate]] = [:]
+    var dates: [String: [GroupDateSummary]] = [:]
     var cantMake: [String: Set<String>] = [:]
     var unavailable: [String: [String: [String]]] = [:]
     var away: [String: [String: [AwayRange]]] = [:]
@@ -99,7 +99,7 @@ struct LineupsArea: Equatable {
     var legacySundayClientIDs: [String: [String: String]?] = [:]
     var legacyEventsTried: [String: Set<String>?] = [:]
     var legacyEventsLeaving: [String: [String: GroupEvent]?] = [:]
-    var legacySundaysLeaving: [String: [String: Service]?] = [:]
+    var legacySundaysLeaving: [String: [String: GroupDate]?] = [:]
 
     init() {}
     init(_ s: SavedState) {

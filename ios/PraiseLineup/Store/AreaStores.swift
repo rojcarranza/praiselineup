@@ -77,10 +77,10 @@ import Foundation
     unowned let store: Store
 
     /// The services in date order; the sample schedule until a leader changes it.
-    var services: [Service] { store.reading(.lineups, .groups) { $0.serviceList() } }
+    var services: [GroupDate] { store.reading(.lineups, .groups) { $0.serviceList() } }
 
     /// The next service: the first on the schedule.
-    var thisSunday: Service { services[0] }
+    var thisSunday: GroupDate { services[0] }
 
     /// The lineup saved for a service: the sample lineup for this Sunday until the leader changes it, none for other Sundays.
     func lineup(for serviceID: String) -> Lineup { store.reading(.lineups, .groups) { $0.lineup(for: serviceID) } }
@@ -94,7 +94,7 @@ import Foundation
     }
 
     /// One date by the id a page was opened with, which follows the date to the server's id.
-    func service(_ id: String) -> Service? {
+    func service(_ id: String) -> GroupDate? {
         store.reading(.lineups, .groups) { s in
             if case .here(let service) = s.lookup(id) { return service }
             return nil

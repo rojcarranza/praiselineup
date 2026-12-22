@@ -12,7 +12,7 @@ final class GigTests: XCTestCase {
 
     func testADateSavedBeforeGigsStillReadsAsAService() throws {
         let old = #"{"id":"s-1","date":0,"assignments":{"Leader":"Anna Visser"},"lineup":"none"}"#
-        let service = try JSONDecoder().decode(Service.self, from: Data(old.utf8))
+        let service = try JSONDecoder().decode(GroupDate.self, from: Data(old.utf8))
         XCTAssertEqual(service.kind, .service)
         XCTAssertEqual(service.place, "")
         XCTAssertEqual(service.setCount, 1, "a date with no sets has one")

@@ -2619,7 +2619,7 @@ What to build:
 - In one line: After a leader edits a published setlist, the server keeps showing the team the published copy, but the phone calls it draft.
   Leader follow and the can't make it list switch off, and the editor suggests the team sees nothing.
 - What a person meets today: After a leader's edit, page turns stop reaching the team.
-- Values today: Service.lineup @ ios/PraiseLineup/Domain/Schedule.swift:27; keepingPhase @ ios/PraiseLineup/Store/Store+Lineup.swift:37; keepPublished @ ios/PraiseLineup/Sync/SyncEngine.swift:443; publishedAt @ praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:470; publishedSetlist @ praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:468; firstPublishedAt @ praiselineup-backend/Sources/App/Models/ChurchDataModels.swift:164
+- Values today: GroupDate.lineup @ ios/PraiseLineup/Domain/Schedule.swift:27; keepingPhase @ ios/PraiseLineup/Store/Store+Lineup.swift:37; keepPublished @ ios/PraiseLineup/Sync/SyncEngine.swift:443; publishedAt @ praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:470; publishedSetlist @ praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:468; firstPublishedAt @ praiselineup-backend/Sources/App/Models/ChurchDataModels.swift:164
 - States today: none: no songs; draft, never published: team sees nothing; draft after an edit: team sees the old copy (no name on the phone); publishing: waiting for the server; published: team sees these songs; published, tweaked: tempo or key kept published
 - Faults as the second reader left them:
   - [confirmed, a person meets it] After an editor edit the leader's phone reads draft, so leaderFollow returns nil and the leader sends no page turns.
@@ -2652,7 +2652,7 @@ What to build:
     Two rules outside the one function decide whether an edit makes a draft.
     Where: ios/PraiseLineup/Store/Store+Lineup.swift:44-48; ios/PraiseLineup/Sync/SyncEngine.swift:443
 - Shape after: type SetlistPhase.after(_:) with a new case editWaiting and a new event tweaked; a teamSees property reads published or editWaiting. | states none; draft; publishing; published; editWaiting | events edited; tweaked; publishTapped; serverPublished; publishRefused; pulled | home ios/PraiseLineup/Domain/Schedule.swift | removes The keepingPhase branch, the checks for .published that mean the team sees it, and the draft text that hides the team's copy.
-- First fix: Send firstPublishedAt with each date the server returns, keep it on Service, and let leaderFollow, pullUnavailable and the editor's draft text read it, as the server's membersSee does.
+- First fix: Send firstPublishedAt with each date the server returns, keep it on GroupDate, and let leaderFollow, pullUnavailable and the editor's draft text read it, as the server's membersSee does.
 - Second reader's summary: Confirmed in the app and the server.
   The server keeps members on the last published copy and accepts can't make it and live positions while an edit waits; the leader's phone reads draft.
   The finder undercounts the readers of .published and missed a wrong promise on the Publish button.
@@ -2664,7 +2664,7 @@ What to build:
   Older apps ignore an added server field.
   SetlistPhaseTests:49 and :69 and the editor baselines pin today's draft badge and text.
   Leader follow (dd505a9) is new and reads the phase.
-- Break risk (second reader): A new SetlistPhase case saved to disk makes an older build fail to decode the whole schedule, since an unknown raw value throws in Service's decoder.
+- Break risk (second reader): A new SetlistPhase case saved to disk makes an older build fail to decode the whole schedule, since an unknown raw value throws in GroupDate's decoder.
   Matters only for TestFlight downgrades.
   SetlistPhaseTests:35 and :49 and the editor-lineup-editor baselines pin today's badge and words.
 - Tests: SetlistPhaseTests has 10 tests on after() and keepPublished.
@@ -2705,7 +2705,7 @@ What to build:
 - In one line: The phone keeps one set of ready song ids for every date, corrected only for This Sunday's songs on a pull.
   Marks on other songs never clear, and later dates and parked groups count them.
 - What a person meets today: Old ready marks show on new setlists, so counts are wrong each week.
-- Values today: ready @ ios/PraiseLineup/Store/Store.swift:224; sync.readyMarks @ ios/PraiseLineup/Sync/SavedState+Sync.swift:389; ParkedGroup.ready @ ios/PraiseLineup/Store/Store+Groups.swift:14; GroupDate.ready @ ios/PraiseLineup/Store/Store+Groups.swift:37; outbox .ready(date, song) @ ios/PraiseLineup/Store/Store.swift:229
+- Values today: ready @ ios/PraiseLineup/Store/Store.swift:224; sync.readyMarks @ ios/PraiseLineup/Sync/SavedState+Sync.swift:389; ParkedGroup.ready @ ios/PraiseLineup/Store/Store+Groups.swift:14; GroupDateSummary.ready @ ios/PraiseLineup/Store/Store+Groups.swift:37; outbox .ready(date, song) @ ios/PraiseLineup/Store/Store.swift:229
 - States today: not ready; ready on This Sunday, sent; ready, queued offline; ready on a song not on This Sunday: kept here only (no name); an old mark left on a song (no name); a parked group's mark counted on every date
 - Faults as the second reader left them:
   - [confirmed, a person meets it] refreshMyReady corrects only This Sunday's songs, so marks on last week's songs that are not on This Sunday stay, and the Library shows them ready.
@@ -2780,7 +2780,7 @@ What to build:
 - In one line: A person's standing on a date (free, playing, away, can't make it) is derived on each screen from three lists.
   The badge counts differ from the role rows, and the assign sheet and band date page ignore can't make it.
 - What a person meets today: The badge and the rows count different people.
-- Values today: Service.assignments @ ios/PraiseLineup/Domain/Schedule.swift:93; sync.unavailable @ ios/PraiseLineup/Sync/SavedState+Sync.swift:503; sync.cantMake @ ios/PraiseLineup/Sync/SavedState+Sync.swift:499; sync.away @ ios/PraiseLineup/Store/Store+Away.swift:64; myAway @ ios/PraiseLineup/Domain/Away.swift:77; away, the can't make it list @ ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:209; marked, the away list @ ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:210
+- Values today: GroupDate.assignments @ ios/PraiseLineup/Domain/Schedule.swift:93; sync.unavailable @ ios/PraiseLineup/Sync/SavedState+Sync.swift:503; sync.cantMake @ ios/PraiseLineup/Sync/SavedState+Sync.swift:499; sync.away @ ios/PraiseLineup/Store/Store+Away.swift:64; myAway @ ios/PraiseLineup/Domain/Away.swift:77; away, the can't make it list @ ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:209; marked, the away list @ ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:210
 - States today: free; playing; playing and away; playing and can't make it; on the team, no part, can't make it (no name); away, no part; band date page: none of these shown
 - Faults as the second reader left them:
   - [confirmed, a person meets it] A leader gives a part to someone else after its player said can't make it. putRoles keeps the SundayUnavailable row, so the badge still counts them while no row shows them.

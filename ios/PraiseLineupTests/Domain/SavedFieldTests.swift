@@ -8,7 +8,7 @@ import Testing
 
 /// Intent (PLS-1097, saved fields decode a missing key as their default): the fixture is what the unchanged build (commit 013190a9, before this
 /// change) wrote for a seeded store, so it holds the keys that build wrote. It sets the `SyncState` fields, a parked group's rows, the notes and
-/// drawings, but no `GroupDate.myParts` or `SongConflict.standing`: it has no date or conflict. Its values are typed here from what the seed held.
+/// drawings, but no `GroupDateSummary.myParts` or `SongConflict.standing`: it has no date or conflict. Its values are typed here from what the seed held.
 @Suite struct SavedFieldTests {
     private static let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Fixtures/Store/church-release-seeded.church")
@@ -127,11 +127,11 @@ import Testing
 
     /// A date saved before `myParts` existed: the fixture holds no date, so the date is encoded by the app itself with the key removed.
     @Test func aDateMissingMyPartsReadsNoParts() throws {
-        let date = GroupDate(id: "d1", groupID: UUID(), date: Date(timeIntervalSince1970: 821_692_800), myParts: ["Drums", "Keys"])
+        let date = GroupDateSummary(id: "d1", groupID: UUID(), date: Date(timeIntervalSince1970: 821_692_800), myParts: ["Drums", "Keys"])
         var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(date)) as? [String: Any])
         #expect(object["myParts"] != nil)
         object["myParts"] = nil
-        let read = try JSONDecoder().decode(GroupDate.self, from: JSONSerialization.data(withJSONObject: object))
+        let read = try JSONDecoder().decode(GroupDateSummary.self, from: JSONSerialization.data(withJSONObject: object))
         #expect(read.myParts == [])
         #expect(read.id == "d1")
     }

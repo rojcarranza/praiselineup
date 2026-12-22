@@ -216,7 +216,7 @@ struct LaunchState {
         // `date=<id>` adds a date with that id a week from now, so `-plRoute date-<id>` has a page to open.
         if let id = values["date"] {
             let day = Calendar.current.date(byAdding: .day, value: 7, to: PLClock.now) ?? PLClock.now
-            let dates = store.fullSchedule + [Service(id: id, date: day)]
+            let dates = store.fullSchedule + [GroupDate(id: id, date: day)]
             store.mutate { $0.services = dates }
         }
         #if DEBUG

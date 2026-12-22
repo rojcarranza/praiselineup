@@ -151,7 +151,7 @@ Only the account and sync code call `APIClient`.
   Its `init(from:)` reads a missing or null key as the field's default (`KeyedDecodingContainer.decode(_:default:)`, `Domain/SavedField.swift`), and every key keeps its name, so the file and the server contract do not change.
   An optional is left only where nil says something an empty value cannot, and its comment says what.
   The keys the app has always written stay required: a file missing one is kept aside as unreadable (`StoreFile`), not read as empty.
-  A field added later to `SavedState`, `SyncState`, `SongPrefs`, `GroupRows`, `GroupDate`, `GettingStartedState` or `SongConflict` must also be read in that type's `init(from:)`, and, for `SavedState` and `GroupRows`, written in `SavedState.encode(to:)`, which lists every key by hand (`SessionTests` saves and reads back every `GroupRows` field): a field left out still compiles, then is lost at the next launch and save.
+  A field added later to `SavedState`, `SyncState`, `SongPrefs`, `GroupRows`, `GroupDateSummary`, `GettingStartedState` or `SongConflict` must also be read in that type's `init(from:)`, and, for `SavedState` and `GroupRows`, written in `SavedState.encode(to:)`, which lists every key by hand (`SessionTests` saves and reads back every `GroupRows` field): a field left out still compiles, then is lost at the next launch and save.
 - **Several groups in memory and in the file:** the store holds every group the same way, the open one too: `SavedState.groups` maps a church id to a `ParkedGroup` (who is in it, its dates and its rows in `GroupRows`: songs, services, lineups, ready marks, team tempos, feed, sync row, shared drawings and shared notes), and `openGroupID` says which one is open.
   Opening a group moves that id and no row.
   `SavedState.services`, `team`, `sync` and the other names of the old open-group fields read and write the open group's rows (`currentRows`), and `Store.inGroup(_:_:)` points them at another group for one call (`SavedState.focus`), so no row is swapped.
@@ -771,7 +771,7 @@ SwiftUI looks up literal text in the catalog by itself.
 Words the app passes around as a `String` are either made with `String(localized:)` or handed to a design-system component, which looks the text up with `plLocalizedString`; a name or song title has no entry and shows as it is.
 The three local packages (`ios/Packages/`) ask for their words with `String(localized:)` too, which reads the app's own bundle, so their words are kept in the app's catalog, each marked `extractionState: manual` because Xcode's own extraction does not scan a package; `test_dutch_words.py` reads the packages' Swift against that catalog.
 Counts use the catalog's plural variations ("%lld songs"), never an "s" glued on in code.
-English dates keep the British form (`Service.displayLocale`); another language reads dates in the phone's own language.
+English dates keep the British form (`GroupDate.displayLocale`); another language reads dates in the phone's own language.
 Songs, chord names, section labels and what people typed are never translated.
 A translation names only the arguments its English source hands over, and numbers them (`%1$@`) to use one twice or in another order; `TranslationArgumentsTests` reads the shipped tables and fails on one that names more.
 To add a language, add it in the catalog and to `knownRegions`.

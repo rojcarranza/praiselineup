@@ -42,7 +42,7 @@ struct NotificationsScreen: View {
             if practice.reminderOn {
                 PLListRow(title: "Time", wholeWords: true) {
                     DatePicker("Time", selection: Binding(get: { reminderTime }, set: { setReminderTime($0) }), displayedComponents: .hourAndMinute)
-                        .labelsHidden().environment(\.locale, Service.displayLocale)
+                        .labelsHidden().environment(\.locale, GroupDate.displayLocale)
                 }
                 .accessibilityIdentifier("practice-reminder-time")
             }

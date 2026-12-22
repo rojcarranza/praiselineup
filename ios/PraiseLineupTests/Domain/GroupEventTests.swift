@@ -409,7 +409,7 @@ final class GroupEventTests: SyncTestCase {
     }
 
     func testGroupEventsGoToTheCalendarWith90MinutesWhenNoEndIsSetAndLeaveWhenDeleted() async {
-        let now = Service.sunday(year: 2026, month: 10, day: 30)
+        let now = GroupDate.sunday(year: 2026, month: 10, day: 30)
         let plan = CalendarPlan.entries(
             events: [
                 GroupEvent(

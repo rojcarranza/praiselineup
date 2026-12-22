@@ -43,7 +43,7 @@ extension Store {
 
 extension Store {
     /// The open group's date held under exactly this id (`service(_:)` also follows a renamed one).
-    func savedService(_ id: String) -> Service? { reading(.lineups) { $0.services?.first { $0.id == id } } }
+    func savedService(_ id: String) -> GroupDate? { reading(.lineups) { $0.services?.first { $0.id == id } } }
 
     /// A church event of the open group by id, or one deleted here that the server has not been told of yet.
     func eventToSend(_ id: String) -> GroupEvent? {

@@ -49,7 +49,7 @@ struct SetlistPlaylist: Equatable {
 
     /// The playlist of one date: its lineup set by set, each song by its title in the library; a song removed from the library is left out.
     /// Named after the group and the date ("New Life Church · Sun 15 Nov"), so each date's playlist is its own.
-    static func of(_ service: Service, lineup: Lineup, group: String, title: (String) -> String?) -> SetlistPlaylist {
+    static func of(_ service: GroupDate, lineup: Lineup, group: String, title: (String) -> String?) -> SetlistPlaylist {
         let entries = lineup.ordered(bySets: service.setCount).compactMap { entry in
             title(entry.songID).map { Entry(songID: entry.songID, title: $0, links: entry.links) }
         }

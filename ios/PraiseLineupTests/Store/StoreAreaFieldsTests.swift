@@ -112,7 +112,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             },
             "ParkedGroup.inviteCode": { s in parked(&s) { $0.inviteCode = "f" } },
             "ParkedGroup.ready": { s in parked(&s) { $0.ready = ($0.ready ?? []).union(["f"]) } },
-            "ParkedGroup.dates": { s in parked(&s) { $0.dates.append(GroupDate(id: "f", groupID: someone, date: day)) } },
+            "ParkedGroup.dates": { s in parked(&s) { $0.dates.append(GroupDateSummary(id: "f", groupID: someone, date: day)) } },
             "ParkedGroup.owner": { s in parked(&s) { $0.owner = someone } },
 
             "SyncState.churchID": { $0.sync?.churchID = someone },

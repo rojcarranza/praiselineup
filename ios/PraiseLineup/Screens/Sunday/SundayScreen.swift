@@ -131,7 +131,7 @@ struct SundayScreen: View {
 
     /// "Next: Sun 15 Nov on keys.", "Next: Sun 15 Nov on acoustic guitar and bass." or "Next: Sun 15 Nov as leader." when that is the only role.
     static func nextLine(_ date: String, roles: [String]) -> String {
-        let leader = ServiceRole.leader.rawValue
+        let leader = DateRole.leader.rawValue
         let playing = roles.filter { $0 != leader }.map { plLocalizedString($0).lowercased() }
         if playing.isEmpty { return roles.contains(leader) ? String(localized: "Next: \(date) as leader.") : "" }
         return String(localized: "Next: \(date) on \(ListFormatter.localizedString(byJoining: playing)).")
@@ -144,7 +144,7 @@ struct SundayScreen: View {
         let left = songs.count - mine
         let team = store.people
         let teamReady = team.filter { store.isTeammateReady($0) }.count
-        let playing = ListFormatter.localizedString(byJoining: roles.filter { $0 != ServiceRole.leader.rawValue }.map { plLocalizedString($0).lowercased() })
+        let playing = ListFormatter.localizedString(byJoining: roles.filter { $0 != DateRole.leader.rawValue }.map { plLocalizedString($0).lowercased() })
         // At the largest text size the ring goes above its words, which beside it would break a word to share the width (PREB-44).
         let ringAndWords = typeSize >= .accessibility5 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(spacing: 14))
         return PLCard(padding: 18) {
@@ -236,7 +236,7 @@ struct SundayScreen: View {
         }
     }
 
-    private var service: Service { store.thisSunday }
+    private var service: GroupDate { store.thisSunday }
 
     /// A gig's songs set by set, each under its own header with its length (design NextGigScreen).
     private func setGroups(drums: Bool) -> some View {

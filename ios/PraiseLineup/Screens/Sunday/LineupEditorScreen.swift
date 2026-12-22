@@ -22,7 +22,7 @@ struct LineupEditorScreen: View {
     /// What the page finds for the date it was opened with. Only a page opened without a date reads This Sunday: a date that is gone
     /// must not fall back to it, or the leader would edit another date's setlist (PLS-400). The editor draws only for a date that is here.
     private var lookup: DateLookup { serviceID.map { store.lookup($0) } ?? .here(store.thisSunday) }
-    private var service: Service {
+    private var service: GroupDate {
         if case .here(let service) = lookup { return service }
         return store.thisSunday
     }

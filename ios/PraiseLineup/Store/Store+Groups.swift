@@ -6,7 +6,7 @@ import Foundation
 struct GroupRows: Codable, Equatable {
     /// The group's songs (this person's own songs are not the group's and never move).
     var songs: [Song] = []
-    var services: [Service]?
+    var services: [GroupDate]?
     var lineups: [String: Lineup]?
     /// This person's marks for each of the group's dates.
     var readyMarks = ReadyMarks()
@@ -25,7 +25,7 @@ extension GroupRows {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         songs = try c.decode([Song].self, forKey: .songs)
-        services = try c.decodeIfPresent([Service].self, forKey: .services)
+        services = try c.decodeIfPresent([GroupDate].self, forKey: .services)
         lineups = try c.decodeIfPresent([String: Lineup].self, forKey: .lineups)
         readyMarks = try c.decode(.readyMarks, default: ReadyMarks())
         teamBpm = try c.decode([String: Int].self, forKey: .teamBpm)
@@ -51,15 +51,15 @@ struct ParkedGroup: Codable {
     var rows = GroupRows()
     /// The set from before marks were kept per date: read once at launch by `migrateLegacyReady`, then nil. Nothing writes it.
     var ready: Set<String>?
-    var dates: [GroupDate] = []
+    var dates: [GroupDateSummary] = []
     /// The person this group was parked for. nil on a store saved before: it then belongs to whoever is signed in.
     var owner: UUID?
 
     init(
         church: GroupDTO, teamID: UUID? = nil, teamName: String? = nil, members: [MemberDTO] = [], inviteCode: String? = nil,
-        songs: [Song] = [], services: [Service]? = nil, lineups: [String: Lineup]? = nil, readyMarks: ReadyMarks = ReadyMarks(), ready: Set<String>? = nil,
+        songs: [Song] = [], services: [GroupDate]? = nil, lineups: [String: Lineup]? = nil, readyMarks: ReadyMarks = ReadyMarks(), ready: Set<String>? = nil,
         teamBpm: [String: Int] = [:], dismissedAnnouncement: String? = nil, team: TeamState? = nil, sync: SyncState? = nil,
-        dates: [GroupDate] = [], sharedInk: [String: [InkLayer]] = [:], owner: UUID? = nil
+        dates: [GroupDateSummary] = [], sharedInk: [String: [InkLayer]] = [:], owner: UUID? = nil
     ) {
         self.church = church
         self.teamID = teamID
@@ -88,14 +88,14 @@ struct ParkedGroup: Codable {
         members = try c.decodeIfPresent([MemberDTO].self, forKey: .members) ?? []
         inviteCode = try c.decodeIfPresent(String.self, forKey: .inviteCode)
         ready = try c.decodeIfPresent(Set<String>.self, forKey: .ready)
-        dates = try c.decodeIfPresent([GroupDate].self, forKey: .dates) ?? []
+        dates = try c.decodeIfPresent([GroupDateSummary].self, forKey: .dates) ?? []
         owner = try c.decodeIfPresent(UUID.self, forKey: .owner)
         if let saved = try c.decodeIfPresent(GroupRows.self, forKey: .rows) {
             rows = saved
         } else {
             rows = GroupRows(
                 songs: try c.decodeIfPresent([Song].self, forKey: .songs) ?? [],
-                services: try c.decodeIfPresent([Service].self, forKey: .services),
+                services: try c.decodeIfPresent([GroupDate].self, forKey: .services),
                 lineups: try c.decodeIfPresent([String: Lineup].self, forKey: .lineups),
                 readyMarks: try c.decode(.readyMarks, default: ReadyMarks()),
                 teamBpm: try c.decodeIfPresent([String: Int].self, forKey: .teamBpm) ?? [:],
@@ -125,7 +125,7 @@ struct ParkedGroup: Codable {
         get { rows.songs }
         set { rows.songs = newValue }
     }
-    var services: [Service]? {
+    var services: [GroupDate]? {
         get { rows.services }
         set { rows.services = newValue }
     }
@@ -164,7 +164,7 @@ struct ParkedGroup: Codable {
 }
 
 /// One coming date of one group, as Lineup lists it.
-struct GroupDate: Codable, Hashable, Identifiable {
+struct GroupDateSummary: Codable, Hashable, Identifiable {
     var id: String
     var groupID: UUID
     var date: Date
@@ -179,8 +179,8 @@ struct GroupDate: Codable, Hashable, Identifiable {
     var ready: Int?
 }
 
-extension GroupDate {
-    /// A field added to `GroupDate` must be read here too: a field left out still compiles, then is lost at the next launch and save.
+extension GroupDateSummary {
+    /// A field added to `GroupDateSummary` must be read here too: a field left out still compiles, then is lost at the next launch and save.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -215,7 +215,7 @@ struct GroupInfo: Identifiable, Hashable {
 /// A date on Lineup with the group it belongs to.
 struct LineupDate: Identifiable, Hashable {
     var group: GroupInfo
-    var date: GroupDate
+    var date: GroupDateSummary
     var id: String { "\(group.id)-\(date.id)" }
     /// What the date is: the kind the date carries, else the group's usual one (a band's gig, a church's service).
     var kind: DateKind { (date.kind ?? DateKind.allowed(in: group.church.kind)[0]) }
@@ -249,7 +249,7 @@ extension SavedState {
         }
     }
 
-    var services: [Service]? {
+    var services: [GroupDate]? {
         get { currentRows.services }
         _modify { yield &currentRows.services }
     }
@@ -405,7 +405,7 @@ extension SavedState {
         let me = PersonKey.account(group.owner ?? person?.user.id ?? UUID())
         group.dates = (group.rows.services ?? []).compactMap { service in
             let parts = service.roles(of: me, in: group.church.parts)
-            return GroupDate(id: service.id, groupID: group.church.id, date: service.date, myPart: parts.first, myParts: parts, kind: service.kind)
+            return GroupDateSummary(id: service.id, groupID: group.church.id, date: service.date, myPart: parts.first, myParts: parts, kind: service.kind)
         }
         groups[id.uuidString] = group
     }
@@ -435,11 +435,11 @@ extension Store {
         // A parked group's schedule is the dates sync keeps fresh for it (its saved services are a snapshot from when it was parked).
         let parkedGroups = contentState.visibleParked.values.sorted { $0.church.id.uuidString < $1.church.id.uuidString }.map { group in
             CalendarGroup(
-                services: group.dates.compactMap { date -> Service? in
+                services: group.dates.compactMap { date -> GroupDate? in
                     // A date saved before `myParts` was kept has an empty list and its one part in `myPart`.
                     let parts = date.myParts.isEmpty ? date.myPart.map { [$0] } ?? [] : date.myParts
                     guard !parts.isEmpty else { return nil }
-                    return Service(id: date.id, date: date.date, assignments: Dictionary(parts.map { ($0, me.key) }, uniquingKeysWith: { first, _ in first }))
+                    return GroupDate(id: date.id, date: date.date, assignments: Dictionary(parts.map { ($0, me.key) }, uniquingKeysWith: { first, _ in first }))
                 }, team: group.teamName ?? SampleGroup.teamName,
                 events: group.church.kind == .church ? (group.sync?.events ?? []) : [], church: group.church.name,
                 renamedKeys: CalendarGroup.keys(services: group.sync?.renamedServices, events: group.sync?.renamedEvents))
@@ -534,11 +534,11 @@ extension Store {
     private func allGroupDates() -> [LineupDate] {
         var all: [LineupDate] = []
         for group in groups {
-            let dates: [GroupDate]
+            let dates: [GroupDateSummary]
             if group.isOpen {
                 dates = (contentState.services ?? []).map { service in
                     let songs = contentState.lineup(for: service.id).entries.compactMap { song($0.songID) }
-                    return GroupDate(
+                    return GroupDateSummary(
                         id: service.id, groupID: group.id, date: service.date, myPart: myPart(in: service), kind: service.kind,
                         songs: songs.count, ready: contentState.readyMarks.count(of: songs.map(\.id), on: service.id))
                 }
@@ -550,7 +550,7 @@ extension Store {
         return all
     }
 
-    private func myPart(in service: Service) -> String? {
+    private func myPart(in service: GroupDate) -> String? {
         let roles = myRoles(in: service)
         return roles.isEmpty ? nil : roles.joined(separator: " and ")
     }
@@ -564,7 +564,7 @@ extension Store {
         return inGroups + conflicts.count + (awayUnsent ? 1 : 0)
     }
 
-    func applyDates(_ dates: [GroupDate], to id: UUID) { mutate { $0.parked[id.uuidString]?.dates = dates } }
+    func applyDates(_ dates: [GroupDateSummary], to id: UUID) { mutate { $0.parked[id.uuidString]?.dates = dates } }
 
     /// The members the server listed for a group, open or parked. Answers that name a group other than the open one belong to
     /// whichever it was when the request was made, so they go to that group's own rows.
@@ -867,28 +867,28 @@ extension Store {
             band.songs = [bandSong]
             let gig = next(6, hour: 20, minute: 30)
             band.dates = [
-                GroupDate(id: "gig-1", groupID: bandID, date: gig, myPart: "Drums", kind: .gig, songs: 6, ready: 2),
-                GroupDate(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums", kind: .rehearsal, songs: 4, ready: 0),
-                GroupDate(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums", kind: .gig, songs: 0, ready: 0),
+                GroupDateSummary(id: "gig-1", groupID: bandID, date: gig, myPart: "Drums", kind: .gig, songs: 6, ready: 2),
+                GroupDateSummary(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums", kind: .rehearsal, songs: 4, ready: 0),
+                GroupDateSummary(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums", kind: .gig, songs: 0, ready: 0),
             ]
             band.services = [
-                Service(id: "gig-1", date: gig, assignments: ["Drums": .account(me)], kind: .gig, place: "The Rusty Anchor"),
-                Service(id: "reh-1", date: band.dates[1].date, kind: .rehearsal),
-                Service(id: "gig-2", date: band.dates[2].date, kind: .gig),
+                GroupDate(id: "gig-1", date: gig, assignments: ["Drums": .account(me)], kind: .gig, place: "The Rusty Anchor"),
+                GroupDate(id: "reh-1", date: band.dates[1].date, kind: .rehearsal),
+                GroupDate(id: "gig-2", date: band.dates[2].date, kind: .gig),
             ]
             band.sync = SyncState(churchID: bandID)
             band.sync?.songVersions[bandSong.id] = 1
             var sundays = [
-                Service(
+                GroupDate(
                     id: "sun-1", date: next(1, hour: 10, after: gig),
                     assignments: sameName ? ["Drums": .account(me), "Keys": .account(other)] : ["Drums": .account(me)]),
-                Service(id: "sun-2", date: next(1, hour: 10, weeks: 1, after: gig)),
+                GroupDate(id: "sun-2", date: next(1, hour: 10, weeks: 1, after: gig)),
             ]
             // Test seed: `repro=church-*` puts New Life's Sunday today at 10:00 with nobody assigned, so it tops Lineup
             // as in the report; `church-songs` gives it one song, `church-missing` one song id the library does not hold.
             var lineups: [String: Lineup]?
             if let repro, repro.hasPrefix("church") {
-                sundays[0] = Service(id: "sun-1", date: calendar.date(bySettingHour: 10, minute: 0, second: 0, of: now) ?? now)
+                sundays[0] = GroupDate(id: "sun-1", date: calendar.date(bySettingHour: 10, minute: 0, second: 0, of: now) ?? now)
                 if repro == "church-songs" { lineups = ["sun-1": Lineup(entries: [LineupEntry(songID: churchSong.id)])] }
                 if repro == "church-missing" { lineups = ["sun-1": Lineup(entries: [LineupEntry(songID: "33333333-3333-3333-3333-333333333333")])] }
                 if repro == "church-serving" { sundays[0].assignments = ["Drums": .account(me)] }
@@ -931,8 +931,8 @@ extension Store {
             }
             let bandID = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
             let me = PersonKey.account(UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!)
-            let past = (0..<3).map { Service(id: "sun-past-\($0 + 1)", date: last(1, hour: 10, weeks: $0), assignments: $0 == 0 ? ["Drums": me] : [:]) }
-            let gig = Service(id: "gig-past-1", date: last(6, hour: 20, minute: 30), assignments: ["Drums": me], kind: .gig, place: "The Rusty Anchor")
+            let past = (0..<3).map { GroupDate(id: "sun-past-\($0 + 1)", date: last(1, hour: 10, weeks: $0), assignments: $0 == 0 ? ["Drums": me] : [:]) }
+            let gig = GroupDate(id: "gig-past-1", date: last(6, hour: 20, minute: 30), assignments: ["Drums": me], kind: .gig, place: "The Rusty Anchor")
             mutate {
                 $0.services = ($0.services ?? []) + past
                 var lineups = $0.lineups ?? [:]
@@ -941,7 +941,7 @@ extension Store {
                 if var band = $0.parked[bandID] {
                     band.services = (band.services ?? []) + [gig]
                     band.lineups = [gig.id: Lineup(entries: [LineupEntry(songID: "22222222-2222-2222-2222-222222222222")])]
-                    band.dates += [GroupDate(id: gig.id, groupID: UUID(uuidString: bandID)!, date: gig.date, myPart: "Drums", kind: .gig, songs: 1, ready: 0)]
+                    band.dates += [GroupDateSummary(id: gig.id, groupID: UUID(uuidString: bandID)!, date: gig.date, myPart: "Drums", kind: .gig, songs: 1, ready: 0)]
                     $0.parked[bandID] = band
                 }
             }

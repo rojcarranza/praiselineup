@@ -132,7 +132,7 @@ struct LineupScreen: View {
     }
 
     private func nextCard(_ next: LineupDate) -> some View {
-        let service = Service(id: next.date.id, date: next.date.date)
+        let service = GroupDate(id: next.date.id, date: next.date.date)
         return PLCard(padding: 18) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 Text("\(service.longDate) · \(service.time) · \(next.kind.title)").plText(.overline, color: PLColor.accent)
@@ -201,7 +201,7 @@ struct LineupDateRow: View {
 
     var body: some View {
         let look = store.look(of: date.group.id)
-        let service = Service(id: date.date.id, date: date.date.date)
+        let service = GroupDate(id: date.date.id, date: date.date.date)
         let weekday = date.date.date.formatted(.dateTime.weekday(.abbreviated)).uppercased()
         let day = date.date.date.formatted(.dateTime.day())
         Button(action: action) {

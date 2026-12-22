@@ -38,7 +38,7 @@ struct GroupEventRow: View {
 
 extension GroupEvent {
     /// "Thu 24 Dec · 19:00" as the Schedule's own date line writes it.
-    var shortWhen: String { "\(Service(id: id, date: startsAt).shortDate) · \(time)" }
+    var shortWhen: String { "\(GroupDate(id: id, date: startsAt).shortDate) · \(time)" }
 }
 
 /// An event's own page: when, where and the note. A leader or church admin edits or deletes it here.

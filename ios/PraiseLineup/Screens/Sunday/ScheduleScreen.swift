@@ -22,15 +22,15 @@ struct ScheduleList: View {
     /// Whether a date's card opens its page through `SundayRoute.date`, as the stacks that show `ScheduleScreen` take it.
     var opensDatesByRoute = false
     @Environment(Store.self) private var store
-    @State private var editing: Service?
-    @State private var removing: Service?
-    @State private var cantMakeIt: Service?
+    @State private var editing: GroupDate?
+    @State private var removing: GroupDate?
+    @State private var cantMakeIt: GroupDate?
     @State private var planning = false
     @State private var markingAway = false
     /// The dates shown whole, by the ids they were opened with (read through `currentServiceID`). Until the leader or a member opens or folds one, only the next date is (PLS-82).
     @State private var opened: Set<String>?
     /// The date just planned, whose setlist the leader builds next.
-    @State private var planned: Service?
+    @State private var planned: GroupDate?
     /// The date page opened from a date's card or from the Earlier list, and whether "All earlier dates" is open.
     @State private var openedDate: String?
     @State private var showingEarlier = false
@@ -169,7 +169,7 @@ private struct MonthGroup: Identifiable {
 
 /// What the schedule lists: a date, or a church event (PLS-309) between the dates by its time.
 private enum ScheduleItem: Identifiable {
-    case service(Service)
+    case service(GroupDate)
     case event(GroupEvent)
     var id: String {
         switch self {
@@ -188,12 +188,12 @@ private enum ScheduleItem: Identifiable {
 /// Months and years are read in the calendar that writes the month's name, so an English phone set to the Japanese or Buddhist
 /// calendar reads "January 2027", not "January 9" or "January 2570" (issue #459).
 private func monthGroups(_ items: [ScheduleItem]) -> [MonthGroup] {
-    let calendar = Service.displayCalendar
+    let calendar = GroupDate.displayCalendar
     let thisYear = calendar.component(.year, from: PLClock.now)
     var groups: [MonthGroup] = []
     // Dates keep their own order; an event goes before the first date that starts after it (a stable sort by time).
     for item in items.enumerated().sorted(by: { ($0.element.date, $0.offset) < ($1.element.date, $1.offset) }).map(\.element) {
-        let service = Service(id: item.id, date: item.date)
+        let service = GroupDate(id: item.id, date: item.date)
         let parts = calendar.dateComponents([.year, .month], from: item.date)
         let id = "\(parts.year ?? 0)-\(parts.month ?? 0)"
         if let last = groups.last, last.id == id {
@@ -207,7 +207,7 @@ private func monthGroups(_ items: [ScheduleItem]) -> [MonthGroup] {
 
 /// A date folded to one line: the day, the time, what is open and whether this person plays. Tap opens it whole.
 private struct ServiceRow: View {
-    let service: Service
+    let service: GroupDate
     var onOpen: () -> Void
     var onEdit: () -> Void
     var onRemove: () -> Void
@@ -261,7 +261,7 @@ private struct ServiceRow: View {
 
 /// One Sunday on the schedule, outlined in the accent when this person plays.
 private struct ServiceCard: View {
-    let service: Service
+    let service: GroupDate
     var onEdit: () -> Void
     var onRemove: () -> Void
     var onCantMakeIt: () -> Void
@@ -391,7 +391,7 @@ struct RoleRow: View {
         let mine = self.person != nil && self.person == store.me.key
         let person = self.person.flatMap(store.name(of:))
         let row = HStack(spacing: 12) {
-            PLIcon(name: ServiceRole.icon(forPart: role), size: 15, color: mine ? PLColor.textOnAccent : PLColor.textSecondary).frame(width: 28, height: 28)
+            PLIcon(name: DateRole.icon(forPart: role), size: 15, color: mine ? PLColor.textOnAccent : PLColor.textSecondary).frame(width: 28, height: 28)
                 .background(mine ? PLColor.accentFill : PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             // The role and the person on one line where they fit, then the person under the role, then the avatar under the name,
             // since side by side a word broke to share the width (PREB-54). The person keeps to the row's right edge throughout.
@@ -449,7 +449,7 @@ struct RoleRow: View {
 
 /// The leader's assign sheet (design EditSheet): tap a role to pick who plays it, then Save and notify team.
 struct AssignSheet: View {
-    let service: Service
+    let service: GroupDate
     var onClose: () -> Void
     var onRemove: (() -> Void)?
     var onSave: ([String: PersonKey]) -> Void
@@ -457,13 +457,13 @@ struct AssignSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var assignments: [String: PersonKey]
-    @State private var confirmingRemove: Service?
+    @State private var confirmingRemove: GroupDate?
 
     /// At the two largest text sizes on a phone the caption goes to the end of the list. Fixed under the list, the footer took half the
     /// sheet and still cut the caption, and on an iPhone SE the button too (PREB-56). An iPad's sheet holds it whole at every size.
     private var captionScrolls: Bool { UIDevice.current.userInterfaceIdiom == .phone && typeSize >= .accessibility4 }
 
-    init(service: Service, onClose: @escaping () -> Void, onRemove: (() -> Void)? = nil, onSave: @escaping ([String: PersonKey]) -> Void) {
+    init(service: GroupDate, onClose: @escaping () -> Void, onRemove: (() -> Void)? = nil, onSave: @escaping ([String: PersonKey]) -> Void) {
         self.service = service
         self.onClose = onClose
         self.onRemove = onRemove
@@ -613,14 +613,14 @@ struct PartsPicker: View {
 
 extension View {
     /// The one confirmation before a date is removed. Removing deletes its setlist and who plays for good, so there is no undo.
-    func removeServiceDialog(service: Binding<Service?>, onRemove: ((Service) -> Void)? = nil) -> some View {
+    func removeServiceDialog(service: Binding<GroupDate?>, onRemove: ((GroupDate) -> Void)? = nil) -> some View {
         modifier(RemoveServiceDialog(service: service, onRemove: onRemove))
     }
 }
 
 private struct RemoveServiceDialog: ViewModifier {
-    @Binding var service: Service?
-    var onRemove: ((Service) -> Void)?
+    @Binding var service: GroupDate?
+    var onRemove: ((GroupDate) -> Void)?
     @Environment(Store.self) private var store
 
     func body(content: Content) -> some View {

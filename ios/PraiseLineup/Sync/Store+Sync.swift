@@ -198,14 +198,14 @@ extension Store {
     }
 
     /// A service's leader by first name; before there is a church a service with none set falls to the sample leader, and on the server it stays nil.
-    func leaderFirstName(of service: Service) -> String? {
-        let name = service.member(for: ServiceRole.leader.rawValue).flatMap(name(of:)) ?? (isSynced ? nil : SampleGroup.scriptNote.from)
+    func leaderFirstName(of service: GroupDate) -> String? {
+        let name = service.member(for: DateRole.leader.rawValue).flatMap(name(of:)) ?? (isSynced ? nil : SampleGroup.scriptNote.from)
         return name?.split(separator: " ").first.map(String.init)
     }
 
     /// Who this person tells when they can't make a service: its leader by first name, or "the leader" when none is set or they lead it themselves.
-    func leaderToTell(about service: Service) -> String {
-        myRoles(in: service).contains(ServiceRole.leader.rawValue)
+    func leaderToTell(about service: GroupDate) -> String {
+        myRoles(in: service).contains(DateRole.leader.rawValue)
             ? String(localized: "the leader") : leaderFirstName(of: service) ?? String(localized: "the leader")
     }
 
@@ -333,12 +333,12 @@ extension Store {
     // MARK: Can't make it
 
     /// Whether this person told the leader they cannot make the date.
-    func cantMake(_ service: Service) -> Bool { contentState.cantMake(service.id) }
+    func cantMake(_ service: GroupDate) -> Bool { contentState.cantMake(service.id) }
     /// For a leader: the members who told them they cannot make the date.
-    func unavailable(_ service: Service) -> [PersonKey] { contentState.unavailable(service.id) }
+    func unavailable(_ service: GroupDate) -> [PersonKey] { contentState.unavailable(service.id) }
 
     /// Tells the leader this person cannot make a published date, or takes that back. Queued, so it goes when there is a connection.
-    func setCantMake(_ cantMake: Bool, for service: Service) {
+    func setCantMake(_ cantMake: Bool, for service: GroupDate) {
         guard isSynced else { return }
         let id = state.currentServiceID(service.id)
         mutate { state in

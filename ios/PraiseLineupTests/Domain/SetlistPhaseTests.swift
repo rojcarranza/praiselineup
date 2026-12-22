@@ -275,7 +275,7 @@ final class SetlistPhaseTests: SyncTestCase {
     func testASetlistSavedBeforePublishingExistedStillReads() throws {
         for (raw, phase) in [("published", SetlistPhase.published), ("draft", .draft), ("none", .none)] {
             let json = Data(#"{"id":"n1","date":0,"lineup":"\#(raw)"}"#.utf8)
-            XCTAssertEqual(try JSONDecoder().decode(Service.self, from: json).lineup, phase)
+            XCTAssertEqual(try JSONDecoder().decode(GroupDate.self, from: json).lineup, phase)
         }
     }
 }

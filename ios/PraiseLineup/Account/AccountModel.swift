@@ -413,7 +413,7 @@ final class AccountModel {
             let marks = store.parkedReadyMarks(group.id)
             store.applyDates(
                 sundays.filter { $0.deletedAt == nil }.map { dto in
-                    GroupDate(
+                    GroupDateSummary(
                         id: dto.id.uuidString, groupID: group.id, date: dto.serviceAt, myPart: dto.roles.first { $0.userID == me }?.roleName,
                         myParts: dto.roles.filter { $0.userID == me }.map(\.roleName),
                         kind: DateKind(rawValue: dto.kind), songs: dto.songs.count,

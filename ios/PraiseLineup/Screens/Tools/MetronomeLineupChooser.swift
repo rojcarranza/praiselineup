@@ -3,7 +3,7 @@ import SwiftUI
 /// The date whose lineup the metronome plays, under the Lineup | Free switch: its day, what it is and how many songs it has, and a Change
 /// button that opens the chooser. A date before today says so, since its songs, tempos and times are what that day played.
 struct MetronomeDateRow: View {
-    let service: Service
+    let service: GroupDate
     let past: Bool
     var onChange: (() -> Void)?
     @Environment(Store.self) private var store

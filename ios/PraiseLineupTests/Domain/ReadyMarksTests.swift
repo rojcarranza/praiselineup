@@ -82,8 +82,8 @@ final class ReadyMarksParkedMigrationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let group = UUID().uuidString
         let store = Store(directory: dir)
-        let soon = Service(id: "d-soon", date: .now.addingTimeInterval(86_400 * 3))
-        let later = Service(id: "d-later", date: .now.addingTimeInterval(86_400 * 10))
+        let soon = GroupDate(id: "d-soon", date: .now.addingTimeInterval(86_400 * 3))
+        let later = GroupDate(id: "d-later", date: .now.addingTimeInterval(86_400 * 10))
         let church = GroupDTO(id: UUID(uuidString: group)!, name: "G", country: "NL", ccliLicenceNumber: nil, role: .member)
         store.mutate {
             var parked = ParkedGroup(church: church)

@@ -21,7 +21,7 @@ struct Member: Hashable, Identifiable {
 }
 
 /// The parts a service needs filled, in the design's order, with their icons.
-enum ServiceRole: String, CaseIterable, Codable, Identifiable {
+enum DateRole: String, CaseIterable, Codable, Identifiable {
     case leader = "Leader"
     case acousticGuitar = "Acoustic guitar"
     case keys = "Keys"
@@ -163,7 +163,7 @@ struct GigSet: Hashable, Codable {
 }
 
 /// One Sunday, gig or rehearsal on the schedule: when it is, how far its lineup is, and who plays what (nil means unassigned).
-struct Service: Identifiable, Hashable, Codable {
+struct GroupDate: Identifiable, Hashable, Codable {
     /// A service runs an hour and a half (the lineup has no end time).
     static let length: TimeInterval = 90 * 60
 
@@ -211,9 +211,9 @@ struct Service: Identifiable, Hashable, Codable {
 
     func member(for part: String) -> PersonKey? { assignments[part] }
     /// Who leads the singing on this date: its Leader, or, where no one leads it (a band has no Leader role), its Vocals player.
-    var lead: PersonKey? { assignments[ServiceRole.leader.rawValue] ?? assignments[ServiceRole.vocals.rawValue] }
+    var lead: PersonKey? { assignments[DateRole.leader.rawValue] ?? assignments[DateRole.vocals.rawValue] }
     /// The parts this person plays on this date, in the group's order, then any part the group no longer lists.
-    func roles(of person: PersonKey, in parts: [String] = ServiceRole.allCases.map(\.rawValue)) -> [String] {
+    func roles(of person: PersonKey, in parts: [String] = DateRole.allCases.map(\.rawValue)) -> [String] {
         let listed = parts.filter { assignments[$0] == person }
         return listed + assignments.filter { $0.value == person && !parts.contains($0.key) }.keys.sorted()
     }
@@ -283,33 +283,33 @@ extension SampleGroup {
         from: "Anna Visser", text: String(localized: "Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella.")
     )
 
-    static let schedule: [Service] = [
-        Service(
-            id: "n1", date: Service.sunday(year: 2026, month: 11, day: 1), lineup: .published,
+    static let schedule: [GroupDate] = [
+        GroupDate(
+            id: "n1", date: GroupDate.sunday(year: 2026, month: 11, day: 1), lineup: .published,
             assignments: [
                 "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Daniel Bakker", "Drums": "Ruth Jansen", "Bass": "Mark de Boer",
                 "Vocals": "Esther de Vries",
             ]),
-        Service(
-            id: "n8", date: Service.sunday(year: 2026, month: 11, day: 8), lineup: .draft,
+        GroupDate(
+            id: "n8", date: GroupDate.sunday(year: 2026, month: 11, day: 8), lineup: .draft,
             assignments: [
                 "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Lotte Smit", "Drums": "Ruth Jansen", "Bass": "Mark de Boer",
                 "Vocals": "Esther de Vries",
             ]),
-        Service(
-            id: "n15", date: Service.sunday(year: 2026, month: 11, day: 15),
+        GroupDate(
+            id: "n15", date: GroupDate.sunday(year: 2026, month: 11, day: 15),
             assignments: [
                 "Leader": "Daniel Bakker", "Acoustic guitar": "Sam Mulder", "Keys": "Daniel Bakker", "Drums": "Ruth Jansen", "Vocals": "Esther de Vries",
             ]),
-        Service(
-            id: "n22", date: Service.sunday(year: 2026, month: 11, day: 22),
+        GroupDate(
+            id: "n22", date: GroupDate.sunday(year: 2026, month: 11, day: 22),
             assignments: [
                 "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Daniel Bakker", "Bass": "Mark de Boer", "Vocals": "Lotte Smit",
             ]),
     ]
 }
 
-extension Service {
+extension GroupDate {
     /// A date saved before gigs has none of the newer fields.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -322,11 +322,11 @@ extension Service {
     }
 }
 
-extension ServiceRole {
+extension DateRole {
     /// The icon for a part by its name: the six a church starts with keep theirs, a name with a known word gets the nearest, and any other role gets a neutral person.
     /// Instruments come before lead, so Lead guitar gets the guitar and only a lead without an instrument, such as Worship leader, gets the leader's flag.
     static func icon(forPart name: String) -> String {
-        if let known = ServiceRole(rawValue: name) { return known.icon }
+        if let known = DateRole(rawValue: name) { return known.icon }
         let n = name.lowercased()
         func has(_ words: [String]) -> Bool { words.contains { n.contains($0) } }
         if has(["drum", "perc"]) { return "drum" }

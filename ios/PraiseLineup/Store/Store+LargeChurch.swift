@@ -37,7 +37,7 @@ import Foundation
             let people = ["Anna Visser", "Daniel Bakker", "Sam Mulder", "Lotte Smit", "Ruth Jansen", "Bram de Wit"].map { name in
                 members.first { $0.displayName == name }.map { PersonKey.account($0.userID) } ?? .name(name)
             }
-            var services: [Service] = []
+            var services: [GroupDate] = []
             var lineups: [String: Lineup] = [:]
             var ready: [(date: String, song: String)] = []
             for w in -weeksBack..<weeksAhead {
@@ -45,7 +45,7 @@ import Foundation
                 let id = UUID(uuidString: String(format: "5E5E5E5E-0000-4000-8000-%012d", w + 1000))!.uuidString
                 var assignments: [String: PersonKey] = [:]
                 for (k, p) in parts.enumerated() { assignments[p] = people[(k + w + 600) % people.count] }
-                services.append(Service(id: id, date: date, lineup: .published, assignments: assignments))
+                services.append(GroupDate(id: id, date: date, lineup: .published, assignments: assignments))
                 let picks = (0..<5).map { k in church[(w + 1000 + 37 * k) * 31 % church.count] }
                 lineups[id] = Lineup(entries: picks.map { LineupEntry(songID: $0.id, key: $0.key) })
                 if w >= 0 && w < 3 { for p in picks.prefix(3) { ready.append((id, p.id)) } }
@@ -61,14 +61,14 @@ import Foundation
                 for mark in ready { state.readyEvent(.marked(date: mark.date, song: mark.song)) }
                 if var parked = state.parked[bandID] {
                     parked.songs = band
-                    var dates: [GroupDate] = []
-                    var bandServices: [Service] = []
+                    var dates: [GroupDateSummary] = []
+                    var bandServices: [GroupDate] = []
                     for d in -20..<20 {
                         let date = calendar.date(byAdding: .day, value: 7 * d + 5, to: sunday) ?? sunday
                         let id = "gig-perf-\(d + 100)"
-                        dates.append(GroupDate(id: id, groupID: parked.church.id, date: date, myPart: "Drums", kind: .gig, songs: 12, ready: 3))
+                        dates.append(GroupDateSummary(id: id, groupID: parked.church.id, date: date, myPart: "Drums", kind: .gig, songs: 12, ready: 3))
                         bandServices.append(
-                            Service(id: id, date: date, assignments: ["Drums": .account(state.account!.user.id)], kind: .gig, place: "The Rusty Anchor"))
+                            GroupDate(id: id, date: date, assignments: ["Drums": .account(state.account!.user.id)], kind: .gig, place: "The Rusty Anchor"))
                     }
                     parked.dates = dates
                     parked.services = bandServices

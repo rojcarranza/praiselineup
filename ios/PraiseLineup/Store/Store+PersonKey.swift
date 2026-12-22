@@ -34,7 +34,7 @@ extension SavedState {
 
 /// One group's rows that name people, as `keyMembersByAccount` moves them.
 private struct KeyedGroup {
-    var services: [Service]?
+    var services: [GroupDate]?
     var team: TeamState?
     var sync: SyncState?
 
@@ -53,7 +53,7 @@ private struct KeyedGroup {
             let named = holders(old)
             return named.isEmpty ? old : named.count == 1 ? .account(named[0].userID) : nil
         }
-        func moved(_ service: Service) -> Service {
+        func moved(_ service: GroupDate) -> GroupDate {
             var s = service
             s.assignments = s.assignments.mapValues(part)
             return s

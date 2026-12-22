@@ -265,10 +265,10 @@ final class NotificationTests: XCTestCase {
 
     // MARK: Calendar
 
-    private func sunday(_ day: Int, _ assignments: [String: PersonKey]) -> Service {
-        Service(id: "s\(day)", date: Service.sunday(year: 2026, month: 11, day: day), assignments: assignments)
+    private func sunday(_ day: Int, _ assignments: [String: PersonKey]) -> GroupDate {
+        GroupDate(id: "s\(day)", date: GroupDate.sunday(year: 2026, month: 11, day: day), assignments: assignments)
     }
-    private let now = Service.sunday(year: 2026, month: 10, day: 30)
+    private let now = GroupDate.sunday(year: 2026, month: 10, day: 30)
 
     private final class RecordingCalendar: CalendarWriting {
         var allows = true
@@ -292,9 +292,9 @@ final class NotificationTests: XCTestCase {
         let plan = CalendarPlan.entries(services: anna, me: "Anna Visser", team: "Sunday band", now: now)
         XCTAssertEqual(Set(plan.keys), ["n1", "n8", "n22"], "the 15 November Sunday has Anna on no part")
         XCTAssertEqual(plan["n1"]?.title, "Sunday band · Leader, Acoustic guitar")
-        XCTAssertEqual(plan["n1"]?.start, Service.sunday(year: 2026, month: 11, day: 1))
-        XCTAssertEqual(plan["n1"]?.end, Service.sunday(year: 2026, month: 11, day: 1).addingTimeInterval(90 * 60))
-        let past = CalendarPlan.entries(services: anna, me: "Anna Visser", team: "Sunday band", now: Service.sunday(year: 2026, month: 11, day: 10))
+        XCTAssertEqual(plan["n1"]?.start, GroupDate.sunday(year: 2026, month: 11, day: 1))
+        XCTAssertEqual(plan["n1"]?.end, GroupDate.sunday(year: 2026, month: 11, day: 1).addingTimeInterval(90 * 60))
+        let past = CalendarPlan.entries(services: anna, me: "Anna Visser", team: "Sunday band", now: GroupDate.sunday(year: 2026, month: 11, day: 10))
         XCTAssertEqual(Set(past.keys), ["n22"])
     }
 
@@ -339,9 +339,9 @@ final class NotificationTests: XCTestCase {
         calendar.refresh(services: services, me: "Daniel Bakker", team: "Sunday band", now: now)
         XCTAssertEqual(writer.events.count, 2)
 
-        calendar.forget(now: Service.sunday(year: 2026, month: 11, day: 4))
+        calendar.forget(now: GroupDate.sunday(year: 2026, month: 11, day: 4))
 
-        XCTAssertEqual(writer.events.values.map(\.start), [Service.sunday(year: 2026, month: 11, day: 1)], "the service on 1 November has passed and stays")
+        XCTAssertEqual(writer.events.values.map(\.start), [GroupDate.sunday(year: 2026, month: 11, day: 1)], "the service on 1 November has passed and stays")
         XCTAssertEqual(calendar.link, .off)
         XCTAssertNil(suite.object(forKey: "calendarOn"))
         XCTAssertNil(suite.object(forKey: "calendarWritten"))
@@ -357,7 +357,7 @@ final class NotificationTests: XCTestCase {
         let services = [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])]
         calendar.refresh(services: services, me: "Daniel Bakker", team: "Sunday band", now: now)
         writer.hasAccess = false
-        let afterTheFirst = Service.sunday(year: 2026, month: 11, day: 4)
+        let afterTheFirst = GroupDate.sunday(year: 2026, month: 11, day: 4)
 
         calendar.forget(now: afterTheFirst)
 
@@ -367,7 +367,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(relaunched.link, .removalOwed, "the owed removal outlives a relaunch")
         writer.hasAccess = true
         relaunched.refresh(services: [], me: "Daniel Bakker", team: "Sunday band", now: afterTheFirst)
-        XCTAssertEqual(writer.events.values.map(\.start), [Service.sunday(year: 2026, month: 11, day: 1)], "only the service still to come left")
+        XCTAssertEqual(writer.events.values.map(\.start), [GroupDate.sunday(year: 2026, month: 11, day: 1)], "only the service still to come left")
         XCTAssertEqual(relaunched.link, .off)
         XCTAssertNil(suite.object(forKey: "calendarWritten"))
     }
@@ -550,7 +550,7 @@ final class NotificationTests: XCTestCase {
         let calendar = CalendarSync(writer: EventKitCalendar(), defaults: suite)
         await calendar.turnOn()
         let start = Date().addingTimeInterval(3 * 86_400)
-        func service(_ roles: [String: PersonKey]) -> Service { Service(id: "live", date: start, assignments: roles) }
+        func service(_ roles: [String: PersonKey]) -> GroupDate { GroupDate(id: "live", date: start, assignments: roles) }
         func found() -> [EKEvent] {
             let store = EKEventStore()
             return store.events(

@@ -61,7 +61,7 @@ struct AwayRange: Codable, Hashable, Identifiable, Comparable {
     func label(now: Date = PLClock.now, calendar: Calendar = AwayRange.dayCalendar) -> String {
         guard let first = Self.date(startsOn, calendar), let last = Self.date(endsOn, calendar) else { return "\(startsOn) – \(endsOn)" }
         let f = DateFormatter()
-        f.locale = Service.displayLocale
+        f.locale = GroupDate.displayLocale
         f.timeZone = calendar.timeZone
         let thisYear = f.calendar.component(.year, from: now)
         func write(_ date: Date) -> String {

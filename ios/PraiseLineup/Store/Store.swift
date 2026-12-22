@@ -91,7 +91,7 @@ extension SavedState {
         prefs = try c.decode([String: SongPrefs].self, forKey: .prefs)
         ready = try c.decodeIfPresent(Set<String>.self, forKey: .ready)
         var rows = GroupRows(
-            songs: customSongs.filter { $0.own != true }, services: try c.decodeIfPresent([Service].self, forKey: .services),
+            songs: customSongs.filter { $0.own != true }, services: try c.decodeIfPresent([GroupDate].self, forKey: .services),
             lineups: try c.decodeIfPresent([String: Lineup].self, forKey: .lineups), readyMarks: try c.decode(.readyByDate, default: ReadyMarks()),
             teamBpm: try c.decode([String: Int].self, forKey: .teamBpm),
             dismissedAnnouncement: try c.decodeIfPresent(String.self, forKey: .dismissedAnnouncement),
@@ -627,18 +627,18 @@ final class Store {
     }
 
     /// The services in date order; the sample schedule until a leader changes it.
-    var services: [Service] { lineupStore.services }
+    var services: [GroupDate] { lineupStore.services }
 
     /// The next service: the first on the schedule.
-    var thisSunday: Service { lineupStore.thisSunday }
+    var thisSunday: GroupDate { lineupStore.thisSunday }
 
     /// The parts a date in this group can be filled with, in the group's order.
     var parts: [String] { groupStore.parts }
 
-    func myRoles(in service: Service) -> [String] { service.roles(of: me.key, in: parts) }
+    func myRoles(in service: GroupDate) -> [String] { service.roles(of: me.key, in: parts) }
 
     /// The next service after this Sunday where this person plays.
-    var nextServiceOfMine: Service? { services.dropFirst().first { !myRoles(in: $0).isEmpty } }
+    var nextServiceOfMine: GroupDate? { services.dropFirst().first { !myRoles(in: $0).isEmpty } }
 
     /// All of this Sunday's songs marked ready on this device.
     var readyForSunday: Bool { !lineup.isEmpty && lineup.allSatisfy { isReady($0.id) } }
@@ -657,18 +657,18 @@ final class Store {
     }
 
     /// Saves the schedule; a Sunday made here that the server has not heard of is queued to be created first.
-    func persist(_ all: [Service]) {
+    func persist(_ all: [GroupDate]) {
         state.services = all
         save()
         for service in all where isSynced && !SavedState.isServerID(service.id) { enqueue(.sunday(service.id)) }
     }
 
     /// Adds the Sunday after the last one on the schedule, with nothing assigned and no lineup yet.
-    @discardableResult func addService() -> Service {
+    @discardableResult func addService() -> GroupDate {
         var all = fullSchedule
-        let last = all.last?.date ?? Service.sunday(year: 2026, month: 11, day: 1)
+        let last = all.last?.date ?? GroupDate.sunday(year: 2026, month: 11, day: 1)
         let date = Calendar.current.date(byAdding: .day, value: 7, to: last) ?? last
-        let service = Service(id: "s-\(Int(date.timeIntervalSince1970))", date: date)
+        let service = GroupDate(id: "s-\(Int(date.timeIntervalSince1970))", date: date)
         all.append(service)
         persist(all)
         return service
@@ -677,7 +677,7 @@ final class Store {
     /// Takes this person off this Sunday (the design's "scheduled: No" view): the leader's seat goes to Daniel, the rest to Sam.
     func unscheduleMeThisSunday() {
         var assignments = thisSunday.assignments
-        for role in myRoles(in: thisSunday) { assignments[role] = role == ServiceRole.leader.rawValue ? "Daniel Bakker" : "Sam Mulder" }
+        for role in myRoles(in: thisSunday) { assignments[role] = role == DateRole.leader.rawValue ? "Daniel Bakker" : "Sam Mulder" }
         assign(assignments, to: thisSunday.id)
     }
 

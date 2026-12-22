@@ -127,9 +127,9 @@ final class SingerKeysTests: XCTestCase {
     func testTheDatesLeaderLeadsAndABandsVocalistLeadsWhereNoOneIs() {
         let sunday = SampleGroup.schedule[0]
         XCTAssertEqual(sunday.lead, "Anna Visser")
-        let gig = Service(id: "g1", date: sunday.date, assignments: ["Vocals": "Ruth Jansen", "Guitar": "Anna Visser"], kind: .gig)
+        let gig = GroupDate(id: "g1", date: sunday.date, assignments: ["Vocals": "Ruth Jansen", "Guitar": "Anna Visser"], kind: .gig)
         XCTAssertEqual(gig.lead, "Ruth Jansen")
-        XCTAssertNil(Service(id: "g2", date: sunday.date, assignments: ["Drums": "Ruth Jansen"]).lead)
+        XCTAssertNil(GroupDate(id: "g2", date: sunday.date, assignments: ["Drums": "Ruth Jansen"]).lead)
     }
 
     func testTheShortNameIsTheFirstNameUnlessTwoSingersShareIt() {

@@ -15,7 +15,7 @@ struct FirstSave: Codable, Equatable {
 
     /// What was deleted here after its first save started.
     enum Leaving: Codable, Equatable {
-        case sunday(Service)
+        case sunday(GroupDate)
         case event(GroupEvent)
     }
 
@@ -63,7 +63,7 @@ extension SyncState {
     func leavingEvent(_ id: String) -> GroupEvent? {
         if case .event(let event)? = firstSaves[id]?.leaving { event } else { nil }
     }
-    func leavingSunday(_ id: String) -> Service? {
+    func leavingSunday(_ id: String) -> GroupDate? {
         if case .sunday(let service)? = firstSaves[id]?.leaving { service } else { nil }
     }
 

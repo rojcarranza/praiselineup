@@ -75,7 +75,7 @@ struct TodaysPracticeCard: View {
         case .learning: return String(localized: "Songs you're learning")
         case .setlist: return String(localized: "From your setlist")
         case .date(_, _, let date):
-            let day = Service(id: "", date: date).shortDate
+            let day = GroupDate(id: "", date: date).shortDate
             if target.songs.isEmpty { return String(localized: "Every song for \(day) is ready.") }
             return String(localized: "\(target.songs.count) songs to go before \(day)")
         }
@@ -178,7 +178,7 @@ struct TodaysPracticeCard: View {
     /// The weekday's first letter in the phone's language, Sunday first as `Calendar.weekday` counts.
     private static var weekdayLetters: [String] {
         let formatter = DateFormatter()
-        formatter.locale = Service.displayLocale
+        formatter.locale = GroupDate.displayLocale
         return formatter.veryShortStandaloneWeekdaySymbols ?? ["S", "M", "T", "W", "T", "F", "S"]
     }
 }

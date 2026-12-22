@@ -143,7 +143,7 @@ final class SameNameTests: SyncTestCase {
         let (store, _, engine) = await signedIn(changes: changesWithPeople())
         await engine.syncNow()
         let account = try XCTUnwrap(store.account)
-        var services: [Service]?
+        var services: [GroupDate]?
         store.mutate { services = $0.services }
         store.wipe()
         store.mutate { state in

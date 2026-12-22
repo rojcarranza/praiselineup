@@ -24,9 +24,9 @@ struct MetronomeTool: View {
         if let id = walk.dateID, let date = Self.service(in: store.lookup(id)) { return date.id }
         return store.thisSunday.id
     }
-    private var viewed: Service { Self.service(in: store.lookup(viewedID)) ?? store.thisSunday }
+    private var viewed: GroupDate { Self.service(in: store.lookup(viewedID)) ?? store.thisSunday }
     private var isPast: Bool { if case .ended = store.lookup(viewedID) { true } else { false } }
-    private static func service(in lookup: DateLookup) -> Service? {
+    private static func service(in lookup: DateLookup) -> GroupDate? {
         switch lookup {
         case .here(let service), .ended(let service): service
         default: nil

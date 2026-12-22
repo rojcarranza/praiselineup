@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A gig's or rehearsal's place as a small fact under its date (PRD 7.3 screens 26 and 28).
 struct DateFacts: View {
-    let service: Service
+    let service: GroupDate
     /// A date before today, as its read-only page shows it.
     var passed = false
 
@@ -19,10 +19,10 @@ struct DateFacts: View {
 /// who plays which part. New date goes on to the setlist editor; an edit saves and closes.
 struct DateFormSheet: View {
     /// nil plans a new date.
-    var editing: Service?
+    var editing: GroupDate?
     var onClose: () -> Void
     /// Called with the new date once it is saved, to open its page.
-    var onPlanned: ((Service) -> Void)?
+    var onPlanned: ((GroupDate) -> Void)?
 
     @Environment(Store.self) private var store
     @State private var kind: DateKind
@@ -31,7 +31,7 @@ struct DateFormSheet: View {
     @State private var minutes: [Int]
     @State private var assignments: [String: PersonKey]
 
-    init(editing: Service?, onClose: @escaping () -> Void, onPlanned: ((Service) -> Void)? = nil) {
+    init(editing: GroupDate?, onClose: @escaping () -> Void, onPlanned: ((GroupDate) -> Void)? = nil) {
         self.editing = editing
         self.onClose = onClose
         self.onPlanned = onPlanned
@@ -156,15 +156,15 @@ struct DatePageScreen: View {
     @State private var editingParts = false
     @State private var assigning = false
     /// The date a leader asked to remove, held for the one confirmation. Open on a coming and on a passed date alike.
-    @State private var confirmingRemove: Service?
+    @State private var confirmingRemove: GroupDate?
     /// The setlist editor, pushed over the page in its own column: on iPad it keeps the chart's column beside the page.
     @State private var editingSetlist = false
     /// The song a tap on the setlist opened for practice, pushed over the page where no chart's column beside it takes it.
     @State private var openedSong: String?
 
-    private var service: Service? { store.service(serviceID) ?? past }
+    private var service: GroupDate? { store.service(serviceID) ?? past }
     /// A date before today: its page only shows the setlist, who played what and the notes, with no way to edit or assign. Stage mode on it is practice, played alone.
-    private var past: Service? { if case .ended(let service) = store.lookup(serviceID) { service } else { nil } }
+    private var past: GroupDate? { if case .ended(let service) = store.lookup(serviceID) { service } else { nil } }
     private var isPast: Bool { past != nil }
 
     var body: some View {
@@ -239,7 +239,7 @@ struct DatePageScreen: View {
         }
     }
 
-    private func setlist(_ service: Service) -> some View {
+    private func setlist(_ service: GroupDate) -> some View {
         let lineup = store.lineup(for: service.id)
         let sets = (0..<service.setCount).map { lineup.entries(inSet: $0, of: service.setCount).compactMap { store.lineupSong($0) } }
         // A setlist with no named sets says its count and length in the section's own label, as This Sunday's "Setlist · 5 songs" does,
@@ -301,12 +301,12 @@ struct DatePageScreen: View {
 
     /// iPad's Sunday columns open the song in the chart's column beside the page, asking first when the chart there holds unsaved work;
     /// elsewhere the chart is pushed over the page.
-    private func open(_ songID: String, on service: Service) {
+    private func open(_ songID: String, on service: GroupDate) {
         if let openDateSong { openDateSong.open(songID, service.id) } else { openedSong = songID }
     }
 
     /// The song is the one open in the chart's column beside the page, from this date's setlist.
-    private func isOpenBeside(_ songID: String, on service: Service) -> Bool {
+    private func isOpenBeside(_ songID: String, on service: GroupDate) -> Bool {
         guard let shown = openDateSong?.shown, store.currentSongID(shown.songID) == songID else { return false }
         switch shown.setlist {
         case .thisSunday: return service.id == store.thisSunday.id
@@ -314,7 +314,7 @@ struct DatePageScreen: View {
         }
     }
 
-    private func parts(_ service: Service) -> some View {
+    private func parts(_ service: GroupDate) -> some View {
         VStack(alignment: .leading, spacing: PLSpace.s3) {
             PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
                 Text("Who plays what").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(
@@ -372,7 +372,7 @@ struct PartsListSheet: View {
                 PLListGroup(inset: false) {
                     ForEach(parts, id: \.self) { part in
                         HStack(spacing: PLSpace.s4) {
-                            PLIcon(name: ServiceRole.icon(forPart: part), size: 16, color: PLColor.textSecondary)
+                            PLIcon(name: DateRole.icon(forPart: part), size: 16, color: PLColor.textSecondary)
                             Text(plLocalizedString(part)).plText(.body).frame(maxWidth: .infinity, alignment: .leading)
                             if !readOnly {
                                 PLIconButton(icon: "x", size: 36, label: String(localized: "Remove \(plLocalizedString(part))")) {

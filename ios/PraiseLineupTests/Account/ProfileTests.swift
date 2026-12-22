@@ -57,7 +57,7 @@ final class ProfileTests: XCTestCase {
 
     /// What the phone holds after some syncs: a date where I play keys, Ruth drums and Sam vocals, a post of mine and one of Ruth's, and Ruth blocked.
     private func seed(_ store: Store, myName: String) {
-        var service = Service(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
+        var service = GroupDate(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
         service.assignments = ["Keys": key(me), "Drums": key(ruth), "Vocals": key(sam)]
         store.persist([service])
         store.mutate {
@@ -176,7 +176,7 @@ final class ProfileTests: XCTestCase {
         SyncStub.routes["PATCH me"] = { _ in (200, #"{"ageConfirmed16":true,"displayName":"Roj","id":"\#(self.me)"}"#) }
         let (account, store) = model()
         await account.signInForTest(id: "roj", name: nil)
-        var service = Service(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
+        var service = GroupDate(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
         service.assignments = ["Keys": key(ruth)]
         store.persist([service])
 
@@ -191,7 +191,7 @@ final class ProfileTests: XCTestCase {
     func testAGroupThatIsNotOpenFollowsARenameToo() throws {
         let (_, store) = model()
         let praise = UUID()
-        var service = Service(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
+        var service = GroupDate(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
         service.assignments = ["Keys": key(me)]
         let church = GroupDTO(id: praise, name: "Praise Church", country: "NL", ccliLicenceNumber: nil, role: .member)
         let userID = UUID(uuidString: me)!
@@ -215,7 +215,7 @@ final class ProfileTests: XCTestCase {
     func testAParkedGroupWhereAnotherMemberSharesTheOldNameMovesNobodysParts() throws {
         let (_, store) = model()
         let praise = UUID()
-        var service = Service(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
+        var service = GroupDate(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
         service.assignments = ["Keys": key(me), "Drums": key(ruth)]
         let church = GroupDTO(id: praise, name: "Praise Church", country: "NL", ccliLicenceNumber: nil, role: .member)
         let userID = UUID(uuidString: me)!
@@ -239,7 +239,7 @@ final class ProfileTests: XCTestCase {
     func testAParkedGroupThatOpensWithATeammatesNewNameKeepsTheirPartsAndBlock() throws {
         let (_, store) = model()
         let praise = UUID()
-        var service = Service(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
+        var service = GroupDate(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
         service.assignments = ["Drums": key(ruth)]
         let church = GroupDTO(id: praise, name: "Praise Church", country: "NL", ccliLicenceNumber: nil, role: .member)
         let userID = UUID(uuidString: me)!

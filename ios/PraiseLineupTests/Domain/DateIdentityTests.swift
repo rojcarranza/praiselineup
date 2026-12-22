@@ -69,7 +69,7 @@ final class DateIdentityTests: SyncTestCase {
         let (store, _, engine) = await signedIn(changes: empty)
         await engine.syncNow()
         var state = store.state
-        let past = Service(id: sunday, date: Date.now.addingTimeInterval(-86_400 * 9))
+        let past = GroupDate(id: sunday, date: Date.now.addingTimeInterval(-86_400 * 9))
         state.services = [past]
         XCTAssertEqual(state.lookup(sunday), .ended(past))
     }
@@ -77,7 +77,7 @@ final class DateIdentityTests: SyncTestCase {
     func testChangingADateKeepsAPassedDateAndItStillReadsEnded() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        let past = Service(id: other, date: Date.now.addingTimeInterval(-86_400 * 9))
+        let past = GroupDate(id: other, date: Date.now.addingTimeInterval(-86_400 * 9))
         store.mutate { $0.services = ($0.services ?? []) + [past] }
         store.assign(["Keys": key(other)], to: sunday)
         XCTAssertEqual(store.lookup(other), .ended(past), "editing another date must not prune a date that has passed")
@@ -86,7 +86,7 @@ final class DateIdentityTests: SyncTestCase {
     func testSavingASetlistKeepsAPassedDate() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        let past = Service(id: other, date: Date.now.addingTimeInterval(-86_400 * 9))
+        let past = GroupDate(id: other, date: Date.now.addingTimeInterval(-86_400 * 9))
         store.mutate { $0.services = ($0.services ?? []) + [past] }
         store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: sunday)
         XCTAssertEqual(store.lookup(other), .ended(past), "a setlist save must not prune a date that has passed")
@@ -123,17 +123,17 @@ final class DateIdentityTests: SyncTestCase {
     /// Intent (PLS-535 Dates fixes): a Calendar event written under a date's local id is the same event under the server's id, so the alerts and
     /// notes the person added in Calendar stay. Today the next refresh removes it and writes a new one.
     func testACalendarEventKeepsItsEventWhenTheServerGivesTheDateItsID() async {
-        let now = Service.sunday(year: 2026, month: 10, day: 30)
+        let now = GroupDate.sunday(year: 2026, month: 10, day: 30)
         let date = now.addingTimeInterval(86_400 * 3)
         let writer = CountingCalendar()
         let calendar = CalendarSync(writer: writer, defaults: UserDefaults(suiteName: "pl-dates-fixes-\(UUID().uuidString)")!)
         await calendar.turnOn()
         let local = "s-1"
-        calendar.refresh(groups: [CalendarGroup(services: [Service(id: local, date: date, assignments: ["Keys": "Anna"])], team: "Band")], me: "Anna", now: now)
+        calendar.refresh(groups: [CalendarGroup(services: [GroupDate(id: local, date: date, assignments: ["Keys": "Anna"])], team: "Band")], me: "Anna", now: now)
         XCTAssertEqual(writer.events.count, 1)
         let kept = Set(writer.events.keys)
 
-        let renamed = CalendarGroup(services: [Service(id: sunday, date: date, assignments: ["Keys": "Anna"])], team: "Band", renamedKeys: [local: sunday])
+        let renamed = CalendarGroup(services: [GroupDate(id: sunday, date: date, assignments: ["Keys": "Anna"])], team: "Band", renamedKeys: [local: sunday])
         calendar.refresh(groups: [renamed], me: "Anna", now: now)
         XCTAssertEqual(Set(writer.events.keys), kept, "the same Calendar event")
         XCTAssertEqual(writer.removes, 0)
@@ -141,7 +141,7 @@ final class DateIdentityTests: SyncTestCase {
     }
 
     func testACalendarEventForAGroupEventKeepsItsEventWhenTheServerGivesItsID() async {
-        let now = Service.sunday(year: 2026, month: 10, day: 30)
+        let now = GroupDate.sunday(year: 2026, month: 10, day: 30)
         let writer = CountingCalendar()
         let calendar = CalendarSync(writer: writer, defaults: UserDefaults(suiteName: "pl-dates-fixes-\(UUID().uuidString)")!)
         await calendar.turnOn()

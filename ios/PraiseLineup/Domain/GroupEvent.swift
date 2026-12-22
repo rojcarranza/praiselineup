@@ -60,17 +60,17 @@ struct GroupEvent: Codable, Hashable, Identifiable {
     static func isServerID(_ id: String) -> Bool { UUID(uuidString: id) != nil }
     var isOnServer: Bool { Self.isServerID(id) }
 
-    /// When it ends, or 90 minutes after it starts when no end is set, as a service does in the calendar (`Service.length`).
-    var end: Date { endsAt ?? startsAt.addingTimeInterval(Service.length) }
+    /// When it ends, or 90 minutes after it starts when no end is set, as a service does in the calendar (`GroupDate.length`).
+    var end: Date { endsAt ?? startsAt.addingTimeInterval(GroupDate.length) }
 
-    /// "Thu 24 Dec" and "19:00", in the calendar and language the phone uses, as a date's are (`Service.longDate`).
-    var day: String { Service(id: id, date: startsAt).longDate }
-    var time: String { Service(id: id, date: startsAt).time }
+    /// "Thu 24 Dec" and "19:00", in the calendar and language the phone uses, as a date's are (`GroupDate.longDate`).
+    var day: String { GroupDate(id: id, date: startsAt).longDate }
+    var time: String { GroupDate(id: id, date: startsAt).time }
 
     /// "19:00 to 20:30", or just the start when no end is set.
     var timeRange: String {
         guard let endsAt else { return time }
-        return String(localized: "\(time) to \(Service(id: id, date: endsAt).time)")
+        return String(localized: "\(time) to \(GroupDate(id: id, date: endsAt).time)")
     }
 
     init(id: String, title: String, startsAt: Date, endsAt: Date? = nil, place: String = "", note: String = "") {

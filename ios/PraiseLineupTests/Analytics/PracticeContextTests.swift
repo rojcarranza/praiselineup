@@ -30,7 +30,7 @@ final class PracticeContextTests: XCTestCase {
         let user = UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true)
         let group = GroupDTO(id: UUID(), name: "Hillside Band", country: "NL", ccliLicenceNumber: nil, role: .member, kind: kind)
         store.setAccount(AccountSnapshot(user: user, church: group))
-        store.mutate { $0.services = dates.enumerated().map { Service(id: "date-\($0.offset)", date: $0.element) } }
+        store.mutate { $0.services = dates.enumerated().map { GroupDate(id: "date-\($0.offset)", date: $0.element) } }
         return store
     }
 
