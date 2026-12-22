@@ -8,8 +8,8 @@ import XCTest
 @testable import PraiseLineup
 
 /// Intent (the review of the chart plan): saved ink is stored from the origin of the frame the chart reports for a piece, so a planned chart
-/// must report the frames the chart without a plan does, as main did. A word with no chord in a wrapped line of chords used to report its
-/// words; a frame as tall as its row would put its ink a chord row higher.
+/// reports the frames the chart without a plan does. A word with no chord in a wrapped line of chords reports its words; a frame as tall as
+/// its row would put its ink a chord row higher.
 final class ChartPlanInkFrameTests: XCTestCase {
     private final class Frames {
         var byAnchor: [InkAnchor: CGRect] = [:]
