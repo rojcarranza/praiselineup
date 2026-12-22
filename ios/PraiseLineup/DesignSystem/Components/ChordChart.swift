@@ -109,7 +109,7 @@ struct PLChordChart: View {
                                 .frame(height: i == credit.rows.count - 1 ? credit.rowHeight : credit.pitch, alignment: .topLeading)
                         }
                     }
-                    .accessibilityElement(children: .ignore).accessibilityLabel(credit.text)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(credit.text).accessibilityAddTraits(.isStaticText)
                 }
             }
         } else {

@@ -665,9 +665,11 @@ struct ChartFitter {
             }
             let wraps = items[i].width > width
             let frameWidth = wraps || (pieces[i].chord != nil && items[i].chordWidth > width) ? width : items[i].width
+            // Every piece of a row takes the row's whole height, its content standing on the bottom: the accessibility tree orders a row's
+            // elements by their tops, so a piece with no chord, shorter, would be read before the pieces that follow it.
             var item = ChartLinePlan.Item(
                 index: i,
-                frame: CGRect(x: placement.x, y: bottom - heights[i], width: frameWidth, height: heights[i]),
+                frame: CGRect(x: placement.x, y: tops[placement.row]!, width: frameWidth, height: rowHeights[placement.row]!),
                 chordHeight: pieces[i].chord == nil ? 0 : chordH * chordLines[i], wraps: wraps,
                 chordWraps: pieces[i].chord != nil && items[i].chordWidth > width)
             if let from = placement.hyphenFrom { item.hyphen = CGRect(x: from, y: bottom - lyricH, width: placement.x - from, height: lyricH) }
