@@ -45,7 +45,7 @@ final class PraiseLineupIdentityTests: XCTestCase {
     }
 
     func testTheSharedIdsAndDataFolderArePraiseLineupIds() {
-        XCTAssertEqual(ThisSundaySnapshot.groupID, "group.com.rojcarranza.praiselineup")
+        XCTAssertEqual(NextDateSnapshot.groupID, "group.com.rojcarranza.praiselineup")
         XCTAssertEqual(PlusProduct.id, "com.rojcarranza.praiselineup.plus")
         XCTAssertEqual(KeychainSessionStorage.keychainService, "com.rojcarranza.praiselineup.session")
         XCTAssertEqual(KeychainSpotifyStorage.keychainService, "com.rojcarranza.praiselineup.spotify")
@@ -59,7 +59,7 @@ final class PraiseLineupIdentityTests: XCTestCase {
         XCTAssertFalse(
             schemes.contains("jubal") || schemes.contains("jubal-spotify") || schemes.contains("playskillfully") || schemes.contains("praiseeverywhere-spotify")
         )
-        XCTAssertEqual(ThisSundaySnapshot.stageURL.scheme, "praiselineup")
+        XCTAssertEqual(NextDateSnapshot.stageURL.scheme, "praiselineup")
         XCTAssertEqual(URL(string: SpotifyRequests.redirectURI)?.scheme, SpotifyRequests.callbackScheme)
         XCTAssertEqual(SpotifyRequests.callbackScheme, "praiselineup-spotify")
     }

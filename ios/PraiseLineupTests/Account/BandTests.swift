@@ -61,7 +61,7 @@ final class BandTests: XCTestCase {
         XCTAssertEqual(store.people.map(\.role), ["Leader · Drums"])
         XCTAssertEqual(store.me.roleLabel, "Leader")
         XCTAssertEqual(account.inviteLink?.absoluteString, "https://pe.test/join/RT4MWL")
-        XCTAssertEqual([AppSection.sunday, .library, .tools, .team].map { $0.title(store.words) }, ["Gigs", "Library", "Tools", "Band"])
+        XCTAssertEqual([AppSection.lineup, .library, .tools, .team].map { $0.title(store.words) }, ["Gigs", "Library", "Tools", "Band"])
         XCTAssertEqual(Store(directory: dir).kind, .band, "the band shows after a relaunch")
     }
 
@@ -76,7 +76,7 @@ final class BandTests: XCTestCase {
         XCTAssertEqual(band.kind, .band)
         let store = Store(directory: dir)
         XCTAssertEqual(store.kind, .church)
-        XCTAssertEqual([AppSection.sunday, .team].map { $0.title(store.words) }, ["Sunday", "Team"])
+        XCTAssertEqual([AppSection.lineup, .team].map { $0.title(store.words) }, ["Sunday", "Team"])
     }
 
     func testABandNeverReadsChurchWords() {

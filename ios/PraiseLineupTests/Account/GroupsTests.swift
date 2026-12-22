@@ -109,7 +109,7 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.groups.map(\.church.name), ["New Life Church", "The Wanderers"])
         XCTAssertEqual(store.churchName, "The Wanderers", "the group just joined is the open one")
         XCTAssertEqual(store.kind, .band)
-        XCTAssertEqual([AppSection.sunday, .library, .tools, .team].map { $0.title(store) }, ["Lineup", "Library", "Tools", "Groups"])
+        XCTAssertEqual([AppSection.lineup, .library, .tools, .team].map { $0.title(store) }, ["Lineup", "Library", "Tools", "Groups"])
         XCTAssertEqual(store.groups.map(\.summary), ["Church · 1 person · drums", "Band · 2 people · drums"])
     }
 
@@ -344,7 +344,7 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.groups.map(\.church.name), ["New Life Church"])
         XCTAssertEqual(store.churchName, "New Life Church", "the other group opens")
         XCTAssertFalse(store.hasSeveralGroups)
-        XCTAssertEqual([AppSection.sunday, .team].map { $0.title(store) }, ["Sunday", "Team"])
+        XCTAssertEqual([AppSection.lineup, .team].map { $0.title(store) }, ["Sunday", "Team"])
         XCTAssertEqual(store.song("mine-1")?.title, "Wayfaring Stranger")
         XCTAssertNotNil(store.song("11111111-1111-1111-1111-111111111111"), "New Life's songs came back")
         XCTAssertTrue(store.feed().isEmpty, "the band's feed is gone from this device")

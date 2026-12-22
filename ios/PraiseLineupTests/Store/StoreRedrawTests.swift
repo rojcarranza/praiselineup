@@ -84,7 +84,7 @@ final class StoreRedrawTests: XCTestCase {
                 seeded(),
                 reading: {
                     _ = $0.isJustMe
-                    _ = $0.thisSunday
+                    _ = $0.nextDate
                     _ = $0.song(self.ownSong)
                 }, after: endSyncRound))
         XCTAssertFalse(
@@ -102,8 +102,8 @@ final class StoreRedrawTests: XCTestCase {
         _ = store.account
         _ = store.me
         _ = store.song(ownSong)
-        _ = store.thisSunday
-        _ = store.lineup(for: store.thisSunday.id)
+        _ = store.nextDate
+        _ = store.lineup(for: store.nextDate.id)
         // The song page's and the Sunday page's own reads, then every other read a screen makes (`contentReads`).
         _ = store.currentSongID(ownSong)
         _ = store.canRemove(ownSong)
@@ -112,7 +112,7 @@ final class StoreRedrawTests: XCTestCase {
         _ = store.churchName
         _ = store.teamName
         _ = store.parts
-        _ = store.myRoles(in: store.thisSunday)
+        _ = store.myRoles(in: store.nextDate)
         _ = store.isReady(ownSong)
         contentReads(store)
     }
@@ -120,7 +120,7 @@ final class StoreRedrawTests: XCTestCase {
     /// Every other member the screens read from the store, taken from `Screens/` and `App/`: each answers from the areas it shows (content:
     /// songs, dates, groups, ready marks), so a write to ink, notes or settings does not tell it.
     private func contentReads(_ store: Store) {
-        let service = store.thisSunday
+        let service = store.nextDate
         _ = store.people
         _ = store.identity
         _ = store.isTeammateReady(store.me)
@@ -174,9 +174,9 @@ final class StoreRedrawTests: XCTestCase {
 
     func testAnEditToTheSongOrTheDateOrThePersonTellsThatReader() {
         XCTAssertTrue(told(seeded(), reading: { _ = $0.me }, after: { $0.setMe("Ruth") }))
-        // The date's id is taken before the read, so the read registers only what `lineup(for:)` itself reads, not `thisSunday`'s areas.
+        // The date's id is taken before the read, so the read registers only what `lineup(for:)` itself reads, not `nextDate`'s areas.
         let lineupStore = seeded()
-        let date = lineupStore.thisSunday.id
+        let date = lineupStore.nextDate.id
         XCTAssertTrue(
             told(
                 lineupStore, reading: { _ = $0.lineup(for: date) },
@@ -198,7 +198,7 @@ final class StoreRedrawTests: XCTestCase {
         own.own = true
         XCTAssertTrue(told(seeded(), reading: { _ = $0.ownSongCount }, after: { _ = $0.add(own) }), "songs")
         let dated = seeded()
-        let date = dated.thisSunday.id
+        let date = dated.nextDate.id
         XCTAssertTrue(
             told(
                 dated, reading: { _ = $0.lookup(date) },
@@ -210,7 +210,7 @@ final class StoreRedrawTests: XCTestCase {
 
     func testMarkingASongReadyTellsAReaderOfThatMark() {
         let store = seeded()
-        let date = store.thisSunday.id
+        let date = store.nextDate.id
         XCTAssertTrue(told(store, reading: { _ = $0.isReady(self.ownSong, on: date) }, after: { $0.setReady(true, for: self.ownSong) }))
     }
 

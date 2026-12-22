@@ -409,7 +409,7 @@ final class AccountModel {
             if group.church.kind == .church, let events: [GroupEventDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/events") {
                 store.applyParkedEvents(events, to: group.id)
             }
-            guard let sundays: [SundayDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
+            guard let sundays: [DateDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
             let marks = store.parkedReadyMarks(group.id)
             store.applyDates(
                 sundays.filter { $0.deletedAt == nil }.map { dto in

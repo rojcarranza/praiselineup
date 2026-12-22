@@ -88,7 +88,7 @@ struct TimingPick: Equatable {
 extension TimingPick {
     /// The song's reference links on this Sunday's lineup, in order.
     @MainActor static func lineupLinks(of songID: String, in store: Store) -> [ReferenceLink] {
-        ReferenceLink.links(store.lineup(for: store.thisSunday.id).entries.first { $0.songID == songID }?.links)
+        ReferenceLink.links(store.lineup(for: store.nextDate.id).entries.first { $0.songID == songID }?.links)
     }
 
     /// The recording for a library song: this phone's pick, else its lineup link, else the tempo service's search.

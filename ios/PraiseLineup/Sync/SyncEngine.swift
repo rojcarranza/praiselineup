@@ -236,7 +236,7 @@ final class SyncEngine {
             try await api.run(.put, "\(path)/sundays/\(sid)/roles", body: RolesBody(roles: roles))
         case .publish(let id):
             let sid = SavedState.isServerID(id) ? id : try await sendLineup(id, in: g)
-            let dto: SundayDTO = try await api.value(.post, "\(path)/sundays/\(sid)/publish")
+            let dto: DateDTO = try await api.value(.post, "\(path)/sundays/\(sid)/publish")
             g.on {
                 $0.adoptLineupIDs(dto, for: sid)
                 $0.serverPublished(sid)
@@ -372,7 +372,7 @@ final class SyncEngine {
                 continue
             }
             guard let body = kind.body(row) else { continue }
-            let lineupSongID = bound ?? (g.on({ $0.thisSundayLineupSongID(songID) }) ?? nil)
+            let lineupSongID = bound ?? (g.on({ $0.nextDateLineupSongID(songID) }) ?? nil)
             let shared = row.isShared && lineupSongID != nil
             if let id = noteID, !(shared && bound != lineupSongID) {
                 do {
@@ -571,13 +571,13 @@ final class SyncEngine {
     @discardableResult
     private func sendSunday(_ id: String, in g: GroupScope) async throws -> String {
         guard
-            var body = g.on({ s -> SundayBody? in
+            var body = g.on({ s -> DateBody? in
                 guard let service = s.state.services?.first(where: { $0.id == id }) ?? s.state.sync?.leavingSunday(id) else { return nil }
                 return s.state.sundayBody(service)
             }) ?? nil
         else { return id }
         if SavedState.isServerID(id) {
-            let _: SundayDTO = try await api.value(.patch, "\(g.path)/sundays/\(id)", body: body)
+            let _: DateDTO = try await api.value(.patch, "\(g.path)/sundays/\(id)", body: body)
             return id
         }
         guard let teamID = g.on({ $0.state.account?.teamID }) ?? nil else {
@@ -585,7 +585,7 @@ final class SyncEngine {
         }
         body.teamID = teamID
         body.clientID = g.on { $0.sundayClientID(for: id) }
-        let dto: SundayDTO = try await api.value(.post, "\(g.path)/sundays", body: body)
+        let dto: DateDTO = try await api.value(.post, "\(g.path)/sundays", body: body)
         let sid = dto.id.uuidString
         g.on { s in
             s.renameService(id, to: sid)
@@ -622,7 +622,7 @@ final class SyncEngine {
             })
         else { return sid }
         let body = LineupBody(songs: songs, keepPublished: keep ? true : nil)
-        let dto: SundayDTO = try await api.value(.put, "\(g.path)/sundays/\(sid)/songs", body: body)
+        let dto: DateDTO = try await api.value(.put, "\(g.path)/sundays/\(sid)/songs", body: body)
         g.on { $0.adoptLineupIDs(dto, for: sid) }
         return sid
     }
@@ -660,7 +660,7 @@ final class SyncEngine {
         let changes: ChangesDTO = try await api.value(.get, path)
         guard g.on({ $0.applyChanges(changes) }) != nil else { return }
         // Once per group: a phone that dropped its past dates before they were kept reads them back, so Lineup can show them.
-        if full, g.on({ $0.state.sync?.pastDatesRead == false }) == true, let sundays: [SundayDTO] = try? await api.value(.get, "\(g.path)/sundays") {
+        if full, g.on({ $0.state.sync?.pastDatesRead == false }) == true, let sundays: [DateDTO] = try? await api.value(.get, "\(g.path)/sundays") {
             g.on { $0.applyDateHistory(sundays) }
         }
         // Once per church: a phone that pulled before it knew events reads the ones added since, which `/changes` will not send again.

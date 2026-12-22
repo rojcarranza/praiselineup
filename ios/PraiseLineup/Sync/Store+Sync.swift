@@ -291,7 +291,7 @@ extension Store {
         mutate { $0.applyChanges(changes) }
         matchMarks(to: charts)
     }
-    func applyDateHistory(_ dtos: [SundayDTO]) { mutate { $0.applyDateHistory(dtos) } }
+    func applyDateHistory(_ dtos: [DateDTO]) { mutate { $0.applyDateHistory(dtos) } }
     func applyEventList(_ dtos: [GroupEventDTO]) { mutate { $0.applyEventList(dtos) } }
     func applyFeed(_ posts: [PostDTO], blocks: [BlockDTO]?) { mutate { $0.applyFeed(posts, blocks: blocks) } }
     func applyReports(_ reports: [ReportDTO]) { mutate { $0.applyReports(reports) } }
@@ -327,7 +327,7 @@ extension Store {
     func renamePost(_ old: String, to new: String) { mutate { $0.renamePost(old, to: new) } }
     /// The server took a publish: the team now sees the songs.
     func serverPublished(_ serviceID: String) { mutate { $0.setlistEvent(.serverPublished, for: serviceID) } }
-    func adoptLineupIDs(_ d: SundayDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }
+    func adoptLineupIDs(_ d: DateDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }
     func refreshMyReady() { mutate { $0.refreshMyReady() } }
 
     // MARK: Can't make it

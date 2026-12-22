@@ -225,7 +225,7 @@ final class SyncSaveTests: SyncTestCase {
         let (store, engine) = await leaderWithNoSongs()
         _ = stubOneSundayPerKey()
         SyncStub.lostAnswers = [sundayPost]
-        let local = store.thisSunday.id
+        let local = store.nextDate.id
         store.saveLineup(Lineup(scriptNote: "Pray first"), for: local)
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [.sunday(local), .lineup(local)], "the answer was lost")
@@ -264,7 +264,7 @@ final class SyncSaveTests: SyncTestCase {
         let (store, engine) = await leaderWithNoSongs()
         let sent = stubOneSundayPerKey()
         SyncStub.lostAnswers = [sundayPost]
-        let local = store.thisSunday.id
+        let local = store.nextDate.id
         store.saveLineup(Lineup(scriptNote: "Pray first"), for: local)
         await engine.syncNow()
         XCTAssertEqual(engine.status.outcome, .offline, "the phone gave up on the answer")
@@ -290,7 +290,7 @@ final class SyncSaveTests: SyncTestCase {
         let (store, engine) = await leaderWithNoSongs()
         let sent = stubOneSundayPerKey()
         SyncStub.lostAnswers = [sundayPost]
-        let local = store.thisSunday.id
+        let local = store.nextDate.id
         store.saveLineup(Lineup(), for: local)
         await engine.syncNow()
         store.saveLineup(Lineup(scriptNote: "Pray first"), for: local)
@@ -423,7 +423,7 @@ final class SyncSaveTests: SyncTestCase {
         store.setReady(true, for: "holy")
         store.update("holy") { $0.capo = 1 }
         XCTAssertEqual(store.outbox, [])
-        XCTAssertEqual(store.thisSunday.id, SampleGroup.schedule[0].id)
+        XCTAssertEqual(store.nextDate.id, SampleGroup.schedule[0].id)
         XCTAssertEqual(store.lineup.count, 5)
     }
 

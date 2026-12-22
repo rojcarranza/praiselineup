@@ -7,7 +7,7 @@ extension Store {
     func lineup(for serviceID: String) -> Lineup { lineupStore.lineup(for: serviceID) }
 
     /// This Sunday's songs in order, each as the lineup says it is played; a song removed from the library is skipped.
-    var lineup: [Song] { lineupSongs(for: thisSunday.id) }
+    var lineup: [Song] { lineupSongs(for: nextDate.id) }
 
     func lineupSongs(for serviceID: String) -> [Song] { lineup(for: serviceID).entries.compactMap(lineupSong) }
 
@@ -28,7 +28,7 @@ extension Store {
     }
 
     /// This Sunday's version of a song.
-    func lineupSong(_ songID: String) -> Song? { lineupSong(songID, on: thisSunday.id) }
+    func lineupSong(_ songID: String) -> Song? { lineupSong(songID, on: nextDate.id) }
 
     /// A date's version of a song, for a chart opened from that date's setlist; nil when the song is not on it.
     func lineupSong(_ songID: String, on dateID: String) -> Song? {

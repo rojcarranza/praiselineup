@@ -10,7 +10,7 @@ extension Store {
             // date whose songs it knows.
             if let target = lineupDates(now: now).lazy.compactMap(practiceTarget(for:)).first { return target }
         } else if !isJustMe && (!words.isBand || hasPlannedDate) {
-            let service = thisSunday
+            let service = nextDate
             let songs = lineup
             if !songs.isEmpty {
                 return PracticeTarget(

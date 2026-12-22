@@ -24,7 +24,7 @@ final class StageShortcutTests: XCTestCase {
     }
 
     func testOnlyTheStageAddressOpensStageMode() {
-        XCTAssertTrue(StageRequest.matches(ThisSundaySnapshot.stageURL))
+        XCTAssertTrue(StageRequest.matches(NextDateSnapshot.stageURL))
         XCTAssertTrue(StageRequest.matches(URL(string: "praiselineup://stage")!))
         XCTAssertFalse(StageRequest.matches(URL(string: "praiselineup://other")!))
         XCTAssertFalse(StageRequest.matches(URL(string: "https://example.org/join/ABCD")!))
@@ -35,16 +35,16 @@ final class StageShortcutTests: XCTestCase {
         let store = makeStore()
         let snapshot = WidgetSnapshot.make(from: store)
         XCTAssertFalse(snapshot.isPractice)
-        XCTAssertEqual(snapshot.date, store.thisSunday.date)
+        XCTAssertEqual(snapshot.date, store.nextDate.date)
         XCTAssertEqual(snapshot.songs.map(\.title), store.lineup.map(\.title), "the widget lists the songs stage mode plays, in order")
         XCTAssertEqual(snapshot.songs.map(\.key), store.lineup.map(\.key))
         XCTAssertFalse(snapshot.songs.isEmpty, "the sample church has a lineup")
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pl-widget-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        XCTAssertNil(ThisSundaySnapshot.read(in: folder), "nothing is written yet")
+        XCTAssertNil(NextDateSnapshot.read(in: folder), "nothing is written yet")
         try snapshot.write(in: folder)
-        XCTAssertEqual(ThisSundaySnapshot.read(in: folder), snapshot)
+        XCTAssertEqual(NextDateSnapshot.read(in: folder), snapshot)
     }
 
     func testAJustMePlayerGetsTheirSetlistAndNoDate() {
@@ -58,7 +58,7 @@ final class StageShortcutTests: XCTestCase {
 
     func testAServiceThatIsOverNoLongerCountsAsThisSunday() {
         let service = Date(timeIntervalSince1970: 1_800_000_000)
-        let snapshot = ThisSundaySnapshot(groupName: "Band", isPractice: false, date: service, place: "", songs: [])
+        let snapshot = NextDateSnapshot(groupName: "Band", isPractice: false, date: service, place: "", songs: [])
         XCTAssertFalse(snapshot.isPast(now: service.addingTimeInterval(3600)))
         XCTAssertTrue(snapshot.isPast(now: service.addingTimeInterval(5 * 3600)))
     }

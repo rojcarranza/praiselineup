@@ -14,7 +14,7 @@ extension EnvironmentValues {
 /// The Getting started card on a group's home page (PLS-442): five steps for a leader, four for a member, each ticking itself. A tap on a step
 /// goes to where it happens; Hide removes the card for this group and a Settings row brings it back.
 struct GroupGettingStartedCard: View {
-    var onRoute: (SundayRoute) -> Void
+    var onRoute: (DateRoute) -> Void
     var onStage: () -> Void
     @Environment(Store.self) private var store
     @Environment(\.openSection) private var openSection

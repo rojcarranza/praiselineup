@@ -42,7 +42,7 @@ final class MinorKeySpellingTests: XCTestCase {
     func testATeamKeySavedAsAFlatMinorNameSpellsTheSetlistChartWithSharps() throws {
         let store = Store(directory: nil)
         let library = try XCTUnwrap(store.song("three-kings"))
-        let sunday = store.thisSunday.id
+        let sunday = store.nextDate.id
         var lineup = store.lineup(for: sunday)
         lineup.entries.append(LineupEntry(songID: library.id, key: "A♭m"))
         store.saveLineup(lineup, for: sunday)

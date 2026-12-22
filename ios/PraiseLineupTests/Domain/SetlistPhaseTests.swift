@@ -80,8 +80,8 @@ final class SetlistPhaseTests: SyncTestCase {
         var lineup = store.lineup(for: sunday)
         lineup.scriptNote = "Pray later"
         store.saveLineup(lineup, for: sunday)
-        XCTAssertEqual(store.thisSunday.lineup, .editWaiting)
-        XCTAssertTrue(store.thisSunday.lineup.teamSees)
+        XCTAssertEqual(store.nextDate.lineup, .editWaiting)
+        XCTAssertTrue(store.nextDate.lineup.teamSees)
 
         // The server's answer to an edit: publishedAt empty, firstPublishedAt set. The phone stays on "edit waiting" after the sync.
         let waiting = editWaitingJSON
@@ -92,32 +92,32 @@ final class SetlistPhaseTests: SyncTestCase {
         }
         SyncStub.routes["GET churches/\(church)/sundays/\(sunday)/unavailable"] = { _ in (200, "[]") }
         let sent = await requests { await engine.syncNow() }
-        XCTAssertEqual(store.thisSunday.lineup, .editWaiting, "the pull reads the server's state, not a draft")
+        XCTAssertEqual(store.nextDate.lineup, .editWaiting, "the pull reads the server's state, not a draft")
         XCTAssertTrue(sent.contains("GET churches/\(church)/sundays/\(sunday)/unavailable"), "the leader still reads who can't make it")
     }
 
     func testAnEditToAPublishedSetlistOnThisDeviceReturnsItToDraft() {
         let store = Store(directory: dir)
-        let id = store.thisSunday.id
-        XCTAssertEqual(store.thisSunday.lineup, .published)
+        let id = store.nextDate.id
+        XCTAssertEqual(store.nextDate.lineup, .published)
         var lineup = store.lineup(for: id)
         lineup.scriptNote = "Pray first"
         store.saveLineup(lineup, for: id)
-        XCTAssertEqual(store.thisSunday.lineup, .draft)
+        XCTAssertEqual(store.nextDate.lineup, .draft)
         store.saveLineup(lineup, for: id, publish: true)
-        XCTAssertEqual(store.thisSunday.lineup, .published, "with no server to wait for, publishing is done at once")
+        XCTAssertEqual(store.nextDate.lineup, .published, "with no server to wait for, publishing is done at once")
         store.saveLineup(Lineup(entries: []), for: id)
-        XCTAssertEqual(store.thisSunday.lineup, .none)
+        XCTAssertEqual(store.nextDate.lineup, .none)
     }
 
     func testAnEditToAPublishedSetlistInAServerGroupLeavesItWaitingAndPublishesNothing() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        XCTAssertEqual(store.thisSunday.lineup, .published)
+        XCTAssertEqual(store.nextDate.lineup, .published)
         var lineup = store.lineup(for: sunday)
         lineup.scriptNote = "Pray later"
         store.saveLineup(lineup, for: sunday)
-        XCTAssertEqual(store.thisSunday.lineup, .editWaiting)
+        XCTAssertEqual(store.nextDate.lineup, .editWaiting)
         XCTAssertFalse(store.outbox.contains(.publish(sunday)), "the edit does not publish again by itself")
 
         SyncStub.routes["PATCH churches/\(church)/sundays/\(sunday)"] = { _ in (200, self.editWaitingJSON) }
@@ -138,7 +138,7 @@ final class SetlistPhaseTests: SyncTestCase {
     func testATempoOrKeySavedForTheTeamFromAChartAsksTheServerToKeepItPublished() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        XCTAssertEqual(store.thisSunday.lineup, .published)
+        XCTAssertEqual(store.nextDate.lineup, .published)
         SyncStub.routes["PATCH churches/\(church)/sundays/\(sunday)"] = { _ in (200, self.sundayJSON()) }
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs"] = { _ in (200, self.sundayJSON()) }
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/tempo"] = { _ in
@@ -152,20 +152,20 @@ final class SetlistPhaseTests: SyncTestCase {
             (200, #"{"songID":"\#(self.song)","capo":0,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true}"#)
         }
 
-        store.saveTeamTempo(90, for: song, from: .thisSunday)
+        store.saveTeamTempo(90, for: song, from: .nextDate)
         try await assertKeptPublished(store, engine, "a tempo saved for the team")
-        store.setLineupKey("E", for: song, on: store.thisSunday.id)
+        store.setLineupKey("E", for: song, on: store.nextDate.id)
         try await assertKeptPublished(store, engine, "a key saved for the team")
     }
 
     private func assertKeptPublished(_ store: Store, _ engine: SyncEngine, _ what: String) async throws {
-        XCTAssertEqual(store.thisSunday.lineup, .published, what)
+        XCTAssertEqual(store.nextDate.lineup, .published, what)
         let sent = await requests { await engine.syncNow() }
         XCTAssertFalse(sent.contains("POST churches/\(church)/sundays/\(sunday)/publish"), "\(what): nothing publishes it again")
         XCTAssertEqual(try lineupSave()["keepPublished"] as? Bool, true, what)
         XCTAssertEqual(store.outbox, [], what)
         XCTAssertNil(store.lastRefusal, what)
-        XCTAssertEqual(store.thisSunday.lineup, .published, what)
+        XCTAssertEqual(store.nextDate.lineup, .published, what)
     }
 
     /// The body of the last lineup save the phone sent.
@@ -184,10 +184,10 @@ final class SetlistPhaseTests: SyncTestCase {
             (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(empty)],"readyMarks":[],"songs":[\#(self.songJSON)]}"#)
         }
         store.saveLineup(Lineup(entries: []), for: sunday)
-        XCTAssertEqual(store.thisSunday.lineup, SetlistPhase.none)
+        XCTAssertEqual(store.nextDate.lineup, SetlistPhase.none)
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [])
-        XCTAssertEqual(store.thisSunday.lineup, SetlistPhase.none, "the badge does not flip after the sync")
+        XCTAssertEqual(store.nextDate.lineup, SetlistPhase.none, "the badge does not flip after the sync")
     }
 
     func testAnOfflinePublishReadsPublishingUntilTheServerAnswers() async {
@@ -198,9 +198,9 @@ final class SetlistPhaseTests: SyncTestCase {
         store.saveLineup(lineup, for: sunday)
         SyncStub.offline = true
         store.saveLineup(lineup, for: sunday, publish: true)
-        XCTAssertEqual(store.thisSunday.lineup, .publishingEdit, "the team still sees the earlier setlist")
+        XCTAssertEqual(store.nextDate.lineup, .publishingEdit, "the team still sees the earlier setlist")
         await engine.syncNow()
-        XCTAssertEqual(store.thisSunday.lineup, .publishingEdit, "still waiting while the phone cannot reach the server")
+        XCTAssertEqual(store.nextDate.lineup, .publishingEdit, "still waiting while the phone cannot reach the server")
         XCTAssertTrue(store.outbox.contains(.publish(sunday)))
 
         SyncStub.offline = false
@@ -209,7 +209,7 @@ final class SetlistPhaseTests: SyncTestCase {
         SyncStub.routes["POST churches/\(church)/sundays/\(sunday)/publish"] = { _ in (200, self.sundayJSON(published: true)) }
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [])
-        XCTAssertEqual(store.thisSunday.lineup, .published)
+        XCTAssertEqual(store.nextDate.lineup, .published)
     }
 
     /// A drummer's tempo for the team is a tweak to one song, not an edit of the setlist: This Sunday stays visible to the team.
@@ -218,7 +218,7 @@ final class SetlistPhaseTests: SyncTestCase {
     func testAMembersTempoSavedForTheTeamSendsOnlyTheTempoAndLeavesThePublishedSetlistPublished() async throws {
         let (store, _, engine) = await signedIn(role: "member")
         await engine.syncNow()
-        XCTAssertEqual(store.thisSunday.lineup, .published)
+        XCTAssertEqual(store.nextDate.lineup, .published)
         // The server's answers to a member: a date or lineup save is a leader's, the tempo is the team's, the preferences their own.
         let refused = { (_: Data) in (403, #"{"error":true,"reason":"Your role cannot do this"}"#) }
         SyncStub.routes["PATCH churches/\(church)/sundays/\(sunday)"] = refused
@@ -234,9 +234,9 @@ final class SetlistPhaseTests: SyncTestCase {
             (200, #"{"songID":"\#(self.song)","capo":0,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true}"#)
         }
 
-        store.saveTeamTempo(90, for: song, from: .thisSunday)
+        store.saveTeamTempo(90, for: song, from: .nextDate)
         XCTAssertEqual(store.lineupSong(song)?.bpm, 90, "the member's chart and stage view play the tempo at once")
-        XCTAssertEqual(store.thisSunday.lineup, .published)
+        XCTAssertEqual(store.nextDate.lineup, .published)
         let sent = await requests { await engine.syncNow() }
         XCTAssertEqual(
             sent.filter { !$0.hasPrefix("GET ") },
@@ -249,7 +249,7 @@ final class SetlistPhaseTests: SyncTestCase {
         XCTAssertEqual(try JSONSerialization.jsonObject(with: tempo.body) as? [String: Int], ["tempo": 90])
         XCTAssertNil(store.lastRefusal, "Settings has no refusal to show")
         XCTAssertEqual(store.outbox, [])
-        XCTAssertEqual(store.thisSunday.lineup, .published, "the setlist still shows after the sync")
+        XCTAssertEqual(store.nextDate.lineup, .published, "the setlist still shows after the sync")
     }
 
     func testARefusedPublishOfAnEditReturnsToEditWaiting() async {
@@ -267,9 +267,9 @@ final class SetlistPhaseTests: SyncTestCase {
             )
         }
         store.saveLineup(lineup, for: sunday, publish: true)
-        XCTAssertEqual(store.thisSunday.lineup, .publishingEdit)
+        XCTAssertEqual(store.nextDate.lineup, .publishingEdit)
         await engine.syncNow()
-        XCTAssertEqual(store.thisSunday.lineup, .editWaiting, "the team still sees the earlier setlist, and the leader still has the edit")
+        XCTAssertEqual(store.nextDate.lineup, .editWaiting, "the team still sees the earlier setlist, and the leader still has the edit")
     }
 
     func testASetlistSavedBeforePublishingExistedStillReads() throws {

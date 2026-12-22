@@ -1,28 +1,28 @@
 import SwiftUI
 import WidgetKit
 
-struct ThisSundayEntry: TimelineEntry {
+struct NextDateEntry: TimelineEntry {
     let date: Date
-    let snapshot: ThisSundaySnapshot?
+    let snapshot: NextDateSnapshot?
 }
 
-struct ThisSundayProvider: TimelineProvider {
-    func placeholder(in context: Context) -> ThisSundayEntry { ThisSundayEntry(date: .now, snapshot: Self.sample) }
+struct NextDateProvider: TimelineProvider {
+    func placeholder(in context: Context) -> NextDateEntry { NextDateEntry(date: .now, snapshot: Self.sample) }
 
-    func getSnapshot(in context: Context, completion: @escaping (ThisSundayEntry) -> Void) {
-        completion(ThisSundayEntry(date: .now, snapshot: context.isPreview ? Self.sample : ThisSundaySnapshot.read()))
+    func getSnapshot(in context: Context, completion: @escaping (NextDateEntry) -> Void) {
+        completion(NextDateEntry(date: .now, snapshot: context.isPreview ? Self.sample : NextDateSnapshot.read()))
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<ThisSundayEntry>) -> Void) {
-        let snapshot = ThisSundaySnapshot.read()
+    func getTimeline(in context: Context, completion: @escaping (Timeline<NextDateEntry>) -> Void) {
+        let snapshot = NextDateSnapshot.read()
         // Look again once the service is over, and at the latest tomorrow; the app also asks for a reload whenever This Sunday changes.
         let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: .now) ?? .now.addingTimeInterval(86_400)
         let over = snapshot?.date.map { $0.addingTimeInterval(4 * 3600) }
         let next = [tomorrow, over].compactMap { $0 }.filter { $0 > .now }.min() ?? tomorrow
-        completion(Timeline(entries: [ThisSundayEntry(date: .now, snapshot: snapshot)], policy: .after(next)))
+        completion(Timeline(entries: [NextDateEntry(date: .now, snapshot: snapshot)], policy: .after(next)))
     }
 
-    static let sample = ThisSundaySnapshot(
+    static let sample = NextDateSnapshot(
         groupName: "Sunday band", isPractice: false,
         date: Calendar.current.date(byAdding: .day, value: 3, to: .now), place: "",
         songs: [
@@ -31,13 +31,13 @@ struct ThisSundayProvider: TimelineProvider {
         ])
 }
 
-struct ThisSundayView: View {
+struct NextDateView: View {
     @Environment(\.widgetFamily) private var family
-    let entry: ThisSundayEntry
+    let entry: NextDateEntry
 
-    private var snapshot: ThisSundaySnapshot? { entry.snapshot }
+    private var snapshot: NextDateSnapshot? { entry.snapshot }
     private var past: Bool { snapshot?.isPast(now: entry.date) ?? false }
-    private var songs: [ThisSundaySnapshot.Song] { past ? [] : snapshot?.songs ?? [] }
+    private var songs: [NextDateSnapshot.Song] { past ? [] : snapshot?.songs ?? [] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -64,7 +64,7 @@ struct ThisSundayView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .widgetURL(ThisSundaySnapshot.stageURL)
+        .widgetURL(NextDateSnapshot.stageURL)
         .containerBackground(.fill.tertiary, for: .widget)
     }
 
@@ -84,12 +84,12 @@ struct ThisSundayView: View {
     }
 }
 
-struct ThisSundayWidget: Widget {
+struct NextDateWidget: Widget {
     let kind = "ThisSundayWidget"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: ThisSundayProvider()) { entry in
-            ThisSundayView(entry: entry)
+        StaticConfiguration(kind: kind, provider: NextDateProvider()) { entry in
+            NextDateView(entry: entry)
         }
         .configurationDisplayName("This Sunday")
         .description("The songs you play next. Tap to open stage mode.")
@@ -100,7 +100,7 @@ struct ThisSundayWidget: Widget {
 @main
 struct PraiseLineupWidgets: WidgetBundle {
     var body: some Widget {
-        ThisSundayWidget()
+        NextDateWidget()
         StageActivityWidget()
     }
 }

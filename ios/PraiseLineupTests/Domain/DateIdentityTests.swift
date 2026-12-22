@@ -95,7 +95,7 @@ final class DateIdentityTests: SyncTestCase {
     func testAssigningTheEmptyDateAGroupWithNoDateShowsStillSaves() async {
         let (store, _, engine) = await signedIn(changes: empty)
         await engine.syncNow()
-        let shown = store.thisSunday
+        let shown = store.nextDate
         store.assign(["Keys": key(other)], to: shown.id)
         XCTAssertEqual(store.service(shown.id)?.assignments, ["Keys": key(other)], "the empty date is created by its first save")
         XCTAssertTrue(store.outbox.contains(.roles(shown.id)))

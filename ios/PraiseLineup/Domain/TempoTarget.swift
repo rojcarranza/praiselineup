@@ -4,7 +4,7 @@ import Foundation
 enum TempoPlace: Equatable {
     case library
     /// This Sunday's lineup, whichever date that is now: its chart, and Tools' click.
-    case thisSunday
+    case nextDate
     /// Another date's lineup, a chart opened from that date's page.
     case date(String)
 }

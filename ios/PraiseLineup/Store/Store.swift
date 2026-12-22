@@ -585,13 +585,13 @@ final class Store {
     }
 
     /// Whether the song is marked ready for This Sunday, the one date a person marks from.
-    func isReady(_ id: String) -> Bool { isReady(id, on: thisSunday.id) }
+    func isReady(_ id: String) -> Bool { isReady(id, on: nextDate.id) }
 
     func isReady(_ id: String, on date: String) -> Bool { lineupStore.isReady(id, on: date) }
 
     /// Marks a song ready, or not, for This Sunday.
     func setReady(_ ready: Bool, for id: String) {
-        let date = thisSunday.id
+        let date = nextDate.id
         state.readyEvent(ready ? .marked(date: date, song: id) : .unmarked(date: date, song: id))
         if ready { offerCanPlay(.ready, for: id) }
         save()
@@ -630,7 +630,7 @@ final class Store {
     var services: [GroupDate] { lineupStore.services }
 
     /// The next service: the first on the schedule.
-    var thisSunday: GroupDate { lineupStore.thisSunday }
+    var nextDate: GroupDate { lineupStore.nextDate }
 
     /// The parts a date in this group can be filled with, in the group's order.
     var parts: [String] { groupStore.parts }
@@ -675,10 +675,10 @@ final class Store {
     }
 
     /// Takes this person off this Sunday (the design's "scheduled: No" view): the leader's seat goes to Daniel, the rest to Sam.
-    func unscheduleMeThisSunday() {
-        var assignments = thisSunday.assignments
-        for role in myRoles(in: thisSunday) { assignments[role] = role == DateRole.leader.rawValue ? "Daniel Bakker" : "Sam Mulder" }
-        assign(assignments, to: thisSunday.id)
+    func unscheduleMeNextDate() {
+        var assignments = nextDate.assignments
+        for role in myRoles(in: nextDate) { assignments[role] = role == DateRole.leader.rawValue ? "Daniel Bakker" : "Sam Mulder" }
+        assign(assignments, to: nextDate.id)
     }
 
     // MARK: Combine songs

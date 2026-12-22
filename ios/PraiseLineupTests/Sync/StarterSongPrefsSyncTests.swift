@@ -150,7 +150,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         SyncStub.routes["PUT churches/\(church)/songs/BBBBBBBB-0000-4000-8000-000000000001/prefs"] = { _ in (200, groupRow) }
 
         phone.update(song) { $0.capo = 4 }
-        phone.saveLineup(Lineup(entries: [LineupEntry(songID: song)]), for: phone.thisSunday.id)
+        phone.saveLineup(Lineup(entries: [LineupEntry(songID: song)]), for: phone.nextDate.id)
         await engine.syncNow()
 
         let copy = phone.currentSongID(song)

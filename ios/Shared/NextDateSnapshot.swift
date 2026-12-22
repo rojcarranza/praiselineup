@@ -3,7 +3,7 @@ import Foundation
 /// What the This Sunday widget shows. The app writes it into the app group's shared folder each time This Sunday changes,
 /// and the widget only reads it, so the widget needs no sign-in, no network and no copy of the store.
 /// The widget formats the date itself, so it follows the phone's language.
-struct ThisSundaySnapshot: Codable, Equatable {
+struct NextDateSnapshot: Codable, Equatable {
     struct Song: Codable, Equatable {
         var title: String
         var key: String
@@ -27,18 +27,18 @@ struct ThisSundaySnapshot: Codable, Equatable {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)
     }
 
-    func write(in folder: URL? = ThisSundaySnapshot.sharedFolder()) throws {
+    func write(in folder: URL? = NextDateSnapshot.sharedFolder()) throws {
         guard let folder else { return }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         try encoder.encode(self).write(to: folder.appendingPathComponent(Self.fileName), options: .atomic)
     }
 
-    static func read(in folder: URL? = ThisSundaySnapshot.sharedFolder()) -> ThisSundaySnapshot? {
+    static func read(in folder: URL? = NextDateSnapshot.sharedFolder()) -> NextDateSnapshot? {
         guard let folder, let data = try? Data(contentsOf: folder.appendingPathComponent(fileName)) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try? decoder.decode(ThisSundaySnapshot.self, from: data)
+        return try? decoder.decode(NextDateSnapshot.self, from: data)
     }
 
     /// The widget's headline kind of day: nothing planned yet, a date still ahead, or one already past (until the app next runs).

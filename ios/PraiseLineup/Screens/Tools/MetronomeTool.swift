@@ -22,9 +22,9 @@ struct MetronomeTool: View {
     /// The date whose lineup plays: the one picked, or the next date when none was or the picked one left this group's schedule.
     private var viewedID: String {
         if let id = walk.dateID, let date = Self.service(in: store.lookup(id)) { return date.id }
-        return store.thisSunday.id
+        return store.nextDate.id
     }
-    private var viewed: GroupDate { Self.service(in: store.lookup(viewedID)) ?? store.thisSunday }
+    private var viewed: GroupDate { Self.service(in: store.lookup(viewedID)) ?? store.nextDate }
     private var isPast: Bool { if case .ended = store.lookup(viewedID) { true } else { false } }
     private static func service(in lookup: DateLookup) -> GroupDate? {
         switch lookup {
@@ -159,13 +159,13 @@ struct MetronomeTool: View {
         choosing = false
         let id = date.date.id
         if date.group.isOpen {
-            let held = id == store.thisSunday.id ? nil : id
+            let held = id == store.nextDate.id ? nil : id
             guard !(id == viewedID && walk.dateID == held) else { return }
         } else {
             store.open(group: date.group.id)
             Task { await account.refresh() }
         }
-        move(.dateChosen(id == store.thisSunday.id ? nil : id), lineup: entries(of: store.lineupSongs(for: id)))
+        move(.dateChosen(id == store.nextDate.id ? nil : id), lineup: entries(of: store.lineupSongs(for: id)))
     }
 
     private func restartIfPlaying() {

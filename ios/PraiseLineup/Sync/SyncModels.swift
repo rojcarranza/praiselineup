@@ -148,7 +148,7 @@ protocol SongPrefValues {
 extension PrefDTO: SongPrefValues {}
 extension StarterPrefDTO: SongPrefValues {}
 
-struct SundayBody: Encodable {
+struct DateBody: Encodable {
     var teamID: UUID?
     var serviceAt: Date?
     var title: String?
@@ -161,7 +161,7 @@ struct SundayBody: Encodable {
     var clientID: String?
 
     /// Whether the server's copy has this body's link and script note. A Sunday's local id comes from its date, so a repeat cannot differ there.
-    func isSaved(in dto: SundayDTO) -> Bool {
+    func isSaved(in dto: DateDTO) -> Bool {
         (notes ?? "") == dto.notes && (scriptNote ?? "") == dto.scriptNote && (place ?? "") == dto.place
             && (sets ?? []) == dto.sets
     }
@@ -237,7 +237,7 @@ struct LinkPersonBody: Encodable { var userID: UUID }
 
 struct RolesBody: Encodable { var roles: [RoleAssignmentDTO] }
 
-struct SundayDTO: Codable, Hashable {
+struct DateDTO: Codable, Hashable {
     var id: UUID
     var teamID: UUID
     var serviceAt: Date
@@ -336,7 +336,7 @@ struct ChangesDTO: Decodable {
     var prefs: [PrefDTO]
     /// This person's settings on the starter songs the app carries, the same in every group; a server from before them sends none.
     var starterPrefs: [StarterPrefDTO]?
-    var sundays: [SundayDTO]
+    var sundays: [DateDTO]
     var readyMarks: [ReadyDTO]
     /// Own notes and the ones shared with this person's teams, drawings among them; tombstones for the ones gone.
     var notes: [NoteDTO]?

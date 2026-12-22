@@ -19,10 +19,10 @@ final class DateHistoryTests: SyncTestCase {
         return deleted ? json.replacingOccurrences(of: #""id":"\#(id)","#, with: #""id":"\#(id)","deletedAt":"2026-10-30T11:00:00Z","#) : json
     }
 
-    private func dto(_ json: String) -> SundayDTO {
+    private func dto(_ json: String) -> DateDTO {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try! decoder.decode(SundayDTO.self, from: Data(json.utf8))
+        return try! decoder.decode(DateDTO.self, from: Data(json.utf8))
     }
 
     private func readCount() -> Int { SyncStub.log.filter { $0.key == "GET churches/\(church)/sundays" }.count }

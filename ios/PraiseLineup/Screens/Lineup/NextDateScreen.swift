@@ -2,9 +2,9 @@ import SwiftUI
 import UIKit
 
 /// Where the Sunday stack goes: a lineup song's chart, the schedule or the leader's lineup editor.
-enum SundayRoute: Hashable, Codable {
+enum DateRoute: Hashable, Codable {
     /// A song's chart as a setlist plays it: This Sunday's, or on iPad another date's, which its page opens in the chart's column.
-    case song(String, from: SongScreen.Setlist = .thisSunday)
+    case song(String, from: SongScreen.Setlist = .nextDate)
     case schedule
     case lineupEditor
     /// A date's own page, which a tapped "Schedule changed" push opens.
@@ -13,12 +13,12 @@ enum SundayRoute: Hashable, Codable {
     case event(String)
 }
 
-/// This Sunday (PRD 7.1 screen 6, design SundayScreen): the service, a banner, ready progress, Start stage mode, the lineup
+/// This Sunday (PRD 7.1 screen 6, design NextDateScreen): the service, a banner, ready progress, Start stage mode, the lineup
 /// and the leader's script note, on one screen (design decision: This Sunday and the lineup merged).
-struct SundayScreen: View {
+struct NextDateScreen: View {
     /// The song open beside the list on iPad.
     var selection: String?
-    var onOpen: (SundayRoute) -> Void
+    var onOpen: (DateRoute) -> Void
     var onStage: () -> Void
 
     @Environment(Store.self) private var store
@@ -28,7 +28,7 @@ struct SundayScreen: View {
     private let connectivity = Connectivity.shared
 
     var body: some View {
-        let service = store.thisSunday
+        let service = store.nextDate
         let songs = store.lineup
         let roles = store.myRoles(in: service)
         ScrollView {
@@ -88,7 +88,7 @@ struct SundayScreen: View {
 
     // MARK: Banner
 
-    /// The leader's announcement until it is dismissed, then whether this person is scheduled (design SundayScreen).
+    /// The leader's announcement until it is dismissed, then whether this person is scheduled (design NextDateScreen).
     @ViewBuilder private func banner(roles: [String]) -> some View {
         if store.showsAnnouncement, let announcement = store.announcement {
             let leaderFirst = announcement.from.split(separator: " ").first.map(String.init) ?? String(localized: "the leader")
@@ -97,8 +97,8 @@ struct SundayScreen: View {
             let roleList = ListFormatter.localizedString(byJoining: roles.map(plLocalizedString))
             let message =
                 store.isSynced
-                ? String(localized: "\(roleList), service \(store.thisSunday.time).")
-                : String(localized: "\(roleList) · run-through \(SampleGroup.runThrough), service \(store.thisSunday.time).")
+                ? String(localized: "\(roleList), service \(store.nextDate.time).")
+                : String(localized: "\(roleList) · run-through \(SampleGroup.runThrough), service \(store.nextDate.time).")
             PLBanner(
                 tone: .scheduled,
                 title: store.words.isBand ? String(localized: "You're scheduled this gig") : String(localized: "You're scheduled this Sunday"),
@@ -193,7 +193,7 @@ struct SundayScreen: View {
 
     // MARK: Lineup
 
-    /// Drummers see the tempo in the chip and the feel under the title (design SundayScreen). The leader edits the lineup here
+    /// Drummers see the tempo in the chip and the feel under the title (design NextDateScreen). The leader edits the lineup here
     /// (piece 6, wireframe screen 8), or builds one when this Sunday has none yet.
     private func lineup(_ songs: [Song]) -> some View {
         let drums = settings.myPart == .drums
@@ -236,7 +236,7 @@ struct SundayScreen: View {
         }
     }
 
-    private var service: GroupDate { store.thisSunday }
+    private var service: GroupDate { store.nextDate }
 
     /// A gig's songs set by set, each under its own header with its length (design NextGigScreen).
     private func setGroups(drums: Bool) -> some View {
@@ -286,7 +286,7 @@ struct SundayScreen: View {
     }
 
     /// This Sunday's leader by first name, for the script note and the empty lineup; "The leader" when a church on the server has none set.
-    private var leaderFirst: String { store.leaderFirstName(of: store.thisSunday) ?? String(localized: "The leader") }
+    private var leaderFirst: String { store.leaderFirstName(of: store.nextDate) ?? String(localized: "The leader") }
 
     /// The empty setlist's line, a whole sentence for each kind of group and each reader.
     private var emptyLineupText: String {
@@ -329,7 +329,7 @@ struct SundayScreen: View {
 
     /// The leader's script note and reference link from the lineup (piece 6); nothing when the lineup has none.
     @ViewBuilder private var scriptNote: some View {
-        let lineup = store.lineup(for: store.thisSunday.id)
+        let lineup = store.lineup(for: store.nextDate.id)
         let note = lineup.scriptNote?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let link = lineup.link.flatMap { URL(string: $0) }
         if !note.isEmpty || link != nil {

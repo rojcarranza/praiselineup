@@ -48,7 +48,7 @@ struct SongPageHooks: ViewModifier {
             .onAppear {
                 recording.handle(.shown(songID: store.currentSongID(currentID)))
                 applyLaunchState()
-                store.noteSongOpened(inLineup: context.fromThisSunday)
+                store.noteSongOpened(inLineup: context.fromNextDate)
                 recentlyOpened.opened(store.currentSongID(currentID))
             }
             .onDisappear {

@@ -48,8 +48,8 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.tempoTarget(for: group, from: .library), .groupSong, "the leader saves a group song's tempo for the team")
         XCTAssertEqual(store.tempoTarget(for: "grace", from: .library), .notOffered, "a starter song in a group is not offered, as Edit chart does")
         XCTAssertEqual(store.tempoTarget(for: mine.id, from: .library), .ownSong)
-        XCTAssertEqual(store.tempoTarget(for: "grace", from: .thisSunday), .date, "grace is on This Sunday's lineup")
-        XCTAssertEqual(store.tempoTarget(for: group, from: .thisSunday), .notOffered, "a song that left the date offers no date tempo")
+        XCTAssertEqual(store.tempoTarget(for: "grace", from: .nextDate), .date, "grace is on This Sunday's lineup")
+        XCTAssertEqual(store.tempoTarget(for: group, from: .nextDate), .notOffered, "a song that left the date offers no date tempo")
         XCTAssertEqual(store.tempoTarget(for: "no-such-song", from: .library), .notOffered)
 
         store.saveTeamTempo(80, for: "grace", from: .library)
@@ -65,7 +65,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.tempoTarget(for: mine.id, from: .library), .ownSong, "a member changes the tempo of a song of their own")
         store.saveTeamTempo(100, for: mine.id, from: .library)
         XCTAssertEqual(store.song(mine.id)?.bpm, 100)
-        XCTAssertEqual(store.tempoTarget(for: "grace", from: .thisSunday), .date, "a member saves the date's tempo")
+        XCTAssertEqual(store.tempoTarget(for: "grace", from: .nextDate), .date, "a member saves the date's tempo")
 
         let (alone, _) = makeStore()
         alone.startJustMe(starterSongs: false)
@@ -189,7 +189,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(again.services[2].openRoles(in: again.parts), 0)
         XCTAssertEqual(again.me.name, "Daniel Bakker")
         XCTAssertFalse(again.isLeader)
-        XCTAssertEqual(again.myRoles(in: again.thisSunday), [DateRole.keys.rawValue])
+        XCTAssertEqual(again.myRoles(in: again.nextDate), [DateRole.keys.rawValue])
         XCTAssertFalse(again.showsAnnouncement)
         XCTAssertEqual(again.services.last?.id, added.id)
         XCTAssertEqual(again.services.count, SampleGroup.schedule.count + 1)
@@ -197,8 +197,8 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(added.openRoles(in: again.parts), DateRole.allCases.count)
         XCTAssertEqual(added.lineup, .none)
 
-        again.unscheduleMeThisSunday()
-        XCTAssertTrue(again.myRoles(in: again.thisSunday).isEmpty)
+        again.unscheduleMeNextDate()
+        XCTAssertTrue(again.myRoles(in: again.nextDate).isEmpty)
         XCTAssertEqual(again.nextServiceOfMine?.shortDate, "Sun 15 Nov", "Daniel is next on the 15th")
 
         let fresh = Store(directory: dir, reset: true)

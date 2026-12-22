@@ -30,17 +30,17 @@ final class LineupTests: XCTestCase {
         XCTAssertEqual(again.lineup(for: service.id).scriptNote, "Pray after Amazing Grace.")
         XCTAssertEqual(again.services[2].lineup, .published)
         XCTAssertEqual(again.lineup.map(\.id), SampleGroup.lineup, "this Sunday still starts from the sample lineup")
-        XCTAssertEqual(again.lineup(for: again.thisSunday.id).scriptNote, SampleGroup.scriptNote.text)
+        XCTAssertEqual(again.lineup(for: again.nextDate.id).scriptNote, SampleGroup.scriptNote.text)
     }
 
     func testALineupTempoAndKeyLeaveTheSongsOwnAlone() {
         let (store, _) = makeStore()
-        var lineup = store.lineup(for: store.thisSunday.id)
+        var lineup = store.lineup(for: store.nextDate.id)
         guard let i = lineup.entries.firstIndex(where: { $0.songID == "grace" }) else { return XCTFail("Amazing Grace is in the sample lineup") }
         lineup.entries[i].bpm = 66
         lineup.entries[i].key = "A"
         lineup.entries[i].note = "Slow and gentle"
-        store.saveLineup(lineup, for: store.thisSunday.id, publish: true)
+        store.saveLineup(lineup, for: store.nextDate.id, publish: true)
         guard let sunday = store.lineup.first(where: { $0.id == "grace" }) else { return XCTFail("the lineup lost the song") }
         XCTAssertEqual(sunday.bpm, 66)
         XCTAssertEqual(sunday.key, "A")
@@ -53,10 +53,10 @@ final class LineupTests: XCTestCase {
         XCTAssertEqual(library.stageNote, "Anna on capo 2. Slow and gentle.")
 
         // The drummer's Save for team on a chart opened from This Sunday sets this Sunday's tempo, not the song's.
-        store.saveTeamTempo(60, for: "grace", from: .thisSunday)
+        store.saveTeamTempo(60, for: "grace", from: .nextDate)
         XCTAssertEqual(store.lineup.first { $0.id == "grace" }?.bpm, 60)
         XCTAssertEqual(store.song("grace")?.bpm, 72)
-        XCTAssertEqual(store.thisSunday.lineup, .published, "a tempo saved for the team keeps the lineup published")
+        XCTAssertEqual(store.nextDate.lineup, .published, "a tempo saved for the team keeps the lineup published")
 
         // The song's own team tempo still changes in the library, and a lineup song without its own tempo follows it.
         store.mutate {
@@ -65,9 +65,9 @@ final class LineupTests: XCTestCase {
                     id: "group-groove", title: "Group groove", artist: "Anna", key: "E", time: "4/4", bpm: 92,
                     chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}"))
         }
-        var current = store.lineup(for: store.thisSunday.id)
+        var current = store.lineup(for: store.nextDate.id)
         current.entries.append(LineupEntry(songID: "group-groove"))
-        store.saveLineup(current, for: store.thisSunday.id)
+        store.saveLineup(current, for: store.nextDate.id)
         store.saveTeamTempo(70, for: "group-groove", from: .library)
         XCTAssertEqual(store.song("group-groove")?.bpm, 70)
         XCTAssertEqual(store.lineup.first { $0.id == "group-groove" }?.bpm, 70)
@@ -78,9 +78,9 @@ final class LineupTests: XCTestCase {
     func testALaterDatesChartPlaysAndSavesThatDatesVersion() {
         let (store, _) = makeStore()
         let later = store.services[2]
-        XCTAssertNotEqual(later.id, store.thisSunday.id)
+        XCTAssertNotEqual(later.id, store.nextDate.id)
         let library = store.song("grace")
-        let sundayGrace = store.lineup(for: store.thisSunday.id).entries.first { $0.songID == "grace" }
+        let sundayGrace = store.lineup(for: store.nextDate.id).entries.first { $0.songID == "grace" }
         XCTAssertNotNil(sundayGrace, "grace is on This Sunday's setlist too")
         store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace", key: "A", bpm: 66, time: "3/4", note: "Slow, keys only.")]), for: later.id)
 
@@ -98,7 +98,7 @@ final class LineupTests: XCTestCase {
         let saved = store.lineup(for: later.id).entries.first { $0.songID == "grace" }
         XCTAssertEqual(saved?.bpm, 70)
         XCTAssertEqual(saved?.key, "B")
-        XCTAssertEqual(store.lineup(for: store.thisSunday.id).entries.first { $0.songID == "grace" }, sundayGrace, "This Sunday's setlist is left alone")
+        XCTAssertEqual(store.lineup(for: store.nextDate.id).entries.first { $0.songID == "grace" }, sundayGrace, "This Sunday's setlist is left alone")
         XCTAssertEqual(store.song("grace"), library, "the song in the library keeps its own key and tempo")
     }
 
@@ -106,13 +106,13 @@ final class LineupTests: XCTestCase {
     func testALeadersTeamKeyFromTheChartSetsTheLineupKey() {
         let (store, _) = makeStore()
         store.update("grace") { $0.key = "D" }
-        store.setLineupKey("A", for: "grace", on: store.thisSunday.id)
-        XCTAssertEqual(store.lineup(for: store.thisSunday.id).entries.first { $0.songID == "grace" }?.key, "A")
+        store.setLineupKey("A", for: "grace", on: store.nextDate.id)
+        XCTAssertEqual(store.lineup(for: store.nextDate.id).entries.first { $0.songID == "grace" }?.key, "A")
         XCTAssertEqual(store.lineup.first { $0.id == "grace" }?.key, "A")
         XCTAssertNil(store.prefs("grace").key, "the leader's own key gives way to the team's")
         XCTAssertEqual(store.song("grace")?.key, "G", "the song in the library keeps its own key")
-        store.setLineupKey("G", for: "grace", on: store.thisSunday.id)
-        XCTAssertNil(store.lineup(for: store.thisSunday.id).entries.first { $0.songID == "grace" }?.key, "the song's own key needs no override")
+        store.setLineupKey("G", for: "grace", on: store.nextDate.id)
+        XCTAssertNil(store.lineup(for: store.nextDate.id).entries.first { $0.songID == "grace" }?.key, "the song's own key needs no override")
     }
 
     /// Intent (PLS-61: drag songs to reorder, within a set and into another set): the drop rewrites the one saved list.

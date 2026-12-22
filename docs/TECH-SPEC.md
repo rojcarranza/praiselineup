@@ -167,7 +167,7 @@ Only the account and sync code call `APIClient`.
   Each is an `Equatable` slice, keyed by group id for what each group holds, and a write rebuilds the slices and assigns only the ones that changed, so a reader is told only when an area it reads changed.
   A read names its areas with `reading(.songs, .groups) { ... }`; a read through `state` registers every area except sync bookkeeping, so the end of a sync round redraws no screen (PLS-567) and Settings' sync line reads `.syncBookkeeping` itself.
   A field added to `SavedState` is copied into the slice of the area it belongs to, or a write to it tells no reader; `StoreAreaFieldsTests` writes every stored field of `SavedState`, `GroupRows`, `ParkedGroup` and `SyncState` and fails by name when no area value changes or a field has no writer.
-  `GroupStore` (who the person is: `isJustMe`, `account`, `me`, `kind`, `isSynced`, `churchName`, `teamName`, `parts`), `SongStore` (`song(_:)`, `isParkedSong`, `currentSongID`, `canRemove`) and `LineupStore` (`services`, `thisSunday`, `lineup(for:)`, `service(_:)`, `isUsed`, `isReady(_:on:)`) in `Store/AreaStores.swift` read only their areas; `Store` keeps the same methods and forwards to them.
+  `GroupStore` (who the person is: `isJustMe`, `account`, `me`, `kind`, `isSynced`, `churchName`, `teamName`, `parts`), `SongStore` (`song(_:)`, `isParkedSong`, `currentSongID`, `canRemove`) and `LineupStore` (`services`, `nextDate`, `lineup(for:)`, `service(_:)`, `isUsed`, `isReady(_:on:)`) in `Store/AreaStores.swift` read only their areas; `Store` keeps the same methods and forwards to them.
   Every other read a screen makes (the list of groups, `people`, the Library's entries, the announcement, the getting-started cards, the schedule, the setlist and the rest) goes through `contentState`, which registers the songs, lineups, groups and practice areas, or through `reading(...)` with the areas it names (the sync queue for waiting changes, settings for a song's prefs, ink and notes for drawings).
   So a screen is not redrawn by an ink, note or settings write unless it shows one. `StoreRedrawTests` reads each of them after those writes and expects no redraw.
   Library's model is kept while the songs, groups and practice slices stand (`libraryRevision`) and built again after a write to one of them.
@@ -178,7 +178,7 @@ Only the account and sync code call `APIClient`.
     A ready mark belongs to a date's song: `ReadyMarks` (`Domain/ReadyMarks.swift`) keeps the person's marks by date id and song id, and a pull reads them for every held date from the server's per-lineup-song marks; the marks of a date that has passed or left the schedule end.
   - Can't make it (PLS-289): a member's "Can't make it?
     Tell Anna" on a published date queues `cantMake(sunday)`; it is sent as the state it ended in (`PUT` told, `DELETE` taken back) and the mark is kept on the device (`SyncState.cantMake`).
-    The server also sends the person's own answer on every date it reads (`SundayDTO.cantMake`, PLS-545), so a second phone or a reinstall shows it, and the phone adopts it unless its own answer is still queued; a date moved by 12 hours or more comes back as not answered (the server's rule; the threshold is unverified from this repository).
+    The server also sends the person's own answer on every date it reads (`DateDTO.cantMake`, PLS-545), so a second phone or a reinstall shows it, and the phone adopts it unless its own answer is still queued; a date moved by 12 hours or more comes back as not answered (the server's rule; the threshold is unverified from this repository).
     A refusal (the date is a draft or gone) drops the mark.
     A leader's full refresh reads the list into `SyncState.unavailable`, and the Schedule marks those people's parts "can't make it" and shows a count badge.
     `Rota` (`Domain/Rota.swift`) gives each person on a date one standing (a can't make it notice before away), the badges count only people with a part, as the rows mark them, and the assign sheet and a band's date page show the same marks; a leader reads the list for a date whose edit waits too.
@@ -743,7 +743,7 @@ Only the account and sync code call `APIClient`.
   It opens the app and asks for stage mode; stage mode plays the same songs as the Stage button on This Sunday (the church's lineup, or a Just me player's setlist) and needs no network.
   A person still on first run has no songs, so the request ends there.
 - **This Sunday widget:** the `PraiseLineupWidget` extension (small and medium) shows the date and the lineup's songs with their keys.
-  It reads one file, `this-sunday.json`, in the app group `group.com.rojcarranza.praiselineup`, which the app rewrites whenever This Sunday changes (`ThisSundaySnapshot`, shared by both targets) and then asks WidgetKit to reload.
+  It reads one file, `this-sunday.json`, in the app group `group.com.rojcarranza.praiselineup`, which the app rewrites whenever This Sunday changes (`NextDateSnapshot`, shared by both targets) and then asks WidgetKit to reload.
   The widget has no sign-in and no network.
   A tap opens `praiselineup://stage`, which asks for stage mode like the Shortcut.
   A member sees the songs only once the leader has published the lineup.

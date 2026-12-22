@@ -54,7 +54,7 @@ final class SameNameTests: SyncTestCase {
             sent = json["roles"] as! [[String: String]]
             return (200, "{}")
         }
-        var parts = store.thisSunday.assignments
+        var parts = store.nextDate.assignments
         parts["Vocals"] = parts["Drums"]
         store.assign(parts, to: sunday)
         await engine.syncNow()
@@ -67,7 +67,7 @@ final class SameNameTests: SyncTestCase {
     func testIAmOnMyOwnPartsAndListedOnceAsYou() async throws {
         let (store, _, _) = await twoMembers()
 
-        XCTAssertEqual(store.myRoles(in: store.thisSunday), ["Drums"], "Daniel's keys are not mine")
+        XCTAssertEqual(store.myRoles(in: store.nextDate), ["Drums"], "Daniel's keys are not mine")
         XCTAssertEqual(store.people.count, 2, "Members lists both")
         XCTAssertEqual(store.people.filter { $0.id == store.me.id }.count, 1, "and only one of them is me")
     }

@@ -247,7 +247,7 @@ struct DatePageScreen: View {
         let plain = service.sets.isEmpty && !lineup.entries.isEmpty
         let heading =
             plain
-            ? [String(localized: "Setlist"), PLSetHeader.detail(count: sets[0].count, planned: nil, estimate: SundayScreen.minutes(of: sets[0]))].joined(
+            ? [String(localized: "Setlist"), PLSetHeader.detail(count: sets[0].count, planned: nil, estimate: NextDateScreen.minutes(of: sets[0]))].joined(
                 separator: " · ")
             : String(localized: "Setlist")
         return VStack(alignment: .leading, spacing: plain ? PLSpace.s3 : PLSpace.s4) {
@@ -280,7 +280,7 @@ struct DatePageScreen: View {
                         if !plain {
                             PLSetHeader(
                                 set: set + 1, name: service.setName(set), count: songs.count, planned: service.setMinutes(set),
-                                estimate: SundayScreen.minutes(of: songs))
+                                estimate: NextDateScreen.minutes(of: songs))
                         }
                         PLListGroup(inset: false) {
                             ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in
@@ -309,7 +309,7 @@ struct DatePageScreen: View {
     private func isOpenBeside(_ songID: String, on service: GroupDate) -> Bool {
         guard let shown = openDateSong?.shown, store.currentSongID(shown.songID) == songID else { return false }
         switch shown.setlist {
-        case .thisSunday: return service.id == store.thisSunday.id
+        case .nextDate: return service.id == store.nextDate.id
         case .date(let id): return store.currentServiceID(id) == service.id
         }
     }

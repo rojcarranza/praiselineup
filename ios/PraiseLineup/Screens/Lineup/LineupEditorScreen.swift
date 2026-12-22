@@ -21,10 +21,10 @@ struct LineupEditorScreen: View {
 
     /// What the page finds for the date it was opened with. Only a page opened without a date reads This Sunday: a date that is gone
     /// must not fall back to it, or the leader would edit another date's setlist (PLS-400). The editor draws only for a date that is here.
-    private var lookup: DateLookup { serviceID.map { store.lookup($0) } ?? .here(store.thisSunday) }
+    private var lookup: DateLookup { serviceID.map { store.lookup($0) } ?? .here(store.nextDate) }
     private var service: GroupDate {
         if case .here(let service) = lookup { return service }
-        return store.thisSunday
+        return store.nextDate
     }
     private var lineup: Lineup { store.lineup(for: service.id) }
 
@@ -180,7 +180,7 @@ struct LineupEditorScreen: View {
                     VStack(alignment: .leading, spacing: 6) {
                         PLSetHeader(
                             set: set + 1, name: service.setName(set), count: entries.count,
-                            planned: service.setMinutes(set), estimate: SundayScreen.minutes(of: entries.compactMap { store.song($0.songID) }))
+                            planned: service.setMinutes(set), estimate: NextDateScreen.minutes(of: entries.compactMap { store.song($0.songID) }))
                         PLListGroup(inset: false) {
                             let shown = entries.filter { store.song($0.songID) != nil }
                             ForEach(shown, id: \.songID) { entry in

@@ -1,7 +1,7 @@
 import Foundation
 
 // The area stores: each answers the reads of one part of the church's state and registers only the areas it reads (`StoreAreas.swift`), so a
-// screen that asks `store.isJustMe`, `store.song(_:)` or `store.thisSunday` is redrawn by a write to those areas and by no other (PLS-1091
+// screen that asks `store.isJustMe`, `store.song(_:)` or `store.nextDate` is redrawn by a write to those areas and by no other (PLS-1091
 // item 6). `Store` keeps the methods screens call and hands each to its store, so callers do not change.
 
 /// Who the person is and which groups they are in (VISION: "A person is in any number of groups").
@@ -80,7 +80,7 @@ import Foundation
     var services: [GroupDate] { store.reading(.lineups, .groups) { $0.serviceList() } }
 
     /// The next service: the first on the schedule.
-    var thisSunday: GroupDate { services[0] }
+    var nextDate: GroupDate { services[0] }
 
     /// The lineup saved for a service: the sample lineup for this Sunday until the leader changes it, none for other Sundays.
     func lineup(for serviceID: String) -> Lineup { store.reading(.lineups, .groups) { $0.lineup(for: serviceID) } }

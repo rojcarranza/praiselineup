@@ -164,7 +164,7 @@ struct LaunchState {
         }
         if flag("offline") == true { Connectivity.shared.forcedOffline = true }
         if flag("announce") == false { store.dismissAnnouncement() }
-        if flag("unscheduled") == true { store.unscheduleMeThisSunday() }
+        if flag("unscheduled") == true { store.unscheduleMeNextDate() }
         if let reported = values["reported"] { for id in reported.split(separator: "+") { store.report(String(id)) } }
         // `own=N` gives a Just me player N songs of their own (with `justMe=1`), for pictures and tests of the free count.
         if flag("justMe") == true { store.startJustMe() }
@@ -266,7 +266,7 @@ struct LaunchState {
     extension Store {
         /// The sample lineup's entry for the song gets the Apple Music link of a song page, for pictures and tests of a setlist's playlist.
         func seedAppleMusicLink(on songID: String) {
-            let sunday = thisSunday.id
+            let sunday = nextDate.id
             var entries = lineup(for: sunday)
             guard let i = entries.entries.firstIndex(where: { $0.songID == songID }) else { return }
             entries.entries[i].links = ["https://music.apple.com/us/song/\(songID)/1000000001"]
@@ -280,7 +280,7 @@ struct LaunchState {
         /// The sample lineup's entry for the song gets a lineup song id; for a member, Anna's drawing is shared on it: a ring round the second line's
         /// third chord, in the key the lineup shows, drawn the way a finger draws it.
         func seedSharedInk(on songID: String) {
-            let sunday = thisSunday.id
+            let sunday = nextDate.id
             var entries = lineup(for: sunday)
             guard let i = entries.entries.firstIndex(where: { $0.songID == songID }) else { return }
             let lineupSongID = "5A1B2C3D-0000-4000-8000-00000000A110"

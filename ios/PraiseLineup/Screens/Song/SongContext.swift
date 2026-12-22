@@ -32,19 +32,19 @@ struct SongContext {
     var lineupDate: String? {
         switch setlist {
         case nil: nil
-        case .thisSunday: store.thisSunday.id
+        case .nextDate: store.nextDate.id
         case .date(let id): store.currentServiceID(id)
         }
     }
 
     /// Opened from This Sunday's setlist, on This Sunday or on its date's own page.
-    var fromThisSunday: Bool { lineupDate != nil && lineupDate == store.thisSunday.id }
+    var fromNextDate: Bool { lineupDate != nil && lineupDate == store.nextDate.id }
 
     /// Where Save for team writes from this chart.
     var tempoPlace: TempoPlace {
         switch setlist {
         case nil: .library
-        case .thisSunday: .thisSunday
+        case .nextDate: .nextDate
         case .date(let id): .date(id)
         }
     }
@@ -54,7 +54,7 @@ struct SongContext {
 
     // MARK: The chart as this person reads it
 
-    func showsReady(_ song: Song) -> Bool { fromThisSunday && edit == nil && store.isOnThisSunday(song.id) }
+    func showsReady(_ song: Song) -> Bool { fromNextDate && edit == nil && store.isOnNextDate(song.id) }
 
     /// The person's progress mark shows at the end of the chart, never while editing.
     var showsProgress: Bool { edit == nil }

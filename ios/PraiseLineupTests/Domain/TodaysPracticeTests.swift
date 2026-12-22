@@ -111,7 +111,7 @@ final class TodaysPracticeTests: XCTestCase {
         XCTAssertFalse(lineup.isEmpty, "the sample church has a setlist this Sunday")
         church.setReady(true, for: lineup[0].id)
         let target = church.practiceTarget()
-        XCTAssertEqual(target?.dateID, church.thisSunday.id)
+        XCTAssertEqual(target?.dateID, church.nextDate.id)
         XCTAssertEqual(target?.songs.map(\.id), lineup.dropFirst().map(\.id), "the ready song is left out, the rest keep their order")
         XCTAssertEqual(target?.total, lineup.count)
 
@@ -185,7 +185,7 @@ final class TodaysPracticeTests: XCTestCase {
     }
 
     func testATapOnTheReminderOpensTheFirstTab() {
-        XCTAssertEqual(PushDestination(userInfo: ["kind": "practice"]), .section(.sunday), "Today's practice is on the first tab")
+        XCTAssertEqual(PushDestination(userInfo: ["kind": "practice"]), .section(.lineup), "Today's practice is on the first tab")
         XCTAssertEqual(PushDestination(userInfo: ["kind": "something-new"]), .section(.team), "a server kind this build does not know still opens Team")
     }
 }

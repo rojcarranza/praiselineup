@@ -88,8 +88,8 @@ final class NotificationTests: XCTestCase {
     /// Intent (PLS-350): a tapped "A post was reported" push opens the leader's review list on Team, and a tapped "Schedule changed" push
     /// opens that date on Sunday; every other kind still opens Sunday or Team.
     func testATappedPushOpensItsSectionAndAReportOrAMovedDateItsPage() {
-        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"lineup"}"#)), .section(.sunday), "a setlist push that names no date still opens Sunday")
-        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"rota"}"#)), .section(.sunday))
+        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"lineup"}"#)), .section(.lineup), "a setlist push that names no date still opens Sunday")
+        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"rota"}"#)), .section(.lineup))
         for kind in ["lineup", "rota", "unavailable"] {
             let named = PushDestination(userInfo: payload(#"{"kind":"\#(kind)","teamID":"\#(team)","sundayID":"\#(sundayID)"}"#))
             XCTAssertEqual(named.page, .date(sundayID), "\(kind) opens that date's page, as moved does")
@@ -105,7 +105,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(reported.page, .reports)
 
         let date = PushDestination(userInfo: payload(moved))
-        XCTAssertEqual(date.section, .sunday)
+        XCTAssertEqual(date.section, .lineup)
         XCTAssertEqual(date.page, .date(sundayID), "the date's page, under the id the app keeps a server date by")
         XCTAssertEqual(date.team, UUID(uuidString: team))
     }
@@ -135,7 +135,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertFalse(settings.allows(userInfo: payload(reminder([holy]))))
 
         let date = PushDestination(userInfo: payload(reminder([holy])))
-        XCTAssertEqual(date.section, .sunday)
+        XCTAssertEqual(date.section, .lineup)
         XCTAssertEqual(date.page, .date(sundayID))
         XCTAssertEqual(date.team, UUID(uuidString: team))
     }

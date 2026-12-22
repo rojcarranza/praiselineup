@@ -5,7 +5,7 @@ extension AppSection {
     func title(_ words: GroupWords, justMe: Bool = false) -> String {
         if justMe { return title(justMe: true) }
         return switch self {
-        case .sunday: words.homeTab
+        case .lineup: words.homeTab
         case .team: words.groupTab
         default: title
         }
@@ -17,7 +17,7 @@ extension AppSection {
     @MainActor func title(_ store: Store) -> String {
         if store.hasSeveralGroups {
             return switch self {
-            case .sunday: String(localized: "Lineup")
+            case .lineup: String(localized: "Lineup")
             case .team: String(localized: "Groups")
             default: title
             }

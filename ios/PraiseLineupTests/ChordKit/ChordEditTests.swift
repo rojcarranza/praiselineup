@@ -213,9 +213,9 @@ final class ChordEditTests: XCTestCase {
         let (store, _) = makeStore()
         store.add(hymn)
         store.setMarks([struck, swapped], for: "hymn")
-        var lineup = store.lineup(for: store.thisSunday.id)
+        var lineup = store.lineup(for: store.nextDate.id)
         lineup.entries.append(LineupEntry(songID: "hymn", key: "E"))
-        store.saveLineup(lineup, for: store.thisSunday.id)
+        store.saveLineup(lineup, for: store.nextDate.id)
         let sunday = store.lineupSong("hymn")!
         XCTAssertEqual(sunday.key, "E")
         let shown = ChordMarks.apply(store.shownMarks(for: sunday), to: sunday.chart.sections, editing: false)

@@ -143,8 +143,8 @@ extension Store {
     }
 
     /// The lineup song this song is on this Sunday, once the lineup has been saved on the server: what a note names so a leader can share it.
-    func thisSundayLineupSongID(_ songID: String) -> String? {
-        lineup(for: thisSunday.id).entries.first { $0.songID == songID }?.lineupSongID
+    func nextDateLineupSongID(_ songID: String) -> String? {
+        lineup(for: nextDate.id).entries.first { $0.songID == songID }?.lineupSongID
     }
 
     /// Teammates' shared drawings on a song, as the server last sent them.

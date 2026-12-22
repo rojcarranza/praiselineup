@@ -132,7 +132,7 @@ struct AppDependencies {
         for song in review.newSongs { store.add(song) }
         // The imported songs are this Sunday's lineup, for the UI test of timing the next lineup ahead.
         if LaunchState.importsIntoLineup {
-            store.saveLineup(Lineup(entries: review.newSongs.map { LineupEntry(songID: $0.id) }), for: store.thisSunday.id, publish: false)
+            store.saveLineup(Lineup(entries: review.newSongs.map { LineupEntry(songID: $0.id) }), for: store.nextDate.id, publish: false)
         }
     }
 

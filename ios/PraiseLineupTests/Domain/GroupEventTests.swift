@@ -451,14 +451,14 @@ final class GroupEventTests: SyncTestCase {
         let destination = PushDestination(userInfo: payload)
         XCTAssertEqual(destination, .event(christmas, church: UUID(uuidString: church)))
         XCTAssertEqual(destination.page, .event(christmas))
-        XCTAssertEqual(destination.section, .sunday)
+        XCTAssertEqual(destination.section, .lineup)
         XCTAssertEqual(destination.church, UUID(uuidString: church))
         XCTAssertEqual(NotificationKind.of(userInfo: payload), .announcement)
         let settings = NotificationSettings(defaults: UserDefaults(suiteName: "pl-event-push-\(UUID().uuidString)")!)
         XCTAssertTrue(settings.allows(userInfo: payload))
         settings.setMuted(.announcement, true)
         XCTAssertFalse(settings.allows(userInfo: payload), "the Announcements switch silences it, as the server does")
-        XCTAssertEqual(PushDestination(userInfo: ["kind": "event"]), .section(.sunday), "an event push with no event opens Sunday")
+        XCTAssertEqual(PushDestination(userInfo: ["kind": "event"]), .section(.lineup), "an event push with no event opens Sunday")
     }
 
     // MARK: Calendar link

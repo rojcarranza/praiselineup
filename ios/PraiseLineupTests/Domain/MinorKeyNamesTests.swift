@@ -43,7 +43,7 @@ final class MinorKeyNamesTests: XCTestCase {
     func testATeamKeySavedAsAMajorNameReadsAsTheMinorKeyOnTheSetlist() throws {
         let store = Store(directory: nil)
         let library = try kings(store)
-        let sunday = store.thisSunday.id
+        let sunday = store.nextDate.id
         var lineup = store.lineup(for: sunday)
         lineup.entries.append(LineupEntry(songID: library.id, key: "G"))
         store.saveLineup(lineup, for: sunday)

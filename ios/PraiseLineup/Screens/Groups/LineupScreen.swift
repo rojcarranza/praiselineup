@@ -45,7 +45,7 @@ struct LineupTab: View {
                     case .event(let id): GroupEventScreen(eventID: id)
                     }
                 }
-                .navigationDestination(for: SundayRoute.self) { route in
+                .navigationDestination(for: DateRoute.self) { route in
                     switch route {
                     case .song(let id, let setlist): SongScreen(songID: id, setlist: setlist)
                     case .schedule: ScheduleScreen()
@@ -81,7 +81,7 @@ struct LineupScreen: View {
     var onOpenEvent: (LineupEvent) -> Void = { _ in }
     var onAll: () -> Void = {}
     /// A Getting started step's page, pushed over Lineup.
-    var onRoute: (SundayRoute) -> Void = { _ in }
+    var onRoute: (DateRoute) -> Void = { _ in }
 
     @Environment(\.startStage) private var startStage
     @Environment(Store.self) private var store

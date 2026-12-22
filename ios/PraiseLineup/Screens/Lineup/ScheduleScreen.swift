@@ -19,7 +19,7 @@ struct ScheduleScreen: View {
 /// Each Sunday with its time, lineup state and open seats, who plays what, and for the leader an Edit button into the
 /// assign sheet and Add service. A member sees "You're on" and a way to tell the leader.
 struct ScheduleList: View {
-    /// Whether a date's card opens its page through `SundayRoute.date`, as the stacks that show `ScheduleScreen` take it.
+    /// Whether a date's card opens its page through `DateRoute.date`, as the stacks that show `ScheduleScreen` take it.
     var opensDatesByRoute = false
     @Environment(Store.self) private var store
     @State private var editing: GroupDate?
@@ -267,7 +267,7 @@ private struct ServiceCard: View {
     var onCantMakeIt: () -> Void
     /// Folds the date back to its one line.
     var onFold: () -> Void
-    /// Opens the date's page; nil opens it through `SundayRoute.date`.
+    /// Opens the date's page; nil opens it through `DateRoute.date`.
     var onOpen: (() -> Void)?
     @Environment(Store.self) private var store
 
@@ -345,7 +345,7 @@ private struct ServiceCard: View {
                         if let onOpen {
                             Button(action: onOpen) { openLabel }
                         } else {
-                            NavigationLink(value: SundayRoute.date(service.id)) { openLabel }
+                            NavigationLink(value: DateRoute.date(service.id)) { openLabel }
                         }
                     }
                     .accessibilityIdentifier("open-\(service.id)")

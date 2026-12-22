@@ -34,9 +34,9 @@ step:folder-order	ios/PraiseLineup/Screens/Song/SongScreen.swift	1
 step:folder-order	ios/PraiseLineup/Screens/Song/SongSheets.swift	1
 step:folder-order	ios/PraiseLineup/Screens/Stage/StageView.swift	3
 step:folder-order	ios/PraiseLineup/Screens/StageFocusSetupScreen.swift	1
-step:folder-order	ios/PraiseLineup/Screens/Sunday/GroupGettingStartedCard.swift	1
-step:folder-order	ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift	1
-step:folder-order	ios/PraiseLineup/Screens/Sunday/SundayScreen.swift	2
+step:folder-order	ios/PraiseLineup/Screens/Lineup/GroupGettingStartedCard.swift	1
+step:folder-order	ios/PraiseLineup/Screens/Lineup/LineupEditorScreen.swift	1
+step:folder-order	ios/PraiseLineup/Screens/Lineup/NextDateScreen.swift	2
 step:folder-order	ios/PraiseLineup/Screens/Tools/ToolsScreen.swift	1
 step:folder-order	ios/PraiseLineup/Store/Store+Away.swift	1
 step:folder-order	ios/PraiseLineup/Store/Store+ChartEdit.swift	1

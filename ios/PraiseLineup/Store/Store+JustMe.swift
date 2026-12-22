@@ -173,9 +173,9 @@ extension Store {
     }
 
     /// What stage mode plays: a Just me player's setlist, or the church's lineup for this Sunday.
-    func stageSongs(on dateID: String?) -> [Song] { isJustMe ? setlistSongs : lineupSongs(for: dateID ?? thisSunday.id) }
+    func stageSongs(on dateID: String?) -> [Song] { isJustMe ? setlistSongs : lineupSongs(for: dateID ?? nextDate.id) }
     /// Where each stage song stands in its set; empty when the date has one set.
-    func stageSets(on dateID: String?) -> [StagePlace] { isJustMe ? [] : stagePlaces(for: dateID ?? thisSunday.id) }
+    func stageSets(on dateID: String?) -> [StagePlace] { isJustMe ? [] : stagePlaces(for: dateID ?? nextDate.id) }
 
     /// "5 songs · about 20 minutes", at four minutes a song.
     static func setlistSummary(count: Int) -> String {

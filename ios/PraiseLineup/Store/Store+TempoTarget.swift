@@ -2,7 +2,7 @@ import Foundation
 
 extension Store {
     /// Whether the song is on this Sunday's lineup, which is what makes a chart opened from there a date's chart.
-    func isOnThisSunday(_ songID: String) -> Bool { isOnLineup(songID, of: thisSunday.id) }
+    func isOnNextDate(_ songID: String) -> Bool { isOnLineup(songID, of: nextDate.id) }
 
     /// Whether the song is on a date's lineup, which makes a chart opened from that date's page the date's chart.
     func isOnLineup(_ songID: String, of dateID: String) -> Bool { lineup(for: dateID).contains(songID) }
@@ -10,8 +10,8 @@ extension Store {
     /// The one rule for Save for team. Edit chart shares its half: who changes a group song's own values (`mayChangeGroupSong`).
     func tempoTarget(for songID: String, from place: TempoPlace) -> TempoTarget {
         switch place {
-        case .thisSunday:
-            return tempoTarget(for: songID, from: .date(thisSunday.id))
+        case .nextDate:
+            return tempoTarget(for: songID, from: .date(nextDate.id))
         case .date(let id):
             // A date that has passed is read-only, as its page is.
             return service(id) != nil && isOnLineup(songID, of: id) ? .date : .notOffered
@@ -31,7 +31,7 @@ extension Store {
     /// Save for team, from a chart, the drummer's panel or Tools: writes where `tempoTarget` says, and does nothing when it offers nothing.
     func saveTeamTempo(_ bpm: Int, for songID: String, from place: TempoPlace) {
         switch tempoTarget(for: songID, from: place) {
-        case .date: writeDateTempo(bpm, for: songID, on: place.dateID ?? thisSunday.id)
+        case .date: writeDateTempo(bpm, for: songID, on: place.dateID ?? nextDate.id)
         case .groupSong, .ownSong, .thisPhone: writeSongTempo(bpm, for: songID)
         case .notOffered: break
         }

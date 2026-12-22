@@ -65,14 +65,14 @@ final class SyncLiveTests: XCTestCase {
         await leader.engine.syncNow()
 
         // The leader builds this Sunday offline-first: a lineup of two starter hymns, a script note, published.
-        let sunday = leader.store.thisSunday.id
+        let sunday = leader.store.nextDate.id
         var lineup = Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace", bpm: 66)])
         lineup.scriptNote = "Pray after the second song"
         leader.store.saveLineup(lineup, for: sunday, publish: true)
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.outbox, [])
-        XCTAssertTrue(SavedState.isServerID(leader.store.thisSunday.id))
-        XCTAssertEqual(leader.store.thisSunday.lineup, .published)
+        XCTAssertTrue(SavedState.isServerID(leader.store.nextDate.id))
+        XCTAssertEqual(leader.store.nextDate.lineup, .published)
 
         // The member joins by the leader's code and sees the lineup after one sync.
         let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
@@ -80,10 +80,10 @@ final class SyncLiveTests: XCTestCase {
         let joined = await member.account.join(code: code)
         XCTAssertTrue(joined, member.account.failure ?? "")
         await member.engine.syncNow()
-        XCTAssertEqual(member.store.thisSunday.id, leader.store.thisSunday.id)
+        XCTAssertEqual(member.store.nextDate.id, leader.store.nextDate.id)
         XCTAssertEqual(member.store.lineup.map(\.title), ["Holy, Holy, Holy", "Amazing Grace"])
         XCTAssertEqual(member.store.lineup.last?.bpm, 66, "the lineup's own tempo came with it")
-        XCTAssertEqual(member.store.lineup(for: member.store.thisSunday.id).scriptNote, "Pray after the second song")
+        XCTAssertEqual(member.store.lineup(for: member.store.nextDate.id).scriptNote, "Pray after the second song")
         XCTAssertEqual(member.store.song(member.store.lineup[0].id)?.title, "Holy, Holy, Holy")
 
         // The member marks both songs ready; the leader sees that after their next sync.
@@ -123,10 +123,10 @@ final class SyncLiveTests: XCTestCase {
         let created = await leader.account.createGroup(name: "Keep published check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
         await leader.engine.syncNow()
-        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: leader.store.thisSunday.id, publish: true)
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: leader.store.nextDate.id, publish: true)
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
-        XCTAssertEqual(leader.store.thisSunday.lineup, .published)
+        XCTAssertEqual(leader.store.nextDate.lineup, .published)
 
         let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
         await member.account.signInForTest(id: "keep-member-\(run)", name: "Dan Member")
@@ -138,9 +138,9 @@ final class SyncLiveTests: XCTestCase {
 
         // The server's own record of the date, as the leader reads it.
         let church = try XCTUnwrap(leader.store.state.account?.church?.id.uuidString)
-        let date = leader.store.thisSunday.id
+        let date = leader.store.nextDate.id
         func published() async throws -> Date? {
-            let dto: SundayDTO = try await leader.account.api.value(.get, "churches/\(church)/sundays/\(date)")
+            let dto: DateDTO = try await leader.account.api.value(.get, "churches/\(church)/sundays/\(date)")
             return dto.publishedAt
         }
         let publishedAt = try await published()
@@ -148,17 +148,17 @@ final class SyncLiveTests: XCTestCase {
 
         // The leader saves a tempo for the first song and a key for the second, each for the team, from the chart.
         let songs = leader.store.lineup.map(\.id)
-        leader.store.saveTeamTempo(84, for: songs[0], from: .thisSunday)
-        leader.store.setLineupKey("A", for: songs[1], on: leader.store.thisSunday.id)
+        leader.store.saveTeamTempo(84, for: songs[0], from: .nextDate)
+        leader.store.setLineupKey("A", for: songs[1], on: leader.store.nextDate.id)
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.outbox, [])
         XCTAssertNil(leader.store.lastRefusal)
-        XCTAssertEqual(leader.store.thisSunday.lineup, .published)
+        XCTAssertEqual(leader.store.nextDate.lineup, .published)
         let after = try await published()
         XCTAssertEqual(after, publishedAt, "the server kept the date published as it was")
 
         await member.engine.syncNow()
-        XCTAssertEqual(member.store.thisSunday.lineup, .published)
+        XCTAssertEqual(member.store.nextDate.lineup, .published)
         XCTAssertEqual(member.store.lineup.map(\.bpm), [84, 72], "the member reads the tempo saved for the team")
         XCTAssertEqual(member.store.lineup.map(\.key), ["D", "A"], "and the key")
 
@@ -178,7 +178,7 @@ final class SyncLiveTests: XCTestCase {
         let created = await leader.account.createGroup(name: "Member tempo check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
         await leader.engine.syncNow()
-        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: leader.store.thisSunday.id, publish: true)
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: leader.store.nextDate.id, publish: true)
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
 
@@ -191,21 +191,21 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertEqual(member.store.lineup.map(\.bpm), [92, 72])
 
         let church = try XCTUnwrap(leader.store.state.account?.church?.id.uuidString)
-        let date = leader.store.thisSunday.id
+        let date = leader.store.nextDate.id
         func published() async throws -> Date? {
-            let dto: SundayDTO = try await leader.account.api.value(.get, "churches/\(church)/sundays/\(date)")
+            let dto: DateDTO = try await leader.account.api.value(.get, "churches/\(church)/sundays/\(date)")
             return dto.publishedAt
         }
         let publishedAt = try await published()
         XCTAssertNotNil(publishedAt)
 
         // The drummer saves 80 for the team on the first song's chart.
-        member.store.saveTeamTempo(80, for: member.store.lineup[0].id, from: .thisSunday)
+        member.store.saveTeamTempo(80, for: member.store.lineup[0].id, from: .nextDate)
         await member.engine.syncNow()
         XCTAssertNil(member.store.lastRefusal, "the server took everything the member's phone sent")
         XCTAssertEqual(member.store.outbox, [])
         XCTAssertEqual(member.store.lineup.map(\.bpm), [80, 72], "the member's own copy keeps the tempo after the sync")
-        XCTAssertEqual(member.store.thisSunday.lineup, .published)
+        XCTAssertEqual(member.store.nextDate.lineup, .published)
 
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.lineup.map(\.bpm), [80, 72], "the leader reads the tempo the member saved for the team")
@@ -313,7 +313,7 @@ final class SyncLiveTests: XCTestCase {
         let danJoined = await dan.account.join(code: code)
         XCTAssertTrue(danJoined, dan.account.failure ?? "")
         await dan.engine.syncNow()
-        let danSunday = try XCTUnwrap(dan.store.service(dan.store.thisSunday.id))
+        let danSunday = try XCTUnwrap(dan.store.service(dan.store.nextDate.id))
         XCTAssertEqual(
             danSunday.assignments.compactMapValues(dan.store.name(of:)),
             ["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"])
@@ -329,15 +329,15 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertEqual(leader.store.service(sunday)?.assignments["Drums"], .account(member.userID), "Dan, by his account")
         XCTAssertFalse(leader.store.assignablePeople.map(\.name).contains("Sam Drums"))
         await dan.engine.syncNow()
-        XCTAssertEqual(dan.store.service(dan.store.thisSunday.id)?.assignments["Drums"], dan.store.me.key)
-        XCTAssertEqual(dan.store.myRoles(in: dan.store.thisSunday), ["Drums"])
+        XCTAssertEqual(dan.store.service(dan.store.nextDate.id)?.assignments["Drums"], dan.store.me.key)
+        XCTAssertEqual(dan.store.myRoles(in: dan.store.nextDate), ["Drums"])
 
         // Maya joins under the same name: the server links her on its own, with nothing sent from the app.
         await maya.account.signInForTest(id: "people-maya-\(run)", name: "Maya Keys")
         let mayaJoined = await maya.account.join(code: code)
         XCTAssertTrue(mayaJoined, maya.account.failure ?? "")
         await maya.engine.syncNow()
-        XCTAssertEqual(maya.store.myRoles(in: maya.store.thisSunday), ["Keys"])
+        XCTAssertEqual(maya.store.myRoles(in: maya.store.nextDate), ["Keys"])
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.service(sunday)?.assignments["Keys"], maya.store.me.key, "Maya, by her account now")
         XCTAssertEqual(leader.store.peopleWithoutApp.map(\.displayName), ["Tom Bass"])
@@ -348,7 +348,7 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertTrue(removed, leader.account.failure ?? "")
         XCTAssertNil(leader.store.service(sunday)?.assignments["Bass"])
         await dan.engine.syncNow()
-        XCTAssertNil(dan.store.service(dan.store.thisSunday.id)?.assignments["Bass"])
+        XCTAssertNil(dan.store.service(dan.store.nextDate.id)?.assignments["Bass"])
         XCTAssertEqual(dan.store.peopleWithoutApp, [])
 
         _ = await maya.account.deleteAccount()
@@ -391,7 +391,7 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertEqual(leader.store.myRoles(in: try XCTUnwrap(leader.store.service(date))), ["Drums"])
 
         await dan.engine.syncNow()
-        XCTAssertEqual(dan.store.myRoles(in: dan.store.thisSunday), ["Keys"], "Dan reads keys as his, not the leader's drums")
+        XCTAssertEqual(dan.store.myRoles(in: dan.store.nextDate), ["Keys"], "Dan reads keys as his, not the leader's drums")
         await leaderAgain.account.signInForTest(id: "member-leader-\(run)", name: nil)
         await leaderAgain.engine.syncNow()
         let read = try XCTUnwrap(leaderAgain.store.service(leader.store.state.currentServiceID(date)))
@@ -489,12 +489,12 @@ final class SyncLiveTests: XCTestCase {
         let created = await leader.account.createGroup(name: "Ink check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
         await leader.engine.syncNow()
-        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: leader.store.thisSunday.id, publish: true)
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: leader.store.nextDate.id, publish: true)
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.outbox, [])
         let songID = try XCTUnwrap(leader.store.lineup.first?.id)
         XCTAssertTrue(SavedState.isServerID(songID), "the hymn became a church song")
-        let lineupSongID = try XCTUnwrap(leader.store.thisSundayLineupSongID(songID))
+        let lineupSongID = try XCTUnwrap(leader.store.nextDateLineupSongID(songID))
 
         // Sixty strokes of twenty points, as a chart marked up through a rehearsal: more than the 16 KB a note could hold before.
         let groups = (0..<60).map { i -> InkGroup in

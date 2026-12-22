@@ -15,7 +15,7 @@ import XCTest
 /// across, sign-out leaves nothing open, and a page of a song the group no longer has is dropped. The shells stay out of it: these are the rules
 /// the root view applies.
 final class ShellCarryTests: XCTestCase {
-    private func phonePath(_ sunday: [SundayRoute], settings: [SettingsRoute] = []) -> NavigationPath {
+    private func phonePath(_ sunday: [DateRoute], settings: [SettingsRoute] = []) -> NavigationPath {
         var path = NavigationPath()
         for route in sunday { path.append(route) }
         for route in settings { path.append(route) }
@@ -31,7 +31,7 @@ final class ShellCarryTests: XCTestCase {
 
     func testAStackAnotherTypeIsInGetsNothingCarried() {
         var path = NavigationPath()
-        path.append(SundayRoute.schedule)
+        path.append(DateRoute.schedule)
         path.append(42)
         XCTAssertNil(ShellCarry.stack(of: path), "a page this does not know is not guessed at")
     }
@@ -43,7 +43,7 @@ final class ShellCarryTests: XCTestCase {
 
     func testSettingsOpenOnThePhoneOpensAsTheSettingsSectionOnThePad() {
         let stack = ShellCarry.Stack(sunday: [.song("s1"), .schedule], settings: [.root, .notifications])
-        let place = ShellCarry.toPad(stack, section: .sunday, settingsPath: [])
+        let place = ShellCarry.toPad(stack, section: .lineup, settingsPath: [])
         XCTAssertEqual(place.section, .settings)
         XCTAssertEqual(place.settingsPath, [.notifications], "the root is the section itself, not a page pushed on it")
         XCTAssertEqual(place.sundayPath, [.song("s1"), .schedule], "one song at the front, then the pages over This Sunday")
@@ -57,18 +57,18 @@ final class ShellCarryTests: XCTestCase {
 
     func testTheSettingsSectionOnThePadOpensFromSundayOnThePhone() {
         let moved = ShellCarry.toPhone(section: .settings, settingsPath: [.gallery], sundayPath: [])
-        XCTAssertEqual(moved.section, .sunday)
+        XCTAssertEqual(moved.section, .lineup)
         XCTAssertEqual(moved.stack, ShellCarry.Stack(settings: [.root, .gallery]))
     }
 
     func testThePadsChosenSongIsNotPushedOnThePhone() {
-        let moved = ShellCarry.toPhone(section: .sunday, settingsPath: [], sundayPath: [.song("s1"), .schedule])
+        let moved = ShellCarry.toPhone(section: .lineup, settingsPath: [], sundayPath: [.song("s1"), .schedule])
         XCTAssertEqual(moved.stack, ShellCarry.Stack(sunday: [.schedule]), "the pad picks the first song by itself; nobody opened it")
     }
 
     func testALaunchRouteToSettingsOpensItFromSundayOnThePhone() {
         let moved = ShellCarry.launchOnPhone(section: .settings, settingsPath: [.notifications])
-        XCTAssertEqual(moved?.section, .sunday)
+        XCTAssertEqual(moved?.section, .lineup)
         XCTAssertEqual(moved?.stack, ShellCarry.Stack(settings: [.root, .notifications]))
         XCTAssertNil(ShellCarry.launchOnPhone(section: .library, settingsPath: []))
     }
@@ -88,7 +88,7 @@ final class ShellCarryTests: XCTestCase {
             libraryPath: [.song("s1"), .combine],
             phoneStack: ShellCarry.Stack(sunday: [.date("d1")], settings: [.root, .gallery]))
         let place = ShellCarry.signedOut(filled)
-        XCTAssertEqual(place.section, .sunday)
+        XCTAssertEqual(place.section, .lineup)
         XCTAssertEqual(place.settingsPath, [])
         XCTAssertEqual(place.sundayPath, [])
         XCTAssertEqual(place.libraryPath, [], "a Library song page does not wait for the next account")

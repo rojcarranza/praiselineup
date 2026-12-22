@@ -480,15 +480,15 @@ extension SavedState {
     }
 
     /// The body that saves a Sunday's date, link and script note on the server. The reference link is the Sunday's `notes`.
-    func sundayBody(_ service: GroupDate) -> SundayBody {
+    func sundayBody(_ service: GroupDate) -> DateBody {
         let lineup = lineup(for: service.id)
-        return SundayBody(
+        return DateBody(
             serviceAt: service.date, notes: lineup.link ?? "", scriptNote: lineup.scriptNote ?? "", kind: service.kind.rawValue, place: service.place,
             sets: service.sets.map { SetBody(name: $0.name, minutes: $0.minutes) })
     }
 
     /// A Sunday from the server as the app keeps it: the service and its lineup. The reference link is the Sunday's `notes`.
-    func apply(_ d: SundayDTO, from current: SetlistPhase = .none) -> (GroupDate, Lineup) {
+    func apply(_ d: DateDTO, from current: SetlistPhase = .none) -> (GroupDate, Lineup) {
         var assignments: [String: PersonKey] = [:]
         for role in d.roles {
             // A member by account, while the list holds them; a person without the app by the name they go by.
@@ -541,7 +541,7 @@ extension SavedState {
     }
 
     /// The server's lineup song ids, written onto the lineup the app has, matched by song and order.
-    mutating func adoptLineupIDs(_ d: SundayDTO, for serviceID: String) {
+    mutating func adoptLineupIDs(_ d: DateDTO, for serviceID: String) {
         guard var lineup = lineups?[serviceID] else { return }
         let theirs = d.songs.sorted { $0.position < $1.position }
         for (i, s) in theirs.enumerated() where lineup.entries.indices.contains(i) && lineup.entries[i].songID == s.songID.uuidString {
@@ -618,7 +618,7 @@ extension SavedState {
 
     /// The group's whole date list from the server, read once: every date this phone does not hold is kept with its setlist and parts. A date
     /// with a change still waiting to be sent is not overwritten, a held date is left as it is, and a removed date stays out.
-    mutating func applyDateHistory(_ dtos: [SundayDTO]) {
+    mutating func applyDateHistory(_ dtos: [DateDTO]) {
         var all = services ?? []
         var lineupsNow = lineups ?? [:]
         for d in dtos where d.deletedAt == nil {
@@ -744,7 +744,7 @@ extension SavedState {
 
     /// The server's word on this person's own can't make it answer for a date, which a second phone or a reinstall has not heard. An answer
     /// still waiting to be sent wins, and a server that sends none leaves the mark as it is.
-    mutating func adoptCantMake(_ d: SundayDTO) {
+    mutating func adoptCantMake(_ d: DateDTO) {
         let id = d.id.uuidString
         guard let answered = d.cantMake, !hasPending(.cantMake(id)) else { return }
         var marks = sync?.cantMake ?? []

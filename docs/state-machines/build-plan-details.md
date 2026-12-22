@@ -414,16 +414,16 @@ What to build:
 - In one line: SyncEngine.status is one value for a round that is running and for how the last round ended.
   Each round wipes Update the app, Offline or Could not sync while it runs, so they blink.
 - What a person meets today: The Update the app banner and the Offline line blink every 30 seconds.
-- Values today: status @ ios/PraiseLineup/Sync/SyncEngine.swift:18; status = .syncing @ ios/PraiseLineup/Sync/SyncEngine.swift:92; outcomes @ ios/PraiseLineup/Sync/SyncEngine.swift:102-108; round interval @ ios/PraiseLineup/Sync/SyncEngine.swift:20; Settings title @ ios/PraiseLineup/Screens/SettingsScreen.swift:58-64; update banner @ ios/PraiseLineup/Screens/Sunday/SundayScreen.swift:44-46
+- Values today: status @ ios/PraiseLineup/Sync/SyncEngine.swift:18; status = .syncing @ ios/PraiseLineup/Sync/SyncEngine.swift:92; outcomes @ ios/PraiseLineup/Sync/SyncEngine.swift:102-108; round interval @ ios/PraiseLineup/Sync/SyncEngine.swift:20; Settings title @ ios/PraiseLineup/Screens/SettingsScreen.swift:58-64; update banner @ ios/PraiseLineup/Screens/Lineup/NextDateScreen.swift:44-46
 - States today: idle; running; offline; update required; failed; running after update required (no name); running after a failure (no name)
 - Faults as the second reader left them:
   - [confirmed, a person meets it] Each round sets status to syncing, so the Update the app banner on This Sunday leaves while the round runs and returns when it fails again, every 30 seconds.
-    Where: ios/PraiseLineup/Sync/SyncEngine.swift:20, 92, 105; ios/PraiseLineup/Screens/Sunday/SundayScreen.swift:44-46
+    Where: ios/PraiseLineup/Sync/SyncEngine.swift:20, 92, 105; ios/PraiseLineup/Screens/Lineup/NextDateScreen.swift:44-46
   - [confirmed, a person meets it] The Settings sync row flips between Offline or Could not sync and Syncing at each round, and the failure message and update line leave with it.
     Where: ios/PraiseLineup/Screens/SettingsScreen.swift:58-71
 - Faults as the finder wrote them (kind, reach):
   - [illegal-state, shown] Each round sets status to syncing, so the Update the app banner on This Sunday leaves while the round runs and returns when it fails again, every 30 seconds while the app is open.
-    Where: ios/PraiseLineup/Sync/SyncEngine.swift:92; ios/PraiseLineup/Sync/SyncEngine.swift:20; ios/PraiseLineup/Screens/Sunday/SundayScreen.swift:44-46
+    Where: ios/PraiseLineup/Sync/SyncEngine.swift:92; ios/PraiseLineup/Sync/SyncEngine.swift:20; ios/PraiseLineup/Screens/Lineup/NextDateScreen.swift:44-46
   - [illegal-state, shown] The Settings sync row flips between Offline or Could not sync and Syncing at each round, and the failure message goes with it, so the person cannot read why the phone does not sync.
     Where: ios/PraiseLineup/Screens/SettingsScreen.swift:58-68
 - Shape after: type SyncStatus in SyncEngine.swift: the last outcome plus a running flag; after(_:) moves it on round started and round ended. | states idle; offline; updateRequired; failed; running | events roundStarted; roundEnded | home ios/PraiseLineup/Sync/SyncEngine.swift | removes The syncing case that overwrote the last outcome; the banner and Settings read the outcome and the running flag apart.
@@ -460,16 +460,16 @@ What to build:
 - In one line: The server's app-too-old answer is kept as a sync status, as a stored minimum version nobody reads, and as error words.
   Each sync round wipes the status, so the update banner blinks.
 - What a person meets today: The same blinking banner, plus a stored value nothing reads.
-- Values today: minimumAppVersion @ ios/PraiseLineup/Account/AppStatus.swift:76; set from launch check @ ios/PraiseLineup/Account/AppStatus.swift:126; Status.updateRequired @ ios/PraiseLineup/Sync/SyncEngine.swift:14; round sets syncing @ ios/PraiseLineup/Sync/SyncEngine.swift:92; 426 caught @ ios/PraiseLineup/Sync/SyncEngine.swift:105; 426 words @ ios/PraiseLineup/Account/APIClient.swift:139; Sunday banner @ ios/PraiseLineup/Screens/Sunday/SundayScreen.swift:44; Settings row @ ios/PraiseLineup/Screens/SettingsScreen.swift:61
+- Values today: minimumAppVersion @ ios/PraiseLineup/Account/AppStatus.swift:76; set from launch check @ ios/PraiseLineup/Account/AppStatus.swift:126; Status.updateRequired @ ios/PraiseLineup/Sync/SyncEngine.swift:14; round sets syncing @ ios/PraiseLineup/Sync/SyncEngine.swift:92; 426 caught @ ios/PraiseLineup/Sync/SyncEngine.swift:105; 426 words @ ios/PraiseLineup/Account/APIClient.swift:139; Sunday banner @ ios/PraiseLineup/Screens/Lineup/NextDateScreen.swift:44; Settings row @ ios/PraiseLineup/Screens/SettingsScreen.swift:61
 - States today: idle; syncing; offline; updateRequired(minimum); failed(message)
 - Faults as the second reader left them:
   - [confirmed, a person meets it] Each sync round sets status to syncing, so the Update the app banner and Settings row hide for the round, then return when the server refuses again.
-    Where: ios/PraiseLineup/Sync/SyncEngine.swift:92, :105; ios/PraiseLineup/Screens/Sunday/SundayScreen.swift:44; ios/PraiseLineup/Screens/SettingsScreen.swift:61
+    Where: ios/PraiseLineup/Sync/SyncEngine.swift:92, :105; ios/PraiseLineup/Screens/Lineup/NextDateScreen.swift:44; ios/PraiseLineup/Screens/SettingsScreen.swift:61
   - [confirmed] AppStatusModel stores the minimum version from the launch check, and no screen or model reads it; only a unit test does.
     Where: ios/PraiseLineup/Account/AppStatus.swift:76, :126, :146; ios/PraiseLineupTests/Account/AppStatusTests.swift:72
 - Faults as the finder wrote them (kind, reach):
   - [inconsistent, likely] Each sync round sets the status to syncing, so the Update the app banner and Settings row vanish for the round, then return when the server refuses again.
-    Where: ios/PraiseLineup/Sync/SyncEngine.swift:92, :105; ios/PraiseLineup/Screens/Sunday/SundayScreen.swift:44; ios/PraiseLineup/Screens/SettingsScreen.swift:61
+    Where: ios/PraiseLineup/Sync/SyncEngine.swift:92, :105; ios/PraiseLineup/Screens/Lineup/NextDateScreen.swift:44; ios/PraiseLineup/Screens/SettingsScreen.swift:61
   - [other, na] AppStatusModel stores the minimum version from the launch check, and no screen or model reads it.
     Where: ios/PraiseLineup/Account/AppStatus.swift:76, :126, :146
 - Shape after: type SyncEngine keeps appTooOld(minimum) apart from whether a round is running, so a round never hides it. | states current; appTooOld(minimum) | events refusedAsTooOld(minimum); appUpdated | home ios/PraiseLineup/Sync/SyncEngine.swift | removes AppStatusModel.minimumAppVersion and the updateRequired case mixed into the running status.
@@ -2487,7 +2487,7 @@ What to build:
 - Faults as the second reader left them:
   - [confirmed, a person meets it] Offline, a push or a Lineup row opens a date the phone has not pulled.
     Both pages show Loading this date with no offline message or retry until a pull brings it.
-    Where: ios/PraiseLineup/Sync/SavedState+Sync.swift:261; ios/PraiseLineup/Screens/Sunday/DateScreens.swift:169-172; ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift:33-34
+    Where: ios/PraiseLineup/Sync/SavedState+Sync.swift:261; ios/PraiseLineup/Screens/Lineup/DateScreens.swift:169-172; ios/PraiseLineup/Screens/Lineup/LineupEditorScreen.swift:33-34
   - [does-not-hold] A date deleted before this phone first pulled stays arriving: does not hold.
     Changes without since include deleted dates, so the first pull fills removedServices.
     Where: praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:970-972; ios/PraiseLineup/Sync/SavedState+Sync.swift:377-378
@@ -2498,7 +2498,7 @@ What to build:
 - Faults as the finder wrote them (kind, reach):
   - [missing-move, shown] A push opens a date page while the phone is offline.
     The editor and the date page show Loading this date with no retry, no offline message and no end until a pull brings the date.
-    Where: ios/PraiseLineup/Sync/SavedState+Sync.swift:261; ios/PraiseLineup/Screens/Sunday/DateScreens.swift:169-172; ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift:33-34
+    Where: ios/PraiseLineup/Sync/SavedState+Sync.swift:261; ios/PraiseLineup/Screens/Lineup/DateScreens.swift:169-172; ios/PraiseLineup/Screens/Lineup/LineupEditorScreen.swift:33-34
   - [missing-move, likely] A date a full pull never returns, such as one deleted before this phone first pulled, stays arriving, since only a seen deletion fills removedServices.
     Where: ios/PraiseLineup/Sync/SavedState+Sync.swift:246-251, 261
 - Shape after: type DateLookup gains notFound from SavedState.lookup(_:pulledSince:): a server id still missing after a later full pull reads as not found. | states here; arriving; notFound; gone; ended | events opened; pullFinished; pullFailed; removed; dateEnded | home ios/PraiseLineup/Store/Store+Dates.swift | removes The endless Loading card; both pages show a plain message and a retry.
@@ -2630,14 +2630,14 @@ What to build:
     Where: ios/PraiseLineup/Sync/SyncEngine.swift:314-323; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:848-851
   - [confirmed, a person meets it] The editor shows Draft and says the setlist is saved as a draft until you publish.
     Nothing says the team still sees the earlier published setlist.
-    Where: ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift:63, 352; ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:232
+    Where: ios/PraiseLineup/Screens/Lineup/LineupEditorScreen.swift:63, 352; ios/PraiseLineup/Screens/Lineup/ScheduleScreen.swift:232
   - [confirmed, a person meets it] The button reads Publish and notify the team, but a publish after an edit tells nobody: the server notifies only on the first publish.
-    Where: ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift:351; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:638-648
+    Where: ios/PraiseLineup/Screens/Lineup/LineupEditorScreen.swift:351; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:638-648
   - [confirmed] keepingPhase sets the phase outside after(), and keepPublished is read from the phone's phase at send time, so two rules beside after() decide whether an edit makes a draft.
     Where: ios/PraiseLineup/Store/Store+Lineup.swift:44-48; ios/PraiseLineup/Sync/SyncEngine.swift:443
   - [confirmed, a person meets it] Any editor change, even one undone before it sends, flips the phone to draft at once.
     The server keeps it published when nothing differs, and the next pull flips it back.
-    Where: ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift:101-105; ios/PraiseLineup/Domain/Schedule.swift:55; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:696-697
+    Where: ios/PraiseLineup/Screens/Lineup/LineupEditorScreen.swift:101-105; ios/PraiseLineup/Domain/Schedule.swift:55; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:696-697
 - Faults as the finder wrote them (kind, reach):
   - [inconsistent, shown] The leader's phone reads draft after an edit, so stage mode sends no page turns.
     Members still read published from the server's copy, join the live link and follow nothing until the leader publishes again.
@@ -2647,7 +2647,7 @@ What to build:
     Where: ios/PraiseLineup/Sync/SyncEngine.swift:318; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:851
   - [other, shown] The editor shows Draft and says the setlist is saved as a draft until you publish.
     It does not say the team still sees the earlier published setlist, so the leader cannot tell what the team reads.
-    Where: ios/PraiseLineup/Screens/Sunday/LineupEditorScreen.swift:63, 352; ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:232
+    Where: ios/PraiseLineup/Screens/Lineup/LineupEditorScreen.swift:63, 352; ios/PraiseLineup/Screens/Lineup/ScheduleScreen.swift:232
   - [duplicated-rule, na] keepingPhase sets the phase directly and skips after(), and the keepPublished flag is chosen from the phone's phase at send time.
     Two rules outside the one function decide whether an edit makes a draft.
     Where: ios/PraiseLineup/Store/Store+Lineup.swift:44-48; ios/PraiseLineup/Sync/SyncEngine.swift:443
@@ -2659,7 +2659,7 @@ What to build:
 - Missed in it: Readers of .published the finder left out: StageShortcut.swift:56 (widget), GroupGettingStarted.swift:51 (Publish step), ScheduleScreen.swift:270 and Store+Dates.swift:116.
   The Publish button's notify promise and the short draft after a no-op edit belong to this machine too.
 - Shape holds: Yes, if the phone learns firstPublishedAt from the server; a phone-only flag fails on a second leader's phone.
-  Costs left out: SundayDTO gains a backend field, and leading through editWaiting shows members another setlist; LeaderFollow.target drops songs members lack, so it degrades safely.
+  Costs left out: DateDTO gains a backend field, and leading through editWaiting shows members another setlist; LeaderFollow.target drops songs members lack, so it degrades safely.
 - Break risk (finder): Saved raw values must stay readable: add the new case, rename none.
   Older apps ignore an added server field.
   SetlistPhaseTests:49 and :69 and the editor baselines pin today's draft badge and text.
@@ -2717,7 +2717,7 @@ What to build:
   - [confirmed, a person meets it] The member's Mark ready step reads any mark, so an old one ticks it early, and refreshMyReady clearing marks unticks it later.
     Where: ios/PraiseLineup/Domain/GroupGettingStarted.swift:54
   - [confirmed, a person meets it] Offline, when This Sunday rolls to the next date, its ring counts last week's marks for songs that recur, since refreshMyReady runs only on a pull.
-    Where: ios/PraiseLineup/Screens/Sunday/SundayScreen.swift:121; ios/PraiseLineup/Sync/SavedState+Sync.swift:391, 481-487
+    Where: ios/PraiseLineup/Screens/Lineup/NextDateScreen.swift:121; ios/PraiseLineup/Sync/SavedState+Sync.swift:391, 481-487
 - Faults as the finder wrote them (kind, reach):
   - [stale-answer, shown] refreshMyReady corrects only This Sunday's songs, so a song marked last week and not on This Sunday keeps its mark, and the Library shows it ready.
     Where: ios/PraiseLineup/Sync/SavedState+Sync.swift:481-487; ios/PraiseLineup/Screens/Library/LibraryScreen.swift:89
@@ -2780,32 +2780,32 @@ What to build:
 - In one line: A person's standing on a date (free, playing, away, can't make it) is derived on each screen from three lists.
   The badge counts differ from the role rows, and the assign sheet and band date page ignore can't make it.
 - What a person meets today: The badge and the rows count different people.
-- Values today: GroupDate.assignments @ ios/PraiseLineup/Domain/Schedule.swift:93; sync.unavailable @ ios/PraiseLineup/Sync/SavedState+Sync.swift:503; sync.cantMake @ ios/PraiseLineup/Sync/SavedState+Sync.swift:499; sync.away @ ios/PraiseLineup/Store/Store+Away.swift:64; myAway @ ios/PraiseLineup/Domain/Away.swift:77; away, the can't make it list @ ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:209; marked, the away list @ ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:210
+- Values today: GroupDate.assignments @ ios/PraiseLineup/Domain/Schedule.swift:93; sync.unavailable @ ios/PraiseLineup/Sync/SavedState+Sync.swift:503; sync.cantMake @ ios/PraiseLineup/Sync/SavedState+Sync.swift:499; sync.away @ ios/PraiseLineup/Store/Store+Away.swift:64; myAway @ ios/PraiseLineup/Domain/Away.swift:77; away, the can't make it list @ ios/PraiseLineup/Screens/Lineup/ScheduleScreen.swift:209; marked, the away list @ ios/PraiseLineup/Screens/Lineup/ScheduleScreen.swift:210
 - States today: free; playing; playing and away; playing and can't make it; on the team, no part, can't make it (no name); away, no part; band date page: none of these shown
 - Faults as the second reader left them:
   - [confirmed, a person meets it] A leader gives a part to someone else after its player said can't make it. putRoles keeps the SundayUnavailable row, so the badge still counts them while no row shows them.
-    Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:169, 236, 254; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:732-767
+    Where: ios/PraiseLineup/Screens/Lineup/ScheduleScreen.swift:169, 236, 254; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:732-767
   - [confirmed, a person meets it] The assign sheet marks away only: PartsPicker passes no can't make it to RoleRow and AwayLine lists away people, so a leader can hand a part to someone who said no.
-    Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:381-382, 454, 470-473; ios/PraiseLineup/Screens/Sunday/AwayDatesSheet.swift:82
+    Where: ios/PraiseLineup/Screens/Lineup/ScheduleScreen.swift:381-382, 454, 470-473; ios/PraiseLineup/Screens/Lineup/AwayDatesSheet.swift:82
   - [confirmed, a person meets it] The band's date page draws RoleRow with neither can't make it nor away, so the same date reads differently on the Schedule and on its own page.
-    Where: ios/PraiseLineup/Screens/Sunday/DateScreens.swift:246
+    Where: ios/PraiseLineup/Screens/Lineup/DateScreens.swift:246
   - [confirmed] Precedence and counts are worked out per screen, and the can't make it list sits in a variable named away.
-    Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:159-160, 209-210, 311-319; ios/PraiseLineup/Store/Store+Away.swift:50-55
+    Where: ios/PraiseLineup/Screens/Lineup/ScheduleScreen.swift:159-160, 209-210, 311-319; ios/PraiseLineup/Store/Store+Away.swift:50-55
   - [confirmed, a person meets it] After the part moves, the person's phone still holds their can't make it, but the Undo button shows only to people with a part, so they cannot take it back.
-    Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:270-273; ios/PraiseLineup/Sync/Store+Sync.swift:233-242
+    Where: ios/PraiseLineup/Screens/Lineup/ScheduleScreen.swift:270-273; ios/PraiseLineup/Sync/Store+Sync.swift:233-242
   - [confirmed] A date deleted by a pull leaves its cantMake and unavailable entries behind; removeService clears them, the pull does not.
     Where: ios/PraiseLineup/Sync/SavedState+Sync.swift:346-347, 377-380
 - Faults as the finder wrote them (kind, reach):
   - [inconsistent, shown] The badge counts everyone on the server's can't make it list, which takes team members without a part too.
     The role rows mark only people with a part, so the badge can say 2 while one row is marked.
-    Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:169, 236, 254; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:853-855
+    Where: ios/PraiseLineup/Screens/Lineup/ScheduleScreen.swift:169, 236, 254; praiselineup-backend/Sources/App/Handlers/ChurchDataRoutes.swift:853-855
   - [inconsistent, shown] The assign sheet warns about away people only.
     A person who said they can't make the date shows as free, so a leader can give them a part with no warning.
-    Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:381-382, 470-473; ios/PraiseLineup/Screens/Sunday/AwayDatesSheet.swift:82
+    Where: ios/PraiseLineup/Screens/Lineup/ScheduleScreen.swift:381-382, 470-473; ios/PraiseLineup/Screens/Lineup/AwayDatesSheet.swift:82
   - [inconsistent, shown] The band's date page draws role rows with neither can't make it nor away, so the same date reads differently on the Schedule and on its own page.
-    Where: ios/PraiseLineup/Screens/Sunday/DateScreens.swift:246
+    Where: ios/PraiseLineup/Screens/Lineup/DateScreens.swift:246
   - [duplicated-rule, na] The precedence, can't make it before away, and the counts are written at each screen, and the can't make it list is held in a variable named away.
-    Where: ios/PraiseLineup/Screens/Sunday/ScheduleScreen.swift:159-160, 209-210, 311-319; ios/PraiseLineup/Store/Store+Away.swift:50-55
+    Where: ios/PraiseLineup/Screens/Lineup/ScheduleScreen.swift:159-160, 209-210, 311-319; ios/PraiseLineup/Store/Store+Away.swift:50-55
 - Shape after: type Rota value per date: Rota.standing(of:) gives each person one Standing, and Rota.counts gives the badges. | states free; playing; away; cantMake; playingAway; playingCantMake | events assigned; unassigned; markedAway; toldCantMake; tookBack; pulledUnavailable; pulledAway | home ios/PraiseLineup/Domain/Rota.swift | removes The per-screen away and marked lists, awayAssigned and awayPeople, and the cantMake and away flags passed into RoleRow and PartsPicker.
 - First fix: Count the can't make it badge from people with a part, and show can't make it in PartsPicker, AwayLine and the band date page's role rows, all through one store function.
 - Second reader's summary: All four faults trace in the code.
@@ -2858,7 +2858,7 @@ What to build:
     Where: backend:Sources/App/Handlers/ChurchDataRoutes.swift:840-844; ios/PraiseLineup/Sync/SyncEngine.swift:314-315; backend:docs/TECH-SPEC.md:168
   - [stale-answer, shown] Moving a date to another day keeps answers given for the old day, and the reminder still skips those people.
     Where: backend:Sources/App/Handlers/ChurchDataRoutes.swift:566-576; backend:Sources/App/Reminders.swift:110
-- Shape after: type CantMakeAnswer, none or cantMake per person and date, returned to its owner on every date read and set by mark and unmark. | states none; cantMake | events mark; unmark; dateMoved; dateRemoved | home backend:Sources/App/Handlers/ChurchDataRoutes.swift, beside markUnavailable, with a field on SundayDTO | removes The phone's cantMake set as the source of truth.
+- Shape after: type CantMakeAnswer, none or cantMake per person and date, returned to its owner on every date read and set by mark and unmark. | states none; cantMake | events mark; unmark; dateMoved; dateRemoved | home backend:Sources/App/Handlers/ChurchDataRoutes.swift, beside markUnavailable, with a field on DateDTO | removes The phone's cantMake set as the source of truth.
   It stays only as the queue of answers not yet sent.
 - First fix: Send the caller's own answer as an optional field on each date in GET sundays and /changes, touch the date on mark and unmark, and have the app read that field.
 - Second reader's summary: Both faults hold.
@@ -2874,7 +2874,7 @@ What to build:
   Touching the date makes older phones pull it again, which they already handle.
   No migration.
   The saved contract answers need recording and syncing to the app.
-- Break risk (second reader): A new optional SundayDTO field needs the saved contract answers recorded and synced to the app; older apps ignore it.
+- Break risk (second reader): A new optional DateDTO field needs the saved contract answers recorded and synced to the app; older apps ignore it.
   No migration.
   Clearing answers on a move changes behaviour people may rely on, so it waits for the owner's answer.
 - Tests: Route tests that a member's own answer appears in GET sundays and /changes after mark and goes after unmark.
@@ -2882,7 +2882,7 @@ What to build:
 - For people: A member sees their own answer on every phone and after a reinstall, so they stop answering twice.
 - For developers: One source holds the answer today split across a row and a phone set.
   Route tests read it in one DTO field.
-- For agents: An agent reads one SundayDTO field instead of reconciling a local set with a leaders-only list.
+- For agents: An agent reads one DateDTO field instead of reconciling a local set with a leaders-only list.
 - Owner question as the finder asked it: When a leader moves a date to another day, should can't make it answers given for the old day be cleared?
 - Second reader's reason: A field and a touch fix the visible fault without a new type.
   Fix the leader-side filter in the same change.
@@ -4047,7 +4047,7 @@ What to build:
 - Faults as the second reader left them:
   - [confirmed, a person meets it] With several groups, Invite sets pendingMembers and opens the Groups list, which has no TeamScreen.
     The flag waits; the next group page opened in that launch, any group, opens on Members.
-    Where: ios/PraiseLineup/Screens/Sunday/GroupGettingStartedCard.swift:94; ios/PraiseLineup/App/Shell.swift:72-73; ios/PraiseLineup/Screens/Team/TeamScreen.swift:35-39
+    Where: ios/PraiseLineup/Screens/Lineup/GroupGettingStartedCard.swift:94; ios/PraiseLineup/App/Shell.swift:72-73; ios/PraiseLineup/Screens/Team/TeamScreen.swift:35-39
   - [needs-a-run, a person meets it] The report push scrolls once on the next run loop.
     The review list exists only when reports are already held; reports arriving later get no second scroll.
     Where: ios/PraiseLineup/Screens/Team/TeamScreen.swift:41-46, 67-71; ios/PraiseLineup/Screens/Team/MembersSegment.swift:51-63
@@ -4057,7 +4057,7 @@ What to build:
 - Faults as the finder wrote them (kind, reach):
   - [stale-answer, shown] With several groups, the Invite step sets pendingMembers and opens the Groups list, where no team page reads it.
     The next group page the person opens in that launch opens on Members, not Feed.
-    Where: ios/PraiseLineup/Screens/Sunday/GroupGettingStartedCard.swift:94; ios/PraiseLineup/App/Shell.swift:72-73; ios/PraiseLineup/Screens/Team/TeamScreen.swift:35-39
+    Where: ios/PraiseLineup/Screens/Lineup/GroupGettingStartedCard.swift:94; ios/PraiseLineup/App/Shell.swift:72-73; ios/PraiseLineup/Screens/Team/TeamScreen.swift:35-39
   - [missing-move, likely] The review-list push opens Members and scrolls once.
     When the reports arrive after that first draw, as after the push switched group, the scroll finds no list and is not tried again.
     Where: ios/PraiseLineup/Screens/Team/TeamScreen.swift:41-46, 67-71; ios/PraiseLineup/Sync/SyncEngine.swift:496
@@ -4404,7 +4404,7 @@ What to build:
     Where: backend:Sources/App/Handlers/ChurchDataRoutes.swift:840-844; ios/PraiseLineup/Sync/SyncEngine.swift:314-315; backend:docs/TECH-SPEC.md:168
   - [stale-answer, shown] Moving a date to another day keeps answers given for the old day, and the reminder still skips those people.
     Where: backend:Sources/App/Handlers/ChurchDataRoutes.swift:566-576; backend:Sources/App/Reminders.swift:110
-- Shape after: type CantMakeAnswer, none or cantMake per person and date, returned to its owner on every date read and set by mark and unmark. | states none; cantMake | events mark; unmark; dateMoved; dateRemoved | home backend:Sources/App/Handlers/ChurchDataRoutes.swift, beside markUnavailable, with a field on SundayDTO | removes The phone's cantMake set as the source of truth.
+- Shape after: type CantMakeAnswer, none or cantMake per person and date, returned to its owner on every date read and set by mark and unmark. | states none; cantMake | events mark; unmark; dateMoved; dateRemoved | home backend:Sources/App/Handlers/ChurchDataRoutes.swift, beside markUnavailable, with a field on DateDTO | removes The phone's cantMake set as the source of truth.
   It stays only as the queue of answers not yet sent.
 - First fix: Send the caller's own answer as an optional field on each date in GET sundays and /changes, touch the date on mark and unmark, and have the app read that field.
 - Second reader's summary: Both faults hold.
@@ -4420,7 +4420,7 @@ What to build:
   Touching the date makes older phones pull it again, which they already handle.
   No migration.
   The saved contract answers need recording and syncing to the app.
-- Break risk (second reader): A new optional SundayDTO field needs the saved contract answers recorded and synced to the app; older apps ignore it.
+- Break risk (second reader): A new optional DateDTO field needs the saved contract answers recorded and synced to the app; older apps ignore it.
   No migration.
   Clearing answers on a move changes behaviour people may rely on, so it waits for the owner's answer.
 - Tests: Route tests that a member's own answer appears in GET sundays and /changes after mark and goes after unmark.
@@ -4428,7 +4428,7 @@ What to build:
 - For people: A member sees their own answer on every phone and after a reinstall, so they stop answering twice.
 - For developers: One source holds the answer today split across a row and a phone set.
   Route tests read it in one DTO field.
-- For agents: An agent reads one SundayDTO field instead of reconciling a local set with a leaders-only list.
+- For agents: An agent reads one DateDTO field instead of reconciling a local set with a leaders-only list.
 - Owner question as the finder asked it: When a leader moves a date to another day, should can't make it answers given for the old day be cleared?
 - Second reader's reason: A field and a touch fix the visible fault without a new type.
   Fix the leader-side filter in the same change.
