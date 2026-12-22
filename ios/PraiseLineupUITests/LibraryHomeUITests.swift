@@ -32,6 +32,11 @@ final class LibraryHomeUITests: UITestCase {
             .flatMap { Int($0.filter(\.isNumber)) }
     }
 
+    /// The first number of a label exactly as it is written, separators kept.
+    private static func written(in label: String) -> String? {
+        label.split(whereSeparator: { !$0.isNumber && $0 != "." && $0 != "," }).first(where: { $0.first?.isNumber == true }).map(String.init)
+    }
+
     private func library(_ id: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)["library-\(id)"].firstMatch
     }
@@ -70,6 +75,14 @@ final class LibraryHomeUITests: UITestCase {
         let seeAll = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'see-all-'")).firstMatch
         XCTAssertTrue(seeAll.waitForExistence(timeout: 10), "a library with more than four matches ends its songs with See all")
         shoot(app, "5-search")
+        // PLS-1194: a library's header and the See all row under it write the same number, in the same format (1,136 or 1.136, never 1136).
+        let seeAllRows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'see-all-'"))
+        for row in seeAllRows.allElementsBoundByIndex {
+            let header = app.descendants(matching: .any)["results-" + row.identifier.dropFirst("see-all-".count)].firstMatch
+            XCTAssertTrue(header.exists, "each library's results have a header with its count: \(row.identifier)")
+            let headerCount = Self.written(in: String(header.label.split(separator: "·").last ?? ""))
+            XCTAssertEqual(headerCount, Self.written(in: row.label), "the header and See all write one count the same way")
+        }
         // PLS-1194: the count under a library in the search across libraries is the count of the library it opens.
         let underLibrary = Self.count(in: seeAll.label)
         XCTAssertNotNil(underLibrary, "See all names how many songs match: \(seeAll.label)")

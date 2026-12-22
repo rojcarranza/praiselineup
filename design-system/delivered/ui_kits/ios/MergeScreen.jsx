@@ -2,14 +2,46 @@
 const { NavBar, Button, TextField, SegmentedControl, ChordChart, Badge, Icon, IconButton, Card } = window.PraiseLineupDesignSystem_3c8864;
 const chipStyle = { height: 32, padding: '0 12px 0 8px', border: 0, borderRadius: 999, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, background: 'var(--accent-soft)', color: 'var(--accent-soft-text)', font: '600 13px/1 var(--font-sans)' };
 const label = { font: '600 13px/18px var(--font-sans)', color: 'var(--text-secondary)', padding: '0 4px' };
+// The app opens a large sheet instead of a dropdown, so a church with thousands of songs builds no entry for each: one search (title,
+// artist or key, case folded) over every listed song A to Z, a tap on a row picks it and closes the sheet. components/lists/combine-song-sheet.card.html draws it.
 function SongPick({ title, value, onChange, exclude }) {
+  const [open, setOpen] = React.useState(false);
+  const [q, setQ] = React.useState('');
+  const picked = window.PL.songs.find(s => s.id === value);
+  const needle = q.trim().toLowerCase();
+  const rows = window.PL.songs.filter(s => s.id !== exclude).slice().sort((x, y) => x.title.localeCompare(y.title))
+    .filter(s => !needle || (s.title + ' ' + (s.artist || '') + ' ' + s.key).toLowerCase().includes(needle));
+  const close = () => { setOpen(false); setQ(''); };
   return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
       <span style={{ font: 'var(--type-footnote)', fontWeight: 500, color: 'var(--text-secondary)' }}>{title}</span>
-      <select value={value} onChange={e => onChange(e.target.value)} style={{ height: 44, borderRadius: 12, border: 0, padding: '0 10px', background: 'var(--surface-card)', boxShadow: 'inset 0 0 0 1px var(--border-subtle)', font: 'var(--type-subhead)', color: 'var(--text-primary)', minWidth: 0 }}>
-        {window.PL.songs.filter(s => s.id !== exclude).map(s => <option key={s.id} value={s.id}>{s.title} · {s.key}</option>)}
-      </select>
-    </label>
+      <button type="button" onClick={() => setOpen(true)} style={{ height: 44, borderRadius: 12, border: 0, padding: '0 10px', background: 'var(--surface-card)', boxShadow: 'inset 0 0 0 1px var(--border-subtle)', font: 'var(--type-subhead)', color: 'var(--text-primary)', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, textAlign: 'left', cursor: 'pointer' }}>
+        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{picked.title} · {picked.key}</span>
+        <Icon name="chevron-down" size={16} />
+      </button>
+      {open && (
+        <div style={{ position: 'absolute', inset: 0, zIndex: 50, background: 'var(--bg-app)', display: 'flex', flexDirection: 'column', gap: 10, padding: '54px 16px 18px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+            <b style={{ font: '600 17px/1.2 var(--font-sans)' }}>{title}</b>
+            <button type="button" onClick={close} style={{ border: 0, background: 'none', cursor: 'pointer', font: '600 15px/1 var(--font-sans)', color: 'var(--accent)' }}>Close</button>
+          </div>
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Title, artist or key" style={{ height: 44, borderRadius: 12, border: 0, padding: '0 12px', background: 'var(--surface-card)', boxShadow: 'inset 0 0 0 1px var(--border-subtle)', font: 'var(--type-subhead)', color: 'var(--text-primary)' }} />
+          {rows.length ? (
+            <div style={{ background: 'var(--surface-card)', borderRadius: 'var(--radius-lg)', overflow: 'auto' }}>
+              {rows.map((s, i) => (
+                <button key={s.id} type="button" onClick={() => { onChange(s.id); close(); }} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 56, padding: '6px 16px', border: 0, borderBottom: i < rows.length - 1 ? '1px solid var(--surface-sunken)' : 0, background: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                    <b style={{ font: '500 16px/1.3 var(--font-sans)' }}>{s.title}</b>
+                    <span style={{ font: '400 12.5px/1.3 var(--font-sans)', color: 'var(--text-secondary)' }}>{s.artist}</span>
+                  </span>
+                  <span style={{ font: '600 13px/1 var(--font-mono)', color: 'var(--text-secondary)' }}>{s.key}</span>
+                </button>
+              ))}
+            </div>
+          ) : <div style={{ padding: 16, font: 'var(--type-subhead)', color: 'var(--text-secondary)' }}>No songs match “{q.trim()}”.</div>}
+        </div>
+      )}
+    </div>
   );
 }
 function MergeScreen({ back, onSaved, wide }) {

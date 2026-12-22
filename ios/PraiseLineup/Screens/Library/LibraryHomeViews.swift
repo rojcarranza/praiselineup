@@ -123,7 +123,11 @@ struct LibraryHomeView<Row: View>: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: PLSpace.s3) {
                     LibraryTile(entry: entry, size: 20)
-                    Text(verbatim: "\(entry.name) · \(found.count)").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+                    // `formatted()` groups a thousand the way "See all" under it does, so the two numbers read the same.
+                    Text(verbatim: "\(entry.name) · \(found.count.formatted())")
+                        .font(PLFont.sans(600, 13, relativeTo: .footnote))
+                        .foregroundStyle(PLColor.textSecondary)
+                        .accessibilityIdentifier("results-\(entry.id)")
                 }
                 .padding(.horizontal, PLSpace.s6).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
                 PLListGroup(inset: false) {
