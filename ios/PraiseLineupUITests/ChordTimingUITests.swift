@@ -138,7 +138,7 @@ final class ChordTimingUITests: UITestCase {
                     "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
                     "-appleMusicTrack." + songID, "<\(hex)>",
                     "-plImport", file.path, "-plImportSave",
-                ] + extra))
+                ] + extra, freshRoot: true))
         return app
     }
 

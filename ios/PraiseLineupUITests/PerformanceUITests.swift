@@ -11,7 +11,7 @@ final class PerformanceUITests: UITestCase {
     private func app(route: String, state: String = "", songbook: Bool = false) -> XCUIApplication {
         var arguments = ["-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
         if songbook { arguments += ["-showStarterSongs", "1"] }
-        return prepared(LaunchScenario(route: route, state: state, arguments: arguments))
+        return prepared(LaunchScenario(route: route, state: state, arguments: arguments, freshRoot: true))
     }
 
     private var options: XCTMeasureOptions {

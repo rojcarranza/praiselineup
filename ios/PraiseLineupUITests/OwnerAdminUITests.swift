@@ -69,7 +69,7 @@ final class OwnerAdminUITests: UITestCase {
                 arguments: [
                     "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", name,
                     "-appearance", "Light",
-                ]))
+                ], freshRoot: true))
         let invite = app.buttons["I have an invite code"]
         XCTAssertTrue(invite.waitForExistence(timeout: 15))
         invite.tap()

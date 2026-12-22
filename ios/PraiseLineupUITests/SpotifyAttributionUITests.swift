@@ -10,7 +10,8 @@ final class SpotifyAttributionUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(_ arguments: [String]) -> XCUIApplication {
-        let app = launch(LaunchScenario(arguments: ["-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + arguments))
+        let app = launch(
+            LaunchScenario(arguments: ["-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + arguments, freshRoot: true))
         return app
     }
 

@@ -14,7 +14,7 @@ final class TodaysPracticeUITests: UITestCase {
                 arguments: [
                     "-plRoute", route, "-plState", state, "-myPart", "Chords", "-smallestTextSize", "14",
                     "-appearance", "Light",
-                ] + extra))
+                ] + extra, freshRoot: true))
         return app
     }
 

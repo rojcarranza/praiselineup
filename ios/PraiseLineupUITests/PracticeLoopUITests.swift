@@ -14,7 +14,7 @@ final class PracticeLoopUITests: UITestCase {
                 arguments: [
                     "-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
                     "-plState", state,
-                ] + extra))
+                ] + extra, freshRoot: true))
         return app
     }
 

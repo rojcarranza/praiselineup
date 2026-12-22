@@ -22,10 +22,11 @@ final class SetlistPlaylistUITests: UITestCase {
 
     private func launch(route: String, state: [String] = []) -> XCUIApplication {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", route, "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
-                "-plState", (["appleMusic=demo", "announce=0", "appleLink=well"] + state).joined(separator: ","),
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", route, "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
+                    "-plState", (["appleMusic=demo", "announce=0", "appleLink=well"] + state).joined(separator: ","),
+                ], freshRoot: true))
         return app
     }
 

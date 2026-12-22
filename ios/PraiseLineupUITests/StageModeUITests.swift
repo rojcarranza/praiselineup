@@ -21,7 +21,7 @@ final class StageModeUITests: UITestCase {
         var arguments: [String] =
             ["-plRoute", route, "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
         if !state.isEmpty { arguments += ["-plState", state] }
-        let app = launch(LaunchScenario(arguments: arguments))
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         return app
     }
 

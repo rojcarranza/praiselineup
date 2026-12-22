@@ -12,7 +12,7 @@ final class BandUITests: UITestCase {
         let app = launch(
             LaunchScenario(
                 arguments: ["-plRoute", route, "-plSilentAudio", "-myPart", part, "-smallestTextSize", "14"] + (sheet ? ["-plState", "sheet=sound"] : [])
-                    + extra))
+                    + extra, freshRoot: true))
         return app
     }
 

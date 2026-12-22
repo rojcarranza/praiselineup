@@ -15,7 +15,8 @@ final class DeviceWordsUITests: UITestCase {
     }
 
     private func launch(_ route: String) -> XCUIApplication {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]))
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"], freshRoot: true))
         return app
     }
 

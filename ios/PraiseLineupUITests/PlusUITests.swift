@@ -8,10 +8,11 @@ final class PlusUITests: UITestCase {
 
     private func launch(store: String, route: String, state: String) -> XCUIApplication {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-smallestTextSize", "14", "-appearance", "Light",
-                "-plPayments", "-plStore", store, "-plRoute", route, "-plState", state,
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-smallestTextSize", "14", "-appearance", "Light",
+                    "-plPayments", "-plStore", store, "-plRoute", route, "-plState", state,
+                ], freshRoot: true))
         return app
     }
 

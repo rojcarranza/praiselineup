@@ -44,7 +44,7 @@ final class EditorScreenshots: UITestCase {
                     ["-plRoute", shot.route, "-smallestTextSize", "14", "-myPart", "Chords"] + run.arguments(dark: shot.dark, variant: variant)
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
                 var arguments: [String] = args
-                let app = launch(LaunchScenario(arguments: arguments))
+                let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
                 let landmark =
                     shot.route == "song-editor"
                     ? app.buttons["Save"]

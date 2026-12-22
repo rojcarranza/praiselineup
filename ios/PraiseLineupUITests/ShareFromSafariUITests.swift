@@ -17,7 +17,7 @@ final class ShareFromSafariUITests: UITestCase {
             throw XCTSkip("Run through ios/Tools/with_share_page.sh, which serves the saved chord page.")
         }
         // The app writes the list the panel offers (here only the person's own songs) the first time it opens.
-        let app = launch(LaunchScenario(arguments: ["-showStarterSongs", "0", "-plState", "justMe=1", "-appearance", "Light"]))
+        let app = launch(LaunchScenario(arguments: ["-showStarterSongs", "0", "-plState", "justMe=1", "-appearance", "Light"], freshRoot: true))
         XCTAssertTrue(app.section("Library").waitForExistence(timeout: 15), "the app shows its sections")
         app.terminate()
 

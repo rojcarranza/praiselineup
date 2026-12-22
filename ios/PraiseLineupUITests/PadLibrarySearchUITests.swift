@@ -21,7 +21,7 @@ final class PadLibrarySearchUITests: UITestCase {
             "-plSilentAudio",
         ]
         var arguments: [String] = base + extra
-        let app = launch(LaunchScenario(arguments: arguments))
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         return app
     }
 

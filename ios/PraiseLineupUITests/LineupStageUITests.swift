@@ -6,10 +6,11 @@ import XCTest
 final class LineupStageUITests: UITestCase {
     private func launch(_ repro: String?) -> XCUIApplication {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "sunday", "-plState", "groups=2" + (repro.map { ",repro=\($0)" } ?? ""),
-                "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "sunday", "-plState", "groups=2" + (repro.map { ",repro=\($0)" } ?? ""),
+                    "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1",
+                ], freshRoot: true))
         return app
     }
 

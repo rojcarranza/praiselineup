@@ -11,7 +11,7 @@ final class ChordLightsUITests: UITestCase {
         let app = launch(
             LaunchScenario(
                 arguments: ["-plRoute", route, "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
-                    + (state.map { ["-plState", $0] } ?? [])))
+                    + (state.map { ["-plState", $0] } ?? []), freshRoot: true))
         return app
     }
 

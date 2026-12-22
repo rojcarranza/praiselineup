@@ -9,7 +9,7 @@ final class PushOpensUITests: UITestCase {
         let app = launch(
             LaunchScenario(
                 arguments: ["-plRoute", "sunday", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light"]
-                    + arguments + ["-plOpenPush", push]))
+                    + arguments + ["-plOpenPush", push], freshRoot: true))
         return app
     }
 

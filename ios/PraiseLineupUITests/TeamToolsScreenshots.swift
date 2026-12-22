@@ -52,7 +52,7 @@ final class TeamToolsScreenshots: UITestCase {
                     + run.arguments(dark: shot.dark, variant: variant) + shot.extra
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
                 var arguments: [String] = args
-                let app = launch(LaunchScenario(arguments: arguments))
+                let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
                 if let tap = shot.tap {
                     let button = app.buttons[tap]
                     XCTAssertTrue(button.waitForExistence(timeout: 5), "\(shot.name): no button \(tap)")

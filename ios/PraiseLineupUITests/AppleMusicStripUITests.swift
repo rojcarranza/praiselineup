@@ -12,10 +12,11 @@ final class AppleMusicStripUITests: UITestCase {
 
     func testStripSitsAboveTheChartsLastLinesAndPauses() throws {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo",
-                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo",
+                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
+                ], freshRoot: true))
         let strip = app.descendants(matching: .any)["listen-strip"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
         let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"]
@@ -40,7 +41,7 @@ final class AppleMusicStripUITests: UITestCase {
 
     // The Listen sheet for someone who has not connected Spotify offers Apple Music beside Open in Spotify (Apple's sheet asks only on a tap).
     func testListenSheetOffersAppleMusicAndKeepsOpenInSpotify() throws {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords"]))
+        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords"], freshRoot: true))
         app.buttons["song-listen"].tap()
         XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 10), "Open in Spotify is gone")
         XCTAssertTrue(app.buttons["listen-apple-allow"].waitForExistence(timeout: 10), "no Apple Music offer")
@@ -68,7 +69,8 @@ final class AppleMusicStripUITests: UITestCase {
                     + (ProcessInfo.processInfo.environment["PL_TEXT"].map {
                         $0.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\($0)"]
                     }
-                        ?? [])))
+                        ?? []),
+                freshRoot: true))
         let toggle = app.buttons["strip-switch"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10), "the strip has no switch")
         XCTAssertEqual(toggle.label, "Sing along")

@@ -14,10 +14,11 @@ final class ListenStripUITests: UITestCase {
     /// what the page shows, such as the cover, which steps aside at accessibility sizes.
     private func launchPlaying(size: String) -> (XCUIApplication, strip: XCUIElement) {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=demo",
-                "-UIPreferredContentSizeCategoryName", size,
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=demo",
+                    "-UIPreferredContentSizeCategoryName", size,
+                ], freshRoot: true))
         let strip = app.descendants(matching: .any)["listen-strip"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
         return (app, strip)
@@ -62,10 +63,11 @@ final class ListenStripUITests: UITestCase {
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         for (service, size) in [("spotify", "AccessibilityXXXL"), ("appleMusic", "AccessibilityM")] {
             let app = launch(
-                LaunchScenario(arguments: [
-                    "-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "\(service)=demo",
-                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)",
-                ]))
+                LaunchScenario(
+                    arguments: [
+                        "-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "\(service)=demo",
+                        "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)",
+                    ], freshRoot: true))
             let strip = app.descendants(matching: .any)["listen-strip"]
             XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip for \(service) at \(size)")
             try app.assertChartClearsTheStrip(strip)
@@ -83,10 +85,11 @@ final class ListenStripUITests: UITestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14",
-                "-plState", "spotify=demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14",
+                    "-plState", "spotify=demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                ], freshRoot: true))
         let strip = app.descendants(matching: .any)["listen-strip"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
         let start = app.buttons["Start click"]
@@ -132,10 +135,11 @@ final class ListenStripUITests: UITestCase {
     /// test's reading of the screen keeps a view hidden that way, as it keeps the folded drum strip under the panel.
     func testTheDrummersFullPanelDrawsItsButtonsOnItsCardNotOnTheStrip() throws {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "spotify=demo",
-                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "spotify=demo",
+                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
+                ], freshRoot: true))
         let strip = app.descendants(matching: .any)["listen-strip"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
         let start = app.buttons["Start click"]
@@ -163,10 +167,11 @@ final class ListenStripUITests: UITestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo",
-                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "appleMusic=demo",
+                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM",
+                ], freshRoot: true))
         let strip = app.descendants(matching: .any)["listen-strip"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
         let key = app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH 'Key'")).firstMatch
@@ -188,7 +193,8 @@ final class ListenStripUITests: UITestCase {
 
     /// PLS-786 piece 3 (the captain's light_rules answer): the click track pauses a streamed recording, and the bar offers Play for it.
     func testTheClickPausesTheRecording() throws {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Chords", "-plState", "spotify=demo,playing=1"]))
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Chords", "-plState", "spotify=demo,playing=1"], freshRoot: true))
         let toggle = app.buttons["strip-toggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10), "no bar for the recording")
         let paused = NSPredicate(format: "label == 'Play'")
@@ -199,7 +205,8 @@ final class ListenStripUITests: UITestCase {
 
     /// PLS-787: after the link to the Spotify app drops, the bar stays at the second it reached, offers Play and says Spotify may open.
     func testLostLinkBarStaysAndOffersPlay() throws {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=lost"]))
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=lost"], freshRoot: true))
         XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10), "the bar went with the link")
         XCTAssertEqual(app.buttons["strip-toggle"].label, "Play")
         XCTAssertTrue(app.descendants(matching: .any)["strip-note"].exists, "no note about Spotify opening")
@@ -213,7 +220,8 @@ final class ListenStripUITests: UITestCase {
     /// PLS-786 piece 1: when Spotify plays another track than the pick, the bar says so and offers Use for this song and Back to the pick;
     /// Use for this song keeps the track and takes the offer away.
     func testAnotherTrackOffersUseForThisSongOrBack() throws {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=moved"]))
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=moved"], freshRoot: true))
         XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["strip-back"].exists, "no way back to the pick")
         XCTAssertTrue(app.staticTexts["Oceans (Where Feet May Fail)"].exists, "the bar does not name the other track")
@@ -233,10 +241,11 @@ final class ListenStripUITests: UITestCase {
     func testLostLinkBarIsNoTallerThanThePlayingBarAtAccessibilitySizes() throws {
         func stripHeight(_ state: String) -> CGFloat {
             let app = launch(
-                LaunchScenario(arguments: [
-                    "-plRoute", "song-grace", "-myPart", "Chords", "-plState", state,
-                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",
-                ]))
+                LaunchScenario(
+                    arguments: [
+                        "-plRoute", "song-grace", "-myPart", "Chords", "-plState", state,
+                        "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",
+                    ], freshRoot: true))
             defer { app.terminate() }
             let strip = app.descendants(matching: .any)["listen-strip"]
             XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip for \(state)")
@@ -253,7 +262,8 @@ final class ListenStripUITests: UITestCase {
 
     /// PLS-490: with Spotify connected and no sing-along pick yet, the strip's Sing along opens Listen on the Sing-along choice.
     func testSingAlongSwitchOpensListenOnTheSingAlongChoice() throws {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=demo"]))
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=demo"], freshRoot: true))
         let toggle = app.buttons["strip-switch"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10), "the strip has no switch")
         XCTAssertEqual(toggle.label, "Sing along")
@@ -271,9 +281,10 @@ final class ListenStripUITests: UITestCase {
     /// at 10, 40 and 70 seconds; the demo players play on from the second they are moved to.
     private func launchWithParts(_ service: String) -> XCUIApplication {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "\(service)=demo,parts=demo",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "\(service)=demo,parts=demo",
+                ], freshRoot: true))
         return app
     }
 

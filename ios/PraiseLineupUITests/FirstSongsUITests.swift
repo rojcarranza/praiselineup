@@ -15,7 +15,7 @@ final class FirstSongsUITests: UITestCase {
         var arguments: [String] = base + extra
         if let state { arguments += ["-plState", state] }
         if let route { arguments += ["-plRoute", route] }
-        let app = launch(LaunchScenario(arguments: arguments))
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         return app
     }
 

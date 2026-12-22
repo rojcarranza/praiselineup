@@ -21,10 +21,4 @@ struct AppActivityTests {
         #expect(!activity.isIdle)
         #expect(activity.readout == readout)
     }
-
-    @Test func theRoundsCountReadsBackFromTheLabel() {
-        #expect(AppActivity.rounds(inReadout: "busy saves=1 sync rounds=12") == 12)
-        #expect(AppActivity.rounds(inReadout: "idle rounds=0") == 0)
-        #expect(AppActivity.rounds(inReadout: "Settings") == nil)
-    }
 }

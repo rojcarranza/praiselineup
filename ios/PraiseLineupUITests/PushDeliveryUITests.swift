@@ -90,7 +90,7 @@ final class PushDeliveryUITests: UITestCase {
                 arguments: [
                     "-plRoute", "notifications", "-myPart", "Chords", "-smallestTextSize", "14", "-mutedNotificationKinds", "()",
                     "-plTestSignIn", memberID, "-plTestName", "Daniel Bakker",
-                ]))
+                ], freshRoot: true))
         addTeardownBlock { [self] in
             let member = signIn(memberID, name: "Daniel Bakker")
             api("DELETE", "me", token: member.token)

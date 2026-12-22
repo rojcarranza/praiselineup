@@ -92,7 +92,7 @@ final class CrashReportsTests: UITestCase {
     /// on request, so the crash was elsewhere.
     func testACrashWithNoReportAfterTheTestEndedItsAppIsAWarning() throws {
         let start = Date()
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-plSilentAudio"]))
+        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-plSilentAudio"], freshRoot: true))
         app.terminate()
         let issue = noReportsHere(log: CrashReports.simulatorLog).issue(for: crash, since: start)
         XCTAssertFalse(issue.isFailure, issue.compactDescription)

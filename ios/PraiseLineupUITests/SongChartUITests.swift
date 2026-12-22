@@ -12,7 +12,8 @@ final class SongChartUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launchGrace(extra: [String] = []) -> XCUIApplication {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"] + extra))
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"] + extra, freshRoot: true))
         XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the dock did not show the song's key")
         return app
     }
@@ -44,7 +45,8 @@ final class SongChartUITests: UITestCase {
     /// Intent (issue #766, the bug this fixes): We Three Kings is written in E minor, and its chart showed every chord moved to C minor while the Key button read Em.
     /// The chart, the Key button and the Key sheet name the same minor key, as written and after a half step up.
     func testASongInEMinorShowsItsChordsAsWrittenAndItsKeyInMinor() {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-three-kings", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]))
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "song-three-kings", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         XCTAssertTrue(app.buttons["Key, Em"].waitForExistence(timeout: 10), "the dock did not show the song's key")
         let segments = app.descendants(matching: .any)
         func chord(_ name: String) -> XCUIElement { segments.matching(NSPredicate(format: "label BEGINSWITH %@", "chord \(name) ")).firstMatch }
@@ -68,9 +70,10 @@ final class SongChartUITests: UITestCase {
     /// The chart played it in G minor while the Key button read G; the Key button, the chart and the Key sheet now name the same key, Gm.
     func testAKeySavedAsAMajorNameOnASongInEMinorReadsAsTheMinorKeyItPlays() {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "song-three-kings", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "key=G",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "song-three-kings", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "key=G",
+                ], freshRoot: true))
         XCTAssertTrue(app.buttons["Key, Gm"].waitForExistence(timeout: 10), "the dock does not name the key the chart plays")
         let segments = app.descendants(matching: .any)
         XCTAssertTrue(
@@ -88,9 +91,10 @@ final class SongChartUITests: UITestCase {
     /// (in E minor) as D♭m read D♭m on the Key button and Key sheet and spelled the chart's B7 as A♭7; they now read C♯m, G♯7, and G♯m five half steps down.
     func testAKeyOnCSharpOrGSharpOnASongInEMinorIsNamedAndSpelledWithSharps() {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "song-three-kings", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "key=Dbm",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "song-three-kings", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "key=Dbm",
+                ], freshRoot: true))
         XCTAssertTrue(app.buttons["Key, C♯m"].waitForExistence(timeout: 10), "the dock does not name the key as C♯m")
         let segments = app.descendants(matching: .any)
         func chord(_ name: String) -> XCUIElement { segments.matching(NSPredicate(format: "label BEGINSWITH %@", "chord \(name) ")).firstMatch }
@@ -148,8 +152,8 @@ final class SongChartUITests: UITestCase {
         app.terminate()
     }
 
-    /// A launch from an empty store (`-plResetStore`, as every UI test launches) forgets a pasted Spotify link, so a run that ended
-    /// before its Forget leaves the next run's Listen sheet with its empty field (a leftover link failed the test above).
+    /// A launch with a data root of its own (as every UI test launches) starts with no pasted Spotify link, so a run that ended
+    /// before its Forget leaves the next launch's Listen sheet with its empty field (a leftover link failed the test above).
     func testALaunchFromAnEmptyStoreForgetsAPastedLink() {
         var app = launchGrace()
         app.buttons["song-listen"].tap()
@@ -177,7 +181,7 @@ final class SongChartUITests: UITestCase {
         for (state, columns) in [("", 2), ("columns=2", 2), ("columns=1", 1), ("fit=0,size=24", 1)] {
             var arguments: [String] = ["-plRoute", "song-holy", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
             if !state.isEmpty { arguments += ["-plState", state] }
-            let app = launch(LaunchScenario(arguments: arguments))
+            let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
             XCTAssertTrue(app.buttons["Key, D"].waitForExistence(timeout: 10), "the song did not open for \(state)")
             XCTAssertTrue(app.staticTexts.matching(identifier: "chart-section-name").firstMatch.waitForExistence(timeout: 5))
             let starts = Set(app.staticTexts.matching(identifier: "chart-section-name").allElementsBoundByIndex.map { Int($0.frame.minX.rounded()) })
@@ -206,11 +210,12 @@ final class SongChartUITests: UITestCase {
             // At the larger sizes the chart is paged, and a launch shows one page.
             for page in 0...5 where found.count < words.count {
                 let app = launch(
-                    LaunchScenario(arguments: [
-                        "-plRoute", "song-holy", "-myPart", "Chords", "-smallestTextSize", "14",
-                        "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(state.category)",
-                        "-plState", "page=\(page)" + (state.lyricsOnly ? ",lyricsOnly=1" : ""),
-                    ]))
+                    LaunchScenario(
+                        arguments: [
+                            "-plRoute", "song-holy", "-myPart", "Chords", "-smallestTextSize", "14",
+                            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(state.category)",
+                            "-plState", "page=\(page)" + (state.lyricsOnly ? ",lyricsOnly=1" : ""),
+                        ], freshRoot: true))
                 XCTAssertTrue(app.buttons["Key, D"].waitForExistence(timeout: 30), "the song did not open")
                 let texts = try chartTexts(app)
                 // A line on one row keeps the head of such a word inside a longer text, so a text that is only the head comes from a wrapped line.
@@ -240,14 +245,15 @@ final class SongChartUITests: UITestCase {
         for (song, title, credit) in songs {
             for size in ["AccessibilityM", "AccessibilityXXL", "AccessibilityXXXL"] {
                 let app = launch(
-                    LaunchScenario(arguments: [
-                        "-plRoute", "song-\(song)", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
-                        "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)",
-                        // With the Songbook switch off, an Add to my songs button stands above a Songbook song's chart (PLS-923). Its height leaves
-                        // these two charts' pages too short for their lines at XXL and XXXL, so they scroll and no page dots show to stand clear of.
-                        // The Song order line stands above the pages, as a person sees it by default; the simulator keeps its switch between runs.
-                        "-showStarterSongs", "1", "-songOrder", "YES",
-                    ]))
+                    LaunchScenario(
+                        arguments: [
+                            "-plRoute", "song-\(song)", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
+                            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)",
+                            // With the Songbook switch off, an Add to my songs button stands above a Songbook song's chart (PLS-923). Its height leaves
+                            // these two charts' pages too short for their lines at XXL and XXXL, so they scroll and no page dots show to stand clear of.
+                            // The Song order line stands above the pages, as a person sees it by default; the simulator keeps its switch between runs.
+                            "-showStarterSongs", "1", "-songOrder", "YES",
+                        ], freshRoot: true))
                 let markers = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'chart-section-name', 'chart-continued'}"))
                 XCTAssertTrue(markers.firstMatch.waitForExistence(timeout: 10), "\(title)'s chart did not show at \(size)")
                 let pager = app.collectionViews.matching(NSPredicate(format: "label BEGINSWITH 'Chart page '")).firstMatch
@@ -383,10 +389,11 @@ final class SongChartUITests: UITestCase {
     /// and Display, as the design's tempo panel draws it. The panel has no title, and the feel showed only under a title.
     func testTheDrummersPanelShowsTheSongsFeelBesideItsButtons() throws {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14",
-                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14",
+                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
+                ], freshRoot: true))
         let panel = app.descendants(matching: .any)["tempo-panel"]
         XCTAssertTrue(panel.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
         // Amazing Grace's feel in the sample church.
@@ -405,7 +412,8 @@ final class SongChartUITests: UITestCase {
     /// the beat blocks, the tempo and stop by the same rule as the click's bar; a tap on the strip opens the full panel, and the full
     /// panel shows when the click is stopped.
     func testDrummerPanelFoldsIntoAStripWhileTheClickPlays() {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14"]))
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14"], freshRoot: true))
         let start = app.buttons["Start click"]
         let stop = app.buttons["Stop click"]
         let tap = app.buttons["Tap tempo"]
@@ -444,9 +452,10 @@ final class SongChartUITests: UITestCase {
     func testAMembersDrumPanelOffersSaveForTeamOnlyFromThisSunday() {
         for (route, offered) in [("song-grace", false), ("lineup-song-grace", true)] {
             let app = launch(
-                LaunchScenario(arguments: [
-                    "-plRoute", route, "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "me=Ruth Jansen",
-                ]))
+                LaunchScenario(
+                    arguments: [
+                        "-plRoute", route, "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "me=Ruth Jansen",
+                    ], freshRoot: true))
             let faster = app.buttons["Faster"]
             XCTAssertTrue(faster.waitForExistence(timeout: 10), "\(route): the drummer's tempo panel did not show")
             faster.tap()

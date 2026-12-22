@@ -4,7 +4,7 @@ import XCTest
 /// offers a sign-in for an existing account next to Get started and the invite code. No server is needed to see it.
 final class WelcomeSignInUITests: UITestCase {
     func testWelcomeOffersSignInForAnExistingAccount() {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "welcome", "-appearance", "Dark"]))
+        let app = launch(LaunchScenario(arguments: ["-plRoute", "welcome", "-appearance", "Dark"], freshRoot: true))
         XCTAssertTrue(app.buttons["Get started"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["I have an invite code"].exists)
         let signIn = app.buttons["I already have an account"]

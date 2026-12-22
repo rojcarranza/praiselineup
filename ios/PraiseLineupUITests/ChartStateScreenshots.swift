@@ -107,7 +107,7 @@ final class ChartStateScreenshots: UITestCase {
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
                 if shot.imports { args += ["-plImport", importFiles] + (shot.save ? ["-plImportSave"] : []) }
                 var arguments: [String] = args
-                let app = launch(LaunchScenario(arguments: arguments))
+                let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
                 let landmark =
                     shot.route == "library"
                     ? app.buttons["Add song"]

@@ -67,7 +67,7 @@ final class MetronomeToolUITests: UITestCase {
 
     /// Intent: PLS-888 piece 1 - a Just me player's metronome opens on Free (72 BPM, 4/4), not on the sample church's hymns.
     func testAJustMePlayerOpensOnFree() {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1"]))
+        let app = launch(LaunchScenario(arguments: ["-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1"], freshRoot: true))
         XCTAssertEqual(panelTempo(app), "72")
         XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 5), "the metronome did not open on Free")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Amazing Grace,'")).firstMatch.exists)
@@ -84,10 +84,11 @@ final class MetronomeToolUITests: UITestCase {
     /// iPad's sidebar as on an iPhone's tabs.
     func testAJustMePlayersLineupSidePlaysTheirOwnSetlist() {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-showStarterSongs", "1",
-                "-smallestTextSize", "14",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-showStarterSongs", "1",
+                    "-smallestTextSize", "14",
+                ], freshRoot: true))
         XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10), "the metronome did not open on Free")
         let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
         switchSides[0].tap()
@@ -126,10 +127,11 @@ final class MetronomeToolUITests: UITestCase {
     /// from the Library plays the saved tempo. StarterLibrary.json charts A Mighty Fortress Is Our God at 84.
     func testAJustMePlayersSaveForTeamOnTheirSetlistNeverWritesToTheSampleChurchsDate() {
         var app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-showStarterSongs", "1",
-                "-smallestTextSize", "14",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "justMe=1", "-showStarterSongs", "1",
+                    "-smallestTextSize", "14",
+                ], freshRoot: true))
         XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10), "the metronome did not open on Free")
         app.section("Practice").tap()
         app.buttons["build-setlist"].tap()
@@ -166,10 +168,11 @@ final class MetronomeToolUITests: UITestCase {
     /// Change opens Choose a lineup, a past date plays its own songs and offers no Save for team, and a date of another group opens that group.
     func testAPastLineupCanBeChosenAndPlaysItsOwnSongsWithoutSaveForTeam() {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "groups=2,earlier=1,me=leader",
-                "-smallestTextSize", "14", "-myPart", "Drums", "-showStarterSongs", "1",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "groups=2,earlier=1,me=leader",
+                    "-smallestTextSize", "14", "-myPart", "Drums", "-showStarterSongs", "1",
+                ], freshRoot: true))
         // The next date of this set-up has no songs, so the page opens on Free.
         XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10))
         // The switch's Lineup is the one above the page; the other is the Lineup tab at the bottom.
@@ -204,10 +207,11 @@ final class MetronomeToolUITests: UITestCase {
     /// songs, so after an earlier date a person can go back to it without switching to Free and reopening the page.
     func testTheNextDateWithNoSongsIsPickableAgainAfterAnEarlierDate() {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "groups=2,earlier=1,me=leader",
-                "-smallestTextSize", "14", "-myPart", "Drums", "-showStarterSongs", "1",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "tools-metronome", "-plSilentAudio", "-plState", "groups=2,earlier=1,me=leader",
+                    "-smallestTextSize", "14", "-myPart", "Drums", "-showStarterSongs", "1",
+                ], freshRoot: true))
         XCTAssertTrue(app.staticTexts["Free tempo"].waitForExistence(timeout: 10), "the next date has no songs, so the page opens on Free")
         let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
         switchSides[0].tap()

@@ -8,7 +8,7 @@ final class SundayUITests: UITestCase {
     private func launch(route: String, state: String = "", extra: [String] = []) -> XCUIApplication {
         var arguments: [String] = ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
         if !state.isEmpty { arguments += ["-plState", state] }
-        let app = launch(LaunchScenario(arguments: arguments))
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         return app
     }
 

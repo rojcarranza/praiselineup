@@ -12,7 +12,7 @@ final class RolesUITests: UITestCase {
     private func launch(route: String, state: String = "") -> XCUIApplication {
         var arguments: [String] = ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Dark"]
         if !state.isEmpty { arguments += ["-plState", state] }
-        let app = launch(LaunchScenario(arguments: arguments))
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         return app
     }
 

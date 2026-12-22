@@ -106,7 +106,7 @@ public struct TunerChoice: Equatable, Sendable {
         return TunerChoice(kind: kind, tuning: tuning ?? kind.standardTuning)
     }
 
-    /// A launch that starts from an empty store (tests and pictures) starts on My part's instrument again.
+    /// Start over and an erasing sign-out put the tuner back on My part's instrument.
     public static func forget(in defaults: UserDefaults = PracticeDefaults.current) {
         defaults.removeObject(forKey: kindKey)
         defaults.removeObject(forKey: tuningKey)

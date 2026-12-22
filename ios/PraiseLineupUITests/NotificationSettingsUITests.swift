@@ -6,7 +6,8 @@ final class NotificationSettingsUITests: UITestCase {
     private func launch(reset: Bool) -> XCUIApplication {
         let app = launch(
             LaunchScenario(
-                arguments: ["-plRoute", "notifications", "-myPart", "Chords", "-smallestTextSize", "14"] + (reset ? ["-mutedNotificationKinds", "()"] : [])))
+                arguments: ["-plRoute", "notifications", "-myPart", "Chords", "-smallestTextSize", "14"] + (reset ? ["-mutedNotificationKinds", "()"] : []),
+                freshRoot: reset))
         return app
     }
 

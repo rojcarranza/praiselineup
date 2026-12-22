@@ -16,9 +16,10 @@ final class SettingsRowsUITests: UITestCase {
 
     private func launch(_ route: String) -> XCUIApplication {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", route, "-plDesignSystem", "1", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", route, "-plDesignSystem", "1", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
+                ], freshRoot: true))
         return app
     }
 

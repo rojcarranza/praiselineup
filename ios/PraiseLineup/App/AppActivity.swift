@@ -24,11 +24,6 @@ struct AppActivity: Equatable {
         parts.append("rounds=\(syncRounds)")
         return parts.joined(separator: " ")
     }
-
-    /// The rounds count in a `pl-idle` label, or nil for a label of something else.
-    static func rounds(inReadout readout: String) -> Int? {
-        readout.firstMatch(of: #/(?:^| )rounds=(\d+)$/#).flatMap { Int($0.1) }
-    }
 }
 
 extension AppActivity {

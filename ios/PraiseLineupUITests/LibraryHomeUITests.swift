@@ -15,7 +15,7 @@ final class LibraryHomeUITests: UITestCase {
             "-showStarterSongs", "1",
         ]
         if let state { arguments += ["-plState", state] }
-        let app = launch(LaunchScenario(arguments: arguments))
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         return app
     }
 

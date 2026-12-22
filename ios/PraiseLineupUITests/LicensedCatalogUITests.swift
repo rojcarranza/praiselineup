@@ -171,7 +171,7 @@ final class LicensedCatalogUITests: UITestCase {
                 arguments: [
                     "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", environment["PL_OWNER_ID"] ?? "",
                     "-plTestName", ownerName, "-appearance", "Light",
-                ]))
+                ], freshRoot: true))
         let invite = app.buttons["I have an invite code"]
         XCTAssertTrue(invite.waitForExistence(timeout: 15))
         invite.tap()

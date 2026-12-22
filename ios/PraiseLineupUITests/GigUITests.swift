@@ -23,7 +23,7 @@ final class GigUITests: UITestCase {
                 arguments: [
                     "-plRoute", route, "-smallestTextSize", "14", "-myPart", part,
                     "-appearance", dark ? "Dark" : "Light", "-plState", state,
-                ] + extra))
+                ] + extra, freshRoot: true))
         return app
     }
 

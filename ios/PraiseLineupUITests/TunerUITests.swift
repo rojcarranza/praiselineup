@@ -30,7 +30,7 @@ final class TunerUITests: UITestCase {
         // Tuner opens the input: on a Mac in a dark wake the simulator's audio unit then aborts the app 9 seconds later (ios/README.md), as
         // it did on both devices in the nightly run of 6 December 2026.
         XCUIApplication().resetAuthorizationStatus(for: .microphone)
-        let app = launch(LaunchScenario(route: "tools", arguments: ["-myPart", "Chords", "-smallestTextSize", "14"]))
+        let app = launch(LaunchScenario(route: "tools", arguments: ["-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCTAssertTrue(app.buttons["Start click"].waitForExistence(timeout: 5), "Tools opens on the metronome")
         XCTAssertFalse(springboard.alerts.firstMatch.waitForExistence(timeout: 2), "no microphone question on the metronome")
@@ -50,7 +50,8 @@ final class TunerUITests: UITestCase {
 
     /// The plan's reading, shown without the microphone (`tuner=demo`): the A string 12 cents flat, so the words say Tighten.
     func testDemoReadingSaysWhichWayToTurnAndLocksOnTap() {
-        let app = launch(LaunchScenario(arguments: ["-plRoute", "tools-tuner", "-plState", "tuner=demo", "-myPart", "Chords", "-smallestTextSize", "14"]))
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "tools-tuner", "-plState", "tuner=demo", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any)["tuner-note"].label, "A2")
         XCTAssertTrue(app.staticTexts["Tighten"].exists, "a flat string says Tighten")
@@ -70,9 +71,10 @@ final class TunerUITests: UITestCase {
     /// to the metronome. `tuner=demo` keeps the microphone out of it.
     func testToolsStaysOnTheTunerAfterATripToTheLibrary() {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "tools", "-plState", "tuner=demo", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "tools", "-plState", "tuner=demo", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
+                ], freshRoot: true))
         XCTAssertTrue(app.buttons["Start click"].waitForExistence(timeout: 5), "Tools opens on the metronome")
         app.buttons["Tuner"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForExistence(timeout: 5), "the Tuner did not open")
@@ -87,7 +89,7 @@ final class TunerUITests: UITestCase {
     /// Piece 2 of PLS-844: the live demo shows the number in a fixed slot and no Last reading tag; the held demo's status line, which VoiceOver reads, starts with Last reading.
     func testHeldDemoSaysLastReadingAndLiveDoesNot() {
         func launchTuner(_ state: String) -> XCUIApplication {
-            launch(LaunchScenario(route: "tools-tuner", state: "tuner=\(state)", arguments: ["-myPart", "Chords", "-smallestTextSize", "14"]))
+            launch(LaunchScenario(route: "tools-tuner", state: "tuner=\(state)", arguments: ["-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         }
         let live = launchTuner("demo")
         let status = live.descendants(matching: .any)["tuner-status"]

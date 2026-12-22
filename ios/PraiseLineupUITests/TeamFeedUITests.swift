@@ -7,7 +7,8 @@ import XCTest
 final class TeamFeedUITests: UITestCase {
     private func launch(_ route: String = "team", as identity: String? = nil) -> XCUIApplication {
         let app = launch(
-            LaunchScenario(arguments: ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14"] + (identity.map { ["-plIdentity", $0] } ?? [])))
+            LaunchScenario(
+                arguments: ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14"] + (identity.map { ["-plIdentity", $0] } ?? []), freshRoot: true))
         return app
     }
 

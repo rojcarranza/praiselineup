@@ -67,7 +67,7 @@ final class SundayStageScreenshots: UITestCase {
                     + run.arguments(dark: shot.dark, variant: variant) + shot.extra
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
                 var arguments: [String] = args
-                let app = launch(LaunchScenario(arguments: arguments))
+                let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
                 let landmark =
                     shot.route == "stage"
                     ? app.buttons["Hold to exit"] : shot.route == "schedule" ? app.staticTexts["Schedule"] : app.buttons["Start stage mode"]
@@ -92,10 +92,11 @@ final class SundayStageScreenshots: UITestCase {
     func testDriveStageModeForTheDemo() throws {
         guard ProcessInfo.processInfo.environment["PL_DEMO"] == "1" else { throw XCTSkip("PL_DEMO is not set; this only drives the demo recording") }
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "sunday", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
-                "-plState", "announce=0,readySongs=holy+fount",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "sunday", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
+                    "-plState", "announce=0,readySongs=holy+fount",
+                ], freshRoot: true))
         let start = app.buttons["Start stage mode"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 1.5)

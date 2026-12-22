@@ -26,7 +26,7 @@ final class MicrophoneListenUITests: UITestCase {
 
     /// The Tuner starts listening as its page opens and keeps listening, which takes the tap dozens of buffers.
     func testTunerListensWithTheMicrophoneAllowed() {
-        app = launch(LaunchScenario(route: "tools-tuner", arguments: ["-myPart", "Chords", "-smallestTextSize", "14"]))
+        app = launch(LaunchScenario(route: "tools-tuner", arguments: ["-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         allowTheMicrophone()
         let status = app.descendants(matching: .any)["tuner-status"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
@@ -48,7 +48,8 @@ final class MicrophoneListenUITests: UITestCase {
     func testKeyFinderListensWithTheMicrophoneAllowed() {
         app = launch(
             LaunchScenario(
-                route: "song-editor", state: "editor=sample", arguments: ["-myPart", "Chords", "-smallestTextSize", "14", "-showStarterSongs", "1"]))
+                route: "song-editor", state: "editor=sample", arguments: ["-myPart", "Chords", "-smallestTextSize", "14", "-showStarterSongs", "1"],
+                freshRoot: true))
         let find = app.descendants(matching: .any)["editor-original-key-detect"].firstMatch
         for _ in 0..<6 where !(find.exists && find.isHittable) { app.swipeUp() }
         find.tap()

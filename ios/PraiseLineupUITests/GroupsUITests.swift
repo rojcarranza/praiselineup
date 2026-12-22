@@ -16,10 +16,11 @@ import XCTest
 final class GroupsUITests: UITestCase {
     private func launch(_ route: String = "sunday", dark: Bool = false, state: String = "groups=2") -> XCUIApplication {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", route, "-plState", state, "-smallestTextSize", "14", "-myPart", "Drums",
-                "-appearance", dark ? "Dark" : "Light", "-showStarterSongs", "1",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", route, "-plState", state, "-smallestTextSize", "14", "-myPart", "Drums",
+                    "-appearance", dark ? "Dark" : "Light", "-showStarterSongs", "1",
+                ], freshRoot: true))
         return app
     }
 
@@ -58,10 +59,11 @@ final class GroupsUITests: UITestCase {
     /// tap opens that date's songs as a read-only page, and "All earlier dates" lists every one.
     func testEarlierListsPastDatesAndOpensAReadOnlyPage() {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "sunday", "-plState", "groups=2,earlier=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light",
-                "-showStarterSongs", "1",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "sunday", "-plState", "groups=2,earlier=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light",
+                    "-showStarterSongs", "1",
+                ], freshRoot: true))
         XCTAssertTrue(app.staticTexts["Earlier"].waitForExistence(timeout: 8), "an Earlier list sits under Coming up")
         app.swipeUp()
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'"))
@@ -103,10 +105,11 @@ final class GroupsUITests: UITestCase {
         continueAfterFailure = true
         for passed in [false, true] {
             let app = launch(
-                LaunchScenario(arguments: [
-                    "-plRoute", "sunday", "-plState", "groups=2,earlier=1,events=leader,repro=church-songs", "-smallestTextSize", "14",
-                    "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1",
-                ]))
+                LaunchScenario(
+                    arguments: [
+                        "-plRoute", "sunday", "-plState", "groups=2,earlier=1,events=leader,repro=church-songs", "-smallestTextSize", "14",
+                        "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1",
+                    ], freshRoot: true))
             let page = passed ? "passed" : "coming"
             // The band's dates are first under Coming up and, on a Saturday or a Sunday, under Earlier (issue #857).
             let rows = app.buttons.matching(
@@ -132,10 +135,11 @@ final class GroupsUITests: UITestCase {
     /// removes it after one confirmation, and it is gone from Earlier.
     func testALeaderRemovesAPassedDateFromEarlier() {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "sunday", "-plState", "groups=2,earlier=1,events=leader", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance",
-                "Light", "-showStarterSongs", "1",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "sunday", "-plState", "groups=2,earlier=1,events=leader", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance",
+                    "Light", "-showStarterSongs", "1",
+                ], freshRoot: true))
         XCTAssertTrue(app.staticTexts["Earlier"].waitForExistence(timeout: 8))
         app.swipeUp()
         // The person leads only the church. Earlier lists the newest date first, which on a Saturday or a Sunday is the band's past
@@ -162,10 +166,11 @@ final class GroupsUITests: UITestCase {
     /// library, a song shows "Last used" with its date, amber when that was one of the 2 dates before this one and grey otherwise.
     func testSetlistEditorMarksWhenASongWasLastUsed() {
         let app = launch(
-            LaunchScenario(arguments: [
-                "-plRoute", "sunday", "-plState", "groups=2,earlier=1,lastused=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance",
-                "Light", "-showStarterSongs", "1",
-            ]))
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "sunday", "-plState", "groups=2,earlier=1,lastused=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance",
+                    "Light", "-showStarterSongs", "1",
+                ], freshRoot: true))
         // The first New Life Sunday on Lineup (the band's Friday gig is sooner).
         let sunday = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS 'Church'")).firstMatch
         XCTAssertTrue(sunday.waitForExistence(timeout: 8))

@@ -49,7 +49,7 @@ final class AppStoreScreenshots: UITestCase {
             ]
             if !shot.state.isEmpty { args += ["-plState", shot.state] }
             var arguments: [String] = args
-            let app = launch(LaunchScenario(arguments: arguments))
+            let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "\(shot.name): the app did not come to the front")
             // The routes open with a sheet or a page sliding in; this lets it come to rest before the picture.
             Thread.sleep(forTimeInterval: 2.5)

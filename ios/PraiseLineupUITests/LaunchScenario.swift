@@ -87,10 +87,12 @@ extension XCUIApplication {
         return false
     }
 
-    /// Waits until a sync round that started after this call has ended: the round the app's own loop runs every 30 seconds, or the one
-    /// a change starts. Returns false when none ended within `timeout`.
+    /// Waits until the app is idle, then for a sync round that starts after that and ends: the round the app's own loop runs every
+    /// 30 seconds, or the one a change starts. A round already running at the call is not counted, since what a test checks after it
+    /// may have been read before the test's own change landed. Returns false when none ended within `timeout`.
     @discardableResult
     func waitForSyncRound(timeout: TimeInterval = 75, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        guard waitUntilIdle(file: file, line: line) else { return false }
         guard let before = syncRounds else {
             XCTFail("the app shows no pl-idle element", file: file, line: line)
             return false

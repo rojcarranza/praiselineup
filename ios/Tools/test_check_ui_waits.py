@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Tests ios/Tools/check_ui_waits.py, the lint step behind the fixed-wait rule (TECH-SPEC section 16, PLS-1234's UI launch part).
 
-Intent: the 25 and 35 second sleeps of the server suites do not come back: a UI test file with a fixed wait over 10 seconds fails the
-lint; short waits, waits for a condition and comments pass. Run with: python3 ios/Tools/test_check_ui_waits.py
+Intent: the 25 and 35 second sleeps of the server suites do not come back, and no UI test launches the app with arguments of its own: a UI
+test file with a fixed wait over 10 seconds or a launchArguments assignment fails the lint; short waits, waits for a condition and comments pass. Run with: python3 ios/Tools/test_check_ui_waits.py
 """
 
 import contextlib
@@ -39,6 +39,14 @@ class CheckUIWaitsTests(unittest.TestCase):
                      "RunLoop.current.run(until: Date().addingTimeInterval(0.25))"]:
             with self.subTest(line=line):
                 self.assertEqual(lint(line), [])
+
+    def test_a_launch_that_sets_its_own_arguments_fails_outside_the_launch_file(self):
+        for line in ['app.launchArguments = ["-plRoute", "sunday"]', 'app.launchArguments += ["-plSilentAudio"]',
+                     'app.launchArguments.removeAll { $0 == "-plResetStore" }', 'app.launchEnvironment["A"] = "1"']:
+            with self.subTest(line=line):
+                self.assertEqual(len(lint(line)), 1)
+        self.assertEqual(waits.findings({waits.LAUNCH_FILE: "app.launchArguments = scenario.launchArguments(root: id)\n"}), [])
+        self.assertEqual(lint("let all = scenario.launchArguments(root: dataRoot)"), [])
 
     def test_the_command_fails_on_a_planted_file_and_names_it(self):
         with tempfile.TemporaryDirectory() as repo:
