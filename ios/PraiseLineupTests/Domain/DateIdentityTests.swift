@@ -129,7 +129,8 @@ final class DateIdentityTests: SyncTestCase {
         let calendar = CalendarSync(writer: writer, defaults: UserDefaults(suiteName: "pl-dates-fixes-\(UUID().uuidString)")!)
         await calendar.turnOn()
         let local = "s-1"
-        calendar.refresh(groups: [CalendarGroup(services: [GroupDate(id: local, date: date, assignments: ["Keys": "Anna"])], team: "Band")], me: "Anna", now: now)
+        calendar.refresh(
+            groups: [CalendarGroup(services: [GroupDate(id: local, date: date, assignments: ["Keys": "Anna"])], team: "Band")], me: "Anna", now: now)
         XCTAssertEqual(writer.events.count, 1)
         let kept = Set(writer.events.keys)
 

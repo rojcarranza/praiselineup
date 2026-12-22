@@ -688,7 +688,7 @@ What to build:
 What to build:
 
 - Six small server fixes.
-- group-create-join-repeat: createGroup takes an optional clientID with a partial unique index and returns the existing group on a repeat; accept answers 200 with the existing membership, not 409.
+- group-create-join-repeat: createChurch takes an optional clientID with a partial unique index and returns the existing group on a repeat; accept answers 200 with the existing membership, not 409.
   FlowTests line 99 changes with it.
 - version-gate: putConfig refuses a minimum above the version the owner's own app sent; a request without the header stays allowed.
   Add the effective minimum to the config answer.

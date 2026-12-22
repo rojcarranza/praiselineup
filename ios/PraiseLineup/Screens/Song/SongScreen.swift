@@ -49,11 +49,6 @@ enum SongSheet: Identifiable, Hashable {
 struct SongScreen: View {
     /// The setlist a chart is opened from, which decides whose version of the song it shows.
     enum Setlist: Hashable, Codable {
-        /// The saved name stays `thisSunday`: a route written by an earlier build still reads.
-        enum CodingKeys: String, CodingKey {
-            case nextDate = "thisSunday"
-            case date
-        }
         /// This Sunday's, whichever date that is now.
         case nextDate
         /// A date's, opened from its page: This Sunday's own page, or a later or earlier date's.

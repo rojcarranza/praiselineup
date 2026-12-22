@@ -2659,7 +2659,7 @@ What to build:
 - Missed in it: Readers of .published the finder left out: StageShortcut.swift:56 (widget), GroupGettingStarted.swift:51 (Publish step), ScheduleScreen.swift:270 and Store+Dates.swift:116.
   The Publish button's notify promise and the short draft after a no-op edit belong to this machine too.
 - Shape holds: Yes, if the phone learns firstPublishedAt from the server; a phone-only flag fails on a second leader's phone.
-  Costs left out: DateDTO gains a backend field, and leading through editWaiting shows members another setlist; LeaderFollow.target drops songs members lack, so it degrades safely.
+  Costs left out: SundayDTO gains a backend field, and leading through editWaiting shows members another setlist; LeaderFollow.target drops songs members lack, so it degrades safely.
 - Break risk (finder): Saved raw values must stay readable: add the new case, rename none.
   Older apps ignore an added server field.
   SetlistPhaseTests:49 and :69 and the editor baselines pin today's draft badge and text.
@@ -2858,7 +2858,7 @@ What to build:
     Where: backend:Sources/App/Handlers/ChurchDataRoutes.swift:840-844; ios/PraiseLineup/Sync/SyncEngine.swift:314-315; backend:docs/TECH-SPEC.md:168
   - [stale-answer, shown] Moving a date to another day keeps answers given for the old day, and the reminder still skips those people.
     Where: backend:Sources/App/Handlers/ChurchDataRoutes.swift:566-576; backend:Sources/App/Reminders.swift:110
-- Shape after: type CantMakeAnswer, none or cantMake per person and date, returned to its owner on every date read and set by mark and unmark. | states none; cantMake | events mark; unmark; dateMoved; dateRemoved | home backend:Sources/App/Handlers/ChurchDataRoutes.swift, beside markUnavailable, with a field on DateDTO | removes The phone's cantMake set as the source of truth.
+- Shape after: type CantMakeAnswer, none or cantMake per person and date, returned to its owner on every date read and set by mark and unmark. | states none; cantMake | events mark; unmark; dateMoved; dateRemoved | home backend:Sources/App/Handlers/ChurchDataRoutes.swift, beside markUnavailable, with a field on SundayDTO | removes The phone's cantMake set as the source of truth.
   It stays only as the queue of answers not yet sent.
 - First fix: Send the caller's own answer as an optional field on each date in GET sundays and /changes, touch the date on mark and unmark, and have the app read that field.
 - Second reader's summary: Both faults hold.
@@ -2874,7 +2874,7 @@ What to build:
   Touching the date makes older phones pull it again, which they already handle.
   No migration.
   The saved contract answers need recording and syncing to the app.
-- Break risk (second reader): A new optional DateDTO field needs the saved contract answers recorded and synced to the app; older apps ignore it.
+- Break risk (second reader): A new optional SundayDTO field needs the saved contract answers recorded and synced to the app; older apps ignore it.
   No migration.
   Clearing answers on a move changes behaviour people may rely on, so it waits for the owner's answer.
 - Tests: Route tests that a member's own answer appears in GET sundays and /changes after mark and goes after unmark.
@@ -2882,7 +2882,7 @@ What to build:
 - For people: A member sees their own answer on every phone and after a reinstall, so they stop answering twice.
 - For developers: One source holds the answer today split across a row and a phone set.
   Route tests read it in one DTO field.
-- For agents: An agent reads one DateDTO field instead of reconciling a local set with a leaders-only list.
+- For agents: An agent reads one SundayDTO field instead of reconciling a local set with a leaders-only list.
 - Owner question as the finder asked it: When a leader moves a date to another day, should can't make it answers given for the old day be cleared?
 - Second reader's reason: A field and a touch fix the visible fault without a new type.
   Fix the leader-side filter in the same change.
@@ -4404,7 +4404,7 @@ What to build:
     Where: backend:Sources/App/Handlers/ChurchDataRoutes.swift:840-844; ios/PraiseLineup/Sync/SyncEngine.swift:314-315; backend:docs/TECH-SPEC.md:168
   - [stale-answer, shown] Moving a date to another day keeps answers given for the old day, and the reminder still skips those people.
     Where: backend:Sources/App/Handlers/ChurchDataRoutes.swift:566-576; backend:Sources/App/Reminders.swift:110
-- Shape after: type CantMakeAnswer, none or cantMake per person and date, returned to its owner on every date read and set by mark and unmark. | states none; cantMake | events mark; unmark; dateMoved; dateRemoved | home backend:Sources/App/Handlers/ChurchDataRoutes.swift, beside markUnavailable, with a field on DateDTO | removes The phone's cantMake set as the source of truth.
+- Shape after: type CantMakeAnswer, none or cantMake per person and date, returned to its owner on every date read and set by mark and unmark. | states none; cantMake | events mark; unmark; dateMoved; dateRemoved | home backend:Sources/App/Handlers/ChurchDataRoutes.swift, beside markUnavailable, with a field on SundayDTO | removes The phone's cantMake set as the source of truth.
   It stays only as the queue of answers not yet sent.
 - First fix: Send the caller's own answer as an optional field on each date in GET sundays and /changes, touch the date on mark and unmark, and have the app read that field.
 - Second reader's summary: Both faults hold.
@@ -4420,7 +4420,7 @@ What to build:
   Touching the date makes older phones pull it again, which they already handle.
   No migration.
   The saved contract answers need recording and syncing to the app.
-- Break risk (second reader): A new optional DateDTO field needs the saved contract answers recorded and synced to the app; older apps ignore it.
+- Break risk (second reader): A new optional SundayDTO field needs the saved contract answers recorded and synced to the app; older apps ignore it.
   No migration.
   Clearing answers on a move changes behaviour people may rely on, so it waits for the owner's answer.
 - Tests: Route tests that a member's own answer appears in GET sundays and /changes after mark and goes after unmark.
@@ -4428,7 +4428,7 @@ What to build:
 - For people: A member sees their own answer on every phone and after a reinstall, so they stop answering twice.
 - For developers: One source holds the answer today split across a row and a phone set.
   Route tests read it in one DTO field.
-- For agents: An agent reads one DateDTO field instead of reconciling a local set with a leaders-only list.
+- For agents: An agent reads one SundayDTO field instead of reconciling a local set with a leaders-only list.
 - Owner question as the finder asked it: When a leader moves a date to another day, should can't make it answers given for the old day be cleared?
 - Second reader's reason: A field and a touch fix the visible fault without a new type.
   Fix the leader-side filter in the same change.
@@ -4767,7 +4767,7 @@ What to build:
 What to build:
 
 - Six small server fixes.
-- group-create-join-repeat: createGroup takes an optional clientID with a partial unique index and returns the existing group on a repeat; accept answers 200 with the existing membership, not 409.
+- group-create-join-repeat: createChurch takes an optional clientID with a partial unique index and returns the existing group on a repeat; accept answers 200 with the existing membership, not 409.
   FlowTests line 99 changes with it.
 - version-gate: putConfig refuses a minimum above the version the owner's own app sent; a request without the header stays allowed.
   Add the effective minimum to the config answer.
@@ -4790,7 +4790,7 @@ What to build:
 - In one line: The server has no repeat key for making a group and refuses a repeated join.
   A lost answer to a create makes a second group; a member who opens their own group's link sees an error.
 - What a person meets today: A lost answer leaves a second, empty group.
-- Values today: createGroup body, no client id @ backend:Sources/App/Handlers/Routes.swift:363-389; member check outside the transaction @ backend:Sources/App/Handlers/Routes.swift:626-629; memberships unique(user_id, church_id) @ backend:Sources/App/Migrations/Migrations.swift:59; madeGroup and madeRequest retry guard @ ios/PraiseLineup/Account/AccountModel.swift:292-304; CreateGroupBody @ ios/PraiseLineup/Account/Models.swift:41
+- Values today: createChurch body, no client id @ backend:Sources/App/Handlers/Routes.swift:363-389; member check outside the transaction @ backend:Sources/App/Handlers/Routes.swift:626-629; memberships unique(user_id, church_id) @ backend:Sources/App/Migrations/Migrations.swift:59; madeGroup and madeRequest retry guard @ ios/PraiseLineup/Account/AccountModel.swift:292-304; CreateGroupBody @ ios/PraiseLineup/Account/Models.swift:41
 - States today: no group; group made, answer delivered; group made, answer lost: retry makes a second; already a member, accepts again: 409; two accepts at once: one server error
 - Faults as the second reader left them:
   - [confirmed, a person meets it] A create whose answer is lost throws before madeGroup is set, so the next tap posts again and the server makes a second group with the same name.
@@ -4810,9 +4810,9 @@ What to build:
   - [inconsistent, likely] Two accepts at once both pass the member check, which runs outside the transaction.
     The second insert hits the unique key and answers a server error instead of the group.
     Where: backend:Sources/App/Handlers/Routes.swift:626-637; backend:Sources/App/Migrations/Migrations.swift:59
-- Shape after: type Repeat-safe createGroup and acceptInvite: create keys on (created_by, client_id); accept returns the existing membership.
+- Shape after: type Repeat-safe createChurch and acceptInvite: create keys on (created_by, client_id); accept returns the existing membership.
   No new type is needed. | states no group; member; creator | events create(clientID); accept(code); repeat | home backend:Sources/App/Handlers/Routes.swift | removes The second group from a lost answer, the 409 on a repeated join, the server error on a double tap, and the app comment explaining the server's missing repeat check.
-- First fix: createGroup takes an optional clientID with a partial unique index on (created_by, client_id), as songs and sundays have, and returns the existing group on a repeat.
+- First fix: createChurch takes an optional clientID with a partial unique index on (created_by, client_id), as songs and sundays have, and returns the existing group on a repeat.
   Accept answers 200 with the existing membership instead of 409.
 - Second reader's summary: POST /churches still has no repeat check; PLS-398 only reuses a made group whose load failed.
   A repeated accept answers 409 Already a member, which the join page shows.

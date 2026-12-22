@@ -163,37 +163,6 @@ struct ParkedGroup: Codable {
     }
 }
 
-/// One coming date of one group, as Lineup lists it.
-struct GroupDateSummary: Codable, Hashable, Identifiable {
-    var id: String
-    var groupID: UUID
-    var date: Date
-    /// The part this person plays on that date, if they have one.
-    var myPart: String?
-    /// Every part this person plays on that date, in the server's order.
-    var myParts: [String] = []
-    /// What the date is; nil is the group's usual kind, which depends on the group and so has no default of its own.
-    var kind: DateKind?
-    /// How many songs its setlist holds and how many of them this person has marked ready (nil: not known yet).
-    var songs: Int?
-    var ready: Int?
-}
-
-extension GroupDateSummary {
-    /// A field added to `GroupDateSummary` must be read here too: a field left out still compiles, then is lost at the next launch and save.
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = try c.decode(String.self, forKey: .id)
-        groupID = try c.decode(UUID.self, forKey: .groupID)
-        date = try c.decode(Date.self, forKey: .date)
-        myPart = try c.decodeIfPresent(String.self, forKey: .myPart)
-        myParts = try c.decode(.myParts, default: [])
-        kind = try c.decodeIfPresent(DateKind.self, forKey: .kind)
-        songs = try c.decodeIfPresent(Int.self, forKey: .songs)
-        ready = try c.decodeIfPresent(Int.self, forKey: .ready)
-    }
-}
-
 /// A group this person is in, open or parked.
 struct GroupInfo: Identifiable, Hashable {
     var church: GroupDTO
@@ -868,7 +837,8 @@ extension Store {
             let gig = next(6, hour: 20, minute: 30)
             band.dates = [
                 GroupDateSummary(id: "gig-1", groupID: bandID, date: gig, myPart: "Drums", kind: .gig, songs: 6, ready: 2),
-                GroupDateSummary(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums", kind: .rehearsal, songs: 4, ready: 0),
+                GroupDateSummary(
+                    id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums", kind: .rehearsal, songs: 4, ready: 0),
                 GroupDateSummary(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums", kind: .gig, songs: 0, ready: 0),
             ]
             band.services = [
@@ -941,7 +911,8 @@ extension Store {
                 if var band = $0.parked[bandID] {
                     band.services = (band.services ?? []) + [gig]
                     band.lineups = [gig.id: Lineup(entries: [LineupEntry(songID: "22222222-2222-2222-2222-222222222222")])]
-                    band.dates += [GroupDateSummary(id: gig.id, groupID: UUID(uuidString: bandID)!, date: gig.date, myPart: "Drums", kind: .gig, songs: 1, ready: 0)]
+                    band.dates.append(
+                        GroupDateSummary(id: gig.id, groupID: UUID(uuidString: bandID)!, date: gig.date, myPart: "Drums", kind: .gig, songs: 1, ready: 0))
                     $0.parked[bandID] = band
                 }
             }

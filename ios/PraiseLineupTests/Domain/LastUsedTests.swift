@@ -70,7 +70,8 @@ final class LastUsedTests: XCTestCase {
         let store = Store(directory: dir)
         store.mutate {
             $0.services = [
-                GroupDate(id: "a", date: GroupDate.sunday(year: 2026, month: 11, day: 8)), GroupDate(id: "now", date: GroupDate.sunday(year: 2026, month: 11, day: 15)),
+                GroupDate(id: "a", date: GroupDate.sunday(year: 2026, month: 11, day: 8)),
+                GroupDate(id: "now", date: GroupDate.sunday(year: 2026, month: 11, day: 15)),
             ]
             $0.lineups = ["a": Lineup(entries: [LineupEntry(songID: "x")])]
         }
