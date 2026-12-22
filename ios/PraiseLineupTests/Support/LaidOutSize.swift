@@ -38,7 +38,7 @@ func pixelRoundingBound(blocks: Int, scale: CGFloat, row: CGFloat) -> CGFloat {
 }
 
 extension ChartPlan {
-    /// The plan of only the lines the fit draws on one row as whole segments, with the headings and no credits height. The chart draws a line
+    /// The plan of only the lines the fit draws on one row as whole segments, with the headings and the credits' rows, which the chart places itself. The chart draws a line
     /// the plan lacks left to its own wrapping, and no chart without a plan can draw a line as whole segments, so a test that compares the
     /// plan's heights with the chart's natural drawing keeps these lines from the plan: their heights are checked on their own, as each text's
     /// natural height (`ChartFitTests.testTheFitMeasuresEveryTextAsWideAndTallAsSwiftUIDrawsIt`).
@@ -46,6 +46,8 @@ extension ChartPlan {
         var plan = ChartPlan()
         plan.lines = lines.filter { $0.value.kind == .wholeSegments }
         plan.headings = headings
+        plan.creditsHeight = creditsHeight
+        plan.credits = credits
         plan.inputs = inputs
         return plan
     }

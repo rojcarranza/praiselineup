@@ -64,11 +64,9 @@ struct PLChordChart: View {
                         // The credits and Mark ready stand under the last column, the one the sections fill last (ChartFitter leaves it the room).
                         if index == cols.count - 1 {
                             if !credits.isEmpty {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    ForEach(credits, id: \.self) { Text($0).plText(.caption, color: PLColor.textTertiary) }
-                                }
-                                .padding(.top, PLSpace.s4)
-                                .frame(height: activePlan.flatMap { $0.creditsHeight > 0 ? $0.creditsHeight : nil }, alignment: .topLeading)
+                                creditsView
+                                    .padding(.top, PLSpace.s4)
+                                    .frame(height: activePlan.flatMap { $0.creditsHeight > 0 ? $0.creditsHeight : nil }, alignment: .topLeading)
                             }
                             footer
                         }
@@ -97,6 +95,28 @@ struct PLChordChart: View {
         }
         if partTap(s.origin) != nil { return "Move the recording to \(name)" }
         return "Add a note to \(name)"
+    }
+
+    /// The credits: with the plan's rows, one fixed-size Text a row, so the chart's height does not depend on how SwiftUI spaces a wrapped
+    /// credit; without it, each credit wraps in its own Text.
+    @ViewBuilder private var creditsView: some View {
+        if let planned = activePlan?.credits, planned.map(\.text) == credits {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(planned.enumerated()), id: \.offset) { _, credit in
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(credit.rows.enumerated()), id: \.offset) { i, row in
+                            Text(row).plText(.caption, color: PLColor.textTertiary).lineLimit(1).fixedSize()
+                                .frame(height: i == credit.rows.count - 1 ? credit.rowHeight : credit.pitch, alignment: .topLeading)
+                        }
+                    }
+                    .accessibilityElement(children: .ignore).accessibilityLabel(credit.text)
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(credits, id: \.self) { Text($0).plText(.caption, color: PLColor.textTertiary) }
+            }
+        }
     }
 
     /// `first`: the section heads its column, so nothing of the chart stands above it.

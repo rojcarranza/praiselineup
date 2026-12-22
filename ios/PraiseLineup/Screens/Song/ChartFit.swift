@@ -65,6 +65,7 @@ struct ChartFitter {
             plan.headings.merge(planned.headings) { $1 }
             plan.lines.merge(planned.lines) { $1 }
             plan.creditsHeight = planned.creditsHeight
+            plan.credits = planned.credits
             plan.inputs = planned.inputs
         }
         chosen.plan = plan
@@ -156,6 +157,7 @@ struct ChartFitter {
             for line in section.lines where plan.lines[line] == nil { plan.lines[line] = linePlan(line, size: size, width: width) }
         }
         plan.creditsHeight = creditsHeight(width: width)
+        plan.credits = creditPlans(width: width)
         plan.inputs = ChartPlan.Inputs(lyricsOnly: lyricsOnly, showNotes: showNotes, beatsPerBar: beatsPerBar, display: display, size: size)
         return plan
     }
@@ -250,23 +252,32 @@ struct ChartFitter {
         return pages
     }
 
-    /// The credit lines at the width of the column they stand under, a long one wrapping. `plText` sets a wrapped credit's rows apart by the
-    /// style's line height less the face's own, scaled with the body text: 4 pt a row at Accessibility XXL, where each credit wraps.
-    private func creditsHeight(width: CGFloat) -> CGFloat {
-        guard !credits.isEmpty else { return 0 }
+    /// The credit lines at the width of the column they stand under, a long one broken into rows as Core Text breaks it. `plText` sets a wrapped
+    /// credit's rows apart by the style's line height less the face's own, scaled with the body text: 4 pt a row at Accessibility XXL. The
+    /// chart places each row itself at that pitch, so SwiftUI's own rounding of the spacing, which on a 2x screen differs from the exact pitch by
+    /// up to a pixel a row, does not decide the height.
+    func creditPlans(width: CGFloat) -> [ChartCreditPlan] {
         let style = PLText.caption.token
         let face = font(PLFont.faceName(family: style.family, weight: style.weight), style.size, .caption1)
-        // SwiftUI sets a wrapped credit's rows apart by the gap to its own, coarser rounding: on a 2x screen a row came out 0.5 pt short of the
-        // exact pitch at Accessibility 3 and 0.6 pt over it at Accessibility 5. A pixel more per row keeps the plan from falling short.
-        let rowGap = max(0, (style.lineHeight - style.size * 1.2) * scaled(1, .body)) + 1 / scale
-        let lines = credits.reduce(CGFloat(0)) { total, credit in
-            let wrapped = (credit as NSString).boundingRect(
-                with: CGSize(width: max(width, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: face], context: nil
-            ).height
-            let rows = max(1, (wrapped / face.lineHeight).rounded())
-            return total + max(onPixels(wrapped), onPixels(face.lineHeight)) + (rows - 1) * rowGap
+        let rowGap = max(0, (style.lineHeight - style.size * 1.2) * scaled(1, .body))
+        return credits.map { credit in
+            let typesetter = CTTypesetterCreateWithAttributedString(NSAttributedString(string: credit, attributes: [.font: face]))
+            let text = credit as NSString
+            var rows: [String] = []
+            var start = 0
+            while start < text.length {
+                let count = max(CTTypesetterSuggestLineBreak(typesetter, start, Double(max(width, 1))), 1)
+                rows.append(text.substring(with: NSRange(location: start, length: count)).trimmingCharacters(in: .whitespaces))
+                start += count
+            }
+            return ChartCreditPlan(
+                text: credit, rows: rows.isEmpty ? [credit] : rows, rowHeight: onPixels(face.lineHeight), pitch: onPixels(face.lineHeight + rowGap))
         }
-        return lines + CGFloat(credits.count - 1) * 2 + PLSpace.s4
+    }
+
+    private func creditsHeight(width: CGFloat) -> CGFloat {
+        guard !credits.isEmpty else { return 0 }
+        return creditPlans(width: width).reduce(0) { $0 + $1.height } + CGFloat(credits.count - 1) * 2 + PLSpace.s4
     }
 
     /// What a page draws: its tallest column, where on the last page the last column also holds the credits and `tail`.

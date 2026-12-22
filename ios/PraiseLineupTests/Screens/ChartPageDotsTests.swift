@@ -116,10 +116,20 @@ final class ChartPageDotsTests: XCTestCase {
                 let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiKit)
                 let fitter = ChartFitter(sections: [], display: .identity, credits: song.credits, traits: traits)
                 let measured = fitter.pageHeight([[]], size: 14, in: CGSize(width: column, height: 1000), tail: 0, credits: true)
-                let chart = PLChordChart(sections: [], size: 14, columns: 1, columnsContent: [[]], credits: song.credits)
+                let plan = fitter.plan(of: [], size: 14, width: column)
+                let planned = PLChordChart(sections: [], size: 14, columns: 1, columnsContent: [[]], plan: plan, credits: song.credits)
                     .environment(\.dynamicTypeSize, typeSize.swiftUI)
-                let drawn = UIHostingController(rootView: chart).sizeThatFits(in: CGSize(width: column, height: 10_000)).height
-                XCTAssertGreaterThanOrEqual(measured, drawn, "\(song.id) at \(typeSize.uiKit.rawValue)")
+                let natural = PLChordChart(sections: [], size: 14, columns: 1, columnsContent: [[]], credits: song.credits)
+                    .environment(\.dynamicTypeSize, typeSize.swiftUI)
+                let room = CGSize(width: column, height: 10_000)
+                let drawn = UIHostingController(rootView: planned).sizeThatFits(in: room).height
+                // The hosting controller rounds the chart it measures up to a pixel (a third of a point here); the chart in the page is as tall as the plan.
+                XCTAssertGreaterThanOrEqual(measured + 1 / 3, drawn, "\(song.id) at \(typeSize.uiKit.rawValue)")
+                // The fit breaks each credit into the rows SwiftUI wraps it into: a wrong row count is a whole row (more than 14 pt) off, where
+                // the rows' own spacing differs by under a point a row.
+                let rows = CGFloat(plan.credits.reduce(0) { $0 + $1.rows.count })
+                let wrapped = UIHostingController(rootView: natural).sizeThatFits(in: room).height
+                XCTAssertEqual(wrapped, drawn, accuracy: rows, "\(song.id) at \(typeSize.uiKit.rawValue): the rows SwiftUI wraps")
             }
         }
     }

@@ -327,6 +327,16 @@ enum SplitWord {
 /// line, heading and credit block is. The chart (`PLChordChart`) draws exactly this and decides nothing: each piece is placed at its planned
 /// spot at its own size, and each line, heading and the credits take their planned height, so a measuring error is a pixel of overlap, never
 /// an extra row.
+/// One credit line broken into rows: every row `rowHeight` tall and standing `pitch` below the one above, the last row taking its own height.
+struct ChartCreditPlan: Equatable {
+    var text: String
+    var rows: [String]
+    var rowHeight: CGFloat
+    var pitch: CGFloat
+
+    var height: CGFloat { rowHeight + pitch * CGFloat(rows.count - 1) }
+}
+
 struct ChartPlan: Equatable {
     /// Every line of words, by its content: a line is planned by its text, size and the column's width only.
     var lines: [ChartLineModel: ChartLinePlan] = [:]
@@ -334,6 +344,9 @@ struct ChartPlan: Equatable {
     var headings: [ChartSectionModel: ChartHeadingPlan] = [:]
     /// The credits under the last column, and the room they take there.
     var creditsHeight: CGFloat = 0
+    /// Each credit as the rows the fit broke it into: the chart draws one fixed-size Text a row, so SwiftUI's own rounding of a wrapped credit's
+    /// row spacing cannot change the credits' height.
+    var credits: [ChartCreditPlan] = []
     /// What the plan was made for. A plan stands for the words, chords and notes it was made with: the chart draws it only while they are still
     /// the chart's own, because a line's pieces number differently once Lyrics only, Notes or the time signature change.
     var inputs: Inputs?
