@@ -375,6 +375,9 @@ final class GroupsUITests: UITestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the picker opens a sheet with a search")
         shoot("combine-sheet")
         search.tap()
+        search.typeText("zzzzqq")
+        XCTAssertTrue(app.staticTexts["No songs match “zzzzqq”."].waitForExistence(timeout: 5), "a search that finds nothing says so")
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6))
         search.typeText("Dove Divine")
         let dove = app.descendants(matching: .any)["combine-pick-come-holy-spirit-dove-divine"].firstMatch
         XCTAssertTrue(dove.waitForExistence(timeout: 5), "the search finds Come, Holy Spirit, Dove Divine")
