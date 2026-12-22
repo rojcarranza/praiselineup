@@ -68,7 +68,7 @@ struct PLChordChart: View {
                                     ForEach(credits, id: \.self) { Text($0).plText(.caption, color: PLColor.textTertiary) }
                                 }
                                 .padding(.top, PLSpace.s4)
-                                .frame(height: activePlan?.creditsHeight, alignment: .topLeading)
+                                .frame(height: activePlan.flatMap { $0.creditsHeight > 0 ? $0.creditsHeight : nil }, alignment: .topLeading)
                             }
                             footer
                         }

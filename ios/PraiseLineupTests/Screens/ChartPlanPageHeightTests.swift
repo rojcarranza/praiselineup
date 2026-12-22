@@ -43,14 +43,18 @@ final class ChartPlanPageHeightTests: XCTestCase {
                         for (index, page) in layout.pages.enumerated() {
                             let last = index == layout.pages.count - 1
                             let planned = fitter.pageHeight(page, size: layout.size, in: area, tail: 0, credits: last)
+                            let wholeSegments = fitter.plan(
+                                of: Array(page.joined()), size: layout.size, width: fitter.columnWidth(layout.size, count: max(page.count, 1), in: area)
+                            ).onlyWholeSegmentLines()
                             let chart = PLChordChart(
                                 sections: fitter.sections, size: layout.size, columns: page.count, columnsContent: page,
-                                credits: last ? song.credits : [], beatsPerBar: song.beatsPerBar
+                                plan: wholeSegments, credits: last ? song.credits : [], beatsPerBar: song.beatsPerBar
                             ).environment(\.dynamicTypeSize, typeSize)
                             let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
                             checked += 1
                             let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: layout.size, compatibleWith: fitter.traits)
-                            let blocks = page.joined().reduce(0) { $0 + $1.lines.count + 2 }
+                            // SwiftUI rounds each row of a wrapped credit to a pixel too: a credit takes at most four rows in the narrowest column at the largest size.
+                            let blocks = page.joined().reduce(last ? song.credits.count * 4 : 0) { $0 + $1.lines.count + 2 }
                             if abs(drawn - planned) > pixelRoundingBound(blocks: blocks, scale: scale, row: row) {
                                 failures.append(
                                     "\(song.id) page \(index + 1)/\(layout.pages.count) at \(layout.size) pt, \(typeSize), \(width)x\(height), \(scale)x: drawn \(drawn), planned \(planned)"

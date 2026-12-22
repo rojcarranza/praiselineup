@@ -262,7 +262,7 @@ struct ChartFitter {
                 with: CGSize(width: max(width, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: face], context: nil
             ).height
             let rows = max(1, (wrapped / face.lineHeight).rounded())
-            return total + max(wrapped.rounded(.up), face.lineHeight.rounded(.up)) + (rows - 1) * rowGap
+            return total + max(onPixels(wrapped), onPixels(face.lineHeight)) + (rows - 1) * rowGap
         }
         return lines + CGFloat(credits.count - 1) * 2 + PLSpace.s4
     }
@@ -611,7 +611,8 @@ struct ChartFitter {
             ).height
             noteLines = noteWidth > width ? max((wrapped / noteFont.lineHeight).rounded(), 1) : 1
             chordParts.append(0)
-            lyricParts.append(chip * noteLines)
+            // The chip's two points of padding stand once around a wrapped note, not once per row of it.
+            lyricParts.append((chip - 2) * noteLines + 2)
         }
         let heights = zip(chordParts, lyricParts).map { $0 + $1 }
         let placed = ChartLineWrap.place(items, in: width)

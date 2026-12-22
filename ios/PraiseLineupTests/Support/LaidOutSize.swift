@@ -1,6 +1,8 @@
 import SwiftUI
 import UIKit
 
+@testable import PraiseLineup
+
 /// What `LaidOutSizeReader` read.
 final class LaidOutSize {
     var size: CGSize = .zero
@@ -33,4 +35,18 @@ struct LaidOutSizeReader: Layout {
 /// on its own, so each block may add up to a pixel; half a row separates that rounding from a whole wrong row of text.
 func pixelRoundingBound(blocks: Int, scale: CGFloat, row: CGFloat) -> CGFloat {
     min(CGFloat(blocks) / scale, row / 2)
+}
+
+extension ChartPlan {
+    /// The plan of only the lines the fit draws on one row as whole segments, with the headings and no credits height. The chart draws a line
+    /// the plan lacks left to its own wrapping, and no chart without a plan can draw a line as whole segments, so a test that compares the
+    /// plan's heights with the chart's natural drawing keeps these lines from the plan: their heights are checked on their own, as each text's
+    /// natural height (`ChartFitTests.testTheFitMeasuresEveryTextAsWideAndTallAsSwiftUIDrawsIt`).
+    func onlyWholeSegmentLines() -> ChartPlan {
+        var plan = ChartPlan()
+        plan.lines = lines.filter { $0.value.kind == .wholeSegments }
+        plan.headings = headings
+        plan.inputs = inputs
+        return plan
+    }
 }
