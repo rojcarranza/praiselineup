@@ -323,10 +323,6 @@ enum SplitWord {
 
 // MARK: Chart plan
 
-/// What the fit decided about a chart at one text size in columns of one width: where every piece of every line stands and how tall every
-/// line, heading and credit block is. The chart (`PLChordChart`) draws exactly this and decides nothing: each piece is placed at its planned
-/// spot at its own size, and each line, heading and the credits take their planned height, so a measuring error is a pixel of overlap, never
-/// an extra row.
 /// One credit line broken into rows: every row `rowHeight` tall and standing `pitch` below the one above, the last row taking its own height.
 struct ChartCreditPlan: Equatable {
     var text: String
@@ -337,6 +333,10 @@ struct ChartCreditPlan: Equatable {
     var height: CGFloat { rowHeight + pitch * CGFloat(rows.count - 1) }
 }
 
+/// What the fit decided about a chart at one text size in columns of one width: where every piece of every line stands and how tall every
+/// line, heading and credit block is. The chart (`PLChordChart`) draws exactly this and decides nothing: each piece is placed at its planned
+/// spot at its own size, and each line, heading and the credits take their planned height, so a measuring error is a pixel of overlap, never
+/// an extra row.
 struct ChartPlan: Equatable {
     /// Every line of words, by its content: a line is planned by its text, size and the column's width only.
     var lines: [ChartLineModel: ChartLinePlan] = [:]
