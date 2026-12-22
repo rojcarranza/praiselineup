@@ -7,7 +7,7 @@ import XCTest
 /// keeps its own tags with no limit on how many songs do, and Library's list, tabs, tags and search text are built once per edit. The speeds
 /// are the nightly Library journeys (`PerformanceUITests`); these pin that the faster answers are the answers the screen gave before.
 @MainActor
-final class LibraryModelTests: XCTestCase {
+final class SongsReadModelTests: XCTestCase {
     private func largeStore(songs: Int) -> (ChurchStore, URL) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-library-\(UUID().uuidString)")
         let store = ChurchStore(directory: dir, reset: true)
@@ -51,7 +51,7 @@ final class LibraryModelTests: XCTestCase {
             let tab = model.songs(in: chip)
             let alphabetical = LibraryHome.alphabeticalOrder(tab).map { tab[$0] }
             for query in ["", "grace", "G", "a", "d♯", "no such song"] {
-                let ids = { (songs: [LibrarySong]) in songs.filter { LibraryScreen.matches($0.song, query: query) }.map(\.id) }
+                let ids = { (songs: [LibrarySong]) in songs.filter { SongSearch.matches($0.song, query: query) }.map(\.id) }
                 XCTAssertEqual(model.rows(in: chip, query: query, picked: []).map(\.id), ids(tab), "\(chip) \(query)")
                 XCTAssertEqual(model.rows(in: chip, query: query, picked: [], alphabetical: true).map(\.id), ids(alphabetical), "\(chip) \(query) A to Z")
             }
@@ -67,7 +67,7 @@ final class LibraryModelTests: XCTestCase {
             XCTAssertFalse(tab.isEmpty, chip)
             for query in ["", "grace", "GRACE", " grace ", "G", "a", "d♯", "newton", "no such song"] {
                 XCTAssertEqual(
-                    model.rows(in: chip, query: query, picked: []).map(\.id), tab.filter { LibraryScreen.matches($0.song, query: query) }.map(\.id),
+                    model.rows(in: chip, query: query, picked: []).map(\.id), tab.filter { SongSearch.matches($0.song, query: query) }.map(\.id),
                     "\(chip) \(query)")
                 // The count and first rows a search across libraries shows come from the same songs as the library it opens (PLS-1152).
                 let rows = model.rows(in: chip, query: query, picked: [], alphabetical: true)
@@ -124,5 +124,75 @@ final class LibraryModelTests: XCTestCase {
             XCTAssertTrue(store.add(song, to: .mine), "\(start): Save keeps the song")
             XCTAssertEqual(store.library.songs(in: "All").map(\.id), [song.id], "\(start): Library lists the saved song")
         }
+    }
+
+    /// Intent (PLS-1237): a model a write built on another thread and warmed answers every question as one built cold in the draw, whatever the
+    /// scope, order, search or picked tags, so no list depends on whether the background build ran first.
+    func testAModelBuiltAfterAWriteAnswersAsAColdOneDoes() async {
+        let (store, dir) = largeStore(songs: 300)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        _ = store.library
+        var song = store.songs[3]
+        song.title = "Grace changed"
+        store.saveEdited(song)
+        await store.libraryIsReady()
+        let warmed = store.library
+        XCTAssertTrue(warmed.isWarm)
+        let cold = store.makeLibraryModel()
+        let besides = Set(store.songs.prefix(5).map(\.id))
+        let scopes = warmed.chips.map { SongScope.library($0) } + [.listed(), .listed(besides: besides), .setlist(besides: besides)]
+        for scope in scopes {
+            for query in ["", "grace", "G", "d♯", "no such song"] {
+                for order in [SongSort.scope, .alphabetical, .recent] {
+                    let answer = warmed.rows(in: scope, query: query, order: order)
+                    XCTAssertEqual(answer, cold.rows(in: scope, query: query, order: order), "\(scope) \(query) \(order)")
+                }
+            }
+            XCTAssertEqual(warmed.tags(in: scope), cold.tags(in: scope), "\(scope) tags")
+        }
+        XCTAssertTrue(warmed.rows(in: .library("All"), query: "Grace changed").ids.contains(song.id), "the write is in the answer")
+    }
+
+    /// Intent (PLS-1194): the count a library shows under a search across libraries is the count its own list opens with, and one query gives
+    /// the ids and that count together.
+    func testTheCountUnderALibraryIsTheCountItsListOpensWith() {
+        let (store, dir) = largeStore(songs: 300)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = store.library
+        for chip in model.chips {
+            for query in ["", "g", "grace", "a"] {
+                let rows = model.rows(in: .library(chip), query: query)
+                XCTAssertEqual(rows.ids.count, rows.count, "\(chip) \(query): the ids are all the matches")
+                XCTAssertEqual(model.firstMatches(in: chip, query: query, limit: 3).count, rows.count, "\(chip) \(query)")
+                XCTAssertEqual(model.rows(in: chip, query: query, picked: []).count, rows.count, "\(chip) \(query)")
+            }
+        }
+    }
+
+    /// Intent (PLS-1237): Add from library lists the listed songs a setlist can still take: none already in it, and none that is the leader's own
+    /// copy of a group song.
+    func testASetlistScopeLeavesOutWhatTheSetlistHolds() {
+        let (store, dir) = largeStore(songs: 300)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = store.library
+        let besides = Set(store.songs.prefix(10).map(\.id))
+        let all = model.rows(in: .listed(), query: "").ids
+        let rows = model.rows(in: .setlist(besides: besides), query: "")
+        XCTAssertTrue(besides.isDisjoint(with: rows.ids))
+        XCTAssertEqual(rows.count, rows.ids.count)
+        XCTAssertEqual(all.filter { !besides.contains($0) }.count, model.rows(in: .listed(besides: besides), query: "").count)
+        XCTAssertLessThanOrEqual(rows.count, all.count - besides.count)
+    }
+
+    /// Intent (PLS-1237): a song's parsed chart follows its text, and church.json holds no parsed chart.
+    func testASongsParsedChartFollowsItsTextAndIsNotSaved() throws {
+        var song = SampleChurch.allStarters[0]
+        let first = song.chart.meta["title"]
+        let copy = song
+        song.chordPro = "{title: Another}\n[G]Hello"
+        XCTAssertEqual(song.chart.meta["title"], "Another")
+        XCTAssertEqual(copy.chart.meta["title"], first, "a copy made before the edit keeps its own chart")
+        let json = String(decoding: try JSONEncoder().encode(song), as: UTF8.self)
+        XCTAssertFalse(json.lowercased().contains("parsed"))
     }
 }

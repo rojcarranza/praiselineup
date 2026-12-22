@@ -42,7 +42,7 @@ struct PLListGroup<Content: View>: View {
     }
 }
 
-/// A `PLListGroup` builds and lays out every row, so a Debug build stops at more than 100 of them: a list that long is a `PLLazyListGroup`.
+/// A `PLListGroup` builds and lays out every row, so a Debug build stops at more than 100 of them: a list that long is a `PLList`.
 /// Add from library drew all 1,182 Songbook songs in one and took 4.9 s to open and 3.7 s a letter (PLS-1116), and UI tests pass such a
 /// list because they wait out the freeze, so only a stop in the build that tests run on can keep it from coming back.
 enum PLListGroupLimit {
@@ -52,7 +52,7 @@ enum PLListGroupLimit {
     static func message(rows count: Int, header: String?) -> String? {
         guard count > rows else { return nil }
         let name = header.map { "the list headed \"\($0)\"" } ?? "a list with no header"
-        return "PLListGroup holds \(count) rows in \(name); above \(rows) rows draw it with PLLazyListGroup."
+        return "PLListGroup holds \(count) rows in \(name); above \(rows) rows draw it with PLList."
     }
 
     static func check(rows count: Int, header: String?) {
@@ -62,19 +62,37 @@ enum PLListGroupLimit {
     }
 }
 
-/// `PLListGroup` for a long list of rows of one kind: the same header, separators, corners and shadow, but a row is built when it scrolls near
-/// the screen. `PLListGroup` builds and lays out every row, which at 559 Library songs took 0.2 to 0.7 s on every redraw (PLS-567).
-struct PLLazyListGroup<Data: RandomAccessCollection, Row: View, Empty: View>: View where Data.Element: Identifiable {
+/// The list every screen draws a collection the store keeps with (PLS-1234 part 3): it takes the items, and a row is built when it scrolls
+/// near the screen, so a list cannot be drawn eager by forgetting to ask. `PLListGroup` builds and lays out every row, which at 559 Library
+/// songs took 0.2 to 0.7 s on every redraw (PLS-567); it stays for the handful of rows a screen writes out by hand, and
+/// `ios/Tools/check_lazy_lists.py` fails a `ForEach` over a store collection written anywhere else.
+///
+/// `.group` is a header, separators, corners and a shadow around the rows, as `PLListGroup` draws them; `.plain` is the rows alone, each
+/// one a card of its own, with a gap between them.
+struct PLList<Data: RandomAccessCollection, Row: View, Empty: View>: View where Data.Element: Identifiable {
+    enum Style {
+        case group
+        case plain(spacing: CGFloat)
+    }
+
     var header: String?
     var footer: String?
     var inset = true
     var separatorInset: CGFloat = 16
+    var style = Style.group
     let items: Data
     @ViewBuilder var row: (Data.Element) -> Row
     /// Shown inside the group when there are no rows.
     @ViewBuilder var empty: () -> Empty
 
     var body: some View {
+        switch style {
+        case .group: grouped
+        case .plain(let spacing): LazyVStack(alignment: .leading, spacing: spacing) { ForEach(items) { row($0) } }
+        }
+    }
+
+    private var grouped: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let header {
                 plLocalized(header).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
@@ -99,6 +117,15 @@ struct PLLazyListGroup<Data: RandomAccessCollection, Row: View, Empty: View>: Vi
             }
         }
         .padding(.horizontal, inset ? PLLayout.screenMargin : 0)
+    }
+}
+
+extension PLList where Empty == EmptyView {
+    init(
+        header: String? = nil, footer: String? = nil, inset: Bool = true, separatorInset: CGFloat = 16, style: Style = .group, items: Data,
+        @ViewBuilder row: @escaping (Data.Element) -> Row
+    ) {
+        self.init(header: header, footer: footer, inset: inset, separatorInset: separatorInset, style: style, items: items, row: row) { EmptyView() }
     }
 }
 

@@ -251,7 +251,32 @@ final class ChurchStore {
     /// Moves when the songs, the groups or the practice area changes: what `library` was built from (`makeLibraryModel`, and the team tempos
     /// `listedSongs` applies). Library keeps its model while this stands, so typing a search or picking a tag reads it instead of building it (PLS-743).
     @ObservationIgnored private(set) var libraryRevision = 0
-    @ObservationIgnored var libraryCache: (revision: Int, model: LibraryModel)?
+    @ObservationIgnored var libraryCache: (revision: Int, model: SongsReadModel)?
+    /// The build that follows a write, so the model is ready by the time a screen asks for it (`buildLibraryAhead`).
+    @ObservationIgnored private var libraryAhead: Task<Void, Never>?
+
+    /// Builds the read model for the songs as they now are, rows and search index, on another thread, once the writes of this turn are done.
+    /// Only while a screen has read the model before: a store nothing lists never builds one. A read that comes first builds it itself, from the
+    /// same function, so the answers do not depend on this having run (`SongsReadModelTests.testAWarmedModelAnswersWhatTheScreenRulesAnswer`).
+    private func buildLibraryAhead() {
+        guard libraryCache != nil else { return }
+        libraryAhead?.cancel()
+        let revision = libraryRevision
+        let inputs = libraryInputs()
+        libraryAhead = Task { [weak self] in
+            let parts = await Task.detached(priority: .utility) { SongsModelBuild.parts(inputs) }.value
+            guard !Task.isCancelled, let self, revision == self.libraryRevision else { return }
+            let model = SongsReadModel(parts)
+            self.libraryCache = (revision, model)
+            await model.warm()
+        }
+    }
+
+    /// Waits for the build a write started, so a test or a caller that needs the model whole reads it after it.
+    func libraryIsReady() async {
+        await libraryAhead?.value
+        await library.warm()
+    }
 
     private func track(_ areas: [StoreArea]) {
         guard untrackedDepth == 0 else { return }
@@ -299,7 +324,10 @@ final class ChurchStore {
         if bookkeeping != syncBookkeepingArea { syncBookkeepingArea = bookkeeping }
         let queue = SyncQueueArea(held)
         if queue != syncQueueArea { syncQueueArea = queue }
-        if libraryChanged { libraryRevision &+= 1 }
+        if libraryChanged {
+            libraryRevision &+= 1
+            buildLibraryAhead()
+        }
     }
     private let fileURL: URL?
     /// False while `church.json` was left in place unread at launch (`StoreFile.Load.leftInPlace`): no save may replace it, until Start over
@@ -448,7 +476,8 @@ final class ChurchStore {
     // MARK: Songs
 
     /// The songs every list offers: starter songs while Starter songs is on, otherwise only the picked ones, then the songs added on this device.
-    var songs: [Song] { reading(.songs, .groups, .practice) { $0.listedSongs } }
+    /// The read model holds them (`library`), listed once per write to the songs and not once per read.
+    var songs: [Song] { library.listed }
 
     /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off. A parked group's songs too.
     func song(_ id: String) -> Song? { songStore.song(id) }
@@ -459,7 +488,7 @@ final class ChurchStore {
     var showStarterSongs: Bool { contentState.showStarterSongs == true }
 
     /// The tab of the person's own songs is listed only while they have one that is not archived (PLS-524).
-    var hasOwnSongs: Bool { contentState.listedSongs.contains { $0.own == true } }
+    var hasOwnSongs: Bool { library.hasOwnSongs }
     /// The name of that tab, as the person set it or "Mine" in the app's language. Always shown as it is, never translated again.
     /// A saved name that another tab has since taken, such as Church after joining one church, shows as "Mine" but is kept, and comes back once free (PLS-493).
     var libraryName: String {

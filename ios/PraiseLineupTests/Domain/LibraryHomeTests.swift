@@ -17,7 +17,7 @@ final class LibraryHomeTests: XCTestCase {
 
     /// A to Z as a library lists it.
     private func aToZ(_ songs: [LibrarySong]) -> [LibrarySong] {
-        LibraryModel(songs: songs, chips: ["All"]) { _, _ in true }.rows(in: "All", query: "", picked: [], alphabetical: true)
+        SongsReadModel(songs: songs, chips: ["All"]) { _, _ in true }.rows(in: "All", query: "", picked: [], alphabetical: true)
     }
 
     func testASongSitsUnderItsFirstLetterIgnoringQuotesAndAccents() {
@@ -51,7 +51,7 @@ final class LibraryHomeTests: XCTestCase {
     }
 
     func testASearchKeepsTheLibrarysAToZOrder() {
-        let model = LibraryModel(songs: [song("1", "Psalm 100"), song("2", "Amazing Grace"), song("3", "Psalm 9")], chips: ["All"]) { _, _ in true }
+        let model = SongsReadModel(songs: [song("1", "Psalm 100"), song("2", "Amazing Grace"), song("3", "Psalm 9")], chips: ["All"]) { _, _ in true }
         XCTAssertEqual(model.rows(in: "All", query: "psalm", picked: [], alphabetical: true).map(\.song.title), ["Psalm 9", "Psalm 100"])
         XCTAssertEqual(
             model.rows(in: "All", query: "psalm", picked: []).map(\.song.title), ["Psalm 100", "Psalm 9"], "without A to Z a tab keeps the store's order")
@@ -62,7 +62,7 @@ final class LibraryHomeTests: XCTestCase {
 
     /// Intent (PLS-1152): a search across libraries counts a library's matches and keeps only the first few A to Z, the same songs `rows` finds.
     func testFirstMatchesCountEveryMatchAndKeepTheFirstFewAToZ() {
-        let model = LibraryModel(songs: [song("1", "Psalm 100"), song("2", "Amazing Grace"), song("3", "Psalm 9"), song("4", "Psalm 23")], chips: ["All"]) {
+        let model = SongsReadModel(songs: [song("1", "Psalm 100"), song("2", "Amazing Grace"), song("3", "Psalm 9"), song("4", "Psalm 23")], chips: ["All"]) {
             _, _ in true
         }
         let found = model.firstMatches(in: "All", query: "psalm", limit: 2)
@@ -78,7 +78,7 @@ final class LibraryHomeTests: XCTestCase {
         let decomposed = "Cafe\u{301}"
         let composed = "Caf\u{E9}"
         let hangul = "\u{1112}\u{1161}\u{11AB}"
-        let model = LibraryModel(songs: [song("1", decomposed), song("2", composed), song("3", "한글")], chips: ["All"]) { _, _ in true }
+        let model = SongsReadModel(songs: [song("1", decomposed), song("2", composed), song("3", "한글")], chips: ["All"]) { _, _ in true }
         for query in [composed, decomposed, "café", "CAFÉ"] {
             XCTAssertEqual(model.firstMatches(in: "All", query: query, limit: 4).count, 2, query)
             XCTAssertEqual(model.rows(in: "All", query: query, picked: []).count, 2, query)

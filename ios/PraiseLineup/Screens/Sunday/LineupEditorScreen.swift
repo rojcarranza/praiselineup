@@ -95,7 +95,7 @@ struct LineupEditorScreen: View {
         .navigationTitle("Setlist editor")
         .navigationBarTitleDisplayMode(.inline)
         .plSheet(isPresented: $showAdd, detent: .large, takesTyping: true) {
-            AddToLineupSheet(songs: store.setlistChoices(besides: lineup), lastUsed: store.lastUsed(before: service), onClose: { showAdd = false }) { song in
+            AddToLineupSheet(besides: Set(lineup.songIDs), lastUsed: store.lastUsed(before: service), onClose: { showAdd = false }) { song in
                 showAdd = false
                 // A song of the leader's own goes in as the group's copy, and theirs stays theirs (PRD L, PLS-517).
                 guard let id = store.setlistSongID(for: song.id) else { return }
@@ -443,22 +443,28 @@ struct LineupEditorScreen: View {
 /// Add from library: every song not yet in the lineup, searchable and shown by tag (PLS-330, such as Communion when planning one); a tap
 /// adds it at the end. A song of the leader's own is listed until the group has its copy, which is then listed in its place (PLS-517).
 private struct AddToLineupSheet: View {
-    let songs: [Song]
+    /// The ids already in the setlist, which it does not offer again.
+    let besides: Set<String>
     var lastUsed: [String: LastUsed] = [:]
     var onClose: () -> Void
     var onPick: (Song) -> Void
+    @Environment(ChurchStore.self) private var store
     @State private var query = ""
     @State private var pickedTags: Set<String> = []
 
     var body: some View {
-        let tags = SongTags.all(in: songs)
+        // Every letter asks the read model, which holds the songs' search text and tags, and not each song.
+        let model = store.library
+        let scope = SongScope.setlist(besides: besides)
+        let tags = model.tags(in: scope)
         let picked = SongTagFilter.active(pickedTags, among: tags)
-        let shown = songs.filter { LibraryScreen.matches($0, query: query) && SongTags.matches($0, picked: picked) }
+        let found = model.songs(in: scope, query: query, tags: picked)
         PLSheetContent(title: "Add from library", onClose: onClose) {
             VStack(spacing: PLSpace.s4) {
                 PLSearchField(text: $query.timedSearch("AddSearch"), placeholder: "Title, artist or key")
                 if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
-                PLLazyListGroup(inset: false, items: shown) { song in
+                PLList(inset: false, items: found.rows) { entry in
+                    let song = entry.song
                     PLSongRow(
                         title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
                         starter: song.starter, combined: song.combined,
@@ -467,7 +473,7 @@ private struct AddToLineupSheet: View {
                     .accessibilityIdentifier("add-\(song.id)")
                 } empty: {
                     Text(
-                        songs.isEmpty
+                        model.rows(in: scope, query: "", limit: 0).count == 0
                             ? "Every song in the library is already in the setlist."
                             : !query.isEmpty ? "No songs match “\(query)”." : "No songs have every tag you picked."
                     )

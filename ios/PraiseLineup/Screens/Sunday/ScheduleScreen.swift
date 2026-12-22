@@ -78,7 +78,8 @@ struct ScheduleList: View {
             } else {
                 // A date opened before its first save was answered keeps its card when the server's id takes its place.
                 let openIDs = opened.map(store.currentServiceIDs) ?? Set(services.first.map { [$0.id] } ?? [])
-                ForEach(monthGroups(services.map(ScheduleItem.service) + store.comingChurchEvents().map(ScheduleItem.event)), id: \.id) { group in
+                let items = services.map(ScheduleItem.service) + store.comingChurchEvents().map(ScheduleItem.event)
+                PLList(style: .plain(spacing: PLSpace.s5), items: monthGroups(items)) { group in
                     VStack(alignment: .leading, spacing: PLSpace.s3) {
                         // The month keeps 14 points above its first date, 8 more than the dates keep between them. At 6, an open date's
                         // card shadow reached into the heading, and on the iPad the audit's contrast check failed it in any colour (PLS-167).
@@ -160,7 +161,7 @@ struct ScheduleList: View {
 }
 
 /// The dates under one month heading, in order. The year joins the heading when it is not this year's.
-private struct MonthGroup {
+private struct MonthGroup: Identifiable {
     let id: String
     let title: String
     let items: [ScheduleItem]

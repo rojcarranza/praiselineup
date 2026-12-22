@@ -74,12 +74,9 @@ extension ChurchStore {
 
     /// Every song `canRemove` allows, found in one pass: a screen that asks about each of many rows (Library draws sixteen a letter, in a
     /// library of thousands) asks this once instead of scanning every song for each row (PLS-1166).
-    var removableSongIDs: Set<String> {
-        let leader = isLeader
-        return Set(contentState.customSongs.lazy.filter { self.canRemove($0, leader: leader) }.map(\.id))
-    }
+    var removableSongIDs: Set<String> { library.removable }
 
-    func canRemove(_ song: Song, leader: Bool) -> Bool { !song.starter && (song.own == true || leader) }
+    func canRemove(_ song: Song, leader: Bool) -> Bool { Song.mayRemove(song, leader: leader) }
 
     /// Whether a date's lineup or the Just me setlist plays the song, so deleting it archives it instead.
     func isUsed(_ id: String) -> Bool { lineupStore.isUsed(id) }

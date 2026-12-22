@@ -23,13 +23,6 @@ struct LibraryScreen: View {
     /// The one import run, held by the shell: its overlay and its review outlive this screen.
     @Environment(ImportRunHost.self) private var imports
 
-    static func matches(_ song: Song, query: String) -> Bool {
-        let q = query.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return true }
-        if song.title.localizedCaseInsensitiveContains(q) || song.artist.localizedCaseInsensitiveContains(q) { return true }
-        return q.count <= 2 && KeyNames.normalized(q) == song.key
-    }
-
     var body: some View {
         list(store.libraryEntries, removable: store.removableSongIDs).removeSongDialog($removing, store: store)
             .plSheet(isPresented: $showName, detent: .auto, takesTyping: true) { LibraryNameSheet { showName = false } }

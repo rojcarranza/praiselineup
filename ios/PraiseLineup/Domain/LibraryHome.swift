@@ -32,10 +32,15 @@ enum LibraryHome {
 
     /// The songs under each letter in order, # last.
     static func sections(_ sorted: [LibrarySong]) -> [(letter: String, songs: [LibrarySong])] {
+        sections(sorted) { letter(of: $0.song.title) }
+    }
+
+    /// The same, with the letter of each song read from `letterOf`, for a caller that holds them.
+    static func sections(_ sorted: [LibrarySong], letterOf: (LibrarySong) -> String) -> [(letter: String, songs: [LibrarySong])] {
         var sections: [(letter: String, songs: [LibrarySong])] = []
         var others: [LibrarySong] = []
         for song in sorted {
-            let letter = letter(of: song.song.title)
+            let letter = letterOf(song)
             if letter == "#" {
                 others.append(song)
             } else if sections.last?.letter == letter {
@@ -48,15 +53,18 @@ enum LibraryHome {
     }
 
     /// Newest first. A song with no date comes after every dated one, the later-listed first, since a new song is listed last.
-    static func recentlyAdded(_ songs: [LibrarySong]) -> [LibrarySong] {
-        songs.enumerated().sorted { a, b in
-            switch (a.element.song.addedAt, b.element.song.addedAt) {
+    static func recentlyAdded(_ songs: [LibrarySong]) -> [LibrarySong] { recentOrder(songs.map(\.song.addedAt)).map { songs[$0] } }
+
+    /// The positions of songs added on `dates`, newest first, by the rule of `recentlyAdded`.
+    static func recentOrder(_ dates: [Date?]) -> [Int] {
+        dates.indices.sorted { a, b in
+            switch (dates[a], dates[b]) {
             case (let x?, let y?) where x != y: return x > y
             case (_?, nil): return true
             case (nil, _?): return false
-            default: return a.offset > b.offset
+            default: return a > b
             }
-        }.map(\.element)
+        }
     }
 
     /// The ids in Recently opened after opening `id`: it moves to the front, and the list keeps `recentLimit` charts.
@@ -71,7 +79,7 @@ struct LibraryEntry: Identifiable, Equatable {
         case group(UUID)
         case mine, catalog, songbook
     }
-    /// The chip `LibraryModel` holds this library's songs under.
+    /// The chip `SongsReadModel` holds this library's songs under.
     let id: String
     let kind: Kind
     let name: String

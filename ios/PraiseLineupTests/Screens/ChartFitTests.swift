@@ -675,12 +675,12 @@ final class ChartFitTests: XCTestCase {
     func testLibrarySearchMatchesTitleArtistAndKey() {
         // the five hymns; the folk songs have their own keys
         let songs = SampleChurch.songs.filter { ["holy", "fount", "vision", "well", "grace"].contains($0.id) }
-        XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "grace") }.map(\.id), ["grace"])
-        XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "heber") }.map(\.id), ["holy"])
+        XCTAssertEqual(songs.filter { SongSearch.matches($0, query: "grace") }.map(\.id), ["grace"])
+        XCTAssertEqual(songs.filter { SongSearch.matches($0, query: "heber") }.map(\.id), ["holy"])
         XCTAssertEqual(
-            songs.filter { LibraryScreen.matches($0, query: "C") }.map(\.id), ["fount", "well", "grace"], "a key matches the key, a title or an artist")
-        XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "D") }.map(\.id), ["holy", "fount", "vision", "well"])
-        XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "e♭") }.map(\.id), [])
+            songs.filter { SongSearch.matches($0, query: "C") }.map(\.id), ["fount", "well", "grace"], "a key matches the key, a title or an artist")
+        XCTAssertEqual(songs.filter { SongSearch.matches($0, query: "D") }.map(\.id), ["holy", "fount", "vision", "well"])
+        XCTAssertEqual(songs.filter { SongSearch.matches($0, query: "e♭") }.map(\.id), [])
     }
 
     /// PLS-31 (opening a song from the Library or a setlist waited 2-3 s): a chart too long for one iPhone screen at the smallest size,
