@@ -8,7 +8,7 @@ import Testing
 /// Intent (SCR-1577, the freeze): "run its parallel work at utility priority on at most the core count minus 2".
 struct BoundedParallelTests {
     /// Each worker's first iteration holds until `meet` workers are inside, then for a short window in which a worker beyond `meet`
-    /// would arrive. So `peak` and `threads` are the number of workers that really ran, and exceed `meet` when `perform` starts too many.
+    /// would arrive. So `peak` and `threads` are the number of workers that really ran, and exceed `meet` when `perform` starts too many workers that each get an iteration.
     private final class Probe: @unchecked Sendable {
         private let condition = NSCondition()
         private let meet: Int
@@ -48,7 +48,7 @@ struct BoundedParallelTests {
         #expect(probe.qos == [QOS_CLASS_UTILITY.rawValue])
     }
 
-    @Test func noMoreWorkersStartThanThereAreIterations() {
+    @Test func fewerIterationsThanTheWidthAllRunAtOnce() {
         let probe = Probe(meet: 2)
         BoundedParallel.perform(iterations: 2, width: 8, probe.run)
         #expect(probe.seen.sorted() == [0, 1])
