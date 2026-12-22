@@ -8,7 +8,7 @@ import SwiftUI
 enum ShellCarry {
     /// The pages a phone's Sunday stack holds, bottom first: the Sunday routes, then Settings with its own routes (`.root` first).
     struct Stack: Equatable {
-        var sunday: [SundayRoute] = []
+        var sunday: [DateRoute] = []
         var settings: [SettingsRoute] = []
     }
 
@@ -24,7 +24,7 @@ enum ShellCarry {
         for pair in stride(from: items.count - 2, through: 0, by: -2) {
             let type = items[pair]
             let json = Data(items[pair + 1].utf8)
-            if type == String(reflecting: SundayRoute.self), let route = try? decoder.decode(SundayRoute.self, from: json) {
+            if type == String(reflecting: DateRoute.self), let route = try? decoder.decode(DateRoute.self, from: json) {
                 stack.sunday.append(route)
             } else if type == String(reflecting: SettingsRoute.self), let route = try? decoder.decode(SettingsRoute.self, from: json) {
                 stack.settings.append(route)
@@ -45,40 +45,40 @@ enum ShellCarry {
     struct Place: Equatable {
         var section: AppSection
         var settingsPath: [SettingsRoute]
-        var sundayPath: [SundayRoute]
+        var sundayPath: [DateRoute]
         var libraryPath: [LibraryRoute] = []
         var phoneStack = Stack()
     }
 
-    private static func isSong(_ route: SundayRoute) -> Bool { if case .song = route { true } else { false } }
+    private static func isSong(_ route: DateRoute) -> Bool { if case .song = route { true } else { false } }
 
     /// The iPhone became an iPad layout: Settings, open in the phone's stack while the person is on Sunday, opens as the Settings section
     /// with its pages; on another tab the tab stays. The Sunday pages go to the iPad's column, with one song at the front as that layout shows it.
     static func toPad(_ stack: Stack, section: AppSection, settingsPath: [SettingsRoute]) -> Place {
         let songs = stack.sunday.filter(isSong).prefix(1)
         let place = Place(section: section, settingsPath: settingsPath, sundayPath: Array(songs) + stack.sunday.filter { !isSong($0) })
-        guard section == .sunday, !stack.settings.isEmpty else { return place }
+        guard section == .lineup, !stack.settings.isEmpty else { return place }
         return Place(section: .settings, settingsPath: Array(stack.settings.drop { $0 == .root }), sundayPath: place.sundayPath)
     }
 
     /// The iPad layout became an iPhone: the Settings section opens from Sunday with its pages pushed, and the Sunday pages that stand
     /// alone (the schedule, a date, an event) come across. The song the iPad chose for its detail column does not: the iPad picks the first
     /// one itself, so carrying it would put a chart on the phone nobody opened.
-    static func toPhone(section: AppSection, settingsPath: [SettingsRoute], sundayPath: [SundayRoute]) -> (section: AppSection, stack: Stack) {
+    static func toPhone(section: AppSection, settingsPath: [SettingsRoute], sundayPath: [DateRoute]) -> (section: AppSection, stack: Stack) {
         var stack = Stack(sunday: sundayPath.filter { !isSong($0) })
         guard section == .settings else { return (section, stack) }
         stack.settings = [.root] + settingsPath
-        return (.sunday, stack)
+        return (.lineup, stack)
     }
 
     /// A launch on an iPhone with `-plRoute` set to a Settings page opens it from Sunday: Settings is behind the avatar there.
     static func launchOnPhone(section: AppSection, settingsPath: [SettingsRoute]) -> (section: AppSection, stack: Stack)? {
         guard section == .settings else { return nil }
-        return (.sunday, Stack(settings: [.root] + settingsPath))
+        return (.lineup, Stack(settings: [.root] + settingsPath))
     }
 
     /// Routes to a song the open group no longer has are dropped; the page would say Song not found.
-    static func pruned(_ routes: [SundayRoute], songExists: (String) -> Bool) -> [SundayRoute] {
+    static func pruned(_ routes: [DateRoute], songExists: (String) -> Bool) -> [DateRoute] {
         routes.filter { if case .song(let id, _) = $0 { songExists(id) } else { true } }
     }
 
@@ -93,6 +93,6 @@ enum ShellCarry {
     /// Where the app stands after sign-out: Sunday, with no page open in either shell, so the next sign-in does not open on Settings or on
     /// a song of a group that is gone.
     static func signedOut(_ place: Place) -> Place {
-        Place(section: .sunday, settingsPath: [], sundayPath: [])
+        Place(section: .lineup, settingsPath: [], sundayPath: [])
     }
 }

@@ -52,7 +52,7 @@ final class ChordKitTests: XCTestCase {
 
     func testEveryHymnChordSpellsCorrectlyInAllTwelveKeys() {
         for hymn in Self.hymns {
-            let song = SampleChurch.songs.first { $0.id == hymn.id }!
+            let song = SampleGroup.songs.first { $0.id == hymn.id }!
             let written = Set(song.chart.chords)
             XCTAssertEqual(written, Set(hymn.chords.keys), "\(hymn.id): the chart's chords are not the ones the table expects")
             for key in KeyNames.all {
@@ -109,7 +109,7 @@ final class ChordKitTests: XCTestCase {
     }
 
     func testChordProRoundTripsSectionsNotesAndRepeats() {
-        let song = SampleChurch.songs.first { $0.id == "grace" }!
+        let song = SampleGroup.songs.first { $0.id == "grace" }!
         let chart = song.chart
         XCTAssertEqual(chart.sections.map(\.label), ["Verse 1", "Verse 2", "Verse 3", nil])
         XCTAssertEqual(chart.sections[3].repeatOf, "Verse 1")

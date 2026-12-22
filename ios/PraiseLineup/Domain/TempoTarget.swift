@@ -4,13 +4,13 @@ import Foundation
 enum TempoPlace: Equatable {
     case library
     /// This Sunday's lineup, whichever date that is now: its chart, and Tools' click.
-    case thisSunday
+    case nextDate
     /// Another date's lineup, a chart opened from that date's page.
     case date(String)
 }
 
 /// Where "Save for team" writes the tempo, which is also whether it is offered at all. One value per song and place, answered by
-/// `ChurchStore.tempoTarget(for:from:)`; `ChurchStore.saveTeamTempo(_:for:from:)` is the only writer and moves by it (PLS-492, Team tempo).
+/// `Store.tempoTarget(for:from:)`; `Store.saveTeamTempo(_:for:from:)` is the only writer and moves by it (PLS-492, Team tempo).
 enum TempoTarget: Equatable {
     /// The lineup of the date the chart was opened from: the date's tempo, sent as a tempo change. A member may save it too.
     case date

@@ -23,7 +23,7 @@ final class ChartFitTests: XCTestCase {
     }
 
     func testEveryHymnFitsOneIPadLandscapeScreenAtFourteenPoints() {
-        for song in SampleChurch.songs {
+        for song in SampleGroup.songs {
             let layout = fitter(song).layout(in: Self.ipadLandscapeChartArea, smallest: 14, columns: 0, fit: true, tail: Self.readyRow)
             XCTAssertTrue(layout.fitsOnePage, "\(song.title) needs \(layout.pages.count) pages at \(layout.size) pt")
             XCTAssertGreaterThanOrEqual(layout.size, 14, "\(song.title) never goes below the smallest size")
@@ -37,7 +37,7 @@ final class ChartFitTests: XCTestCase {
     /// whole chart, so the taller column has to leave them room too; a chart that filled its first column pushed them under the dock.
     func testTwoColumnsLeaveRoomUnderTheTallerColumnForCreditsAndMarkReady() {
         let areas = [Self.ipadLandscapeChartArea, CGSize(width: 1194 - 64, height: 500), CGSize(width: 820 - 64, height: 834 - 24 - 50 - 90 - 74)]
-        for song in SampleChurch.songs {
+        for song in SampleGroup.songs {
             for area in areas {
                 for columns in [0, 2] {
                     let fitter = fitter(song)
@@ -58,7 +58,7 @@ final class ChartFitTests: XCTestCase {
     /// PLS-74 (the captain: "prevent me from scrolling to the next page"): the credits and Mark ready stand under the shorter column, so a
     /// chart whose taller column fills the page still fits it when the other column is short. They used to take room under both columns.
     func testCreditsAndMarkReadyTakeTheShorterColumnsRoomNotTheTallerOnes() {
-        let song = SampleChurch.songs.first { $0.id == "well" }!
+        let song = SampleGroup.songs.first { $0.id == "well" }!
         let lines = song.chart.sections.flatMap(\.lines)
         let tall = ChartSectionModel(label: "Verse", lines: Array(lines.prefix(8)))
         let short = ChartSectionModel(label: "Chorus", lines: Array(lines.suffix(2)))
@@ -82,7 +82,7 @@ final class ChartFitTests: XCTestCase {
         var usedThree = false
         for height in stride(from: 300, through: 700, by: 20) {
             let area = CGSize(width: 1500, height: CGFloat(height))
-            for song in SampleChurch.songs {
+            for song in SampleGroup.songs {
                 let f = fitter(song)
                 let layout = f.layout(in: area, smallest: 14, columns: 0, fit: true, tail: Self.readyRow, maxColumns: 3, linesStayWhole: true)
                 guard layout.columns == 3 else { continue }
@@ -93,13 +93,13 @@ final class ChartFitTests: XCTestCase {
             }
         }
         XCTAssertTrue(usedThree, "no sample song used three columns, so this run proved nothing")
-        let narrow = fitter(SampleChurch.songs[0]).layout(
+        let narrow = fitter(SampleGroup.songs[0]).layout(
             in: CGSize(width: 1130, height: 400), smallest: 14, columns: 0, fit: true, maxColumns: 3, linesStayWhole: true)
         XCTAssertLessThanOrEqual(narrow.columns, 3)
     }
 
     func testHidingNotesRerunsTheFitAndCanGrowTheText() {
-        let song = SampleChurch.songs.first { $0.id == "grace" }!
+        let song = SampleGroup.songs.first { $0.id == "grace" }!
         let verse1 = song.chart.sections[0]
         XCTAssertLessThan(
             fitter(song, showNotes: false).sectionHeight(verse1, size: 14, width: 200),
@@ -118,7 +118,7 @@ final class ChartFitTests: XCTestCase {
     }
 
     func testTooLongToFitSplitsIntoPagesAtTheSmallestSize() {
-        let song = SampleChurch.songs.first { $0.id == "grace" }!
+        let song = SampleGroup.songs.first { $0.id == "grace" }!
         let layout = fitter(song).layout(in: CGSize(width: 362, height: 260), smallest: 14, columns: 1, fit: true)
         XCTAssertTrue(layout.isPaged)
         XCTAssertEqual(layout.size, 14)
@@ -126,7 +126,7 @@ final class ChartFitTests: XCTestCase {
     }
 
     func testFitNeverEnlargesAShortSongPastTheLimitButStillShrinksALongOne() {
-        let well = SampleChurch.songs.first { $0.id == "well" }!
+        let well = SampleGroup.songs.first { $0.id == "well" }!
         let area = CGSize(width: 362, height: 900)  // a tall iPhone page: room enough for the song at more than 18 pt
         let open = fitter(well).layout(in: area, smallest: 14, columns: 1, fit: true)
         let limited = fitter(well).layout(in: area, smallest: 14, columns: 1, fit: true, largest: 18)
@@ -134,14 +134,14 @@ final class ChartFitTests: XCTestCase {
         XCTAssertEqual(limited.size, 18)
         XCTAssertEqual(limited.pages.count, 1)
         XCTAssertEqual(fitter(well).layout(in: area, smallest: 20, columns: 1, fit: true, largest: 18).size, 20, "the smallest size wins over the limit")
-        let grace = SampleChurch.songs.first { $0.id == "grace" }!
+        let grace = SampleGroup.songs.first { $0.id == "grace" }!
         let a = fitter(grace).layout(in: Self.iphoneChartArea, smallest: 14, columns: 1, fit: true)
         let b = fitter(grace).layout(in: Self.iphoneChartArea, smallest: 14, columns: 1, fit: true, largest: 18)
         XCTAssertEqual(a, b, "a long song is laid out the same with and without the limit")
     }
 
     func testFitTurnsOffForAFixedSize() {
-        let song = SampleChurch.songs.first { $0.id == "well" }!
+        let song = SampleGroup.songs.first { $0.id == "well" }!
         let layout = fitter(song).layout(in: Self.iphoneChartArea, smallest: 14, columns: 0, fit: false, fixedSize: 24)
         XCTAssertEqual(layout.size, 24)
         XCTAssertEqual(layout.pages.count, 1, "a fixed size scrolls instead of paging")
@@ -179,7 +179,7 @@ final class ChartFitTests: XCTestCase {
     }
 
     func testAWordWithAChordInsideItMovesToTheNextRowWhole() {
-        let line = SampleChurch.songs.first { $0.id == "holy" }!.chart.sections[0].lines[0]
+        let line = SampleGroup.songs.first { $0.id == "holy" }!.chart.sections[0].lines[0]
         XCTAssertEqual(line.lyrics, "Holy, holy, holy! Lord God Almighty!", "the hymn's first line")
         for lyricsOnly in [false, true] {
             let fitter = fitter([], lyricsOnly: lyricsOnly)
@@ -201,7 +201,7 @@ final class ChartFitTests: XCTestCase {
     }
 
     func testEveryHymnBreaksOnlyBetweenWordsAtEverySizeAndWidth() {
-        for song in SampleChurch.songs {
+        for song in SampleGroup.songs {
             for line in song.chart.sections.flatMap(\.lines) {
                 for lyricsOnly in [false, true] {
                     for typeSize in Self.typeSizes {
@@ -250,7 +250,7 @@ final class ChartFitTests: XCTestCase {
     /// syllables inside words, so the room for a split word's hyphen (issue #1124) is drawn and measured too, and the two with two chords
     /// side by side inside a word, whose hyphen spans both (issue #1143).
     private static let drawnSongs =
-        SampleChurch.songs
+        SampleGroup.songs
         + StarterLibrary.songs.filter {
             ["jesus-lives-thy-terrors-now", "praise-ye-the-lord-tis-good-to-raise", "how-shall-the-young-secure-their-hearts"].contains($0.id)
         }
@@ -390,7 +390,7 @@ final class ChartFitTests: XCTestCase {
     /// 30 pt, where It Is Well's "Whatever" is wider than an iPhone 18 Pro's column at that text size. A size set by hand stops where the
     /// word fits, as a fitted size does, and at the default text size it stays as set.
     func testASetSizeStopsWhereEveryWordFitsItsColumn() {
-        let song = SampleChurch.songs.first { $0.id == "well" }!
+        let song = SampleGroup.songs.first { $0.id == "well" }!
         let largestText = ChartFitter(
             sections: song.chart.sections, display: .identity, credits: song.credits,
             traits: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
@@ -429,7 +429,7 @@ final class ChartFitTests: XCTestCase {
     @MainActor private func checkAWordWiderThanItsColumnWrapsInsideIt(scale: CGFloat) {
         let width: CGFloat = 200
         var wrapped = false
-        for song in SampleChurch.songs {
+        for song in SampleGroup.songs {
             for line in song.chart.sections.flatMap(\.lines) {
                 for lyricsOnly in [false, true] {
                     let section = ChartSectionModel(lines: [line])
@@ -449,7 +449,7 @@ final class ChartFitTests: XCTestCase {
 
     /// PLS-4 piece 2 (stage fits the screen): "a later chorus is shown once", so a repeated chorus costs one line, not a section.
     func testALaterIdenticalChorusBecomesAnAgainLine() {
-        let song = SampleChurch.songs.first { $0.id == "well" }!
+        let song = SampleGroup.songs.first { $0.id == "well" }!
         let chorus = ChartSectionModel(label: "Chorus", lines: [ChartLineModel("[G]It is [D]well")])
         let sections = [
             song.chart.sections[0], chorus, song.chart.sections[1], chorus, ChartSectionModel(label: "Chorus", lines: [ChartLineModel("[C]Different")]),
@@ -466,7 +466,7 @@ final class ChartFitTests: XCTestCase {
     /// PLS-4 piece 2: "three columns on an iPad on its side" at a 14 pt floor, and no more pages than the old two-column fit.
     func testStageFitUsesThreeColumnsOnAnIPadOnItsSideAndNeverNeedsMorePages() {
         let area = CGSize(width: 1194 - 64, height: 834 - 70)
-        for song in SampleChurch.songs {
+        for song in SampleGroup.songs {
             let f = fitter(song)
             let three = f.layout(in: area, smallest: 14, columns: 0, fit: true, maxColumns: 3)
             let two = f.layout(in: area, smallest: 14, columns: 2, fit: true)
@@ -478,7 +478,7 @@ final class ChartFitTests: XCTestCase {
 
     // MARK: Two columns by default (PLS-585 part 2)
 
-    private static let bundledSongs = SampleChurch.songs + StarterLibrary.songs
+    private static let bundledSongs = SampleGroup.songs + StarterLibrary.songs
 
     /// A screen the plan measured: the chart area as the song page or stage mode fits it.
     private struct Screen {
@@ -646,17 +646,17 @@ final class ChartFitTests: XCTestCase {
 
     /// Fit to screen off, and a song set to 1 or 2, are untouched: one scrolling column, and the chosen count.
     func testAChosenColumnCountAndFitOffAreKept() {
-        let f = fitter(SampleChurch.songs[0])
+        let f = fitter(SampleGroup.songs[0])
         let area = Self.iPhone18Pro.area
-        XCTAssertEqual(fit(chartFitter(SampleChurch.songs[0], Self.iPhone18Pro), Self.iPhone18Pro, columns: 1).columns, 1)
-        XCTAssertEqual(fit(chartFitter(SampleChurch.songs[0], Self.iPhone18Pro), Self.iPhone18Pro, columns: 2).columns, 2)
+        XCTAssertEqual(fit(chartFitter(SampleGroup.songs[0], Self.iPhone18Pro), Self.iPhone18Pro, columns: 1).columns, 1)
+        XCTAssertEqual(fit(chartFitter(SampleGroup.songs[0], Self.iPhone18Pro), Self.iPhone18Pro, columns: 2).columns, 2)
         XCTAssertEqual(f.layout(in: area, smallest: 14, columns: 0, fit: false, fixedSize: 14, maxColumns: 3).columns, 1)
     }
 
     /// The drummer's stage page takes one column (stage passes a limit of one), whatever the song is set to.
     func testAOneColumnLimitKeepsTheDrummersPageInOneColumn() {
         let screen = Screen(name: "iPad Pro 11 upright stage", area: CGSize(width: 770, height: 945), stage: true)
-        let f = chartFitter(SampleChurch.songs[0], screen)
+        let f = chartFitter(SampleGroup.songs[0], screen)
         XCTAssertEqual(f.layout(in: screen.area, smallest: 14, columns: 0, fit: true, maxColumns: 1).columns, 1)
         XCTAssertEqual(f.layout(in: screen.area, smallest: 14, columns: 2, fit: true, maxColumns: 1).columns, 1)
     }
@@ -674,7 +674,7 @@ final class ChartFitTests: XCTestCase {
 
     func testLibrarySearchMatchesTitleArtistAndKey() {
         // the five hymns; the folk songs have their own keys
-        let songs = SampleChurch.songs.filter { ["holy", "fount", "vision", "well", "grace"].contains($0.id) }
+        let songs = SampleGroup.songs.filter { ["holy", "fount", "vision", "well", "grace"].contains($0.id) }
         XCTAssertEqual(songs.filter { SongSearch.matches($0, query: "grace") }.map(\.id), ["grace"])
         XCTAssertEqual(songs.filter { SongSearch.matches($0, query: "heber") }.map(\.id), ["holy"])
         XCTAssertEqual(
@@ -722,7 +722,7 @@ final class ChartFitTests: XCTestCase {
     /// PLS-585: a section the fit splits over two columns starts its second part under its name again (a paler tag and "continued"), and the
     /// tag's height counts in every part, so no part of a real song is taller than the column it was packed into.
     func testASplitSectionCarriesItsNameIntoTheNextColumn() {
-        let song = SampleChurch.songs.max { $0.chart.sections.map(\.lines.count).max() ?? 0 < $1.chart.sections.map(\.lines.count).max() ?? 0 }!
+        let song = SampleGroup.songs.max { $0.chart.sections.map(\.lines.count).max() ?? 0 < $1.chart.sections.map(\.lines.count).max() ?? 0 }!
         let fitter = ChartFitter(
             sections: song.chart.sections.anchoredToChart, display: .identity, credits: [], traits: UITraitCollection(preferredContentSizeCategory: .large))
         var parts: [ChartSectionModel] = []
@@ -807,7 +807,7 @@ final class ChartFitTests: XCTestCase {
 
     /// PLS-585: a section name never wraps, so a name wider than its column counts as a word that breaks and the fit takes a smaller size.
     func testASectionNameWiderThanItsColumnShrinksTheText() {
-        let song = SampleChurch.songs[0]
+        let song = SampleGroup.songs[0]
         let long = ChartSectionModel(label: "Chorus (key change, all in)", lines: Array(song.chart.sections[0].lines.prefix(2)))
         let fitter = ChartFitter(sections: [long], display: .identity, credits: [], traits: UITraitCollection(preferredContentSizeCategory: .large))
         let area = CGSize(width: 362, height: 900)

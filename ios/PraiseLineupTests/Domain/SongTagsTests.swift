@@ -54,7 +54,7 @@ final class SongTagsTests: XCTestCase {
     func testAGroupSongKeepsItsTagsThroughTheServersCopy() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-tags-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         var draft = amazingGrace()
         draft.addTag("Communion")
         let song = draft.song(existing: nil, id: "typed-amazinggrace")

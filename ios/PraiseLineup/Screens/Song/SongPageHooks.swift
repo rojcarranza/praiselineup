@@ -26,7 +26,7 @@ struct SongPageHooks: ViewModifier {
     @State private var appliedLaunchState = false
 
     private var model: SongPageModel { click.model }
-    private var store: ChurchStore { click.store }
+    private var store: Store { click.store }
     private var context: SongContext { click.context }
 
     func body(content: Content) -> some View {
@@ -48,7 +48,7 @@ struct SongPageHooks: ViewModifier {
             .onAppear {
                 recording.handle(.shown(songID: store.currentSongID(currentID)))
                 applyLaunchState()
-                store.noteSongOpened(inLineup: context.fromThisSunday)
+                store.noteSongOpened(inLineup: context.fromNextDate)
                 recentlyOpened.opened(store.currentSongID(currentID))
             }
             .onDisappear {

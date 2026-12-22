@@ -22,8 +22,8 @@ final class SharedSongsTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: folder) }
 
-    private func store() -> ChurchStore {
-        let store = ChurchStore(directory: folder.appendingPathComponent("store", isDirectory: true))
+    private func store() -> Store {
+        let store = Store(directory: folder.appendingPathComponent("store", isDirectory: true))
         store.startJustMe(starterSongs: false)
         return store
     }

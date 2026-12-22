@@ -228,7 +228,7 @@ final class SyncDrawingTests: SyncTestCase {
         // The lineup arrives with the song on it and the leader shares. The server cannot move a note onto a lineup song, so the note is made again.
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changesJSON()) }
         await engine.syncNow()
-        XCTAssertEqual(store.thisSundayLineupSongID(song), lineupSong)
+        XCTAssertEqual(store.nextDateLineupSongID(song), lineupSong)
         store.setInkShared(true, for: song, key: "D", capo: 0, lyricsOnly: false, lineupSongID: lineupSong)
         await engine.syncNow()
         XCTAssertEqual(calls, ["POST - false", "DELETE 1", "POST \(lineupSong) true"])
@@ -254,7 +254,7 @@ final class SyncDrawingTests: SyncTestCase {
             posted.append((try! JSONSerialization.jsonObject(with: body) as! [String: Any])["lineupSongID"] as? String)
             return (200, self.storedNote(from: body, id: self.note1, authorID: self.me).replacingOccurrences(of: self.song, with: serverID))
         }
-        store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: store.thisSunday.id)
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: store.nextDate.id)
         await engine.syncNow()
         XCTAssertEqual(store.currentSongID("grace"), serverID)
         XCTAssertEqual(store.outbox, [])

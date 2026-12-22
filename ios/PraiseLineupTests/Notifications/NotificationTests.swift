@@ -88,8 +88,8 @@ final class NotificationTests: XCTestCase {
     /// Intent (PLS-350): a tapped "A post was reported" push opens the leader's review list on Team, and a tapped "Schedule changed" push
     /// opens that date on Sunday; every other kind still opens Sunday or Team.
     func testATappedPushOpensItsSectionAndAReportOrAMovedDateItsPage() {
-        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"lineup"}"#)), .section(.sunday), "a setlist push that names no date still opens Sunday")
-        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"rota"}"#)), .section(.sunday))
+        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"lineup"}"#)), .section(.lineup), "a setlist push that names no date still opens Sunday")
+        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"rota"}"#)), .section(.lineup))
         for kind in ["lineup", "rota", "unavailable"] {
             let named = PushDestination(userInfo: payload(#"{"kind":"\#(kind)","teamID":"\#(team)","sundayID":"\#(sundayID)"}"#))
             XCTAssertEqual(named.page, .date(sundayID), "\(kind) opens that date's page, as moved does")
@@ -105,7 +105,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(reported.page, .reports)
 
         let date = PushDestination(userInfo: payload(moved))
-        XCTAssertEqual(date.section, .sunday)
+        XCTAssertEqual(date.section, .lineup)
         XCTAssertEqual(date.page, .date(sundayID), "the date's page, under the id the app keeps a server date by")
         XCTAssertEqual(date.team, UUID(uuidString: team))
     }
@@ -135,7 +135,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertFalse(settings.allows(userInfo: payload(reminder([holy]))))
 
         let date = PushDestination(userInfo: payload(reminder([holy])))
-        XCTAssertEqual(date.section, .sunday)
+        XCTAssertEqual(date.section, .lineup)
         XCTAssertEqual(date.page, .date(sundayID))
         XCTAssertEqual(date.team, UUID(uuidString: team))
     }
@@ -200,7 +200,7 @@ final class NotificationTests: XCTestCase {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
         return AccountModel(
-            store: ChurchStore(directory: dir), storage: MemorySessionStorage(token: token), baseURL: URL(string: "https://pe.test")!,
+            store: Store(directory: dir), storage: MemorySessionStorage(token: token), baseURL: URL(string: "https://pe.test")!,
             session: URLSession(configuration: config))
     }
 
@@ -265,10 +265,10 @@ final class NotificationTests: XCTestCase {
 
     // MARK: Calendar
 
-    private func sunday(_ day: Int, _ assignments: [String: PersonKey]) -> Service {
-        Service(id: "s\(day)", date: Service.sunday(year: 2026, month: 11, day: day), assignments: assignments)
+    private func sunday(_ day: Int, _ assignments: [String: PersonKey]) -> GroupDate {
+        GroupDate(id: "s\(day)", date: GroupDate.sunday(year: 2026, month: 11, day: day), assignments: assignments)
     }
-    private let now = Service.sunday(year: 2026, month: 10, day: 30)
+    private let now = GroupDate.sunday(year: 2026, month: 10, day: 30)
 
     private final class RecordingCalendar: CalendarWriting {
         var allows = true
@@ -288,13 +288,13 @@ final class NotificationTests: XCTestCase {
     }
 
     func testOneEventPerUpcomingServiceWithThePersonsPartsAndNothingForOthersOrThePast() {
-        let anna = SampleChurch.schedule
+        let anna = SampleGroup.schedule
         let plan = CalendarPlan.entries(services: anna, me: "Anna Visser", team: "Sunday band", now: now)
         XCTAssertEqual(Set(plan.keys), ["n1", "n8", "n22"], "the 15 November Sunday has Anna on no part")
         XCTAssertEqual(plan["n1"]?.title, "Sunday band · Leader, Acoustic guitar")
-        XCTAssertEqual(plan["n1"]?.start, Service.sunday(year: 2026, month: 11, day: 1))
-        XCTAssertEqual(plan["n1"]?.end, Service.sunday(year: 2026, month: 11, day: 1).addingTimeInterval(90 * 60))
-        let past = CalendarPlan.entries(services: anna, me: "Anna Visser", team: "Sunday band", now: Service.sunday(year: 2026, month: 11, day: 10))
+        XCTAssertEqual(plan["n1"]?.start, GroupDate.sunday(year: 2026, month: 11, day: 1))
+        XCTAssertEqual(plan["n1"]?.end, GroupDate.sunday(year: 2026, month: 11, day: 1).addingTimeInterval(90 * 60))
+        let past = CalendarPlan.entries(services: anna, me: "Anna Visser", team: "Sunday band", now: GroupDate.sunday(year: 2026, month: 11, day: 10))
         XCTAssertEqual(Set(past.keys), ["n22"])
     }
 
@@ -339,9 +339,9 @@ final class NotificationTests: XCTestCase {
         calendar.refresh(services: services, me: "Daniel Bakker", team: "Sunday band", now: now)
         XCTAssertEqual(writer.events.count, 2)
 
-        calendar.forget(now: Service.sunday(year: 2026, month: 11, day: 4))
+        calendar.forget(now: GroupDate.sunday(year: 2026, month: 11, day: 4))
 
-        XCTAssertEqual(writer.events.values.map(\.start), [Service.sunday(year: 2026, month: 11, day: 1)], "the service on 1 November has passed and stays")
+        XCTAssertEqual(writer.events.values.map(\.start), [GroupDate.sunday(year: 2026, month: 11, day: 1)], "the service on 1 November has passed and stays")
         XCTAssertEqual(calendar.link, .off)
         XCTAssertNil(suite.object(forKey: "calendarOn"))
         XCTAssertNil(suite.object(forKey: "calendarWritten"))
@@ -357,7 +357,7 @@ final class NotificationTests: XCTestCase {
         let services = [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])]
         calendar.refresh(services: services, me: "Daniel Bakker", team: "Sunday band", now: now)
         writer.hasAccess = false
-        let afterTheFirst = Service.sunday(year: 2026, month: 11, day: 4)
+        let afterTheFirst = GroupDate.sunday(year: 2026, month: 11, day: 4)
 
         calendar.forget(now: afterTheFirst)
 
@@ -367,7 +367,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(relaunched.link, .removalOwed, "the owed removal outlives a relaunch")
         writer.hasAccess = true
         relaunched.refresh(services: [], me: "Daniel Bakker", team: "Sunday band", now: afterTheFirst)
-        XCTAssertEqual(writer.events.values.map(\.start), [Service.sunday(year: 2026, month: 11, day: 1)], "only the service still to come left")
+        XCTAssertEqual(writer.events.values.map(\.start), [GroupDate.sunday(year: 2026, month: 11, day: 1)], "only the service still to come left")
         XCTAssertEqual(relaunched.link, .off)
         XCTAssertNil(suite.object(forKey: "calendarWritten"))
     }
@@ -468,7 +468,7 @@ final class NotificationTests: XCTestCase {
 
     /// A member of a church on the server with Calendar on, in the live test server's answer shapes (as in `AccountTests` and
     /// `SyncTests`). Their team is not named like the sample team, so a real event and a sample one cannot be mistaken.
-    private func signedInWithCalendarOn(name: String) async -> (ChurchStore, AccountModel, CalendarSync, RecordingCalendar) {
+    private func signedInWithCalendarOn(name: String) async -> (Store, AccountModel, CalendarSync, RecordingCalendar) {
         let userID = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
         let churchID = "E982D215-C45E-4CA3-89E8-7E19F253B3B7"
         let teamID = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
@@ -490,7 +490,7 @@ final class NotificationTests: XCTestCase {
             "POST churches/\(churchID)/leave": (204, ""),
             "DELETE me": (204, ""),
         ]
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
         let account = AccountModel(
@@ -550,7 +550,7 @@ final class NotificationTests: XCTestCase {
         let calendar = CalendarSync(writer: EventKitCalendar(), defaults: suite)
         await calendar.turnOn()
         let start = Date().addingTimeInterval(3 * 86_400)
-        func service(_ roles: [String: PersonKey]) -> Service { Service(id: "live", date: start, assignments: roles) }
+        func service(_ roles: [String: PersonKey]) -> GroupDate { GroupDate(id: "live", date: start, assignments: roles) }
         func found() -> [EKEvent] {
             let store = EKEventStore()
             return store.events(

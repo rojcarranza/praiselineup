@@ -14,7 +14,7 @@ final class StageRequest {
 
     /// True for the address a widget opens: `praiselineup://stage`.
     static func matches(_ url: URL) -> Bool {
-        url.scheme == ThisSundaySnapshot.stageURL.scheme && url.host == ThisSundaySnapshot.stageURL.host
+        url.scheme == NextDateSnapshot.stageURL.scheme && url.host == NextDateSnapshot.stageURL.host
     }
 }
 
@@ -46,29 +46,29 @@ struct PraiseLineupShortcuts: AppShortcutsProvider {
 /// widget is asked to read it again.
 @MainActor
 enum WidgetSnapshot {
-    static func make(from store: ChurchStore) -> ThisSundaySnapshot {
+    static func make(from store: Store) -> NextDateSnapshot {
         if store.isJustMe {
-            return ThisSundaySnapshot(
+            return NextDateSnapshot(
                 groupName: store.setlist.name, isPractice: true, date: nil, place: "",
                 songs: store.setlistSongs.map { .init(title: $0.title, key: $0.key) })
         }
-        let sunday = store.thisSunday
+        let sunday = store.nextDate
         // A member sees the songs once the leader has published them, as This Sunday does.
         let visible = store.isLeader || sunday.lineup.teamSees
-        return ThisSundaySnapshot(
+        return NextDateSnapshot(
             groupName: store.teamName, isPractice: false, date: sunday.date, place: sunday.place,
             songs: visible ? store.lineup.map { .init(title: $0.title, key: $0.key) } : [])
     }
 
-    static func publish(_ snapshot: ThisSundaySnapshot) {
-        guard ThisSundaySnapshot.read() != snapshot else { return }
+    static func publish(_ snapshot: NextDateSnapshot) {
+        guard NextDateSnapshot.read() != snapshot else { return }
         PLLog.attempt("Writing the widget's lineup", in: PLLog.share) { try snapshot.write() }
         WidgetCenter.shared.reloadAllTimelines()
     }
 }
 
 private struct KeepsWidgetCurrent: ViewModifier {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     func body(content: Content) -> some View {
         let snapshot = WidgetSnapshot.make(from: store)
         content.task(id: snapshot) { WidgetSnapshot.publish(snapshot) }

@@ -4,7 +4,7 @@ import Foundation
 /// sign-in token, `justMe` and a missing group used to say between them, and gives the two states nothing named: the groups being
 /// read, and a session the server ended.
 ///
-/// `ChurchState` holds the value and `ChurchState.move(_:)` is the only thing that writes it; `after(_:)` is the pure step.
+/// `SavedState` holds the value and `SavedState.move(_:)` is the only thing that writes it; `after(_:)` is the pure step.
 /// The cases carry the person's id (the rest of who they are lives in `AccountSnapshot`).
 enum Session: Codable, Equatable {
     /// Nobody is signed in: first run, or Just me.

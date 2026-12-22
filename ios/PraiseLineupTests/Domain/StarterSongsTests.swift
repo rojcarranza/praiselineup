@@ -8,7 +8,7 @@ import XCTest
 final class StarterSongsTests: XCTestCase {
     private var dir: URL!
     private let userID = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
-    private let starterIDs = SampleChurch.allStarters.map(\.id)
+    private let starterIDs = SampleGroup.allStarters.map(\.id)
 
     override func setUp() async throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-starter-\(UUID().uuidString)", isDirectory: true)
@@ -16,8 +16,8 @@ final class StarterSongsTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func model(token: String? = nil) -> (AccountModel, ChurchStore) {
-        let store = ChurchStore(directory: dir)
+    private func model(token: String? = nil) -> (AccountModel, Store) {
+        let store = Store(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
         let account = AccountModel(
@@ -30,7 +30,7 @@ final class StarterSongsTests: XCTestCase {
     }
 
     func testAFreshInstallHidesEveryStarterSongFromEveryList() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         XCTAssertFalse(store.showStarterSongs)
         XCTAssertTrue(store.songs.isEmpty)
     }
@@ -39,18 +39,18 @@ final class StarterSongsTests: XCTestCase {
     /// Be Thou My Vision. The eight first starter songs leave the Library and every list that offers songs; the starter library of
     /// PLS-347 is what the switch lists. A setlist saved with one of them before the update still plays it after a relaunch.
     func testTheOldStarterSongsAreInNoListButASetlistThatUsesOneStillPlaysIt() throws {
-        let old = Set(SampleChurch.songs.map(\.id))
+        let old = Set(SampleGroup.songs.map(\.id))
         let kept = try XCTUnwrap(StarterLibrary.songs.first)
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.startJustMe(starterSongs: true)
         store.saveSetlist(PersonalSetlist(name: "Sunday at home", songIDs: ["grace", "wayfaring", kept.id]))
         store.setReady(true, for: "grace")
 
-        let again = ChurchStore(directory: dir)
+        let again = Store(directory: dir)
         XCTAssertEqual(again.songs.map(\.id), StarterLibrary.songs.map(\.id), "the Library lists the starter library and nothing else, in its order")
         XCTAssertTrue(again.librarySongs.allSatisfy { !old.contains($0.song.id) }, "no old starter song is listed")
         XCTAssertEqual(again.stageSongs(on: nil).map(\.id), ["grace", "wayfaring", kept.id], "the setlist still plays every song it had")
-        XCTAssertEqual(again.song("grace")?.chordPro, SampleChurch.songs.first { $0.id == "grace" }?.chordPro, "with its chart")
+        XCTAssertEqual(again.song("grace")?.chordPro, SampleGroup.songs.first { $0.id == "grace" }?.chordPro, "with its chart")
         XCTAssertTrue(again.isReady("grace"), "and its ready mark")
     }
 
@@ -58,24 +58,24 @@ final class StarterSongsTests: XCTestCase {
     /// A start that asks for the Songbook (`starterSongs: true`, as tests and pictures do) lists all of it; a plain new start lists no songs
     /// (PLS-1074, `FirstSongsTests`).
     func testChoosingJustMeTurnsTheStarterSongsOnAndListsAllOfThem() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.startJustMe(starterSongs: true)
         XCTAssertTrue(store.showStarterSongs)
         XCTAssertEqual(Set(store.songs.map(\.id)), Set(starterIDs))
-        XCTAssertTrue(ChurchStore(directory: dir).showStarterSongs, "and after a relaunch")
+        XCTAssertTrue(Store(directory: dir).showStarterSongs, "and after a relaunch")
         store.setShowStarterSongs(false)
         XCTAssertTrue(store.songs.isEmpty, "turning the switch off hides them as before")
     }
 
     func testAnInstallWhoseSwitchIsAlreadySetKeepsItAtJustMe() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.setShowStarterSongs(false)
         store.startJustMe()
         XCTAssertFalse(store.showStarterSongs, "an off that was chosen stays off")
     }
 
     func testLaunchStartsKeepTheirListsAsTheyWere() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.startJustMe(starterSongs: false)
         XCTAssertTrue(store.songs.isEmpty)
     }
@@ -106,7 +106,7 @@ final class StarterSongsTests: XCTestCase {
     }
 
     func testSwitchingOnListsThemAndStageAndSetlistsFindThemEitherWay() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.startJustMe()
         store.saveSetlist(PersonalSetlist(name: "x", songIDs: ["river-pray", "grace"]))
         XCTAssertEqual(store.stageSongs(on: nil).map(\.id), ["river-pray", "grace"], "a setlist still plays a hidden starter song")
@@ -120,28 +120,28 @@ final class StarterSongsTests: XCTestCase {
     }
 
     func testOwnAndChurchSongsStayWhileStarterSongsAreHidden() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.add(Song(id: "mine", title: "Mine", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "[G]La"))
         XCTAssertEqual(store.songs.map(\.id), ["mine"])
     }
 
     /// An edit to a starter song made while signed out is the song every page then opens: the bundled one does not hide it.
     func testAStarterEditedWhileSignedOutOpensAsEdited() throws {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         var abide = try XCTUnwrap(store.song("abide"))
         XCTAssertFalse(abide.chordPro.contains("{x_beats: 2 4 4}"))
         abide.chordPro = "{x_beats: 2 4 4}\n" + abide.chordPro
         XCTAssertTrue(store.add(abide))
         XCTAssertEqual(store.song("abide")?.chordPro, abide.chordPro)
-        XCTAssertEqual(ChurchStore(directory: dir).song("abide")?.chordPro, abide.chordPro, "and after a relaunch")
+        XCTAssertEqual(Store(directory: dir).song("abide")?.chordPro, abide.chordPro, "and after a relaunch")
         store.setShowStarterSongs(true)
         XCTAssertEqual(store.songs.filter { $0.id == "abide" }.count, 1, "the list shows it once")
     }
 
     func testTheSettingSurvivesARelaunch() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.setShowStarterSongs(true)
-        XCTAssertTrue(ChurchStore(directory: dir).showStarterSongs)
+        XCTAssertTrue(Store(directory: dir).showStarterSongs)
     }
 
     func testSignedInTheSwitchGoesToTheServerAndAnotherDeviceFollowsIt() async {
@@ -157,7 +157,7 @@ final class StarterSongsTests: XCTestCase {
         // A second device that never turned it on signs in as the same person and restores.
         let other = FileManager.default.temporaryDirectory.appendingPathComponent("pl-starter-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: other) }
-        let secondStore = ChurchStore(directory: other)
+        let secondStore = Store(directory: other)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
         let second = AccountModel(
@@ -193,7 +193,7 @@ final class StarterSongsTests: XCTestCase {
 
     /// Library fixes (PLS-492 starter-switch-stale-send): flip off, then on; the server's answer for the earlier flip must not clear the unsent mark.
     func testAnAnswerForAnEarlierFlipLeavesTheLastFlipUnsent() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(uuidString: userID)!, displayName: "Anna", ageConfirmed16: true)))
         store.setShowStarterSongs(false)
         store.setShowStarterSongs(true)

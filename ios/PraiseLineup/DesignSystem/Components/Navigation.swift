@@ -197,8 +197,8 @@ private struct KeyboardFittedDetent: ViewModifier {
 /// What a sheet or full-screen cover is handed again from the screen that opens it.
 ///
 /// An iPad app running on a Mac draws a sheet's or full-screen cover's content without the objects its presenter has in the environment,
-/// where an iPhone and an iPad pass them on: the first `@Environment(ChurchStore.self)` in the panel stops the app with "No Observable
-/// object of type ChurchStore found" (PLS-922, measured on macOS 27 running the iOS 27 app; Add a song of your own, Build a setlist and
+/// where an iPhone and an iPad pass them on: the first `@Environment(Store.self)` in the panel stops the app with "No Observable
+/// object of type Store found" (PLS-922, measured on macOS 27 running the iOS 27 app; Add a song of your own, Build a setlist and
 /// stage mode all closed the app). Each place that puts objects in the environment for the screens below adds a layer that puts them in
 /// again, and `plSheet` and `plFullScreenCover` apply every layer to what they present, so every panel goes through those two.
 /// This file also builds into the Share extension, which names none of the app's objects and adds no layer.

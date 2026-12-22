@@ -12,10 +12,10 @@ import XCTest
 /// Each screen's call is the one the screen makes: `LibraryListView` and `AddToLineupSheet` ask `songs(in:query:tags:)` and `tags(in:)`.
 @MainActor
 final class SongsSpeedTests: XCTestCase {
-    private var store: ChurchStore!
+    private var store: Store!
 
     override func setUp() async throws {
-        store = ChurchStore(directory: nil)
+        store = Store(directory: nil)
         store.seedTwoGroups()
         store.seedLargeChurch(songs: 5000)
         _ = store.library

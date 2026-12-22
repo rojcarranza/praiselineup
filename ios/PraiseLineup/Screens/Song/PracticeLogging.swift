@@ -9,7 +9,7 @@ private struct LogsPractice: ViewModifier {
     /// The song page's own click or band is sounding. A section loop plays through the click, so its time counts too.
     var playing: Bool
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(PracticeModel.self) private var practice
 
     /// How often time played is written while it goes on, so a page that is killed loses at most this much.

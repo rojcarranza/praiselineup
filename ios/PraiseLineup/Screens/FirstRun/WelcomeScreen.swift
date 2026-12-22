@@ -6,7 +6,7 @@ import SwiftUI
 /// A Just me player who later starts or joins a group comes back here from Practice or Groups; `FirstRunFlow` holds the page and decides where Back goes.
 struct WelcomeScreen: View {
     @Environment(AccountModel.self) private var account
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(DisplaySettings.self) private var settings
     @Environment(\.authorizationController) private var authorization
     /// The page `FirstRunFlow` has up; `.closed` with no identity yet reads as Welcome.
@@ -45,7 +45,7 @@ struct WelcomeScreen: View {
                 code: code, back: { send(.back) }, onJoined: { if let id = account.snapshot?.church?.id { send(.joined(id)) } },
                 onSignedIn: { send(.signedIn(hasGroups: $0)) })
         case .create(let kind):
-            if kind == .band { StartBandStep(back: { send(.back) }, send: send) } else { CreateChurchStep(back: { send(.back) }, send: send) }
+            if kind == .band { StartBandStep(back: { send(.back) }, send: send) } else { CreateGroupStep(back: { send(.back) }, send: send) }
         case .made(let id): MadeStep(id: id, back: { send(.back) }, send: send)
         case .invite: InviteStep { send(.done) }
         }
@@ -465,7 +465,7 @@ private struct JoinStep: View {
     }
 }
 
-private struct CreateChurchStep: View {
+private struct CreateGroupStep: View {
     @Environment(AccountModel.self) private var account
     @Environment(\.authorizationController) private var authorization
     @Environment(SignInRequest.self) private var signInRequest
@@ -494,7 +494,7 @@ private struct CreateChurchStep: View {
                 Task {
                     let wasSignedIn = account.isSignedIn
                     guard await signInRequest.signIn(account, authorization), await account.ensureName() else { return }
-                    let ok = await account.createChurch(name: name, country: country, ccli: ccli, team: team, freshSignIn: !wasSignedIn)
+                    let ok = await account.createGroup(name: name, country: country, ccli: ccli, team: team, freshSignIn: !wasSignedIn)
                     FirstRunMade.report(ok, account: account, send: send)
                 }
             }

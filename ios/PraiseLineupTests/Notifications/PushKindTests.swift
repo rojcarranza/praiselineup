@@ -33,9 +33,9 @@ final class PushKindTests: XCTestCase {
     private func destinations() -> [String: (section: AppSection, page: PushPage?)] {
         [
             "post": (.team, nil), "announcement": (.team, nil),
-            "lineup": (.sunday, .date(sunday)), "rota": (.sunday, .date(sunday)), "unavailable": (.sunday, .date(sunday)),
-            "moved": (.sunday, .date(sunday)), "reminder": (.sunday, .date(sunday)),
-            "report": (.team, .reports), "event": (.sunday, .event("00000000-0000-4000-8000-000000000005")),
+            "lineup": (.lineup, .date(sunday)), "rota": (.lineup, .date(sunday)), "unavailable": (.lineup, .date(sunday)),
+            "moved": (.lineup, .date(sunday)), "reminder": (.lineup, .date(sunday)),
+            "report": (.team, .reports), "event": (.lineup, .event("00000000-0000-4000-8000-000000000005")),
         ]
     }
 

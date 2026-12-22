@@ -35,8 +35,8 @@ final class PlusTests: XCTestCase {
     }
 
     /// A device of Sam's. `server` answers its requests: `StubServer`'s canned answers, or `SyncStub` where a test serves songs.
-    private func device(_ name: String = "iphone", server: URLProtocol.Type = StubServer.self) -> (PlusModel, AccountModel, ChurchStore) {
-        let store = ChurchStore(directory: dir.appendingPathComponent(name))
+    private func device(_ name: String = "iphone", server: URLProtocol.Type = StubServer.self) -> (PlusModel, AccountModel, Store) {
+        let store = Store(directory: dir.appendingPathComponent(name))
         store.startJustMe()
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [server]
@@ -204,7 +204,7 @@ final class PlusTests: XCTestCase {
         await phoneAccount.signInForTest(id: "sam", name: "Sam")
         phoneStore.grantPlus()
         let mine = (1...600).map { n in
-            var song = SampleChurch.songs[n % SampleChurch.songs.count]
+            var song = SampleGroup.songs[n % SampleGroup.songs.count]
             song.id = "mine-\(n)"
             song.title += " \(n)"
             song.starter = false

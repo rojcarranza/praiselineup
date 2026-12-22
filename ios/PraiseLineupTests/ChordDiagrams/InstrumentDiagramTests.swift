@@ -13,7 +13,7 @@ import Testing
 /// offline. Builds on PLS-297." The ukulele shapes are bundled from chords-db and the keyboard is worked out on the device, so these read
 /// what the chord sheet draws for the starter songs' own chords, in every key and with a capo, with nothing from the network.
 @Suite struct InstrumentDiagramTests {
-    static let songs = StarterLibrary.songs + SampleChurch.songs
+    static let songs = StarterLibrary.songs + SampleGroup.songs
 
     /// Each open string's pitch class, low string to high, as chords-db lists the frets: guitar E A D G B E, ukulele G C E A.
     static let openStrings: [DiagramInstrument: [Int]] = [.guitar: [4, 9, 2, 7, 11, 4], .ukulele: [7, 0, 4, 9]]

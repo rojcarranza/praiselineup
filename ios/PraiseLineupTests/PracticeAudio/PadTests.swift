@@ -61,7 +61,7 @@ struct PadTests {
     /// This Sunday's sample lineup: Holy, Holy, Holy in D, Come Thou Fount in D, then It Is Well with My Soul in C. The pad comes in on D,
     /// plays on unbroken into the next song in D, crosses to C with both keys sounding halfway and never a quiet moment, and fades out.
     @Test func thePadFollowsTheLineupAndFadesAcrossOnASongChange() async throws {
-        let keys = try ["holy", "fount", "well"].map { id in try #require(SampleChurch.songs.first { $0.id == id }?.key) }
+        let keys = try ["holy", "fount", "well"].map { id in try #require(SampleGroup.songs.first { $0.id == id }?.key) }
         #expect(keys == ["D", "D", "C"], "the sample lineup's keys changed: \(keys)")
         let d = try #require(PadSound.pitchClass(ofKey: keys[0]))
         let c = try #require(PadSound.pitchClass(ofKey: keys[2]))

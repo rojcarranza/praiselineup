@@ -66,7 +66,7 @@ struct UpdateMeBody: Encodable {
     var ageConfirmed16: Bool?
     var showStarterSongs: Bool?
 }
-struct CreateChurchBody: Encodable {
+struct CreateGroupBody: Encodable {
     var name: String
     var country: String?
     var ccliLicenceNumber: String?
@@ -75,7 +75,7 @@ struct CreateChurchBody: Encodable {
     var part: String?
     var clientID: UUID?
 }
-struct ChurchDTO: Codable, Hashable {
+struct GroupDTO: Codable, Hashable {
     var id: UUID
     var name: String
     var country: String
@@ -157,7 +157,7 @@ struct MemberDTO: Codable, Hashable {
 }
 struct TransferBody: Encodable { var toUserID: UUID }
 /// A group's new name: the server trims it and cuts it to 80 characters, as when the group was made.
-struct ChurchNameBody: Encodable { var name: String }
+struct GroupNameBody: Encodable { var name: String }
 struct CreateInviteBody: Encodable { var teamID: UUID }
 struct InviteDTO: Codable, Hashable {
     var code: String
@@ -206,7 +206,7 @@ struct InvitePreviewDTO: Codable, Hashable {
 /// What the app keeps of the signed-in person between launches, so it opens signed in and shows the church offline.
 struct AccountSnapshot: Codable, Hashable {
     var user: UserDTO
-    var church: ChurchDTO?
+    var church: GroupDTO?
     var teamID: UUID?
     var teamName: String?
     var members: [MemberDTO] = []

@@ -5,7 +5,7 @@ import SwiftUI
 struct EarlierDatesBlock: View {
     var onOpen: (LineupDate) -> Void
     var onAll: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         let dates = store.earlierDates(perGroup: 2)
@@ -35,7 +35,7 @@ struct EarlierDatesScreen: View {
     /// Lineup opens the date's group and pushes its page itself; nil (Schedule) lets this page push the date's page above it.
     var onOpen: ((LineupDate) -> Void)?
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var opened: String?
 
     var body: some View {

@@ -14,7 +14,7 @@ extension LaunchState {
     }
 
     #if DEBUG
-        @MainActor func seedAway(in store: ChurchStore) {
+        @MainActor func seedAway(in store: Store) {
             if let mine = sampleAway[store.me.name] { store.setMyAway(mine) }
         }
     #endif

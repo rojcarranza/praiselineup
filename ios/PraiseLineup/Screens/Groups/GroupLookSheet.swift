@@ -6,7 +6,7 @@ struct GroupLookSheet: View {
     let groupID: UUID
     var onClose: () -> Void
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @State private var draft = GroupLook(icon: .church, color: .green)
     @State private var loaded = false

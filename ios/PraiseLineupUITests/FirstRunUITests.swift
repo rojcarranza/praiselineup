@@ -128,7 +128,7 @@ final class FirstRunUITests: UITestCase {
     // MARK: Journeys
 
     /// Create a church as a new person, see the invite, land on This Sunday as its leader, and see the server's member list.
-    func testSignInCreateChurchAndSeeMembersThenDeleteTheAccount() {
+    func testSignInCreateGroupAndSeeMembersThenDeleteTheAccount() {
         let id = "ui-leader-\(UUID().uuidString.prefix(8))"
         let app = launch(id, name: "Anna Visser")
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "a fresh app opens on Welcome")

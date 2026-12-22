@@ -9,7 +9,7 @@ struct PracticeScreen: View {
     /// Shows the Library tab, where a Getting started step happens.
     var onLibrary: () -> Void = {}
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var showPlus = false
     @State private var editingSetlist = false
     @State private var showWhere = false
@@ -80,7 +80,7 @@ struct PracticeScreen: View {
             }
         } else {
             let used = store.ownSongCount
-            let limit = ChurchStore.freeSongLimit
+            let limit = Store.freeSongLimit
             PLCard {
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
                     Text("\(min(used, limit)) of \(limit) free songs").plText(.headline).accessibilityIdentifier("free-songs-count")
@@ -124,7 +124,7 @@ struct PracticeScreen: View {
                             .accessibilityIdentifier("build-setlist")
                     } else {
                         Text(store.setlist.name).plText(.headline)
-                        Text(ChurchStore.setlistSummary(count: songs.count)).plText(.subhead, color: PLColor.textSecondary)
+                        Text(Store.setlistSummary(count: songs.count)).plText(.subhead, color: PLColor.textSecondary)
                         PLButton(title: "Start stage mode", size: .lg, icon: "play", full: true, action: onStage)
                         PLButton(title: "Edit setlist", variant: .plain, full: true) { openSetlist() }
                     }
@@ -143,7 +143,7 @@ struct SetlistEditorSheet: View {
     var onClose: () -> Void
     /// Shows the Library, for a person with no songs to pick.
     var onLibrary: () -> Void = {}
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var draft = PersonalSetlist()
     @State private var pickingSongbook = false
 

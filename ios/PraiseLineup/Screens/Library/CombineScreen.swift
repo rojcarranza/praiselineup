@@ -7,14 +7,14 @@ struct CombineScreen: View {
     var onSaved: (Song) -> Void
     var onBack: (() -> Void)?
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(LeaveGate.self) private var gate
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var name = ""
     @State private var firstID = ""
     @State private var secondID = ""
-    @State private var picks: [ChurchStore.CombinePick] = []
+    @State private var picks: [Store.CombinePick] = []
     @State private var key = ""
     @State private var seeded = false
     /// Where the combined song goes, taken when the page opened: on iPad the Library's plus button beside this page sets the store's pick
@@ -108,12 +108,12 @@ struct CombineScreen: View {
 
     private func save() {
         guard let first, let second else { return }
-        let song = ChurchStore.combined(name: name, first: first, second: second, picks: picks, key: key)
+        let song = Store.combined(name: name, first: first, second: second, picks: picks, key: key)
         store.add(song, to: startedFor)
         onSaved(song)
     }
 
-    private func label(_ pick: ChurchStore.CombinePick) -> (section: String, song: String) {
+    private func label(_ pick: Store.CombinePick) -> (section: String, song: String) {
         guard let song = store.song(pick.songID), song.chart.sections.indices.contains(pick.sectionIndex) else { return ("", "") }
         let s = song.chart.sections[pick.sectionIndex]
         return (s.label ?? s.repeatOf.map { String(localized: "\($0) again") } ?? String(localized: "Section \(pick.sectionIndex + 1)"), song.title)
@@ -132,7 +132,7 @@ struct CombineScreen: View {
             picks.removeAll { $0.songID != firstID && $0.songID != secondID }
         }
         .onChange(of: secondID) { _, _ in
-            if let first, let second { key = ChurchStore.combineKey(key, first: first, second: second) }
+            if let first, let second { key = Store.combineKey(key, first: first, second: second) }
             picks.removeAll { $0.songID != firstID && $0.songID != secondID }
         }
         PLCard {
@@ -186,7 +186,7 @@ struct CombineScreen: View {
 
     private struct PickRow: Identifiable {
         var id: Int
-        var pick: ChurchStore.CombinePick
+        var pick: Store.CombinePick
     }
     private var pickRows: [PickRow] { picks.enumerated().map { PickRow(id: $0.offset, pick: $0.element) } }
 
@@ -262,7 +262,7 @@ struct CombineScreen: View {
 
     @ViewBuilder private var preview: some View {
         if let first, let second, !picks.isEmpty {
-            let song = ChurchStore.combined(name: name, first: first, second: second, picks: picks, key: key, id: "preview")
+            let song = Store.combined(name: name, first: first, second: second, picks: picks, key: key, id: "preview")
             PLCard {
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
                     Text(verbatim: song.title.isEmpty ? String(localized: "Preview") : song.title).plText(.displayS)
@@ -287,7 +287,7 @@ private struct CombineSongSheet: View {
     let title: String
     var onPick: (String) -> Void
     var onClose: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var query = ""
 
     var body: some View {

@@ -20,15 +20,15 @@ final class StoreRedrawTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func seeded() -> ChurchStore {
+    private func seeded() -> Store {
         // A folder of its own for each store, so a second one in the same test does not read the first one's saved file.
-        let store = ChurchStore(directory: dir.appendingPathComponent(UUID().uuidString, isDirectory: true))
+        let store = Store(directory: dir.appendingPathComponent(UUID().uuidString, isDirectory: true))
         store.seedTwoGroups()
         return store
     }
 
     /// True when `write` told the reader to redraw.
-    private func told(_ store: ChurchStore, reading read: @escaping (ChurchStore) -> Void, after write: (ChurchStore) -> Void) -> Bool {
+    private func told(_ store: Store, reading read: @escaping (Store) -> Void, after write: (Store) -> Void) -> Bool {
         let redraws = Redraws()
         withObservationTracking({ read(store) }, onChange: { redraws.count += 1 })
         write(store)
@@ -40,13 +40,13 @@ final class StoreRedrawTests: XCTestCase {
 
     private let drawing = InkGroup(anchor: InkAnchor(section: 0, line: 0, segment: 1), drawing: Data([1]))
 
-    private func draw(_ store: ChurchStore) { store.setInk([drawing], for: ownSong, key: "D", capo: 0, lyricsOnly: false) }
-    private func note(_ store: ChurchStore) { store.setLineNote("Hold the last chord", for: churchSong, section: 0, line: 0) }
-    private func endSyncRound(_ store: ChurchStore) { store.recordSync(at: Date(timeIntervalSince1970: 1_700_000_000), since: nil) }
-    private func addSong(_ store: ChurchStore) {
+    private func draw(_ store: Store) { store.setInk([drawing], for: ownSong, key: "D", capo: 0, lyricsOnly: false) }
+    private func note(_ store: Store) { store.setLineNote("Hold the last chord", for: churchSong, section: 0, line: 0) }
+    private func endSyncRound(_ store: Store) { store.recordSync(at: Date(timeIntervalSince1970: 1_700_000_000), since: nil) }
+    private func addSong(_ store: Store) {
         _ = store.add(Song(id: "own-new", title: "New", artist: "Ruth", key: "G", time: "4/4", bpm: 80, chordPro: "[G]Hello"))
     }
-    private func markProgress(_ store: ChurchStore) { store.setProgress(.learning, for: ownSong) }
+    private func markProgress(_ store: Store) { store.setProgress(.learning, for: ownSong) }
 
     func testWritingInkDoesNotTellAReaderOfSongs() {
         XCTAssertFalse(told(seeded(), reading: { _ = $0.songs }, after: draw))
@@ -72,7 +72,7 @@ final class StoreRedrawTests: XCTestCase {
     func testATeamTempoOnAStarterSongTellsAReaderOfSongsAndOfTheLibrary() {
         let starter = seeded().songbookSongs.first?.id
         XCTAssertNotNil(starter)
-        let setTempo: (ChurchStore) -> Void = { store in store.mutate { $0.teamBpm[starter ?? ""] = 97 } }
+        let setTempo: (Store) -> Void = { store in store.mutate { $0.teamBpm[starter ?? ""] = 97 } }
         XCTAssertTrue(told(seeded(), reading: { _ = $0.songs }, after: setTempo))
         XCTAssertTrue(told(seeded(), reading: { _ = $0.library }, after: setTempo))
     }
@@ -84,7 +84,7 @@ final class StoreRedrawTests: XCTestCase {
                 seeded(),
                 reading: {
                     _ = $0.isJustMe
-                    _ = $0.thisSunday
+                    _ = $0.nextDate
                     _ = $0.song(self.ownSong)
                 }, after: endSyncRound))
         XCTAssertFalse(
@@ -97,13 +97,13 @@ final class StoreRedrawTests: XCTestCase {
     }
 
     /// The reads a screen makes through the area stores: the person, the song page and the date page. Ink, notes and settings are other areas.
-    private func screenReads(_ store: ChurchStore) {
+    private func screenReads(_ store: Store) {
         _ = store.isJustMe
         _ = store.account
         _ = store.me
         _ = store.song(ownSong)
-        _ = store.thisSunday
-        _ = store.lineup(for: store.thisSunday.id)
+        _ = store.nextDate
+        _ = store.lineup(for: store.nextDate.id)
         // The song page's and the Sunday page's own reads, then every other read a screen makes (`contentReads`).
         _ = store.currentSongID(ownSong)
         _ = store.canRemove(ownSong)
@@ -112,15 +112,15 @@ final class StoreRedrawTests: XCTestCase {
         _ = store.churchName
         _ = store.teamName
         _ = store.parts
-        _ = store.myRoles(in: store.thisSunday)
+        _ = store.myRoles(in: store.nextDate)
         _ = store.isReady(ownSong)
         contentReads(store)
     }
 
     /// Every other member the screens read from the store, taken from `Screens/` and `App/`: each answers from the areas it shows (content:
     /// songs, dates, groups, ready marks), so a write to ink, notes or settings does not tell it.
-    private func contentReads(_ store: ChurchStore) {
-        let service = store.thisSunday
+    private func contentReads(_ store: Store) {
+        let service = store.nextDate
         _ = store.people
         _ = store.identity
         _ = store.isTeammateReady(store.me)
@@ -174,9 +174,9 @@ final class StoreRedrawTests: XCTestCase {
 
     func testAnEditToTheSongOrTheDateOrThePersonTellsThatReader() {
         XCTAssertTrue(told(seeded(), reading: { _ = $0.me }, after: { $0.setMe("Ruth") }))
-        // The date's id is taken before the read, so the read registers only what `lineup(for:)` itself reads, not `thisSunday`'s areas.
+        // The date's id is taken before the read, so the read registers only what `lineup(for:)` itself reads, not `nextDate`'s areas.
         let lineupStore = seeded()
-        let date = lineupStore.thisSunday.id
+        let date = lineupStore.nextDate.id
         XCTAssertTrue(
             told(
                 lineupStore, reading: { _ = $0.lineup(for: date) },
@@ -198,7 +198,7 @@ final class StoreRedrawTests: XCTestCase {
         own.own = true
         XCTAssertTrue(told(seeded(), reading: { _ = $0.ownSongCount }, after: { _ = $0.add(own) }), "songs")
         let dated = seeded()
-        let date = dated.thisSunday.id
+        let date = dated.nextDate.id
         XCTAssertTrue(
             told(
                 dated, reading: { _ = $0.lookup(date) },
@@ -210,7 +210,7 @@ final class StoreRedrawTests: XCTestCase {
 
     func testMarkingASongReadyTellsAReaderOfThatMark() {
         let store = seeded()
-        let date = store.thisSunday.id
+        let date = store.nextDate.id
         XCTAssertTrue(told(store, reading: { _ = $0.isReady(self.ownSong, on: date) }, after: { $0.setReady(true, for: self.ownSong) }))
     }
 

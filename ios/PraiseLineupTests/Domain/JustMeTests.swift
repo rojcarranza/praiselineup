@@ -7,8 +7,8 @@ import XCTest
 /// group", and "Just me ... Its songs stay on the device".
 @MainActor
 final class JustMeTests: XCTestCase {
-    private func makeStore() -> ChurchStore {
-        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-justme-\(UUID().uuidString)"))
+    private func makeStore() -> Store {
+        Store(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-justme-\(UUID().uuidString)"))
     }
 
     private func song(_ n: Int) -> Song {
@@ -58,15 +58,15 @@ final class JustMeTests: XCTestCase {
 
     func testJustMeSongsStayOnTheDeviceAndSurviveStartingAChurch() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-justme-\(UUID().uuidString)")
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.startJustMe()
         XCTAssertEqual(store.identity?.name, "You", "Just me has an identity with no sign-in")
         store.add(song(1))
         XCTAssertTrue(store.outbox.isEmpty, "nothing is queued for a server")
-        XCTAssertEqual(ChurchStore(directory: dir).ownSongCount, 1, "the song survives a relaunch")
+        XCTAssertEqual(Store(directory: dir).ownSongCount, 1, "the song survives a relaunch")
 
         let user = UserDTO(id: UUID(), displayName: "Daniel Bakker", ageConfirmed16: true)
-        let church = ChurchDTO(id: UUID(), name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .churchAdmin)
+        let church = GroupDTO(id: UUID(), name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .churchAdmin)
         store.setAccount(AccountSnapshot(user: user, church: church))
         XCTAssertFalse(store.isJustMe, "a church replaces Just me")
         XCTAssertNotNil(store.song("mine-1"), "the player keeps their song")
@@ -82,7 +82,7 @@ final class JustMeTests: XCTestCase {
         store.saveSetlist(PersonalSetlist(name: "  Open mic, Friday ", songIDs: ["river-pray", "wayfaring", "scarborough"]))
         XCTAssertEqual(store.setlist.name, "Open mic, Friday")
         XCTAssertEqual(store.stageSongs(on: nil).map(\.id), ["river-pray", "wayfaring", "scarborough"])
-        XCTAssertEqual(ChurchStore.setlistSummary(count: 5), "5 songs · about 20 minutes")
+        XCTAssertEqual(Store.setlistSummary(count: 5), "5 songs · about 20 minutes")
     }
 
     func testTheThreeCopyrightCheckedTraditionalSongsAreStarterSongsInTheirOwnKeys() {

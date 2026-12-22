@@ -32,8 +32,8 @@ final class LineNoteTests: XCTestCase {
     private var lineCounts: [Int] { chart.sections.map(\.lines.count) }
     private var sections: [ChartSectionModel] { chart.sections.anchoredToChart }
 
-    private func store() -> ChurchStore {
-        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-notes-\(UUID().uuidString)", isDirectory: true), reset: true)
+    private func store() -> Store {
+        Store(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-notes-\(UUID().uuidString)", isDirectory: true), reset: true)
     }
 
     func testATypedNoteShowsOnItsLineAndAHeadingNoteOnItsSection() {
@@ -90,9 +90,9 @@ final class LineNoteTests: XCTestCase {
 
     func testANoteIsKeptOnThisDeviceAcrossARelaunch() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-notes-\(UUID().uuidString)", isDirectory: true)
-        let first = ChurchStore(directory: dir, reset: true)
+        let first = Store(directory: dir, reset: true)
         first.setLineNote("softly here", for: "hymn", section: 1, line: LineNote.heading)
-        XCTAssertEqual(ChurchStore(directory: dir).lineNote("hymn", section: 1, line: LineNote.heading)?.text, "softly here")
+        XCTAssertEqual(Store(directory: dir).lineNote("hymn", section: 1, line: LineNote.heading)?.text, "softly here")
     }
 
     func testTheShownSectionsCarryTheNotesOnlyOfTheSongTheyAreOn() {

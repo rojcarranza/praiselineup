@@ -142,8 +142,8 @@ final class ProfilePhotoTests: XCTestCase {
         ]
     }
 
-    private func model() -> (AccountModel, ChurchStore) {
-        let store = ChurchStore(directory: dir)
+    private func model() -> (AccountModel, Store) {
+        let store = Store(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SyncStub.self]
         let account = AccountModel(

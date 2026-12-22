@@ -18,8 +18,8 @@ final class GroupLookTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func church(_ id: String, _ name: String, kind: GroupKind = .church, icon: String? = nil, color: String? = nil) -> ChurchDTO {
-        ChurchDTO(id: UUID(uuidString: id)!, name: name, country: "NL", ccliLicenceNumber: nil, role: .member, kind: kind, icon: icon, color: color)
+    private func church(_ id: String, _ name: String, kind: GroupKind = .church, icon: String? = nil, color: String? = nil) -> GroupDTO {
+        GroupDTO(id: UUID(uuidString: id)!, name: name, country: "NL", ccliLicenceNumber: nil, role: .member, kind: kind, icon: icon, color: color)
     }
 
     private let a = "11111111-1111-1111-1111-111111111111", b = "22222222-2222-2222-2222-222222222222", c = "33333333-3333-3333-3333-333333333333"
@@ -51,16 +51,16 @@ final class GroupLookTests: XCTestCase {
 
     func testAGroupFromAnOlderServerDecodesWithoutALookAndOneWithALookKeepsIt() throws {
         let old = #"{"id":"\#(a)","name":"New Life","country":"NL","role":"member","kind":"church"}"#
-        XCTAssertNil(try JSONDecoder().decode(ChurchDTO.self, from: Data(old.utf8)).color)
+        XCTAssertNil(try JSONDecoder().decode(GroupDTO.self, from: Data(old.utf8)).color)
         let new = #"{"id":"\#(a)","name":"New Life","country":"NL","role":"member","kind":"church","icon":"flame","color":"berry"}"#
-        let decoded = try JSONDecoder().decode(ChurchDTO.self, from: Data(new.utf8))
+        let decoded = try JSONDecoder().decode(GroupDTO.self, from: Data(new.utf8))
         XCTAssertEqual([decoded.icon, decoded.color], ["flame", "berry"])
     }
 
     // MARK: Saving a pick
 
-    private func signedInModel() async -> (AccountModel, ChurchStore) {
-        let store = ChurchStore(directory: dir)
+    private func signedInModel() async -> (AccountModel, Store) {
+        let store = Store(directory: dir)
         store.seedTwoGroups()
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
@@ -114,7 +114,7 @@ final class GroupLookTests: XCTestCase {
     }
 
     func testAnotherDevicesPickArrivesWithTheNextListAndReplacesThisPhonesOwn() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.seedTwoGroups()
         let parked = store.groups.first { !$0.isOpen }!
         store.applyLook(GroupLook(icon: .leaf, color: .earth), to: parked.id)
@@ -126,7 +126,7 @@ final class GroupLookTests: XCTestCase {
     }
 
     func testTwoGroupsWithOneNameKeepTheirOwnLooksOnTheirLibrarySongs() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.seedTwoGroups()
         let parked = store.groups.first { !$0.isOpen }!
         store.renameGroup(parked.id, to: store.churchName)

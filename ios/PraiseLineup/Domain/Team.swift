@@ -147,11 +147,11 @@ extension TeamState {
     }
 }
 
-/// The Sunday band's sample feed and invite code (PRD 7.5, design TeamScreen); the band itself is `SampleChurch.people`.
+/// The Sunday band's sample feed and invite code (PRD 7.5, design TeamScreen); the band itself is `SampleGroup.people`.
 enum SampleTeam {
     static let inviteCode = "RVS-4K2"
 
-    static func role(of name: String) -> String? { SampleChurch.people.first { $0.name == name }.map(\.role) }
+    static func role(of name: String) -> String? { SampleGroup.people.first { $0.name == name }.map(\.role) }
 
     /// The three posts the design shows, dated from `now` so they read "1h", "3h" and "Yesterday" at any hour of an ordinary day: the
     /// devotion is posted at the start of the day before, so it is a whole day old and on yesterday's date even just after midnight. In

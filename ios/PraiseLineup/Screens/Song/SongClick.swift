@@ -6,7 +6,7 @@ import SwiftUI
 /// holds no state of its own: the page's shared state is `model`, and the click itself is `MetronomeEngine.shared`.
 @MainActor
 struct SongClick {
-    let store: ChurchStore
+    let store: Store
     let settings: SongSettings
     let model: SongPageModel
     let context: SongContext

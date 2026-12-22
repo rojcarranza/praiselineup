@@ -15,7 +15,7 @@ import os
         switch section {
         case .library: "ToLibrary"
         case .tools: "ToTools"
-        case .sunday: "ToLineup"
+        case .lineup: "ToLineup"
         default: "ToOther"
         }
     }

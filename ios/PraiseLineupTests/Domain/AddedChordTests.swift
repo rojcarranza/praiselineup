@@ -92,7 +92,7 @@ final class AddedChordTests: XCTestCase {
         XCTAssertEqual(AddedChords.transposed(added, from: "A", to: "A"), added)
         XCTAssertEqual(AddedChords.transposed(added, from: "A", to: "B").first?.chord, "G#m")
 
-        let store = ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-added-\(UUID().uuidString)"))
+        let store = Store(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-added-\(UUID().uuidString)"))
         var prefs = SongPrefs()
         prefs.addedChords = added
         XCTAssertEqual(store.state.prefBody(prefs).addedChords, added)

@@ -21,7 +21,7 @@ enum SettingsRoute: Hashable, Codable {
 
 struct SettingsScreen: View {
     @Environment(DisplaySettings.self) private var settings
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(SyncEngine.self) private var sync
     @Environment(CalendarSync.self) private var calendar
@@ -95,7 +95,7 @@ struct SettingsScreen: View {
 
     /// The switch off means only the Songbook songs the person picked, not none (PLS-923).
     private var songbookFooter: String {
-        let count = SampleChurch.allStarters.count
+        let count = SampleGroup.allStarters.count
         return String(
             localized: "\(count) songs come with the app. On, every one is in your lists; off, only the ones you pick. The switch follows your sign-in.")
     }
@@ -425,7 +425,7 @@ extension SettingsScreen {
 
 /// Hand the church to another member: they become church admin and this person a leader.
 private struct HandOverSheet: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     let done: () -> Void
     @State private var picked: MemberDTO?
@@ -470,7 +470,7 @@ private struct HandOverSheet: View {
 
 /// Rename the open group (PLS-47), for its church admin: the name is filled in, and everyone in the group reads the new one.
 private struct RenameGroupSheet: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     let done: () -> Void
     @State private var name = ""
@@ -504,7 +504,7 @@ private struct RenameGroupSheet: View {
 
 /// Remove someone from the open group (PLS-47), for its church admin: pick a person, then remove them.
 private struct RemoveMemberSheet: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     let done: () -> Void
     @State private var picked: MemberDTO?

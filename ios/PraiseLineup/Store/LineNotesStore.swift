@@ -3,7 +3,7 @@ import Foundation
 
 // The part of the line notes that lives in the store: kept apart from LineNotes.swift so the share extension compiles that file alone.
 
-extension ChurchStore {
+extension Store {
     /// This person's notes on a song, as the outbox sends them: the ones deleted and not yet gone from the server too.
     func rawLineNotes(_ songID: String) -> [LineNote] { reading(.inkNotes) { $0.lineNotes[songID] ?? [] } }
 
@@ -124,7 +124,7 @@ extension ChurchStore {
 
     private func lineCounts(_ songID: String) -> [Int]? { song(songID)?.chart.sections.map(\.lines.count) }
 
-    private func sendsLineNotes(_ songID: String) -> Bool { isSynced && ChurchState.isServerID(songID) }
+    private func sendsLineNotes(_ songID: String) -> Bool { isSynced && SavedState.isServerID(songID) }
 
     private static func drop(_ indices: [Int], from notes: inout [LineNote], sent: Bool) {
         for i in indices.sorted(by: >) {
@@ -134,6 +134,6 @@ extension ChurchStore {
 
     /// Notes on a song the server has go to it as song notes; without a group, or on a song only this device knows, they stay here.
     private func queueLineNotes(_ songID: String) {
-        if ChurchState.isServerID(songID) { enqueue(.lineNote(songID), forSong: songID) }
+        if SavedState.isServerID(songID) { enqueue(.lineNote(songID), forSong: songID) }
     }
 }

@@ -5,7 +5,7 @@ import SwiftUI
 /// An announcement closes for good on this phone; the maintenance message stays while the owner keeps it.
 struct AppStatusBanners: View {
     @Environment(AppStatusModel.self) private var status
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         let announcements = status.visibleAnnouncements

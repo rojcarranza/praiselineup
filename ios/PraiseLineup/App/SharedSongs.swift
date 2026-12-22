@@ -6,7 +6,7 @@ import SwiftUI
 enum SharedSongsSnapshot {
     /// What the share panel offers: the library's name, the groups this person leads with their looks, and the songs already held.
     @MainActor
-    static func make(from store: ChurchStore) -> AddToSnapshot {
+    static func make(from store: Store) -> AddToSnapshot {
         let led = groups(of: store)
         let held = ([ShareTarget.mine] + led.map { ShareTarget.group($0.id) }).map { target -> AddToSnapshot.Held in
             let songs = store.heldSongs(for: target)
@@ -16,7 +16,7 @@ enum SharedSongsSnapshot {
     }
 
     @MainActor
-    static func groups(of store: ChurchStore) -> [AddToSnapshot.Group] {
+    static func groups(of store: Store) -> [AddToSnapshot.Group] {
         store.groupsToAddTo.map { group in
             let look = store.look(of: group.church.id)
             return AddToSnapshot.Group(
@@ -30,7 +30,7 @@ enum SharedSongsSnapshot {
     }
 }
 
-extension ChurchStore {
+extension Store {
     /// The songs a library holds, for the "already held" check: the open group's, this person's own and the starter songs, and for a group that
     /// is not open its own songs on top of their own and the starter songs. It never opens a group.
     func heldSongs(for target: ShareTarget) -> [Song] {
@@ -82,7 +82,7 @@ private struct SharedSongsKey: Hashable {
 }
 
 private struct KeepsShareTargetsCurrent: ViewModifier {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     func body(content: Content) -> some View {
         let groups = SharedSongsSnapshot.groups(of: store)
         let targets = [ShareTarget.mine] + groups.map { ShareTarget.group($0.id) }

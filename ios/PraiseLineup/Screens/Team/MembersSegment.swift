@@ -6,7 +6,7 @@ struct MembersSegment: View {
     /// The leader's review list of reported posts, every open report the server holds for the group, which a tapped report push scrolls to.
     static let reviewList = "reported-posts"
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @State private var leaving = false
     @State private var showingRoles = false
@@ -79,7 +79,7 @@ struct MembersSegment: View {
 /// The calendar link for the congregation (PLS-309): leaders and church admins share it, and church admins turn it on, make a new one or turn
 /// it off. The church's events are the only thing the link carries: no songs, setlists, parts or names.
 struct CalendarLinkSection: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @State private var link = CongregationLink()
     @State private var confirming: Confirm?

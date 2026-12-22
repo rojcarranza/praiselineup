@@ -5,7 +5,7 @@ import SwiftUI
 /// made for the date before. Nothing shows while the setlist is empty.
 struct SetlistPlaylistButton: View {
     let serviceID: String
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var showing = false
     /// Bumped when the sheet closes, so the word below is read again from what is saved for this date.
     @State private var closes = 0

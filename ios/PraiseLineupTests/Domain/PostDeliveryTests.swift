@@ -60,7 +60,7 @@ final class PostDeliveryTests: SyncTestCase {
         await engine.syncNow()
         XCTAssertEqual(store.post("local-2")?.deliveryState, .refused("Too long"))
         XCTAssertEqual(store.feed().first { $0.id == "local-2" }?.deliveryState.refusal, "Too long", "still on its author's feed")
-        XCTAssertEqual(ChurchStore(directory: dir).post("local-2")?.deliveryState, .refused("Too long"), "and after a relaunch")
+        XCTAssertEqual(Store(directory: dir).post("local-2")?.deliveryState, .refused("Too long"), "and after a relaunch")
         await engine.syncNow()
         XCTAssertEqual(sends().count, 1, "a refused post is not sent again by itself")
 

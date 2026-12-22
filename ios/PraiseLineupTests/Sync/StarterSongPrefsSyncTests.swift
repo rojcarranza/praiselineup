@@ -50,7 +50,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
     func testKeyCapoChordMarksAndAddedChordsOnAStarterSongReachThePersonsOtherDevice() async throws {
         let saved = try savedSettings()
         let song = saved.songID
-        XCTAssertTrue(SampleChurch.bundled.contains { $0.id == song }, "a starter song the app carries")
+        XCTAssertTrue(SampleGroup.bundled.contains { $0.id == song }, "a starter song the app carries")
         let (phone, _, engine) = await signedIn()
         let server = try stubStarterPrefsServer(for: song)
         await engine.syncNow()
@@ -64,7 +64,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         }
         await engine.syncNow()
         XCTAssertTrue(phone.state.hasUnsentStarterPrefs(song), "offline keeps the change to send")
-        XCTAssertTrue(ChurchStore(directory: dir).state.hasUnsentStarterPrefs(song), "and a relaunch keeps it")
+        XCTAssertTrue(Store(directory: dir).state.hasUnsentStarterPrefs(song), "and a relaunch keeps it")
 
         SyncStub.offline = false
         let calls = await requests { await engine.syncLight() }
@@ -150,7 +150,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         SyncStub.routes["PUT churches/\(church)/songs/BBBBBBBB-0000-4000-8000-000000000001/prefs"] = { _ in (200, groupRow) }
 
         phone.update(song) { $0.capo = 4 }
-        phone.saveLineup(Lineup(entries: [LineupEntry(songID: song)]), for: phone.thisSunday.id)
+        phone.saveLineup(Lineup(entries: [LineupEntry(songID: song)]), for: phone.nextDate.id)
         await engine.syncNow()
 
         let copy = phone.currentSongID(song)

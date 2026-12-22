@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Delete a song, from Library or the song page. A song a setlist or lineup uses is archived instead: it leaves the lists and keeps playing there.
 extension View {
-    func removeSongDialog(_ song: Binding<Song?>, store: ChurchStore, done: @escaping () -> Void = {}) -> some View {
+    func removeSongDialog(_ song: Binding<Song?>, store: Store, done: @escaping () -> Void = {}) -> some View {
         let item = song.wrappedValue
         let used = item.map { store.isUsed($0.id) } ?? false
         let own = item?.own == true

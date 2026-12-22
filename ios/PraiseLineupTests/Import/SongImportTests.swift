@@ -49,8 +49,8 @@ final class SongImportTests: XCTestCase {
         return names
     }
 
-    private func makeStore() -> ChurchStore {
-        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)"))
+    private func makeStore() -> Store {
+        Store(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)"))
     }
 
     func testEverySongSelectFileInPlaceBecomesACompleteChart() throws {

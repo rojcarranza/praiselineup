@@ -151,7 +151,7 @@ struct LaunchState {
     /// value a member's name; `readySongs` lists song ids joined by +; `progress` lists song progress marks as id:mark joined by +, such as
     /// `holy:by-heart+fount:learning`; `offline=1` forces the offline banner; `announce=0`
     /// dismisses the leader's announcement; `unscheduled=1` takes this person off this Sunday.
-    @MainActor func applyChurch(to store: ChurchStore, settings: DisplaySettings) {
+    @MainActor func applyChurch(to store: Store, settings: DisplaySettings) {
         if let part = values["part"].flatMap({ PLPart(rawValue: $0.capitalized) }) { settings.myPart = part }
         if let size = int("smallest") { settings.smallestTextSize = size }
         if let me = values["me"] { store.setMe(me == "member" ? "Daniel Bakker" : me == "leader" ? "Anna Visser" : me) }
@@ -164,7 +164,7 @@ struct LaunchState {
         }
         if flag("offline") == true { Connectivity.shared.forcedOffline = true }
         if flag("announce") == false { store.dismissAnnouncement() }
-        if flag("unscheduled") == true { store.unscheduleMeThisSunday() }
+        if flag("unscheduled") == true { store.unscheduleMeNextDate() }
         if let reported = values["reported"] { for id in reported.split(separator: "+") { store.report(String(id)) } }
         // `own=N` gives a Just me player N songs of their own (with `justMe=1`), for pictures and tests of the free count.
         if flag("justMe") == true { store.startJustMe() }
@@ -209,14 +209,14 @@ struct LaunchState {
             if seedsGroups, let n = int("large") { store.seedLargeChurch(songs: n) }
         #endif
         #if DEBUG
-            if let events = values["events"] { store.seedChurchEvents(events) }
+            if let events = values["events"] { store.seedGroupEvents(events) }
         #endif
         // `offApp=<name>` adds a person who is not on the app to a synced group, so the list of them shows.
         if let name = values["offApp"] { store.mutate { $0.sync?.people = [PersonDTO(id: UUID(), displayName: name, userID: nil)] } }
         // `date=<id>` adds a date with that id a week from now, so `-plRoute date-<id>` has a page to open.
         if let id = values["date"] {
             let day = Calendar.current.date(byAdding: .day, value: 7, to: PLClock.now) ?? PLClock.now
-            let dates = store.fullSchedule + [Service(id: id, date: day)]
+            let dates = store.fullSchedule + [GroupDate(id: id, date: day)]
             store.mutate { $0.services = dates }
         }
         #if DEBUG
@@ -233,7 +233,7 @@ struct LaunchState {
     var hasNoServer: Bool { seedsGroups || values["events"] != nil }
 
     /// Writes the song settings the state names into the store, for the song the route opens.
-    @MainActor func apply(to store: ChurchStore, settings: DisplaySettings, songID: String) {
+    @MainActor func apply(to store: Store, settings: DisplaySettings, songID: String) {
         if let ready = flag("ready") { store.setReady(ready, for: songID) }
         store.update(songID) { p in
             if let key = values["key"] { p.key = KeyNames.normalized(key) }
@@ -263,10 +263,10 @@ struct LaunchState {
 }
 
 #if DEBUG
-    extension ChurchStore {
+    extension Store {
         /// The sample lineup's entry for the song gets the Apple Music link of a song page, for pictures and tests of a setlist's playlist.
         func seedAppleMusicLink(on songID: String) {
-            let sunday = thisSunday.id
+            let sunday = nextDate.id
             var entries = lineup(for: sunday)
             guard let i = entries.entries.firstIndex(where: { $0.songID == songID }) else { return }
             entries.entries[i].links = ["https://music.apple.com/us/song/\(songID)/1000000001"]
@@ -280,7 +280,7 @@ struct LaunchState {
         /// The sample lineup's entry for the song gets a lineup song id; for a member, Anna's drawing is shared on it: a ring round the second line's
         /// third chord, in the key the lineup shows, drawn the way a finger draws it.
         func seedSharedInk(on songID: String) {
-            let sunday = thisSunday.id
+            let sunday = nextDate.id
             var entries = lineup(for: sunday)
             guard let i = entries.entries.firstIndex(where: { $0.songID == songID }) else { return }
             let lineupSongID = "5A1B2C3D-0000-4000-8000-00000000A110"

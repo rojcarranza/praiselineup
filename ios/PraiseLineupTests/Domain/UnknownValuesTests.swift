@@ -12,7 +12,7 @@ final class UnknownValuesTests: XCTestCase {
 
     func testANewRoleDecodesToUnknownAndANewKindToAChurch() throws {
         let json = #"[{"name":"Praise","id":"\#(id)","role":"owner","kind":"choir","country":"NL"}]"#
-        let groups = try JSONDecoder().decode([ChurchDTO].self, from: Data(json.utf8))
+        let groups = try JSONDecoder().decode([GroupDTO].self, from: Data(json.utf8))
         XCTAssertEqual(groups.first?.role, .unknown)
         XCTAssertEqual(groups.first?.kind, .church, "a kind this version does not know is a church in everything")
         XCTAssertEqual(groups.first?.parts, GroupKind.church.defaultParts, "a kind this version does not know starts with a church's parts")
@@ -32,7 +32,7 @@ final class UnknownValuesTests: XCTestCase {
         let api = APIClient(baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         StubServer.routes["GET churches"] = (200, #"{"not":"a list"}"#)
         do {
-            let _: [ChurchDTO] = try await api.value(.get, "churches")
+            let _: [GroupDTO] = try await api.value(.get, "churches")
             XCTFail("an answer of the wrong shape must throw")
         } catch let error as APIError {
             XCTAssertTrue(error.unreadable)

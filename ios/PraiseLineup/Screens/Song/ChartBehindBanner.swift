@@ -3,7 +3,7 @@ import SwiftUI
 /// In Edit chart, says that a pull brought the team's newer chart while this was open, so Save for everyone will ask which to keep.
 struct ChartBehindBanner: View {
     let edit: ChartEditSession
-    let store: ChurchStore
+    let store: Store
 
     var body: some View {
         let id = store.currentSongID(edit.song.id)

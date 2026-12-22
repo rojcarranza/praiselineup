@@ -4,7 +4,7 @@ import UIKit
 /// Settings > Notifications (PRD 7.3 screen 22): whether this phone may notify, and each kind muted on its own.
 struct NotificationsScreen: View {
     @Environment(PushModel.self) private var push
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(PracticeModel.self) private var practice
     @Environment(\.openURL) private var openURL
 
@@ -42,7 +42,7 @@ struct NotificationsScreen: View {
             if practice.reminderOn {
                 PLListRow(title: "Time", wholeWords: true) {
                     DatePicker("Time", selection: Binding(get: { reminderTime }, set: { setReminderTime($0) }), displayedComponents: .hourAndMinute)
-                        .labelsHidden().environment(\.locale, Service.displayLocale)
+                        .labelsHidden().environment(\.locale, GroupDate.displayLocale)
                 }
                 .accessibilityIdentifier("practice-reminder-time")
             }

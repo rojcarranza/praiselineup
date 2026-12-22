@@ -77,11 +77,11 @@ final class SongPageModel {
 
     /// Just for me keeps the marks with this person's song settings; For everyone saves the team's song as the text editor does, as a new
     /// version, and the drawings on an edited line follow their words.
-    func save(in store: ChurchStore) {
+    func save(in store: Store) {
         guard var e = edit else { return }
         switch store.saveChart(&e) {
         case .saved(let number):  // A song on the server gets its version number there, which this device's count does not match.
-            savedNote = ChurchState.isServerID(e.song.id) ? String(localized: "Saved") : String(localized: "Saved as version \(number)")
+            savedNote = SavedState.isServerID(e.song.id) ? String(localized: "Saved") : String(localized: "Saved as version \(number)")
         case .savedMarks: savedNote = String(localized: "Saved your marks")
         case .asked:  // The team's chart changed while this was open: the question of whose to keep is up, so the editor closes on it.
             edit = nil

@@ -1,7 +1,7 @@
 import Foundation
 import PracticeAudio
 
-/// Erasing this device (`ChurchStore.wipe`: Start over, and a sign-out or an account deletion that erases) leaves none of the person's
+/// Erasing this device (`Store.wipe`: Start over, and a sign-out or an account deletion that erases) leaves none of the person's
 /// choices behind, as the Start over dialog and the privacy page say: each owner forgets its own, on screen at once and on the device,
 /// so the app reads as a new install now and on the next launch. What stays on purpose is in TECH-SPEC section 7.
 @MainActor

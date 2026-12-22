@@ -4,7 +4,7 @@ import SwiftUI
 /// Profile > the photo (PLS-569): Choose photo opens the system picker, which hands over only the picture picked and asks for no
 /// permission; the person frames it inside a circle; Use photo sends it. Remove photo shows while there is one.
 struct ProfilePhotoSection: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @State private var choosing = false
     @State private var item: PhotosPickerItem?

@@ -31,16 +31,16 @@ final class ChordDiagramStripTests: XCTestCase {
 
     func testSwitchIsRememberedPerSong() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-diag-\(UUID().uuidString)")
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         XCTAssertNotEqual(store.prefs("holy").showDiagrams, true, "off until switched on")
         store.update("holy") { $0.showDiagrams = true }
-        let again = ChurchStore(directory: dir)
+        let again = Store(directory: dir)
         XCTAssertEqual(again.prefs("holy").showDiagrams, true)
         XCTAssertNotEqual(again.prefs("grace").showDiagrams, true, "another song is unaffected")
     }
 
     func testSwitchSyncsWithThePrefs() {
-        var state = ChurchState()
+        var state = SavedState()
         var p = SongPrefs()
         p.showDiagrams = true
         XCTAssertEqual(state.prefBody(p).showDiagrams, true)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A slow connection for LineupServerChurchUITests: forwards every request to a local server unchanged and holds the ones a rule names.
+"""A slow connection for LineupServerGroupUITests: forwards every request to a local server unchanged and holds the ones a rule names.
 
     python3 ios/Tools/slow_proxy.py <listen port> <server port> <rules file> [<log file>]
 

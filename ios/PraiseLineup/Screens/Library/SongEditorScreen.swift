@@ -19,7 +19,7 @@ struct SongEditorScreen: View {
     /// Set when the editor is the picture check's, which has no Back: a Cancel in the bar asks about typed changes itself, then calls this.
     var cancelsWith: (() -> Void)?
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(\.songEditorDemo) private var demo
     @Environment(LeaveGate.self) private var gate
     @Environment(\.dismiss) private var dismiss

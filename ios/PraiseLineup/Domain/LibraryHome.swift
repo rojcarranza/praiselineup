@@ -119,7 +119,7 @@ enum LibraryPlace: Hashable {
 /// Where Library was left, kept by Library's own column. It is only memory of a place; nothing is saved.
 @MainActor @Observable
 final class LibraryNav {
-    /// nil until Library first opens, then it takes `ChurchStore.libraryStart`.
+    /// nil until Library first opens, then it takes `Store.libraryStart`.
     var place: LibraryPlace?
     /// A search carried from "See all" into the library it opened.
     var carriedQuery = ""
