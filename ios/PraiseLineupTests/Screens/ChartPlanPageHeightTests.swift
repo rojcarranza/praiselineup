@@ -54,9 +54,10 @@ final class ChartPlanPageHeightTests: XCTestCase {
                             let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
                             checked += 1
                             let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: layout.size, compatibleWith: fitter.traits)
-                            // Each wrapped row of a credit sets its pitch to a rounding coarser than a pixel on a 2x screen, as far as a pixel from the exact pitch, and
-                            // a credit takes at most four rows in the narrowest column at the largest size.
-                            let blocks = page.joined().reduce(last ? song.credits.count * 4 : 0) { $0 + $1.lines.count + 2 }
+                            // A wrapped credit's rows are set apart by a rounding coarser than a pixel on a 2x screen (up to half a point from the exact pitch), and the
+                            // fit adds a pixel a row to keep the plan from falling short: two pixels a row, at most four rows to a credit in the narrowest column.
+                            // Half a row still separates this from a whole wrong row.
+                            let blocks = page.joined().reduce(last ? song.credits.count * 8 : 0) { $0 + $1.lines.count + 2 }
                             if abs(drawn - planned) > pixelRoundingBound(blocks: blocks, scale: scale, row: row) {
                                 failures.append(
                                     "\(song.id) page \(index + 1)/\(layout.pages.count) at \(layout.size) pt, \(typeSize), \(width)x\(height), \(scale)x: drawn \(drawn), planned \(planned)"
