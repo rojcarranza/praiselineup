@@ -583,6 +583,7 @@ echo "$stage started" >> "$PL_MARKS"
 case $stage in
   build) mkdir -p "$dd/Build/Products" "$bundle"; echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
   ui-*) echo "$stage args: $*" >> "$PL_MARKS"
+    echo "$stage shots: ${TEST_RUNNER_PL_SHOTS_BASELINES:-none}" >> "$PL_MARKS"
     echo "$stage env: $TEST_RUNNER_PL_OWNER_ID $TEST_RUNNER_PL_SLOW_RULES $TEST_RUNNER_PL_SYNC_SERVER $TEST_RUNNER_PL_LINEUP_SERVER $TEST_RUNNER_PL_SHARE_PAGE_URL" >> "$PL_MARKS" ;;
   *) mkdir -p "$bundle"; echo '** TEST EXECUTE SUCCEEDED **'; exit 0 ;;
 esac

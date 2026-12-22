@@ -587,8 +587,13 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data, $4 pid to wait for
     else
       parallel="-parallel-testing-enabled NO"
     fi
+    # The four screenshot harnesses are in this pass and skip unless asked: on the iPhone they compare each steady state with its
+    # approved picture in ios/ShotBaselines. Nothing else ran the comparison, so 53 commits over 12 days left most pictures
+    # failing unseen (PLS-1233). The iPad has no approved pictures, and the local server pass holds no harness.
+    [ "$1" = iphone ] && export TEST_RUNNER_PL_SHOTS_BASELINES=check
     xcb "$run/ui-$1.xcresult" "$run/ui-$1.log" "$2" test-without-building $parallel \
       -only-testing:"$ui_selection" "-skip-testing:PraiseLineupUITests/PerformanceUITests" $server_skips
+    unset TEST_RUNNER_PL_SHOTS_BASELINES
     record "$(lane_name "$1")" "$run/ui-$1.xcresult" "$run/ui-$1.log" 0
     if [ -n "$server_skips" ]; then
       xcb "$run/ui-$1-server.xcresult" "$run/ui-$1-server.log" "$2" test-without-building -parallel-testing-enabled NO \
