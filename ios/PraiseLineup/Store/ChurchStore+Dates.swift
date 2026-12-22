@@ -49,13 +49,10 @@ extension ChurchStore {
     }
 
     /// One date by the id a page was opened with, which follows the date to the server's id.
-    func service(_ id: String) -> Service? {
-        if case .here(let service) = state.lookup(id) { return service }
-        return nil
-    }
+    func service(_ id: String) -> Service? { lineupStore.service(id) }
 
     /// Dates held by the ids they were opened with, as the ids they go by now (the Schedule's open cards).
-    func currentServiceIDs(_ ids: Set<String>) -> Set<String> { Set(ids.map(state.currentServiceID)) }
+    func currentServiceIDs(_ ids: Set<String>) -> Set<String> { Set(ids.map(contentState.currentServiceID)) }
 
     /// For each song of this group, its latest use before `planned`, read from the whole schedule the editor plans from (the sample one
     /// for a group that is not synced): only services and gigs count, passed or coming, published or draft; a rehearsal, a removed date
@@ -66,24 +63,24 @@ extension ChurchStore {
         let recent = Set(earlier.prefix(LastUsed.window).map(\.id))
         var found: [String: LastUsed] = [:]
         for service in earlier.reversed() {
-            for songID in state.lineup(for: service.id).songIDs { found[songID] = LastUsed(service: service, recent: recent.contains(service.id)) }
+            for songID in contentState.lineup(for: service.id).songIDs { found[songID] = LastUsed(service: service, recent: recent.contains(service.id)) }
         }
         return found
     }
 
     /// Where a date stands for a page that holds its id: on the schedule, not yet arrived, removed, or passed.
-    func lookup(_ id: String) -> DateLookup { state.lookup(id) }
+    func lookup(_ id: String) -> DateLookup { contentState.lookup(id) }
 
     /// True for a date before today that the schedule no longer shows: stage mode on it is practice, played on this phone alone.
     func isPassedDate(_ id: String?) -> Bool {
-        guard let id, case .ended = state.lookup(id) else { return false }
+        guard let id, case .ended = contentState.lookup(id) else { return false }
         return true
     }
 
     /// The whole schedule to save: every stored date, the ones that have passed too, and a shown date not stored yet (the empty one a
     /// group with no date shows). Saving the shown list would drop every date that has passed.
     var fullSchedule: [Service] {
-        let stored = state.services ?? []
+        let stored = contentState.services ?? []
         return stored + services.filter { shown in !stored.contains { $0.id == shown.id } }
     }
 
@@ -100,7 +97,7 @@ extension ChurchStore {
     }
 
     /// Whether the schedule holds a date the leader planned. A group with none shows one empty date to start from.
-    var hasPlannedDate: Bool { !isSynced || (state.services ?? []).contains { $0.date >= Calendar.current.startOfDay(for: PLClock.now) } }
+    var hasPlannedDate: Bool { !isSynced || (contentState.services ?? []).contains { $0.date >= Calendar.current.startOfDay(for: PLClock.now) } }
 
     /// Plans a new date and queues it for the server. The leader builds its setlist next.
     @discardableResult
@@ -155,7 +152,7 @@ extension ChurchStore {
 
     /// Where each of the date's lineup songs stands in its set, in lineup order; empty for a date with one set.
     func stagePlaces(for serviceID: String) -> [StagePlace] {
-        let serviceID = state.currentServiceID(serviceID)
+        let serviceID = contentState.currentServiceID(serviceID)
         // A passed date is stored but off the shown list, so its sets are read from the whole schedule.
         guard let service = fullSchedule.first(where: { $0.id == serviceID }), service.sets.count > 1 else { return [] }
         let entries = lineup(for: serviceID).entries.filter { song($0.songID) != nil }

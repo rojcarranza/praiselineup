@@ -1,15 +1,20 @@
 import Foundation
 
 extension ChurchStore {
-    /// What Library draws, built again only after a write to the store or once a listed catalog song's licence ends, so typing a search or picking a tag reads it instead of building it.
+    /// What Library draws, built again only after a write to the songs, the groups or the practice area (team tempos) or once a listed
+    /// catalog song's licence ends, so typing a search or picking a tag reads it instead of building it. A screen that reads it is redrawn
+    /// by those writes only.
     var library: LibraryModel {
-        _ = state  // a screen that reads this redraws when the state changes, as it did reading the songs
-        if let cache = libraryCache, cache.writes == libraryWrites, cache.model.until.map({ $0 > Date() }) ?? true {
-            return cache.model
+        reading(.songs, .groups, .practice) { _ in
+            untracked {
+                if let cache = libraryCache, cache.revision == libraryRevision, cache.model.until.map({ $0 > Date() }) ?? true {
+                    return cache.model
+                }
+                let model = makeLibraryModel()
+                libraryCache = (libraryRevision, model)
+                return model
+            }
         }
-        let model = makeLibraryModel()
-        libraryCache = (libraryWrites, model)
-        return model
     }
 
     /// The tabs and the songs each holds, as `LibraryScreen` showed them: with two or more groups All, Mine, each group, Catalog and Starter;

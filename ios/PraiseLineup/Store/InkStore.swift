@@ -18,7 +18,7 @@ extension ChurchStore {
     /// This person's drawing in this view: the layer their changes go to, with the groups of any other layer of theirs in the same view after
     /// its own, so a drawing kept under "G" and one kept under "Gm" on a song in Em both show.
     func ink(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
-        let layers = state.ink[songID] ?? []
+        let layers = reading(.inkNotes) { $0.ink[songID] ?? [] }
         guard let kept = Self.viewLayer(in: layers, key: key, capo: capo, lyricsOnly: lyricsOnly) else { return nil }
         var layer = layers[kept]
         for i in layers.indices where i != kept && layers[i].shows(key: key, capo: capo, lyricsOnly: lyricsOnly) { layer.groups += layers[i].groups }
@@ -35,7 +35,7 @@ extension ChurchStore {
 
     /// Teammates' drawings a leader shared on this song, in this key, capo and view.
     func sharedInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> [InkLayer] {
-        (state.sharedInk[songID] ?? []).filter { $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) && !$0.groups.isEmpty }
+        (reading(.inkNotes) { $0.sharedInk[songID] } ?? []).filter { $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) && !$0.groups.isEmpty }
     }
 
     /// Ink on one edited line follows its segments through `map` (ChartLineModel.segmentMap), in every key and view it was drawn in, so a chord
@@ -56,12 +56,12 @@ extension ChurchStore {
 
     /// The layers drawn in some other key, capo or view, for the badge that takes you back to them: this person's own first, then a teammate's.
     func otherInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
-        ((state.ink[songID] ?? []) + (state.sharedInk[songID] ?? []))
+        reading(.inkNotes) { (($0.ink[songID] ?? []) + ($0.sharedInk[songID] ?? [])) }
             .first { !$0.groups.isEmpty && !$0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) && $0.lyricsOnly == lyricsOnly }
     }
 
     /// This person's own layers on a song, as the outbox sends them.
-    func inkLayers(_ songID: String) -> [InkLayer] { state.ink[songID] ?? [] }
+    func inkLayers(_ songID: String) -> [InkLayer] { reading(.inkNotes) { $0.ink[songID] ?? [] } }
 
     /// What was drawn in this view now. A layer erased to nothing stays until its note is deleted from the server, then leaves.
     func setInk(_ groups: [InkGroup], for songID: String, key: String, capo: Int, lyricsOnly: Bool) {

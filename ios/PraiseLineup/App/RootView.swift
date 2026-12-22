@@ -186,7 +186,7 @@ struct RootView: View {
             // from inside the app, as a Just me player or in a group already. A group that opens ends the trip a Just me player made from Practice
             // (not while its invite is on screen), and a phone that no longer knows who the person is, or a first run whose sign-in ended, starts first run over.
             // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
-            .onChange(of: store.state.session) { old, new in
+            .onChange(of: store.session) { old, new in
                 if new.openGroup != old.openGroup { dropPagesOfSongsThatAreGone() }
                 if !new.isSignedIn, old.isSignedIn { resetPlace() }
                 for event in new.firstRunEvents(since: old, identity: store.identity != nil) { send(event) }
@@ -197,7 +197,7 @@ struct RootView: View {
             .onChange(of: store.identity == nil) { _, gone in
                 guard gone else { return }
                 resetPlace()
-                send(.signedOut(signedIn: store.state.session.isSignedIn))
+                send(.signedOut(signedIn: store.session.isSignedIn))
             }
             .onOpenURL {
                 if StageRequest.matches($0) {
@@ -313,7 +313,7 @@ struct RootView: View {
     /// A group opens, or the open group is left: a Sunday page of a song the open group does not have, a parked group's song included,
     /// goes. The Library lists every group's songs, so a Library page goes only when no group on this phone still holds its song.
     private func dropPagesOfSongsThatAreGone() {
-        let exists: (String) -> Bool = { store.state.song(store.currentSongID($0)) != nil }
+        let exists: (String) -> Bool = { store.holdsSong(store.currentSongID($0)) }
         sundayPath = ShellCarry.pruned(sundayPath, songExists: exists)
         libraryPath = ShellCarry.pruned(libraryPath) { store.song(store.currentSongID($0)) != nil }
         if let stack = ShellCarry.stack(of: sundayNav), ShellCarry.pruned(stack, songExists: exists) != stack {
@@ -337,9 +337,9 @@ struct RootView: View {
     /// Follow-the-leader for a published date of a group: a leader sends their page turns, anyone else follows them. Just me, a draft,
     /// a date the server has not heard of and a phone with no sign-in play from the phone alone.
     private func leaderFollow(for dateID: String?) -> LeaderFollow? {
-        guard let dateID, !store.isJustMe, store.isSynced, let church = store.state.account?.church else { return nil }
-        let id = store.state.currentServiceID(dateID)
-        guard ChurchState.isServerID(id), store.state.services?.first(where: { $0.id == id })?.lineup.teamSees == true else { return nil }
+        guard let dateID, !store.isJustMe, store.isSynced, let church = store.account?.church else { return nil }
+        let id = store.currentServiceID(dateID)
+        guard ChurchState.isServerID(id), store.teamSees(date: id) else { return nil }
         let link = ServerLiveLink(api: account.api, path: "churches/\(church.id.uuidString)/sundays/\(id)/live")
         return LeaderFollow(
             role: church.role.isLeader ? .leader : .follower, link: link,

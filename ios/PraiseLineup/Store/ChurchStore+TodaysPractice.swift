@@ -14,7 +14,7 @@ extension ChurchStore {
             let songs = lineup
             if !songs.isEmpty {
                 return PracticeTarget(
-                    source: .date(group: state.account?.church?.id, id: service.id, date: service.date),
+                    source: .date(group: contentState.account?.church?.id, id: service.id, date: service.date),
                     songs: songs.filter { !isReady($0.id) }, total: songs.count)
             }
         }
@@ -32,7 +32,7 @@ extension ChurchStore {
             let songs = lineupSongs(for: id)
             return songs.isEmpty ? nil : PracticeTarget(source: source, songs: songs.filter { !isReady($0.id, on: id) }, total: songs.count)
         }
-        guard let parked = state.visibleParked[next.group.id.uuidString] else { return nil }
+        guard let parked = contentState.visibleParked[next.group.id.uuidString] else { return nil }
         let ids = parked.rows.lineups?[id]?.songIDs ?? []
         let songs = ids.compactMap { song in parked.songs.first { $0.id == song } ?? self.song(song) }
         guard !songs.isEmpty else { return nil }

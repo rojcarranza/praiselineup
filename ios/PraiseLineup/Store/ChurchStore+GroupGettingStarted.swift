@@ -7,7 +7,7 @@ extension ChurchState {
 }
 
 extension ChurchStore {
-    private var guideState: GettingStartedState? { state.groupGuide[state.guideKey] }
+    private var guideState: GettingStartedState? { contentState.groupGuide[contentState.guideKey] }
 
     /// Whether this group's card applies to this person: they started or joined the group after it shipped, or turned it on in Settings.
     /// A group they were already in has no entry, so it shows nothing until Settings turns it on.
@@ -16,7 +16,7 @@ extension ChurchStore {
     }
 
     /// A group's home page, not Just me or first run. The sample group counts only when a test launch turns its card on (`guide=1`, which also turns it on for a group of the sample band).
-    private var inGroup: Bool { !isJustMe && (state.account?.church != nil || launchOptions.showsGuide) }
+    private var inGroup: Bool { !isJustMe && (contentState.account?.church != nil || launchOptions.showsGuide) }
 
     /// The card's steps for this person in this group, in order.
     var groupGuideSteps: [GroupGuideStep] {
@@ -29,17 +29,17 @@ extension ChurchStore {
 
     func isGroupStepDone(_ step: GroupGuideStep) -> Bool {
         // The sample group (a test launch) has its sample schedule; a group on the server has the dates it holds.
-        let services = state.account?.church == nil ? state.serviceList() : state.services ?? []
+        let services = contentState.account?.church == nil ? contentState.serviceList() : contentState.services ?? []
         switch step {
-        case .invite: return (state.account?.members.count ?? people.count) >= 2
-        case .addSongs: return state.customSongs.contains { $0.own != true && !$0.starter }
+        case .invite: return (contentState.account?.members.count ?? people.count) >= 2
+        case .addSongs: return contentState.customSongs.contains { $0.own != true && !$0.starter }
         case .choosePlayers: return services.contains { !$0.assignments.isEmpty }
         case .planDate: return !services.isEmpty
-        case .buildSetlist: return services.contains { !state.lineup(for: $0.id).entries.isEmpty }
+        case .buildSetlist: return services.contains { !contentState.lineup(for: $0.id).entries.isEmpty }
         case .publish: return services.contains { $0.lineup.teamSees }
         case .seeSchedule: return guideState?.openedSchedule == true
         case .openSong: return guideState?.openedSong == true
-        case .markReady: return state.serviceList().first.map { state.readyMarks.hasAny(on: $0.id) } ?? false
+        case .markReady: return contentState.serviceList().first.map { contentState.readyMarks.hasAny(on: $0.id) } ?? false
         case .playStage: return guideState?.playedStage == true
         }
     }
@@ -53,7 +53,7 @@ extension ChurchStore {
 
     /// Settings offers the card for a group whose card is not showing and has steps left: hidden, or a group from before it shipped.
     var groupGuideOffered: Bool {
-        inGroup && !showsGroupGuide && guideState?.finished != true && groupGuideHasStepsLeft && (state.account?.church != nil || guideEnrolled)
+        inGroup && !showsGroupGuide && guideState?.finished != true && groupGuideHasStepsLeft && (contentState.account?.church != nil || guideEnrolled)
     }
 
     /// Notes that a card whose steps all read done is finished, for good (`GettingStartedState.finished`). The one writer of `finished`: `mutate` calls it

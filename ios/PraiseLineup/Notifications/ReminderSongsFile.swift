@@ -6,9 +6,9 @@ import SwiftUI
 @MainActor
 enum ReminderSongsFile {
     static func make(from store: ChurchStore) -> ReminderSongs {
-        guard store.state.isSynced else { return ReminderSongs(titles: [:]) }
+        guard let songs = store.reminderSongs else { return ReminderSongs(titles: [:]) }
         var titles: [String: String] = [:]
-        for song in store.state.library + store.state.visibleParked.values.flatMap(\.songs) {
+        for song in songs {
             titles[ReminderSongs.key(song.id)] = song.title
         }
         return ReminderSongs(titles: titles)

@@ -54,7 +54,7 @@ final class AccountModel {
 
     var snapshot: AccountSnapshot? { store.account }
     /// Who is signed in and which group is open (`Session`).
-    var session: Session { store.state.session }
+    var session: Session { store.session }
     /// Signed in means the session says so and this phone holds the sign-in token: the one answer for first run, push, analytics and diagnostics.
     var isSignedIn: Bool { storage.token != nil && session.isSignedIn }
     var hasChurch: Bool { snapshot?.church != nil }
@@ -340,7 +340,7 @@ final class AccountModel {
             return
         }
         if onlyIfOpen { return }
-        let held = store.state.visibleParked[church.id.uuidString]
+        let held = store.parkedGroup(church.id)
         store.setAccount(
             AccountSnapshot(
                 user: user, church: church, teamID: held?.teamID, teamName: held?.teamName, members: held?.members ?? [], inviteCode: held?.inviteCode))
@@ -396,7 +396,7 @@ final class AccountModel {
 
     /// The cheap part of a refresh for the groups that are not open: the server's list, and each one's coming dates for Lineup.
     func refreshGroups() async {
-        guard let me = snapshot?.user.id, store.state.parked.isEmpty == false,
+        guard let me = snapshot?.user.id, store.holdsParkedGroups,
             let churches: [ChurchDTO] = try? await client.value(.get, "churches")
         else { return }
         store.reconcileGroups(churches)
@@ -410,7 +410,7 @@ final class AccountModel {
                 store.applyParkedEvents(events, to: group.id)
             }
             guard let sundays: [SundayDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
-            let marks = store.state.parked[group.id.uuidString]?.readyMarks ?? ReadyMarks()
+            let marks = store.parkedReadyMarks(group.id)
             store.applyDates(
                 sundays.filter { $0.deletedAt == nil }.map { dto in
                     GroupDate(

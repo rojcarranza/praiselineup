@@ -2,9 +2,9 @@ import Foundation
 
 extension ChurchStore {
     /// The Songbook songs picked into this person's lists, as Songbook ids in the order picked. Kept on this device only.
-    var songbookPicks: [String] { state.songbookPicks }
+    var songbookPicks: [String] { contentState.songbookPicks }
 
-    func isPicked(_ id: String) -> Bool { state.songbookPicks.contains(id) == true }
+    func isPicked(_ id: String) -> Bool { contentState.songbookPicks.contains(id) == true }
 
     /// Keep practising on Practice: their own songs first, then their Songbook picks in the order picked, then the other songs as the
     /// Library lists them, up to five.
@@ -18,7 +18,7 @@ extension ChurchStore {
 
     /// The Songbook as the picker and the Songbook tab list it: every Songbook song the app carries or the server sent, A to Z.
     var songbookSongs: [Song] {
-        let songs = state.library.filter { $0.starter && $0.archived != true }
+        let songs = contentState.library.filter { $0.starter && $0.archived != true }
         return LibraryHome.alphabeticalOrder(songs.map { LibrarySong(song: $0, owner: .starter, groupID: nil) }).map { songs[$0] }
     }
 
@@ -26,7 +26,7 @@ extension ChurchStore {
     /// open group, where every row of Add song adds (`newSongIsMine`). Pick from the Songbook on that sheet copies into it.
     var newSongGroup: UUID? {
         if case .group(let id) = addTarget { return id }
-        return newSongIsMine ? nil : state.account?.church?.id
+        return newSongIsMine ? nil : contentState.account?.church?.id
     }
 
     /// Saves the picker's ticks (`FirstSongs.picks`); an empty list is saved as none, so Start over and a store saved before read the same.

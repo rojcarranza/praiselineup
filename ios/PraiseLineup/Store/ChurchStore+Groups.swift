@@ -433,7 +433,7 @@ extension ChurchStore {
     /// takes none of the first group's events away.
     var calendarGroups: [CalendarGroup] {
         // A parked group's schedule is the dates sync keeps fresh for it (its saved services are a snapshot from when it was parked).
-        let parkedGroups = state.visibleParked.values.sorted { $0.church.id.uuidString < $1.church.id.uuidString }.map { group in
+        let parkedGroups = contentState.visibleParked.values.sorted { $0.church.id.uuidString < $1.church.id.uuidString }.map { group in
             CalendarGroup(
                 services: group.dates.compactMap { date -> Service? in
                     // A date saved before `myParts` was kept has an empty list and its one part in `myPart`.
@@ -446,7 +446,7 @@ extension ChurchStore {
         }
         let open = CalendarGroup(
             services: services, team: teamName, events: churchEvents, church: churchName,
-            renamedKeys: CalendarGroup.keys(services: state.sync?.renamedServices, events: state.sync?.renamedEvents))
+            renamedKeys: CalendarGroup.keys(services: contentState.sync?.renamedServices, events: contentState.sync?.renamedEvents))
         return [open] + parkedGroups
     }
 
@@ -470,12 +470,12 @@ extension ChurchStore {
     /// Every group this person is in: the open one and the parked ones, by name.
     var groups: [GroupInfo] {
         var all: [GroupInfo] = []
-        if let account = state.account, let church = account.church {
+        if let account = contentState.account, let church = account.church {
             all.append(
                 GroupInfo(church: church, members: account.members.count, myPart: account.members.first { $0.userID == account.user.id }?.part, isOpen: true))
         }
-        for group in state.visibleParked.values {
-            let me = state.account?.user.id
+        for group in contentState.visibleParked.values {
+            let me = contentState.account?.user.id
             all.append(GroupInfo(church: group.church, members: group.members.count, myPart: group.members.first { $0.userID == me }?.part, isOpen: false))
         }
         return all.sorted { $0.church.name.localizedCaseInsensitiveCompare($1.church.name) == .orderedAscending }
@@ -494,29 +494,29 @@ extension ChurchStore {
 
     /// The group a tapped push is about: the one that holds its date, else the one whose team it names; nil when neither is this person's.
     func group(holdingDate date: String?, team: UUID?) -> UUID? {
-        let parked = Array(state.visibleParked.values)
+        let parked = Array(contentState.visibleParked.values)
         if let date {
-            if let open = state.account?.church?.id, (state.services ?? []).contains(where: { $0.id == date }) { return open }
+            if let open = contentState.account?.church?.id, (contentState.services ?? []).contains(where: { $0.id == date }) { return open }
             if let group = parked.first(where: { ($0.services ?? []).contains { $0.id == date } || $0.dates.contains { $0.id == date } }) {
                 return group.church.id
             }
         }
         guard let team else { return nil }
-        if let account = state.account, account.teamID == team, let open = account.church?.id { return open }
+        if let account = contentState.account, account.teamID == team, let open = account.church?.id { return open }
         return parked.first { $0.teamID == team }?.church.id
     }
 
     // MARK: Lineup
 
     /// Every group's coming dates, soonest first, each with its group (PRD screen 27). Dates before today are not listed.
-    func lineupDates(now: Date = PLClock.now) -> [LineupDate] {
+    func builtLineupDates(now: Date) -> [LineupDate] {
         let start = Calendar.current.startOfDay(for: now)
         return allGroupDates().filter { $0.date.date >= start }.sorted { ($0.date.date, $0.group.church.name) < ($1.date.date, $1.group.church.name) }
     }
 
     /// The dates before today, newest first, for Lineup's Earlier list and its "All earlier dates" page. `perGroup` keeps only each group's
     /// latest few. A removed date is not on the schedule, so it never shows.
-    func earlierDates(perGroup: Int? = nil, now: Date = PLClock.now) -> [LineupDate] {
+    func builtEarlierDates(perGroup: Int?, now: Date) -> [LineupDate] {
         let start = Calendar.current.startOfDay(for: now)
         var all = allGroupDates().filter { $0.date.date < start }
             .sorted { $0.date.date != $1.date.date ? $0.date.date > $1.date.date : $0.group.church.name < $1.group.church.name }
@@ -536,14 +536,14 @@ extension ChurchStore {
         for group in groups {
             let dates: [GroupDate]
             if group.isOpen {
-                dates = (state.services ?? []).map { service in
-                    let songs = state.lineup(for: service.id).entries.compactMap { song($0.songID) }
+                dates = (contentState.services ?? []).map { service in
+                    let songs = contentState.lineup(for: service.id).entries.compactMap { song($0.songID) }
                     return GroupDate(
                         id: service.id, groupID: group.id, date: service.date, myPart: myPart(in: service), kind: service.kind,
-                        songs: songs.count, ready: state.readyMarks.count(of: songs.map(\.id), on: service.id))
+                        songs: songs.count, ready: contentState.readyMarks.count(of: songs.map(\.id), on: service.id))
                 }
             } else {
-                dates = state.visibleParked[group.id.uuidString]?.dates ?? []
+                dates = contentState.visibleParked[group.id.uuidString]?.dates ?? []
             }
             all += dates.map { LineupDate(group: group, date: $0) }
         }
@@ -558,8 +558,10 @@ extension ChurchStore {
     /// Unsent work in every group: the open one's and each parked group's queued changes and song questions still open, and this
     /// person's away dates changed here and not taken yet. Settings and the sign-out warning read this one count.
     var waitingChangeCount: Int {
-        state.queue.count + conflicts.count + (awayUnsent ? 1 : 0)
-            + state.visibleParked.values.reduce(0) { $0 + ($1.sync?.outbox.count ?? 0) + ($1.sync?.conflicts.count ?? 0) }
+        let inGroups = reading(.syncQueue, .groups) {
+            $0.queue.count + $0.visibleParked.values.reduce(0) { $0 + ($1.sync?.outbox.count ?? 0) + ($1.sync?.conflicts.count ?? 0) }
+        }
+        return inGroups + conflicts.count + (awayUnsent ? 1 : 0)
     }
 
     func applyDates(_ dates: [GroupDate], to id: UUID) { mutate { $0.parked[id.uuidString]?.dates = dates } }
@@ -663,7 +665,7 @@ extension ChurchStore {
     }
 
     /// The owner blocked the open group: its rows and unsent changes stay here, and nothing is sent until the server's list says it is open again.
-    var openGroupBlocked: Bool { state.account?.church?.blocked == true }
+    var openGroupBlocked: Bool { contentState.account?.church?.blocked == true }
 
     /// A route under the open group answered that it is blocked, before the list said so.
     func openGroupRefused() {
@@ -717,7 +719,7 @@ extension ChurchStore {
 
 extension ChurchStore {
     /// The songs this phone lists, the open group's, this person's own and the starter songs, each with its owner (PRD screen 10).
-    var openLibrarySongs: [LibrarySong] {
+    var builtOpenLibrarySongs: [LibrarySong] {
         let open = state.account?.church?.name ?? ""
         let openID = state.account?.church?.id
         return state.listedSongs.map { song -> LibrarySong in
@@ -731,7 +733,7 @@ extension ChurchStore {
     /// Every song this person can see, across all their groups, each with its owner (PRD screen 10). Songs of a group that is not open show as
     /// the group last saved them. The licensed catalog is one list for every church, so a catalog song shows once, from whichever church
     /// group holds it first.
-    var librarySongs: [LibrarySong] {
+    var builtLibrarySongs: [LibrarySong] {
         var all = openLibrarySongs
         var listed = Set(all.map(\.song.id))
         let now = PLClock.now
@@ -778,20 +780,20 @@ extension ChurchStore {
 
     /// The open group's copy of a song of this person's, while the group still lists it; nil for any other song.
     func groupCopy(of songID: String) -> Song? {
-        guard let group = state.account?.church?.id, let own = state.customSongs.first(where: { $0.id == songID && $0.own == true }),
+        guard let group = contentState.account?.church?.id, let own = contentState.customSongs.first(where: { $0.id == songID && $0.own == true }),
             let linked = own.groupCopies?[group.uuidString]
         else { return nil }
-        let id = state.currentSongID(linked)
-        return state.customSongs.first { $0.id == id && $0.own != true && $0.archived != true }
+        let id = contentState.currentSongID(linked)
+        return contentState.customSongs.first { $0.id == id && $0.own != true && $0.archived != true }
     }
 
     /// The song a date's setlist in the open group plays for `songID`. A song of this person's own never goes into a group's setlist
     /// itself, or the setlist's sync would make it the group's (PLS-517): it plays as the group's copy, the one made before or a new
     /// one, as Add to a group makes. Any other song plays as itself. nil only when no copy can be made.
     func setlistSongID(for songID: String) -> String? {
-        guard state.customSongs.contains(where: { $0.id == songID && $0.own == true }) else { return songID }
+        guard contentState.customSongs.contains(where: { $0.id == songID && $0.own == true }) else { return songID }
         if let copy = groupCopy(of: songID) { return copy.id }
-        guard let group = state.account?.church?.id else { return nil }
+        guard let group = contentState.account?.church?.id else { return nil }
         return copyToGroup(songID, group: group)?.id
     }
 

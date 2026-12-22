@@ -6,12 +6,12 @@ extension ChurchStore {
     static let freeSongLimit = 30
 
     /// Chose Just me and has not joined a church since.
-    var isJustMe: Bool { state.justMe && state.account?.church == nil }
+    var isJustMe: Bool { groupStore.isJustMe }
 
-    var hasPlus: Bool { state.plus == true }
+    var hasPlus: Bool { contentState.plus == true }
 
     /// Songs this person added for themselves; starter songs and group songs never count.
-    var ownSongCount: Int { state.customSongs.filter { $0.own == true && $0.archived != true }.count }
+    var ownSongCount: Int { contentState.customSongs.filter { $0.own == true && $0.archived != true }.count }
 
     var freeSongsLeft: Int { max(0, Self.freeSongLimit - ownSongCount) }
 
@@ -28,7 +28,7 @@ extension ChurchStore {
             guard case .group(let id) = addTarget else { return true }
             return !groupsToAddTo.contains { $0.church.id == id }
         }
-        return isJustMe || (state.account?.church != nil && !isLeader)
+        return isJustMe || (contentState.account?.church != nil && !isLeader)
     }
 
     /// Add song and `add(_:)` share this check, so the sheet offers Plus exactly when a save would be refused.
@@ -70,22 +70,19 @@ extension ChurchStore {
     // MARK: Deleting a song
 
     /// Whether this person may delete the song: their own, or a group song when they lead the group. Starter songs and a parked group's songs never.
-    func canRemove(_ id: String) -> Bool {
-        guard let song = state.customSongs.first(where: { $0.id == id }) else { return false }
-        return canRemove(song, leader: isLeader)
-    }
+    func canRemove(_ id: String) -> Bool { songStore.canRemove(id) }
 
     /// Every song `canRemove` allows, found in one pass: a screen that asks about each of many rows (Library draws sixteen a letter, in a
     /// library of thousands) asks this once instead of scanning every song for each row (PLS-1166).
     var removableSongIDs: Set<String> {
         let leader = isLeader
-        return Set(state.customSongs.lazy.filter { self.canRemove($0, leader: leader) }.map(\.id))
+        return Set(contentState.customSongs.lazy.filter { self.canRemove($0, leader: leader) }.map(\.id))
     }
 
-    private func canRemove(_ song: Song, leader: Bool) -> Bool { !song.starter && (song.own == true || leader) }
+    func canRemove(_ song: Song, leader: Bool) -> Bool { !song.starter && (song.own == true || leader) }
 
     /// Whether a date's lineup or the Just me setlist plays the song, so deleting it archives it instead.
-    func isUsed(_ id: String) -> Bool { state.isUsed(id) }
+    func isUsed(_ id: String) -> Bool { lineupStore.isUsed(id) }
 
     /// Deletes a song, or archives it when a setlist uses it: archived, it leaves every list but still plays there.
     /// An own song frees its slot under the 30 free songs, and with Plus the deletion syncs to the other devices.
@@ -167,7 +164,7 @@ extension ChurchStore {
 
     // MARK: The setlist
 
-    var setlist: PersonalSetlist { state.setlist ?? PersonalSetlist() }
+    var setlist: PersonalSetlist { contentState.setlist ?? PersonalSetlist() }
 
     var setlistSongs: [Song] { setlist.songIDs.compactMap(song) }
 

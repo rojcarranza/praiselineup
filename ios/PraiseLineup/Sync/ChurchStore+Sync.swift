@@ -5,17 +5,17 @@ import Foundation
 /// stage mode never waits for Wi-Fi. Without a church on the server (sample data, first run) none of this runs.
 extension ChurchStore {
     /// Whether this device keeps a church that lives on the server.
-    var isSynced: Bool { state.isSynced }
-    var outbox: Outbox { state.sync?.outbox ?? Outbox() }
-    var conflicts: [SongConflict] { state.sync?.conflicts ?? [] }
+    var isSynced: Bool { groupStore.isSynced }
+    var outbox: Outbox { reading(.syncQueue) { $0.sync?.outbox ?? Outbox() } }
+    var conflicts: [SongConflict] { reading(.syncQueue) { $0.sync?.conflicts ?? [] } }
     /// When the last sync round ended. Reading it follows `syncStamp`, which moves each round, so a page that shows it stays current.
     var lastSyncedAt: Date? {
         _ = syncStamp.rounds
-        return state.sync?.lastSyncedAt
+        return reading(.syncBookkeeping) { $0.sync?.lastSyncedAt }
     }
-    var lastRefusal: String? { state.sync?.lastRefusal }
-    var since: Date? { state.sync?.since }
-    var myUserID: UUID? { state.account?.user.id }
+    var lastRefusal: String? { reading(.syncQueue) { $0.sync?.lastRefusal } }
+    var since: Date? { reading(.syncBookkeeping) { $0.sync?.since } }
+    var myUserID: UUID? { contentState.account?.user.id }
 
     // MARK: Starting and stopping
 
@@ -130,8 +130,8 @@ extension ChurchStore {
     }
 
     func recordSync(at date: Date, since: Date?) {
-        // Written quietly: nothing but the sync line in Settings shows these, and a write the screens observe redrew every tab (PLS-567).
-        mutateQuietly {
+        // Only the sync bookkeeping area changes: a reader of `state` is not registered for it, so no screen but Settings' sync line is redrawn (PLS-567).
+        mutate {
             $0.sync?.lastSyncedAt = date
             if let since { $0.sync?.since = since }
         }
@@ -142,13 +142,13 @@ extension ChurchStore {
 
     /// The name a person reads for a key: a member's current name, or the name of a person without the app or of the sample band. nil for
     /// a member no longer in the group.
-    func name(of person: PersonKey) -> String? { state.name(of: person) }
+    func name(of person: PersonKey) -> String? { contentState.name(of: person) }
 
     /// The line under a teammate's name on the feed: their church role.
     func role(of person: PersonKey) -> String? {
         switch person {
         case .name(let name): isSynced ? nil : SampleTeam.role(of: name).map(plRoleText)
-        case .account(let id): state.account?.members.first { $0.userID == id }.map { plRoleText($0.role.detail(in: kind, part: $0.part)) }
+        case .account(let id): contentState.account?.members.first { $0.userID == id }.map { plRoleText($0.role.detail(in: kind, part: $0.part)) }
         }
     }
 
@@ -162,7 +162,7 @@ extension ChurchStore {
     }
 
     /// People who serve without the app and have no member linked yet.
-    var peopleWithoutApp: [PersonDTO] { state.peopleWithoutApp }
+    var peopleWithoutApp: [PersonDTO] { contentState.peopleWithoutApp }
 
     /// Whether this name can go to a new person: it is not empty and no member or other person has it.
     func canAddPerson(_ name: String, excluding: String? = nil) -> Bool {
@@ -299,7 +299,7 @@ extension ChurchStore {
         mutate { $0.renameSong(old, to: new) }
         songIDChanged(old, to: new)
     }
-    func currentSongID(_ id: String) -> String { state.currentSongID(id) }
+    func currentSongID(_ id: String) -> String { songStore.currentSongID(id) }
     /// Removes a date for good (a leader's choice, no undo): it leaves the schedule now, and the delete is queued so a sync cannot bring it back.
     /// A date the server never heard of is only dropped, unless its first save is being sent right now, which then needs the delete after it.
     func removeService(_ id: String) {
@@ -333,9 +333,9 @@ extension ChurchStore {
     // MARK: Can't make it
 
     /// Whether this person told the leader they cannot make the date.
-    func cantMake(_ service: Service) -> Bool { state.cantMake(service.id) }
+    func cantMake(_ service: Service) -> Bool { contentState.cantMake(service.id) }
     /// For a leader: the members who told them they cannot make the date.
-    func unavailable(_ service: Service) -> [PersonKey] { state.unavailable(service.id) }
+    func unavailable(_ service: Service) -> [PersonKey] { contentState.unavailable(service.id) }
 
     /// Tells the leader this person cannot make a published date, or takes that back. Queued, so it goes when there is a connection.
     func setCantMake(_ cantMake: Bool, for service: Service) {
