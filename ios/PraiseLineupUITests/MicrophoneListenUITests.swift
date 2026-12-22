@@ -14,20 +14,19 @@ import XCTest
 /// night run) may not deliver it. So they run only on request, with `TEST_RUNNER_PL_LIVE_MICROPHONE=1`; without it they skip, which is
 /// not a pass. Each test resets the app's microphone answer before it starts and when it ends, so `TunerUITests` still finds it undecided.
 final class MicrophoneListenUITests: UITestCase {
-    private let app = XCUIApplication()
+    private var app = XCUIApplication()
 
     override func setUpWithError() throws {
         try XCTSkipUnless(
             ProcessInfo.processInfo.environment["PL_LIVE_MICROPHONE"] == "1",
             "set TEST_RUNNER_PL_LIVE_MICROPHONE=1 to listen through the Mac's microphone")
         app.resetAuthorizationStatus(for: .microphone)
-        addTeardownBlock { [app] in app.resetAuthorizationStatus(for: .microphone) }
+        addTeardownBlock { XCUIApplication().resetAuthorizationStatus(for: .microphone) }
     }
 
     /// The Tuner starts listening as its page opens and keeps listening, which takes the tap dozens of buffers.
     func testTunerListensWithTheMicrophoneAllowed() {
-        app.launchArguments = ["-plRoute", "tools-tuner", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
-        app.launch()
+        app = launch(LaunchScenario(route: "tools-tuner", arguments: ["-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         allowTheMicrophone()
         let status = app.descendants(matching: .any)["tuner-status"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
@@ -47,11 +46,10 @@ final class MicrophoneListenUITests: UITestCase {
 
     /// The key finder counts the seconds its tap has heard, so the count reaching three shows the tap ran on the audio thread.
     func testKeyFinderListensWithTheMicrophoneAllowed() {
-        app.launchArguments = [
-            "-plRoute", "song-editor", "-plState", "editor=sample", "-plResetStore", "-myPart", "Chords",
-            "-smallestTextSize", "14", "-showStarterSongs", "1",
-        ]
-        app.launch()
+        app = launch(
+            LaunchScenario(
+                route: "song-editor", state: "editor=sample", arguments: ["-myPart", "Chords", "-smallestTextSize", "14", "-showStarterSongs", "1"],
+                freshRoot: true))
         let find = app.descendants(matching: .any)["editor-original-key-detect"].firstMatch
         for _ in 0..<6 where !(find.exists && find.isHittable) { app.swipeUp() }
         find.tap()

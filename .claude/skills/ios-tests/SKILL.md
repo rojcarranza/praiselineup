@@ -11,6 +11,10 @@ What each test suite checks is in the comment at the top of its file in `ios/Pra
 
 ## Running UI tests
 
+Every UI test starts the app through `UITestCase.launch(LaunchScenario(...))`, never `XCUIApplication().launch()`: each test gets its own data root (UserDefaults suite and folder, `-plDataRoot`), a dead stand-in server unless the scenario names one, and the pinned date; a relaunch in the same test keeps the root, and `freshRoot: true` starts a new one.
+Wait with `app.waitUntilIdle()` or `app.waitForSyncRound()` (the Debug-only `pl-idle` element), never a fixed sleep over 10 seconds (`check_ui_waits.py` fails it).
+The system's own state, such as the app icon, is not in the root: a test that picks an icon puts it back.
+
 UI tests use the unit test command with `-only-testing:PraiseLineupUITests`, or one suite such as `-only-testing:PraiseLineupUITests/SettingsRowsUITests`, on an iPhone 18 Pro.
 
 - The scheme's pre-actions stop the simulator's pasteboard link and keep the keyboard up; without them the UI results are wrong.
@@ -22,7 +26,8 @@ UI tests use the unit test command with `-only-testing:PraiseLineupUITests`, or 
 - `TunerUITests` resets the app's microphone answer itself before it launches the app.
   A UI test that opens the Tuner without `-plState tuner=demo` answers the microphone question before it ends: XCTest's own handler answers a question left on screen with Allow in the next test, and an allowed microphone aborts the app on a Mac in a dark wake (`ios/README.md`).
 - Some suites skip unless set up: `SyncLiveTests`, `FirstRunUITests`, `LineupServerChurchUITests`, `OwnerAdminUITests`, `LicensedCatalogUITests` and `TwoDeviceJourney` need a local server: run the test command inside `sh ios/Tools/with_local_server.sh ...`, which starts the backend's server on a throwaway Postgres database and sets their environment variables.
-  It stops when the backend clone (`PL_BACKEND_DIR`) is on a branch behind its `origin/main`, since such a clone lacks routes the tests need: update the clone, or set `PL_ALLOW_STALE_BACKEND=1` to test it as it is.
+  It runs the backend at the commit `ios/Tools/backend-commit` pins, checked out into a scratch clone of its own, so the source clone's branch does not matter; raise the pin in the pull request that needs a newer backend.
+  With `PL_BACKEND_DIR` set it uses that checkout as it is, and stops when it is on a branch behind its `origin/main`, since such a clone lacks routes the tests need: update the clone, or set `PL_ALLOW_STALE_BACKEND=1` to test it as it is.
   They never use the shared test server, which holds the church's songs.
   For `OwnerAdminUITests` and `LicensedCatalogUITests`, also set `TEST_RUNNER_PL_OWNER_ID=<test id>` and start the server with `OWNER_APPLE_USER_ID=test:<test id>`.
   `PushDeliveryUITests` needs its environment variables, and `TwoDeviceJourney` needs its phases.

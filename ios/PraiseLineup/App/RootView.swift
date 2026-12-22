@@ -123,6 +123,9 @@ struct RootView: View {
         }
         .background(PLColor.bgApp)
         .overlay { ImportRunOverlay() }
+        #if DEBUG
+            .overlay(alignment: .topLeading) { IdleReadout() }
+        #endif
         .overlay(alignment: .topLeading) {
             if LaunchState.timingReadout {
                 Color.clear.frame(width: 2, height: 2).accessibilityElement()

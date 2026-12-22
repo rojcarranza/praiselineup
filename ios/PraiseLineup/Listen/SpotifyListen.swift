@@ -66,9 +66,7 @@ enum DeviceKeys {
     static func renameDate(from old: String, to new: String, in defaults: UserDefaults) { move(datePrefixes, from: old, to: new, in: defaults) }
 
     /// Forgets every key named by a song or a date id, and the answers kept about recordings. Erasing this device does (`ChurchStore.wipe`):
-    /// a starter song has the same id on every start, so a pick kept under it would come back after Start over. So does a launch that starts
-    /// from an empty store (`-plResetStore`, as the UI tests launch), so a test starts with no pasted link, pick, playlist or kept tempo,
-    /// however an earlier run on the same simulator ended.
+    /// a starter song has the same id on every start, so a pick kept under it would come back after Start over.
     static func forgetAll(in defaults: UserDefaults) {
         let prefixes = songPrefixes + datePrefixes
         for key in defaults.dictionaryRepresentation().keys where prefixes.contains(where: key.hasPrefix) { defaults.removeObject(forKey: key) }
@@ -88,7 +86,7 @@ enum DeviceKeys {
 /// The Spotify link each song remembers, kept on this device (UserDefaults) and never synced.
 struct RememberedRecordings {
     private let defaults: UserDefaults
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+    init(defaults: UserDefaults = DataRoot.defaults) { self.defaults = defaults }
 
     private func key(_ songID: String) -> String { "spotifyLink.\(songID)" }
 

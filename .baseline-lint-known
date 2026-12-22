@@ -119,6 +119,7 @@ step:test-actors	ios/PraiseLineupTests/Screens/MetronomeWalkTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Screens/WelcomeGetStartedStyleTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Sync/ContractAnswersTests.swift	1
 step:test-actors	ios/PraiseLineupTests/Sync/SyncStatusTests.swift	1
+step:ui-waits
 test-asserts
 test-asserts	ios/PraiseLineupTests/Account/AppStatusTests.swift	2
 test-asserts	ios/PraiseLineupTests/Account/SessionTests.swift	2
@@ -179,7 +180,7 @@ test-sleep	ios/PraiseLineupUITests/GigUITests.swift	12
 test-sleep	ios/PraiseLineupUITests/GroupsUITests.swift	1
 test-sleep	ios/PraiseLineupUITests/InkUITests.swift	3
 test-sleep	ios/PraiseLineupUITests/LightThemePickerUITests.swift	1
-test-sleep	ios/PraiseLineupUITests/LineupServerChurchUITests.swift	16
+test-sleep	ios/PraiseLineupUITests/LineupServerChurchUITests.swift	7
 test-sleep	ios/PraiseLineupUITests/LineupStageUITests.swift	1
 test-sleep	ios/PraiseLineupUITests/MetronomeToolUITests.swift	1
 test-sleep	ios/PraiseLineupUITests/OwnerAdminUITests.swift	1

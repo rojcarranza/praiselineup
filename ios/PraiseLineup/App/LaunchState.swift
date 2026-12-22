@@ -18,7 +18,7 @@ enum LibraryRoute: Hashable {
 /// into the song editor (`editor=pasted`, on route `song-editor`, fills the chart box with a chord sheet laid out above the words); `away=Ruth Jansen:2026-11-15` marks people away (`sampleAway`);
 /// `appleLink=well` gives that song of this Sunday's lineup an Apple Music link, as a leader would paste it (ids joined by +).
 /// `groups=2,large=400` adds a big church to the two groups (400 songs in the church, a third as many in the band, a year of dates): the speed tests' church.
-/// `-plResetStore` starts from an empty store first.
+/// `-plDataRoot <id>` starts from an empty store first, and keeps what the launch saves in a root of its own (`DataRoot`).
 struct LaunchState {
     var values: [String: String] = [:]
 
@@ -92,7 +92,7 @@ struct LaunchState {
         #endif
     }
 
-    /// `-plTimingStore /path/file.json` keeps this run's timings in that file, even with `-plResetStore`, so a second launch with the same file meets what
+    /// `-plTimingStore /path/file.json` keeps this run's timings in that file, even with a data root, so a second launch with the same file meets what
     /// the first one kept. Debug builds only.
     static var timingStoreFile: URL? {
         #if DEBUG
@@ -112,7 +112,9 @@ struct LaunchState {
         #endif
     }
 
-    static var resetsStore: Bool { CommandLine.arguments.contains("-plResetStore") }
+    /// A launch with a data root (`-plDataRoot`, the UI tests) is a new install on its first launch: it holds no session, no Spotify sign-in and
+    /// no diagnostics, and its date is pinned. What it saves is in its root, so nothing needs forgetting.
+    static var resetsStore: Bool { DataRoot.current != nil }
 
     /// `-plSilentAudio` renders the audio engine into memory instead of the speaker (ios/README.md, "Silent audio").
     static var silentAudio: Bool { CommandLine.arguments.contains("-plSilentAudio") }

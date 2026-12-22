@@ -119,7 +119,7 @@ struct RecordingFinder {
         private let defaults: UserDefaults
         static let key = "recordingFinder.v1"
 
-        init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+        init(defaults: UserDefaults = DataRoot.defaults) { self.defaults = defaults }
 
         private func all() -> [String: Entry] {
             guard let data = defaults.data(forKey: Self.key), let entries = try? JSONDecoder().decode([String: Entry].self, from: data) else { return [:] }

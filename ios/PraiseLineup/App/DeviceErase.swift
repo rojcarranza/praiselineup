@@ -18,7 +18,7 @@ struct DeviceErase {
     var appStatus: AppStatusModel
     var analytics: Analytics
     var practice: PracticeModel = .shared
-    var defaults: UserDefaults = .standard
+    var defaults: UserDefaults = DataRoot.defaults
     /// The app group's settings, which the share panel writes; nil on a build without the app group.
     var groupDefaults: UserDefaults? = ShareHandOff.groupDefaults()
     var appIcon: @MainActor (PLLightThemeToken) -> Void = { $0.useAppIcon() }

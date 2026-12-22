@@ -101,7 +101,7 @@ enum RecordingTempo {
         private let defaults: UserDefaults
         static let key = "recordingTempo.v1"
 
-        init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+        init(defaults: UserDefaults = DataRoot.defaults) { self.defaults = defaults }
 
         static func id(for recording: Recording) -> String {
             return [plain(recording.title), recording.firstPerformer, String(Int((recording.duration ?? 0).rounded()))].joined(separator: "|")

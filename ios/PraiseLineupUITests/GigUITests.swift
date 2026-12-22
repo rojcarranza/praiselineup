@@ -18,13 +18,12 @@ final class GigUITests: UITestCase {
     private func launch(route: String, dark: Bool = false, state: String = "band=1,announce=0", part: String = "Chords", extra: [String] = [])
         -> XCUIApplication
     {
-        let app = XCUIApplication()
-        app.launchArguments =
-            [
-                "-plRoute", route, "-plResetStore", "-smallestTextSize", "14", "-myPart", part,
-                "-appearance", dark ? "Dark" : "Light", "-plState", state,
-            ] + extra
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", route, "-smallestTextSize", "14", "-myPart", part,
+                    "-appearance", dark ? "Dark" : "Light", "-plState", state,
+                ] + extra, freshRoot: true))
         return app
     }
 

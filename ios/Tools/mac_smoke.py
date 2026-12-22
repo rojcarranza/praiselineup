@@ -233,7 +233,7 @@ def launch(wrapper, out, name, route, state):
     stderr, stdout = os.path.join(out, f"{name}.stderr.txt"), os.path.join(out, f"{name}.stdout.txt")
     for path in (stderr, stdout):
         open(path, "w").close()
-    arguments = ["-ApplePersistenceIgnoreState", "YES", "-plResetStore", "-plServer", "http://127.0.0.1:9", "-plRoute", route,
+    arguments = ["-ApplePersistenceIgnoreState", "YES", "-plDataRoot", f"smoke-{name}", "-plServer", "http://127.0.0.1:9", "-plRoute", route,
                  "-plSmoke", "-plSmokeShots",
                  "-plSmokeRun", run_name(wrapper)] + (["-plState", state] if state else [])
     # On a busy Mac `open` also answers -10810 or "No such file" for a launch that works a moment later; retried whatever it says.

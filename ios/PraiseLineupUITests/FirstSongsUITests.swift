@@ -11,12 +11,11 @@ final class FirstSongsUITests: UITestCase {
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func launch(state: String? = nil, route: String? = nil, extra: [String] = [], appearance: String = "Light") -> XCUIApplication {
-        let app = XCUIApplication()
-        let base = ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", appearance]
-        app.launchArguments = base + extra
-        if let state { app.launchArguments += ["-plState", state] }
-        if let route { app.launchArguments += ["-plRoute", route] }
-        app.launch()
+        let base = ["-smallestTextSize", "14", "-appearance", appearance]
+        var arguments: [String] = base + extra
+        if let state { arguments += ["-plState", state] }
+        if let route { arguments += ["-plRoute", route] }
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         return app
     }
 

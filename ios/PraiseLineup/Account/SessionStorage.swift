@@ -33,6 +33,18 @@ final class KeychainSessionStorage: SessionStorage, @unchecked Sendable {
     }
 }
 
+/// The token in a file of a launch's data root, so a relaunch in one UI test keeps the session and no test leaves one in the Keychain.
+final class FileSessionStorage: SessionStorage, @unchecked Sendable {
+    private let file: URL
+    init(folder: URL) { file = folder.appendingPathComponent("session-token") }
+    var token: String? {
+        get { (try? String(contentsOf: file, encoding: .utf8)).flatMap { $0.isEmpty ? nil : $0 } }
+        set {
+            if let newValue { try? newValue.write(to: file, atomically: true, encoding: .utf8) } else { try? FileManager.default.removeItem(at: file) }
+        }
+    }
+}
+
 final class MemorySessionStorage: SessionStorage, @unchecked Sendable {
     private let lock = NSLock()
     private var value: String?

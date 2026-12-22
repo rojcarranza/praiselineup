@@ -22,7 +22,7 @@ final class StageFocusState {
     /// What the person chose on the filter: hide the feed's new-post badges.
     private(set) var hidesBadges: Bool
 
-    init(defaults: UserDefaults = .standard, clock: @escaping () -> Date = Date.init) {
+    init(defaults: UserDefaults = DataRoot.defaults, clock: @escaping () -> Date = Date.init) {
         self.defaults = defaults
         self.clock = clock
         let saved = defaults.dictionary(forKey: Self.key)

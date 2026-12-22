@@ -15,11 +15,10 @@ final class ChartEditUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(route: String, state: String = "", reset: Bool, extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
-            ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + (reset ? ["-plResetStore"] : []) + extra
-        if !state.isEmpty { app.launchArguments += ["-plState", state] }
-        app.launch()
+        var arguments: [String] =
+            ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
+        if !state.isEmpty { arguments += ["-plState", state] }
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: reset))
         return app
     }
 

@@ -5,12 +5,12 @@ import XCTest
 /// seeded by `-plState groups=2`; `repro=` picks the case.
 final class LineupStageUITests: UITestCase {
     private func launch(_ repro: String?) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", "sunday", "-plResetStore", "-plState", "groups=2" + (repro.map { ",repro=\($0)" } ?? ""),
-            "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1",
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "sunday", "-plState", "groups=2" + (repro.map { ",repro=\($0)" } ?? ""),
+                    "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1",
+                ], freshRoot: true))
         return app
     }
 

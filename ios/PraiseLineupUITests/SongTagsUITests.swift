@@ -11,12 +11,10 @@ final class SongTagsUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(route: String, state: String = "", reset: Bool = true) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments =
+        var arguments: [String] =
             ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1"]
-            + (reset ? ["-plResetStore"] : [])
-        if !state.isEmpty { app.launchArguments += ["-plState", state] }
-        app.launch()
+        if !state.isEmpty { arguments += ["-plState", state] }
+        let app = launch(LaunchScenario(arguments: arguments, freshRoot: reset))
         return app
     }
 

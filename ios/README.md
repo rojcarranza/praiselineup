@@ -176,12 +176,13 @@ Build configurations: Debug (tests and development), Release (the archive for th
 Test set-up is compiled by configuration: the seeds that fill the store for a picture or a test (`seedTwoGroups`, `seedLargeChurch`, `seedChurchEvents`, `seedEarlierDates`, `seedLastUsed`, `seedRehearsalSetlist`, `seedAway`, `seedPractice`, `seedAppleMusicLink`, `seedSharedInk`) and the stand-ins `DemoCover`, `DemoSpotifyWeb`, `DemoRemote`, `DemoAppleMusic*` and `FakeStorefront` exist only under `#if DEBUG`, except the two-group and large-church seeds, which also exist under `PL_SPEED` for the speed stage (`#if DEBUG || PL_SPEED`).
 `ios/Tools/check_archive.py` fails an archive whose binary or dSYM holds one of those names.
 `AppDependencies.make()` (`App/AppDependencies.swift`) reads `LaunchState` and `LaunchRoute` once at start-up, builds the store, models and services (live or with a test's stand-ins), and gives each type what it needs (a property, a constructor argument or an environment value such as `\.songLaunch`); no file outside `App/` reads `LaunchState`, `LaunchRoute` or `CommandLine`, and `PraiseLineupApp.init` only calls it.
-A few settings outside `App/` (`-plServer`, `-plAnalyticsEcho`, `-plScan`, `-plDesignSystem`, `-plTiming`) are still read from user defaults where they are used.
+A few settings outside `App/` (`-plDataRoot`, `-plServer`, `-plAnalyticsEcho`, `-plScan`, `-plDesignSystem`, `-plTiming`) are still read from user defaults where they are used.
 
 The launch arguments the app code names (what each does is in the comment beside it, in `ios/PraiseLineup/App/LaunchState.swift` and the files that read it):
 
 <!-- generated:launch-arguments by ios/Tools/doc_blocks.py; run it with --write -->
 - `-plAnalyticsEcho`
+- `-plDataRoot`
 - `-plDesignSystem`
 - `-plIdentity`
 - `-plImport`
@@ -190,7 +191,6 @@ The launch arguments the app code names (what each does is in the comment beside
 - `-plOpenLink`
 - `-plOpenPush`
 - `-plPayments`
-- `-plResetStore`
 - `-plRoute`
 - `-plScan`
 - `-plServer`
@@ -232,6 +232,7 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `GroupsUITests`
 - `InkUITests`
 - `JustMeUITests`
+- `LaunchContractUITests`
 - `LibraryHomeUITests`
 - `LicensedCatalogUITests`
 - `LightThemePickerUITests`
@@ -284,10 +285,10 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `WelcomeStatusBarUITests`
 <!-- /generated:ui-suites -->
 
-Launch arguments (used by tests and screenshots): every Debug launch with `-plResetStore` or `-plRoute` (all the UI tests) and no `-plTestSignIn` reads a fixed clock, Wednesday 11 November 2026 at 09:00 running on from launch (`PLClock`), so seeded dates and what is coming or past do not move with the day the suite runs (a server-signed-in launch keeps the device's clock, since the server stamps its own dates); `-plState groups=2` seeds Ruth Jansen, a drummer in New Life Church and The Wanderers (a band), with no server behind her and sync off, for Lineup, Groups and the group chips in the Library; with `earlier=1` it adds three past Sundays and a past gig for Lineup's Earlier list, and `lastused=1` after it makes her the church's leader with a song in the third-last Sunday, for the setlist editor's Last used marks, and `large=400` adds a big church for the speed tests (`ChurchStore+LargeChurch.swift`);
+Launch arguments (used by tests and screenshots): every Debug launch with `-plDataRoot` or `-plRoute` (all the UI tests) and no `-plTestSignIn` reads a fixed clock, Wednesday 11 November 2026 at 09:00 running on from launch (`PLClock`), so seeded dates and what is coming or past do not move with the day the suite runs (a server-signed-in launch keeps the device's clock, since the server stamps its own dates); `-plState groups=2` seeds Ruth Jansen, a drummer in New Life Church and The Wanderers (a band), with no server behind her and sync off, for Lineup, Groups and the group chips in the Library; with `earlier=1` it adds three past Sundays and a past gig for Lineup's Earlier list, and `lastused=1` after it makes her the church's leader with a song in the third-last Sunday, for the setlist editor's Last used marks, and `large=400` adds a big church for the speed tests (`ChurchStore+LargeChurch.swift`);
 
 - `-plTestSignIn <id>` (with `-plTestName <name>`; Debug builds only) signs in through the test server's test-only sign-in instead of Apple's sheet or Google's page; the sign-in sheet then offers both buttons, each reaching that sign-in, and the device records the button tapped for Settings, and `-plOpenLink <url>` opens an invite link as if tapped.
-  `-plResetStore` also keeps the session token in memory, not the Keychain.
+  `-plDataRoot` also keeps the session token in a file in the root, not the Keychain.
 
 - `-plRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner>|team|team-<feed|schedule|members>|settings|profile|notifications|gallery|gallery-<group>|song-<id>|lineup-song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join` opens a page directly (`lineup-song-<id>` opens the song from This Sunday, as the lineup plays it); song ids are `holy`, `fount`, `vision`, `well`, `grace`, and `ccli-<number>` for an imported song.
   A routed launch skips first run as the leader (Anna Visser); `-plIdentity member` makes it Daniel Bakker.
@@ -295,8 +296,13 @@ Launch arguments (used by tests and screenshots): every Debug launch with `-plRe
 - `-plImport <path>|<path>` reads those song files or folders at launch for the import review (`-plRoute import`); with `-plImportSave` they are saved at once, so `-plRoute song-ccli-<number>` opens an imported chart.
 - `-plImportLineup` (Debug builds only, with `-plImportSave`) makes the saved songs this Sunday's whole lineup, so a UI test can watch the phone time the next lineup ahead; `-plTimingReadout` (Debug builds only) adds the `chord-timing-readout` element, whose label lists what each song's timing came to and the chart each was made for (`settled:song=timed,other=not-timed:noMatch|charts:song=<hash>`); `-plTimingStore <file>` (Debug builds only) keeps the run's timings in that file, so a second launch meets them; `-plTimingServices offline|tempoFails` (Debug builds only) makes both timing services, or the tempo service alone, fail for the run.
 - `-plScan <path>|<path>` (Debug builds only) stands in for the camera, which the simulator lacks: Add song > Import a chord sheet shows Scan with the camera, and tapping it takes those pictures, or each page of a PDF, as the pages of one scan.
-- `-plResetStore` starts from an empty church store, and forgets what Listen keeps on this device for each song and date (`DeviceKeys.forgetAll`): pasted Spotify links, recording and sing-along picks, the version chosen last and the Apple Music playlists made for dates, and the recording tempos and recordings ReccoBeats answered (`recordingTempo.v1`, `recordingFinder.v1`), so a test never starts with what an earlier run on the same simulator left.
-  It also forgets the tuner's kept instrument and A4 (`TunerChoice`, `TunerReference`) and what this person plays: My part, its tile, what a song leader holds and the chord diagrams (`DisplaySettings.forgetPlays`), so the tuner and the chord sheet start on the guitar whatever an earlier test picked; a launch argument such as `-myPart`, `-myPartPlays` or `-diagramInstrument` still picks one for that launch, and a test that checks a part is kept relaunches without `-plResetStore`.
+- `-plDataRoot <id>` (Debug and Speed builds) gives the launch its own data root: its own UserDefaults suite and its own folder for the church store, chord timings and session token, read once by `DataRoot` (`Domain/DataRoot.swift`) and handed to the store and every settings reader in `App/AppDependencies.swift`, with ids of letters, digits and hyphens.
+  A new id starts empty, the same id again keeps what the first launch saved, and opening a new id removes the earlier roots, so a test never starts with what another test or an earlier run chose; there is no list of keys to forget.
+  Without it the app uses the standard defaults, and the launch reaches the real server address; with it, and no `-plServer`, the launch has a dead stand-in server (`http://127.0.0.1:9`).
+  A launch argument such as `-myPart`, `-myPartPlays` or `-diagramInstrument` still picks one value for that launch.
+  The system's own state, such as the app icon a test chose, is not in the root.
+- `pl-idle` (Debug builds only) is a 2-point accessibility element at the top left of the root view whose label says `idle rounds=<n>` or `busy saves=<n> sync import rounds=<n>`: changes waiting to reach the server, a sync round or push running, a song file being read, and how many sync rounds have ended.
+  `UITestCase.launch(_:)` takes a `LaunchScenario` (route, state, server, arguments, `freshRoot`) and is the only way a UI test starts the app; `app.waitUntilIdle()` and `app.waitForSyncRound()` read `pl-idle`, so a test never sleeps for a save or the 30-second sync loop (`ios/Tools/check_ui_waits.py` fails a fixed wait over 10 seconds).
   Start over and an erasing sign-out or delete forget the same, and every other choice the person made on this device (`ChurchStore.wipe` runs `DeviceErase`; `docs/TECH-SPEC.md` section 7).
 - `-plSilentAudio` plays the click and the pad into memory at real speed instead of through the audio output, for UI tests and pictures (see the dark wake note below).
 - `-plPayments` (Debug builds only) turns payment on for one run, so `PlusTests` and `PlusUITests` can exercise the purchase code (PLS-320, `Purchase/Payments.swift`); Release builds keep it off.
@@ -462,7 +468,7 @@ The local server has no APNs key and sends no push, so C saves the push the serv
 The nightly run does this itself.
 Apple's own delivery is `PushDeliveryUITests`, run on request.
 On a simulator just booted from a clone the system can take minutes to ask about notifications (SpringBoard starts its notification service late, later still when the Mac is busy), so A and B wait up to ten minutes for the question.
-The test sign-in only runs from Welcome, so reset both simulators' keychains (`xcrun simctl keychain <udid> reset`) before a run, or an earlier run's account stays signed in.
+Each phase is its own test run, so phases A and B write the data root their first launch made to the journey folder and C and D open it again: the session and the store A and B saved stay in that root, never the Keychain, and a new run starts on an empty root, so no keychain reset is needed.
 `PraiseLineupUITests/ShareFromSafariUITests` (PLS-649) shares a saved chord page from Safari to PraiseLineup on the simulator, taps Save in the panel and finds the song in the Library.
 It needs the page served: run it inside `sh ios/Tools/with_share_page.sh <command>`, which serves `PraiseLineupTests/Fixtures` on a free port of 127.0.0.1 and sets `TEST_RUNNER_PL_SHARE_PAGE_URL`; without it the test skips, which is not a pass. `EditorUITests/testReadThisPageFillsTheTitleAndTheChart`, `EditorUITests/testAPageThatStatesNoKeyFillsTheKeyOfItsFirstChord` and `FirstSongsUITests/testPasteInTheAddSongSheetBringsAWebAddressThatOffersReadThisPage` (the song editor's Read this page) need the same page and skip without it.
 It opens the page as a link does and types nothing into Safari: until November 2026 it typed the address, the keys' animation above then made each later step wait 60 seconds on an iPhone, and the test took 11 minutes there instead of under one.
@@ -594,7 +600,9 @@ The tuner's microphone question and Tuner UI suites are described in the comment
 
 Live tests on this Mac (`ios/Tools/with_local_server.sh <command>`): the live sync tests, the first-run UI tests, the lineup-server UI tests and the two-device journey run against the backend's server, started on a free port of 127.0.0.1 with a database made for that run alone in the backend's test Postgres (docker container `praiselineup-test-pg`), so they never touch the church's songs on the shared test server and two runs never meet.
 The Postgres runs in Rancher Desktop's Docker engine, which does not start at login: when Docker does not answer, the script opens Rancher Desktop hidden, without changing its settings, waits for Docker for five minutes at most, and leaves it running, since another run may be using the same Postgres (`python3 ios/Tools/test_with_local_server.py` tests this with stand-ins for Docker and Rancher Desktop).
-The script builds the server from the backend checkout (`PL_BACKEND_DIR`, default `~/Dev/github.com/rojcarranza/praiselineup-backend`), builds it in a folder that outlives the checkout (`PL_SERVER_SCRATCH`, default `~/Library/Caches/PraiseLineup/server-build`), so a fresh checkout fetches no package from GitHub while `Package.resolved` is unchanged, and stops a build after `PL_SERVER_BUILD_SECONDS` (default 1200); it runs your command with the server's address in environment variables, then stops the server and drops the database.
-It stops, naming the clone, when the backend checkout is on a branch that is behind its `origin/main` (such a clone lacks routes the app's tests need and fails them as if the app were broken): update the clone, or set `PL_ALLOW_STALE_BACKEND=1` to test it as it is; a detached checkout, as the nightly makes of `origin/main`, is tested as it is (`test_with_local_server.py` checks this).
+The script runs the backend at the commit `ios/Tools/backend-commit` pins, so a test run does not depend on what the backend clone has checked out: it checks that commit out into a scratch clone of its own (`PL_BACKEND_CHECKOUTS`, default `~/Library/Caches/PraiseLineup/backend-checkouts/<commit>`), fetching it from the source clone (`PL_BACKEND_SOURCE`, default `~/Dev/github.com/rojcarranza/praiselineup-backend`) when that clone lacks it, and stops, naming the commit, when it cannot be had; raise the pin in the same pull request that needs a newer backend (`PL_BACKEND_PIN_FILE` names another pin file, for the tests).
+Setting `PL_BACKEND_DIR` skips the pin and uses that checkout as it is, as the nightly run and `--here` do.
+It builds the server from that checkout, in a folder that outlives the checkout (`PL_SERVER_SCRATCH`, default `~/Library/Caches/PraiseLineup/server-build`), so a fresh checkout fetches no package from GitHub while `Package.resolved` is unchanged, and stops a build after `PL_SERVER_BUILD_SECONDS` (default 1200); it runs your command with the server's address in environment variables, then stops the server and drops the database.
+With `PL_BACKEND_DIR` set, it stops, naming the clone, when that checkout is on a branch that is behind its `origin/main` (such a clone lacks routes the app's tests need and fails them as if the app were broken): update the clone, or set `PL_ALLOW_STALE_BACKEND=1` to test it as it is; a detached checkout, as the nightly makes of `origin/main`, is tested as it is (`test_with_local_server.py` checks this).
 For example `sh ios/Tools/with_local_server.sh xcodebuild ... -only-testing:PraiseLineupTests/SyncLiveTests test`.
 The local server has no APNs key, so the journey's push banner comes from `xcrun simctl push` (see `TwoDeviceJourney` above).

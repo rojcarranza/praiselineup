@@ -708,7 +708,6 @@ if [ $built -eq 0 ]; then
     tag="n$(date +%m%d%H%M)"
     leader=$(new_sim leader "$phone_base" 'iPhone 18 Pro')
     member=$(new_sim member "$phone_base" 'iPhone 18 Pro')
-    for s in "$leader" "$member"; do xcrun simctl keychain "$s" reset 2> /dev/null; done
     export TEST_RUNNER_PL_JOURNEY_DIR="$jdir" TEST_RUNNER_PL_JOURNEY_RUN="$tag" TEST_RUNNER_PL_SHOTS_DIR="$jdir/shots"
     # Starts phase $1 on simulator $2 in the background or the foreground; the test name is read from the source.
     phase_args() {

@@ -9,12 +9,12 @@ final class PadChartColumnUITests: UITestCase {
     }
 
     private func launch(route: String, state: String) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", route, "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", state,
-            "-lastEditScope", "Just for me",
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-plState", state,
+                    "-lastEditScope", "Just for me",
+                ], freshRoot: true))
         return app
     }
 
@@ -91,9 +91,8 @@ final class PadChartColumnUITests: UITestCase {
     /// Intent (the captain's choice on the review of PLS-1135): the column follows the song the chart shows, so a drummer's Next moves
     /// what counts as the open song.
     func testTheChartColumnFollowsADrummersNext() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "announce=0"]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "sunday", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "announce=0"], freshRoot: true))
         let holy = element(app, "song-holy")
         XCTAssertTrue(holy.waitForExistence(timeout: 15), "This Sunday did not open")
         holy.tap()
@@ -115,9 +114,8 @@ final class PadChartColumnUITests: UITestCase {
 
     /// Intent (the review of this change): a tap on a song opens its chart even after the song the chart showed has left the setlist.
     func testATapOpensASongAfterTheSongTheChartShowedLeftTheSetlist() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "announce=0"]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "sunday", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "announce=0"], freshRoot: true))
         let holy = element(app, "song-holy")
         XCTAssertTrue(holy.waitForExistence(timeout: 15), "This Sunday did not open")
         holy.tap()

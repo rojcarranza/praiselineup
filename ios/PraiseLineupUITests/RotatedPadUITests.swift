@@ -14,11 +14,11 @@ final class RotatedPadUITests: UITestCase {
     /// Launched upright and turned on its side, then a leader types in PRD 7.5's Amazing Grace and saves: the new song's chart, keyboard gone.
     /// `-plDesignSystem 1` lists Settings' Design system row, a page only test runs reach, which the name card test opens.
     private func chartOfASongTypedAfterRotating() -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", "library", "-plDesignSystem", "1", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "editor=sample",
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "library", "-plDesignSystem", "1", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "editor=sample",
+                ], freshRoot: true))
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
         app.openWriteIt()
@@ -120,9 +120,8 @@ final class RotatedPadUITests: UITestCase {
     /// keyboard, so a leader can see what they type." With no earlier keyboard, and in the state the tests above reach, where a keyboard has been up.
     func testTheScriptNoteRisesAboveTheKeyboardOnAnIPadLaunchedOnItsSide() {
         XCUIDevice.shared.orientation = .landscapeLeft
-        let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "lineup-editor", "-plDesignSystem", "1", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
-        app.launch()
+        let app = launch(
+            LaunchScenario(arguments: ["-plRoute", "lineup-editor", "-plDesignSystem", "1", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         typeInTheScriptNote(app)
     }
 
@@ -137,11 +136,11 @@ final class RotatedPadUITests: UITestCase {
     /// Intent (task PLS-659's goal): "Stage mode on the iPad fills the screen at a readable size." An iPad launched upright and turned, with the Script
     /// note's keyboard up and down once, reported a keyboard that was not there, and stage mode's footer ended 372 pt above the bottom of the screen.
     func testStageModeFillsTheScreenOnAnIPadTurnedAfterLaunchWithTheKeyboardUpAndDownOnce() {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-plRoute", "sunday", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "announce=0",
-        ]
-        app.launch()
+        let app = launch(
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "sunday", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "announce=0",
+                ], freshRoot: true))
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 15), "This Sunday did not open")
         app.buttons["Edit setlist"].tap()
@@ -199,9 +198,7 @@ final class RotatedPadUITests: UITestCase {
         title: CGFloat, fieldTop: CGFloat, fieldBottom: CGFloat, postTop: CGFloat, postBottom: CGFloat, keyboardTop: CGFloat
     ) {
         XCUIDevice.shared.orientation = turnedAfterLaunch ? .portrait : .landscapeLeft
-        let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "team", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
-        app.launch()
+        let app = launch(LaunchScenario(arguments: ["-plRoute", "team", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         if turnedAfterLaunch { XCUIDevice.shared.orientation = .landscapeLeft }
         XCTAssertTrue(app.buttons["New post"].waitForExistence(timeout: 10), "the Team tab did not open")
         app.buttons["New post"].tap()
@@ -249,9 +246,7 @@ final class RotatedPadUITests: UITestCase {
     /// Intent (task PRE-58's goal, as above): the sheet in full is for use, so with the keyboard still up a leader types and posts.
     func testAPostTypedWithTheKeyboardUpReachesTheFeedOnAnIPadOnItsSide() {
         XCUIDevice.shared.orientation = .landscapeLeft
-        let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "team", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
-        app.launch()
+        let app = launch(LaunchScenario(arguments: ["-plRoute", "team", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         XCTAssertTrue(app.buttons["New post"].waitForExistence(timeout: 10), "the Team tab did not open")
         app.buttons["New post"].tap()
         let text = app.textViews["post-text"].exists ? app.textViews["post-text"] : app.textFields["post-text"]
