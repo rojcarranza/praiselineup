@@ -154,7 +154,7 @@ final class TwoDeviceJourney: UITestCase {
         team.terminate()
 
         let settings = launch(memberID, name: memberName, reset: false, route: "notifications")
-        XCTAssertFalse(settings.buttons["Sign in"].waitForExistence(timeout: 3), "the app remembers the member's session")
+        XCTAssertFalse(settings.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "the app remembers the member's session")
         allowNotifications(settings, picture: "b6-member-notifications-on")
     }
 
@@ -164,7 +164,7 @@ final class TwoDeviceJourney: UITestCase {
         try phase("C")
         try resumeRoot("leader")
         let app = launch(leaderID, name: leaderName, reset: false)
-        XCTAssertFalse(app.buttons["Sign in"].waitForExistence(timeout: 3), "the app remembers the leader's session")
+        XCTAssertFalse(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "the app remembers the leader's session")
         wait(app.staticTexts["1 of 2 teammates ready"], 60, "the member's ready marks reach the leader")
         shoot("c1-leader-teammate-ready")
         app.terminate()
@@ -192,7 +192,7 @@ final class TwoDeviceJourney: UITestCase {
         try phase("D")
         try resumeRoot("member")
         let app = launch(memberID, name: memberName, reset: false, route: "team")
-        XCTAssertFalse(app.buttons["Sign in"].waitForExistence(timeout: 3), "the app remembers the member's session")
+        XCTAssertFalse(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "the app remembers the member's session")
         wait(app.staticTexts[request], 20, "the member's own post is in the feed")
         mark("member-waiting")
         let banner = springboard.descendants(matching: .any)
