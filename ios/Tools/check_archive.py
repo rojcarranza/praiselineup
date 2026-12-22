@@ -41,7 +41,7 @@ SWITCH = re.compile(r"static\s+let\s+releaseEnabled\s*(?::\s*Bool\s*)?=\s*(\w+)"
 # What a store build must not hold (item 8 of PLS-1091): the seeds that put a church, groups or a link into the store for a picture or a test, and the
 # stand-ins for Spotify, Apple Music and the App Store. They compile only in Debug and in the Speed build (ios/README.md, "Build configurations"). Each
 # name is read from the app's binary and its dSYM, which keep the names of the functions and types they were built with.
-TEST_ONLY_NAMES = ("seedAppleMusicLink", "seedSharedInk", "seedChurchEvents", "seedTwoGroups", "seedEarlierDates", "seedLastUsed",
+TEST_ONLY_NAMES = ("seedAppleMusicLink", "seedSharedInk", "seedGroupEvents", "seedTwoGroups", "seedEarlierDates", "seedLastUsed",
                    "seedRehearsalSetlist", "seedAway", "seedPractice", "seedLargeChurch",
                    "DemoCover", "DemoSpotifyWeb", "DemoRemote", "DemoAppleMusic", "FakeStorefront")
 # The ChordDiagrams package's resource bundle and what it must hold (ios/Packages/ChordDiagrams/Package.swift lists the same resources).

@@ -16,7 +16,7 @@ struct SongPageSheets: ViewModifier {
 
     private var model: SongPageModel { click.model }
     private var context: SongContext { click.context }
-    private var store: ChurchStore { click.store }
+    private var store: Store { click.store }
     private var edit: ChartEditSession? { model.edit }
 
     /// At the accessibility text sizes the chord sheet's drawing, key of fingers and instrument switch stack taller than an automatic sheet, so it opens full height and nothing is cut off.

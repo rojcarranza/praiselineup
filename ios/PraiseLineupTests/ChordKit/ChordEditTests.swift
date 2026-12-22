@@ -19,12 +19,12 @@ import XCTest
 /// the song's personal settings, which the server keeps per person.
 @MainActor
 final class ChordEditTests: XCTestCase {
-    private func makeStore() -> (ChurchStore, URL) {
+    private func makeStore() -> (Store, URL) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-edit-\(UUID().uuidString)")
-        return (ChurchStore(directory: dir), dir)
+        return (Store(directory: dir), dir)
     }
 
-    private var grace: Song { ChurchStore(directory: nil).song("grace")! }
+    private var grace: Song { Store(directory: nil).song("grace")! }
 
     private func anchor(_ s: Int, _ l: Int, _ seg: Int) -> InkAnchor { InkAnchor(section: s, line: l, segment: seg) }
 
@@ -190,11 +190,11 @@ final class ChordEditTests: XCTestCase {
         // Saved with this person's song settings, on this device; the team's chart and another device's chart are as they were.
         let (store, dir) = makeStore()
         store.setMarks([d, c], for: "grace")
-        XCTAssertEqual(ChurchStore(directory: dir).marks("grace"), [d, c])
+        XCTAssertEqual(Store(directory: dir).marks("grace"), [d, c])
         XCTAssertEqual(store.song("grace")?.chordPro, song.chordPro)
         XCTAssertTrue(makeStore().0.marks("grace").isEmpty)
         store.setMarks([], for: "grace")
-        XCTAssertNil(ChurchStore(directory: dir).prefs("grace").marks)
+        XCTAssertNil(Store(directory: dir).prefs("grace").marks)
     }
 
     func testMarksFollowAKeyChangeAndACapo() {
@@ -263,7 +263,7 @@ final class ChordEditTests: XCTestCase {
         store.reconcileMarks("hymn", name: ChordDisplay.identity.name(for:))
         XCTAssertEqual(store.marks("hymn"), [hidden])
         XCTAssertEqual(store.prefs("hymn").markNotice, "Your mark on D/F♯ was removed: the team changed it to D.")
-        XCTAssertEqual(ChurchStore(directory: dir).prefs("hymn").markNotice, store.prefs("hymn").markNotice, "kept until read")
+        XCTAssertEqual(Store(directory: dir).prefs("hymn").markNotice, store.prefs("hymn").markNotice, "kept until read")
         store.clearMarkNotice("hymn")
         XCTAssertNil(store.prefs("hymn").markNotice)
         store.reconcileMarks("hymn")

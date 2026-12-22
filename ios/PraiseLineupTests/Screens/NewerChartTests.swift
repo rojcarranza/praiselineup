@@ -58,7 +58,7 @@ final class NewerChartTests: SyncTestCase {
     // MARK: Through the app
 
     /// A leader opens Edit chart on version 1; a pull then brings a teammate's version 2.
-    private func editOverAPull(mine: String = "[D]Holy mine") async -> (ChurchStore, SyncEngine, ChartEditSession) {
+    private func editOverAPull(mine: String = "[D]Holy mine") async -> (Store, SyncEngine, ChartEditSession) {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
         var session = ChartEditSession(song: store.song(song)!, marks: [], scope: .all, base: store.state.sync?.songVersions[song])
@@ -187,7 +187,7 @@ final class NewerChartTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [.song(serverID)])
     }
 
-    private func leaderWithNoSongs() async -> (ChurchStore, SyncEngine) {
+    private func leaderWithNoSongs() async -> (Store, SyncEngine) {
         let (store, _, engine) = await signedIn(
             changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()

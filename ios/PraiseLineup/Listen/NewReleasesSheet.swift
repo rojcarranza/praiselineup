@@ -4,7 +4,7 @@ import SwiftUI
 /// Under a group's setlist: a button that opens the new releases of the artists in the group's songs, read from Apple Music's catalog.
 /// Nothing shows while no song names an artist.
 struct NewReleasesButton: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var showing = false
 
     var body: some View {

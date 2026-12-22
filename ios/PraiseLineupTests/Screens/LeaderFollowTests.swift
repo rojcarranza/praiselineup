@@ -318,7 +318,7 @@ final class LeaderFollowTests: SyncTestCase {
         SyncStub.offline = true
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [.liveEnd(sunday)], "no network keeps the end")
-        XCTAssertEqual(ChurchStore(directory: dir).outbox, [.liveEnd(sunday)], "a relaunch still holds it")
+        XCTAssertEqual(Store(directory: dir).outbox, [.liveEnd(sunday)], "a relaunch still holds it")
         SyncStub.offline = false
         SyncStub.routes["DELETE churches/\(church)/sundays/\(sunday)/live"] = { _ in (204, "") }
         SyncStub.log.removeAll()

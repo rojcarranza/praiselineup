@@ -34,7 +34,7 @@ final class SongConflictTests: SyncTestCase {
     // MARK: Through the app
 
     /// The phone's edit meets a teammate's version 2: the question is up.
-    private func openQuestion(firstPull: String? = nil) async -> (ChurchStore, SyncEngine, SongConflict) {
+    private func openQuestion(firstPull: String? = nil) async -> (Store, SyncEngine, SongConflict) {
         let (store, _, engine) = await signedIn(changes: firstPull)
         await engine.syncNow()
         var mine = store.song(song)!

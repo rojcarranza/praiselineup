@@ -183,7 +183,7 @@ class TestOnlyCode(Fixture):
         put(os.path.join(self.archive, check_archive.DSYM, "PraiseLineup.app.dSYM/Contents/Resources/DWARF/PraiseLineup"), data)
 
     def test_a_seed_in_the_app_binary_fails_and_names_it(self):
-        put(os.path.join(self.app, "PraiseLineup"), b"\xcf\xfa\xed\xfe https://praiselineup.com $s12PraiseLineup11ChurchStoreC13seedTwoGroups3now")
+        put(os.path.join(self.app, "PraiseLineup"), b"\xcf\xfa\xed\xfe https://praiselineup.com $s12PraiseLineup5StoreC13seedTwoGroups3now")
         self.assertEqual(len(self.problems()), 1)
         self.assertIn("Products/Applications/PraiseLineup.app/PraiseLineup holds seedTwoGroups", self.problems()[0])
 
@@ -198,7 +198,7 @@ class TestOnlyCode(Fixture):
         self.assertEqual(len(self.problems()), 1)
 
     def test_a_dsym_without_any_is_clean(self):
-        self.put_dsym(b"ChurchStore startSampleBand SpotifyAccount StoreKitStorefront")
+        self.put_dsym(b"Store startSampleBand SpotifyAccount StoreKitStorefront")
         self.assertEqual(self.problems(), [])
 
 

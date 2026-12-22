@@ -106,7 +106,7 @@ final class TodaysPracticeTests: XCTestCase {
     // MARK: What the card practises toward
 
     func testTheNextDatesSongsNotYetReadyOrWithNoDateTheLearningSongsThenTheOwnSetlist() {
-        let church = ChurchStore(directory: dir)
+        let church = Store(directory: dir)
         let lineup = church.lineup
         XCTAssertFalse(lineup.isEmpty, "the sample church has a setlist this Sunday")
         church.setReady(true, for: lineup[0].id)
@@ -115,7 +115,7 @@ final class TodaysPracticeTests: XCTestCase {
         XCTAssertEqual(target?.songs.map(\.id), lineup.dropFirst().map(\.id), "the ready song is left out, the rest keep their order")
         XCTAssertEqual(target?.total, lineup.count)
 
-        let justMe = ChurchStore(directory: dir.appendingPathComponent("me", isDirectory: true))
+        let justMe = Store(directory: dir.appendingPathComponent("me", isDirectory: true))
         justMe.startJustMe()
         XCTAssertNil(justMe.practiceTarget(), "no date and an empty setlist: nothing to practise from")
         _ = justMe.add(song("own-1", "Morning Song"))
@@ -130,7 +130,7 @@ final class TodaysPracticeTests: XCTestCase {
     }
 
     func testSeveralGroupsPractiseForTheNextDateWhoseSongsThisDeviceKnows() throws {
-        let store = ChurchStore(directory: dir.appendingPathComponent("groups", isDirectory: true))
+        let store = Store(directory: dir.appendingPathComponent("groups", isDirectory: true))
         let now = at("2026-11-11", 9)
         store.seedTwoGroups(now: now)
         XCTAssertEqual(store.lineupDates(now: now).first?.date.id, "gig-1", "The Wanderers' gig comes first")

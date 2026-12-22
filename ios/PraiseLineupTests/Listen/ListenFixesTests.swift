@@ -58,7 +58,7 @@ final class ListenFixesTests: XCTestCase {
     func testASongsFirstSaveKeepsEveryListenPick() {
         let d = defaults()
         let remembered = RememberedRecordings(defaults: d)
-        let store = ChurchStore(directory: nil, listenDefaults: d)
+        let store = Store(directory: nil, listenDefaults: d)
         let local = "local-song"
         store.mutate { $0.sync = SyncState(churchID: UUID()) }
         fill(remembered, local)
@@ -79,8 +79,8 @@ final class ListenFixesTests: XCTestCase {
     func testAnAdoptedStarterKeepsItsPicks() throws {
         let d = defaults()
         let remembered = RememberedRecordings(defaults: d)
-        let store = ChurchStore(directory: nil, listenDefaults: d)
-        let starter = try XCTUnwrap(SampleChurch.bundled.first).id
+        let store = Store(directory: nil, listenDefaults: d)
+        let starter = try XCTUnwrap(SampleGroup.bundled.first).id
         store.mutate { $0.sync = SyncState(churchID: UUID()) }
         fill(remembered, starter)
         let server = UUID()
@@ -107,7 +107,7 @@ final class ListenFixesTests: XCTestCase {
     // Intent: the playlist made for a date before its first save answered is still the date's playlist after, so the next tap updates it.
     func testADatesPlaylistFollowsItsRename() {
         let d = defaults()
-        let store = ChurchStore(directory: nil, listenDefaults: d)
+        let store = Store(directory: nil, listenDefaults: d)
         store.mutate { $0.sync = SyncState(churchID: UUID()) }
         RememberedPlaylists(defaults: d).set("p1", for: "local-date")
         store.renameService("local-date", to: "server-date")
@@ -139,7 +139,7 @@ final class ListenFixesTests: XCTestCase {
     // as on a new install. A starter song keeps its id on every start, so a pick kept under it came back on the next start.
     func testErasingThisDeviceForgetsEveryListenRecord() throws {
         let d = defaults()
-        let store = ChurchStore(directory: nil, listenDefaults: d)
+        let store = Store(directory: nil, listenDefaults: d)
         store.startJustMe(starterSongs: true)
         let starter = try XCTUnwrap(store.songs.first { $0.id == "mighty-fortress" }, "Just me starts with the starter songs")
         let remembered = RememberedRecordings(defaults: d)

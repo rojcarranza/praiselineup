@@ -46,7 +46,7 @@ struct PraiseLineupShortcuts: AppShortcutsProvider {
 /// widget is asked to read it again.
 @MainActor
 enum WidgetSnapshot {
-    static func make(from store: ChurchStore) -> ThisSundaySnapshot {
+    static func make(from store: Store) -> ThisSundaySnapshot {
         if store.isJustMe {
             return ThisSundaySnapshot(
                 groupName: store.setlist.name, isPractice: true, date: nil, place: "",
@@ -68,7 +68,7 @@ enum WidgetSnapshot {
 }
 
 private struct KeepsWidgetCurrent: ViewModifier {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     func body(content: Content) -> some View {
         let snapshot = WidgetSnapshot.make(from: store)
         content.task(id: snapshot) { WidgetSnapshot.publish(snapshot) }

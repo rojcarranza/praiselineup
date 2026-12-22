@@ -60,7 +60,7 @@ final class SyncReportsTests: SyncTestCase {
         XCTAssertEqual(listed.map(\.id), [swapPost, ampPost])
         XCTAssertEqual(listed.map(\.author), ["Daniel Bakker", "Daniel Bakker"])
         XCTAssertEqual(listed.map(\.kind), [.post, .post])
-        XCTAssertEqual(ChurchStore(directory: dir).reportedPosts.map(\.body), [swap, amp], "the list is there after a relaunch, offline")
+        XCTAssertEqual(Store(directory: dir).reportedPosts.map(\.body), [swap, amp], "the list is there after a relaunch, offline")
     }
 
     func testKeepResolvesEveryReportOnThePostAndRemoveDeletesThePostOnTheServer() async {
@@ -102,7 +102,7 @@ final class SyncReportsTests: SyncTestCase {
         let earlier = try XCTUnwrap(APIClient.decode([ReportDTO].self, from: Data(answer.utf8)))
         store.applyReports(earlier)
         XCTAssertEqual(store.reportedPosts.map(\.body), [amp])
-        XCTAssertEqual(ChurchStore(directory: dir).reportedPosts.map(\.body), [amp], "and a relaunch keeps it")
+        XCTAssertEqual(Store(directory: dir).reportedPosts.map(\.body), [amp], "and a relaunch keeps it")
 
         SyncStub.offline = false
         await engine.syncNow()

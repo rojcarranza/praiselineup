@@ -6,7 +6,7 @@ struct MetronomeDateRow: View {
     let service: Service
     let past: Bool
     var onChange: (() -> Void)?
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         let entry = (store.lineupDates() + store.earlierDates()).first { $0.group.isOpen && $0.date.id == service.id }
@@ -35,14 +35,14 @@ struct MetronomeDateRow: View {
 /// A Just me player's setlist in the date row's place: they have no dates, and the Lineup side plays their setlist. It has no Change,
 /// since a Just me player keeps one setlist.
 struct MetronomeSetlistRow: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         PLCard(padding: PLSpace.s5) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Setlist").plText(.overline, color: PLColor.accent)
                 Text(store.setlist.name).plText(.headline)
-                Text(ChurchStore.setlistSummary(count: store.setlistSongs.count)).plText(.subhead, color: PLColor.textSecondary)
+                Text(Store.setlistSummary(count: store.setlistSongs.count)).plText(.subhead, color: PLColor.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
@@ -58,7 +58,7 @@ struct MetronomeLineupChooser: View {
     let current: String
     var onPick: (LineupDate) -> Void
     var onClose: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     /// A date whose song count this phone does not know yet stays pickable, and so does the open group's next date even with no songs:
     /// it is the way back from an earlier date, and picking it shows the page's "No songs on the next date yet" message.

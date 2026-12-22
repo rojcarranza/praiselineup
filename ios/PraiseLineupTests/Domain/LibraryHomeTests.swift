@@ -8,7 +8,7 @@ import XCTest
 @MainActor
 final class LibraryHomeTests: XCTestCase {
     private func song(_ id: String, _ title: String, added: Date? = nil) -> LibrarySong {
-        var s = SampleChurch.allStarters[0]
+        var s = SampleGroup.allStarters[0]
         s.id = id
         s.title = title
         s.addedAt = added
@@ -127,7 +127,7 @@ final class LibraryHomeTests: XCTestCase {
     }
 
     func testASongSavedWithoutADateStillOpensAndANewOneIsStamped() throws {
-        var song = SampleChurch.allStarters[0]
+        var song = SampleGroup.allStarters[0]
         song.addedAt = Date(timeIntervalSince1970: 1_700_000_000)
         let json = try JSONEncoder().encode(song)
         XCTAssertEqual(try JSONDecoder().decode(Song.self, from: json).addedAt, song.addedAt)
@@ -140,8 +140,8 @@ final class LibraryHomeTests: XCTestCase {
 
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-home-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let store = ChurchStore(directory: dir, reset: true)
-        var typed = SampleChurch.allStarters[0]
+        let store = Store(directory: dir, reset: true)
+        var typed = SampleGroup.allStarters[0]
         typed.id = "typed-new"
         typed.starter = false
         XCTAssertTrue(store.add(typed))
@@ -158,7 +158,7 @@ final class LibraryHomeTests: XCTestCase {
     func testLibrariesAreListedGroupsThenMineThenTheSongbookAndTwoGroupsOpenOnTheHome() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-home-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let store = ChurchStore(directory: dir, reset: true)
+        let store = Store(directory: dir, reset: true)
         store.seedTwoGroups()
         let kinds = store.libraryEntries.map(\.kind)
         XCTAssertEqual(kinds.count, store.groups.count + 1 + 1, "the Songbook is always listed to browse (PLS-923)")
@@ -170,12 +170,12 @@ final class LibraryHomeTests: XCTestCase {
     func testPlayingAloneOpensOnMineAndOneGroupOpensOnThatGroup() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-home-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let alone = ChurchStore(directory: dir, reset: true)
+        let alone = Store(directory: dir, reset: true)
         alone.startJustMe()
         XCTAssertEqual(alone.libraryStart, .library("Mine"))
         XCTAssertEqual(alone.libraryEntries.first?.kind, .mine)
 
-        let church = ChurchStore(directory: dir.appendingPathExtension("church"), reset: true)
+        let church = Store(directory: dir.appendingPathExtension("church"), reset: true)
         defer { try? FileManager.default.removeItem(at: dir.appendingPathExtension("church")) }
         guard case .library(let chip) = church.libraryStart else { return XCTFail("one group opens on its own library") }
         XCTAssertEqual(church.libraryEntries.first { $0.id == chip }?.groupID, church.account?.church?.id)

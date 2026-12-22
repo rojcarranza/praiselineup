@@ -4,13 +4,13 @@ import XCTest
 
 @testable import PraiseLineup
 
-/// Intent (PLS-1102, the captain's choice "Add a unit test that writes each field and expects a redraw"): every stored field of `ChurchState`,
+/// Intent (PLS-1102, the captain's choice "Add a unit test that writes each field and expects a redraw"): every stored field of `SavedState`,
 /// `GroupRows`, `ParkedGroup` and `SyncState` is written through a writer this test owns, and the area values built from the state must change.
 /// A field with no writer fails by name, so a field added later is given an area, or an entry here, before it merges. The state is the
 /// two-group seed (`seedTwoGroups`); the values written are ones it does not hold.
 @MainActor
 final class StoreAreaFieldsTests: XCTestCase {
-    private typealias Write = (inout ChurchState) -> Void
+    private typealias Write = (inout SavedState) -> Void
 
     private var dir: URL!
     override func setUp() async throws {
@@ -23,16 +23,16 @@ final class StoreAreaFieldsTests: XCTestCase {
     private let someone = UUID()
     private var layer: InkLayer { InkLayer(key: "D", capo: 0, lyricsOnly: false) }
     private var note: LineNote { LineNote(section: 0, line: 0, text: "t") }
-    private var event: ChurchEvent { ChurchEvent(id: "f-event", title: "t", startsAt: day, endsAt: nil, place: "p", note: "n") }
+    private var event: GroupEvent { GroupEvent(id: "f-event", title: "t", startsAt: day, endsAt: nil, place: "p", note: "n") }
 
-    private func seededState() -> ChurchState {
-        let store = ChurchStore(directory: dir)
+    private func seededState() -> SavedState {
+        let store = Store(directory: dir)
         store.seedTwoGroups()
         return store.state
     }
 
     /// Every area's value, as the store builds them in `refreshAreas`.
-    private func areas(_ s: ChurchState) -> [Snapshot] {
+    private func areas(_ s: SavedState) -> [Snapshot] {
         [
             Snapshot(SongsArea(s)), Snapshot(LineupsArea(s)), Snapshot(GroupsArea(s)), Snapshot(InkNotesArea(s)), Snapshot(PracticeArea(s)),
             Snapshot(PrefsArea(s)), Snapshot(SyncBookkeepingArea(s)), Snapshot(SyncQueueArea(s)),
@@ -41,7 +41,7 @@ final class StoreAreaFieldsTests: XCTestCase {
 
     /// Fields that hold other fields: the rows of every group (`GroupRows`, `ParkedGroup.rows`), which this test writes one by one, and the
     /// length of one `inGroup` call.
-    private let holders: Set<String> = ["ChurchState.groups", "ChurchState.looseRows", "ChurchState.focus", "ParkedGroup.rows", "GroupRows.sync"]
+    private let holders: Set<String> = ["SavedState.groups", "SavedState.looseRows", "SavedState.focus", "ParkedGroup.rows", "GroupRows.sync"]
 
     private func writers() -> [String: Write] {
         let song = song
@@ -50,38 +50,38 @@ final class StoreAreaFieldsTests: XCTestCase {
         let layer = layer
         let note = note
         let event = event
-        func parked(_ s: inout ChurchState, _ change: (inout ParkedGroup) -> Void) {
+        func parked(_ s: inout SavedState, _ change: (inout ParkedGroup) -> Void) {
             if let key = s.groups.keys.sorted().first { change(&s.groups[key]!) }
         }
         return [
-            "ChurchState.ownSongs": { $0.ownSongs.append(song) },
-            "ChurchState.deletedOwnSongs": { $0.deletedOwnSongs["f"] = day },
-            "ChurchState.prefs": { $0.prefs["f"] = SongPrefs() },
-            "ChurchState.ready": { $0.ready = ($0.ready ?? []).union(["f"]) },
-            "ChurchState.memberName": { $0.memberName = "F" },
-            "ChurchState.revisions": { $0.revisions = ["f": []] },
-            "ChurchState.person": { $0.person?.user.displayName += "x" },
-            "ChurchState.sessionState": { $0.move(.ended) },
-            "ChurchState.justMe": { $0.justMe.toggle() },
-            "ChurchState.plus": { $0.plus = !($0.plus ?? false) },
-            "ChurchState.setlist": { $0.setlist = PersonalSetlist(name: "f", songIDs: ["a"]) },
-            "ChurchState.showStarterSongs": { $0.showStarterSongs = !($0.showStarterSongs ?? false) },
-            "ChurchState.songbookPicks": { $0.songbookPicks.append("f") },
-            "ChurchState.libraryName": { $0.libraryName = "F" },
-            "ChurchState.libraryNameHintSeen": { $0.libraryNameHintSeen.toggle() },
-            "ChurchState.guide": { $0.guide.hidden = !($0.guide.hidden ?? false) },
-            "ChurchState.groupGuide": { $0.groupGuide["f"] = GettingStartedState() },
-            "ChurchState.starterSongsUnsent": { $0.starterSongsUnsent = !($0.starterSongsUnsent ?? false) },
-            "ChurchState.openGroupID": { s in
+            "SavedState.ownSongs": { $0.ownSongs.append(song) },
+            "SavedState.deletedOwnSongs": { $0.deletedOwnSongs["f"] = day },
+            "SavedState.prefs": { $0.prefs["f"] = SongPrefs() },
+            "SavedState.ready": { $0.ready = ($0.ready ?? []).union(["f"]) },
+            "SavedState.memberName": { $0.memberName = "F" },
+            "SavedState.revisions": { $0.revisions = ["f": []] },
+            "SavedState.person": { $0.person?.user.displayName += "x" },
+            "SavedState.sessionState": { $0.move(.ended) },
+            "SavedState.justMe": { $0.justMe.toggle() },
+            "SavedState.plus": { $0.plus = !($0.plus ?? false) },
+            "SavedState.setlist": { $0.setlist = PersonalSetlist(name: "f", songIDs: ["a"]) },
+            "SavedState.showStarterSongs": { $0.showStarterSongs = !($0.showStarterSongs ?? false) },
+            "SavedState.songbookPicks": { $0.songbookPicks.append("f") },
+            "SavedState.libraryName": { $0.libraryName = "F" },
+            "SavedState.libraryNameHintSeen": { $0.libraryNameHintSeen.toggle() },
+            "SavedState.guide": { $0.guide.hidden = !($0.guide.hidden ?? false) },
+            "SavedState.groupGuide": { $0.groupGuide["f"] = GettingStartedState() },
+            "SavedState.starterSongsUnsent": { $0.starterSongsUnsent = !($0.starterSongsUnsent ?? false) },
+            "SavedState.openGroupID": { s in
                 let open = s.openGroupID
                 s.openGroup(s.groups.keys.compactMap { UUID(uuidString: $0) }.first { $0 != open })
             },
-            "ChurchState.myAway": { $0.myAway.unsent = !($0.myAway.unsent ?? false) },
-            "ChurchState.starterPrefsUnsent": { $0.starterPrefsUnsent = UnsentStarterPrefs(userID: someone, songs: ["f"]) },
-            "ChurchState.localParts": { $0.localParts = ["F"] },
-            "ChurchState.ink": { $0.ink["f"] = [layer] },
-            "ChurchState.lineNotes": { $0.lineNotes["f"] = [note] },
-            "ChurchState.membersByAccount": { $0.membersByAccount = !($0.membersByAccount ?? false) },
+            "SavedState.myAway": { $0.myAway.unsent = !($0.myAway.unsent ?? false) },
+            "SavedState.starterPrefsUnsent": { $0.starterPrefsUnsent = UnsentStarterPrefs(userID: someone, songs: ["f"]) },
+            "SavedState.localParts": { $0.localParts = ["F"] },
+            "SavedState.ink": { $0.ink["f"] = [layer] },
+            "SavedState.lineNotes": { $0.lineNotes["f"] = [note] },
+            "SavedState.membersByAccount": { $0.membersByAccount = !($0.membersByAccount ?? false) },
 
             "GroupRows.songs": { $0.currentRows.songs.append(song) },
             "GroupRows.services": { s in
@@ -164,7 +164,7 @@ final class StoreAreaFieldsTests: XCTestCase {
         let writers = writers()
         var known: Set<String> = []
         for (type, value) in [
-            ("ChurchState", base as Any), ("GroupRows", base.currentRows as Any), ("ParkedGroup", parkedGroup as Any), ("SyncState", sync as Any),
+            ("SavedState", base as Any), ("GroupRows", base.currentRows as Any), ("ParkedGroup", parkedGroup as Any), ("SyncState", sync as Any),
         ] {
             for field in storedFields(of: value) {
                 let name = "\(type).\(field)"

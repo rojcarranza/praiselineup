@@ -9,12 +9,12 @@ final class DateIdentityTests: SyncTestCase {
     private let empty = #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#
 
     /// A signed-in phone that has pulled an empty group, with one date planned here and then renamed to the server's id.
-    private func renamedDate() async -> (store: ChurchStore, local: String) {
+    private func renamedDate() async -> (store: Store, local: String) {
         let (store, _, engine) = await signedIn(changes: empty)
         await engine.syncNow()
         SyncStub.offline = true
         let local = store.planDate(kind: .gig, date: Date.now.addingTimeInterval(86_400 * 3), place: "Hall", sets: [], assignments: [:]).id
-        XCTAssertFalse(ChurchState.isServerID(local))
+        XCTAssertFalse(SavedState.isServerID(local))
         store.renameService(local, to: sunday)
         return (store, local)
     }
@@ -140,21 +140,21 @@ final class DateIdentityTests: SyncTestCase {
         XCTAssertEqual(writer.saves, 1, "nothing is written again")
     }
 
-    func testACalendarEventForAChurchEventKeepsItsEventWhenTheServerGivesItsID() async {
+    func testACalendarEventForAGroupEventKeepsItsEventWhenTheServerGivesItsID() async {
         let now = Service.sunday(year: 2026, month: 10, day: 30)
         let writer = CountingCalendar()
         let calendar = CalendarSync(writer: writer, defaults: UserDefaults(suiteName: "pl-dates-fixes-\(UUID().uuidString)")!)
         await calendar.turnOn()
         let start = now.addingTimeInterval(86_400)
         calendar.refresh(
-            groups: [CalendarGroup(services: [], team: "Band", events: [ChurchEvent(id: "local-1", title: "Lunch", startsAt: start)], church: "Church")],
+            groups: [CalendarGroup(services: [], team: "Band", events: [GroupEvent(id: "local-1", title: "Lunch", startsAt: start)], church: "Church")],
             me: "Anna", now: now)
         let kept = Set(writer.events.keys)
         let keys = CalendarGroup.keys(services: nil, events: ["local-1": other])
         calendar.refresh(
             groups: [
                 CalendarGroup(
-                    services: [], team: "Band", events: [ChurchEvent(id: other, title: "Lunch", startsAt: start)], church: "Church", renamedKeys: keys)
+                    services: [], team: "Band", events: [GroupEvent(id: other, title: "Lunch", startsAt: start)], church: "Church", renamedKeys: keys)
             ], me: "Anna", now: now)
         XCTAssertEqual(Set(writer.events.keys), kept)
         XCTAssertEqual(writer.removes, 0)
@@ -205,15 +205,15 @@ final class DateIdentityTests: SyncTestCase {
         let (store, _, engine) = await signedIn(role: "leader", changes: empty)
         await engine.syncNow()
         XCTAssertEqual(store.eventLookup(other), .arriving, "a New event notice can name an event this phone has not pulled")
-        let event = store.addChurchEvent(title: "Lunch", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "", note: "")!
+        let event = store.addGroupEvent(title: "Lunch", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "", note: "")!
         if case .here = store.eventLookup(event.id) {} else { XCTFail("a local event is here") }
         XCTAssertEqual(store.eventLookup("local-nothing"), .gone, "a local event this phone does not hold is gone")
         store.applyEventSaved(
-            ChurchEventDTO(
+            GroupEventDTO(
                 id: UUID(uuidString: other)!, title: "Lunch", startsAt: event.startsAt, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: nil),
             replacing: event.id)
         if case .here(let found) = store.eventLookup(event.id) { XCTAssertEqual(found.id, other) } else { XCTFail("the old id follows the event") }
-        store.deleteChurchEvent(other)
+        store.deleteGroupEvent(other)
         XCTAssertEqual(store.eventLookup(other), .gone)
         XCTAssertEqual(store.eventLookup(event.id), .gone)
     }

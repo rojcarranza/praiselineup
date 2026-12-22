@@ -23,13 +23,13 @@ final class StoreAreasTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func seeded() -> ChurchStore {
-        let store = ChurchStore(directory: dir)
+    private func seeded() -> Store {
+        let store = Store(directory: dir)
         store.seedTwoGroups()
         return store
     }
 
-    private func relaunched() -> ChurchStore { ChurchStore(directory: dir) }
+    private func relaunched() -> Store { Store(directory: dir) }
 
     // MARK: Songs and Library
 
@@ -283,12 +283,12 @@ final class StoreAreasTests: XCTestCase {
         XCTAssertEqual(parked.keys.sorted(), [bandID.uuidString])
     }
 
-    private func storeFromFixture() throws -> (ChurchStore, URL) {
+    private func storeFromFixture() throws -> (Store, URL) {
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Fixtures/Store/church-two-groups.church")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: fixture, to: dir.appendingPathComponent("church.json"))
-        return (ChurchStore(directory: dir), fixture)
+        return (Store(directory: dir), fixture)
     }
 
     /// The fixture is `church.json` as the release before the groups were held one way saved it from `seedTwoGroups`, after a lineup, a ready

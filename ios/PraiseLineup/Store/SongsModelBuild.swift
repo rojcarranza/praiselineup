@@ -4,7 +4,7 @@ import Foundation
 /// in a moment, so the rest of the build (which walks every song) can run on another thread. A value copy of the state shares its arrays
 /// and changes nothing the store does next.
 struct SongsModelInputs: @unchecked Sendable {
-    let state: ChurchState
+    let state: SavedState
     let several: Bool
     let isJustMe: Bool
     let groupChip: String
@@ -66,7 +66,7 @@ enum SongsModelBuild {
     }
 }
 
-extension ChurchState {
+extension SavedState {
     /// The open group's copy of a song of this person's, while the group still lists it; nil for any other song.
     func groupCopy(of songID: String) -> Song? {
         guard let group = account?.church?.id, let own = customSongs.first(where: { $0.id == songID && $0.own == true }),

@@ -7,14 +7,14 @@ enum StoreFile {
     enum Load {
         /// No file yet: a new store.
         case missing
-        case read(ChurchState)
+        case read(SavedState)
         /// The bytes did not decode, and now sit at this name in the same folder, so a new store may save to `church.json`.
         case keptAside(URL)
         /// The file is there but could not be read, or could not be moved aside: it stays as it is and nothing may write it this launch.
         case leftInPlace
     }
 
-    /// Kept copies are named `church-unreadable-<UTC time>.json`; Start over deletes them with the rest (`ChurchStore.eraseFiles`).
+    /// Kept copies are named `church-unreadable-<UTC time>.json`; Start over deletes them with the rest (`Store.eraseFiles`).
     static let keptPrefix = "church-unreadable-"
 
     static let log = PLLog.store
@@ -31,7 +31,7 @@ enum StoreFile {
             return .leftInPlace
         }
         do {
-            return .read(try JSONDecoder().decode(ChurchState.self, from: data))
+            return .read(try JSONDecoder().decode(SavedState.self, from: data))
         } catch {
             let reason = describe(error)
             guard let kept = keepAside(file, now: now, files: files) else {

@@ -7,7 +7,7 @@ struct TodaysPracticeCard: View {
     /// Opens a song's page from the target: the date's id when the songs come from a date, nil for the person's own setlist.
     var onOpen: (Song, PracticeTarget) -> Void
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(PracticeModel.self) private var practice
     @Environment(\.dynamicTypeSize) private var typeSize
 

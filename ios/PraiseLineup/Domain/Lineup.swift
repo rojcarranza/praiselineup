@@ -79,7 +79,7 @@ struct SongRevision: Hashable, Codable, Identifiable {
     }
 }
 
-extension SampleChurch {
+extension SampleGroup {
     /// This Sunday's lineup as the design's sample data shows it, with Anna's script note.
     static let defaultLineup = Lineup(entries: lineup.map { LineupEntry(songID: $0) }, scriptNote: scriptNote.text)
 }

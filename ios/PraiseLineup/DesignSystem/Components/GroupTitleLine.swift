@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The mark and name under a group page's title, for a person in two or more groups.
 struct PLGroupTitleLine: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         if store.showsGroupMark, let church = store.account?.church {

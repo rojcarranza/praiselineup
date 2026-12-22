@@ -8,7 +8,7 @@ import SwiftUI
 /// this phone, or for a Just me player. Save for team on a coming date saves that date's tempo for the song, as Save for team on a chart
 /// opened from it does, and leaves the song's own tempo alone.
 struct MetronomeTool: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Held by the shell, so it outlives this page when the segment changes or the person leaves Tools.

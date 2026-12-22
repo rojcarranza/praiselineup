@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 final class GigTests: XCTestCase {
     private let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-gig-\(UUID().uuidString)")
-    private func makeStore() -> ChurchStore { ChurchStore(directory: dir) }
+    private func makeStore() -> Store { Store(directory: dir) }
     private let twoSets = [GigSet(name: "Set 1", minutes: 45), GigSet(name: "Set 2", minutes: 40)]
 
     func testADateSavedBeforeGigsStillReadsAsAService() throws {
@@ -24,7 +24,7 @@ final class GigTests: XCTestCase {
         let start = Date.now.addingTimeInterval(86400 * 10)
         let gig = store.planDate(kind: .gig, date: start, place: "  The Pavilion ", sets: twoSets, assignments: [:])
         XCTAssertEqual(gig.place, "The Pavilion")
-        let again = ChurchStore(directory: dir)
+        let again = Store(directory: dir)
         let read = again.service(gig.id)
         XCTAssertEqual(read?.kind, DateKind.gig)
         XCTAssertEqual(read?.sets, twoSets)
@@ -44,7 +44,7 @@ final class GigTests: XCTestCase {
         let store = makeStore()
         let when = Date.now.addingTimeInterval(86400 * 4)
         let gig = store.planDate(kind: .gig, date: when, place: "", sets: twoSets, assignments: [:])
-        let ids = Array(SampleChurch.lineup.prefix(3))
+        let ids = Array(SampleGroup.lineup.prefix(3))
         var lineup = Lineup()
         lineup.entries = [LineupEntry(songID: ids[0], set: 0), LineupEntry(songID: ids[1], set: 1), LineupEntry(songID: ids[2], set: 1)]
         store.saveLineup(lineup, for: gig.id, publish: false)
@@ -64,12 +64,12 @@ final class GigTests: XCTestCase {
     func testStagePlacesStayForAPassedTwoSetDate() {
         let store = makeStore()
         let gig = store.planDate(kind: .gig, date: Date.now.addingTimeInterval(-86400 * 9), place: "", sets: twoSets, assignments: [:])
-        let ids = Array(SampleChurch.lineup.prefix(3))
+        let ids = Array(SampleGroup.lineup.prefix(3))
         var lineup = Lineup()
         lineup.entries = [LineupEntry(songID: ids[0], set: 0), LineupEntry(songID: ids[1], set: 1), LineupEntry(songID: ids[2], set: 1)]
         store.saveLineup(lineup, for: gig.id, publish: false)
         // On a synced group the shown list drops the date once it has passed, though it is still stored.
-        let church = ChurchDTO(id: UUID(), name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .churchAdmin, kind: .band)
+        let church = GroupDTO(id: UUID(), name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .churchAdmin, kind: .band)
         store.mutate {
             $0.account = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Ruth", ageConfirmed16: true), church: church)
             $0.sync = SyncState(churchID: church.id)

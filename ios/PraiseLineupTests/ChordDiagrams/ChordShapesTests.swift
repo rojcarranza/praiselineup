@@ -10,7 +10,7 @@ final class ChordShapesTests: XCTestCase {
     func testEveryHymnChordInEveryKeyAndCapoHasABundledDiagram() throws {
         let shapes = ChordShapes.shared
         XCTAssertTrue(shapes.isLoaded, "ChordShapes.json is bundled")
-        for song in SampleChurch.songs {
+        for song in SampleGroup.songs {
             for key in KeyNames.all {
                 for capo in [0, 1, 2, 3, 5, 7] {
                     let display = ChordDisplay(writtenKey: song.key, key: key, capo: capo)

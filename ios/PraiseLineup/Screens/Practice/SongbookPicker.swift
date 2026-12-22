@@ -43,7 +43,7 @@ struct SongbookPickerSheet: View {
     var onClose: () -> Void
     /// Called instead of `onClose` once the ticks are saved, for a picker opened over another sheet that closes with it.
     var onSaved: (() -> Void)?
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var query = ""
     @State private var ticked: Set<String> = []
@@ -74,7 +74,7 @@ struct SongbookPickerSheet: View {
                     .accessibilityIdentifier("songbook-picker-count")
                 LazyVStack(spacing: 0) {
                     ForEach(shown) { song in
-                        row(song, held: held.contains(ChurchStore.heldKey(song)))
+                        row(song, held: held.contains(Store.heldKey(song)))
                         Divider().overlay(PLColor.separator).padding(.leading, PLSpace.s6)
                     }
                 }

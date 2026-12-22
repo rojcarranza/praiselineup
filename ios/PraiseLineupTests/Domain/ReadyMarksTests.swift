@@ -52,14 +52,14 @@ final class ReadyMarksTests: SyncTestCase {
         let saved = FileManager.default.temporaryDirectory.appendingPathComponent("pl-ready-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: saved, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: saved) }
-        let first = SampleChurch.lineup[0]
+        let first = SampleGroup.lineup[0]
         let json = #"{"customSongs":[],"prefs":{},"ready":["\#(first)","not-on-this-sunday"],"teamBpm":{}}"#
         try json.write(to: saved.appendingPathComponent("church.json"), atomically: true, encoding: .utf8)
-        let store = ChurchStore(directory: saved)
+        let store = Store(directory: saved)
         XCTAssertTrue(store.isReady(first), "a mark on a song of This Sunday stays")
         XCTAssertFalse(store.isReady("not-on-this-sunday"), "an old mark on a song that is not on This Sunday goes")
         XCTAssertNil(store.state.ready, "the old set is read once")
-        XCTAssertTrue(ChurchStore(directory: saved).isReady(first), "and the migrated marks are kept")
+        XCTAssertTrue(Store(directory: saved).isReady(first), "and the migrated marks are kept")
     }
 
     func testMarksMoveWithARenamedDateAndSongAndEndWithARemovedDateOrSong() {
@@ -81,10 +81,10 @@ final class ReadyMarksParkedMigrationTests: XCTestCase {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let group = UUID().uuidString
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let soon = Service(id: "d-soon", date: .now.addingTimeInterval(86_400 * 3))
         let later = Service(id: "d-later", date: .now.addingTimeInterval(86_400 * 10))
-        let church = ChurchDTO(id: UUID(uuidString: group)!, name: "G", country: "NL", ccliLicenceNumber: nil, role: .member)
+        let church = GroupDTO(id: UUID(uuidString: group)!, name: "G", country: "NL", ccliLicenceNumber: nil, role: .member)
         store.mutate {
             var parked = ParkedGroup(church: church)
             parked.services = [later, soon]

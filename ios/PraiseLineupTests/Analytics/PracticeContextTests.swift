@@ -25,10 +25,10 @@ final class PracticeContextTests: XCTestCase {
         return Calendar.current.date(byAdding: .hour, value: hour, to: day)!
     }
 
-    private func store(in kind: GroupKind, dates: [Date]) -> ChurchStore {
-        let store = ChurchStore(directory: dir.appendingPathComponent(UUID().uuidString, isDirectory: true))
+    private func store(in kind: GroupKind, dates: [Date]) -> Store {
+        let store = Store(directory: dir.appendingPathComponent(UUID().uuidString, isDirectory: true))
         let user = UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true)
-        let group = ChurchDTO(id: UUID(), name: "Hillside Band", country: "NL", ccliLicenceNumber: nil, role: .member, kind: kind)
+        let group = GroupDTO(id: UUID(), name: "Hillside Band", country: "NL", ccliLicenceNumber: nil, role: .member, kind: kind)
         store.setAccount(AccountSnapshot(user: user, church: group))
         store.mutate { $0.services = dates.enumerated().map { Service(id: "date-\($0.offset)", date: $0.element) } }
         return store
@@ -50,7 +50,7 @@ final class PracticeContextTests: XCTestCase {
     }
 
     func testAJustMePlayerHasNoGroupAndNoDate() {
-        let store = ChurchStore(directory: dir.appendingPathComponent(UUID().uuidString, isDirectory: true))
+        let store = Store(directory: dir.appendingPathComponent(UUID().uuidString, isDirectory: true))
         store.startJustMe(starterSongs: false)
         XCTAssertEqual(store.practiceContext(now: now), AnalyticsPracticeContext(group: .justMe, nextDate: .none))
     }

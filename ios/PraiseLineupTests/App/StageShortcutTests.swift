@@ -11,8 +11,8 @@ import XCTest
 /// when tapped. The widget reads what the app wrote, so these tests cover the app's side of both.
 @MainActor
 final class StageShortcutTests: XCTestCase {
-    private func makeStore() -> ChurchStore {
-        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-shortcut-\(UUID().uuidString)"))
+    private func makeStore() -> Store {
+        Store(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-shortcut-\(UUID().uuidString)"))
     }
 
     func testTheShortcutAsksForStageModeAndTheAppTakesTheRequest() async throws {

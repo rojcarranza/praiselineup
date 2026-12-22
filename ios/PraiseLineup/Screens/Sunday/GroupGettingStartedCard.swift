@@ -16,7 +16,7 @@ extension EnvironmentValues {
 struct GroupGettingStartedCard: View {
     var onRoute: (SundayRoute) -> Void
     var onStage: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(\.openSection) private var openSection
     @State private var showWhere = false
     @State private var pickingSongbook = false
@@ -136,7 +136,7 @@ struct GroupGettingStartedCard: View {
 /// One sentence about each place in the app, in the group's words.
 struct GroupWhereThingsSheet: View {
     var onClose: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         let band = store.words.isBand

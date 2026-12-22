@@ -8,9 +8,9 @@ import XCTest
 /// the song's own tempo alone" (PRD 6.1 D: "a drummer's saved tempo change for one lineup does not change the song's master tempo").
 @MainActor
 final class LineupTests: XCTestCase {
-    private func makeStore() -> (ChurchStore, URL) {
+    private func makeStore() -> (Store, URL) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-lineup-\(UUID().uuidString)")
-        return (ChurchStore(directory: dir), dir)
+        return (Store(directory: dir), dir)
     }
 
     func testALineupIsBuiltReorderedAndPublished() {
@@ -25,12 +25,12 @@ final class LineupTests: XCTestCase {
         lineup.entries.swapAt(0, 1)
         store.saveLineup(lineup, for: service.id, publish: true)
         XCTAssertEqual(store.services[2].lineup, .published)
-        let again = ChurchStore(directory: dir)
+        let again = Store(directory: dir)
         XCTAssertEqual(again.lineupSongs(for: service.id).map(\.id), ["holy", "grace"], "the order survives a relaunch")
         XCTAssertEqual(again.lineup(for: service.id).scriptNote, "Pray after Amazing Grace.")
         XCTAssertEqual(again.services[2].lineup, .published)
-        XCTAssertEqual(again.lineup.map(\.id), SampleChurch.lineup, "this Sunday still starts from the sample lineup")
-        XCTAssertEqual(again.lineup(for: again.thisSunday.id).scriptNote, SampleChurch.scriptNote.text)
+        XCTAssertEqual(again.lineup.map(\.id), SampleGroup.lineup, "this Sunday still starts from the sample lineup")
+        XCTAssertEqual(again.lineup(for: again.thisSunday.id).scriptNote, SampleGroup.scriptNote.text)
     }
 
     func testALineupTempoAndKeyLeaveTheSongsOwnAlone() {

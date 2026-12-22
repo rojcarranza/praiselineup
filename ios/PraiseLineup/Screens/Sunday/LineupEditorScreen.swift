@@ -11,7 +11,7 @@ import UIKit
 struct LineupEditorScreen: View {
     /// The date being built; nil is this Sunday's, the first on the schedule.
     var serviceID: String?
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @State private var showAdd = false
@@ -448,7 +448,7 @@ private struct AddToLineupSheet: View {
     var lastUsed: [String: LastUsed] = [:]
     var onClose: () -> Void
     var onPick: (Song) -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var query = ""
     @State private var pickedTags: Set<String> = []
 

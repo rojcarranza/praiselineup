@@ -109,7 +109,7 @@ final class LicensedCatalogUITests: UITestCase {
     /// The owner's church on the server: its token and id, the id of its one song of its own (Amazing Grace) and of the one catalog song
     /// (River of Mercy, with a licence end so its credit names the date), with the switch off for everyone and on for this church, as the
     /// owner turns a switched feature on for their own church first.
-    private struct OwnerChurch {
+    private struct OwnerGroup {
         var owner: String
         var church: String
         var graceID: String
@@ -118,7 +118,7 @@ final class LicensedCatalogUITests: UITestCase {
 
     private let ownerName = "Roj Owner"
 
-    private func ownerChurchWithACatalogSong() throws -> OwnerChurch {
+    private func ownerChurchWithACatalogSong() throws -> OwnerGroup {
         let environment = ProcessInfo.processInfo.environment
         let address = environment["PL_FIRSTRUN_SERVER"] ?? ""
         let ownerID = environment["PL_OWNER_ID"] ?? ""
@@ -159,7 +159,7 @@ final class LicensedCatalogUITests: UITestCase {
         XCTAssertEqual(added, 200, "the owner adds a catalog song")
         let riverID = try XCTUnwrap((song as? [String: Any])?["id"] as? String)
         cleanup.append { self.api("DELETE", "admin/catalog/songs/\(riverID)", token: owner) }
-        return OwnerChurch(owner: owner, church: church, graceID: graceID, riverID: riverID)
+        return OwnerGroup(owner: owner, church: church, graceID: graceID, riverID: riverID)
     }
 
     /// The app with nothing saved, as on a new phone or after the app is installed again, signed in as the owner.

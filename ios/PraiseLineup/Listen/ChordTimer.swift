@@ -87,13 +87,13 @@ struct TimingPick: Equatable {
 
 extension TimingPick {
     /// The song's reference links on this Sunday's lineup, in order.
-    @MainActor static func lineupLinks(of songID: String, in store: ChurchStore) -> [ReferenceLink] {
+    @MainActor static func lineupLinks(of songID: String, in store: Store) -> [ReferenceLink] {
         ReferenceLink.links(store.lineup(for: store.thisSunday.id).entries.first { $0.songID == songID }?.links)
     }
 
     /// The recording for a library song: this phone's pick, else its lineup link, else the tempo service's search.
     /// Apple Music's catalog is read only once Apple Music is allowed, so timing never brings up Apple's permission sheet.
-    @MainActor static func resolved(for song: Song, in store: ChurchStore, apple: AppleMusicPlayback) async -> TimingPick? {
+    @MainActor static func resolved(for song: Song, in store: Store, apple: AppleMusicPlayback) async -> TimingPick? {
         let links = lineupLinks(of: song.id, in: store)
         if apple.access == .unknown, links.contains(where: { $0.appleMusicSongID != nil }) { await apple.refreshAccess() }
         let catalog: (([String]) async throws -> [AppleMusicTrack])? = apple.access == .ready ? { try await apple.library.tracks(ids: $0) } : nil

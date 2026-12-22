@@ -71,7 +71,7 @@ enum PracticeReminder {
 
 /// Keeps the planned practice reminders in step with the practice log, the songs, the dates, the person's choices and stage mode.
 private struct SchedulesPracticeReminder: ViewModifier {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(PracticeModel.self) private var practice
     @Environment(PushModel.self) private var push
     @Environment(\.scenePhase) private var scenePhase

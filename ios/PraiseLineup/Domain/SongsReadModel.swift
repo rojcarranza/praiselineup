@@ -5,7 +5,7 @@ import Foundation
 enum SongScope: Hashable {
     /// A tab of Library, by the chip `SongsReadModel.chips` names it with: "All", "Mine", a group's id, "Catalog", "Starter" or the church tab.
     case library(String)
-    /// Every song the lists offer (`ChurchStore.songs`), less the ones named, in the order the store lists them.
+    /// Every song the lists offer (`Store.songs`), less the ones named, in the order the store lists them.
     case listed(besides: Set<String> = [])
     /// Add from library: the listed songs not named (the ones already in the setlist), and not an own song whose group's copy stands for it
     /// (PLS-517).
@@ -64,7 +64,7 @@ struct SongsParts: Sendable {
 /// (`SongSearch`) and a count that is the length of what they show. At 5,000 songs the old redraw rebuilt and parsed all of it for every
 /// letter typed (693 ms a letter, against 22 ms at 400 songs).
 ///
-/// The store builds it after a song write off the main thread (`ChurchStore.library`); the parts a letter reads are built there too, or on
+/// The store builds it after a song write off the main thread (`Store.library`); the parts a letter reads are built there too, or on
 /// first use when a draw or a letter asks first, so the answers never depend on which came first.
 @MainActor
 final class SongsReadModel {
@@ -72,9 +72,9 @@ final class SongsReadModel {
     let chips: [String]
     /// When the first licence among the listed catalog songs ends: that song leaves Library then, so the model is built again.
     let until: Date?
-    /// The songs every list offers, in the store's order (`ChurchState.listedSongs`): what `ChurchStore.songs` answers.
+    /// The songs every list offers, in the store's order (`SavedState.listedSongs`): what `Store.songs` answers.
     let listed: [Song]
-    /// The ids of the songs this person may delete: their own, and a group's when they lead it (`ChurchStore.canRemove`).
+    /// The ids of the songs this person may delete: their own, and a group's when they lead it (`Store.canRemove`).
     let removable: Set<String>
     /// Whether any listed song is the person's own, which is what shows Library's Mine tab.
     let hasOwnSongs: Bool

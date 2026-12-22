@@ -3,7 +3,7 @@ import SwiftUI
 /// New post (design TeamScreen sheet): the words, and for the leader whether they are a post or an announcement, which pins to the top
 /// of the feed. A post is anything, a devotion or a prayer request included (PLS-7).
 struct NewPostSheet: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     let onDone: () -> Void
     @State private var kind: PostKind = .post
     @State private var text = ""

@@ -16,7 +16,7 @@ struct FirstSave: Codable, Equatable {
     /// What was deleted here after its first save started.
     enum Leaving: Codable, Equatable {
         case sunday(Service)
-        case event(ChurchEvent)
+        case event(GroupEvent)
     }
 
     enum Phase: Equatable { case started, deletedHere }
@@ -60,7 +60,7 @@ extension SyncState {
     func firstSaveStarted(_ id: String) -> Bool { firstSaves[id] != nil }
 
     /// An event or a date deleted here after its first save started.
-    func leavingEvent(_ id: String) -> ChurchEvent? {
+    func leavingEvent(_ id: String) -> GroupEvent? {
         if case .event(let event)? = firstSaves[id]?.leaving { event } else { nil }
     }
     func leavingSunday(_ id: String) -> Service? {
@@ -88,7 +88,7 @@ extension SyncState {
     }
 }
 
-extension ChurchState {
+extension SavedState {
     /// Brings every sync row on the phone, the open group's and each parked group's, to the first-save value.
     mutating func migrateLegacyFirstSaves() {
         sync?.migrateLegacyFirstSaves()

@@ -3,7 +3,7 @@ import SwiftUI
 /// Request a song (PRD 6.3, Q15): a member tells the leaders which song the group could learn, with the title and who sings it. It is
 /// sent as a song-request post the whole group and its leaders see in the feed (`SongRequestWire`). The word filter holds back a filtered word, as for a post.
 struct RequestSongSheet: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     let onDone: () -> Void
     @State private var text = ""
     @State private var held = false

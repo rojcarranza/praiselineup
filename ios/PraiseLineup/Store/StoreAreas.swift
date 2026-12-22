@@ -1,8 +1,8 @@
 import Foundation
 
 /// The areas the store's observed values are split into, so a write in one area redraws only the screens that read it (PLS-1091 item 6).
-/// Each area's struct copies the fields of `ChurchState` it covers; a field no struct copies is observed by nobody, so a new field is added to one.
-/// church.json is unchanged: the areas are views of the one `ChurchState` the file holds, and a group's rows are cut by area, each under the
+/// Each area's struct copies the fields of `SavedState` it covers; a field no struct copies is observed by nobody, so a new field is added to one.
+/// church.json is unchanged: the areas are views of the one `SavedState` the file holds, and a group's rows are cut by area, each under the
 /// group's id (`""` for the rows held while there is no group).
 enum StoreArea: CaseIterable {
     /// Songs and Library: the person's own songs, each group's songs, the Songbook and catalog the server listed, and the switches that choose what lists show.
@@ -36,7 +36,7 @@ struct Snapshot: Equatable {
 }
 
 /// The context every area carries: which group is open. The open group's rows are the ones a reader sees, so opening another changes every area.
-private func rowsByGroup<T>(_ state: ChurchState, _ pick: (GroupRows) -> T) -> [String: T] {
+private func rowsByGroup<T>(_ state: SavedState, _ pick: (GroupRows) -> T) -> [String: T] {
     var all = state.groups.mapValues { pick($0.rows) }
     all[""] = pick(state.looseRows)
     return all
@@ -61,7 +61,7 @@ struct SongsArea: Equatable {
     var renamedSongs: [String: [String: String]] = [:]
 
     init() {}
-    init(_ s: ChurchState) {
+    init(_ s: SavedState) {
         open = s.openGroupID
         ownSongs = s.ownSongs
         deletedOwnSongs = s.deletedOwnSongs
@@ -92,17 +92,17 @@ struct LineupsArea: Equatable {
     var renamedServices: [String: [String: String]] = [:]
     var removedServices: [String: Set<String>] = [:]
     var pastDatesRead: [String: Bool] = [:]
-    var events: [String: [ChurchEvent]] = [:]
+    var events: [String: [GroupEvent]] = [:]
     var renamedEvents: [String: [String: String]] = [:]
     var removedEvents: [String: Set<String>] = [:]
     var eventsRead: [String: Bool] = [:]
     var legacySundayClientIDs: [String: [String: String]?] = [:]
     var legacyEventsTried: [String: Set<String>?] = [:]
-    var legacyEventsLeaving: [String: [String: ChurchEvent]?] = [:]
+    var legacyEventsLeaving: [String: [String: GroupEvent]?] = [:]
     var legacySundaysLeaving: [String: [String: Service]?] = [:]
 
     init() {}
-    init(_ s: ChurchState) {
+    init(_ s: SavedState) {
         open = s.openGroupID
         setlist = s.setlist
         myAway = s.myAway
@@ -135,7 +135,7 @@ struct GroupsArea: Equatable {
     var memberName: String?
     var localParts: [String]?
     var membersByAccount: Bool?
-    var churches: [String: ChurchDTO] = [:]
+    var churches: [String: GroupDTO] = [:]
     var teamIDs: [String: UUID?] = [:]
     var teamNames: [String: String?] = [:]
     var members: [String: [MemberDTO]] = [:]
@@ -149,7 +149,7 @@ struct GroupsArea: Equatable {
     var synced: [String: Bool] = [:]
 
     init() {}
-    init(_ s: ChurchState) {
+    init(_ s: SavedState) {
         open = s.openGroupID
         person = s.person
         sessionState = s.sessionState
@@ -178,7 +178,7 @@ struct SyncQueueArea: Equatable {
     var rows: [String: Snapshot] = [:]
 
     init() {}
-    init(_ s: ChurchState) {
+    init(_ s: SavedState) {
         open = s.openGroupID
         rows = rowsByGroup(s) { rows in
             guard var sync = rows.sync else { return Snapshot(0) }
@@ -218,7 +218,7 @@ struct InkNotesArea: Equatable {
     var sharedLineNotes: [String: [String: [LineNote]]] = [:]
 
     init() {}
-    init(_ s: ChurchState) {
+    init(_ s: SavedState) {
         open = s.openGroupID
         ink = s.ink
         lineNotes = s.lineNotes
@@ -238,7 +238,7 @@ struct PracticeArea: Equatable {
     var groupReady: [String: Set<String>?] = [:]
 
     init() {}
-    init(_ s: ChurchState) {
+    init(_ s: SavedState) {
         open = s.openGroupID
         ready = s.ready
         guide = s.guide
@@ -256,7 +256,7 @@ struct PrefsArea: Equatable {
     var starterPrefsUnsent: Snapshot
 
     init() { starterPrefsUnsent = Snapshot(0) }
-    init(_ s: ChurchState) {
+    init(_ s: SavedState) {
         open = s.openGroupID
         prefs = s.prefs
         starterPrefsUnsent = Snapshot(s.starterPrefsUnsent)
@@ -273,7 +273,7 @@ struct SyncBookkeepingArea: Equatable {
     var times: [String: Times] = [:]
 
     init() {}
-    init(_ s: ChurchState) {
+    init(_ s: SavedState) {
         open = s.openGroupID
         times = rowsByGroup(s) { Times(since: $0.sync?.since, lastSyncedAt: $0.sync?.lastSyncedAt) }
     }

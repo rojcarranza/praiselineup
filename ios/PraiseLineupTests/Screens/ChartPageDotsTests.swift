@@ -13,7 +13,7 @@ final class ChartPageDotsTests: XCTestCase {
     /// stand 333.3 pt tall at XXXL, where the title and details take two lines each, and 409.3 pt at XXL; the fitted area is 8 pt shorter. At
     /// XXXL a page held a verse's name and one line wrapped into three rows, drawn 316 pt tall where the page dots start 293 pt down.
     func testAChartWhosePageIsTooShortForOneOfItsLinesScrollsInstead() {
-        let song = SampleChurch.songs.first { $0.id == "grace" }!
+        let song = SampleGroup.songs.first { $0.id == "grace" }!
         func songPage(_ category: UIContentSizeCategory, height: CGFloat) -> ChartLayout {
             let fitter = ChartFitter(
                 sections: song.chart.sections.anchoredToChart, display: .identity, credits: song.credits,
@@ -37,7 +37,7 @@ final class ChartPageDotsTests: XCTestCase {
     /// line as SwiftUI draws it below 3x, so it counts the two rows. Each page is drawn as the song page draws it, at the iPad's display scale of 2: SwiftUI places text on whole pixels, and there that
     /// line is 397.7 pt wide on one row (396.7 at the test simulator's own scale of 3, where it fits).
     @MainActor func testEveryPageOfAnIPadChartAtAccessibilityXXLEndsAboveThePageDots() {
-        let song = SampleChurch.songs.first { $0.id == "grace" }!
+        let song = SampleGroup.songs.first { $0.id == "grace" }!
         let fitter = ChartFitter(
             sections: song.chart.sections.anchoredToChart, display: .identity, credits: song.credits,
             traits: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraLarge), beatsPerBar: song.beatsPerBar, displayScale: 2)
@@ -62,7 +62,7 @@ final class ChartPageDotsTests: XCTestCase {
     /// in that iPad column at Accessibility XXL, a 3x screen draws "Was blind, but now I see." on one row and the fit counts one row, as it did
     /// before the fix; a 2x screen wraps it, and the fit counts the wrapped rows. The line is drawn at each scale as the song page draws it.
     @MainActor func testBelowThreeTimesTheFitCountsTheRowsSwiftUIDrawsForALineThatNearlyFillsItsRow() {
-        let song = SampleChurch.songs.first { $0.id == "grace" }!
+        let song = SampleGroup.songs.first { $0.id == "grace" }!
         let line = song.chart.sections.flatMap(\.lines).first { $0.lyrics == "Was blind, but now I see." }!
         let section = ChartSectionModel(lines: [line])
         func drawn(_ scale: CGFloat) -> CGFloat {
@@ -87,7 +87,7 @@ final class ChartPageDotsTests: XCTestCase {
     /// taller than the room left above them; packed there anyway, the credits ran on under the page dots. The area is the iPhone 18 Pro song
     /// page's under that song's title at XXL, read from the simulator: pages 359.3 pt tall, the fitted area 8 pt shorter.
     func testCreditsThatCannotStandUnderTheLastLineTakeAPageOfTheirOwn() {
-        let song = SampleChurch.songs.first { $0.id == "fount" }!
+        let song = SampleGroup.songs.first { $0.id == "fount" }!
         let fitter = ChartFitter(
             sections: song.chart.sections.anchoredToChart, display: .identity, credits: song.credits,
             traits: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraLarge), beatsPerBar: song.beatsPerBar)
@@ -111,7 +111,7 @@ final class ChartPageDotsTests: XCTestCase {
             (.large, .large), (.accessibilityLarge, .accessibility2), (.accessibilityExtraExtraLarge, .accessibility4),
             (.accessibilityExtraExtraExtraLarge, .accessibility5),
         ]
-        for song in SampleChurch.songs where !song.credits.isEmpty {
+        for song in SampleGroup.songs where !song.credits.isEmpty {
             for typeSize in typeSizes {
                 let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiKit)
                 let fitter = ChartFitter(sections: [], display: .identity, credits: song.credits, traits: traits)

@@ -6,7 +6,7 @@ extension View {
 }
 
 private struct SongConflictAlert: ViewModifier {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(SyncEngine.self) private var sync
 
     func body(content: Content) -> some View {

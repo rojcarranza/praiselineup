@@ -5,14 +5,14 @@ import XCTest
 
 @testable import PraiseLineup
 
-/// Intent (PLS-1097): "Log with os.Logger ... when ChurchStore.save() cannot encode or write ... never song words". The write is made to fail
+/// Intent (PLS-1097): "Log with os.Logger ... when Store.save() cannot encode or write ... never song words". The write is made to fail
 /// by putting a folder where `church.json` should be, which an atomic write cannot replace.
 @MainActor
 final class StoreSaveLoggingTests: XCTestCase {
     func testAWriteThatFailsIsLoggedInTheStoreCategoryWithoutSongWords() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-store-log-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let file = dir.appendingPathComponent("church.json")
         try? FileManager.default.removeItem(at: file)
         try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)

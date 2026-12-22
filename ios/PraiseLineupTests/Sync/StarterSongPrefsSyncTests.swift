@@ -50,7 +50,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
     func testKeyCapoChordMarksAndAddedChordsOnAStarterSongReachThePersonsOtherDevice() async throws {
         let saved = try savedSettings()
         let song = saved.songID
-        XCTAssertTrue(SampleChurch.bundled.contains { $0.id == song }, "a starter song the app carries")
+        XCTAssertTrue(SampleGroup.bundled.contains { $0.id == song }, "a starter song the app carries")
         let (phone, _, engine) = await signedIn()
         let server = try stubStarterPrefsServer(for: song)
         await engine.syncNow()
@@ -64,7 +64,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         }
         await engine.syncNow()
         XCTAssertTrue(phone.state.hasUnsentStarterPrefs(song), "offline keeps the change to send")
-        XCTAssertTrue(ChurchStore(directory: dir).state.hasUnsentStarterPrefs(song), "and a relaunch keeps it")
+        XCTAssertTrue(Store(directory: dir).state.hasUnsentStarterPrefs(song), "and a relaunch keeps it")
 
         SyncStub.offline = false
         let calls = await requests { await engine.syncLight() }

@@ -4,7 +4,7 @@ import Foundation
 /// The mode is fixed at open, so a song removed while the editor is open never turns it into a new-song editor, and `handle(_:)` is the only
 /// place the phase changes. The draft itself stays a plain value the screen binds its fields to; the session compares it with the opening draft.
 struct SongEditorSession: Equatable {
-    /// What the editor was opened for: a new song, or the song with this id (the id it had at open; `ChurchStore.currentSongID` follows a rename).
+    /// What the editor was opened for: a new song, or the song with this id (the id it had at open; `Store.currentSongID` follows a rename).
     enum Mode: Equatable {
         case new
         case edit(String)

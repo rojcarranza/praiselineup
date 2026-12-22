@@ -468,7 +468,7 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertEqual(free2027.count, 5)
         XCTAssertTrue(Set(free2027).isDisjoint(with: batch1 + batch2 + settled + batch3 + batch4), "no id is in two batches")
         XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1 + batch2 + settled + batch3 + batch4 + free2027).sorted())
-        XCTAssertEqual(Set(SampleChurch.bundled.map(\.id)).count, SampleChurch.bundled.count, "no id repeats across the eight retired songs and the library")
+        XCTAssertEqual(Set(SampleGroup.bundled.map(\.id)).count, SampleGroup.bundled.count, "no id repeats across the eight retired songs and the library")
     }
 
     /// PLS-708's spec: every batch 1 to 4 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
@@ -500,7 +500,7 @@ final class StarterLibraryTests: XCTestCase {
     }
 
     func testTheHeldAndTheNotFreeSongsAreLeftOut() {
-        let ids = Set(SampleChurch.bundled.map(\.id))
+        let ids = Set(SampleGroup.bundled.map(\.id))
         for id in leftOut { XCTAssertFalse(ids.contains(id), "\(id) must not be bundled") }
     }
 

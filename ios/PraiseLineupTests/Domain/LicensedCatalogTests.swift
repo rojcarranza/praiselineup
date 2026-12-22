@@ -36,13 +36,13 @@ final class LicensedCatalogTests: SyncTestCase {
 
     func answer(_ songs: String...) { SyncStub.routes[catalogRoute] = { _ in (200, "[\(songs.joined(separator: ","))]") } }
 
-    func signedInChurch(switchOn: Bool) async -> (ChurchStore, SyncEngine) {
+    func signedInChurch(switchOn: Bool) async -> (Store, SyncEngine) {
         let (store, _, engine) = await signedIn(changes: changesPlayingCatalogSong)
         engine.catalogSwitch = { _ in switchOn }
         return (store, engine)
     }
 
-    func catalogIDs(_ store: ChurchStore) -> Set<String> { Set(store.openLibrarySongs.filter { $0.owner == .catalog }.map(\.song.id)) }
+    func catalogIDs(_ store: Store) -> Set<String> { Set(store.openLibrarySongs.filter { $0.owner == .catalog }.map(\.song.id)) }
 
     func testAChurchWithTheSwitchOnListsTheCatalogWithItsLicenceAndNobodyCanChangeIt() async throws {
         let (store, engine) = await signedInChurch(switchOn: true)

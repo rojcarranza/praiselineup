@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PhoneShell: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(ImportRunHost.self) private var imports
     @Environment(PushModel.self) private var push
     @Environment(LeaveGate.self) private var gate
@@ -67,7 +67,7 @@ struct PhoneShell: View {
                                         case .schedule: ScheduleScreen()
                                         case .lineupEditor: LineupEditorScreen()
                                         case .date(let id): DatePageScreen(serviceID: id)
-                                        case .event(let id): ChurchEventScreen(eventID: id)
+                                        case .event(let id): GroupEventScreen(eventID: id)
                                         }
                                     }
                                     .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
@@ -115,7 +115,7 @@ struct PadShell: View {
     @Binding var sundayPath: [SundayRoute]
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(PushModel.self) private var push
     @Environment(LeaveGate.self) private var gate
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
@@ -180,7 +180,7 @@ struct PadShell: View {
     /// the path still holds it from before a drummer's Next, which `reopened` counts so the chart is built again. What the chart showed is
     /// forgotten, since a chart that has left the setlist never reports again to replace it.
     private static func openSong(
-        _ route: SundayRoute, shown: (songID: String, setlist: SongScreen.Setlist)?, store: ChurchStore,
+        _ route: SundayRoute, shown: (songID: String, setlist: SongScreen.Setlist)?, store: Store,
         in path: Binding<[SundayRoute]>, reopened: Binding<Int>, chartShows: Binding<(opened: String, shown: String)?>,
         gate: LeaveGate
     ) {
@@ -311,7 +311,7 @@ struct PadShell: View {
                         case .schedule: ScheduleScreen()
                         case .lineupEditor: LineupEditorScreen()
                         case .date(let id): DatePageScreen(serviceID: id)
-                        case .event(let id): ChurchEventScreen(eventID: id)
+                        case .event(let id): GroupEventScreen(eventID: id)
                         case .song: EmptyView()
                         }
                     }
@@ -386,7 +386,7 @@ struct PadSidebar: View {
     @Binding var group: UUID?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(LeaveGate.self) private var gate
     /// The row a finger rests on, washed until it lifts or moves.
@@ -596,7 +596,7 @@ struct PadPractice: View {
 
 /// Stands in for each tab until its own piece is built.
 struct PlaceholderScreen: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     let section: AppSection
 
     private var copy: (eyebrow: String?, message: String) {
@@ -632,7 +632,7 @@ struct PlaceholderScreen: View {
 struct ToolbarAvatar: View {
     let name: String
     @Environment(\.displayScale) private var displayScale
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(ProfilePhotos.self) private var photos: ProfilePhotos?
 
     var body: some View {

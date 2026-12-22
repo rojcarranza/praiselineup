@@ -7,8 +7,8 @@ import XCTest
 /// is listed only while they have one, and its name is theirs within rules that keep it drawn properly.
 @MainActor
 final class LibraryNameTests: XCTestCase {
-    private func store() -> ChurchStore {
-        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-libname-\(UUID().uuidString)"))
+    private func store() -> Store {
+        Store(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-libname-\(UUID().uuidString)"))
     }
 
     private func song(_ id: String) -> Song {
@@ -105,7 +105,7 @@ final class LibraryNameTests: XCTestCase {
         let store = store()
         store.startJustMe(starterSongs: false)
         XCTAssertTrue(store.add(song("a")))
-        let church = ChurchDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: .leader, kind: .church)
+        let church = GroupDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: .leader, kind: .church)
         store.mutate { $0.account = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true), church: church) }
         XCTAssertTrue(store.hasOwnSongs, "the song stays theirs in the church")
         XCTAssertEqual(store.setLibraryName("church"), .problem(.taken))
@@ -118,7 +118,7 @@ final class LibraryNameTests: XCTestCase {
         store.startJustMe(starterSongs: false)
         XCTAssertTrue(store.add(song("a")))
         XCTAssertEqual(store.setLibraryName("Church"), .name("Church"))
-        let church = ChurchDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: .leader, kind: .church)
+        let church = GroupDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: .leader, kind: .church)
         store.mutate { $0.account = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true), church: church) }
         XCTAssertEqual(store.libraryName, plLocalizedString("Mine"))
         XCTAssertEqual(store.state.libraryName, "Church", "the person's own name is kept")

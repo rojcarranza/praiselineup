@@ -14,7 +14,7 @@ extension AppSection {
 
 extension AppSection {
     /// The tab's name for this person right now: Practice and Groups for Just me, the group's words for one group, Lineup and Groups for two or more.
-    @MainActor func title(_ store: ChurchStore) -> String {
+    @MainActor func title(_ store: Store) -> String {
         if store.hasSeveralGroups {
             return switch self {
             case .sunday: String(localized: "Lineup")

@@ -49,7 +49,7 @@ final class PraiseLineupIdentityTests: XCTestCase {
         XCTAssertEqual(PlusProduct.id, "com.rojcarranza.praiselineup.plus")
         XCTAssertEqual(KeychainSessionStorage.keychainService, "com.rojcarranza.praiselineup.session")
         XCTAssertEqual(KeychainSpotifyStorage.keychainService, "com.rojcarranza.praiselineup.spotify")
-        XCTAssertEqual(ChurchStore.defaultDirectory?.lastPathComponent, "PraiseLineup")
+        XCTAssertEqual(Store.defaultDirectory?.lastPathComponent, "PraiseLineup")
     }
 
     func testTheAppRegistersThePraiseLineupUrlSchemesAndNoOldOnes() throws {

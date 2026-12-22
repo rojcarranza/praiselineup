@@ -5,7 +5,7 @@ import SwiftUI
 struct GettingStartedCard: View {
     var onStep: (GuideStep) -> Void
     var onWhere: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     private func title(_ step: GuideStep) -> String {
         switch step {

@@ -42,7 +42,7 @@ final class AppStatusTests: XCTestCase {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
         let account = AccountModel(
-            store: ChurchStore(directory: dir), storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!,
+            store: Store(directory: dir), storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!,
             session: URLSession(configuration: config))
         await account.signInForTest(id: "roj", name: "Roj")
         return (account, AppStatusModel(account: account, defaults: defaults, now: { Self.clock }))

@@ -26,7 +26,7 @@ struct SongPageHooks: ViewModifier {
     @State private var appliedLaunchState = false
 
     private var model: SongPageModel { click.model }
-    private var store: ChurchStore { click.store }
+    private var store: Store { click.store }
     private var context: SongContext { click.context }
 
     func body(content: Content) -> some View {

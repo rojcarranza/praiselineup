@@ -4,7 +4,7 @@ import SwiftUI
 struct LibraryTile: View {
     let entry: LibraryEntry
     var size: CGFloat = 30
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     private var plain: (icon: String, tile: PLRowTile) {
         switch entry.kind {
@@ -41,7 +41,7 @@ struct LibraryHomeView<Row: View>: View {
     /// One song's row, with the tile of its library at its end when it sits in a list that mixes libraries.
     @ViewBuilder var row: (LibrarySong) -> Row
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(RecentlyOpened.self) private var recent
     @State private var query = ""
 
@@ -152,7 +152,7 @@ struct LibraryListView<Row: View>: View {
 
     enum Order: Hashable { case alphabetical, recent }
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(LibraryNav.self) private var nav
     @State private var query = ""
     @State private var order = Order.alphabetical

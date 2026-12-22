@@ -21,7 +21,7 @@ final class UnreadableStoreTests {
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
 
-    private func store() -> ChurchStore { ChurchStore(directory: dir, listenDefaults: UserDefaults(suiteName: suite)!) }
+    private func store() -> Store { Store(directory: dir, listenDefaults: UserDefaults(suiteName: suite)!) }
 
     private static let ownSong = Song(
         id: "mine-1", title: "Amazing Grace", artist: "John Newton", key: "G", time: "3/4", bpm: 72,
@@ -70,7 +70,7 @@ final class UnreadableStoreTests {
         let others = folder.filter { $0 != "church.json" }
         try #require(others.count == 1, "one copy kept beside church.json, found \(folder)")
         #expect(try Data(contentsOf: dir.appendingPathComponent(others[0])) == broken, "the kept copy holds the original bytes")
-        #expect(try JSONDecoder().decode(ChurchState.self, from: Data(contentsOf: file)).justMe == true, "the new store saved to church.json")
+        #expect(try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: file)).justMe == true, "the new store saved to church.json")
     }
 
     @Test func theFailureIsLoggedWithTheKeptName() throws {
@@ -121,7 +121,7 @@ final class UnreadableStoreTests {
         store.wipe()
         // A save over a file keeps that file's permissions, so the file is made readable before it is read, however it was erased.
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
-        let erased = try JSONDecoder().decode(ChurchState.self, from: Data(contentsOf: file))
+        let erased = try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: file))
         #expect(erased.customSongs.isEmpty, "the person's songs are gone from the device")
         #expect(!erased.justMe)
     }

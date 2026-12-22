@@ -15,7 +15,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_ui_waits as waits  # noqa: E402
 
-PATH = "ios/PraiseLineupUITests/LineupServerChurchUITests.swift"
+PATH = "ios/PraiseLineupUITests/LineupServerGroupUITests.swift"
 
 
 def lint(line):

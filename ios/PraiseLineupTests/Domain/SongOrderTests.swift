@@ -123,7 +123,7 @@ final class SongOrderTests: XCTestCase {
     // "modify the ordering based on the agreement with the team": the order saves into the song's chart for everyone, as a version of the song;
     // the written order takes the line out again; an order that leaves a section out, or a chart whose parts share a name, is refused.
     func testSavingWritesThePlayOrderIntoTheChart() throws {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let id = "cho-blessedassurance"
         XCTAssertTrue(
             store.add(Song(id: id, title: "Blessed Assurance", artist: "Fanny Crosby", key: "D", time: "4/4", bpm: 76, chordPro: Self.blessedAssurance)))
@@ -134,7 +134,7 @@ final class SongOrderTests: XCTestCase {
         XCTAssertEqual(saved.chart.order, agreed)
         XCTAssertEqual(SongOrder.shown(saved.chart), agreed)
         XCTAssertEqual(store.revisions(of: id).count, 1, "the save is kept as a version of the song")
-        XCTAssertEqual(ChurchStore(directory: dir).song(id)?.chart.order, agreed, "and after a relaunch")
+        XCTAssertEqual(Store(directory: dir).song(id)?.chart.order, agreed, "and after a relaunch")
 
         XCTAssertFalse(store.saveSongOrder(["Intro", "Verse 1", "Chorus", "Verse 2", "Chorus"], for: id), "an order without the Bridge is refused")
         XCTAssertEqual(store.song(id)?.chart.order, agreed)

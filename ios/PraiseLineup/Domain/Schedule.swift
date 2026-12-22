@@ -246,7 +246,7 @@ extension Calendar {
 }
 
 /// New Life Church's Sunday band and its November schedule, as the design's sample data shows them (PRE-9 assumption 2).
-extension SampleChurch {
+extension SampleGroup {
     static let teamName = "Sunday band"
     static let runThrough = "9:15"
 

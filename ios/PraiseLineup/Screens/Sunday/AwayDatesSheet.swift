@@ -3,7 +3,7 @@ import SwiftUI
 /// The Schedule's row into this person's away dates (PLS-327), with the next range or how many there are.
 struct AwayDatesRow: View {
     var onOpen: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         let ranges = store.myAway.filter { !$0.hasEnded() }
@@ -23,7 +23,7 @@ struct AwayDatesRow: View {
 /// see them while they fill the rota; no other member does. A range that has ended leaves the list.
 struct AwayDatesSheet: View {
     var onClose: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var first = AwayDatesSheet.today
     @State private var last = AwayDatesSheet.today
 
@@ -79,7 +79,7 @@ struct AwayDatesSheet: View {
 /// The line at the top of the rota editor naming who marked the date's day away (PLS-327), so the leader fills it around them.
 struct AwayLine: View {
     let date: Date
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         let names = store.isLeader ? store.awayPeople(on: date).map(\.name) : []

@@ -1,0 +1,355 @@
+import Foundation
+
+/// The offline store's side of syncing (backend piece 6): every edit is saved here first and queued in the outbox; what the server
+/// answers is merged back in. Nothing here touches the network (`SyncEngine` does), so every screen reads the store as before and
+/// stage mode never waits for Wi-Fi. Without a church on the server (sample data, first run) none of this runs.
+extension Store {
+    /// Whether this device keeps a church that lives on the server.
+    var isSynced: Bool { groupStore.isSynced }
+    var outbox: Outbox { reading(.syncQueue) { $0.sync?.outbox ?? Outbox() } }
+    var conflicts: [SongConflict] { reading(.syncQueue) { $0.sync?.conflicts ?? [] } }
+    /// When the last sync round ended. Reading it follows `syncStamp`, which moves each round, so a page that shows it stays current.
+    var lastSyncedAt: Date? {
+        _ = syncStamp.rounds
+        return reading(.syncBookkeeping) { $0.sync?.lastSyncedAt }
+    }
+    var lastRefusal: String? { reading(.syncQueue) { $0.sync?.lastRefusal } }
+    var since: Date? { reading(.syncBookkeeping) { $0.sync?.since } }
+    var myUserID: UUID? { contentState.account?.user.id }
+
+    // MARK: Starting and stopping
+
+    /// Called when the signed-in church is known. A different church starts a fresh copy; the same one keeps its outbox.
+    func syncChurch(_ churchID: UUID, isLeader: Bool) {
+        guard state.sync?.churchID != churchID else { return }
+        mutate { state in
+            state.clearRows(keepingTypedSongs: true)
+            state.sync = SyncState(churchID: churchID)
+        }
+        // Songs typed on this device before there was a church go to it, when this person may add songs.
+        if isLeader {
+            let typedHere = state.customSongs.filter { $0.own != true }.map(\.id)
+            for id in typedHere { enqueue(.song(id)) }
+        }
+    }
+
+    /// Leaving a church: its songs, Sundays and feed leave this device with it; settings and local-only songs stay.
+    func leaveSync() {
+        guard state.sync != nil else { return }
+        mutate { $0.clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)), keepingTypedSongs: true) }
+    }
+
+    // MARK: The outbox
+
+    /// Queues a change for the server. The same change queued twice stays one entry, in its first place, unless that entry is being
+    /// sent: its request was built before this edit, and the pull after it would put the server's older copy over the edit.
+    func enqueue(_ op: OutboxOp) {
+        guard isSynced, !outbox.waiting.contains(op) else { return }
+        mutate { $0.sync?.move(.enqueue(op)) }
+        onOutboxChange?()
+    }
+
+    /// Takes back a change still waiting. The one on its way is never taken back. Says whether there was one.
+    @discardableResult
+    func cancel(_ op: OutboxOp) -> Bool {
+        guard outbox.waiting.contains(op) else { return false }
+        mutate { $0.sync?.move(.discard { $0 == op }) }
+        return true
+    }
+
+    /// Starts the next waiting change and answers it, or nil when none waits (or this device has no church).
+    func beginSending() -> OutboxOp? {
+        guard isSynced else { return nil }
+        mutate { $0.sync?.move(.begin) }
+        guard let op = outbox.sending else { return nil }
+        if case .post(let id) = op { mutate { $0.movePost(id, .sendStarted) } }
+        // A new event's first save may reach the server without the answer reaching the phone: remember it was started.
+        if case .event(let id) = op, !GroupEvent.isServerID(id) {
+            mutate { state in
+                state.sync?.firstSave(.start(.event, key: id), for: id)
+                state.moveEvent(id, .sendStarted)
+            }
+        }
+        return op
+    }
+
+    /// The server has the change on its way. It is taken off as itself: sending it can rename what it names, and a change queued while it
+    /// was on its way stays.
+    func finishSending() { mutate { $0.sync?.move(.finish) } }
+
+    /// The send stopped and the change was not taken (offline, a server fault, update required): it waits at the front again.
+    func sendStopped() { mutate { $0.sync?.move(.offline) } }
+
+    /// The server refused the change on its way for good (this person may not, or it is gone): drop it and say so. The pull asks only for what
+    /// changed since the last one, so `since` is cleared and the next pull reads the whole group once, which brings the server's copy back.
+    /// The refusal line stays until a round ends with nothing refused (`clearRefusal`).
+    func refuseSending(because message: String) {
+        switch outbox.sending {
+        case .publish(let id)?:
+            let current = state.currentServiceID(id)
+            mutate { $0.setlistEvent(.publishRefused, for: current) }
+        case .post(let id)?:
+            // The post stays on its author's feed, marked, with Try again and Delete.
+            mutate { $0.movePost(id, .refused(message)) }
+        case .removeSong(let id)?:
+            showAgain(id)
+        case .song(let id)?:
+            // A song save that archives is a removal a setlist used.
+            if song(id)?.archived == true { showAgain(id) }
+            // A refused first save never reached the server: a later delete only drops the song here.
+            mutate { $0.sync?.firstSave(.refused, for: id) }
+        case .sunday(let id)?:
+            mutate { $0.sync?.firstSave(.refused, for: id) }
+        case .event(let id)?:
+            // An event deleted while its first save was on the way has nothing left to delete. One the server never took stays on its
+            // leader's Schedule, marked, with Edit and Delete; one it has goes back to the server's copy with the pull.
+            mutate {
+                $0.sync?.firstSave(.refused, for: id)
+                if !GroupEvent.isServerID(id) { $0.moveEvent(id, .refused(message)) }
+            }
+        default:
+            break
+        }
+        mutate {
+            $0.sync?.move(.refuse)
+            $0.sync?.lastRefusal = message
+            $0.sync?.since = nil
+        }
+    }
+
+    /// A removal the server refused: the song shows in the library again, unless a setlist plays it (then it stays archived).
+    private func showAgain(_ id: String) {
+        guard !isUsed(id), let i = state.customSongs.firstIndex(where: { $0.id == id }) else { return }
+        mutate { $0.customSongs[i].archived = nil }
+    }
+
+    /// A round ended with nothing refused: the line in Settings that says a change was not taken goes.
+    func clearRefusal() {
+        guard state.sync?.lastRefusal != nil else { return }
+        mutate { $0.sync?.lastRefusal = nil }
+    }
+
+    func recordSync(at date: Date, since: Date?) {
+        // Only the sync bookkeeping area changes: a reader of `state` is not registered for it, so no screen but Settings' sync line is redrawn (PLS-567).
+        mutate {
+            $0.sync?.lastSyncedAt = date
+            if let since { $0.sync?.since = since }
+        }
+        syncStamp.rounds += 1
+    }
+
+    // MARK: People and this Sunday
+
+    /// The name a person reads for a key: a member's current name, or the name of a person without the app or of the sample band. nil for
+    /// a member no longer in the group.
+    func name(of person: PersonKey) -> String? { contentState.name(of: person) }
+
+    /// The line under a teammate's name on the feed: their church role.
+    func role(of person: PersonKey) -> String? {
+        switch person {
+        case .name(let name): isSynced ? nil : SampleTeam.role(of: name).map(plRoleText)
+        case .account(let id): contentState.account?.members.first { $0.userID == id }.map { plRoleText($0.role.detail(in: kind, part: $0.part)) }
+        }
+    }
+
+    /// Everyone the leader can put on a service: the church's members when there is a church, else the sample band.
+    /// Members come first, by account, then the people who serve without the app, by name.
+    var assignablePeople: [Member] {
+        guard isSynced else { return SampleGroup.people + SampleGroup.extraPeople.map { Member(name: $0, role: "") } }
+        let members = people
+        let names = Set(members.map(\.name))
+        return members + peopleWithoutApp.map(\.displayName).filter { !names.contains($0) }.map { Member(name: $0, role: "") }
+    }
+
+    /// People who serve without the app and have no member linked yet.
+    var peopleWithoutApp: [PersonDTO] { contentState.peopleWithoutApp }
+
+    /// Whether this name can go to a new person: it is not empty and no member or other person has it.
+    func canAddPerson(_ name: String, excluding: String? = nil) -> Bool {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let nameLower = name.lowercased()
+        let excludingLower = excluding?.lowercased()
+        return !name.isEmpty && name.count <= 80
+            && !assignablePeople.contains {
+                $0.name.lowercased() == nameLower && $0.name.lowercased() != excludingLower
+            }
+    }
+
+    func applyPerson(_ dto: PersonDTO, renamedFrom old: String? = nil) {
+        mutate { state in
+            state.applyPeople([dto])
+            if let old, old != dto.displayName { state.renameAssignments(from: .name(old), to: .name(dto.displayName)) }
+        }
+    }
+
+    func removePerson(_ person: PersonDTO) {
+        mutate { state in
+            state.sync?.people.removeAll { $0.id == person.id }
+            state.clearAssignments(of: .name(person.displayName))
+        }
+    }
+
+    /// A leader linked the person to a member: the member now holds every date the person did, and the person leaves the list.
+    func linked(_ dto: PersonDTO, toMember member: UUID, was old: String) {
+        mutate { state in
+            state.applyPeople([dto])
+            state.renameAssignments(from: .name(old), to: .account(member))
+        }
+    }
+
+    /// A service's leader by first name; before there is a church a service with none set falls to the sample leader, and on the server it stays nil.
+    func leaderFirstName(of service: Service) -> String? {
+        let name = service.member(for: ServiceRole.leader.rawValue).flatMap(name(of:)) ?? (isSynced ? nil : SampleGroup.scriptNote.from)
+        return name?.split(separator: " ").first.map(String.init)
+    }
+
+    /// Who this person tells when they can't make a service: its leader by first name, or "the leader" when none is set or they lead it themselves.
+    func leaderToTell(about service: Service) -> String {
+        myRoles(in: service).contains(ServiceRole.leader.rawValue)
+            ? String(localized: "the leader") : leaderFirstName(of: service) ?? String(localized: "the leader")
+    }
+
+    /// The newest announcement on the feed, for This Sunday's banner; the sample one before there is a church.
+    var announcement: (id: String, from: String, text: String)? {
+        guard isSynced else { return (SampleGroup.announcementID, SampleGroup.announcement.from, SampleGroup.announcement.text) }
+        return feed().first { $0.kind == .announcement }.map { ($0.id, authorName(of: $0), $0.body) }
+    }
+
+    /// Closed means this post id: the same words posted again are a new announcement and show.
+    var showsAnnouncement: Bool { announcement.map { !team.closedAnnouncements.contains($0.id) } ?? false }
+    func dismissAnnouncement() {
+        if let id = announcement?.id {
+            mutate {
+                var t = $0.team ?? TeamState()
+                t.closedAnnouncements.insert(id)
+                $0.team = t
+            }
+        }
+    }
+
+    // MARK: Merging what the server said
+
+    /// The server's copy of a song just saved; a new song's local id becomes the server's.
+    func applySaved(_ dto: SongDTO, replacing localID: String) {
+        mutate { $0.applySaved(dto, replacing: localID) }
+        if localID != dto.id.uuidString { songIDChanged(localID, to: dto.id.uuidString) }
+    }
+
+    /// The one place a song's id change reaches what the state does not hold: Listen's device keys and a recording playing under the old id.
+    private func songIDChanged(_ old: String, to new: String) {
+        DeviceKeys.renameSong(from: old, to: new, in: listenDefaults)
+        onSongRenamed?(old, new)
+    }
+
+    func songClientID(for localID: String) -> String { firstSaveKey(.song, for: localID) }
+    func sundayClientID(for localID: String) -> String { firstSaveKey(.sunday, for: localID) }
+
+    /// The key a new song's or Sunday's first save goes with, saved before it is sent, so a send repeated after a timeout or a kill says it is the same save.
+    private func firstSaveKey(_ kind: FirstSave.Kind, for localID: String) -> String {
+        if let key = state.sync?.firstSaves[localID]?.key { return key }
+        let key = UUID().uuidString
+        mutate { $0.sync?.firstSave(.start(kind, key: key), for: localID) }
+        return state.sync?.firstSaves[localID]?.key ?? key
+    }
+
+    /// The song here is newer than the server's answer to its first save, so it goes as a change.
+    func keepEdit(_ mine: Song, over dto: SongDTO) {
+        mutate { $0.keepEdit(mine, over: dto) }
+        enqueue(.song(dto.id.uuidString))
+    }
+
+    /// A bundled hymn becomes a church song when a lineup first uses it (the server's starter library has no seed data yet).
+    func markAdopted(_ bundledID: String) { mutate { $0.sync?.adopted.insert(bundledID) } }
+
+    /// A catalog song never stands in the starter library: a non-empty list here replaces the Songbook the app carries.
+    func applyStarters(_ dtos: [SongDTO]) {
+        let songs = dtos.filter { $0.deletedAt == nil && ($0.licensor ?? "").isEmpty }.map { dto -> Song in
+            var s = state.song(from: dto)
+            s.starter = true
+            return s
+        }
+        mutate { $0.sync?.starters = songs }
+    }
+
+    /// The licensed catalog songs the server sent the open church; nil when it sent none (`SavedState.applyCatalog`).
+    func applyCatalog(_ dtos: [SongDTO]?, switchOn: Bool, now: Date = Date()) { mutate { $0.applyCatalog(dtos, switchOn: switchOn, now: now) } }
+
+    func recordConflict(mine: Song, theirs: SongDTO) { mutate { $0.recordConflict(mine: mine, theirs: theirs) } }
+
+    /// The person picked: Theirs drops my edit; Mine is sent as a change on the version they were shown, and when a leader deleted the song
+    /// meanwhile it comes back as a new song.
+    func resolve(_ conflict: SongConflict, choosing choice: SongConflict.Choice) {
+        let newID = newSongID(ccli: nil, title: conflict.mine.title)
+        var queued: String?
+        mutate { queued = $0.resolve(songID: conflict.id, choosing: choice, newID: newID) }
+        reconcileMarks(conflict.id)
+        if let queued { enqueue(.song(queued)) }
+    }
+
+    func applyChanges(_ changes: ChangesDTO) {
+        let charts = chartsWithMarks()
+        mutate { $0.applyChanges(changes) }
+        matchMarks(to: charts)
+    }
+    func applyDateHistory(_ dtos: [SundayDTO]) { mutate { $0.applyDateHistory(dtos) } }
+    func applyEventList(_ dtos: [GroupEventDTO]) { mutate { $0.applyEventList(dtos) } }
+    func applyFeed(_ posts: [PostDTO], blocks: [BlockDTO]?) { mutate { $0.applyFeed(posts, blocks: blocks) } }
+    func applyReports(_ reports: [ReportDTO]) { mutate { $0.applyReports(reports) } }
+    func renameSong(_ old: String, to new: String) {
+        mutate { $0.renameSong(old, to: new) }
+        songIDChanged(old, to: new)
+    }
+    func currentSongID(_ id: String) -> String { songStore.currentSongID(id) }
+    /// Removes a date for good (a leader's choice, no undo): it leaves the schedule now, and the delete is queued so a sync cannot bring it back.
+    /// A date the server never heard of is only dropped, unless its first save is being sent right now, which then needs the delete after it.
+    func removeService(_ id: String) {
+        let id = state.currentServiceID(id)
+        // A first save that was started may have reached the server without the answer reaching the phone: it goes on, and the delete follows it.
+        let started = !SavedState.isServerID(id) && (outbox.sending == .sunday(id) || state.sync?.firstSaveStarted(id) == true)
+        mutate { state in
+            // Before there is a church the schedule is the sample one, which is not stored until it changes.
+            if state.services == nil && !state.isSynced { state.services = SampleGroup.schedule }
+            if started, let service = state.services?.first(where: { $0.id == id }) {
+                state.sync?.firstSave(.start(.sunday, key: UUID().uuidString), for: id)
+                state.sync?.firstSave(.deletedHere(.sunday(service)), for: id)
+            }
+            state.removeService(id, keepingFirstSave: started)
+        }
+        if SavedState.isServerID(id) || started {
+            if started, !outbox.contains(.sunday(id)) { enqueue(.sunday(id)) }
+            enqueue(.removeService(id))
+        }
+    }
+    func renameService(_ old: String, to new: String) {
+        mutate { $0.renameService(old, to: new) }
+        DeviceKeys.renameDate(from: old, to: new, in: listenDefaults)
+    }
+    func renamePost(_ old: String, to new: String) { mutate { $0.renamePost(old, to: new) } }
+    /// The server took a publish: the team now sees the songs.
+    func serverPublished(_ serviceID: String) { mutate { $0.setlistEvent(.serverPublished, for: serviceID) } }
+    func adoptLineupIDs(_ d: SundayDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }
+    func refreshMyReady() { mutate { $0.refreshMyReady() } }
+
+    // MARK: Can't make it
+
+    /// Whether this person told the leader they cannot make the date.
+    func cantMake(_ service: Service) -> Bool { contentState.cantMake(service.id) }
+    /// For a leader: the members who told them they cannot make the date.
+    func unavailable(_ service: Service) -> [PersonKey] { contentState.unavailable(service.id) }
+
+    /// Tells the leader this person cannot make a published date, or takes that back. Queued, so it goes when there is a connection.
+    func setCantMake(_ cantMake: Bool, for service: Service) {
+        guard isSynced else { return }
+        let id = state.currentServiceID(service.id)
+        mutate { state in
+            var marks = state.sync?.cantMake ?? []
+            if cantMake { marks.insert(id) } else { marks.remove(id) }
+            state.sync?.cantMake = marks
+        }
+        enqueue(.cantMake(id))
+    }
+
+    /// The server refused to take the notice (the date is gone, or not published): the mark is not true, so it goes.
+    func dropCantMake(_ id: String) { mutate { $0.sync?.cantMake.remove(id) } }
+    func applyUnavailable(_ dtos: [UnavailableDTO], for serviceID: String) { mutate { $0.applyUnavailable(dtos, for: serviceID) } }
+}

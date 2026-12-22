@@ -49,7 +49,7 @@ struct SongChartPane: View {
 
     private var model: SongPageModel { click.model }
     private var context: SongContext { click.context }
-    private var store: ChurchStore { click.store }
+    private var store: Store { click.store }
     private var settings: SongSettings { click.settings }
     private var edit: ChartEditSession? { model.edit }
     private var drawing: Bool { model.drawing }

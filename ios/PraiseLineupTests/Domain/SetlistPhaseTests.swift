@@ -97,7 +97,7 @@ final class SetlistPhaseTests: SyncTestCase {
     }
 
     func testAnEditToAPublishedSetlistOnThisDeviceReturnsItToDraft() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let id = store.thisSunday.id
         XCTAssertEqual(store.thisSunday.lineup, .published)
         var lineup = store.lineup(for: id)
@@ -158,7 +158,7 @@ final class SetlistPhaseTests: SyncTestCase {
         try await assertKeptPublished(store, engine, "a key saved for the team")
     }
 
-    private func assertKeptPublished(_ store: ChurchStore, _ engine: SyncEngine, _ what: String) async throws {
+    private func assertKeptPublished(_ store: Store, _ engine: SyncEngine, _ what: String) async throws {
         XCTAssertEqual(store.thisSunday.lineup, .published, what)
         let sent = await requests { await engine.syncNow() }
         XCTAssertFalse(sent.contains("POST churches/\(church)/sundays/\(sunday)/publish"), "\(what): nothing publishes it again")

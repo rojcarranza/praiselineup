@@ -17,8 +17,8 @@ final class LastUsedTests: XCTestCase {
     private let base = Date(timeIntervalSince1970: 1_793_000_000)
     private func day(_ n: Int) -> Date { base.addingTimeInterval(Double(n) * 86_400) }
 
-    private func store(_ dates: [(String, Int, DateKind, [String])]) -> ChurchStore {
-        let store = ChurchStore(directory: dir)
+    private func store(_ dates: [(String, Int, DateKind, [String])]) -> Store {
+        let store = Store(directory: dir)
         store.mutate {
             $0.services = dates.map { Service(id: $0.0, date: day($0.1), kind: $0.2) }
             $0.lineups = Dictionary(uniqueKeysWithValues: dates.map { ($0.0, Lineup(entries: $0.3.map { LineupEntry(songID: $0) })) })
@@ -67,7 +67,7 @@ final class LastUsedTests: XCTestCase {
     }
 
     func testTheMarkNamesTheEarlierDateNotThePlannedOne() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.mutate {
             $0.services = [
                 Service(id: "a", date: Service.sunday(year: 2026, month: 11, day: 8)), Service(id: "now", date: Service.sunday(year: 2026, month: 11, day: 15)),
@@ -80,11 +80,11 @@ final class LastUsedTests: XCTestCase {
     }
 
     func testAGroupNotSyncedReadsTheSampleScheduleItPlansFrom() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         XCTAssertFalse(store.isSynced)
-        let planned = SampleChurch.schedule.first { $0.id == "n8" }!
+        let planned = SampleGroup.schedule.first { $0.id == "n8" }!
         let used = store.lastUsed(before: planned)
-        for song in SampleChurch.lineup {
+        for song in SampleGroup.lineup {
             XCTAssertEqual(used[song]?.service.id, "n1", "\(song) is in the sample setlist of Sun 1 Nov")
             XCTAssertEqual(used[song]?.recent, true)
         }

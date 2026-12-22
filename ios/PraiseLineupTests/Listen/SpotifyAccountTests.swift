@@ -147,7 +147,7 @@ final class SpotifyAccountTests: XCTestCase {
 
     // Intent: nothing about Spotify reaches the server: connecting and disconnecting leave the sync outbox empty.
     func testConnectingLeavesTheOutboxEmpty() async {
-        let store = ChurchStore(reset: true)
+        let store = Store(reset: true)
         let account = SpotifyAccount(
             clientID: "cid", storage: MemorySpotifyStorage(),
             transport: { r in

@@ -15,7 +15,7 @@ final class PlusModel {
         case failed(String)
     }
 
-    private let store: ChurchStore
+    private let store: Store
     private let account: AccountModel
     private let storefront: PlusStorefront
     /// Fake stores skip the server: a picture or a UI test of the sheet has no Apple-signed transaction to send.
@@ -33,7 +33,7 @@ final class PlusModel {
     static let requestBytes = 512 * 1024
     static let requestSongs = 500
 
-    init(store: ChurchStore, account: AccountModel, storefront: PlusStorefront = StoreKitStorefront(), reportsToServer: Bool = true) {
+    init(store: Store, account: AccountModel, storefront: PlusStorefront = StoreKitStorefront(), reportsToServer: Bool = true) {
         self.store = store
         self.account = account
         self.storefront = storefront

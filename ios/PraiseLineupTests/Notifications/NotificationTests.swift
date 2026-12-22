@@ -200,7 +200,7 @@ final class NotificationTests: XCTestCase {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
         return AccountModel(
-            store: ChurchStore(directory: dir), storage: MemorySessionStorage(token: token), baseURL: URL(string: "https://pe.test")!,
+            store: Store(directory: dir), storage: MemorySessionStorage(token: token), baseURL: URL(string: "https://pe.test")!,
             session: URLSession(configuration: config))
     }
 
@@ -288,7 +288,7 @@ final class NotificationTests: XCTestCase {
     }
 
     func testOneEventPerUpcomingServiceWithThePersonsPartsAndNothingForOthersOrThePast() {
-        let anna = SampleChurch.schedule
+        let anna = SampleGroup.schedule
         let plan = CalendarPlan.entries(services: anna, me: "Anna Visser", team: "Sunday band", now: now)
         XCTAssertEqual(Set(plan.keys), ["n1", "n8", "n22"], "the 15 November Sunday has Anna on no part")
         XCTAssertEqual(plan["n1"]?.title, "Sunday band · Leader, Acoustic guitar")
@@ -468,7 +468,7 @@ final class NotificationTests: XCTestCase {
 
     /// A member of a church on the server with Calendar on, in the live test server's answer shapes (as in `AccountTests` and
     /// `SyncTests`). Their team is not named like the sample team, so a real event and a sample one cannot be mistaken.
-    private func signedInWithCalendarOn(name: String) async -> (ChurchStore, AccountModel, CalendarSync, RecordingCalendar) {
+    private func signedInWithCalendarOn(name: String) async -> (Store, AccountModel, CalendarSync, RecordingCalendar) {
         let userID = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
         let churchID = "E982D215-C45E-4CA3-89E8-7E19F253B3B7"
         let teamID = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
@@ -490,7 +490,7 @@ final class NotificationTests: XCTestCase {
             "POST churches/\(churchID)/leave": (204, ""),
             "DELETE me": (204, ""),
         ]
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
         let account = AccountModel(

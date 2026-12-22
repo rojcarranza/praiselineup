@@ -61,8 +61,8 @@ final class ExistingAccountTests: XCTestCase {
         ]
     }
 
-    private func model() -> (AccountModel, ChurchStore, SyncEngine) {
-        let store = ChurchStore(directory: dir)
+    private func model() -> (AccountModel, Store, SyncEngine) {
+        let store = Store(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SyncStub.self]
         let account = AccountModel(
@@ -78,7 +78,7 @@ final class ExistingAccountTests: XCTestCase {
         let (account, store, _) = model()
         await account.signInForTest(id: "roj", name: "Roj")
         XCTAssertTrue(account.hasChurch, "signing in brought the groups back")
-        let made = await account.createChurch(name: "New Life", country: "NL", ccli: "", team: "Band", freshSignIn: true)
+        let made = await account.createGroup(name: "New Life", country: "NL", ccli: "", team: "Band", freshSignIn: true)
         XCTAssertFalse(made)
         XCTAssertNil(account.failure)
         XCTAssertFalse(SyncStub.log.contains { $0.key == "POST churches" }, "nothing was created on the server")
@@ -100,7 +100,7 @@ final class ExistingAccountTests: XCTestCase {
         }
         let (account, _, _) = model()
         await account.signInForTest(id: "roj", name: "Roj")
-        let created = await account.createChurch(name: "Second Church", country: "NL", ccli: "", team: "Band", freshSignIn: false)
+        let created = await account.createGroup(name: "Second Church", country: "NL", ccli: "", team: "Band", freshSignIn: false)
         XCTAssertTrue(created, account.failure ?? "")
         XCTAssertTrue(SyncStub.log.contains { $0.key == "POST churches" })
     }
@@ -125,7 +125,7 @@ final class ExistingAccountTests: XCTestCase {
 
     func testAGroupWhoseMembersAreNotReadYetShowsNoCountInsteadOfZeroPeople() {
         let info = GroupInfo(
-            church: ChurchDTO(id: UUID(), name: "Praise Church", country: "NL", ccliLicenceNumber: nil, role: .churchAdmin), members: 0, myPart: nil,
+            church: GroupDTO(id: UUID(), name: "Praise Church", country: "NL", ccliLicenceNumber: nil, role: .churchAdmin), members: 0, myPart: nil,
             isOpen: false)
         XCTAssertEqual(info.summary, "Church")
     }
@@ -156,7 +156,7 @@ final class ExistingAccountTests: XCTestCase {
 
     private func snapshot(members: [MemberDTO], role: ServerRole) -> AccountSnapshot {
         let user = UserDTO(id: UUID(uuidString: me)!, displayName: "Roj", ageConfirmed16: true)
-        let church = ChurchDTO(id: UUID(uuidString: newLife)!, name: "New Life", country: "NL", ccliLicenceNumber: nil, role: role)
+        let church = GroupDTO(id: UUID(uuidString: newLife)!, name: "New Life", country: "NL", ccliLicenceNumber: nil, role: role)
         return AccountSnapshot(user: user, church: church, members: members)
     }
     private func member(_ id: String, _ role: ServerRole) -> MemberDTO {

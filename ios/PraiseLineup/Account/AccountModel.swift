@@ -9,7 +9,7 @@ enum LeaveChoice { case keepSongs, erase }
 @Observable
 @MainActor
 final class AccountModel {
-    private let store: ChurchStore
+    private let store: Store
     private let storage: SessionStorage
     private let client: APIClient
     /// The same client sync uses: this server, this session.
@@ -23,7 +23,7 @@ final class AccountModel {
     /// The last failure, in words; the screen that started the request shows it.
     var failure: String?
     /// A group the server made that this phone has not loaded yet (the load failed). Creating again loads it instead of making a second one.
-    private(set) var madeGroup: ChurchDTO?
+    private(set) var madeGroup: GroupDTO?
     /// The request that made `madeGroup`, by kind and trimmed name: only the same request again reuses it.
     private var madeRequest: MadeRequest?
     private struct MadeRequest: Equatable {
@@ -42,7 +42,7 @@ final class AccountModel {
     }
 
     init(
-        store: ChurchStore, storage: SessionStorage = KeychainSessionStorage(), baseURL: URL = ServerConfig.baseURL, session: URLSession = .shared,
+        store: Store, storage: SessionStorage = KeychainSessionStorage(), baseURL: URL = ServerConfig.baseURL, session: URLSession = .shared,
         photosDirectory: URL? = ProfilePhotos.defaultDirectory
     ) {
         self.store = store
@@ -196,7 +196,7 @@ final class AccountModel {
 
     /// Reads the server's list of this person's groups and opens the first. A failed read leaves the session at `loadingGroups`, which first run retries.
     private func readGroups() async throws {
-        let churches: [ChurchDTO] = try await client.value(.get, "churches")
+        let churches: [GroupDTO] = try await client.value(.get, "churches")
         store.reconcileGroups(churches)
         if let church = churches.first { try await load(church) }
         await refreshGroups()
@@ -224,7 +224,7 @@ final class AccountModel {
             now.user = user
             store.setAccount(now)
             await followStarterSongs(user)
-            let churches: [ChurchDTO] = try await client.value(.get, "churches")
+            let churches: [GroupDTO] = try await client.value(.get, "churches")
             let open = snapshot?.church?.id
             // A group joined or made while the list was on its way is not in it: the list is older than the phone and is dropped.
             guard current(), open == saved.church?.id || churches.contains(where: { $0.id == open }) else { return }
@@ -319,7 +319,7 @@ final class AccountModel {
 
     /// A church's members, team and, for a leader, the invite code of this person's team.
     /// `onlyIfOpen`: a background refresh of the open group, which must not bring a group back that the person has since switched away from.
-    private func load(_ church: ChurchDTO, onlyIfOpen: Bool = false) async throws {
+    private func load(_ church: GroupDTO, onlyIfOpen: Bool = false) async throws {
         // A blocked group answers nothing but leave: its rows stay as the phone has them and the notice says why.
         if church.blocked {
             holdBlocked(church, onlyIfOpen: onlyIfOpen)
@@ -333,7 +333,7 @@ final class AccountModel {
     }
 
     /// Opens a blocked group on what this phone already holds of it (its members and team, when it has them).
-    private func holdBlocked(_ church: ChurchDTO, onlyIfOpen: Bool) {
+    private func holdBlocked(_ church: GroupDTO, onlyIfOpen: Bool) {
         guard let user = snapshot?.user else { return }
         if snapshot?.church?.id == church.id {
             store.openGroupRefused()
@@ -346,7 +346,7 @@ final class AccountModel {
                 user: user, church: church, teamID: held?.teamID, teamName: held?.teamName, members: held?.members ?? [], inviteCode: held?.inviteCode))
     }
 
-    private func read(_ church: ChurchDTO, onlyIfOpen: Bool) async throws {
+    private func read(_ church: GroupDTO, onlyIfOpen: Bool) async throws {
         guard let me = snapshot?.user.id, let token = storage.token else { return }
         let id = church.id.uuidString
         let members: [MemberDTO] = try await client.value(.get, "churches/\(id)/members")
@@ -390,14 +390,14 @@ final class AccountModel {
     /// Just the server's list of groups, read again: a blocked group is listed as blocked, and one the owner unblocked as open.
     func refreshGroupList() async throws {
         guard snapshot != nil else { return }
-        let churches: [ChurchDTO] = try await client.value(.get, "churches")
+        let churches: [GroupDTO] = try await client.value(.get, "churches")
         store.reconcileGroups(churches)
     }
 
     /// The cheap part of a refresh for the groups that are not open: the server's list, and each one's coming dates for Lineup.
     func refreshGroups() async {
         guard let me = snapshot?.user.id, store.holdsParkedGroups,
-            let churches: [ChurchDTO] = try? await client.value(.get, "churches")
+            let churches: [GroupDTO] = try? await client.value(.get, "churches")
         else { return }
         store.reconcileGroups(churches)
         for group in store.groups where !group.isOpen && !group.church.blocked {
@@ -406,7 +406,7 @@ final class AccountModel {
             if let changes: ChangesDTO = try? await client.value(.get, "churches/\(group.id.uuidString)/changes") {
                 store.applyParkedSongs(changes.songs, to: group.id)
             }
-            if group.church.kind == .church, let events: [ChurchEventDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/events") {
+            if group.church.kind == .church, let events: [GroupEventDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/events") {
                 store.applyParkedEvents(events, to: group.id)
             }
             guard let sundays: [SundayDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
@@ -431,7 +431,7 @@ final class AccountModel {
     func refresh() async {
         guard let token = storage.token, let church = snapshot?.church else { return }
         do {
-            let fresh: ChurchDTO = try await client.value(.get, "churches/\(church.id.uuidString)")
+            let fresh: GroupDTO = try await client.value(.get, "churches/\(church.id.uuidString)")
             try await load(fresh, onlyIfOpen: true)
         } catch let error as APIError where error.isUnauthorized { if storage.token == token { signOut() } } catch let error as APIError where error.isNotFound
         { await restore() } catch {}
@@ -456,12 +456,12 @@ final class AccountModel {
     }
 
     @discardableResult
-    func createChurch(name: String, country: String, ccli: String, team: String, freshSignIn: Bool = false) async -> Bool {
+    func createGroup(name: String, country: String, ccli: String, team: String, freshSignIn: Bool = false) async -> Bool {
         guard await mayCreate(freshSignIn: freshSignIn) else { return false }
         return await perform {
             try await self.confirmAge()
             try await self.make(.church, name: name) { clientID in
-                let body = CreateChurchBody(name: name, country: country, ccliLicenceNumber: ccli.isEmpty ? nil : ccli, firstTeamName: team, clientID: clientID)
+                let body = CreateGroupBody(name: name, country: country, ccliLicenceNumber: ccli.isEmpty ? nil : ccli, firstTeamName: team, clientID: clientID)
                 return try await self.client.value(.post, "churches", body: body)
             }
         }
@@ -474,7 +474,7 @@ final class AccountModel {
         return await perform {
             try await self.confirmAge()
             try await self.make(.band, name: name) { clientID in
-                let body = CreateChurchBody(name: name, kind: .band, part: part.isEmpty ? nil : part, clientID: clientID)
+                let body = CreateGroupBody(name: name, kind: .band, part: part.isEmpty ? nil : part, clientID: clientID)
                 return try await self.client.value(.post, "churches", body: body)
             }
         }
@@ -484,7 +484,7 @@ final class AccountModel {
     /// again and nothing is sent. The request carries a `clientID` kept for the same kind and name, so a server that knows it can
     /// answer a repeat with the group it made; an older server ignores it, and a second request there would make a second group. Only the
     /// same request (kind and name as sent) reuses it; a different one makes its own.
-    private func make(_ kind: GroupKind, name: String, _ request: (UUID) async throws -> ChurchDTO) async throws {
+    private func make(_ kind: GroupKind, name: String, _ request: (UUID) async throws -> GroupDTO) async throws {
         let asked = MadeRequest(kind: kind, name: name.trimmingCharacters(in: .whitespacesAndNewlines))
         if madeRequest != asked {
             madeGroup = nil
@@ -501,7 +501,7 @@ final class AccountModel {
     }
 
     /// Loads the made group and forgets it. When the load fails but another load (a restore) has already opened this group, the create is done.
-    private func loadMade(_ made: ChurchDTO) async throws {
+    private func loadMade(_ made: GroupDTO) async throws {
         do { try await load(made) } catch  where snapshot?.church?.id == made.id {}
         forgetMade()
     }
@@ -541,7 +541,7 @@ final class AccountModel {
     func join(code: String) async -> Bool {
         await perform {
             try await self.confirmAge()
-            let church: ChurchDTO = try await self.client.value(.post, "invites/\(Self.plain(code))/accept")
+            let church: GroupDTO = try await self.client.value(.post, "invites/\(Self.plain(code))/accept")
             // A group this person is already in keeps its card as it was; one they join now gets the Getting started card.
             if !self.store.groups.contains(where: { $0.id == church.id }) { self.store.enrollGuide(group: church.id) }
             try await self.load(church)
@@ -628,7 +628,7 @@ final class AccountModel {
     func renameGroup(to name: String) async -> Bool {
         guard let church = snapshot?.church else { return false }
         return await perform {
-            let renamed: ChurchDTO = try await self.client.value(.patch, "churches/\(church.id.uuidString)", body: ChurchNameBody(name: name))
+            let renamed: GroupDTO = try await self.client.value(.patch, "churches/\(church.id.uuidString)", body: GroupNameBody(name: name))
             self.store.renameGroup(church.id, to: renamed.name)
         }
     }

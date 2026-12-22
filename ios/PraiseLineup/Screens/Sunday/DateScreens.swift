@@ -24,7 +24,7 @@ struct DateFormSheet: View {
     /// Called with the new date once it is saved, to open its page.
     var onPlanned: ((Service) -> Void)?
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var kind: DateKind
     @State private var start: Date
     @State private var place: String
@@ -148,7 +148,7 @@ struct DateFormSheet: View {
 /// edit the date, edit the setlist and change the band's list of parts.
 struct DatePageScreen: View {
     let serviceID: String
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(\.startStage) private var startStage
     @Environment(\.openDateSong) private var openDateSong
     @Environment(\.dismiss) private var dismiss
@@ -357,7 +357,7 @@ struct DatePageScreen: View {
 struct PartsListSheet: View {
     var readOnly = false
     var onClose: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var parts: [String] = []
     @State private var newPart = ""
 
@@ -405,7 +405,7 @@ struct PartsListSheet: View {
 
     private var trimmed: String { newPart.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var canAdd: Bool {
-        !trimmed.isEmpty && trimmed.count <= 40 && parts.count < ChurchStore.maxRoles && !parts.contains { $0.lowercased() == trimmed.lowercased() }
+        !trimmed.isEmpty && trimmed.count <= 40 && parts.count < Store.maxRoles && !parts.contains { $0.lowercased() == trimmed.lowercased() }
     }
     private func add() {
         parts.append(trimmed)

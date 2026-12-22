@@ -21,8 +21,8 @@ final class SessionTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func model(token: String? = nil) -> (AccountModel, ChurchStore, MemorySessionStorage) {
-        let store = ChurchStore(directory: dir)
+    private func model(token: String? = nil) -> (AccountModel, Store, MemorySessionStorage) {
+        let store = Store(directory: dir)
         let storage = MemorySessionStorage(token: token)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
@@ -103,10 +103,10 @@ final class SessionTests: XCTestCase {
             XCTAssertFalse(empty || "\(child.value)" == "nil", "the fixture fills \(child.label ?? "?") so this test sees a field that is skipped")
         }
         let user = UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true)
-        func church(_ id: String, _ name: String) -> ChurchDTO {
-            ChurchDTO(id: UUID(uuidString: id)!, name: name, country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
+        func church(_ id: String, _ name: String) -> GroupDTO {
+            GroupDTO(id: UUID(uuidString: id)!, name: name, country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
         }
-        var state = ChurchState()
+        var state = SavedState()
         state.account = AccountSnapshot(user: user, church: church(churchID, "New Life Church"))
         state.customSongs = [song("mine", own: true)]
         state.currentRows = rows
@@ -126,20 +126,20 @@ final class SessionTests: XCTestCase {
 
     func testEveryRowOfTheOpenGroupIsSavedAndReadBack() throws {
         let rows = filledRows()
-        var state = ChurchState()
-        let church = ChurchDTO(
+        var state = SavedState()
+        let church = GroupDTO(
             id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
         state.account = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true), church: church)
         state.currentRows = rows
-        let back = try JSONDecoder().decode(ChurchState.self, from: JSONEncoder().encode(state))
+        let back = try JSONDecoder().decode(SavedState.self, from: JSONEncoder().encode(state))
         XCTAssertEqual(back.currentRows, rows, "a field of GroupRows that church.json does not carry for the open group fails here")
     }
 
     func testRowsLeftAtTheTopOfAFileAfterAnEndedSessionGoBackToTheirGroup() {
         let id = UUID(uuidString: churchID)!
-        let church = ChurchDTO(id: id, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
+        let church = GroupDTO(id: id, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
         let user = UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true)
-        var state = ChurchState()
+        var state = SavedState()
         state.groups[churchID] = ParkedGroup(church: church, owner: user.id)
         let rows = filledRows()
         state.looseRows = rows
@@ -148,7 +148,7 @@ final class SessionTests: XCTestCase {
     }
 
     func testAGroupWithNoOwnerIsNotSeenByTheNextPersonWhenItWasOpenAtTheEnd() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.seedTwoGroups()
         let band = store.groups.first { !$0.isOpen }!.id
         store.open(group: band)
@@ -172,7 +172,7 @@ final class SessionTests: XCTestCase {
 
     func testAParkedGroupSavedBeforeGroupRowsStillReadsAndSavesInTheNewShape() throws {
         var group = ParkedGroup(
-            church: ChurchDTO(id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church))
+            church: GroupDTO(id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church))
         group.rows = filledRows()
         let old = try legacyParkedJSON(for: group)
         let keys = try XCTUnwrap(JSONSerialization.jsonObject(with: old) as? [String: Any]).keys
@@ -186,17 +186,17 @@ final class SessionTests: XCTestCase {
     }
 
     func testAStoreSavedBeforeTheSessionHeldItReadsAsTheSessionItImplied() throws {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         store.setAccount(
             AccountSnapshot(
                 user: UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true),
-                church: ChurchDTO(id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
+                church: GroupDTO(id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
             ))
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? [String: Any])
         XCTAssertNotNil(json["sessionState"])
         json["sessionState"] = nil
         try JSONSerialization.data(withJSONObject: json).write(to: dir.appendingPathComponent("church.json"))
-        XCTAssertEqual(ChurchStore(directory: dir).state.session, .inGroup(user: store.account!.user.id, open: UUID(uuidString: churchID)!))
+        XCTAssertEqual(Store(directory: dir).state.session, .inGroup(user: store.account!.user.id, open: UUID(uuidString: churchID)!))
     }
 
     // MARK: A session the server ends
@@ -327,7 +327,7 @@ final class SessionTests: XCTestCase {
         stubServer()
         let (account, store, _) = model()
         await account.signInForTest(id: "anna", name: "Anna Visser")
-        let band = ChurchDTO(id: UUID(uuidString: bandID)!, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
+        let band = GroupDTO(id: UUID(uuidString: bandID)!, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
         store.mutate { $0.parked = [self.bandID: ParkedGroup(church: band, owner: UUID(uuidString: self.userID))] }
         store.reconcileGroups([band])
         XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: bandID)!))
@@ -347,7 +347,7 @@ final class SessionTests: XCTestCase {
         XCTAssertTrue(account.isSignedIn)
         XCTAssertTrue(account.isLoadingGroups)
 
-        let made = await account.createChurch(name: "Second Church", country: "NL", ccli: "", team: "Band")
+        let made = await account.createGroup(name: "Second Church", country: "NL", ccli: "", team: "Band")
         XCTAssertFalse(made)
         XCTAssertFalse(StubServer.log.contains("POST churches"), "no second group is made while the list is unread")
 
@@ -377,7 +377,7 @@ final class SessionTests: XCTestCase {
     }
 
     func testCreatingAChurchAgainAfterAFailedReadOpensTheGroupThePersonHas() async {
-        await createAgainAfterAFailedRead(on: .create) { await $0.createChurch(name: "Second Church", country: "NL", ccli: "", team: "Band") }
+        await createAgainAfterAFailedRead(on: .create) { await $0.createGroup(name: "Second Church", country: "NL", ccli: "", team: "Band") }
     }
 
     func testStartingABandAgainAfterAFailedReadOpensTheGroupThePersonHas() async {

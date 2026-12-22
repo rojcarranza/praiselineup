@@ -9,7 +9,7 @@ import XCTest
 /// drawings kept under "G" read and show as Gm without anyone choosing again. Expected keys and chords are written by hand from the chart.
 @MainActor
 final class MinorKeyNamesTests: XCTestCase {
-    private func kings(_ store: ChurchStore) throws -> Song {
+    private func kings(_ store: Store) throws -> Song {
         let song = try XCTUnwrap(store.song("three-kings"))
         XCTAssertEqual(song.key, "Em", "We Three Kings is not written in the key this test expects")
         return song
@@ -24,7 +24,7 @@ final class MinorKeyNamesTests: XCTestCase {
     }
 
     func testAPersonsKeySavedAsAMajorNameReadsAsTheMinorKeyTheChartPlays() throws {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let song = try kings(store)
         store.update(song.id) { $0.key = "G" }
         XCTAssertEqual(song.chartKey(store.prefs(song.id)), "Gm")
@@ -41,7 +41,7 @@ final class MinorKeyNamesTests: XCTestCase {
     }
 
     func testATeamKeySavedAsAMajorNameReadsAsTheMinorKeyOnTheSetlist() throws {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let library = try kings(store)
         let sunday = store.thisSunday.id
         var lineup = store.lineup(for: sunday)
@@ -61,7 +61,7 @@ final class MinorKeyNamesTests: XCTestCase {
     }
 
     func testADrawingKeptUnderAKeySavedAsAMajorNameShowsOnTheChartInThatMinorKey() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let first = drawing(0)
         let second = drawing(20)
         store.setInk([first], for: "three-kings", key: "G", capo: 0, lyricsOnly: false)
@@ -82,7 +82,7 @@ final class MinorKeyNamesTests: XCTestCase {
     /// Earlier versions kept a drawing under "G" and another under "Gm" on the same chart apart: both show, and the person's next change
     /// folds them into one layer whose old note the outbox then deletes.
     func testDrawingsKeptUnderBothNamesOfOneKeyShowTogetherAndFoldIntoOne() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let first = drawing(0)
         let second = drawing(20)
         let third = drawing(40)
@@ -112,7 +112,7 @@ final class MinorKeyNamesTests: XCTestCase {
     /// A leader shared the drawing kept under "G", then drew again under "Gm": the view still reads as shared, and folding the two keeps the
     /// shared note teammates see rather than deleting it.
     func testFoldingDrawingsKeptUnderBothNamesKeepsTheShare() {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let first = drawing(0)
         let second = drawing(20)
         let third = drawing(40)

@@ -38,7 +38,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 /// Stage mode covers either shell full screen.
 struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(SpotifyAccount.self) private var spotify
@@ -342,7 +342,7 @@ struct RootView: View {
     private func leaderFollow(for dateID: String?) -> LeaderFollow? {
         guard let dateID, !store.isJustMe, store.isSynced, let church = store.account?.church else { return nil }
         let id = store.currentServiceID(dateID)
-        guard ChurchState.isServerID(id), store.teamSees(date: id) else { return nil }
+        guard SavedState.isServerID(id), store.teamSees(date: id) else { return nil }
         let link = ServerLiveLink(api: account.api, path: "churches/\(church.id.uuidString)/sundays/\(id)/live")
         return LeaderFollow(
             role: church.role.isLeader ? .leader : .follower, link: link,
@@ -510,7 +510,7 @@ private struct StageRunHost: ViewModifier {
     let run: StageRun
     let launch: () -> Void
     let openPush: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(PushModel.self) private var push
     /// The last set that played, kept so the cover still draws it while it slides away.
     @State private var shown: StageRun.Play?

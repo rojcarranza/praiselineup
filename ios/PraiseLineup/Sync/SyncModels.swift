@@ -343,7 +343,7 @@ struct ChangesDTO: Decodable {
     /// A server from before people without the app sends none.
     var people: [PersonDTO]?
     /// The church's events, deleted ones with empty words; a band's is always empty, and a server from before church events sends none.
-    var events: [ChurchEventDTO]?
+    var events: [GroupEventDTO]?
 }
 
 /// `clientID` is the post's id on this device: sent again after a kill mid-send, the server answers with the post it already has.
@@ -520,7 +520,7 @@ extension SyncState {
     mutating func move(_ event: Outbox.Event) { outbox = outbox.after(event) }
 }
 
-/// Where this device stands with the server for one church. Optional on `ChurchState`: nil until there is a church. A field a store saved earlier
+/// Where this device stands with the server for one church. Optional on `SavedState`: nil until there is a church. A field a store saved earlier
 /// lacks decodes to its default (`init(from:)`).
 struct SyncState: Codable, Equatable {
     /// The church these rows belong to; a different church starts over.
@@ -575,7 +575,7 @@ struct SyncState: Codable, Equatable {
     /// For a leader: the open reports on the group's posts, as the server last said, less the ones decided here.
     var reports: [ReportDTO] = []
     /// The church's events, as the server last said, with the ones added or changed here that are still waiting to be sent.
-    var events: [ChurchEvent] = []
+    var events: [GroupEvent] = []
     /// Local event ids the server has replaced, old to new, so a page opened before an event's first save was answered finds it.
     var renamedEvents: [String: String] = [:]
     /// The events deleted here or by the server, so an event page that holds one of their ids says it was removed, where an id this phone has
@@ -586,7 +586,7 @@ struct SyncState: Codable, Equatable {
     var legacySongClientIDs: [String: String]?
     var legacySundayClientIDs: [String: String]?
     var legacyEventsTried: Set<String>?
-    var legacyEventsLeaving: [String: ChurchEvent]?
+    var legacyEventsLeaving: [String: GroupEvent]?
     var legacySundaysLeaving: [String: Service]?
 
     private enum CodingKeys: String, CodingKey {
@@ -634,7 +634,7 @@ extension SyncState {
         legacySongClientIDs = try c.decodeIfPresent([String: String].self, forKey: .legacySongClientIDs)
         legacySundayClientIDs = try c.decodeIfPresent([String: String].self, forKey: .legacySundayClientIDs)
         legacyEventsTried = try c.decodeIfPresent(Set<String>.self, forKey: .legacyEventsTried)
-        legacyEventsLeaving = try c.decodeIfPresent([String: ChurchEvent].self, forKey: .legacyEventsLeaving)
+        legacyEventsLeaving = try c.decodeIfPresent([String: GroupEvent].self, forKey: .legacyEventsLeaving)
         legacySundaysLeaving = try c.decodeIfPresent([String: Service].self, forKey: .legacySundaysLeaving)
     }
 

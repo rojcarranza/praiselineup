@@ -4,7 +4,7 @@ import UIKit
 /// Settings > Notifications (PRD 7.3 screen 22): whether this phone may notify, and each kind muted on its own.
 struct NotificationsScreen: View {
     @Environment(PushModel.self) private var push
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(PracticeModel.self) private var practice
     @Environment(\.openURL) private var openURL
 

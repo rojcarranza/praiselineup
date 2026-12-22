@@ -20,15 +20,15 @@ final class StoreRedrawTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func seeded() -> ChurchStore {
+    private func seeded() -> Store {
         // A folder of its own for each store, so a second one in the same test does not read the first one's saved file.
-        let store = ChurchStore(directory: dir.appendingPathComponent(UUID().uuidString, isDirectory: true))
+        let store = Store(directory: dir.appendingPathComponent(UUID().uuidString, isDirectory: true))
         store.seedTwoGroups()
         return store
     }
 
     /// True when `write` told the reader to redraw.
-    private func told(_ store: ChurchStore, reading read: @escaping (ChurchStore) -> Void, after write: (ChurchStore) -> Void) -> Bool {
+    private func told(_ store: Store, reading read: @escaping (Store) -> Void, after write: (Store) -> Void) -> Bool {
         let redraws = Redraws()
         withObservationTracking({ read(store) }, onChange: { redraws.count += 1 })
         write(store)
@@ -40,13 +40,13 @@ final class StoreRedrawTests: XCTestCase {
 
     private let drawing = InkGroup(anchor: InkAnchor(section: 0, line: 0, segment: 1), drawing: Data([1]))
 
-    private func draw(_ store: ChurchStore) { store.setInk([drawing], for: ownSong, key: "D", capo: 0, lyricsOnly: false) }
-    private func note(_ store: ChurchStore) { store.setLineNote("Hold the last chord", for: churchSong, section: 0, line: 0) }
-    private func endSyncRound(_ store: ChurchStore) { store.recordSync(at: Date(timeIntervalSince1970: 1_700_000_000), since: nil) }
-    private func addSong(_ store: ChurchStore) {
+    private func draw(_ store: Store) { store.setInk([drawing], for: ownSong, key: "D", capo: 0, lyricsOnly: false) }
+    private func note(_ store: Store) { store.setLineNote("Hold the last chord", for: churchSong, section: 0, line: 0) }
+    private func endSyncRound(_ store: Store) { store.recordSync(at: Date(timeIntervalSince1970: 1_700_000_000), since: nil) }
+    private func addSong(_ store: Store) {
         _ = store.add(Song(id: "own-new", title: "New", artist: "Ruth", key: "G", time: "4/4", bpm: 80, chordPro: "[G]Hello"))
     }
-    private func markProgress(_ store: ChurchStore) { store.setProgress(.learning, for: ownSong) }
+    private func markProgress(_ store: Store) { store.setProgress(.learning, for: ownSong) }
 
     func testWritingInkDoesNotTellAReaderOfSongs() {
         XCTAssertFalse(told(seeded(), reading: { _ = $0.songs }, after: draw))
@@ -72,7 +72,7 @@ final class StoreRedrawTests: XCTestCase {
     func testATeamTempoOnAStarterSongTellsAReaderOfSongsAndOfTheLibrary() {
         let starter = seeded().songbookSongs.first?.id
         XCTAssertNotNil(starter)
-        let setTempo: (ChurchStore) -> Void = { store in store.mutate { $0.teamBpm[starter ?? ""] = 97 } }
+        let setTempo: (Store) -> Void = { store in store.mutate { $0.teamBpm[starter ?? ""] = 97 } }
         XCTAssertTrue(told(seeded(), reading: { _ = $0.songs }, after: setTempo))
         XCTAssertTrue(told(seeded(), reading: { _ = $0.library }, after: setTempo))
     }
@@ -97,7 +97,7 @@ final class StoreRedrawTests: XCTestCase {
     }
 
     /// The reads a screen makes through the area stores: the person, the song page and the date page. Ink, notes and settings are other areas.
-    private func screenReads(_ store: ChurchStore) {
+    private func screenReads(_ store: Store) {
         _ = store.isJustMe
         _ = store.account
         _ = store.me
@@ -119,7 +119,7 @@ final class StoreRedrawTests: XCTestCase {
 
     /// Every other member the screens read from the store, taken from `Screens/` and `App/`: each answers from the areas it shows (content:
     /// songs, dates, groups, ready marks), so a write to ink, notes or settings does not tell it.
-    private func contentReads(_ store: ChurchStore) {
+    private func contentReads(_ store: Store) {
         let service = store.thisSunday
         _ = store.people
         _ = store.identity

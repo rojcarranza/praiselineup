@@ -24,8 +24,8 @@ final class GroupsTests: XCTestCase {
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    private func model() -> (AccountModel, ChurchStore) {
-        let store = ChurchStore(directory: dir)
+    private func model() -> (AccountModel, Store) {
+        let store = Store(directory: dir)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
         let account = AccountModel(
@@ -41,7 +41,7 @@ final class GroupsTests: XCTestCase {
     }
 
     /// Ruth is in New Life Church, signed in; then she joins The Wanderers with a code.
-    private func twoGroups() async throws -> (AccountModel, ChurchStore) {
+    private func twoGroups() async throws -> (AccountModel, Store) {
         StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
         StubServer.routes["GET churches"] = (200, "[\(church)]")
         stubChurch(churchID, team: churchTeam, name: "Sunday band", part: "Drums")
@@ -285,7 +285,7 @@ final class GroupsTests: XCTestCase {
             for hour in [8, 23] {
                 let now = calendar.date(byAdding: DateComponents(day: offset, hour: hour), to: monday)!
                 let today = "\(calendar.weekdaySymbols[calendar.component(.weekday, from: now) - 1]) \(hour):00"
-                let store = ChurchStore(directory: dir.appendingPathComponent("\(offset)-\(hour)", isDirectory: true))
+                let store = Store(directory: dir.appendingPathComponent("\(offset)-\(hour)", isDirectory: true))
                 store.seedTwoGroups(now: now)
                 let dates = store.lineupDates(now: now)
                 XCTAssertEqual(dates.count, 5, "three Wanderers dates and two New Life Sundays, \(today)")
@@ -479,7 +479,7 @@ final class GroupsTests: XCTestCase {
 
     func testTwoGroupsSurviveARelaunch() async throws {
         let (_, store) = try await twoGroups()
-        let again = ChurchStore(directory: dir)
+        let again = Store(directory: dir)
         XCTAssertEqual(again.groups.map(\.church.name), store.groups.map(\.church.name))
         XCTAssertNotNil(again.song("11111111-1111-1111-1111-111111111111"))
     }

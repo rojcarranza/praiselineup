@@ -14,7 +14,7 @@ struct ListenSheet: View {
     var onClose: () -> Void
     @Environment(\.openURL) private var openURL
     @Environment(\.webAuthenticationSession) private var webAuthentication
-    @Environment(ChurchStore.self) private var church
+    @Environment(Store.self) private var church
     @Environment(SpotifyAccount.self) private var spotify
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(AppleMusicPlayback.self) private var apple

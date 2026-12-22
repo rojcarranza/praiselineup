@@ -21,7 +21,7 @@ final class MinorKeySpellingTests: XCTestCase {
     }
 
     func testAPersonsKeyOnCSharpOrGSharpSpellsTheChartFromThatKey() throws {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let kings = try XCTUnwrap(store.song("three-kings"))
         XCTAssertEqual(kings.key, "Em", "We Three Kings is not written in the key this test expects")
         func shown() -> (key: String, chords: [String]) {
@@ -40,7 +40,7 @@ final class MinorKeySpellingTests: XCTestCase {
     }
 
     func testATeamKeySavedAsAFlatMinorNameSpellsTheSetlistChartWithSharps() throws {
-        let store = ChurchStore(directory: nil)
+        let store = Store(directory: nil)
         let library = try XCTUnwrap(store.song("three-kings"))
         let sunday = store.thisSunday.id
         var lineup = store.lineup(for: sunday)

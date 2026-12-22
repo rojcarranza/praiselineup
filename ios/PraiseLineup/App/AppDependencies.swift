@@ -7,7 +7,7 @@ import SwiftUI
 /// `LaunchRoute` or `CommandLine`.
 struct AppDependencies {
     let settings: DisplaySettings
-    let store: ChurchStore
+    let store: Store
     let account: AccountModel
     let sync: SyncEngine
     let plus: PlusModel
@@ -37,7 +37,7 @@ struct AppDependencies {
         StageActivity.shared.endLeftoversAtLaunch()
         installSwitches(launch)
         let settings = DisplaySettings()
-        let store = ChurchStore()
+        let store = Store()
         store.launchOptions = StoreLaunchOptions(
             forcedStarterSongs: LaunchState.forcedStarterSongs, teamSize: launch.int("team"), showsGuide: launch.flag("guide") == true,
             sampleAway: launch.sampleAway)
@@ -121,7 +121,7 @@ struct AppDependencies {
     }
 
     /// `-plImport` reads those song files at launch: for the import review (`-plRoute import`), or saved straight away with `-plImportSave`.
-    @MainActor private static func importFiles(into store: ChurchStore) {
+    @MainActor private static func importFiles(into store: Store) {
         let imports = LaunchState.importURLs
         guard !imports.isEmpty else { return }
         let review = SongImport.review(SongImport.read(imports), existing: store.songs)
@@ -179,7 +179,7 @@ struct AppDependencies {
     }
 
     /// `-plStore ok|empty|offline` sells Plus from a fake store (no Apple ID, no server), for pictures and UI tests. Debug builds only.
-    @MainActor private static func makePlus(store: ChurchStore, account: AccountModel) -> PlusModel {
+    @MainActor private static func makePlus(store: Store, account: AccountModel) -> PlusModel {
         #if DEBUG
             if let mode = LaunchState.fakeStore {
                 return PlusModel(store: store, account: account, storefront: FakeStorefront(mode: mode), reportsToServer: false)

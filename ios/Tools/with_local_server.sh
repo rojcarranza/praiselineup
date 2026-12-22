@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs a command with a server of its own: with_local_server.sh <command> [arguments]
 #
-# The live sync tests (SyncLiveTests), the first-run UI tests (FirstRunUITests), the lineup-server UI tests (LineupServerChurchUITests)
+# The live sync tests (SyncLiveTests), the first-run UI tests (FirstRunUITests), the lineup-server UI tests (LineupServerGroupUITests)
 # and the two-device journey (TwoDeviceJourney) need a real server. They must never use the shared test server, which holds the church's real songs, and two
 # runs must never meet. So this script starts the backend's server on a free port of 127.0.0.1, against a database made for this run alone in the
 # backend's test Postgres (docker container praiselineup-test-pg, started if it is not running).

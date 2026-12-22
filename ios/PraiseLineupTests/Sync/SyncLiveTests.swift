@@ -21,7 +21,7 @@ import XCTest
 @MainActor
 final class SyncLiveTests: XCTestCase {
     private struct Person {
-        var store: ChurchStore
+        var store: Store
         var account: AccountModel
         var engine: SyncEngine
     }
@@ -48,7 +48,7 @@ final class SyncLiveTests: XCTestCase {
     private func person(_ tag: String) -> Person {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-live-\(UUID().uuidString)", isDirectory: true)
         dirs.append(dir)
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: Self.server)
         return Person(store: store, account: account, engine: SyncEngine(store: store, account: account))
     }
@@ -60,7 +60,7 @@ final class SyncLiveTests: XCTestCase {
         let member = person("member")
 
         await leader.account.signInForTest(id: "sync-leader-\(run)", name: "Lea Leader")
-        let created = await leader.account.createChurch(name: "Sync check \(run)", country: "NL", ccli: "", team: "Band")
+        let created = await leader.account.createGroup(name: "Sync check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
         await leader.engine.syncNow()
 
@@ -71,7 +71,7 @@ final class SyncLiveTests: XCTestCase {
         leader.store.saveLineup(lineup, for: sunday, publish: true)
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.outbox, [])
-        XCTAssertTrue(ChurchState.isServerID(leader.store.thisSunday.id))
+        XCTAssertTrue(SavedState.isServerID(leader.store.thisSunday.id))
         XCTAssertEqual(leader.store.thisSunday.lineup, .published)
 
         // The member joins by the leader's code and sees the lineup after one sync.
@@ -120,7 +120,7 @@ final class SyncLiveTests: XCTestCase {
         let leader = person("leader")
         let member = person("member")
         await leader.account.signInForTest(id: "keep-leader-\(run)", name: "Lea Leader")
-        let created = await leader.account.createChurch(name: "Keep published check \(run)", country: "NL", ccli: "", team: "Band")
+        let created = await leader.account.createGroup(name: "Keep published check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
         await leader.engine.syncNow()
         leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: leader.store.thisSunday.id, publish: true)
@@ -175,7 +175,7 @@ final class SyncLiveTests: XCTestCase {
         let leader = person("leader")
         let member = person("member")
         await leader.account.signInForTest(id: "tempo-leader-\(run)", name: "Lea Leader")
-        let created = await leader.account.createChurch(name: "Member tempo check \(run)", country: "NL", ccli: "", team: "Band")
+        let created = await leader.account.createGroup(name: "Member tempo check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
         await leader.engine.syncNow()
         leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: leader.store.thisSunday.id, publish: true)
@@ -226,7 +226,7 @@ final class SyncLiveTests: XCTestCase {
         let dan = person("dan")
         let maya = person("maya")
         await leader.account.signInForTest(id: "reports-leader-\(run)", name: "Lea Leader")
-        let created = await leader.account.createChurch(name: "Reports check \(run)", country: "NL", ccli: "", team: "Band")
+        let created = await leader.account.createGroup(name: "Reports check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
         await leader.engine.syncNow()
         let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
@@ -287,7 +287,7 @@ final class SyncLiveTests: XCTestCase {
         let maya = person("maya")
 
         await leader.account.signInForTest(id: "people-leader-\(run)", name: "Lea Leader")
-        let created = await leader.account.createChurch(name: "People check \(run)", country: "NL", ccli: "", team: "Band")
+        let created = await leader.account.createGroup(name: "People check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
         await leader.engine.syncNow()
 
@@ -369,7 +369,7 @@ final class SyncLiveTests: XCTestCase {
 
         await leader.account.signInForTest(id: "member-leader-\(run)", name: nil)
         XCTAssertEqual(leader.store.me.name, "Member", "the server names a sign-in that carried no name Member")
-        let created = await leader.account.createChurch(name: "Same name check \(run)", country: "NL", ccli: "", team: "Band")
+        let created = await leader.account.createGroup(name: "Same name check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
         await leader.engine.syncNow()
         let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
@@ -430,7 +430,7 @@ final class SyncLiveTests: XCTestCase {
         let dan = person("dan")
 
         await leader.account.signInForTest(id: "started-leader-\(run)", name: "Lea Leader")
-        let created = await leader.account.createChurch(name: "Started check \(run)", country: "NL", ccli: "", team: "Band")
+        let created = await leader.account.createGroup(name: "Started check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
         await leader.engine.syncNow()
         let added = await leader.account.addPerson(named: "Tom Bass")
@@ -445,7 +445,7 @@ final class SyncLiveTests: XCTestCase {
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
         let started = try XCTUnwrap(leader.store.service(local)?.id)
-        XCTAssertTrue(ChurchState.isServerID(started))
+        XCTAssertTrue(SavedState.isServerID(started))
 
         let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
         await dan.account.signInForTest(id: "started-dan-\(run)", name: "Dan Member")
@@ -486,14 +486,14 @@ final class SyncLiveTests: XCTestCase {
         let otherDevice = person("leader-2")
         let member = person("member")
         await leader.account.signInForTest(id: "ink-leader-\(run)", name: "Lea Leader")
-        let created = await leader.account.createChurch(name: "Ink check \(run)", country: "NL", ccli: "", team: "Band")
+        let created = await leader.account.createGroup(name: "Ink check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
         await leader.engine.syncNow()
         leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: leader.store.thisSunday.id, publish: true)
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.outbox, [])
         let songID = try XCTUnwrap(leader.store.lineup.first?.id)
-        XCTAssertTrue(ChurchState.isServerID(songID), "the hymn became a church song")
+        XCTAssertTrue(SavedState.isServerID(songID), "the hymn became a church song")
         let lineupSongID = try XCTUnwrap(leader.store.thisSundayLineupSongID(songID))
 
         // Sixty strokes of twenty points, as a chart marked up through a rehearsal: more than the 16 KB a note could hold before.
@@ -556,7 +556,7 @@ final class SyncLiveTests: XCTestCase {
         let phone = person("phone")
         let ipad = person("ipad")
         await phone.account.signInForTest(id: "starter-prefs-\(run)", name: "Sam Singer")
-        let first = await phone.account.createChurch(name: "Starter settings check \(run)", country: "NL", ccli: "", team: "Band")
+        let first = await phone.account.createGroup(name: "Starter settings check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(first, phone.account.failure ?? "")
         await phone.engine.syncNow()
         await ipad.account.signInForTest(id: "starter-prefs-\(run)", name: "Sam Singer")
@@ -567,7 +567,7 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertNotEqual(ipad.store.state.account?.church?.id, phoneGroup, "the iPad has the person's other group open")
 
         let song = "holy"
-        XCTAssertTrue(SampleChurch.bundled.contains { $0.id == song }, "a starter song the app carries")
+        XCTAssertTrue(SampleGroup.bundled.contains { $0.id == song }, "a starter song the app carries")
         let mark = ChordMark(anchor: InkAnchor(section: 0, line: 0, segment: 0), chord: "D", word: "Holy", kind: .play("G"))
         let added = AddedChord(sectionIndex: 0, lineIndex: 0, offset: 6, chord: "A", word: "holy,")
         phone.store.update(song) {

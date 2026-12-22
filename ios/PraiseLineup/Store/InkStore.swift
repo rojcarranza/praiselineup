@@ -14,7 +14,7 @@ extension InkLayer {
     }
 }
 
-extension ChurchStore {
+extension Store {
     /// This person's drawing in this view: the layer their changes go to, with the groups of any other layer of theirs in the same view after
     /// its own, so a drawing kept under "G" and one kept under "Gm" on a song in Em both show.
     func ink(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
@@ -129,7 +129,7 @@ extension ChurchStore {
             }
             // On a song the server has, an erased layer without a note id stays until a send has looked for its note: its first post may be in
             // flight, and the note it makes must be deleted, not left for the next pull to bring back (PLS-422).
-            let waiting = !settled && ChurchState.isServerID(songID)
+            let waiting = !settled && SavedState.isServerID(songID)
             layers.removeAll { $0.groups.isEmpty && $0.noteID == nil && $0.replacesNoteID == nil && !waiting }
             var all = state.ink
             all[songID] = layers.isEmpty ? nil : layers
@@ -139,7 +139,7 @@ extension ChurchStore {
 
     /// Ink on a song the server has goes to it as song notes; without a group, or on a song only this device knows, it stays here.
     private func queueInk(_ songID: String) {
-        if ChurchState.isServerID(songID) { enqueue(.ink(songID), forSong: songID) }
+        if SavedState.isServerID(songID) { enqueue(.ink(songID), forSong: songID) }
     }
 
     /// The lineup song this song is on this Sunday, once the lineup has been saved on the server: what a note names so a leader can share it.
@@ -159,7 +159,7 @@ extension ChurchStore {
 
 // MARK: Chord marks (PLS-112)
 
-extension ChurchStore {
+extension Store {
     /// This person's marks on a song, in the song's own key.
     func marks(_ songID: String) -> [ChordMark] { prefs(songID).marks ?? [] }
 

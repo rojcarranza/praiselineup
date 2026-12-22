@@ -9,7 +9,7 @@ enum LineupRoute: Hashable {
 
 /// The first tab for a person in two or more groups (PRD 7.3 screen 27): every group's coming dates in one list.
 struct LineupTab: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(PushModel.self) private var push
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -42,7 +42,7 @@ struct LineupTab: View {
                     switch route {
                     case .date(let id): DatePageScreen(serviceID: id)
                     case .earlier: EarlierDatesScreen(onOpen: open)
-                    case .event(let id): ChurchEventScreen(eventID: id)
+                    case .event(let id): GroupEventScreen(eventID: id)
                     }
                 }
                 .navigationDestination(for: SundayRoute.self) { route in
@@ -51,7 +51,7 @@ struct LineupTab: View {
                     case .schedule: ScheduleScreen()
                     case .lineupEditor: LineupEditorScreen()
                     case .date(let id): DatePageScreen(serviceID: id)
-                    case .event(let id): ChurchEventScreen(eventID: id)
+                    case .event(let id): GroupEventScreen(eventID: id)
                     }
                 }
                 .navigationDestination(for: LibraryRoute.self) { route in
@@ -84,7 +84,7 @@ struct LineupScreen: View {
     var onRoute: (SundayRoute) -> Void = { _ in }
 
     @Environment(\.startStage) private var startStage
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(SyncEngine.self) private var sync
 
     var body: some View {
@@ -197,7 +197,7 @@ struct LineupDateRow: View {
     var action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         let look = store.look(of: date.group.id)

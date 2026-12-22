@@ -125,7 +125,7 @@ final class SingerKeysTests: XCTestCase {
     }
 
     func testTheDatesLeaderLeadsAndABandsVocalistLeadsWhereNoOneIs() {
-        let sunday = SampleChurch.schedule[0]
+        let sunday = SampleGroup.schedule[0]
         XCTAssertEqual(sunday.lead, "Anna Visser")
         let gig = Service(id: "g1", date: sunday.date, assignments: ["Vocals": "Ruth Jansen", "Guitar": "Anna Visser"], kind: .gig)
         XCTAssertEqual(gig.lead, "Ruth Jansen")
@@ -141,7 +141,7 @@ final class SingerKeysTests: XCTestCase {
 
     /// The server keeps a song's chart as sent, so the keys reach every device of the group with no change on the server.
     func testTheKeysTravelInTheChartTheServerKeeps() {
-        let state = ChurchState()
+        let state = SavedState()
         let body = state.songBody(song(), baseVersion: nil)
         let answer = SongDTO(
             id: UUID(), starter: false, title: body.title, artist: body.artist ?? "", writers: body.writers ?? "", copyright: body.copyright,

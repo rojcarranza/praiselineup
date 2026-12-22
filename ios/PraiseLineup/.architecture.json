@@ -13,7 +13,7 @@
     { "name": "Tools", "path": "ios/PraiseLineup/Screens/Tools", "about": "The Tools page: the metronome and the tuner", "group": "What a person sees" },
     { "name": "Import", "path": "ios/PraiseLineup/Import", "about": "Reads songs from pictures and files", "group": "What a person sees" },
     { "name": "Domain", "path": "ios/PraiseLineup/Domain", "about": "The church's songs, dates, lineups and groups as models and rules, with no store, server or screen", "group": "What the app knows" },
-    { "name": "Store", "path": "ios/PraiseLineup/Store", "about": "ChurchStore: church.json held as eight observed areas (songs, lineups, groups, ink and notes, practice, prefs, sync queue, sync times), so a write redraws only the screens that read its area; GroupStore, SongStore and LineupStore answer the person, song and date reads from their own areas", "group": "What the app knows" },
+    { "name": "Store", "path": "ios/PraiseLineup/Store", "about": "Store: church.json held as eight observed areas (songs, lineups, groups, ink and notes, practice, prefs, sync queue, sync times), so a write redraws only the screens that read its area; GroupStore, SongStore and LineupStore answer the person, song and date reads from their own areas", "group": "What the app knows" },
     { "name": "Account", "path": "ios/PraiseLineup/Account", "about": "Sign-in, the session and the server client", "group": "What the app knows" },
     { "name": "Sync", "path": "ios/PraiseLineup/Sync", "about": "Sends waiting changes and pulls the server's", "group": "What the app knows" },
     { "name": "Notifications", "path": "ios/PraiseLineup/Notifications", "about": "Push, reminders and the Calendar link", "group": "What the app knows" },
@@ -131,7 +131,7 @@
     {
       "name": "group rows",
       "in": "Store",
-      "about": "Whether a group is the open one, held beside it, hidden while the person's session has ended, or gone. Every group is held the same way, in ChurchState.groups under its church id with its rows (GroupRows), and which one is open is an id (openGroupID). Opening a group moves that id and nothing else; ChurchState.clearRows is the only place a group's rows are emptied.",
+      "about": "Whether a group is the open one, held beside it, hidden while the person's session has ended, or gone. Every group is held the same way, in SavedState.groups under its church id with its rows (GroupRows), and which one is open is an id (openGroupID). Opening a group moves that id and nothing else; SavedState.clearRows is the only place a group's rows are emptied.",
       "states": ["open", "held", "hidden", "gone"],
       "moves": [
         { "from": "open", "to": "held", "why": "the person opens another group: the open id moves, no row does, and a change on its way waits again unless a round owns it", "by": "Store" },
@@ -147,7 +147,7 @@
     {
       "name": "session",
       "in": "Account",
-      "about": "Who is signed in and which group is open. ChurchState.move is the only place Session changes; Session.after is the pure step. The server's list of groups being read, and a session the server ended, are states of their own.",
+      "about": "Who is signed in and which group is open. SavedState.move is the only place Session changes; Session.after is the pure step. The server's list of groups being read, and a session the server ended, are states of their own.",
       "states": ["signed out", "loading groups", "no groups", "in group", "ended"],
       "moves": [
         { "from": "signed out", "to": "loading groups", "why": "a sign-in was answered", "by": "Account" },
@@ -183,7 +183,7 @@
     {
       "name": "event identity",
       "in": "Sync",
-      "about": "Where a church event stands for a page that holds its id, as date identity does for dates: a New event notice can open the page before the pull that brings the event. ChurchState.lookup(event:) is the one reader of the renames.",
+      "about": "Where a church event stands for a page that holds its id, as date identity does for dates: a New event notice can open the page before the pull that brings the event. SavedState.lookup(event:) is the one reader of the renames.",
       "states": ["arriving", "here", "gone"],
       "moves": [
         { "from": "arriving", "to": "here", "why": "the event is pulled", "by": "Sync" },
@@ -275,7 +275,7 @@
     {
       "name": "edit chart newer chart",
       "in": "Song page",
-      "about": "Whether the team's chart moved on while Edit chart was open. ChartEditSession keeps the server version it opened on; ChartEditSession.save is the one rule for what Save does, and ChurchStore.saveChart carries it out.",
+      "about": "Whether the team's chart moved on while Edit chart was open. ChartEditSession keeps the server version it opened on; ChartEditSession.save is the one rule for what Save does, and Store.saveChart carries it out.",
       "states": ["clean", "changed", "behind", "asked"],
       "moves": [
         { "from": "clean", "to": "changed", "why": "the person changes the chart", "by": "Song page" },
@@ -462,7 +462,7 @@
     {
       "name": "drawing undo",
       "in": "Domain",
-      "about": "The Undo, Redo and Clear steps of one drawing (one song, key, capo and view), kept until the song page closes. ChurchStore.keepInkSteps is the only write and InkSteps.record, undo and redo are the moves.",
+      "about": "The Undo, Redo and Clear steps of one drawing (one song, key, capo and view), kept until the song page closes. Store.keepInkSteps is the only write and InkSteps.record, undo and redo are the moves.",
       "states": ["none", "stepping", "void"],
       "moves": [
         { "from": "none", "to": "stepping", "why": "the person draws, erases or clears in that key, capo and view", "by": "Song page" },
@@ -738,7 +738,7 @@
     {
       "name": "team tempo",
       "in": "Store",
-      "about": "Where Save for team writes a tempo, and whether it is offered, for a song and the place the chart opened from: the Library, This Sunday or another date, whose tempo it writes; a date that has passed offers none. ChurchStore.tempoTarget answers and ChurchStore.saveTeamTempo is the only writer; the date's and the song's writers are private to Store/ChurchStore+TempoTarget.swift.",
+      "about": "Where Save for team writes a tempo, and whether it is offered, for a song and the place the chart opened from: the Library, This Sunday or another date, whose tempo it writes; a date that has passed offers none. Store.tempoTarget answers and Store.saveTeamTempo is the only writer; the date's and the song's writers are private to Store/Store+TempoTarget.swift.",
       "states": ["date", "group song", "own song", "this phone", "not offered"],
       "moves": [
         { "from": "not offered", "to": "date", "why": "the chart opens from a date's setlist, This Sunday's or a later one, and the song is on that date", "by": "Song page" },
@@ -766,7 +766,7 @@
     {
       "name": "event delivery",
       "in": "Domain",
-      "about": "A church event's way to the church. EventDelivery.after is the one function every move goes through; an event holds the value privately and ChurchEvent.move is the only writer. An event saved before this existed reads a server id as sent and a local id as queued. A refusal only marks an event the server never took; one it has goes back to the server's copy with the pull.",
+      "about": "A church event's way to the church. EventDelivery.after is the one function every move goes through; an event holds the value privately and GroupEvent.move is the only writer. An event saved before this existed reads a server id as sent and a local id as queued. A refusal only marks an event the server never took; one it has goes back to the server's copy with the pull.",
       "states": ["queued", "sending", "sent", "refused"],
       "moves": [
         { "from": "queued", "to": "sending", "why": "the first save starts to be sent", "by": "Sync" },
@@ -802,7 +802,7 @@
     {
       "name": "group block",
       "in": "Account",
-      "about": "Whether the owner blocked a group, as the phone knows it. A blocked group keeps its rows and unsent changes, shows a notice, sends nothing and may be left. ChurchDTO.blocked is private(set); GroupBlock.after is the one function that moves it. Only the server's list lifts the block.",
+      "about": "Whether the owner blocked a group, as the phone knows it. A blocked group keeps its rows and unsent changes, shows a notice, sends nothing and may be left. GroupDTO.blocked is private(set); GroupBlock.after is the one function that moves it. Only the server's list lifts the block.",
       "states": ["open", "blocked"],
       "moves": [
         { "from": "open", "to": "blocked", "why": "the server's list says the group is blocked", "by": "Account" },

@@ -17,7 +17,7 @@ struct SongSettings {
 /// while editing) and the timing the phone worked out. Built again on each draw of `SongScreen` from what it reads, never kept.
 @MainActor
 struct SongContext {
-    let store: ChurchStore
+    let store: Store
     let settings: SongSettings
     let timer: ChordTimer
     let setlist: SongScreen.Setlist?

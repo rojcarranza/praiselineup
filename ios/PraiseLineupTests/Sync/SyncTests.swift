@@ -194,7 +194,7 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [.ready(sunday, song)], "offline keeps the change")
         XCTAssertTrue(store.isReady(song), "and the screens show it at once")
 
-        let relaunched = ChurchStore(directory: dir)
+        let relaunched = Store(directory: dir)
         XCTAssertEqual(relaunched.outbox, [.ready(sunday, song)])
 
         SyncStub.offline = false
@@ -221,7 +221,7 @@ final class SyncTests: SyncTestCase {
         store.removeService(sunday)
         XCTAssertFalse((store.state.services ?? []).contains { $0.id == sunday }, "gone from the schedule at once")
         XCTAssertEqual(store.outbox, [.removeService(sunday)], "the delete is queued and what was queued for the date is dropped")
-        XCTAssertEqual(ChurchStore(directory: dir).outbox, [.removeService(sunday)], "a relaunch still holds it")
+        XCTAssertEqual(Store(directory: dir).outbox, [.removeService(sunday)], "a relaunch still holds it")
         await engine.syncNow()
         XCTAssertEqual(engine.status.outcome, .offline)
 
@@ -275,7 +275,7 @@ final class SyncTests: SyncTestCase {
         let post = store.post(.post, body: "Please pray for my exam on Thursday.")
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [.post(post.id)], "offline keeps the post")
-        XCTAssertEqual(ChurchStore(directory: dir).outbox, [.post(post.id)], "a relaunch sends the same post under the same id")
+        XCTAssertEqual(Store(directory: dir).outbox, [.post(post.id)], "a relaunch sends the same post under the same id")
 
         SyncStub.offline = false
         var sent: [[String: Any]] = []
@@ -313,7 +313,7 @@ final class SyncTests: SyncTestCase {
         await engine.syncNow()
         SyncStub.offline = true
         let service = store.thisSunday
-        XCTAssertFalse(ChurchState.isServerID(service.id), "a church with no Sunday shows an empty one to fill")
+        XCTAssertFalse(SavedState.isServerID(service.id), "a church with no Sunday shows an empty one to fill")
         var lineup = Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")])
         lineup.scriptNote = "Pray first"
         store.saveLineup(lineup, for: service.id, publish: true)
@@ -441,7 +441,7 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [.cantMake(sunday)])
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [.cantMake(sunday)], "offline keeps the notice")
-        XCTAssertEqual(ChurchStore(directory: dir).outbox, [.cantMake(sunday)], "and a relaunch keeps it")
+        XCTAssertEqual(Store(directory: dir).outbox, [.cantMake(sunday)], "and a relaunch keeps it")
 
         SyncStub.offline = false
         SyncStub.routes["PUT \(path)"] = { _ in (204, "") }

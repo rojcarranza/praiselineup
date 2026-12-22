@@ -21,7 +21,7 @@ struct SundayScreen: View {
     var onOpen: (SundayRoute) -> Void
     var onStage: () -> Void
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(DisplaySettings.self) private var settings
     @Environment(SyncEngine.self) private var sync
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -98,7 +98,7 @@ struct SundayScreen: View {
             let message =
                 store.isSynced
                 ? String(localized: "\(roleList), service \(store.thisSunday.time).")
-                : String(localized: "\(roleList) · run-through \(SampleChurch.runThrough), service \(store.thisSunday.time).")
+                : String(localized: "\(roleList) · run-through \(SampleGroup.runThrough), service \(store.thisSunday.time).")
             PLBanner(
                 tone: .scheduled,
                 title: store.words.isBand ? String(localized: "You're scheduled this gig") : String(localized: "You're scheduled this Sunday"),

@@ -19,24 +19,24 @@ final class TeamFeedTests: XCTestCase {
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
     func testAPostShowsInTheFeedAndStaysThereAfterAYear() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let post = store.post(.post, body: "Please pray for Thursday.", at: now.addingTimeInterval(-400 * 86_400), id: "p1")
         XCTAssertEqual(post.kind, .post)
         XCTAssertEqual(post.author, Identity.leader.name)
         XCTAssertFalse(post.pinned)
         XCTAssertEqual(store.feed().first { $0.id == "p1" }?.body, "Please pray for Thursday.", "a post 400 days old is still in the feed")
-        XCTAssertEqual(ChurchStore(directory: dir).post("p1")?.kind, .post, "and after a relaunch")
+        XCTAssertEqual(Store(directory: dir).post("p1")?.kind, .post, "and after a relaunch")
     }
 
     /// Intent (the task's goal): "A member asks the leaders for a song with a 'Request a song' button, and leaders see the requests."
     func testASongRequestShowsInTheFeedAsARequestAndSurvivesARelaunch() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let request = store.post(.songRequest, body: "  Goodness of God, Bethel  ", at: now, id: "r1")
         XCTAssertEqual(request.kind, .songRequest)
         XCTAssertEqual(request.body, "Goodness of God, Bethel")
         XCTAssertFalse(request.pinned)
         XCTAssertEqual(store.feed().first { $0.id == "r1" }?.kind, .songRequest)
-        XCTAssertEqual(ChurchStore(directory: dir).post("r1")?.kind, .songRequest, "and after a relaunch")
+        XCTAssertEqual(Store(directory: dir).post("r1")?.kind, .songRequest, "and after a relaunch")
     }
 
     /// The server takes `post` and `announcement` only, so a request goes as a post whose words start with a marker and comes back as a request.
@@ -57,7 +57,7 @@ final class TeamFeedTests: XCTestCase {
     }
 
     func testPinnedAnnouncementLeadsThenNewestFirst() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let today = Date()  // the sample posts are dated from when the store was made
         store.post(.post, body: "New thought.", at: today, id: "d1")
         let feed = store.feed()
@@ -85,7 +85,7 @@ final class TeamFeedTests: XCTestCase {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try Data(saved.utf8).write(to: dir.appendingPathComponent("church.json"))
 
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         XCTAssertEqual(store.state.teamBpm["amazing-grace"], 76, "the rest of the store is still there")
         XCTAssertEqual(
             store.feed().map(\.id), ["sample-announcement", "sample-prayer", "sample-devotion", "post-1A2B3C4D"],
@@ -99,7 +99,7 @@ final class TeamFeedTests: XCTestCase {
     }
 
     func testReportRemoveAndBlockHidePosts() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         let devotion = store.feed().first { $0.id == "sample-devotion" }!
         store.report(devotion.id)
         XCTAssertNil(store.feed().first { $0.id == devotion.id })
@@ -108,11 +108,11 @@ final class TeamFeedTests: XCTestCase {
         XCTAssertNotNil(store.feed().first { $0.id == devotion.id })
         store.setBlocked(true, devotion.by)
         XCTAssertNil(store.feed().first { $0.author == devotion.author })
-        XCTAssertTrue(ChurchStore(directory: dir).isBlocked(devotion.by), "blocking survives a relaunch")
+        XCTAssertTrue(Store(directory: dir).isBlocked(devotion.by), "blocking survives a relaunch")
         store.setBlocked(false, devotion.by)
         XCTAssertNotNil(store.feed().first { $0.id == devotion.id })
         store.remove(devotion.id)
-        XCTAssertNil(ChurchStore(directory: dir).feed().first { $0.id == devotion.id })
+        XCTAssertNil(Store(directory: dir).feed().first { $0.id == devotion.id })
     }
 
     func testInviteCodeTakesSixCharactersInTheDesignShape() {
@@ -141,11 +141,11 @@ final class TeamFeedTests: XCTestCase {
     }
 
     func testIdentityIsEmptyUntilFirstRunAndThenPersists() {
-        let store = ChurchStore(directory: dir)
+        let store = Store(directory: dir)
         XCTAssertNil(store.identity, "first run shows Welcome")
         XCTAssertEqual(store.me.name, Identity.leader.name, "until then the sample leader stands in")
         store.setIdentity(.member)
-        let again = ChurchStore(directory: dir)
+        let again = Store(directory: dir)
         XCTAssertEqual(again.identity?.name, "Daniel Bakker")
         XCTAssertEqual(again.me.name, "Daniel Bakker")
         XCTAssertFalse(again.isLeader)

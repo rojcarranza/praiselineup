@@ -25,7 +25,7 @@ APP = "ios/PraiseLineup"
 SKIPPED = {"ios/PraiseLineup/DesignSystem/Components/Lists.swift"}
 # Every store read that answers a list that grows with the church, by the name a screen reads it by.
 COLLECTIONS = [
-    "songs", "librarySongs", "openLibrarySongs", "songbookSongs", "setlistChoices", "lineupDates", "earlierDates", "comingChurchEvents",
+    "songs", "librarySongs", "openLibrarySongs", "songbookSongs", "setlistChoices", "lineupDates", "earlierDates", "comingGroupEvents",
     "services",
 ]
 # `earlierDates(perGroup:)` is the store's own short answer, two dates a group, and is not a collection that grows with the church.

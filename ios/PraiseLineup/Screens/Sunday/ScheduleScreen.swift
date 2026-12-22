@@ -21,7 +21,7 @@ struct ScheduleScreen: View {
 struct ScheduleList: View {
     /// Whether a date's card opens its page through `SundayRoute.date`, as the stacks that show `ScheduleScreen` take it.
     var opensDatesByRoute = false
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var editing: Service?
     @State private var removing: Service?
     @State private var cantMakeIt: Service?
@@ -78,7 +78,7 @@ struct ScheduleList: View {
             } else {
                 // A date opened before its first save was answered keeps its card when the server's id takes its place.
                 let openIDs = opened.map(store.currentServiceIDs) ?? Set(services.first.map { [$0.id] } ?? [])
-                let items = services.map(ScheduleItem.service) + store.comingChurchEvents().map(ScheduleItem.event)
+                let items = services.map(ScheduleItem.service) + store.comingGroupEvents().map(ScheduleItem.event)
                 PLList(style: .plain(spacing: PLSpace.s5), items: monthGroups(items)) { group in
                     VStack(alignment: .leading, spacing: PLSpace.s3) {
                         // The month keeps 14 points above its first date, 8 more than the dates keep between them. At 6, an open date's
@@ -88,7 +88,7 @@ struct ScheduleList: View {
                         ForEach(group.items) { item in
                             switch item {
                             case .event(let event):
-                                ChurchEventRow(event: event) { openEvent = event.id }
+                                GroupEventRow(event: event) { openEvent = event.id }
                             case .service(let service):
                                 let toggle = {
                                     withAnimation(PLMotion.easeOutFast) {
@@ -115,8 +115,8 @@ struct ScheduleList: View {
             }
         }
         .navigationDestination(item: $openedDate) { DatePageScreen(serviceID: $0) }
-        .navigationDestination(item: $openEvent) { ChurchEventScreen(eventID: $0) }
-        .plSheet(isPresented: $addingEvent, detent: .large, takesTyping: true) { ChurchEventFormSheet(editing: nil, onClose: { addingEvent = false }) }
+        .navigationDestination(item: $openEvent) { GroupEventScreen(eventID: $0) }
+        .plSheet(isPresented: $addingEvent, detent: .large, takesTyping: true) { GroupEventFormSheet(editing: nil, onClose: { addingEvent = false }) }
         .navigationDestination(isPresented: $showingEarlier) { EarlierDatesScreen() }
         .plSheet(isPresented: $planning, detent: .large, takesTyping: true) {
             DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 })
@@ -170,7 +170,7 @@ private struct MonthGroup: Identifiable {
 /// What the schedule lists: a date, or a church event (PLS-309) between the dates by its time.
 private enum ScheduleItem: Identifiable {
     case service(Service)
-    case event(ChurchEvent)
+    case event(GroupEvent)
     var id: String {
         switch self {
         case .service(let s): s.id
@@ -211,7 +211,7 @@ private struct ServiceRow: View {
     var onOpen: () -> Void
     var onEdit: () -> Void
     var onRemove: () -> Void
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         let mine = !store.myRoles(in: service).isEmpty
@@ -269,7 +269,7 @@ private struct ServiceCard: View {
     var onFold: () -> Void
     /// Opens the date's page; nil opens it through `SundayRoute.date`.
     var onOpen: (() -> Void)?
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     private var openLabel: some View {
         HStack {
@@ -385,7 +385,7 @@ struct RoleRow: View {
     private var cantMake: Bool { standing.saidCantMake }
     private var away: Bool { standing.markedAway }
     var onTap: (() -> Void)?
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     var body: some View {
         let mine = self.person != nil && self.person == store.me.key
@@ -454,7 +454,7 @@ struct AssignSheet: View {
     var onRemove: (() -> Void)?
     var onSave: ([String: PersonKey]) -> Void
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var assignments: [String: PersonKey]
     @State private var confirmingRemove: Service?
@@ -502,12 +502,12 @@ struct AssignSheet: View {
 
 /// The last row of the assign sheet: a leader names a role the list lacks, such as Devotion, and it joins every date, unassigned until filled.
 struct AddRoleRow: View {
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var open = false
     @State private var name = ""
     @FocusState private var focused: Bool
 
-    private var full: Bool { store.parts.count >= ChurchStore.maxRoles }
+    private var full: Bool { store.parts.count >= Store.maxRoles }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PLSpace.s3) {
@@ -548,7 +548,7 @@ struct PartsPicker: View {
     var date: Date?
     /// The people who told the leader they can't make this date: they show on their row and chip too, so a part is not given to them unseen.
     var cantMake: [PersonKey] = []
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @State private var open: String?
 
     var body: some View {
@@ -621,7 +621,7 @@ extension View {
 private struct RemoveServiceDialog: ViewModifier {
     @Binding var service: Service?
     var onRemove: ((Service) -> Void)?
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
 
     func body(content: Content) -> some View {
         content.confirmationDialog(

@@ -151,7 +151,7 @@ struct LaunchState {
     /// value a member's name; `readySongs` lists song ids joined by +; `progress` lists song progress marks as id:mark joined by +, such as
     /// `holy:by-heart+fount:learning`; `offline=1` forces the offline banner; `announce=0`
     /// dismisses the leader's announcement; `unscheduled=1` takes this person off this Sunday.
-    @MainActor func applyChurch(to store: ChurchStore, settings: DisplaySettings) {
+    @MainActor func applyChurch(to store: Store, settings: DisplaySettings) {
         if let part = values["part"].flatMap({ PLPart(rawValue: $0.capitalized) }) { settings.myPart = part }
         if let size = int("smallest") { settings.smallestTextSize = size }
         if let me = values["me"] { store.setMe(me == "member" ? "Daniel Bakker" : me == "leader" ? "Anna Visser" : me) }
@@ -209,7 +209,7 @@ struct LaunchState {
             if seedsGroups, let n = int("large") { store.seedLargeChurch(songs: n) }
         #endif
         #if DEBUG
-            if let events = values["events"] { store.seedChurchEvents(events) }
+            if let events = values["events"] { store.seedGroupEvents(events) }
         #endif
         // `offApp=<name>` adds a person who is not on the app to a synced group, so the list of them shows.
         if let name = values["offApp"] { store.mutate { $0.sync?.people = [PersonDTO(id: UUID(), displayName: name, userID: nil)] } }
@@ -233,7 +233,7 @@ struct LaunchState {
     var hasNoServer: Bool { seedsGroups || values["events"] != nil }
 
     /// Writes the song settings the state names into the store, for the song the route opens.
-    @MainActor func apply(to store: ChurchStore, settings: DisplaySettings, songID: String) {
+    @MainActor func apply(to store: Store, settings: DisplaySettings, songID: String) {
         if let ready = flag("ready") { store.setReady(ready, for: songID) }
         store.update(songID) { p in
             if let key = values["key"] { p.key = KeyNames.normalized(key) }
@@ -263,7 +263,7 @@ struct LaunchState {
 }
 
 #if DEBUG
-    extension ChurchStore {
+    extension Store {
         /// The sample lineup's entry for the song gets the Apple Music link of a song page, for pictures and tests of a setlist's playlist.
         func seedAppleMusicLink(on songID: String) {
             let sunday = thisSunday.id

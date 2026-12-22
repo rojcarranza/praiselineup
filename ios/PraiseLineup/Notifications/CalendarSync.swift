@@ -29,7 +29,7 @@ enum CalendarPlan {
 
     /// One entry per church event that has not ended, titled with its own words and the church's name, ending 90 minutes after it starts when it has no end.
     /// Keyed `event-<id>`, which no date's id can be.
-    static func entries(events: [ChurchEvent], church: String, now: Date = PLClock.now) -> [String: CalendarEntry] {
+    static func entries(events: [GroupEvent], church: String, now: Date = PLClock.now) -> [String: CalendarEntry] {
         var result: [String: CalendarEntry] = [:]
         for event in events where event.end >= now {
             result["event-\(event.id)"] = CalendarEntry(
@@ -79,10 +79,10 @@ struct CalendarGroup: Equatable {
     var services: [Service]
     var team: String
     /// The church's events, and its name for their titles; none for a band.
-    var events: [ChurchEvent] = []
+    var events: [GroupEvent] = []
     var church: String = ""
     /// The calendar keys the server has replaced, old to new: a new date or event is first written under its local id, and the server's
-    /// id takes its place (`ChurchState.renamedServices`, `renamedEvents`). Events carry the `event-` prefix, as `CalendarPlan` keys them.
+    /// id takes its place (`SavedState.renamedServices`, `renamedEvents`). Events carry the `event-` prefix, as `CalendarPlan` keys them.
     var renamedKeys: [String: String] = [:]
 
     /// The rename maps of one group as calendar keys.
@@ -196,7 +196,7 @@ final class CalendarSync {
 
     /// Brings the calendar in step with this person's church. Only a church on the server counts: without one the schedule the app
     /// shows is the sample church's or a copy kept for signing back in, so nothing is wanted and what was written goes.
-    func refresh(from store: ChurchStore, now: Date = PLClock.now) {
+    func refresh(from store: Store, now: Date = PLClock.now) {
         refresh(groups: store.isSynced ? store.calendarGroups : [], me: store.me.key, now: now)
     }
 

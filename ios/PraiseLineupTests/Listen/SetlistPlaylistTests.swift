@@ -57,9 +57,9 @@ final class SetlistPlaylistTests: XCTestCase {
     }
 
     /// The sample church's This Sunday, as the app shows it: its five songs by their library titles.
-    private func sundayPlaylist(lineup: Lineup = SampleChurch.defaultLineup) -> SetlistPlaylist {
-        let service = SampleChurch.schedule[0]
-        return SetlistPlaylist.of(service, lineup: lineup, group: SampleChurch.churchName) { id in SampleChurch.songs.first { $0.id == id }?.title }
+    private func sundayPlaylist(lineup: Lineup = SampleGroup.defaultLineup) -> SetlistPlaylist {
+        let service = SampleGroup.schedule[0]
+        return SetlistPlaylist.of(service, lineup: lineup, group: SampleGroup.churchName) { id in SampleGroup.songs.first { $0.id == id }?.title }
     }
 
     // Intent (builds on PLS-302): the leader's Apple Music link names the song's recording, whether it is a song page or a track on an album page.
@@ -76,7 +76,7 @@ final class SetlistPlaylistTests: XCTestCase {
     // Intent: one tap puts the date's songs in the playlist in the setlist's order, each from the leader's link, else this person's pick in
     // Listen, else Apple Music's match for the title; a song Apple Music lacks is named and left out, and nothing asks about each song.
     func testOneTapTakesEachSongsRecordingInSetlistOrder() async throws {
-        var lineup = SampleChurch.defaultLineup
+        var lineup = SampleGroup.defaultLineup
         lineup.entries[3].links = ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://music.apple.com/us/song/it-is-well-with-my-soul/1440833098"]
         let library = FakeLibrary()
         library.catalog["1440833098"] = track("1440833098", "It Is Well with My Soul", "Audrey Assad")
@@ -87,7 +87,7 @@ final class SetlistPlaylistTests: XCTestCase {
 
         let result = try await maker(library).make(sundayPlaylist(lineup: lineup))
 
-        XCTAssertEqual(result.rows.map(\.songID), SampleChurch.lineup)
+        XCTAssertEqual(result.rows.map(\.songID), SampleGroup.lineup)
         XCTAssertEqual(result.rows.map(\.source), [.title, nil, .yourPick, .leaderLink, .title])
         XCTAssertEqual(result.rows[0].track?.id, "101", "Apple's first result already is the song, with (Live) after its title")
         XCTAssertNil(result.rows[1].track, "Come Thou Fount is not in Apple Music")
@@ -107,12 +107,12 @@ final class SetlistPlaylistTests: XCTestCase {
 
     // Intent: a band's playlist follows the setlist set by set, as the date page shows it, and is named after the group and the date.
     func testAGigsPlaylistGoesSetBySet() {
-        var gig = SampleChurch.schedule[0]
+        var gig = SampleGroup.schedule[0]
         gig.kind = .gig
         gig.sets = [GigSet(name: "Set 1", minutes: 45), GigSet(name: "Set 2", minutes: 40)]
-        var lineup = SampleChurch.defaultLineup
+        var lineup = SampleGroup.defaultLineup
         lineup.entries[0].set = 1  // Holy, Holy, Holy moved to the second set
-        let playlist = SetlistPlaylist.of(gig, lineup: lineup, group: "The Wanderers") { id in SampleChurch.songs.first { $0.id == id }?.title }
+        let playlist = SetlistPlaylist.of(gig, lineup: lineup, group: "The Wanderers") { id in SampleGroup.songs.first { $0.id == id }?.title }
         XCTAssertEqual(playlist.entries.map(\.songID), ["fount", "vision", "well", "grace", "holy"])
         XCTAssertEqual(playlist.name, "The Wanderers · \(gig.shortDate)")
     }
@@ -136,7 +136,7 @@ final class SetlistPlaylistTests: XCTestCase {
         let third = try await maker(library).make(sundayPlaylist())
         XCTAssertFalse(third.updated)
         XCTAssertEqual(library.library.count, 1)
-        XCTAssertEqual(RememberedPlaylists(defaults: defaults).id(for: SampleChurch.schedule[0].id), third.playlist.id)
+        XCTAssertEqual(RememberedPlaylists(defaults: defaults).id(for: SampleGroup.schedule[0].id), third.playlist.id)
     }
 
     // Intent: when Apple Music has none of the songs, no empty playlist is made in the person's library.

@@ -1,0 +1,184 @@
+import Foundation
+
+/// Just me (PRD 6.2 I, screens 25 and 32): a person who plays alone, with no account. Their own songs stay on this device
+/// and, while payment is on (`Payments`), the first 30 are free. With payment off there is no limit.
+extension Store {
+    static let freeSongLimit = 30
+
+    /// Chose Just me and has not joined a church since.
+    var isJustMe: Bool { groupStore.isJustMe }
+
+    var hasPlus: Bool { contentState.plus == true }
+
+    /// Songs this person added for themselves; starter songs and group songs never count.
+    var ownSongCount: Int { contentState.customSongs.filter { $0.own == true && $0.archived != true }.count }
+
+    var freeSongsLeft: Int { max(0, Self.freeSongLimit - ownSongCount) }
+
+    /// A Just me player on the free tier with all 30 used gets the Plus offer instead of a new song.
+    var canAddOwnSong: Bool { !Payments.enabled || !isJustMe || hasPlus || ownSongCount < Self.freeSongLimit }
+
+    /// Songs of this person's own past the free limit need Plus, in a group or not (PRD L: group songs never count).
+    var canAddMine: Bool { !Payments.enabled || hasPlus || ownSongCount < Self.freeSongLimit }
+
+    /// Whether a new song saved now is this person's own. Only a leader adds to a group's library (PRD Q15): a member's new song is their own,
+    /// kept apart from the group's songs, so it is never queued for a send the server would refuse and Sign out, keep my songs keeps it.
+    var newSongIsMine: Bool {
+        if hasSeveralGroups {
+            guard case .group(let id) = addTarget else { return true }
+            return !groupsToAddTo.contains { $0.church.id == id }
+        }
+        return isJustMe || (contentState.account?.church != nil && !isLeader)
+    }
+
+    /// Add song and `add(_:)` share this check, so the sheet offers Plus exactly when a save would be refused.
+    var canAddNewSong: Bool { newSongIsMine ? canAddMine : canAddOwnSong }
+
+    /// Just me: this device is the whole app, no sign-in, no network. A new start lists no songs and the person picks their own (PLS-923,
+    /// `FirstSongs`). A Songbook switch already set, on or off, keeps its value, so no existing player loses a song.
+    /// `starterSongs: true` starts with every Songbook song on, as installs did before (PLS-435); tests and pictures that need songs use it.
+    func startJustMe(starterSongs: Bool = false) {
+        mutate {
+            $0.justMe = true
+            if starterSongs, $0.showStarterSongs == nil { $0.showStarterSongs = true }
+        }
+    }
+
+    /// Plus is on: the App Store holds the purchase (or restored it), or a launch argument set it for a picture.
+    func grantPlus() { if !hasPlus { mutate { $0.plus = true } } }
+
+    /// Apple took the purchase back. The songs stay on this device; only the 30-song limit and sync come back.
+    func revokePlus() { if hasPlus { mutate { $0.plus = nil } } }
+
+    // MARK: Plus sync
+
+    /// The own songs the server should hold. A song saved before sync existed has no time and loses to any real edit.
+    func ownSongsForSync() -> [OwnSongDTO] {
+        let kept = state.customSongs.filter { $0.own == true }.compactMap { song -> OwnSongDTO? in
+            let body: Data
+            do { body = try JSONEncoder().encode(song) } catch {
+                PLLog.sync.error("Own song \(song.id, privacy: .public) not encoded, so not sent: \(StoreFile.describe(error), privacy: .public)")
+                return nil
+            }
+            return OwnSongDTO(
+                id: song.id, body: String(decoding: body, as: UTF8.self), updatedAt: song.changedAt ?? Date(timeIntervalSince1970: 1), deleted: false)
+        }
+        let gone = state.deletedOwnSongs.map { OwnSongDTO(id: $0.key, body: "{}", updatedAt: $0.value, deleted: true) }
+        return kept + gone.sorted { $0.id < $1.id }
+    }
+
+    // MARK: Deleting a song
+
+    /// Whether this person may delete the song: their own, or a group song when they lead the group. Starter songs and a parked group's songs never.
+    func canRemove(_ id: String) -> Bool { songStore.canRemove(id) }
+
+    /// Every song `canRemove` allows, found in one pass: a screen that asks about each of many rows (Library draws sixteen a letter, in a
+    /// library of thousands) asks this once instead of scanning every song for each row (PLS-1166).
+    var removableSongIDs: Set<String> { library.removable }
+
+    func canRemove(_ song: Song, leader: Bool) -> Bool { Song.mayRemove(song, leader: leader) }
+
+    /// Whether a date's lineup or the Just me setlist plays the song, so deleting it archives it instead.
+    func isUsed(_ id: String) -> Bool { lineupStore.isUsed(id) }
+
+    /// Deletes a song, or archives it when a setlist uses it: archived, it leaves every list but still plays there.
+    /// An own song frees its slot under the 30 free songs, and with Plus the deletion syncs to the other devices.
+    /// A group song goes to the server through the outbox. Answers whether the song was archived rather than deleted.
+    @discardableResult
+    func removeSong(_ id: String) -> Bool? {
+        guard canRemove(id), let i = state.customSongs.firstIndex(where: { $0.id == id }) else { return nil }
+        let own = state.customSongs[i].own == true
+        let used = isUsed(id)
+        // An edit or a first save of this song is on its way: it stays, and the removal is queued behind it.
+        let onItsWay = outbox.sending == .song(id)
+        // A new song's first save that was started may have reached the server without the answer reaching the phone: it goes on, and the delete follows it.
+        let started = !SavedState.isServerID(id) && (onItsWay || state.sync?.firstSaveStarted(id) == true)
+        mutate { state in
+            if used || !own {
+                // A group song stays on this device, hidden, until the server has answered: a 409 turns the delete into an archive.
+                state.customSongs[i].archived = true
+                if own { state.customSongs[i].changedAt = Self.now() }
+            } else {
+                state.forgetSong(id)
+                if own { state.deletedOwnSongs = state.deletedOwnSongs.merging([id: Self.now()]) { _, new in new } }
+            }
+        }
+        if !own {
+            mutate { state in
+                state.sync?.move(.discard { ($0 == .song(id) && !(started && !onItsWay)) || $0 == .prefs(id) || $0 == .ink(id) || $0 == .lineNote(id) })
+            }
+            if SavedState.isServerID(id) || started {
+                if started, !outbox.contains(.song(id)) { enqueue(.song(id)) }
+                enqueue(used ? .song(id) : .removeSong(id))
+            } else if !used {
+                finishRemovingSong(id)
+            }
+        }
+        return used
+    }
+
+    /// The server has the group song's removal: it leaves this device for good.
+    func finishRemovingSong(_ id: String) {
+        mutate { state in
+            state.customSongs.removeAll { $0.id == id }
+            state.sync?.songVersions[id] = nil
+            // Changes that waited behind the removal would go to a song the server no longer has.
+            state.sync?.move(.discard { $0 == .prefs(id) || $0 == .ink(id) || $0 == .lineNote(id) })
+        }
+    }
+
+    /// An own song's change time, to the second, as its sync sends it.
+    static func now() -> Date { Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
+
+    /// Takes the server's songs that are newer than ours, or that this device has never seen. Plus has no limit, so none is refused.
+    func mergeOwnSongs(_ remote: [OwnSongDTO]) {
+        mutate { state in
+            for item in remote {
+                let local = state.customSongs.firstIndex { $0.id == item.id && $0.own == true }
+                let deletedHere = state.deletedOwnSongs[item.id]
+                let localTime = local.flatMap { state.customSongs[$0].changedAt } ?? deletedHere ?? Date(timeIntervalSince1970: local == nil ? 0 : 1)
+                guard item.updatedAt > localTime else { continue }
+                if item.deleted {
+                    if local != nil { state.forgetSong(item.id) }
+                    continue
+                }
+                state.deletedOwnSongs[item.id] = nil
+                var song: Song
+                do { song = try JSONDecoder().decode(Song.self, from: Data(item.body.utf8)) } catch {
+                    PLLog.sync.error("Own song \(item.id, privacy: .public) from the server not decoded: \(StoreFile.describe(error), privacy: .public)")
+                    continue
+                }
+                song.own = true
+                song.changedAt = item.updatedAt
+                if let local {
+                    state.customSongs[local] = song
+                } else if !state.customSongs.contains(where: { $0.id == song.id }) {
+                    state.customSongs.append(song)
+                }
+            }
+        }
+    }
+
+    // MARK: The setlist
+
+    var setlist: PersonalSetlist { contentState.setlist ?? PersonalSetlist() }
+
+    var setlistSongs: [Song] { setlist.songIDs.compactMap(song) }
+
+    func saveSetlist(_ setlist: PersonalSetlist) {
+        var list = setlist
+        let name = list.name.trimmingCharacters(in: .whitespaces)
+        list.name = name.isEmpty ? "My setlist" : name
+        mutate { $0.setlist = list }
+    }
+
+    /// What stage mode plays: a Just me player's setlist, or the church's lineup for this Sunday.
+    func stageSongs(on dateID: String?) -> [Song] { isJustMe ? setlistSongs : lineupSongs(for: dateID ?? thisSunday.id) }
+    /// Where each stage song stands in its set; empty when the date has one set.
+    func stageSets(on dateID: String?) -> [StagePlace] { isJustMe ? [] : stagePlaces(for: dateID ?? thisSunday.id) }
+
+    /// "5 songs · about 20 minutes", at four minutes a song.
+    static func setlistSummary(count: Int) -> String {
+        String(localized: "\(count) songs · about \(count * 4) minutes")
+    }
+}

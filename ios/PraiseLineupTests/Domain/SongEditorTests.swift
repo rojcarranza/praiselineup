@@ -12,9 +12,9 @@ import XCTest
 /// and prints no song text.
 @MainActor
 final class SongEditorTests: XCTestCase {
-    private func makeStore() -> (ChurchStore, URL) {
+    private func makeStore() -> (Store, URL) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-editor-\(UUID().uuidString)")
-        return (ChurchStore(directory: dir), dir)
+        return (Store(directory: dir), dir)
     }
 
     func testPastedAmazingGraceWithCreditsSavesASongSearchFinds() {
@@ -35,7 +35,7 @@ final class SongEditorTests: XCTestCase {
         let id = store.newSongID(ccli: draft.ccli, title: draft.title)
         XCTAssertEqual(id, "typed-amazinggrace")
         store.saveEdited(draft.song(existing: nil, id: id))
-        guard let saved = ChurchStore(directory: dir).song(id) else { return XCTFail("the song is not in the store after a relaunch") }
+        guard let saved = Store(directory: dir).song(id) else { return XCTFail("the song is not in the store after a relaunch") }
         XCTAssertTrue(SongSearch.matches(saved, query: "amazing"), "search by title finds it")
         XCTAssertTrue(SongSearch.matches(saved, query: "Newton"), "search by writer finds it")
         XCTAssertTrue(SongSearch.matches(saved, query: "G"), "search by key finds it")

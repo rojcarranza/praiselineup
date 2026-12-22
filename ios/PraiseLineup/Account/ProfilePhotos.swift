@@ -12,7 +12,7 @@ import os
 @Observable
 @MainActor
 final class ProfilePhotos {
-    private let store: ChurchStore
+    private let store: Store
     private let client: APIClient
     private let directory: URL?
     /// What is held in memory: the version each picture is, and the picture.
@@ -24,9 +24,9 @@ final class ProfilePhotos {
     /// Counts every erase, so a download that lands after one keeps nothing.
     @ObservationIgnored private var generation = 0
 
-    nonisolated static let defaultDirectory: URL? = ChurchStore.defaultDirectory?.appendingPathComponent("ProfilePhotos", isDirectory: true)
+    nonisolated static let defaultDirectory: URL? = Store.defaultDirectory?.appendingPathComponent("ProfilePhotos", isDirectory: true)
 
-    init(store: ChurchStore, client: APIClient, directory: URL? = ProfilePhotos.defaultDirectory) {
+    init(store: Store, client: APIClient, directory: URL? = ProfilePhotos.defaultDirectory) {
         self.store = store
         self.client = client
         self.directory = directory

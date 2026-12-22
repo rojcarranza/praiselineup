@@ -66,7 +66,7 @@ struct SongScreen: View {
     /// Told the song the chart shows each time it changes, so the iPad's Sunday columns follow a drummer's Prev and Next.
     var onShown: ((String) -> Void)?
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(Store.self) private var store
     @Environment(DisplaySettings.self) private var settings
     @Environment(ChordTimer.self) private var timer
     @Environment(\.horizontalSizeClass) private var sizeClass

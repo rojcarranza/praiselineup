@@ -7,16 +7,16 @@ import XCTest
 /// lowers a mark by itself.
 @MainActor
 final class SongProgressTests: XCTestCase {
-    private func store() -> (ChurchStore, URL) {
+    private func store() -> (Store, URL) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-progress-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
-        return (ChurchStore(directory: dir), dir)
+        return (Store(directory: dir), dir)
     }
 
     func testAMarkIsKeptPerSong() {
         let (store, dir) = store()
         store.setProgress(.byHeart, for: "holy")
-        let again = ChurchStore(directory: dir)
+        let again = Store(directory: dir)
         XCTAssertEqual(again.prefs("holy").progress, .byHeart)
         XCTAssertNil(again.prefs("grace").progress, "another song is unaffected")
     }
@@ -62,7 +62,7 @@ final class SongProgressTests: XCTestCase {
     }
 
     func testTheMarkTravelsWithTheOtherSongSettings() {
-        var state = ChurchState()
+        var state = SavedState()
         let id = UUID()
         var p = SongPrefs()
         XCTAssertEqual(state.prefBody(p).progress, "", "no mark is sent as a clear")

@@ -39,8 +39,8 @@ final class ShortNameTests: XCTestCase {
     }
 
     func testGroupsThatWouldShowTheSameWordsShowFullNames() {
-        func church(_ name: String, _ kind: GroupKind = .church) -> ChurchDTO {
-            ChurchDTO(id: UUID(), name: name, country: "NL", ccliLicenceNumber: nil, role: .member, kind: kind)
+        func church(_ name: String, _ kind: GroupKind = .church) -> GroupDTO {
+            GroupDTO(id: UUID(), name: name, country: "NL", ccliLicenceNumber: nil, role: .member, kind: kind)
         }
         let a = church("New Life Church")
         let b = church("New Life")

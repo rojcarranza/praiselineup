@@ -64,7 +64,7 @@ No shared state machine library.
 ## Limits every builder keeps
 
 - Payment code stays untouched: `ios/PraiseLineup/Purchase/`, `Screens/Practice/PlusSheet.swift`, the server's `Sources/App/Plus/`, and every
-  free-song limit check (for example the check inside `ChurchStore.add()`, and RemoveSong).
+  free-song limit check (for example the check inside `Store.add()`, and RemoveSong).
   Propose nothing there.
   PLS-301, PLS-291 and PLS-319 are on hold.
 - Older app versions must get the same answers from the server.
@@ -276,8 +276,8 @@ What to build:
 - It waits for Outbox value, because it moves that queue into each group's rows.
   PLS-418 and Push device wait for it.
 
-Shape since PLS-1101 (item 6, first half): the group rows machine holds every group the same way, in `ChurchState.groups` under its church id, with the open group an id (`openGroupID`); fault 4's owner stays on each group.
-There is no park, unpark or swap: opening a group moves the id (`ChurchStore.setAccount`), `ChurchStore.inGroup` points the store at another group for one call (`ChurchState.focus`), and `ChurchState.clearRows` is the one place a group's rows are emptied.
+Shape since PLS-1101 (item 6, first half): the group rows machine holds every group the same way, in `SavedState.groups` under its church id, with the open group an id (`openGroupID`); fault 4's owner stays on each group.
+There is no park, unpark or swap: opening a group moves the id (`Store.setAccount`), `Store.inGroup` points the store at another group for one call (`SavedState.focus`), and `SavedState.clearRows` is the one place a group's rows are emptied.
 The saved file keeps its shape (TECH-SPEC section 6), so the machine's states are the same ones the person sees: open, held beside the open one, hidden and gone.
 
 ## Change 10: Push device (the app, row Session)
@@ -688,7 +688,7 @@ What to build:
 What to build:
 
 - Six small server fixes.
-- group-create-join-repeat: createChurch takes an optional clientID with a partial unique index and returns the existing group on a repeat; accept answers 200 with the existing membership, not 409.
+- group-create-join-repeat: createGroup takes an optional clientID with a partial unique index and returns the existing group on a repeat; accept answers 200 with the existing membership, not 409.
   FlowTests line 99 changes with it.
 - version-gate: putConfig refuses a minimum above the version the owner's own app sent; a request without the header stays allowed.
   Add the effective minimum to the config answer.
@@ -761,7 +761,7 @@ If it is built later, it must take drawing undo, redo and clear as events, since
   Changed since it was filed: 8396855 keeps an erased layer on a server song until a send has looked for its note (ios/PraiseLineup/Domain/Ink.swift:224-227), and sendInk reads the song's notes before deleting an erased layer with no note id (ios/PraiseLineup/Sync/SyncEngine.swift:209-213).
   Three SyncDrawingTests pin it.
   The erased drawing that came back is fixed.
-  Shared typed notes still clear on a first group open (ios/PraiseLineup/Sync/ChurchStore+Sync.swift:29).
+  Shared typed notes still clear on a first group open (ios/PraiseLineup/Sync/Store+Sync.swift:29).
   Plan change: Drop the erase fault and its first fix: both are built.
   What is left is structure, payoff 2: one NoteCopy table and one send loop for drawings and typed notes, with one erase encoding and one waiting rule.
   Move the shared typed notes fault to PLS-399, whose group rows park them.
