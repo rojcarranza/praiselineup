@@ -34,6 +34,7 @@ UI tests use the unit test command with `-only-testing:PraiseLineupUITests`, or 
   Without them they skip, which is not a pass.
 - Screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`) run in one of three modes: `PL_SHOTS_DIR=<folder>` to photograph each state once into that folder; `PL_SHOTS_BASELINES=check` to photograph each steady state in four looks (light and dark, default and largest text sizes) and compare with approved pictures in `ios/ShotBaselines`; `PL_SHOTS_BASELINES=record` to write new approved pictures there.
   Without one of these they skip.
+  The nightly run's iPhone UI stage runs the check mode.
   For photography, point the folder at the task's evidence folder, never the repository.
 - The Mac's crash reporter tells XCTest of a crash of the app on any of its simulators, so a crash failure can come from another run's simulator.
   Make every UI test case a `UITestCase`: it records another simulator's crash as a warning naming where it was, from the Mac's crash reports, from the app still running on the test's simulator, or, when neither places it (as after the test ended its own app), from the test simulator's own log, which shows the app ended there only on request.

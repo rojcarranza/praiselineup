@@ -32,6 +32,35 @@ case "$1 $2" in
 esac
 exit 0
 """
+
+# A stand-in xcrun that answers the JSON lists make_gate_simulator.sh reads: the runtimes in $FAKE/runtimes ("<version> <identifier>" lines),
+# the simulators in $FAKE/placed ("<runtime> <udid> <name>" lines), and logs create, shutdown and delete.
+XCRUN_RUNTIMES = """#!/bin/sh
+echo "xcrun $*" >> "$FAKE/log"
+case "$*" in
+  "simctl list -j runtimes available")
+    python3 -I -c '
+import json
+print(json.dumps({"runtimes": [{"version": v, "identifier": i, "supportedDeviceTypes": [{"name": "iPhone 18 Pro", "identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro"}]}
+                                for v, i in (l.split() for l in open("'"$FAKE"'/runtimes"))]}))' ;;
+  "simctl list devicetypes") echo "== Device Types =="; echo "iPhone 18 Pro (com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro)" ;;
+  "simctl list -j devices available")
+    python3 -I -c '
+import json
+out = {}
+for l in open("'"$FAKE"'/placed"):
+    runtime, udid, name = l.rstrip("\\n").split(" ", 2)
+    out.setdefault(runtime, []).append({"udid": udid, "name": name})
+print(json.dumps({"devices": out}))' ;;
+  "simctl list devices available")
+    echo "== Devices =="
+    while read -r runtime udid name; do echo "    $name ($udid) (Shutdown) "; done < "$FAKE/placed" ;;
+  "simctl create"*) echo "$5 NEW0 $3" >> "$FAKE/placed"; echo NEW0 ;;
+  "simctl delete"*) grep -v " $3 " "$FAKE/placed" > "$FAKE/placed.new"; mv "$FAKE/placed.new" "$FAKE/placed" ;;
+  "simctl rename"*) while read -r runtime udid name; do [ "$udid" = "$3" ] && name=$4; echo "$runtime $udid $name"; done < "$FAKE/placed" > "$FAKE/placed.new"; mv "$FAKE/placed.new" "$FAKE/placed" ;;
+esac
+exit 0
+"""
 XCODEBUILD = '#!/bin/sh\necho "xcodebuild $*" >> "$FAKE/log"\nexit ${FAKE_XCODEBUILD_STATUS:-0}\n'
 CAFFEINATE = "#!/bin/sh\nexit 0\n"
 # Two runs one after the other, as the picker plans for a change that edits two test files.
@@ -163,6 +192,57 @@ class GateUnitTests(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertEqual(os.listdir(os.path.join(self.tmp, "PL-gate-build")), [])
         self.assertEqual(len(self.calls("build-for-testing")), 2, "the next run builds again")
+
+
+class GateSimulatorRuntime(unittest.TestCase):
+    """Intent (PLS-1233, the captain's choice): the nightly's iPhone stage runs on iOS 27.0 like a task's checks, so the gate's base simulator
+    it clones is on the lowest runtime at or above the app's 27.0, not simctl's newest; a base on another runtime is replaced."""
+
+    RUNTIMES = "27.0 com.apple.CoreSimulator.SimRuntime.iOS-27-0\n27.2 com.apple.CoreSimulator.SimRuntime.iOS-27-2\n27.3 com.apple.CoreSimulator.SimRuntime.iOS-27-3\n"
+    R270 = "com.apple.CoreSimulator.SimRuntime.iOS-27-0"
+    R272 = "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+
+    def start(self, placed):
+        scratch = os.path.realpath(tempfile.mkdtemp(prefix="gate-runtime-"))
+        self.addCleanup(shutil.rmtree, scratch, True)
+        self.fake = os.path.join(scratch, "fake")
+        bin_dir = os.path.join(scratch, "bin")
+        os.makedirs(self.fake)
+        os.makedirs(bin_dir)
+        path = os.path.join(bin_dir, "xcrun")
+        with open(path, "w") as f:
+            f.write(XCRUN_RUNTIMES)
+        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+        with open(os.path.join(self.fake, "runtimes"), "w") as f:
+            f.write(self.RUNTIMES)
+        with open(os.path.join(self.fake, "placed"), "w") as f:
+            f.write(placed)
+        env = dict(os.environ, PL_SIM_RUNTIME="", PATH=bin_dir + ":" + os.environ["PATH"], FAKE=self.fake)
+        return subprocess.run(["sh", os.path.join(TOOLS, "make_gate_simulator.sh")], env=env, capture_output=True, text=True, timeout=60)  # baseline:allow-test-process: the script under test is a shell script
+
+    def placed(self):
+        with open(os.path.join(self.fake, "placed")) as f:
+            return [line.split(" ", 2) for line in f.read().splitlines()]
+
+    def log(self):
+        with open(os.path.join(self.fake, "log")) as f:
+            return f.read().splitlines()
+
+    def test_a_new_base_is_made_on_the_lowest_runtime_not_the_newest(self):
+        done = self.start("")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.placed(), [[self.R270, "NEW0", "PL-gate iPhone 18 Pro"]])
+
+    def test_a_base_on_a_newer_runtime_is_replaced_by_one_on_the_lowest(self):
+        done = self.start(self.R272 + " OLD1 PL-gate iPhone 18 Pro\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.placed(), [[self.R270, "NEW0", "PL-gate iPhone 18 Pro"]])
+
+    def test_a_base_already_on_the_lowest_runtime_is_left_alone(self):
+        done = self.start(self.R270 + " OLD1 PL-gate iPhone 18 Pro\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.placed(), [[self.R270, "OLD1", "PL-gate iPhone 18 Pro"]])
+        self.assertFalse([line for line in self.log() if line.startswith(("xcrun simctl create", "xcrun simctl delete"))])
 
 
 if __name__ == "__main__":
