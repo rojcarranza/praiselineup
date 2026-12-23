@@ -69,7 +69,7 @@ final class ChartFitTests: XCTestCase {
         let tallHeight = fitter.sectionHeight(tall, size: 14, width: columnWidth)
         let shortHeight = fitter.sectionHeight(short, size: 14, width: columnWidth)
         XCTAssertGreaterThan(tallHeight, shortHeight + Self.readyRow + 40, "the fixture needs a short column with room for the footer")
-        let area = CGSize(width: width, height: tallHeight / ChartFitter.slack + 1)
+        let area = CGSize(width: width, height: tallHeight + 1)
         let pages = fitter.pages(size: 14, count: 2, in: area, tail: Self.readyRow)
         XCTAssertEqual(pages.count, 1, "the footer fits under the short column")
         XCTAssertEqual(pages[0].map { $0.count }, [1, 1])
@@ -255,121 +255,127 @@ final class ChartFitTests: XCTestCase {
             ["jesus-lives-thy-terrors-now", "praise-ye-the-lord-tis-good-to-raise", "how-shall-the-young-secure-their-hearts"].contains($0.id)
         }
 
-    /// The size SwiftUI lays `view` out at on a screen of `scale`, offered `proposal`. The test simulator's screen is 3x. Given another scale
-    /// in the environment, SwiftUI stands the chart's text on that scale's pixels, and only the hosting controller's own answer is rounded
-    /// again to the simulator's pixels, so the size is read from inside, from the layout holding the view.
-    @MainActor private func drawnSize(_ view: some View, scale: CGFloat, in proposal: CGSize) -> CGSize {
-        let laidOut = LaidOutSize()
-        _ = UIHostingController(rootView: LaidOutSizeReader(laidOut: laidOut) { view }.environment(\.displayScale, scale)).sizeThatFits(in: proposal)
-        return laidOut.size
-    }
+    /// Intent (the owner's goal for the chart plan: "a measuring error is at most a pixel of overlap, never an extra row"): every text the fit
+    /// measures is as wide as SwiftUI draws it, within a pixel, at every Dynamic Type size on a 2x and a 3x screen: the words of each piece of
+    /// each bundled line and the chord over it, flats and sharps included, and a row of words and a row of chords as tall. The plan places
+    /// each text at its measured width and height, so this is the most a piece can overlap the next.
+    private static let unbounded = CGSize(width: 10_000, height: 10_000)
 
-    /// The fit has to count the rows the chart draws, or a fitted chart runs under the dock. A wrong row count is off by at least a row
-    /// of lyrics. At accessibility sizes the 3x measure runs up to 3% either side of SwiftUI's text, so where a line ends within that much
-    /// of a row's end the fit may count one row more than the chart draws, never one fewer. The chart is drawn on a 3x screen, as an
-    /// iPhone's, and the fit is given that scale.
-    @MainActor func testTheFitMeasuresTheRowsTheChartDraws() {
-        checkTheFitMeasuresTheRowsTheChartDraws(scale: 3)
-    }
-
-    /// The same on a 2x screen, as an iPad's and the iPhone SE's (#1191's follow-up): there the fit measures SwiftUI's own text, so wherever
-    /// it tells how a line is drawn, a line it is sure wraps included, its count is the chart's. Before, it measured each face at
-    /// UIFontMetrics' 2x size where SwiftUI draws the nearest whole point, and counted a line within 3% of its row's end as wrapped, which
-    /// cost iPads and the iPhone SE text sizes and pages.
-    @MainActor func testTheFitMeasuresTheRowsTheChartDrawsOnA2xScreen() {
-        checkTheFitMeasuresTheRowsTheChartDraws(scale: 2)
-    }
-
-    @MainActor private func checkTheFitMeasuresTheRowsTheChartDraws(scale: CGFloat) {
-        for song in Self.drawnSongs {
-            for line in song.chart.sections.flatMap(\.lines) {
-                for lyricsOnly in [false, true] {
-                    for typeSize in Self.typeSizes {
-                        let section = ChartSectionModel(lines: [line])
-                        let fitter = fitter([section], lyricsOnly: lyricsOnly, typeSize.uiKit, scale: scale)
-                        for size in [14, 22] as [CGFloat] {
-                            let items = measured(line, fitter, size: size).items
-                            for width in [300, 400, 560, 770] as [CGFloat] where ChartLineWrap.keepsWordsWhole(items, in: width) {
-                                let chart = PLChordChart(sections: [section], lyricsOnly: lyricsOnly, size: size).environment(
-                                    \.dynamicTypeSize, typeSize.swiftUI)
-                                let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
-                                let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: size, compatibleWith: fitter.traits)
-                                let fitted = fitter.sectionHeight(section, size: size, width: width)
-                                let context =
-                                    "\(song.id) \"\(line.lyrics)\" at \(size) pt \(typeSize.uiKit.rawValue), \(width) wide, lyrics only \(lyricsOnly), \(scale)x"
-                                XCTAssertLessThanOrEqual(drawn, fitted + row * 0.5, context)
-                                let fitTells =
-                                    BarRow(line, beatsPerBar: fitter.beatsPerBar) != nil || fitter.drawsOnOneRow(line, size: size, width: width) != nil
-                                if fitTells, scale < 3 || fitter.sectionHeight(section, size: size, width: width * ChartFitter.measureSpread) == fitted {
-                                    XCTAssertEqual(drawn, fitted, accuracy: row * 0.5, context)
-                                }
+    @MainActor func testTheFitMeasuresEveryTextAsWideAndTallAsSwiftUIDrawsIt() {
+        let flats = [
+            ChartLineModel("[Eb]Amazing [Bb7]grace how [Bbm]sweet the [F#]sound"),
+            ChartLineModel("[Bb][Eb][Ab][Db][Gb][Bbm][Ebm][Abm][Bb7][Eb7][Ab7][Db7][F#][C#][G#][F#m]"),
+        ]
+        var lines = flats + Self.drawnSongs.flatMap { $0.chart.sections.flatMap(\.lines) }
+        lines = Array(Set(lines.filter { BarRow($0, beatsPerBar: 4) == nil }))
+        var failures: [String] = []
+        for scale in [2, 3] as [CGFloat] {
+            for typeSize in DynamicTypeSize.allCases {
+                let fitter = fitter([], lyricsOnly: false, typeSize.uiCategory, scale: scale)
+                for size in [14, 22] as [CGFloat] {
+                    // A row's height is its chord's room over its words' height: the room is at least a chord name's height, and the words are as
+                    // tall as one drawn line of them.
+                    let sample = fitter.linePlan(ChartLineModel("[G]Hg"), size: size, width: 10_000)
+                    if let item = sample.items.first {
+                        let weight = Int(DesignTokens.chart["chord-weight"]!)
+                        let name = PLFont.sansText("G", weight, size * DesignTokens.chart["chord-scale"]!, relativeTo: .body, typeSize: typeSize)
+                        let chordDrawn = drawnSize(name.fixedSize().environment(\.dynamicTypeSize, typeSize), scale: scale, in: Self.unbounded).height
+                        let wordsDrawn = drawnSize(
+                            Text("Hg").font(PLFont.sans(400, size, relativeTo: .body)).fixedSize().environment(\.dynamicTypeSize, typeSize), scale: scale,
+                            in: Self.unbounded
+                        ).height
+                        if chordDrawn > item.chordHeight + 1 / scale + 0.001 {
+                            failures.append("chord row at \(size) pt \(typeSize), \(scale)x: drawn \(chordDrawn), planned \(item.chordHeight)")
+                        }
+                        if abs(wordsDrawn - (item.frame.height - item.chordHeight)) > 1 / scale + 0.001 {
+                            failures.append(
+                                "words row at \(size) pt \(typeSize), \(scale)x: drawn \(wordsDrawn), planned \(item.frame.height - item.chordHeight)")
+                        }
+                    }
+                    for line in lines {
+                        let (pieces, items) = measured(line, fitter, size: size)
+                        for (piece, item) in zip(pieces, items) {
+                            let words = Text(piece.text.isEmpty && line.hasChords ? " " : piece.text).font(PLFont.sans(400, size, relativeTo: .body))
+                            let drawnWords = drawnSize(words.fixedSize().environment(\.dynamicTypeSize, typeSize), scale: scale, in: Self.unbounded).width
+                            if abs(drawnWords - item.width) > 1 / scale + 0.001 {
+                                failures.append("words \"\(piece.text)\" at \(size) pt \(typeSize), \(scale)x: drawn \(drawnWords), measured \(item.width)")
+                            }
+                            guard let chord = piece.chord else { continue }
+                            let weight = Int(DesignTokens.chart["chord-weight"]!)
+                            let chordSize = size * DesignTokens.chart["chord-scale"]!
+                            let name = PLFont.sansText(fitter.display.shown(for: chord), weight, chordSize, relativeTo: .body, typeSize: typeSize)
+                            let padded = name.fixedSize().padding(.trailing, size * 0.35).environment(\.dynamicTypeSize, typeSize)
+                            let drawnChord = drawnSize(padded, scale: scale, in: Self.unbounded).width
+                            if abs(drawnChord - item.chordWidth) > 1 / scale + 0.001 {
+                                failures.append("chord \(chord) at \(size) pt \(typeSize), \(scale)x: drawn \(drawnChord), measured \(item.chordWidth)")
                             }
                         }
                     }
                 }
             }
         }
+        XCTAssertEqual(failures.count, 0, "\(failures.count) texts differ:\n" + failures.prefix(30).joined(separator: "\n"))
     }
 
-    /// The chart builds only the drawing the fit says a line takes (ChartLayout.lineRows), so the fit's answer has to be what ViewThatFits
-    /// would choose from SwiftUI's own measure: one row where the one-row drawing fits the column, wrapped where it does not. Where the
-    /// fit's measure cannot tell, it gives no answer and the chart measures the line itself.
-    @MainActor func testTheFitTellsHowTheChartDrawsEachLine() {
-        checkTheFitTellsHowTheChartDrawsEachLine(scale: 3)
-    }
-
-    /// The same on a 2x screen, where the fit measures SwiftUI's own widths (#1191's follow-up): it gives an answer for every column more
-    /// than a pixel wider or narrower than the one-row drawing.
-    @MainActor func testTheFitTellsHowTheChartDrawsEachLineOnA2xScreen() {
-        checkTheFitTellsHowTheChartDrawsEachLine(scale: 2)
-    }
-
-    /// Below 3x (#1191's follow-up) SwiftUI draws a flat or sharp in the system font at the chord's unrounded scaled size, so the fit has to measure it there to stay within a pixel of the chart.
-    /// The drawn songs hold no flat or sharp chord.
-    @MainActor func testTheFitTellsHowTheChartDrawsALineWithFlatAndSharpChordsOnA2xScreen() {
-        let lines = [
-            "[Eb]Amazing [Bb7]grace how [Bbm]sweet the [F#]sound",
-            "[Bb]Lord we [Ab]lift your [C#m7]name on [Eb]high",
-            // Each flat adds the same drift, so a row of them shows a font size off by a fraction of a point.
-            "[Bb][Eb][Ab][Db][Gb][Bbm][Ebm][Abm][Bb7][Eb7][Ab7][Db7][F#][C#][G#][F#m]",
-        ]
-        for text in lines {
-            checkTheFitTellsHowTheChartDrawsThisLine(ChartLineModel(text), in: "flats", scale: 2)
-        }
-    }
-
-    @MainActor private func checkTheFitTellsHowTheChartDrawsEachLine(scale: CGFloat) {
-        for song in Self.drawnSongs {
-            for line in song.chart.sections.flatMap(\.lines) where BarRow(line, beatsPerBar: song.beatsPerBar) == nil {
-                checkTheFitTellsHowTheChartDrawsThisLine(line, in: song.id, scale: scale)
-            }
-        }
-    }
-
-    @MainActor private func checkTheFitTellsHowTheChartDrawsThisLine(_ line: ChartLineModel, in songID: String, scale: CGFloat) {
-        for lyricsOnly in [false, true] {
-            for typeSize in Self.typeSizes {
-                let section = ChartSectionModel(lines: [line])
-                let fitter = fitter([section], lyricsOnly: lyricsOnly, typeSize.uiKit, scale: scale)
-                for size in [14, 22] as [CGFloat] {
-                    // The one-row drawing's own width: ViewThatFits takes it where the column is at least this wide.
-                    let oneRow = PLChordChart(sections: [section], lyricsOnly: lyricsOnly, size: size, lineRows: [line: true]).fixedSize()
-                        .environment(\.dynamicTypeSize, typeSize.swiftUI)
-                    let drawn = drawnSize(oneRow, scale: scale, in: CGSize(width: 10_000, height: 10_000)).width
-                    let context =
-                        "\(songID) \"\(line.lyrics)\" at \(size) pt \(typeSize.uiKit.rawValue), \(drawn) wide, lyrics only \(lyricsOnly), \(scale)x"
-                    XCTAssertNotEqual(fitter.drawsOnOneRow(line, size: size, width: drawn), false, "fits one row, but the fit wraps it: " + context)
-                    XCTAssertNotEqual(
-                        fitter.drawsOnOneRow(line, size: size, width: drawn.nextDown), true,
-                        "is wider than the column, but the fit keeps it on one row: " + context)
-                    if scale < 3 {
-                        let pixels = 2 / scale
-                        XCTAssertEqual(fitter.drawsOnOneRow(line, size: size, width: drawn + pixels), true, "two pixels to spare: " + context)
-                        XCTAssertEqual(fitter.drawsOnOneRow(line, size: size, width: drawn - pixels), false, "two pixels short: " + context)
+    /// Intent (the owner's goal for the chart plan: "a measuring error is at most a pixel of overlap, never an extra row"): a section's name and
+    /// its note take the height the fit plans, whether the note is short, wraps under the name, or stands alone wider than the column. The
+    /// heading is drawn left to its own layout (no plan), since the chart frames a planned heading to the plan.
+    @MainActor func testAHeadingIsDrawnAsTallAsItsPlan() {
+        let notes = ["build", "softly, with the keyboard only, then the whole band comes in", "all in one breath without stopping for the second line"]
+        var failures: [String] = []
+        var wrapped = 0
+        for scale in [2, 3] as [CGFloat] {
+            for typeSize in [DynamicTypeSize.large, .xxxLarge, .accessibility1, .accessibility3, .accessibility5] {
+                for label in [nil, "Verse 1", "Pre-chorus"] as [String?] {
+                    for note in notes {
+                        let section = ChartSectionModel(label: label, note: note, lines: [])
+                        let fitter = fitter([section], lyricsOnly: false, typeSize.uiCategory, scale: scale)
+                        for width in [300, 397, 560] as [CGFloat] {
+                            let drawn = drawnSize(
+                                PLChordChart(sections: [section], size: 14).environment(\.dynamicTypeSize, typeSize), scale: scale,
+                                in: CGSize(width: width, height: .greatestFiniteMagnitude)
+                            ).height
+                            let planned = fitter.headingPlan(section, size: 14, width: width).header?.height ?? 0
+                            let short = ChartSectionModel(label: label, note: "build", lines: [])
+                            if planned > 2 * (fitter.headingPlan(short, size: 14, width: width).header?.height ?? 0) { wrapped += 1 }
+                            if abs(drawn - planned) > 2 / scale + 0.001 {
+                                failures.append("\(label ?? "no name") \"\(note)\" \(typeSize) \(width) \(scale)x: drawn \(drawn), planned \(planned)")
+                            }
+                        }
                     }
                 }
             }
         }
+        XCTAssertGreaterThan(wrapped, 0, "no heading wrapped its note, so nothing here tests a wrapped one")
+        XCTAssertEqual(failures.count, 0, "\(failures.count) headings differ:\n" + failures.prefix(30).joined(separator: "\n"))
+    }
+
+    /// Intent (the owner's goal for the chart plan): the fit plans each line as SwiftUI lays it out, so a section's planned height is as tall as
+    /// the chart draws it, on a 2x and a 3x screen, at every Dynamic Type size and in columns of several widths. The chart takes the plan's
+    /// headings and whole-segment lines (`onlyWholeSegmentLines`) and leaves every other line to its own wrapping, since the chart frames each
+    /// planned block to the plan and only a line left alone can show a measuring error. The headings are checked in
+    /// testAHeadingIsDrawnAsTallAsItsPlan and the whole-segment rows in testTheFitMeasuresEveryTextAsWideAndTallAsSwiftUIDrawsIt.
+    @MainActor func testASectionIsDrawnAsTallAsItsPlan() {
+        var failures: [String] = []
+        for song in Self.drawnSongs {
+            for scale in [2, 3] as [CGFloat] {
+                for typeSize in DynamicTypeSize.allCases {
+                    let section = ChartSectionModel(label: "Verse 1", note: "build", lines: song.chart.sections.flatMap(\.lines))
+                    let fitter = fitter([section], lyricsOnly: false, typeSize.uiCategory, scale: scale)
+                    for width in [300, 397, 560, 770] as [CGFloat] {
+                        let wholeSegments = fitter.plan(of: [section], size: 14, width: width).onlyWholeSegmentLines()
+                        let chart = PLChordChart(sections: [section], size: 14, plan: wholeSegments).environment(\.dynamicTypeSize, typeSize)
+                        let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+                        let planned = fitter.sectionHeight(section, size: 14, width: width)
+                        let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: 14, compatibleWith: fitter.traits)
+                        if abs(drawn - planned) > pixelRoundingBound(blocks: section.lines.count + 3, scale: scale, row: row) {
+                            failures.append("\(song.id) \(typeSize) \(width) \(scale)x: natural \(drawn), planned \(planned)")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(failures.count, 0, failures.prefix(30).joined(separator: "\n"))
     }
 
     /// A short chart in an iPad mini's song column at the largest text size has height to spare, so the fit used to grow the text until
@@ -435,12 +441,16 @@ final class ChartFitTests: XCTestCase {
                     let section = ChartSectionModel(lines: [line])
                     let fitter = fitter([section], lyricsOnly: lyricsOnly, .accessibilityExtraExtraExtraLarge, scale: scale)
                     wrapped = wrapped || !ChartLineWrap.keepsWordsWhole(measured(line, fitter, size: 20).items, in: width)
-                    let chart = PLChordChart(sections: [section], lyricsOnly: lyricsOnly, size: 20).environment(\.dynamicTypeSize, .accessibility5)
+                    let wholeSegments = fitter.plan(of: [section], size: 20, width: width).onlyWholeSegmentLines()
+                    let chart = PLChordChart(sections: [section], lyricsOnly: lyricsOnly, size: 20, plan: wholeSegments)
+                        .environment(\.dynamicTypeSize, .accessibility5)
                     let drawn = drawnSize(chart, scale: scale, in: CGSize(width: width, height: .greatestFiniteMagnitude))
                     let context = "\(song.id) \"\(line.lyrics)\", lyrics only \(lyricsOnly), \(scale)x"
                     XCTAssertLessThanOrEqual(drawn.width, width, context)
                     let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: 20, compatibleWith: fitter.traits)
-                    XCTAssertLessThanOrEqual(drawn.height, fitter.sectionHeight(section, size: 20, width: width) + row * 0.5, context)
+                    XCTAssertEqual(
+                        drawn.height, fitter.sectionHeight(section, size: 20, width: width), accuracy: pixelRoundingBound(blocks: 4, scale: scale, row: row),
+                        context)
                 }
             }
         }
@@ -759,7 +769,7 @@ final class ChartFitTests: XCTestCase {
                 guard layout.pages.count > 1, let columnCount = layout.pages.first?.count, columnCount > 1 else { continue }
                 let width = fitter.columnWidth(layout.size, count: columnCount, in: CGSize(width: area.width, height: area.height - pageInset))
                 let gap = layout.size * ChartSpacing.section
-                let height = (area.height - pageInset) * ChartFitter.slack
+                let height = area.height - pageInset
                 for page in layout.pages {
                     for (i, column) in page.enumerated() where i < page.count - 1 && !(page[i + 1].isEmpty) {
                         let used = column.enumerated().reduce(CGFloat(0)) {
@@ -784,7 +794,7 @@ final class ChartFitTests: XCTestCase {
                 sections: song.chart.sections.anchoredToChart, display: .identity, lyricsOnly: false, showNotes: true, credits: song.credits,
                 traits: UITraitCollection(preferredContentSizeCategory: .large), beatsPerBar: song.beatsPerBar)
             let width = fitter.columnWidth(14, count: 1, in: area)
-            let height = area.height * ChartFitter.slack
+            let height = area.height
             // The last page's column is shorter by the credits, and a section split there was split before this fix too.
             let parts = fitter.pages(size: 14, count: 1, in: area, tail: 0).dropLast().flatMap { $0 }.flatMap { $0 }
             for part in parts where part.continues != nil {
@@ -815,24 +825,5 @@ final class ChartFitTests: XCTestCase {
         let area = CGSize(width: 362, height: 900)
         XCTAssertTrue(fitter.fits(size: 14, columns: 1, in: area))
         XCTAssertFalse(fitter.fits(size: 30, columns: 1, in: area), "the tag is wider than the column at 30 pt")
-    }
-}
-
-/// What `LaidOutSizeReader` read.
-private final class LaidOutSize {
-    var size: CGSize = .zero
-}
-
-/// Holds one view and keeps the size SwiftUI lays it out at (ChartFitTests.drawnSize).
-private struct LaidOutSizeReader: Layout {
-    let laidOut: LaidOutSize
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        laidOut.size = subviews[0].sizeThatFits(proposal)
-        return laidOut.size
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews[0].place(at: bounds.origin, proposal: proposal)
     }
 }

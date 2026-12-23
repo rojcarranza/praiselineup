@@ -8,9 +8,8 @@ struct ChartLayout: Equatable {
     var size: CGFloat
     /// pages[page][column] = the sections (split where a section was taller than a column).
     var pages: [[[ChartSectionModel]]]
-    /// How the chart draws each line of words at this size in these columns, where the fit can tell (`ChartFitter.drawsOnOneRow`): true on
-    /// one row as whole segments, false wrapped between words. The chart builds only that drawing; a line left out it measures itself.
-    var lineRows: [ChartLineModel: Bool] = [:]
+    /// Where everything of the chart stands at this size in these columns; the chart draws it and decides nothing.
+    var plan = ChartPlan()
     var columns: Int { pages.first?.count ?? 1 }
     var isPaged: Bool { pages.count > 1 }
     var fitsOnePage: Bool { pages.count <= 1 }
@@ -29,23 +28,17 @@ struct ChartFitter {
     var credits: [String] = []
     var traits: UITraitCollection = .current
     var beatsPerBar = 4
-    /// The screen's scale. Below 3x the fit measures text as SwiftUI lays it out on that screen (`measuresAsDrawn`). It stays out of `traits`,
-    /// from which the fit's fonts are scaled: UIFontMetrics given a scale rounds a size to its pixels (25.5 pt at 2x, 25.33 at 3x).
+    /// The screen's scale; the fit measures text as SwiftUI lays it out on that screen, on its pixels. 0, as a test names only a text size, is 3x.
+    /// It stays out of `traits`, from which the fit's fonts are scaled: UIFontMetrics given a scale rounds a size to its pixels (25.5 pt at 2x, 25.33 at 3x).
     var displayScale: CGFloat = 0
 
     static let largestSize: CGFloat = 30
     /// The largest size Fit to screen enlarges a short song to on an iPhone: the app's normal chart size. Long songs still shrink below it.
     static let iphoneFitLimit: CGFloat = 18
-    /// Analytic measuring is a point or two off SwiftUI's; this keeps the fitted chart inside the screen.
-    static let slack: CGFloat = 0.97
     /// A column under this share of its height is mostly empty: the section after it is split into it rather than moved whole.
     static let mostlyEmpty: CGFloat = 1.0 / 3
     /// Auto takes one column where two would make each narrower than this many text sizes (PLS-585).
     static let minColumnSizes: CGFloat = 7
-    /// At 3x this measure of a line runs up to this factor either side of SwiftUI's text, as measured at the accessibility sizes: it scales each
-    /// face to UIFontMetrics' size, where SwiftUI draws the nearest whole point. A line that ends within this factor of its row's end may be
-    /// drawn either way (`drawsOnOneRow`, `measuredLineHeight`).
-    static let measureSpread: CGFloat = 1.03
 
     /// `columns` 0 means auto: two columns (three where the area is 900 pt wide or more and they give larger text), except in the three cases `layout` names.
     /// `tail` is what must follow the last section in its last column (the Mark ready row); the credits are measured here.
@@ -64,7 +57,18 @@ struct ChartFitter {
                 in: area, smallest: smallest, columns: columns, fit: false, fixedSize: smallest, tail: tail, pageInset: pageInset,
                 maxColumns: maxColumns, linesStayWhole: linesStayWhole, largest: largest)
         }
-        chosen.lineRows = lineRows(size: chosen.size, width: columnWidth(chosen.size, count: chosen.columns, in: area))
+        // A page's columns are as wide as its own count of columns leaves them (the last page may hold fewer than the others), so each page
+        // is planned at its own width and the credits at the last page's.
+        var plan = ChartPlan()
+        for columns in chosen.pages.isEmpty ? [[]] : chosen.pages {
+            let planned = self.plan(of: Array(columns.joined()), size: chosen.size, width: columnWidth(chosen.size, count: max(columns.count, 1), in: area))
+            plan.headings.merge(planned.headings) { $1 }
+            plan.lines.merge(planned.lines) { $1 }
+            plan.creditsHeight = planned.creditsHeight
+            plan.credits = planned.credits
+            plan.inputs = planned.inputs
+        }
+        chosen.plan = plan
         return chosen
     }
 
@@ -76,7 +80,7 @@ struct ChartFitter {
         layout.pages.indices.allSatisfy { i in
             let last = i == layout.pages.count - 1
             // Packing adds up the same heights against the last column's shorter room, so a page filled to the point can differ in the last digits.
-            return pageHeight(layout.pages[i], size: layout.size, in: area, tail: last ? tail : 0, credits: last) <= area.height * Self.slack + 0.01
+            return pageHeight(layout.pages[i], size: layout.size, in: area, tail: last ? tail : 0, credits: last) <= area.height + 0.01
         }
     }
 
@@ -138,32 +142,24 @@ struct ChartFitter {
         }
     }
 
-    /// How the chart draws `line` in a column `width` wide: true on one row as whole segments, false wrapped between words, as ViewThatFits
-    /// would choose from SwiftUI's own measure; nil where this measure cannot tell (testTheFitTellsHowTheChartDrawsEachLine). At 3x it runs a
-    /// little either side of SwiftUI's text at the accessibility sizes, so a line that ends within 3% of the row's end is nil; below 3x it
-    /// measures SwiftUI's own widths, so only a line that ends within a pixel of the row's end is.
-    func drawsOnOneRow(_ line: ChartLineModel, size: CGFloat, width: CGFloat) -> Bool? {
-        let hasChords = !lyricsOnly && line.hasChords
-        if measuresAsDrawn {
-            let drawn = oneRowWidth(line, size: size, hasChords: hasChords)
-            if drawn < width - 1 / displayScale { return true }
-            if drawn > width + 1 / displayScale { return false }
-            return nil
-        }
-        if oneRowWidth(line, size: size, hasChords: hasChords) * Self.measureSpread <= width { return true }
-        if oneRowWidth(line, size: size, hasChords: hasChords, rounded: false) / Self.measureSpread > width { return false }
-        return nil
+    /// Whether `line` is drawn on one row as whole segments in a column `width` wide: where its one-row drawing is no wider than the column.
+    /// A line with a chord this person added is always drawn word by word, which is where such a chord stands (PLS-171).
+    func drawsOnOneRow(_ line: ChartLineModel, size: CGFloat, width: CGFloat) -> Bool {
+        line.added.isEmpty && oneRowWidth(line, size: size, hasChords: !lyricsOnly && line.hasChords) <= width + 0.001
     }
 
-    /// `drawsOnOneRow` for every line the chart draws as words: not a bar row, nor a line of a section drawn as a repeat.
-    private func lineRows(size: CGFloat, width: CGFloat) -> [ChartLineModel: Bool] {
-        var rows: [ChartLineModel: Bool] = [:]
-        for section in sections where section.repeatOf == nil {
-            for line in section.lines where BarRow(line, beatsPerBar: beatsPerBar) == nil {
-                rows[line] = drawsOnOneRow(line, size: size, width: width)
-            }
+    /// The plan of every line and heading of `sections` at `size` in columns `width` wide, and of the credits.
+    func plan(of sections: [ChartSectionModel], size: CGFloat, width: CGFloat) -> ChartPlan {
+        var plan = ChartPlan()
+        for section in sections {
+            plan.headings[ChartPlan.headingKey(section)] = headingPlan(section, size: size, width: width)
+            guard section.repeatOf == nil else { continue }
+            for line in section.lines where plan.lines[line] == nil { plan.lines[line] = linePlan(line, size: size, width: width) }
         }
-        return rows
+        plan.creditsHeight = creditsHeight(width: width)
+        plan.credits = creditPlans(width: width)
+        plan.inputs = ChartPlan.Inputs(lyricsOnly: lyricsOnly, showNotes: showNotes, beatsPerBar: beatsPerBar, display: display, size: size)
+        return plan
     }
 
     /// The largest size from `size` down that keeps every word narrower than its column, never below `smallest`. A size a person set
@@ -204,7 +200,7 @@ struct ChartFitter {
     /// page cannot hold them. With `limitPages` 1 everything goes into one page and the last column simply overflows (scrolling).
     func pages(size: CGFloat, count: Int, in area: CGSize, tail: CGFloat = 0, limitPages: Int = .max) -> [[[ChartSectionModel]]] {
         let width = columnWidth(size, count: count, in: area)
-        let columnHeight = area.height * Self.slack
+        let columnHeight = area.height
         if limitPages <= 1 {
             var rest = sections
             return [packPage(&rest, height: columnHeight, lastHeight: columnHeight, count: count, width: width, size: size, overflow: true)]
@@ -256,21 +252,32 @@ struct ChartFitter {
         return pages
     }
 
-    /// The credit lines at the width of the column they stand under, a long one wrapping. `plText` sets a wrapped credit's rows apart by the
-    /// style's line height less the face's own, scaled with the body text: 4 pt a row at Accessibility XXL, where each credit wraps.
-    private func creditsHeight(width: CGFloat) -> CGFloat {
-        guard !credits.isEmpty else { return 0 }
+    /// The credit lines at the width of the column they stand under, a long one broken into rows as Core Text breaks it. `plText` sets a wrapped
+    /// credit's rows apart by the style's line height less the face's own, scaled with the body text: 4 pt a row at Accessibility XXL. The
+    /// chart places each row itself at that pitch, so SwiftUI's own rounding of the spacing, which on a 2x screen differs from the exact pitch by
+    /// up to a pixel a row, does not decide the height.
+    func creditPlans(width: CGFloat) -> [ChartCreditPlan] {
         let style = PLText.caption.token
         let face = font(PLFont.faceName(family: style.family, weight: style.weight), style.size, .caption1)
         let rowGap = max(0, (style.lineHeight - style.size * 1.2) * scaled(1, .body))
-        let lines = credits.reduce(CGFloat(0)) { total, credit in
-            let wrapped = (credit as NSString).boundingRect(
-                with: CGSize(width: max(width, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: face], context: nil
-            ).height
-            let rows = max(1, (wrapped / face.lineHeight).rounded())
-            return total + max(wrapped.rounded(.up), face.lineHeight.rounded(.up)) + (rows - 1) * rowGap
+        return credits.map { credit in
+            let typesetter = CTTypesetterCreateWithAttributedString(NSAttributedString(string: credit, attributes: [.font: face]))
+            let text = credit as NSString
+            var rows: [String] = []
+            var start = 0
+            while start < text.length {
+                let count = max(CTTypesetterSuggestLineBreak(typesetter, start, Double(max(width, 1))), 1)
+                rows.append(text.substring(with: NSRange(location: start, length: count)).trimmingCharacters(in: .whitespaces))
+                start += count
+            }
+            return ChartCreditPlan(
+                text: credit, rows: rows.isEmpty ? [credit] : rows, rowHeight: onPixels(face.lineHeight), pitch: onPixels(face.lineHeight + rowGap))
         }
-        return lines + CGFloat(credits.count - 1) * 2 + PLSpace.s4
+    }
+
+    private func creditsHeight(width: CGFloat) -> CGFloat {
+        guard !credits.isEmpty else { return 0 }
+        return creditPlans(width: width).reduce(0) { $0 + $1.height } + CGFloat(credits.count - 1) * 2 + PLSpace.s4
     }
 
     /// What a page draws: its tallest column, where on the last page the last column also holds the credits and `tail`.
@@ -357,6 +364,9 @@ struct ChartFitter {
 
     // MARK: Measuring
 
+    /// The screen's scale the fit measures on.
+    private var scale: CGFloat { displayScale > 0 ? displayScale : 3 }
+
     private func scaled(_ size: CGFloat, _ style: UIFont.TextStyle) -> CGFloat {
         UIFontMetrics(forTextStyle: style).scaledValue(for: size, compatibleWith: traits)
     }
@@ -364,73 +374,88 @@ struct ChartFitter {
     /// The size the chart's face is drawn at. SwiftUI draws a Dynamic Type face (`Font.custom(_:size:relativeTo:)`) at the whole point nearest
     /// UIFontMetrics' size: 25 pt where UIFontMetrics gives a 2x screen 25.5. Given a scale of 1, UIFontMetrics rounds to whole points itself.
     private func faceSize(_ size: CGFloat, _ style: UIFont.TextStyle) -> CGFloat {
-        guard measuresAsDrawn else { return scaled(size, style) }
-        return UIFontMetrics(forTextStyle: style).scaledValue(for: size, compatibleWith: traits.modifyingTraits { $0.displayScale = 1 })
+        UIFontMetrics(forTextStyle: style).scaledValue(for: size, compatibleWith: traits.modifyingTraits { $0.displayScale = 1 })
     }
 
     private func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle) -> UIFont {
-        MeasureCache.shared.font(name, size, style, traits.preferredContentSizeCategory, asDrawn: measuresAsDrawn) {
+        MeasureCache.shared.font(name, size, style, traits.preferredContentSizeCategory) {
             UIFont(name: name, size: faceSize(size, style)) ?? UIFont.systemFont(ofSize: faceSize(size, style))
         }
     }
 
     /// Up to the screen's next whole pixel, where SwiftUI stands each text's width and height.
     private func onPixels(_ length: CGFloat) -> CGFloat {
-        (length * displayScale).rounded(.up) / displayScale
+        (length * scale).rounded(.up) / scale
     }
 
     private func lineHeight(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle) -> CGFloat {
-        let height = font(name, size, style).lineHeight
-        return measuresAsDrawn ? onPixels(height) : height.rounded(.up)
+        onPixels(font(name, size, style).lineHeight)
     }
 
     /// With `asName`, as `PLFont.sansText` draws a chord's name: the characters the face lacks, such as ♭ and ♯, in the system font, which
     /// `sansText` sizes with UIFontMetrics itself.
     private func textWidth(_ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, asName: Bool = false) -> CGFloat {
-        let width = MeasureCache.shared.width(text, name, size, style, traits.preferredContentSizeCategory, asDrawn: measuresAsDrawn, asName: asName) {
+        let width = MeasureCache.shared.width(text, name, size, style, traits.preferredContentSizeCategory, asName: asName) {
             let face = font(name, size, style)
             let attributed =
                 asName ? PLFont.sansAttributed(text, face: face, systemSize: scaled(size, style)) : NSAttributedString(string: text, attributes: [.font: face])
-            guard measuresAsDrawn else { return asName ? attributed.size().width : (text as NSString).size(withAttributes: [.font: face]).width }
             // SwiftUI's Text takes its width from Core Text's line. NSString's differs from it in the last digits, so a width that lands on
             // a pixel stood on the next pixel in one measure and not the other: "well with my " at 25 pt.
             return CGFloat(CTLineGetTypographicBounds(CTLineCreateWithAttributedString(attributed), nil, nil, nil))
         }
-        return measuresAsDrawn ? onPixels(width) : width
+        return onPixels(width)
     }
 
+    /// The height of a section: its heading blocks and lines as planned, a line's gap apart.
     func sectionHeight(_ s: ChartSectionModel, size: CGFloat, width: CGFloat) -> CGFloat {
-        var h: CGFloat = 0
+        let lines = s.repeatOf == nil ? s.lines.map { lineExtent($0, size: size, width: width) } : []
+        return ChartPlan.sectionHeight(
+            heading: headingPlan(s, size: size, width: width), lines: lines, isRepeat: s.repeatOf != nil, lineGap: size * ChartSpacing.line)
+    }
+
+    private func chipHeight(_ size: CGFloat) -> CGFloat {
+        lineHeight("Newsreader-MediumItalic", size * 0.72, .caption1) + 2
+    }
+
+    /// A section's heading blocks as PLChordChart draws them: the name with its note (the note under a name it does not fit beside), or the
+    /// carried-on name, and a repeat's sign.
+    func headingPlan(_ s: ChartSectionModel, size: CGFloat, width: CGFloat) -> ChartHeadingPlan {
+        var plan = ChartHeadingPlan()
         let spacing = size * ChartSpacing.line
-        let chipHeight = lineHeight("Newsreader-MediumItalic", size * 0.72, .caption1) + 2
         if s.label != nil || (showNotes && s.note != nil) {
             let tagH = s.label == nil ? 0 : tagHeight(size)
-            let noteH = showNotes && s.note != nil ? chipHeight : 0
-            if let label = s.label, showNotes, let note = s.note,
-                tagWidth(label, size) + PLSpace.s4 + textWidth(note, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 > width
+            // A note wider than the column wraps inside its chip, whose two points of padding stand once around its rows.
+            let noteRows: CGFloat = {
+                guard let note = s.note, showNotes else { return 1 }
+                let face = font("Newsreader-MediumItalic", size * 0.72, .caption1)
+                let wrapped = (note as NSString).boundingRect(
+                    with: CGSize(width: max(width - 16, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin,
+                    attributes: [.font: face], context: nil
+                ).height
+                return max((wrapped / face.lineHeight).rounded(), 1)
+            }()
+            let noteH = showNotes && s.note != nil ? (chipHeight(size) - 2) * noteRows + 2 : 0
+            // A note with no name stands alone, so it wraps in the column like a stacked one.
+            if showNotes, let note = s.note,
+                s.label == nil
+                    || tagWidth(s.label ?? "", size) + PLSpace.s4 + textWidth(note, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 > width
             {
-                h += tagH + spacing + noteH  // the note stands under a tag it does not fit beside
+                plan.header = ChartHeadingBlock(stacked: true, height: tagH + (s.label == nil ? 0 : spacing) + noteH)
             } else {
-                h += max(tagH, noteH)
+                plan.header = ChartHeadingBlock(stacked: false, height: max(tagH, noteH))
             }
         } else if let carried = s.continues {
-            h += tagWordsHeight(
+            plan.header = tagWords(
                 tag: carried, wordsWidth: textWidth(ChartSectionModel.continuedWord, "Figtree-SemiBold", size * 0.85, .body), icon: false, size: size,
                 width: width)
         }
         if let again = s.repeatOf {
-            h +=
-                (h > 0 ? spacing : 0)
-                + tagWordsHeight(
-                    tag: ChartSectionModel.withoutCount(again),
-                    wordsWidth: textWidth(ChartSectionModel.againWord(count: s.repeatCount), "Figtree-SemiBold", size * 0.85, .body), icon: true, size: size,
-                    width: width)
-            return h
+            plan.again = tagWords(
+                tag: ChartSectionModel.withoutCount(again),
+                wordsWidth: textWidth(ChartSectionModel.againWord(count: s.repeatCount), "Figtree-SemiBold", size * 0.85, .body), icon: true, size: size,
+                width: width)
         }
-        for line in s.lines {
-            h += (h > 0 ? spacing : 0) + self.lineHeight(line, size: size, width: width, chipHeight: chipHeight)
-        }
-        return h
+        return plan
     }
 
     /// A section name's tag as PLChordChart.tag draws it: the name in capitals, tracked, with its padding at the sides.
@@ -441,12 +466,12 @@ struct ChartFitter {
     }
 
     /// A tag with its words after it (PLChordChart.tagRow): one row, or the words under the tag where the column is too narrow for both.
-    private func tagWordsHeight(tag: String, wordsWidth: CGFloat, icon: Bool, size: CGFloat, width: CGFloat) -> CGFloat {
+    private func tagWords(tag: String, wordsWidth: CGFloat, icon: Bool, size: CGFloat, width: CGFloat) -> ChartHeadingBlock {
         let gap = size * SectionTag.rowGap
         let words = wordsWidth + (icon ? size * 0.8 + gap : 0)
         let wordsHeight = max(lineHeight("Figtree-SemiBold", size * 0.85, .body), icon ? size * 0.8 : 0)
-        if tagWidth(tag, size) + gap + words <= width { return max(tagHeight(size), wordsHeight) }
-        return tagHeight(size) + size * ChartSpacing.line + wordsHeight
+        if tagWidth(tag, size) + gap + words <= width { return ChartHeadingBlock(stacked: false, height: max(tagHeight(size), wordsHeight)) }
+        return ChartHeadingBlock(stacked: true, height: tagHeight(size) + size * ChartSpacing.line + wordsHeight)
     }
 
     private func tagHeight(_ size: CGFloat) -> CGFloat {
@@ -466,16 +491,14 @@ struct ChartFitter {
         textWidth("-", "Figtree-Regular", size, .body)
     }
 
-    /// Each piece as the chart's line layout measures it. At 3x each width is rounded up to a whole point; below 3x the widths are SwiftUI's own.
+    /// Each piece as the chart's line layout measures it.
     func wrapItems(_ pieces: [ChartLinePiece], size: CGFloat, hasChords: Bool) -> [ChartLineWrap.Item] {
         let joins = SplitWord.joins(pieces)
-        let round: (CGFloat) -> CGFloat = measuresAsDrawn ? { $0 } : { $0.rounded(.up) }
         return zip(pieces, joins).map { piece, joins in
             ChartLineWrap.Item(
-                width: round(lyricWidth(piece.text, size: size, hasChords: hasChords)),
-                chordWidth: piece.chord.map { round(chordWidth($0, size: size)) } ?? 0, startsWord: piece.startsWord,
-                hyphen: hasChords && joins ? hyphenWidth(size: size) : 0, blank: piece.text.isEmpty,
-                hyphenSlack: hasChords && joins && !measuresAsDrawn ? 1 : 0)
+                width: lyricWidth(piece.text, size: size, hasChords: hasChords),
+                chordWidth: piece.chord.map { chordWidth($0, size: size) } ?? 0, startsWord: piece.startsWord,
+                hyphen: hasChords && joins ? hyphenWidth(size: size) : 0, blank: piece.text.isEmpty)
         }
     }
 
@@ -503,94 +526,165 @@ struct ChartFitter {
         return CGFloat(rows) * boxH + CGFloat(rows - 1) * size * BarGrid.gap + size * ChartSpacing.underChord
     }
 
-    /// The width of a line drawn on one row as whole segments, each with room for its chord (PLChartSegmentLayout), a syllable split from
-    /// the rest of its word with room for the hyphen between (PLSplitWordLayout), and its note after them; with `rounded` at 3x, each segment
-    /// and each hyphen's reach rounded up to a whole point. Below 3x the widths are SwiftUI's own and stay as they are.
-    private func oneRowWidth(_ line: ChartLineModel, size: CGFloat, hasChords: Bool, rounded: Bool = true) -> CGFloat {
+    /// The width of a line drawn on one row as whole segments, each with room for its chord (`ChartLinePlan.Kind.wholeSegments`), a syllable split from
+    /// the rest of its word with room for the hyphen between, and its note after them.
+    private func oneRowWidth(_ line: ChartLineModel, size: CGFloat, hasChords: Bool) -> CGFloat {
         let noteWidth = showNotes ? line.note.map { textWidth($0, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 + size * 0.6 } : nil
+        return oneRowRuns(line, size: size, hasChords: hasChords).reduce(noteWidth ?? 0) { $0 + $1.width }
+    }
+
+    /// The runs of a one-row line, each a part alone or a syllable with the rest of its word: its segments' widths, and the hyphen's room.
+    private func oneRowRuns(
+        _ line: ChartLineModel, size: CGFloat, hasChords: Bool
+    ) -> [(run: Range<Int>, widths: [CGFloat], syllable: CGFloat, room: CGFloat?, width: CGFloat)] {
         let segments = line.segments
-        func round(_ w: CGFloat) -> CGFloat { rounded && !measuresAsDrawn ? w.rounded(.up) : w }
         func words(_ i: Int) -> CGFloat { lyricWidth(segments[i].text, size: size, hasChords: hasChords) }
         func width(_ i: Int) -> CGFloat {
             guard hasChords, let c = segments[i].chord else { return words(i) }
             return max(words(i), chordWidth(c, size: size))
         }
         let next = hasChords ? SplitWord.nextSyllable(segments.map(\.text)) : segments.map { _ in nil }
-        return SplitWord.runs(next).reduce(noteWidth ?? 0) { total, run in
+        return SplitWord.runs(next).map { run in
             let widths = run.map(width)
-            var w = widths.map(round).reduce(0, +)
             let syllable = words(run.lowerBound)
-            if next[run.lowerBound] != nil, let room = SplitWord.hyphenRoom(gap: widths.reduce(0, +) - syllable, hyphen: hyphenWidth(size: size)) {
-                w = max(w, round(syllable + room))
+            var total = widths.reduce(0, +)
+            var room: CGFloat?
+            if next[run.lowerBound] != nil, let hyphen = SplitWord.hyphenRoom(gap: total - syllable, hyphen: hyphenWidth(size: size)) {
+                room = hyphen
+                total = max(total, syllable + hyphen)
             }
-            return total + w
+            return (run, widths, syllable, room, total)
         }
     }
 
     /// Packing asks the height of the same line at the same size and width many times over (each size tried, each column count, both packings
-    /// of a page, each line added to a split section); measuring it each time made fitting every bundled song in three iPhone areas take 40 s
-    /// in a test build. `chipHeight` follows from the size and the text size, both in the key.
-    private func lineHeight(_ line: ChartLineModel, size: CGFloat, width: CGFloat, chipHeight: CGFloat) -> CGFloat {
+    /// of a page, each line added to a split section); planning it each time made fitting every bundled song in three iPhone areas take 40 s
+    /// in a test build. The key holds everything a plan depends on.
+    private func lineExtent(_ line: ChartLineModel, size: CGFloat, width: CGFloat) -> ChartLinePlan {
         let key = MeasureCache.LineKey(
             line: line, size: size, width: width, lyricsOnly: lyricsOnly, showNotes: showNotes, display: display, beatsPerBar: beatsPerBar,
-            category: traits.preferredContentSizeCategory, scale: displayScale)
-        return MeasureCache.shared.lineHeight(key) { measuredLineHeight(line, size: size, width: width, chipHeight: chipHeight) }
+            category: traits.preferredContentSizeCategory, scale: scale)
+        // Only what a height needs is kept: a plan's frames would hold several times the memory of every size and width packing tries.
+        return MeasureCache.shared.linePlan(key) {
+            let plan = linePlan(line, size: size, width: width)
+            return ChartLinePlan(kind: plan.kind, height: plan.height, gap: plan.gap)
+        }
     }
 
-    private func measuredLineHeight(_ line: ChartLineModel, size: CGFloat, width: CGFloat, chipHeight: CGFloat) -> CGFloat {
-        if let row = BarRow(line, beatsPerBar: beatsPerBar) { return barRowHeight(row, size: size, width: width) }
+    /// A line as it is drawn at `size` in a column `width` wide: for the chosen layout's lines, not for packing (`lineExtent`).
+    func linePlan(_ line: ChartLineModel, size: CGFloat, width: CGFloat) -> ChartLinePlan {
+        let chip = chipHeight(size)
+        if let row = BarRow(line, beatsPerBar: beatsPerBar) { return ChartLinePlan(kind: .barRow, height: barRowHeight(row, size: size, width: width)) }
         let hasChords = !lyricsOnly && line.hasChords
         let lyricH = lineHeight("Figtree-Regular", size, .body)
         let chordH = hasChords ? max(size * ChartSpacing.chordRow, lineHeight("Figtree-Bold", size * 0.92, .body)) : 0
-        let bottom = size * (hasChords ? ChartSpacing.underChord : ChartSpacing.underLyric)
-        let noteWidth = showNotes ? line.note.map { textWidth($0, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 + size * 0.6 } : nil
-        // The chart draws a line that fits one row as whole segments, every one with room for a chord.
-        let oneRow = max(chordH + lyricH, noteWidth == nil ? 0 : chipHeight) + bottom
-        // Otherwise it draws the rows ChartLineWrap gives it, and only a row with a chord has a chord row.
-        func wrapped(in width: CGFloat) -> CGFloat {
-            let pieces = line.pieces(showingChords: hasChords)
-            var items = wrapItems(pieces, size: size, hasChords: hasChords)
-            // A word or chord wider than the row wraps inside it, so it stands as many lines tall as it needs; a note wraps between its words.
-            func lines(_ itemWidth: CGFloat) -> CGFloat { max((itemWidth / width).rounded(.up), 1) }
-            var heights = zip(pieces, items).map { piece, item in (piece.chord == nil ? 0 : chordH * lines(item.chordWidth)) + lyricH * lines(item.width) }
-            if let noteWidth, let note = line.note {
-                items.append(ChartLineWrap.Item(width: noteWidth))
-                let noteFont = font("Newsreader-MediumItalic", size * 0.72, .caption1)
-                let wrapped = (note as NSString).boundingRect(
-                    with: CGSize(width: width - 16 - size * 0.6, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin,
-                    attributes: [.font: noteFont], context: nil
-                ).height
-                heights.append(noteWidth > width ? chipHeight * (wrapped / noteFont.lineHeight).rounded() : chipHeight)
+        let gap = size * (hasChords ? ChartSpacing.underChord : ChartSpacing.underLyric)
+        let notePad = size * 0.6
+        let noteWidth = showNotes ? line.note.map { textWidth($0, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 + notePad } : nil
+        if drawsOnOneRow(line, size: size, width: width) {
+            // Every segment is as tall as its chord over its words, the line as tall as that or its note, and each stands on the line's bottom edge.
+            let itemHeight = chordH + lyricH
+            let rowHeight = max(itemHeight, noteWidth == nil ? 0 : chip)
+            var plan = ChartLinePlan(kind: .wholeSegments, height: rowHeight + gap, gap: gap)
+            var x: CGFloat = 0
+            for run in oneRowRuns(line, size: size, hasChords: hasChords) {
+                var at = x
+                for (offset, width) in zip(run.run, run.widths) {
+                    var item = ChartLinePlan.Item(
+                        index: offset, frame: CGRect(x: at, y: rowHeight - itemHeight, width: width, height: itemHeight), chordHeight: chordH)
+                    if offset == run.run.lowerBound, let room = run.room {
+                        item.hyphen = CGRect(x: x + run.syllable, y: rowHeight - lyricH, width: room, height: lyricH)
+                    }
+                    plan.items.append(item)
+                    at += width
+                }
+                x += run.width
             }
-            var rows: [Int: CGFloat] = [:]
-            for (i, placement) in ChartLineWrap.place(items, in: width).enumerated() { rows[placement.row] = max(rows[placement.row] ?? 0, heights[i]) }
-            return rows.values.reduce(0, +) + bottom
+            if let noteWidth { plan.note = CGRect(x: x + notePad, y: rowHeight - chip, width: noteWidth - notePad, height: chip) }
+            return plan
         }
-        switch drawsOnOneRow(line, size: size, width: width) {
-        case true?: return oneRow
-        case false?: return wrapped(in: width)
-        case nil:
-            // The chart measures this line itself (`lineRows`) with SwiftUI's text, which may draw it either way. Below 3x the line ends within
-            // a pixel of the row's end and the fit counts the taller, its rows placed a pixel narrower: counted as one row, a line SwiftUI wrapped
-            // ran page 1 of Amazing Grace 27 pt under the page dots on an iPad Pro 11 at Accessibility XXL. At 3x it counts what its measure gives.
-            guard measuresAsDrawn else { return oneRowWidth(line, size: size, hasChords: hasChords) <= width ? oneRow : wrapped(in: width) }
-            return max(oneRow, wrapped(in: width - 1 / displayScale))
+        // Otherwise the rows ChartLineWrap gives it, and only a row with a chord has a chord row.
+        let pieces = line.pieces(showingChords: hasChords)
+        var items = wrapItems(pieces, size: size, hasChords: hasChords)
+        // A word or chord wider than the row wraps inside it (PREB-55), as many lines tall as SwiftUI breaks it into; a note wraps between its words.
+        // A word's trailing space hangs past the row's edge without a new line, so the lines are read from the text itself, not from its width.
+        func rows(_ text: String, _ face: UIFont, wider: Bool, room: CGFloat) -> CGFloat {
+            guard wider else { return 1 }
+            let wrapped = (text as NSString).boundingRect(
+                with: CGSize(width: max(room, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: face],
+                context: nil
+            ).height
+            return max((wrapped / face.lineHeight).rounded(), 1)
         }
+        let lyricFace = font("Figtree-Regular", size, .body)
+        let chordFace = font("Figtree-Bold", size * 0.92, .body)
+        let lyricLines = zip(pieces, items).map { piece, item in
+            rows(piece.text.isEmpty ? " " : piece.text, lyricFace, wider: item.width > width, room: width)
+        }
+        let chordLines = zip(pieces, items).map { piece, item in
+            piece.chord.map { rows(display.shown(for: $0), chordFace, wider: item.chordWidth > width, room: width - size * 0.35) } ?? 1
+        }
+        var chordParts = (0..<pieces.count).map { pieces[$0].chord == nil ? 0 : chordH * chordLines[$0] }
+        var lyricParts = (0..<pieces.count).map { lyricH * lyricLines[$0] }
+        var noteLines: CGFloat = 1
+        if let noteWidth, let note = line.note {
+            items.append(ChartLineWrap.Item(width: noteWidth))
+            let noteFont = font("Newsreader-MediumItalic", size * 0.72, .caption1)
+            let wrapped = (note as NSString).boundingRect(
+                with: CGSize(width: width - 16 - notePad, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin,
+                attributes: [.font: noteFont], context: nil
+            ).height
+            noteLines = noteWidth > width ? max((wrapped / noteFont.lineHeight).rounded(), 1) : 1
+            chordParts.append(0)
+            // The chip's two points of padding stand once around a wrapped note, not once per row of it.
+            lyricParts.append((chip - 2) * noteLines + 2)
+        }
+        let heights = zip(chordParts, lyricParts).map { $0 + $1 }
+        let placed = ChartLineWrap.place(items, in: width)
+        // A row is as tall as its tallest chord over its tallest words, as the line's own layout stacks them, not its tallest piece.
+        var rowChord: [Int: CGFloat] = [:]
+        var rowLyric: [Int: CGFloat] = [:]
+        for (i, placement) in placed.enumerated() {
+            rowChord[placement.row] = max(rowChord[placement.row] ?? 0, chordParts[i])
+            rowLyric[placement.row] = max(rowLyric[placement.row] ?? 0, lyricParts[i])
+        }
+        let rowHeights = rowChord.merging(rowLyric) { $0 + $1 }
+        var tops: [Int: CGFloat] = [:]
+        var y: CGFloat = 0
+        for row in rowHeights.keys.sorted() {
+            tops[row] = y
+            y += rowHeights[row]!
+        }
+        var plan = ChartLinePlan(kind: .wordByWord, height: y + gap, gap: gap)
+        for (i, placement) in placed.enumerated() {
+            let bottom = tops[placement.row]! + rowHeights[placement.row]!
+            if i == pieces.count {
+                let chipWidth = min(items[i].width, width) - notePad
+                plan.note = CGRect(x: placement.x + notePad, y: bottom - heights[i], width: chipWidth, height: heights[i])
+                continue
+            }
+            let wraps = items[i].width > width
+            let frameWidth = wraps || (pieces[i].chord != nil && items[i].chordWidth > width) ? width : items[i].width
+            // Every piece of a row takes the row's whole height, its content standing on the bottom: the accessibility tree orders a row's
+            // elements by their tops, so a shorter piece with no chord would be read after the pieces with chords that follow it. The chart
+            // keeps a piece's ink frame on its chord or its words, not on this frame.
+            var item = ChartLinePlan.Item(
+                index: i,
+                frame: CGRect(x: placement.x, y: tops[placement.row]!, width: frameWidth, height: rowHeights[placement.row]!),
+                chordHeight: pieces[i].chord == nil ? 0 : chordH * chordLines[i], wraps: wraps,
+                chordWraps: pieces[i].chord != nil && items[i].chordWidth > width)
+            if let from = placement.hyphenFrom { item.hyphen = CGRect(x: from, y: bottom - lyricH, width: placement.x - from, height: lyricH) }
+            plan.items.append(item)
+        }
+        return plan
     }
-
-    /// Below 3x the fit measures each text as SwiftUI lays it out on the screen: the face at the whole point size SwiftUI draws (`faceSize`), and
-    /// each text's width and height on the screen's pixels (`onPixels`), with no rounding of its own (ChartFitTests' drawing checks at 2x). A 3x
-    /// screen, and no scale, as a test gives naming only the text size, keep the measure the drawing checks hold at 3x, so an iPhone's fit stays
-    /// as it was.
-    private var measuresAsDrawn: Bool { displayScale > 0 && displayScale < 3 }
 }
 
-/// Fonts, text widths and line heights the fit has already measured. A fit measures the same words and lines at the same sizes again and
+/// Fonts, text widths and line plans the fit has already measured. A fit measures the same words and lines at the same sizes again and
 /// again (every size it tries, every refit while a song opens), so the answers are kept. Each key holds everything a measurement depends on.
 private final class MeasureCache: @unchecked Sendable {
     static let shared = MeasureCache()
-    /// `asDrawn`: the face at the whole point size SwiftUI draws (ChartFitter.faceSize).
-    private struct FontKey: Hashable { var name: String, size: CGFloat, style: UIFont.TextStyle, category: UIContentSizeCategory, asDrawn: Bool }
+    private struct FontKey: Hashable { var name: String, size: CGFloat, style: UIFont.TextStyle, category: UIContentSizeCategory }
     private struct WidthKey: Hashable { var text: String, font: FontKey, asName: Bool }
     struct LineKey: Hashable {
         var line: ChartLineModel, size: CGFloat, width: CGFloat, lyricsOnly: Bool, showNotes: Bool, display: ChordDisplay, beatsPerBar: Int
@@ -600,22 +694,22 @@ private final class MeasureCache: @unchecked Sendable {
     private static let limit = 200_000
     private let fonts = ShardedCache<FontKey, UIFont>(limit: limit)
     private let widths = ShardedCache<WidthKey, CGFloat>(limit: limit)
-    private let lineHeights = ShardedCache<LineKey, CGFloat>(limit: limit)
+    private let linePlans = ShardedCache<LineKey, ChartLinePlan>(limit: limit)
 
-    func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, asDrawn: Bool, make: () -> UIFont) -> UIFont {
-        fonts.value(for: FontKey(name: name, size: size, style: style, category: category, asDrawn: asDrawn), make: make)
+    func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, make: () -> UIFont) -> UIFont {
+        fonts.value(for: FontKey(name: name, size: size, style: style, category: category), make: make)
     }
 
     func width(
-        _ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, asDrawn: Bool, asName: Bool,
+        _ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, asName: Bool,
         make: () -> CGFloat
     ) -> CGFloat {
-        let font = FontKey(name: name, size: size, style: style, category: category, asDrawn: asDrawn)
+        let font = FontKey(name: name, size: size, style: style, category: category)
         return widths.value(for: WidthKey(text: text, font: font, asName: asName), make: make)
     }
 
-    func lineHeight(_ key: LineKey, make: () -> CGFloat) -> CGFloat {
-        lineHeights.value(for: key, make: make)
+    func linePlan(_ key: LineKey, make: () -> ChartLinePlan) -> ChartLinePlan {
+        linePlans.value(for: key, make: make)
     }
 }
 
