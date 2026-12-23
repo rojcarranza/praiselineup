@@ -10,6 +10,7 @@
 #   task_simulator.sh delete [--task <id>] [--device <type>]   shut it down and delete it, once the task is finished
 #   task_simulator.sh sweep                                    shut down every booted PL-<id> simulator no run is using
 #   task_simulator.sh list                                     list the PL-<id> simulators and their state
+#   task_simulator.sh runtime [--device <type>]                print the runtime a new simulator of that type gets (PL_SIM_RUNTIME ignored), or nothing
 #
 # --task defaults to the id in this working copy's folder name (Infinitary's <worktrees>/<8 hex digits>), else its branch
 # (fm/task-<id>). --device is a device type name as
@@ -291,6 +292,16 @@ cmd_sweep() {
   done
 }
 
+# Prints the runtime a new simulator of $device would get, for make_gate_simulator.sh, so the gate's base simulator and the tasks'
+# own use one pick and one lowest iOS.
+cmd_runtime() {
+  type_id=$(device_type_id)
+  [ -n "$type_id" ] || return 0
+  PL_SIM_RUNTIME=""
+  pick_runtime
+  [ -z "$runtime" ] || echo "$runtime"
+}
+
 cmd_list() {
   read_list
   printf '%s\n' "$list" | grep -E '^    PL-' || true
@@ -300,7 +311,7 @@ cmd_list() {
 cmd=$1
 shift
 case $cmd in
-  run | up | down | delete | sweep | list) ;;
+  run | up | down | delete | sweep | list | runtime) ;;
   *) usage ;;
 esac
 
@@ -340,4 +351,5 @@ case $cmd in
   delete) cmd_delete ;;
   sweep) cmd_sweep ;;
   list) cmd_list ;;
+  runtime) cmd_runtime ;;
 esac

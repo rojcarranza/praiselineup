@@ -32,6 +32,14 @@ class UIStagesOneAfterTheOther(stop.UIStagesSideBySide):
         self.assertLess(marks.index("ui-iphone ended"), marks.index("ui-ipad started"), marks)
         self.assertEqual(status, 0, out)
 
+    def test_only_the_iphone_stage_compares_the_screenshot_harnesses_with_their_approved_pictures(self):
+        """Intent (PLS-1233, the captain's choice): the nightly's iPhone stage checks the approved pictures; the iPad has none."""
+        status, out = self.finish(self.start(self.env), timeout=180)
+        marks = self.marks_seen()
+        self.assertIn("ui-iphone shots: check", marks, out)
+        self.assertIn("ui-ipad shots: none", marks, out)
+        self.assertEqual(status, 0, out)
+
     def test_a_stop_while_the_iphone_stage_runs_records_both_stages(self):
         proc = self.start(dict(self.env, PL_UI_WORKS_FOR="60"))
         stop.wait_for_mark(self, self.marks, "ui-iphone started", proc, wait=120)
