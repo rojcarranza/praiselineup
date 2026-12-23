@@ -107,10 +107,6 @@ enum ChartLineWrap {
         var hyphen: CGFloat = 0
         /// A chord over nothing inside a word (spir[C][G]it): the gap of the hyphen after it starts at the syllable before it.
         var blank = false
-        /// How much narrower than the chart draws it the gap before this piece may measure. At 3x ChartFitter rounds every width up to a whole
-        /// point, so its gap can read up to a point narrower than the chart's (below 3x it measures SwiftUI's pixel widths and passes 0); within that it gives the hyphen's room too, so it never
-        /// measures a line narrower than the chart draws it. The chart's own layout measures exactly and passes 0.
-        var hyphenSlack: CGFloat = 0
     }
 
     struct Placement: Equatable {
@@ -132,7 +128,7 @@ enum ChartLineWrap {
         @discardableResult mutating func take(_ item: Item) -> (start: CGFloat, hyphenFrom: CGFloat?) {
             var start = item.chordWidth > 0 ? max(x, chordEnd) : x
             var hyphenFrom: CGFloat?
-            if let from = wordsEnd, let room = SplitWord.hyphenRoom(gap: start - from, hyphen: item.hyphen, slack: item.hyphenSlack) {
+            if let from = wordsEnd, let room = SplitWord.hyphenRoom(gap: start - from, hyphen: item.hyphen) {
                 hyphenFrom = from
                 start = from + room
             }
@@ -318,81 +314,137 @@ enum SplitWord {
     }
 
     /// The room between a syllable and the rest of its word when a hyphen stands in it: `gap` widened to hold the hyphen. nil where no
-    /// hyphen stands, because nothing joins the two (`hyphen` 0) or the gap is too narrow to part them. `slack` counts a gap that narrow
-    /// as wide enough (ChartLineWrap.Item.hyphenSlack).
-    static func hyphenRoom(gap: CGFloat, hyphen: CGFloat, slack: CGFloat = 0) -> CGFloat? {
-        guard hyphen > 0, gap + slack >= hyphen * least else { return nil }
+    /// hyphen stands, because nothing joins the two (`hyphen` 0) or the gap is too narrow to part them.
+    static func hyphenRoom(gap: CGFloat, hyphen: CGFloat) -> CGFloat? {
+        guard hyphen > 0, gap >= hyphen * least else { return nil }
         return max(gap, hyphen * room)
     }
 }
 
-/// One segment of a line drawn on one row: its chord, when the line shows chords, over its words, the segment as wide as the wider. It
-/// tells PLSplitWordLayout where its words end, as its `splitWordEnd` guide.
-struct PLChartSegmentLayout: Layout {
-    var hasChord: Bool
+// MARK: Chart plan
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let (chord, words) = sizes(subviews)
-        return CGSize(width: max(chord.width, words.width), height: chord.height + words.height)
+/// One credit line broken into rows: every row `rowHeight` tall and standing `pitch` below the one above, the last row taking its own height.
+struct ChartCreditPlan: Equatable {
+    var text: String
+    var rows: [String]
+    var rowHeight: CGFloat
+    var pitch: CGFloat
+
+    var height: CGFloat { rowHeight + pitch * CGFloat(rows.count - 1) }
+}
+
+/// What the fit decided about a chart at one text size in columns of one width: where every piece of every line stands and how tall every
+/// line, heading and credit block is. The chart (`PLChordChart`) draws exactly this and decides nothing: each piece is placed at its planned
+/// spot at its own size, and each line, heading and the credits take their planned height, so a measuring error is a pixel of overlap, never
+/// an extra row.
+struct ChartPlan: Equatable {
+    /// Every line of words, by its content: a line is planned by its text, size and the column's width only.
+    var lines: [ChartLineModel: ChartLinePlan] = [:]
+    /// Every section's heading blocks, by the section less its lines (`headingKey`).
+    var headings: [ChartSectionModel: ChartHeadingPlan] = [:]
+    /// The credits under the last column, and the room they take there.
+    var creditsHeight: CGFloat = 0
+    /// Each credit as the rows the fit broke it into: the chart draws one fixed-size Text a row, so SwiftUI's own rounding of a wrapped credit's
+    /// row spacing cannot change the credits' height.
+    var credits: [ChartCreditPlan] = []
+    /// What the plan was made for. A plan stands for the words, chords and notes it was made with: the chart draws it only while they are still
+    /// the chart's own, because a line's pieces number differently once Lyrics only, Notes or the time signature change.
+    var inputs: Inputs?
+
+    struct Inputs: Equatable {
+        var lyricsOnly: Bool
+        var showNotes: Bool
+        var beatsPerBar: Int
+        var display: ChordDisplay
+        var size: CGFloat
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let (chord, words) = sizes(subviews)
-        if hasChord { subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(chord)) }
-        subviews[hasChord ? 1 : 0].place(at: CGPoint(x: bounds.minX, y: bounds.minY + chord.height), proposal: ProposedViewSize(words))
+    /// A section as its heading plan is keyed: nothing of its lines or of where it stands.
+    static func headingKey(_ section: ChartSectionModel) -> ChartSectionModel {
+        var key = section
+        key.lines = []
+        key.origin = 0
+        key.lineOffset = 0
+        return key
     }
 
-    func explicitAlignment(of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGFloat? {
-        guide == .splitWordEnd ? bounds.minX + sizes(subviews).words.width : nil
+    /// The height a column of sections is drawn, `gap` apart.
+    func columnHeight(_ column: [ChartSectionModel], gap: CGFloat, lineGap: CGFloat) -> CGFloat {
+        column.enumerated().reduce(0) { $0 + ($1.offset > 0 ? gap : 0) + sectionHeight($1.element, lineGap: lineGap) }
     }
 
-    private func sizes(_ subviews: Subviews) -> (chord: CGSize, words: CGSize) {
-        (hasChord ? subviews[0].sizeThatFits(.unspecified) : .zero, subviews[hasChord ? 1 : 0].sizeThatFits(.unspecified))
+    func sectionHeight(_ section: ChartSectionModel, lineGap: CGFloat) -> CGFloat {
+        Self.sectionHeight(
+            heading: headings[Self.headingKey(section)] ?? ChartHeadingPlan(), lines: section.repeatOf == nil ? section.lines.compactMap { lines[$0] } : [],
+            isRepeat: section.repeatOf != nil, lineGap: lineGap)
+    }
+
+    /// A section's height: its heading blocks, then a repeat's sign or its lines, `lineGap` apart. The chart draws no line a lyrics-only chart hides.
+    static func sectionHeight(heading: ChartHeadingPlan, lines: [ChartLinePlan], isRepeat: Bool, lineGap: CGFloat) -> CGFloat {
+        var height = heading.header?.height ?? 0
+        if isRepeat { return height + (height > 0 ? lineGap : 0) + (heading.again?.height ?? 0) }
+        for line in lines where !line.isHidden { height += (height > 0 ? lineGap : 0) + line.height }
+        return height
     }
 }
 
-extension HorizontalAlignment {
-    private enum SplitWordEnd: AlignmentID {
-        static func defaultValue(in context: ViewDimensions) -> CGFloat { context.width }
-    }
-
-    /// Where a one-row segment's words end (PLChartSegmentLayout).
-    static let splitWordEnd = HorizontalAlignment(SplitWordEnd.self)
+/// A heading block of a section: whether its second part stands under its first, and the height the block is drawn.
+struct ChartHeadingBlock: Equatable {
+    var stacked: Bool
+    var height: CGFloat
 }
 
-/// A syllable a hyphen joins to the rest of its word on a one-row line (SplitWord.nextSyllable): its segment, the segments of any chords
-/// over nothing after it, side by side on their bottom edge, and last the hyphen. The gap runs from the end of the syllable's words to the
-/// end of the last segment, the rest of the word's place; the hyphen stands centred in it, widened to the hyphen's room where the gap is
-/// narrower, or, where the gap is too narrow for one, is given no room, which hides it.
-struct PLSplitWordLayout: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        arrange(subviews).size
+/// The blocks above a section's lines: the name with its note, or the carried-on name, and a repeat's sign.
+struct ChartHeadingPlan: Equatable {
+    var header: ChartHeadingBlock?
+    var again: ChartHeadingBlock?
+}
+
+/// One line of a chart as planned: its pieces' frames in the line's own space, its note's frame and its height.
+struct ChartLinePlan: Equatable {
+    enum Kind: Equatable {
+        /// On one row, every segment whole under its chord (`items` index the line's segments).
+        case wholeSegments
+        /// Word by word on the rows `ChartLineWrap` gives (`items` index `ChartLineModel.pieces`).
+        case wordByWord
+        case barRow
     }
 
+    struct Item: Equatable {
+        var index: Int
+        /// The piece with its chord's row over it, at the bottom of its row.
+        var frame: CGRect
+        var chordHeight: CGFloat
+        /// A word wider than its row wraps inside its frame, which is as tall as its rows.
+        var wraps = false
+        /// A chord wider than its row wraps inside the frame too, as tall as its lines (`chordHeight`).
+        var chordWraps = false
+        /// Where the hyphen standing in the gap before this piece, or after its syllable, goes.
+        var hyphen: CGRect?
+    }
+
+    var kind: Kind
+    /// With the gap under the line.
+    var height: CGFloat
+    /// The gap under the line, in the height.
+    var gap: CGFloat = 0
+    var items: [Item] = []
+    var note: CGRect?
+
+    /// A bar row in a lyrics-only chart: nothing is drawn, not even a gap.
+    var isHidden: Bool { kind == .barRow && height == 0 }
+}
+
+/// Puts each subview at a planned frame and gives the layout a planned size: it measures nothing.
+struct PLPlacedLayout: Layout {
+    var frames: [CGRect]
+    var size: CGSize
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { size }
+
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (subview, frame) in zip(subviews, arrange(subviews).frames) {
+        for (subview, frame) in zip(subviews, frames) {
             subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
         }
-    }
-
-    private func arrange(_ subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
-        guard let hyphen = subviews.last, let syllable = subviews.first, subviews.count > 1 else { return (.zero, []) }
-        let segments = subviews.dropLast().map { $0.sizeThatFits(.unspecified) }
-        let height = segments.map(\.height).max() ?? 0
-        var frames: [CGRect] = []
-        var x: CGFloat = 0
-        for size in segments {
-            frames.append(CGRect(origin: CGPoint(x: x, y: height - size.height), size: size))
-            x += size.width
-        }
-        let wordsEnd = syllable.dimensions(in: .unspecified)[.splitWordEnd]
-        let mark = hyphen.sizeThatFits(.unspecified)
-        guard let room = SplitWord.hyphenRoom(gap: x - wordsEnd, hyphen: mark.width) else {
-            frames.append(CGRect(x: wordsEnd, y: height, width: 0, height: 0))
-            return (CGSize(width: x, height: height), frames)
-        }
-        // On the lyrics' bottom edge, as tall as a lyric of its font, so it stands on their baseline.
-        frames.append(CGRect(x: wordsEnd, y: height - mark.height, width: room, height: mark.height))
-        return (CGSize(width: max(x, wordsEnd + room), height: height), frames)
     }
 }

@@ -50,7 +50,7 @@ final class ChartPageDotsTests: XCTestCase {
         for (index, page) in layout.pages.enumerated() {
             let last = index == layout.pages.count - 1
             let chart = PLChordChart(
-                sections: fitter.sections, size: layout.size, columns: page.count, columnsContent: page, lineRows: layout.lineRows,
+                sections: fitter.sections, size: layout.size, columns: page.count, columnsContent: page, plan: layout.plan,
                 credits: last ? song.credits : [], beatsPerBar: song.beatsPerBar
             ).environment(\.dynamicTypeSize, .accessibility4).environment(\.displayScale, 2)
             let drawn = UIHostingController(rootView: chart).sizeThatFits(in: CGSize(width: area.width, height: 10_000)).height
@@ -58,28 +58,28 @@ final class ChartPageDotsTests: XCTestCase {
         }
     }
 
-    /// Intent (the owner's choice: below 3x, as on iPads and the iPhone SE, the fit counts the rows SwiftUI draws at that scale; 3x iPhones fit as before):
-    /// in that iPad column at Accessibility XXL, a 3x screen draws "Was blind, but now I see." on one row and the fit counts one row, as it did
-    /// before the fix; a 2x screen wraps it, and the fit counts the wrapped rows. The line is drawn at each scale as the song page draws it.
-    @MainActor func testBelowThreeTimesTheFitCountsTheRowsSwiftUIDrawsForALineThatNearlyFillsItsRow() {
+    /// Intent (the owner's choice: the fit counts the rows SwiftUI draws at the screen's scale): in that iPad column at Accessibility XXL, a 3x
+    /// screen draws "Was blind, but now I see." on one row and the fit plans one, and a 2x screen draws it wrapped, and the fit plans the
+    /// wrapped rows. The line is planned and drawn at each scale as the song page draws it.
+    @MainActor func testTheFitPlansTheRowsSwiftUIDrawsForALineThatNearlyFillsItsRow() {
         let song = SampleGroup.songs.first { $0.id == "grace" }!
         let line = song.chart.sections.flatMap(\.lines).first { $0.lyrics == "Was blind, but now I see." }!
         let section = ChartSectionModel(lines: [line])
-        func drawn(_ scale: CGFloat) -> CGFloat {
-            let chart = PLChordChart(sections: [section], lyricsOnly: false, size: 14)
-                .environment(\.dynamicTypeSize, .accessibility4).environment(\.displayScale, scale)
-            return UIHostingController(rootView: chart).sizeThatFits(in: CGSize(width: 397, height: 10_000)).height
-        }
-        func fitted(_ scale: CGFloat) -> CGFloat {
+        func fitter(_ scale: CGFloat) -> ChartFitter {
             let traits = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraLarge)
-            let fitter = ChartFitter(sections: [section], display: .identity, traits: traits, beatsPerBar: song.beatsPerBar, displayScale: scale)
-            return fitter.sectionHeight(section, size: 14, width: 397)
+            return ChartFitter(sections: [section], display: .identity, traits: traits, beatsPerBar: song.beatsPerBar, displayScale: scale)
+        }
+        func drawn(_ scale: CGFloat) -> CGFloat {
+            let plan = fitter(scale).plan(of: [section], size: 14, width: 397)
+            let chart = PLChordChart(sections: [section], size: 14, plan: plan, beatsPerBar: song.beatsPerBar)
+                .environment(\.dynamicTypeSize, .accessibility4)
+            return drawnSize(chart, scale: scale, in: CGSize(width: 397, height: 10_000)).height
         }
         let xxl = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraLarge)
         let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: 14, compatibleWith: xxl)
-        XCTAssertEqual(fitted(3), drawn(3), accuracy: row / 2, "at 3x the chart draws one row, and the fit counts one")
-        XCTAssertGreaterThan(drawn(2), drawn(3) + row / 2, "at 2x the chart wraps the line")
-        XCTAssertEqual(fitted(2), drawn(2), accuracy: row / 2, "below 3x the fit counts the wrapped rows")
+        XCTAssertEqual(fitter(3).linePlan(line, size: 14, width: 397).kind, .wholeSegments, "at 3x the line is one row")
+        XCTAssertEqual(fitter(2).linePlan(line, size: 14, width: 397).kind, .wordByWord, "at 2x the line wraps")
+        XCTAssertGreaterThan(drawn(2), drawn(3) + row / 2, "the wrapped line is a row taller")
     }
 
     /// Intent (#1047, the owner's goal): every line of a paged song chart stands clear of the page dots, the credits under the last line too.
@@ -116,10 +116,20 @@ final class ChartPageDotsTests: XCTestCase {
                 let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiKit)
                 let fitter = ChartFitter(sections: [], display: .identity, credits: song.credits, traits: traits)
                 let measured = fitter.pageHeight([[]], size: 14, in: CGSize(width: column, height: 1000), tail: 0, credits: true)
-                let chart = PLChordChart(sections: [], size: 14, columns: 1, columnsContent: [[]], credits: song.credits)
+                let plan = fitter.plan(of: [], size: 14, width: column)
+                let planned = PLChordChart(sections: [], size: 14, columns: 1, columnsContent: [[]], plan: plan, credits: song.credits)
                     .environment(\.dynamicTypeSize, typeSize.swiftUI)
-                let drawn = UIHostingController(rootView: chart).sizeThatFits(in: CGSize(width: column, height: 10_000)).height
-                XCTAssertGreaterThanOrEqual(measured, drawn, "\(song.id) at \(typeSize.uiKit.rawValue)")
+                let natural = PLChordChart(sections: [], size: 14, columns: 1, columnsContent: [[]], credits: song.credits)
+                    .environment(\.dynamicTypeSize, typeSize.swiftUI)
+                let room = CGSize(width: column, height: 10_000)
+                let drawn = UIHostingController(rootView: planned).sizeThatFits(in: room).height
+                // The hosting controller rounds the chart it measures up to a pixel (a third of a point here); the chart in the page is as tall as the plan.
+                XCTAssertGreaterThanOrEqual(measured + 1 / 3, drawn, "\(song.id) at \(typeSize.uiKit.rawValue)")
+                // The fit breaks each credit into the rows SwiftUI wraps it into: a wrong row count is a whole row (more than 14 pt) off, where
+                // the rows' own spacing differs by under a point a row.
+                let rows = CGFloat(plan.credits.reduce(0) { $0 + $1.rows.count })
+                let wrapped = UIHostingController(rootView: natural).sizeThatFits(in: room).height
+                XCTAssertEqual(wrapped, drawn, accuracy: rows, "\(song.id) at \(typeSize.uiKit.rawValue): the rows SwiftUI wraps")
             }
         }
     }

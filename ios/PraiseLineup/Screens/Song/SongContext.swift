@@ -59,16 +59,6 @@ struct SongContext {
     /// The person's progress mark shows at the end of the chart, never while editing.
     var showsProgress: Bool { edit == nil }
 
-    /// The height `SongProgressRow` takes under the chart, kept free when the chart is fitted, as `readyBlock` is for Mark ready. Worked out
-    /// from the row's parts at the person's text size, since the fit runs before the row is drawn. The Can play offer takes the marks' row.
-    func progressBlock(_ song: Song, _ prefs: SongPrefs, typeSize: DynamicTypeSize) -> CGFloat {
-        guard showsProgress else { return 0 }
-        let scale = UIFontMetrics(forTextStyle: .body).scaledValue(for: 1, compatibleWith: UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory))
-        var height = 16 + 11 * 1.4 * scale + 10 + max(44, 15 * 1.3 * scale + 12)
-        if let practice = prefs.practiceBpm, practice < song.bpm { height += 10 + 15 * 1.4 * scale }
-        return height
-    }
-
     /// Editing, the chords are what is edited, so they show whatever the person reads otherwise.
     func lyricsOnly(_ prefs: SongPrefs) -> Bool { edit == nil && (prefs.lyricsOnly ?? (!settings.chords)) }
 
