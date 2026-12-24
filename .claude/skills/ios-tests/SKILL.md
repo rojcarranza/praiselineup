@@ -54,11 +54,9 @@ Run the UI suite that covers the screen you changed, and take the pictures from 
 
 Run `LineupServerGroupUITests` only for a change to saving, syncing or sign-in.
 
-A change that edits a UI test file, or changes a screen that has a UI suite, also runs those suites on the iPad Pro 11 before it merges, not only on the iPhone 18 Pro.
-Most of the nightly run's iPad failures were tests that broke at the change that edited them.
-
 While building, a change runs only the UI tests it adds or edits and its own screen's suite, on the iPhone 18 Pro and the iPad Pro 11.
-The rest of its list, the other UI tests this section asks of it, runs once on each device, after the code review passes.
+Most of the nightly run's iPad failures were tests that broke at the change that edited them.
+The rest of its list, the other UI tests this section asks of it, runs once on each device, after the code review passes and before it merges.
 After a later fix, only the tests that fix can reach run again, by name.
 A test run by name must pass on its own, not only after the other tests of its class.
 An edited UI test runs three times in a row on each device, with no retries, not ten.
@@ -78,7 +76,7 @@ A suite that `ios/README.md` or its own file's top comment says runs only on an 
 The gate itself is unchanged and does not run UI suites.
 
 Before each TestFlight build, run the stage mode test with networking off and the onboarding test with an invite code (`docs/TECH-SPEC.md` section 16).
-A change that only touches the domain, sync or import logic needs unit tests alone.
+A change that only touches the domain or import logic needs unit tests alone.
 
 ## A hot reload session
 
