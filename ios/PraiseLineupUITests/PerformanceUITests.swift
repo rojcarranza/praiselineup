@@ -183,8 +183,7 @@ final class PerformanceUITests: UITestCase {
     }
 
     private func measureKeys(into field: XCUIElement, as signpost: String, in app: XCUIApplication) {
-        // A sitting's first change also turns on Save and the back button that asks before leaving, which later keys do not: it goes
-        // before the measuring.
+        // A sitting's first change also turns on Save, which later keys do not: it goes before the measuring.
         field.typeText("s")
         Thread.sleep(forTimeInterval: 1.5)  // baseline:allow-test-sleep (a measurement must not overlap the previous step's own work)
         let metric = XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Editor", name: signpost)

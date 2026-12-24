@@ -184,7 +184,6 @@ final class EditorUITests: UITestCase {
         let typed = (editor.value as? String) ?? ""
         XCTAssertTrue(typed.suffix(200).contains("Zz"), "the box did not show the end of the chart: \(typed.suffix(200))")
 
-        let beforeChorus = typed
         app.buttons["Add chorus"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.exists, "adding a section put the keyboard away")
         editor.typeText("Glory")
@@ -193,14 +192,13 @@ final class EditorUITests: UITestCase {
             ((editor.value as? String) ?? "").hasSuffix("{start_of_chorus: Chorus}\nGlory\n{end_of_chorus}\n"),
             "what was typed did not land on the new section's empty line")
 
+        let beforeBridge = (editor.value as? String) ?? ""
         app.buttons["Add bridge"].tap()
         XCTAssertTrue(((editor.value as? String) ?? "").hasSuffix("{start_of_bridge: Bridge}\n\n{end_of_bridge}\n"))
         // A simulator already driven by one test drops the first Command key sent to it: this one, on the empty line, changes nothing.
         editor.typeKey(.rightArrow, modifierFlags: .command)
         editor.typeKey("z", modifierFlags: .command)
-        XCTAssertTrue(
-            ((editor.value as? String) ?? "").hasSuffix("{start_of_chorus: Chorus}\nGlory\n{end_of_chorus}\n"), "Undo did not take the added section out")
-        XCTAssertNotEqual(editor.value as? String, beforeChorus, "Undo took out more than the added section")
+        XCTAssertEqual(editor.value as? String, beforeBridge, "Undo did not take out the added section and nothing else")
         app.terminate()
     }
 
@@ -285,7 +283,7 @@ final class EditorUITests: UITestCase {
     }
 
     /// Intent (PLS-1190 pasted-link): a web address alone in the chart box offers Read this page; with no connection the line says so, the address
-    /// stays in the box and Save stays off.
+    /// stays in the box and Save stays off. An address edited since then drops that line, so the box's keys still reach the page reading.
     func testAnAddressThatDoesNotLoadSaysSoAndStaysInTheBox() {
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
@@ -303,6 +301,11 @@ final class EditorUITests: UITestCase {
         shoot("read-page-offline", app)
         XCTAssertEqual(editor.value as? String, "http://127.0.0.1:1/song", "the address left the box")
         XCTAssertFalse(app.buttons["Save"].isEnabled)
+        // Reading put the keyboard away. Low in the box, below its one line, the caret lands at the address's end.
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        editor.typeText("2")
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 5), "editing the address left the failed reading's line up")
         app.terminate()
     }
 
