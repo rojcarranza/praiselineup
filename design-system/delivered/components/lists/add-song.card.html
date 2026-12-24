@@ -32,6 +32,9 @@
 .box{background:var(--surface-card);border-radius:var(--radius-control);padding:12px 14px;font:400 13px/1.55 var(--font-mono);white-space:pre;overflow:hidden;color:var(--text-primary)}
 .status{display:flex;align-items:center;gap:8px;font:600 15px/1.3 var(--font-sans);color:var(--accent-soft-text);background:var(--accent-soft);border-radius:var(--radius-control);padding:10px 14px;min-height:44px}
 .status.warn{background:var(--warning-soft);color:var(--warning-soft-text)}
+.box.long{height:300px;position:relative}
+.box.long::after{content:"";position:absolute;right:4px;bottom:8px;width:3px;height:48px;border-radius:2px;background:var(--text-tertiary)}
+.box.long u{text-decoration:none;display:inline-block;width:2px;height:1.2em;vertical-align:text-bottom;background:var(--accent)}
 .prev{background:var(--surface-sunken);border-radius:var(--radius-control);padding:12px 14px}
 .prev i{display:block;font:700 13px/1.4 var(--font-mono);font-style:normal;color:var(--accent-soft-text)}
 .prev span{display:block;font:400 17px/1.4 var(--font-sans)}
@@ -112,6 +115,28 @@ That saved a wretch like me</div>
  <div class="status">&#10003; 7 chords read, written above the words</div>
  <div class="prev"><em>Live preview</em><i>G&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;C&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;G</i><span>Amazing grace, how sweet the sound</span></div>
 </div><p class="note" style="margin-top:8px">One chart box reads chords above the words, ChordPro in brackets, or both. Section chips add a heading at the cursor. Beats per chord is hidden here: it only applies to bracket chords.</p></div>
+
+<div><p class="lbl">A long chart, after + Verse</p><div class="sheet">
+ <div class="sbar"><a>Cancel</a><b>New song</b><a class="r">Save</a></div>
+ <div class="chips"><span class="chip">Paste</span><span class="chip">+ Verse</span><span class="chip">+ Chorus</span><span class="chip">+ Bridge</span></div>
+ <div class="box long">[D]Stand then in His great [G]might,
+[Em]With all His strength [A]endued,
+[D]And take, to arm you [A]for the fight,
+[Em]The panoply of [D]God;
+{end_of_verse}
+
+{start_of_verse: Verse 16}
+[D]From strength to strength go on,
+[G]Wrestle and fight and pray,
+[A]Tread all the powers of darkness down
+[Em]And win the [A]well-fought [D]day.
+{end_of_verse}
+
+{start_of_verse: Verse 17}
+<u></u>
+{end_of_verse}</div>
+ <div class="status">&#10003; 224 chords read, in ChordPro brackets</div>
+</div><p class="note" style="margin-top:8px">The chart box is 300 points tall, taller with the text size up to 420, and scrolls inside itself. The typed line and the next one stay in the box and above the keyboard. + Verse, + Chorus, + Bridge and a second paste show the end of the chart.</p></div>
 
 <div><p class="lbl">The same editor: only bracket chords</p><div class="sheet">
  <div class="sbar"><a>Cancel</a><b>New song</b><a class="r">Save</a></div>

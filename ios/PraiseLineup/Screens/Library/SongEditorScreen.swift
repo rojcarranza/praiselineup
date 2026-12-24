@@ -43,13 +43,18 @@ struct SongEditorScreen: View {
     /// The tags the library's other songs have, read once when the editor opens rather than on every key typed.
     @State private var otherTags: [String] = []
     @FocusState private var typing: Bool
+    /// A field took the keyboard: the bar's Back that asks is put up then, while the keyboard comes up, so the first key does not pay for it.
+    @State private var tookKeys = false
+    @State private var reveal = SongEditorChartReveal()
+    /// The chart text the last key already read (`chartText`), so the change it makes is not read a second time.
+    @State private var typedText: String?
 
     /// Read by the id the song goes by now: the song's first save can be answered while the editor is open, and this is still that song.
     private var existing: Song? { songID.flatMap { store.song(store.currentSongID($0)) } }
     /// Two columns only when the screen is really wide: the iPad's detail column beside the Library is not.
     private var wide: Bool { sizeClass == .regular && width >= 700 }
-    /// Typed changes in an editor that was pushed: its Back asks first.
-    private var asksOnBack: Bool { session.hasUnsavedWork && cancelsWith == nil && pushed }
+    /// An editor that was pushed, once it has typed changes or a field has had the keyboard: its Back stands in for the system's.
+    private var asksOnBack: Bool { (session.hasUnsavedWork || tookKeys) && cancelsWith == nil && pushed }
 
     var body: some View {
         ScrollView {
@@ -79,16 +84,19 @@ struct SongEditorScreen: View {
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
         .scrollDismissesKeyboard(.interactively)
+        .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidBeginEditingNotification)) { _ in tookKeys = true }
+        .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { _ in tookKeys = true }
         .plScreenBackground(takesTyping: true)
         .navigationTitle(songID == nil ? "New song" : "Song editor")
         .navigationBarTitleDisplayMode(.inline)
-        // With typed changes the way out is the Back below, which asks first (as Done does in Edit chart); that also keeps swipe-back from dropping them.
+        // The way out is then the Back below, which asks first when something is typed (as Done does in Edit chart); hiding the system's also
+        // stops swipe-back, which would drop the typing.
         .navigationBarBackButtonHidden(asksOnBack)
         .toolbar {
             if asksOnBack {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        gate.request { dismiss() }
+                        if session.hasUnsavedWork { gate.request { dismiss() } } else { dismiss() }
                     } label: {
                         Label("Back", systemImage: "chevron.backward")
                     }
@@ -108,7 +116,8 @@ struct SongEditorScreen: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .onAppear(perform: seed)
-        .onChange(of: draft) { _, now in send(.changed(now)) }
+        // A key has told the sitting already, in the same write as the draft (`chartText`, `field`).
+        .onChange(of: draft) { _, now in if now != session.draft { send(.changed(now)) } }
         .holdsUnsavedWork(.songEditor, session.hasUnsavedWork && cancelsWith == nil, in: gate)
         .alert("Discard your changes?", isPresented: Binding(get: { session.isAskingToRestore }, set: { if !$0 { send(.keepEditing) } })) {
             Button("Restore this version", role: .destructive) { send(.restoreConfirmed) }
@@ -246,17 +255,24 @@ struct SongEditorScreen: View {
             Text("Chart").plText(.footnote, color: PLColor.textSecondary)
             PLFlowLayout(alignment: .center, spacing: 6) {
                 PasteButton(payloadType: String.self) { strings in
-                    if let pasted = strings.first { draft.paste(pasted) }
+                    guard let pasted = strings.first else { return }
+                    let hadChart = !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    draft.paste(pasted)
+                    reveal.ask(caret: hadChart ? draft.text.utf16.count : nil)
                 }
                 .buttonBorderShape(.capsule).tint(PLColor.accent).labelStyle(.titleAndIcon)
+                // The row lines its items up at the bottom: at the chips' height, the button stands level with them.
+                .frame(minHeight: PLLayout.hitMin)
                 .accessibilityIdentifier("paste-chordpro")
-                sectionChip("Verse") { draft.addSection("verse") }
-                sectionChip("Chorus") { draft.addSection("chorus") }
-                sectionChip("Bridge") { draft.addSection("bridge") }
+                sectionChip("Verse") { reveal.ask(caret: draft.addSection("verse")) }
+                sectionChip("Chorus") { reveal.ask(caret: draft.addSection("chorus")) }
+                sectionChip("Bridge") { reveal.ask(caret: draft.addSection("bridge")) }
             }
-            SongEditorChartField(text: $draft.text.timedKey("EditorChartKey"), shown: draft.text, typing: typing, focus: $typing)
+            SongEditorChartField(text: chartText.timedKey("EditorChartKey"), shown: draft.text, typing: typing, focus: $typing, reveal: reveal)
                 .equatable()
                 .onChange(of: draft.text) { _, now in
+                    guard now != typedText else { return }
+                    typedText = nil
                     draft.textChanged()
                     link.handle(.boxChanged(now))
                 }
@@ -275,6 +291,35 @@ struct SongEditorScreen: View {
                 .accessibilityIdentifier("unreadable-lines")
             }
         }
+    }
+
+    /// A key in the chart changes the text, reads a typed directive and tells the sitting in one write, so the editor is drawn once for it.
+    private var chartText: Binding<String> {
+        Binding(
+            get: { draft.text },
+            set: { new in
+                guard new != draft.text else { return }
+                var next = draft
+                next.text = new
+                next.textChanged()
+                typedText = new
+                draft = next
+                link.handle(.boxChanged(new))
+                send(.changed(next))
+            })
+    }
+
+    /// The same one write for a key in a credit field.
+    private func field(_ path: WritableKeyPath<SongEditorDraft, String>) -> Binding<String> {
+        Binding(
+            get: { draft[keyPath: path] },
+            set: { new in
+                guard new != draft[keyPath: path] else { return }
+                var next = draft
+                next[keyPath: path] = new
+                draft = next
+                send(.changed(next))
+            })
     }
 
     /// What the box holds, in a line: how many chords were read and in which notation, or why nothing will save.
@@ -376,16 +421,16 @@ struct SongEditorScreen: View {
         VStack(alignment: .leading, spacing: PLSpace.s4) {
             Text("Required credits").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
                 .padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
-            PLTextField(label: "Title", placeholder: "Amazing Grace", text: $draft.title.timedKey("EditorFieldKey"), helper: required(draft.title))
+            PLTextField(label: "Title", placeholder: "Amazing Grace", text: field(\.title).timedKey("EditorFieldKey"), helper: required(draft.title))
             PLTextField(
-                label: "Writers", placeholder: "John Newton", text: $draft.writers.timedKey("EditorFieldKey"),
+                label: "Writers", placeholder: "John Newton", text: field(\.writers).timedKey("EditorFieldKey"),
                 helper: required(draft.writers, draft.requiresWriters))
             PLTextField(
-                label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: $draft.copyright.timedKey("EditorFieldKey"),
+                label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: field(\.copyright).timedKey("EditorFieldKey"),
                 helper: required(draft.copyright, draft.requiresCopyright))
             if !store.words.isBand {
                 PLTextField(
-                    label: "CCLI song number", placeholder: "22025", text: $draft.ccli.timedKey("EditorFieldKey"),
+                    label: "CCLI song number", placeholder: "22025", text: field(\.ccli).timedKey("EditorFieldKey"),
                     helper: "Leave it empty for a public domain song.")
             }
             HStack(alignment: .top, spacing: PLSpace.s4) {

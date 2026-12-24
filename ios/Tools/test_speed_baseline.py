@@ -128,13 +128,20 @@ class SheetsWithTheSongbook(unittest.TestCase):
 class EditorKeysOnALongSong(unittest.TestCase):
     """Intent (issue #1209): each key typed into the song editor on a long song is taken well under the time between keys. On Soldiers of
     Christ, Arise in a Release build a key read 0.260 s in the chart and 0.218 s in the title while each key rebuilt the whole editor, and
-    0.085 s and 0.056 s once it drew only what the key changed (the medians of five rounds). Each is held to 0.15 s however slow its saved
-    baseline reads."""
+    0.085 s and 0.056 s once it drew only what the key changed (the medians of five rounds). PLS-1183's goal is well under 0.1 s a key with the
+    chart in a box of its own, so each is held to 0.1 s however slow its saved baseline reads; the chart field as tall as the song read 0.141 s
+    and the title 0.105 s at worst."""
     NAMES = ["Song editor key in the chart of a long song", "Song editor key in the title of a long song"]
     row = SheetsWithTheSongbook.row
 
     def test_the_keys_that_rebuilt_the_whole_editor_fail_both(self):
         row = self.row({self.NAMES[0]: 0.260091, self.NAMES[1]: 0.21755})
+        self.assertEqual(row[1], "failed")
+        for name in self.NAMES:
+            self.assertIn(f"slower: {name}", row[5])
+
+    def test_the_slowest_keys_of_the_full_height_chart_fail_both(self):
+        row = self.row({self.NAMES[0]: 0.141, self.NAMES[1]: 0.105})
         self.assertEqual(row[1], "failed")
         for name in self.NAMES:
             self.assertIn(f"slower: {name}", row[5])
