@@ -218,7 +218,8 @@ final class EditorUITests: UITestCase {
         let bar = app.navigationBars["Song editor"]
         func assertWholeBoxShows(_ after: String) {
             XCTAssertGreaterThanOrEqual(editor.frame.minY, bar.frame.maxY - 1, "after \(after) the box's top is behind the top bar")
-            XCTAssertLessThanOrEqual(editor.frame.maxY, keyboard.frame.minY + 1, "after \(after) the box's end is behind the keyboard")
+            // The frame reads cut where the keyboard covers the box, so its end shows as height missing.
+            XCTAssertEqual(editor.frame.height, 300, accuracy: 1, "after \(after) the box's end is behind the keyboard")
         }
         // A simulator already driven by one test drops the first Command key sent to it.
         editor.typeKey(.rightArrow, modifierFlags: .command)
