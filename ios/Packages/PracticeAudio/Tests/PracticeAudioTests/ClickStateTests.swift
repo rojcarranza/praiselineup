@@ -2,7 +2,6 @@ import AVFoundation
 import XCTest
 
 @testable import PracticeAudio
-@testable import PraiseLineup
 
 /// Intent: the captain's ruling on PLS-374 machine 3 (Click owner): a click started in Tools stops, as the song page's click does, when
 /// you leave Tools, and each screen follows and stops only its own click.

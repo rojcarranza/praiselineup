@@ -4,7 +4,6 @@ import AVFoundation
 import XCTest
 
 @testable import PracticeAudio
-@testable import PraiseLineup
 
 /// Intent (captain's plan PRE-9, piece 4 done-when): "the tuner names test notes within 2 cents".
 /// The detector hears synthesised guitar notes, with a touch of second harmonic, at both common sample rates.

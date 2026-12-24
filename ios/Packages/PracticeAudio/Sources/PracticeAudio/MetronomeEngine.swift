@@ -179,9 +179,11 @@ public final class MetronomeEngine {
         var outputLatency: TimeInterval = 0
         if managesSession {
             PlaybackSession.shared.claim(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) })
-            let session = AVAudioSession.sharedInstance()
-            if session.sampleRate > 0 { sampleRate = session.sampleRate }
-            outputLatency = session.outputLatency
+            #if os(iOS)
+                let session = AVAudioSession.sharedInstance()
+                if session.sampleRate > 0 { sampleRate = session.sampleRate }
+                outputLatency = session.outputLatency
+            #endif
         }
         guard let player = try? self.player ?? ClickPlayer(engine: engine, sampleRate: sampleRate) else {
             run = run.after(.startFailed)

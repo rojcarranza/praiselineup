@@ -5,7 +5,6 @@ import Testing
 
 @testable import ChordDiagrams
 @testable import ChordKit
-@testable import PraiseLineup
 
 /// Intent (PLS-463, the captain: "There are chords in the chart that's incorrect and it's confusing in what fret i should play the chords ...
 /// let's validate all the chord charts"): a diagram never shows another chord. Every bundled fingering sounds the notes its chord holds and can be

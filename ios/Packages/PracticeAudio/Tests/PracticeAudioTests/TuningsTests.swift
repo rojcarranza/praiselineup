@@ -3,7 +3,6 @@
 import XCTest
 
 @testable import PracticeAudio
-@testable import PraiseLineup
 
 /// Intent (PLS-844 plan, piece 1: "a catalog of tunings, with A4 as a setting"): the fixed list of tunings the plan names, their strings read against
 /// the chosen A4, and a bass's low strings getting the longer window.

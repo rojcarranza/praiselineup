@@ -5,7 +5,6 @@
 import XCTest
 
 @testable import PracticeAudio
-@testable import PraiseLineup
 
 /// Intent (PLS-844, "the tuner is not accurate for acoustic guitar", "the measurement disappears faster"): the note follower keeps one string through
 /// its ring. It reads a damped low E as its 3rd harmonic and a flat A as D at 1.5 times its pitch, so those readings fold back to the string; another string

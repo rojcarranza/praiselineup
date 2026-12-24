@@ -11,7 +11,6 @@ import Foundation
 import Testing
 
 @testable import ChordKit
-@testable import PraiseLineup
 
 /// Intent (PLS-463, the captain: "There are chords in the chart that's incorrect ... let's validate all the chord charts"): a chart can write
 /// one chord many ways (Fma7, FΔ7, F(maj7), Gm7♭5, Dsus, C6/9), and every way must read as the chord's own notes, so every chord a chart prints

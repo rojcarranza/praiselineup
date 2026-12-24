@@ -1,7 +1,6 @@
 import XCTest
 
 @testable import PracticeAudio
-@testable import PraiseLineup
 
 /// Intent (PLS-844 piece 2, the captain's "the measurement disappears faster and the numbers can't read properly"): the last reading stays through
 /// silence until the next pluck, a tapped string or leaving the page; its number is in whole cents and changes at most 6 times a second; the trail
