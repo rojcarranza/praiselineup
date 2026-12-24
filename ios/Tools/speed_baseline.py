@@ -34,8 +34,9 @@ SHEET_OPEN_CEILING = 0.5
 SHEET_SEARCH_CEILING = 0.15
 # A key typed into the song editor on a long song (issue #1209), in its title and in its chart, timed as Library's search letter is: the editor
 # took 0.22 s a key in the title and 0.26 s in the chart while each key rebuilt the whole page, and 0.054 s and 0.086 s once it drew only what
-# the key changed. The ceiling is Library's 0.15 s a letter, however slow the baseline was saved.
-EDITOR_KEY_CEILING = 0.15
+# the key changed. With the chart in a box that lays out only what it shows (PLS-1183), the ceiling is 0.1 s a key, however slow the
+# baseline was saved.
+EDITOR_KEY_CEILING = 0.10
 TRACKED = [
     ("PerformanceUITests/testLaunchTime()", "ApplicationFirstFramePresentationResponsive.duration", "Launch time", 25, None),
     ("PerformanceUITests/testStageModeMemory()", ".physical_peak", "Peak memory in stage mode", 15, None),

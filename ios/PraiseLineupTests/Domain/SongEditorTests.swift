@@ -54,6 +54,19 @@ final class SongEditorTests: XCTestCase {
         XCTAssertEqual(store.newSongID(ccli: "22025", title: "Amazing Grace"), "ccli-22025", "a CCLI number names the song")
     }
 
+    /// Intent (PLS-1183's approved plan): after + Verse, + Chorus or + Bridge the caret waits on the new section's empty line. A chord sheet
+    /// may hold characters outside the BMP, and the offset counts as the text view does, in UTF-16.
+    func testAnAddedSectionSaysWhereItsEmptyLineIs() {
+        var draft = SongEditorDraft()
+        draft.text = "{start_of_verse: Verse 1}\n[G]Sing 🎵\n{end_of_verse}\n"
+        let caret = draft.addSection("chorus")
+        let typed = (draft.text as NSString).replacingCharacters(in: NSRange(location: caret, length: 0), with: "[C]Glory")
+        XCTAssertEqual(
+            typed,
+            "{start_of_verse: Verse 1}\n[G]Sing 🎵\n{end_of_verse}\n\n{start_of_chorus: Chorus}\n[C]Glory\n{end_of_chorus}\n",
+            "what is typed at the caret is the new section's first line")
+    }
+
     func testTypedDirectivesFillEmptyFieldsAndSectionsAreAdded() {
         var draft = SongEditorDraft()
         draft.text = "{title: Be Thou My Vision}\n{key: Eb}\n{tempo: 84}\n{time: 3/4}"

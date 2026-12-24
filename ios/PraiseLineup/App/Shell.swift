@@ -159,7 +159,7 @@ struct PadShell: View {
         case .date(let id): dateID = store.currentServiceID(id)
         }
         let onSetlist = store.lineup(for: dateID).entries.contains { $0.songID == shownID(open) }
-        return onSetlist || gate.held.contains(.chartEdit) ? open : nil
+        return onSetlist || gate.holdsChartEdit ? open : nil
     }
     /// The chart open in the detail column by the song it shows now, for the rows that light it.
     private var shownSundaySong: (songID: String, setlist: SongScreen.Setlist)? {

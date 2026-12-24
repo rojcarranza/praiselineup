@@ -275,7 +275,8 @@ struct SongEditorDraft: Equatable {
     mutating func removeTag(_ tag: String) { tags.removeAll { SongTags.key($0) == SongTags.key(tag) } }
 
     /// Adds an empty section at the end: the next verse number, Chorus, or Bridge (wireframe "+ Verse", "+ Chorus", "+ Bridge").
-    mutating func addSection(_ kind: String) {
+    /// Returns where its empty line is, as a UTF-16 offset into the text.
+    @discardableResult mutating func addSection(_ kind: String) -> Int {
         let labels = chart.sections.compactMap(\.label)
         let label: String
         if kind == "verse" {
@@ -284,9 +285,11 @@ struct SongEditorDraft: Equatable {
             let same = labels.filter { $0.lowercased().hasPrefix(kind) }.count
             label = same == 0 ? kind.capitalized : "\(kind.capitalized) \(same + 1)"
         }
-        let block = "{start_of_\(kind): \(label)}\n\n{end_of_\(kind)}\n"
+        let close = "\n{end_of_\(kind)}\n"
+        let block = "{start_of_\(kind): \(label)}\n" + close
         let trimmed = text.trimmingCharacters(in: .newlines)
         text = trimmed.isEmpty ? block : trimmed + "\n\n" + block
+        return text.utf16.count - close.utf16.count
     }
 
     // MARK: Saving

@@ -1,3 +1,4 @@
+import Observation
 import XCTest
 
 @testable import PraiseLineup
@@ -126,6 +127,28 @@ final class SongEditorSessionTests: XCTestCase {
         gate.hold(.songEditor, false)
         XCTAssertTrue(gate.holdsWork, "Edit chart still holds its changes")
     }
+
+    /// Intent (PLS-1183's approved plan): the editor's first change no longer redraws the iPad shell. The shell redraws from what it reads of
+    /// the gate, so a hold of the editor's must leave that unchanged, and Edit chart's, which keeps an open chart, must change it.
+    func testOnlyEditChartsHoldChangesWhatTheShellDrawsFrom() {
+        let gate = LeaveGate()
+        let redraws = Redraws()
+        withObservationTracking {
+            _ = gate.holdsChartEdit
+        } onChange: {
+            redraws.count += 1
+        }
+        gate.hold(.songEditor, true)
+        XCTAssertEqual(redraws.count, 0, "the editor's hold redraws nothing")
+        XCTAssertFalse(gate.holdsChartEdit)
+        gate.hold(.chartEdit, true)
+        XCTAssertEqual(redraws.count, 1, "Edit chart's hold redraws the shell")
+        XCTAssertTrue(gate.holdsChartEdit)
+        gate.hold(.chartEdit, false)
+        XCTAssertFalse(gate.holdsChartEdit)
+    }
+
+    private final class Redraws: @unchecked Sendable { var count = 0 }
 
     // MARK: A typed key, tempo or time line is read once (PLS-529)
 

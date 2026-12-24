@@ -183,8 +183,7 @@ final class PerformanceUITests: UITestCase {
     }
 
     private func measureKeys(into field: XCUIElement, as signpost: String, in app: XCUIApplication) {
-        // A sitting's first change also turns on Save and the back button that asks before leaving, which later keys do not: it goes
-        // before the measuring.
+        // A sitting's first change also turns on Save, which later keys do not: it goes before the measuring.
         field.typeText("s")
         Thread.sleep(forTimeInterval: 1.5)  // baseline:allow-test-sleep (a measurement must not overlap the previous step's own work)
         let metric = XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Editor", name: signpost)
@@ -193,6 +192,18 @@ final class PerformanceUITests: UITestCase {
             Thread.sleep(forTimeInterval: 1.5)  // baseline:allow-test-sleep (a measurement must not overlap the previous step's own work)
         }
         app.terminate()
+    }
+
+    /// Drags from low on the screen, below the chart's box, which takes a drag that starts on it: fast down the page, then slowly back to
+    /// the title if it went past.
+    private func reachTitle(_ title: XCUIElement, in app: XCUIApplication) {
+        func drag(_ from: CGFloat, _ to: CGFloat, _ speed: XCUIGestureVelocity) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from)).press(
+                forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)), withVelocity: speed,
+                thenHoldForDuration: 0)
+        }
+        for _ in 0..<40 where !(title.exists && title.isHittable) { drag(0.86, 0.3, .fast) }
+        for _ in 0..<20 where !(title.exists && title.isHittable) { drag(0.35, 0.6, .slow) }
     }
 
     func testSongEditorChartTyping() {
@@ -208,7 +219,7 @@ final class PerformanceUITests: UITestCase {
         let app = openLongSongInEditor()
         // Below the chart, its beats and its preview.
         let title = app.textFields["Amazing Grace"]
-        for _ in 0..<40 where !(title.exists && title.isHittable) { app.swipeUp(velocity: .fast) }
+        reachTitle(title, in: app)
         let end = title.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
         XCTAssertTrue(takesKeys(title, tapping: end, in: app), "the title did not take the keyboard")
         measureKeys(into: title, as: "EditorFieldKey", in: app)

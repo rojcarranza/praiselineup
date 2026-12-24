@@ -1,6 +1,8 @@
 // the song editor (typing PRD 7.5's song, saving, editing it again, finding it by search; a web address read as a chord page by
 // Read this page, or kept in the box with a line when the page does not load; a new song set to E minor
 // from the Key menu and its recording key to F♯ minor from the Original key menu, both kept on the chart's Key sheet;
+// a long chart in its box of 300 points, where added sections and a second paste show, ready to type, with Paste level with the section
+// chips, and the whole box staying above the keyboard; only Back leaving once a field has the keyboard;
 // a picture sheet with no writers or copyright line renamed and saved, and saved from its check page's Edit, over the
 // Not SongSelect folder read in place)
 
@@ -11,6 +13,8 @@ import XCTest
 /// "a lineup can be built, reordered and published, and a lineup tempo leaves the song's own tempo alone".
 final class EditorUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
+
+    private static let longSong = "song-editor-C0C0C0C0-0000-4000-8000-000000000198"
 
     /// PRD 7.5's sample song, typed as a person would.
     private static let amazingGrace = """
@@ -39,6 +43,16 @@ final class EditorUITests: UITestCase {
     /// Swipes the page until the element can be tapped (the page is longer than an iPhone, and a keyboard may cover it).
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, swipes: Int = 6) {
         for _ in 0..<swipes where !(element.exists && element.isHittable) { app.swipeUp() }
+        XCTAssertTrue(element.isHittable, "\(element) is not reachable")
+    }
+
+    /// Read this page sits right under the chart box, so with the keyboard up it is behind the keys, and a swipe coasts it past the top.
+    /// A slow drag held at its end moves the page only as far as the finger goes.
+    private func dragIntoView(_ element: XCUIElement, in app: XCUIApplication) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        for _ in 0..<4 where !element.isHittable {
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -150)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
         XCTAssertTrue(element.isHittable, "\(element) is not reachable")
     }
 
@@ -151,6 +165,135 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (PLS-1183's approved plan): the chart is a box of 300 points that scrolls inside itself; + Verse, + Chorus and + Bridge bring the
+    /// end of a long chart into the box, with the caret on the new section's empty line and the keyboard as it was, and Undo takes the section
+    /// out again. The song is Soldiers of Christ, Arise, 175 lines.
+    func testAnAddedSectionShowsInTheChartBoxReadyToType() {
+        let app = launch(route: Self.longSong, state: "groups=2,large=200")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 60), "the song editor did not open")
+        XCTAssertEqual(editor.frame.height, 300, accuracy: 1, "the chart is not in a box of 300 points")
+
+        app.buttons["Add verse"].tap()
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "adding a section brought the keyboard up")
+        shoot("box-verse-added-keys-down", app)
+        // Two thirds down the box stands a line of the chart's last screenful, so what is typed there lands near the end.
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.66)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        editor.typeText("Zz")
+        let typed = (editor.value as? String) ?? ""
+        XCTAssertTrue(typed.suffix(200).contains("Zz"), "the box did not show the end of the chart: \(typed.suffix(200))")
+
+        app.buttons["Add chorus"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "adding a section put the keyboard away")
+        editor.typeText("Glory")
+        shoot("box-chorus-typed", app)
+        XCTAssertTrue(
+            ((editor.value as? String) ?? "").hasSuffix("{start_of_chorus: Chorus}\nGlory\n{end_of_chorus}\n"),
+            "what was typed did not land on the new section's empty line")
+
+        let beforeBridge = (editor.value as? String) ?? ""
+        app.buttons["Add bridge"].tap()
+        XCTAssertTrue(((editor.value as? String) ?? "").hasSuffix("{start_of_bridge: Bridge}\n\n{end_of_bridge}\n"))
+        // A simulator already driven by one test drops the first Command key sent to it: this one, on the empty line, changes nothing.
+        editor.typeKey(.rightArrow, modifierFlags: .command)
+        editor.typeKey("z", modifierFlags: .command)
+        XCTAssertEqual(editor.value as? String, beforeBridge, "Undo did not take out the added section and nothing else")
+        app.terminate()
+    }
+
+    /// Intent (PLS-1183's approved plan): the page moves only when needed, and never past the chart box. A caret sent to the end of a long
+    /// chart, and a key typed after the page was dragged, both leave the whole box between the top bar and the keyboard.
+    func testTheWholeChartBoxStaysAboveTheKeyboard() {
+        let app = launch(route: Self.longSong, state: "groups=2,large=200")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 60), "the song editor did not open")
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+            XCUIDevice.shared.orientation = .landscapeLeft
+        }
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3)).tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        let bar = app.navigationBars["Song editor"]
+        func assertWholeBoxShows(_ after: String) {
+            XCTAssertGreaterThanOrEqual(editor.frame.minY, bar.frame.maxY - 1, "after \(after) the box's top is behind the top bar")
+            // The frame reads cut where the keyboard covers the box, so its end shows as height missing.
+            XCTAssertEqual(editor.frame.height, 300, accuracy: 1, "after \(after) the box's end is behind the keyboard")
+        }
+        // A simulator already driven by one test drops the first Command key sent to it.
+        editor.typeKey(.rightArrow, modifierFlags: .command)
+        editor.typeKey(.downArrow, modifierFlags: .command)
+        assertWholeBoxShows("Command-Down")
+        editor.typeText("Zz")
+        shoot("box-after-command-down", app)
+        assertWholeBoxShows("typing at the end")
+
+        // Dragged in the page's margin beside the box, so that only the box's lower part shows.
+        let margin = CGVector(dx: editor.frame.minX - 8, dy: editor.frame.midY)
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(margin)
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertLessThan(editor.frame.minY, bar.frame.maxY, "the drag did not take the box's top behind the top bar")
+        editor.typeText("Q")
+        shoot("box-after-drag-typed", app)
+        assertWholeBoxShows("a key typed with the page dragged")
+        app.terminate()
+    }
+
+    /// Intent (PLS-1183's approved plan): the Back that asks is put up once a field takes the keyboard, so a swipe from the left edge no
+    /// longer leaves from then, and Back still leaves at once when nothing changed.
+    func testOnceAFieldHasTheKeyboardOnlyBackLeaves() {
+        // Opened from a chart, so the editor is pushed on iPad too: opened on its own it fills the iPad's detail column, with no Back.
+        let app = launch(route: "song-editor", state: "editor=sample")
+        XCTAssertTrue(app.textViews["chart-editor"].waitForExistence(timeout: 10), "the song editor did not open")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the new song's chart did not open")
+        app.openTextEditor()
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        editor.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        let back = app.buttons["editor-back"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "the Back that asks was not put up with the keyboard")
+        // From the left edge of the editor's own column: on iPad the screen's edge brings the sidebar instead.
+        let column = app.navigationBars["Song editor"].frame
+        let edge = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: column.minX + 1, dy: app.frame.height * 0.3))
+        edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: column.width * 0.8, dy: 0)))
+        XCTAssertFalse(editor.waitForNonExistence(timeout: 3), "a swipe from the edge left the editor")
+        back.tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 10), "Back did not leave an editor with nothing changed")
+        XCTAssertFalse(app.alerts["Discard your changes?"].exists, "Back asked with nothing changed")
+        app.terminate()
+    }
+
+    /// Intent (PLS-1183's approved plan): the system Paste button puts a sheet into the chart box, a second paste joins it at the end and shows
+    /// there, and the button stands level with the section chips beside it.
+    func testPasteFillsTheBoxAndASecondPasteShowsItsEnd() {
+        addTeardownBlock { UIPasteboard.general.items = [] }
+        let app = launch(route: "song-editor")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        let paste = app.descendants(matching: .any)["paste-chordpro"].firstMatch
+        XCTAssertEqual(paste.frame.midY, app.buttons["Add verse"].frame.midY, accuracy: 1, "Paste does not stand level with the chips")
+        UIPasteboard.general.string = (1...30).map { "[G]Line \($0)" }.joined(separator: "\n")
+        paste.tap()
+        let status = element(app, "chart-status")
+        XCTAssertTrue(status.waitForExistence(timeout: 10), "the pasted sheet was not read")
+        XCTAssertEqual(status.label, "30 chords read, in ChordPro brackets")
+        shoot("box-pasted-once", app)
+        UIPasteboard.general.string = "[C]The very end"
+        paste.tap()
+        expectation(for: NSPredicate(format: "label == '31 chords read, in ChordPro brackets'"), evaluatedWith: status)
+        waitForExpectations(timeout: 10)
+        shoot("box-pasted-twice", app)
+        // The lowest line of the box is the chart's last one once its end shows.
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.97)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        editor.typeText("!")
+        XCTAssertTrue(((editor.value as? String) ?? "").hasSuffix("[C]The very end!"), "the second paste's end did not show in the box")
+        app.terminate()
+    }
+
     /// Intent (PRD 6.1 J, piece 2, and PLS-1190's plan: one editor that reads chords above the words, ChordPro and a mix): text with chords on
     /// the line above the words becomes ChordPro, with a preview to check before saving, a line saying how many chords were read, and a list of
     /// the lines the app could not read.
@@ -178,7 +321,7 @@ final class EditorUITests: UITestCase {
     }
 
     /// Intent (PLS-1190 pasted-link): a web address alone in the chart box offers Read this page; with no connection the line says so, the address
-    /// stays in the box and Save stays off.
+    /// stays in the box and Save stays off. An address edited since then drops that line, so the box's keys still reach the page reading.
     func testAnAddressThatDoesNotLoadSaysSoAndStaysInTheBox() {
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
@@ -188,7 +331,7 @@ final class EditorUITests: UITestCase {
         editor.typeText("http://127.0.0.1:1/song")
         let read = element(app, "read-this-page")
         XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
-        reveal(read, in: app)
+        dragIntoView(read, in: app)
         shoot("read-page-offer", app)
         read.tap()
         let warning = app.staticTexts["This page did not load. Check your connection. The address stays in the box."]
@@ -196,6 +339,11 @@ final class EditorUITests: UITestCase {
         shoot("read-page-offline", app)
         XCTAssertEqual(editor.value as? String, "http://127.0.0.1:1/song", "the address left the box")
         XCTAssertFalse(app.buttons["Save"].isEnabled)
+        // Reading put the keyboard away. Low in the box, below its one line, the caret lands at the address's end.
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        editor.typeText("2")
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 5), "editing the address left the failed reading's line up")
         app.terminate()
     }
 
@@ -213,7 +361,7 @@ final class EditorUITests: UITestCase {
         editor.typeText(address)
         let read = element(app, "read-this-page")
         XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
-        reveal(read, in: app)
+        dragIntoView(read, in: app)
         read.tap()
         let status = element(app, "chart-status")
         let readIt = NSPredicate(format: "label CONTAINS 'chords read'")
@@ -243,7 +391,7 @@ final class EditorUITests: UITestCase {
         editor.typeText(address)
         let read = element(app, "read-this-page")
         XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
-        reveal(read, in: app)
+        dragIntoView(read, in: app)
         read.tap()
         expectation(for: NSPredicate(format: "label CONTAINS 'chords read'"), evaluatedWith: element(app, "chart-status"))
         waitForExpectations(timeout: 60)

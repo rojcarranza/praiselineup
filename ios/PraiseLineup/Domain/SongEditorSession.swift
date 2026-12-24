@@ -56,6 +56,9 @@ struct SongEditorSession: Equatable {
         current = opening
     }
 
+    /// The draft the sitting last heard of.
+    var draft: SongEditorDraft { current }
+
     /// Typed or picked changes that leaving would lose.
     var hasUnsavedWork: Bool {
         switch phase {
