@@ -2,7 +2,7 @@
 // Read this page, or kept in the box with a line when the page does not load; a new song set to E minor
 // from the Key menu and its recording key to F♯ minor from the Original key menu, both kept on the chart's Key sheet;
 // a long chart in its box of 300 points, where added sections and a second paste show, ready to type, with Paste level with the section
-// chips; only Back leaving once a field has the keyboard;
+// chips, and the whole box staying above the keyboard; only Back leaving once a field has the keyboard;
 // a picture sheet with no writers or copyright line renamed and saved, and saved from its check page's Edit, over the
 // Not SongSelect folder read in place)
 
@@ -199,6 +199,43 @@ final class EditorUITests: UITestCase {
         editor.typeKey(.rightArrow, modifierFlags: .command)
         editor.typeKey("z", modifierFlags: .command)
         XCTAssertEqual(editor.value as? String, beforeBridge, "Undo did not take out the added section and nothing else")
+        app.terminate()
+    }
+
+    /// Intent (PLS-1183's approved plan): the page moves only when needed, and never past the chart box. A caret sent to the end of a long
+    /// chart, and a key typed after the page was dragged, both leave the whole box between the top bar and the keyboard.
+    func testTheWholeChartBoxStaysAboveTheKeyboard() {
+        let app = launch(route: Self.longSong, state: "groups=2,large=200")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 60), "the song editor did not open")
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+            XCUIDevice.shared.orientation = .landscapeLeft
+        }
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3)).tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        let bar = app.navigationBars["Song editor"]
+        func assertWholeBoxShows(_ after: String) {
+            XCTAssertGreaterThanOrEqual(editor.frame.minY, bar.frame.maxY - 1, "after \(after) the box's top is behind the top bar")
+            XCTAssertLessThanOrEqual(editor.frame.maxY, keyboard.frame.minY + 1, "after \(after) the box's end is behind the keyboard")
+        }
+        // A simulator already driven by one test drops the first Command key sent to it.
+        editor.typeKey(.rightArrow, modifierFlags: .command)
+        editor.typeKey(.downArrow, modifierFlags: .command)
+        assertWholeBoxShows("Command-Down")
+        editor.typeText("Zz")
+        shoot("box-after-command-down", app)
+        assertWholeBoxShows("typing at the end")
+
+        // Dragged in the page's margin beside the box, so that only the box's lower part shows.
+        let margin = CGVector(dx: editor.frame.minX - 8, dy: editor.frame.midY)
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(margin)
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertLessThan(editor.frame.minY, bar.frame.maxY, "the drag did not take the box's top behind the top bar")
+        editor.typeText("Q")
+        shoot("box-after-drag-typed", app)
+        assertWholeBoxShows("a key typed with the page dragged")
         app.terminate()
     }
 

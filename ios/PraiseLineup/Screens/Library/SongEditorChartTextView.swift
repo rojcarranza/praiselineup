@@ -61,6 +61,7 @@ struct SongEditorChartTextView: UIViewRepresentable {
         var reveals: Int
         weak var view: UITextView?
         private var taking = false
+        private var showing = false
 
         init(text: Binding<String>, shown: String, reveals: Int) {
             self.text = text
@@ -78,7 +79,23 @@ struct SongEditorChartTextView: UIViewRepresentable {
             guard !taking else { return }
             known = view.text
             text.wrappedValue = view.text
-            showCaret(view)
+            showCaretSoon(view)
+        }
+
+        /// A caret moved with no typing (an arrow or Command key) moves the page too; a selection being dragged by its handle does not.
+        func textViewDidChangeSelection(_ view: UITextView) {
+            if !taking, view.isFirstResponder, view.selectedRange.length == 0 { showCaretSoon(view) }
+        }
+
+        /// One pass for a key, which reports both a new text and a new selection, and after the page scroll the system makes itself
+        /// when the caret jumps.
+        private func showCaretSoon(_ view: UITextView) {
+            guard !showing else { return }
+            showing = true
+            DispatchQueue.main.async { [weak self, weak view] in
+                self?.showing = false
+                if let view { self?.showCaret(view) }
+            }
         }
 
         /// Puts a change made outside the view into it. One the person asked for (`undoable`) replaces only what differs, through the text
@@ -111,7 +128,8 @@ struct SongEditorChartTextView: UIViewRepresentable {
             showCaret(view)
         }
 
-        /// Keeps the caret's line and the next one in the box, then moves the page so that the part of them the box shows is above the keyboard.
+        /// Keeps the caret's line and the next one in the box, then moves the page so that the whole box shows above the keyboard, or, where
+        /// the box is taller than that room, as much of it as fits with those lines in it.
         private func showCaret(_ view: UITextView) {
             guard let caretAt = view.selectedTextRange?.end else { return }
             let line = view.caretRect(for: caretAt)
@@ -129,7 +147,19 @@ struct SongEditorChartTextView: UIViewRepresentable {
             guard !seen.isNull else { return }
             var outer = view.superview
             while let above = outer, !(above is UIScrollView) { outer = above.superview }
-            if let page = outer as? UIScrollView { page.scrollRectToVisible(view.convert(seen, to: page), animated: false) }
+            guard let page = outer as? UIScrollView else { return }
+            let box = view.convert(view.bounds, to: page)
+            let lines = view.convert(seen, to: page)
+            let free = page.bounds.inset(by: page.adjustedContentInset)
+            // Less room than a control is a page caught mid-change, as when a Command key swaps the keyboard: moving by that sends it anywhere.
+            guard free.height >= 44 else { return }
+            var part = box
+            if box.height > free.height {
+                // The screenful of the box nearest to where the page stands that holds the lines.
+                part.size.height = free.height
+                part.origin.y = min(max(free.minY, box.minY, lines.maxY - free.height), box.maxY - free.height, lines.minY)
+            }
+            page.scrollRectToVisible(part, animated: false)
         }
     }
 }
