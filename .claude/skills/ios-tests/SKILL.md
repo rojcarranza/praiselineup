@@ -50,11 +50,25 @@ Run the UI suite that covers the screen you changed, and take the pictures from 
   Add the iPad Pro 11 for the suites `ios/README.md` lists for it, and the iPhone Duo too when stage mode's layout changes;
 - changes Edit chart, its menus or a person's chord marks: run `ChartEditUITests`;
 - changes a sign-in, invite or onboarding flow: run `FirstRunUITests` or `WelcomeSignInUITests`;
-- changes the accessibility of a page: run `AccessibilityAuditTests`.
+- changes the accessibility of a page: run the `AccessibilityAuditTests` tests that open that page, by name, never the whole class.
+
+Run `LineupServerGroupUITests` only for a change to saving, syncing or sign-in.
 
 A change that edits a UI test file, or changes a screen that has a UI suite, also runs those suites on the iPad Pro 11 before it merges, not only on the iPhone 18 Pro.
 Most of the nightly run's iPad failures were tests that broke at the change that edited them.
-The exact command, one suite at a time or the suites together with more `-only-testing` options:
+
+While building, a change runs only the UI tests it adds or edits and its own screen's suite, on the iPhone 18 Pro and the iPad Pro 11.
+The rest of its list, the other UI tests this section asks of it, runs once on each device, after the code review passes.
+After a later fix, only the tests that fix can reach run again, by name.
+A test run by name must pass on its own, not only after the other tests of its class.
+An edited UI test runs three times in a row on each device, with no retries, not ten.
+A speed journey in `PerformanceUITests` is not repeated this way.
+The nightly run still runs every UI suite on both devices.
+
+When a scenario names a layout failure, such as a page scrolled past a box, a UI test that checks the frames is written with the first build.
+It runs on the iPhone and the iPad, with the keyboard up, before the review.
+
+The exact command, one suite at a time or the suites together with more `-only-testing` options; one test by name is `-only-testing:PraiseLineupUITests/<Suite>/<test>`:
 
 ```sh
 sh ios/Tools/task_simulator.sh run --device "iPad Pro 11-inch (M5)" -- xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination 'platform=iOS Simulator,id={udid}' -only-testing:PraiseLineupUITests/<Suite> test

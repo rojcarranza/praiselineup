@@ -59,9 +59,13 @@ xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
 ```
 
 UI tests use the same command with `-only-testing:PraiseLineupUITests`, or one suite, on an iPhone 18 Pro; read the `ios-tests` skill before running them.
+An edited UI test runs three times in a row on each device, with no retries, not ten.
+A speed journey in `PerformanceUITests` is not repeated this way.
 A change that edits a UI test file, or changes a screen that has a UI suite, runs those suites on the iPad Pro 11 too before it merges: `sh ios/Tools/task_simulator.sh run --device "iPad Pro 11-inch (M5)" -- xcodebuild ... -only-testing:PraiseLineupUITests/<Suite> test`.
-A change to a page's layout, navigation, the stage view, Edit chart, a sign-in or onboarding flow, or accessibility needs its UI suite and pictures from it as evidence; the skill names the suites.
-A task's check runs the UI suites the `ios-tests` skill names for what it changed, never whole nightly stages (`nightly_ui_tests.sh --only phones` or `--only ipad`).
+While building, a change runs only the UI tests it adds or edits and its own screen's suite, on both devices.
+The rest of its list runs once on each device after the code review passes, and after a later fix only the tests that fix can reach run again, by name.
+A change to a page's layout, navigation, the stage view, Edit chart, a sign-in or onboarding flow, or accessibility needs its UI tests and pictures from them as evidence; the skill names them, and for accessibility they are tests by name, never the whole class.
+A task's check runs the UI suites and tests the `ios-tests` skill names for what it changed, never whole nightly stages (`nightly_ui_tests.sh --only phones` or `--only ipad`).
 The nightly runs every stage after merge.
 A plan that needs a whole stage before merge says why and how many hours it takes.
 The nightly run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on an Apple silicon Mac.
