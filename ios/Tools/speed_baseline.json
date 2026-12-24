@@ -65,12 +65,12 @@
     "allowedSlowdownPercent": 100
   },
   "Song editor key in the chart of a long song": {
-    "median": 0.0848,
+    "median": 0.0572,
     "unit": "s",
     "allowedSlowdownPercent": 100
   },
   "Song editor key in the title of a long song": {
-    "median": 0.0562,
+    "median": 0.0477,
     "unit": "s",
     "allowedSlowdownPercent": 100
   }

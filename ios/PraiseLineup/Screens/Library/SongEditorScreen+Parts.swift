@@ -6,8 +6,9 @@ import SwiftUI
 // for each key made typing fall behind the keys (issue #1209). Their actions are left out of the comparison; they write to the editor's draft,
 // which they reach however old the closure.
 
-/// The chart's text, the editor's first card. On a long song the text view stands as tall as the whole chart, and each update from the
-/// editor made it lay out every line again, a key in the title included: it is updated only when its text, its focus or its kind changes.
+/// The chart's text, the editor's first card: a box of set height that scrolls inside itself (`SongEditorChartTextView`), so a key lays out
+/// only the lines near what shows, however long the song. It is updated only when its text, its focus or a reveal changes, not for a key
+/// typed elsewhere in the editor.
 struct SongEditorChartField: View, Equatable {
     let text: Binding<String>
     /// What `text` reads, compared in its place: the binding is made anew each time the editor is drawn, and writes through an older one
@@ -15,20 +16,17 @@ struct SongEditorChartField: View, Equatable {
     let shown: String
     let typing: Bool
     let focus: FocusState<Bool>.Binding
+    let reveal: SongEditorChartReveal
+    @ScaledMetric(relativeTo: .body) private var scaledHeight: CGFloat = 300
+    /// 300 points, taller with the text size, but never so tall that the page cannot be dragged beside the box.
+    private var height: CGFloat { min(max(scaledHeight, 300), 420) }
 
-    nonisolated static func == (a: Self, b: Self) -> Bool { a.shown == b.shown && a.typing == b.typing }
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.shown == b.shown && a.typing == b.typing && a.reveal == b.reveal }
 
     var body: some View {
-        TextEditor(text: text)
-            .font(PLText.mono.font)
-            .foregroundStyle(PLColor.textPrimary)
-            .autocorrectionDisabled()
-            .textInputAutocapitalization(.never)
-            .scrollContentBackground(.hidden)
+        SongEditorChartTextView(text: text, shown: shown, reveal: reveal)
             .focused(focus)
-            .accessibilityLabel("Chart")
-            .accessibilityIdentifier("chart-editor")
-            .frame(minHeight: 220)
+            .frame(height: height)
             .padding(.horizontal, 10).padding(.vertical, 8)
             .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay {

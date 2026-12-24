@@ -11,7 +11,10 @@ final class LeaveGate {
     /// The screens that can hold work, so one screen letting go never clears another's.
     enum Holder: Hashable { case songEditor, chartEdit, combine, importReview }
 
-    private(set) var held: Set<Holder> = []
+    /// Not observed, so a hold taken on a sitting's first change does not redraw the screens that only ask (the iPad shell).
+    @ObservationIgnored private(set) var held: Set<Holder> = []
+    /// Edit chart holds work: the one hold a screen draws from, as the iPad shell keeps an open chart while it lasts.
+    private(set) var holdsChartEdit = false
     /// What happens once the person agrees to lose the work; nil when no question is up.
     private(set) var pending: (() -> Void)?
 
@@ -21,6 +24,7 @@ final class LeaveGate {
     /// A screen says whether it holds unsaved work now.
     func hold(_ holder: Holder, _ holds: Bool) {
         if holds { held.insert(holder) } else { held.remove(holder) }
+        if holdsChartEdit != held.contains(.chartEdit) { holdsChartEdit = held.contains(.chartEdit) }
     }
 
     /// Does `proceed` at once when nothing is held; otherwise asks first and does it only when the person discards.
