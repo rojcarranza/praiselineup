@@ -55,9 +55,14 @@ Set the toolchain first: `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/
 Unit tests, on a simulator of your own:
 
 ```sh
-sh ios/Tools/task_simulator.sh run -- xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -jobs 4 \
+TEST_RUNNER_PL_SLOW_TESTS="$(python3 ios/Tools/slow_tests.py)" sh ios/Tools/task_simulator.sh run -- \
+  xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -jobs 4 \
   -destination 'platform=iOS Simulator,id={udid}' -only-testing:PraiseLineupTests test
 ```
+
+The slowest unit tests run only when the branch changes the code they cover, and in every full run: `ios/Tools/slow_tests.py` lists each group's paths (`chart`, `tuner`, `imports`) and names the groups your branch touches against `origin/main`; a run without `TEST_RUNNER_PL_SLOW_TESTS` skips them all.
+To run one by name, or all of them, set `TEST_RUNNER_PL_SLOW_TESTS=all`.
+A new slow test takes `try SlowTests.<group>.skipUnlessAsked()`, and its code's paths go in that script.
 
 UI tests use the same command with `-only-testing:PraiseLineupUITests`, or one suite, on an iPhone 18 Pro; read the `ios-tests` skill before running them.
 An edited UI test runs three times in a row on each device, with no retries, not ten.

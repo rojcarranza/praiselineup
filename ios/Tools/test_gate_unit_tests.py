@@ -66,7 +66,8 @@ print(json.dumps({"devices": out}))' ;;
 esac
 exit 0
 """
-XCODEBUILD = '#!/bin/sh\necho "xcodebuild $*" >> "$FAKE/log"\nexit ${FAKE_XCODEBUILD_STATUS:-0}\n'
+XCODEBUILD = ('#!/bin/sh\necho "xcodebuild $*" >> "$FAKE/log"\necho "${TEST_RUNNER_PL_SLOW_TESTS-unset}" >> "$FAKE/slow"\n'
+              'exit ${FAKE_XCODEBUILD_STATUS:-0}\n')
 CAFFEINATE = "#!/bin/sh\nexit 0\n"
 # A stand-in afplay: the silent clip audio_output_probe.py plays ends at once, or fails with $FAKE_AFPLAY_STATUS.
 AFPLAY = '#!/bin/sh\nexit ${FAKE_AFPLAY_STATUS:-0}\n'
@@ -101,7 +102,7 @@ class GateFixture(unittest.TestCase):
         self.repo = os.path.join(self.scratch, "repo")
         os.makedirs(os.path.join(self.repo, "ios", "Tools"))
         for name in ("gate_unit_tests.sh", "make_gate_simulator.sh", "build_in_checkout.sh", "package_tests.py", "audio_output_probe.py",
-                     "tsan_unit_tests.sh"):
+                     "tsan_unit_tests.sh", "slow_tests.py"):
             shutil.copy(os.path.join(TOOLS, name), os.path.join(self.repo, "ios", "Tools", name))
         for package in ("ChordKit", "Domain"):
             os.makedirs(os.path.join(self.repo, "ios", "Packages", package, "Tests", package + "Tests"))
@@ -118,7 +119,7 @@ class GateFixture(unittest.TestCase):
         return path
 
     def env(self, **extra):
-        env = {k: v for k, v in os.environ.items() if k != "PL_GATE_OWNER"}
+        env = {k: v for k, v in os.environ.items() if k not in ("PL_GATE_OWNER", "TEST_RUNNER_PL_SLOW_TESTS")}
         env.update(PATH=self.bin + ":" + env["PATH"], FAKE=self.fake, TMPDIR=self.tmp, **extra)
         return env
 
@@ -163,6 +164,26 @@ class GateUnitTests(GateFixture):
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"])
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
+
+    def slow_asked(self, script):
+        """What the script's xcodebuild was told to take, in a repository whose branch has changed nothing since origin/main."""
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        who = ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+        for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "as on main"], ["update-ref", "refs/remotes/origin/main", "HEAD"]):
+            subprocess.run(["git", "-C", self.repo, *who, *args], check=True, capture_output=True, env=env)
+        done = self.run_script(["sh", "ios/Tools/" + script])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        with open(os.path.join(self.fake, "slow")) as f:
+            return f.read().splitlines()
+
+    def test_the_full_runs_unit_run_takes_every_slow_test(self):
+        """Intent (the owner's choice for the slowest unit tests): they run "when their code changes, plus any full run that remains". The
+        full run's unit run is tsan_unit_tests.sh, on a main that has no change of its own to bring a group back."""
+        self.assertEqual(self.slow_asked("tsan_unit_tests.sh"), ["all"])
+
+    def test_a_run_by_hand_on_an_unchanged_branch_takes_no_slow_test(self):
+        """Intent (the same choice): a run that no change and no full run asks for leaves the slow tests out."""
+        self.assertEqual(self.slow_asked("gate_unit_tests.sh"), [""])
 
     def test_a_failed_app_run_fails_the_script_with_xcodebuilds_status(self):
         """tsan_unit_tests.sh runs again only a run where nothing but the app's tests failed, which this status tells it (issue #1318)."""

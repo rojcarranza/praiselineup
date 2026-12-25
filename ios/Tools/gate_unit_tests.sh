@@ -55,6 +55,9 @@ for arg in "$@"; do
 done
 shift "$n"
 
+# The slow tests the run takes (slow_tests.py): those of the code the branch changes, unless the caller names them.
+export TEST_RUNNER_PL_SLOW_TESTS="${TEST_RUNNER_PL_SLOW_TESTS-$(python3 ios/Tools/slow_tests.py)}"
+
 limit=${PL_TEST_TIME_ALLOWANCE:-60}
 status=0
 if [ -n "$everything" ] || [ -n "$packages" ]; then

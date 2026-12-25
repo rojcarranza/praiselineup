@@ -149,6 +149,7 @@ final class TunerInstrumentTests: XCTestCase {
     }
 
     func testEachStringOfEachTuningReadsItselfInAutoFromARecording() throws {
+        try SlowTests.tuner.skipUnlessAsked()
         var heardCount = 0
         for tuning in Tuning.catalog {
             for (index, midi) in tuning.notes.enumerated() {

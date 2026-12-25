@@ -92,7 +92,10 @@ Tests of the scripts:
 - `python3 ios/Tools/test_check_doc_facts.py`
 - `python3 ios/Tools/test_doc_blocks.py`
 
+- `python3 ios/Tools/test_slow_tests.py`
+
 The app and package tests: the unit test command in `AGENTS.md`, "Build and test", and `python3 ios/Tools/package_tests.py --changed` for the local packages the branch touches.
+That command skips the slowest unit tests unless the branch changes the code they cover: `ios/Tools/slow_tests.py` holds each group's paths and names the groups to run, and `ios/Tools/tsan_unit_tests.sh`, the full run's unit run, takes all of them.
 
 - A task's sender pushes the branch, opens the pull request and writes its description.
   (Fact: `AGENTS.md`, "Pushing".)

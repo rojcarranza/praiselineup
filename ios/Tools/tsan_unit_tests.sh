@@ -17,6 +17,8 @@ set -u
 
 cd "$(dirname "$0")/../.." || exit 1
 export PL_TEST_TIME_ALLOWANCE=0
+# The full run takes every slow test, whatever changed (slow_tests.py).
+export TEST_RUNNER_PL_SLOW_TESTS=all
 
 bundle=
 previous=

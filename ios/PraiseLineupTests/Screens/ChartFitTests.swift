@@ -263,7 +263,8 @@ final class ChartFitTests: XCTestCase {
     /// each text at its measured width and height, so this is the most a piece can overlap the next.
     private static let unbounded = CGSize(width: 10_000, height: 10_000)
 
-    @MainActor func testTheFitMeasuresEveryTextAsWideAndTallAsSwiftUIDrawsIt() {
+    @MainActor func testTheFitMeasuresEveryTextAsWideAndTallAsSwiftUIDrawsIt() throws {
+        try SlowTests.chart.skipUnlessAsked()
         let flats = [
             ChartLineModel("[Eb]Amazing [Bb7]grace how [Bbm]sweet the [F#]sound"),
             ChartLineModel("[Bb][Eb][Ab][Db][Gb][Bbm][Ebm][Abm][Bb7][Eb7][Ab7][Db7][F#][C#][G#][F#m]"),
@@ -357,7 +358,8 @@ final class ChartFitTests: XCTestCase {
     /// headings and whole-segment lines (`onlyWholeSegmentLines`) and leaves every other line to its own wrapping, since the chart frames each
     /// planned block to the plan and only a line left alone can show a measuring error. The headings are checked in
     /// testAHeadingIsDrawnAsTallAsItsPlan and the whole-segment rows in testTheFitMeasuresEveryTextAsWideAndTallAsSwiftUIDrawsIt.
-    @MainActor func testASectionIsDrawnAsTallAsItsPlan() {
+    @MainActor func testASectionIsDrawnAsTallAsItsPlan() throws {
+        try SlowTests.chart.skipUnlessAsked()
         var failures: [String] = []
         for song in Self.drawnSongs {
             for scale in [2, 3] as [CGFloat] {
@@ -529,7 +531,8 @@ final class ChartFitTests: XCTestCase {
     /// PLS-585 (owner: "display 2 columns by default in all devices"; plan item 8): on every measured screen, at the default, the largest
     /// standard and an accessibility text size and at other smallest sizes, Auto never needs more pages than one column, never goes under the
     /// smallest size, and where it takes two or more columns no word breaks at the smallest size.
-    func testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen() {
+    func testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen() throws {
+        try SlowTests.chart.skipUnlessAsked()
         // It fits every bundled song on every measured screen at five looks, past the 60 seconds gate_unit_tests.sh gives a unit test:
         // about 4 minutes alone at utility priority, and over 30 minutes beside other tasks' heavy runs, which it yields to. xcodebuild
         // rounds this allowance up to whole minutes.
@@ -574,7 +577,8 @@ final class ChartFitTests: XCTestCase {
 
     /// The plan's direction on an iPhone 18 Pro song page (it measured 97 of 113 songs in two columns and 257 pages against 297 in one
     /// column; those counts are reported in the proof, not pinned): most songs in two columns, and fewer pages than one column.
-    func testAnIPhone18ProSongPageTakesTwoColumnsForMostBundledSongsAndNeedsFewerPages() {
+    func testAnIPhone18ProSongPageTakesTwoColumnsForMostBundledSongsAndNeedsFewerPages() throws {
+        try SlowTests.chart.skipUnlessAsked()
         var two = 0
         var pages = 0
         var onePages = 0
@@ -615,7 +619,8 @@ final class ChartFitTests: XCTestCase {
     }
 
     /// Exception 2: one column needs fewer pages than two, on real songs.
-    func testAutoKeepsOneColumnWhereItNeedsFewerPages() {
+    func testAutoKeepsOneColumnWhereItNeedsFewerPages() throws {
+        try SlowTests.chart.skipUnlessAsked()
         var found = 0
         for song in Self.bundledSongs {
             let f = chartFitter(song, Self.iPhone18Pro)
@@ -645,7 +650,8 @@ final class ChartFitTests: XCTestCase {
 
     /// A short song that already fits one screen in one column is two columns like every other song (the owner's answer to the plan),
     /// unless two columns leave the second empty.
-    func testAShortSongThatFitsOneScreenInOneColumnStillTakesTwoColumns() {
+    func testAShortSongThatFitsOneScreenInOneColumnStillTakesTwoColumns() throws {
+        try SlowTests.chart.skipUnlessAsked()
         var found = 0
         for song in Self.bundledSongs {
             let f = chartFitter(song, Self.iPhone18Pro)
@@ -757,7 +763,8 @@ final class ChartFitTests: XCTestCase {
     /// The captain's bug report (iPhone, Auto): "the intro is in the left column alone and it occupied the whole space on the left". A section
     /// that fits a column alone but not under the one before it moved whole and left that column mostly empty. On the iPhone Pro Max,
     /// "Risen and Conquering King" left its Chorus alone in a column 29% full; no column the page fills after may stay under a third full.
-    func testAShortSectionDoesNotLeaveItsColumnMostlyEmptyOnAnIPhone() {
+    func testAShortSectionDoesNotLeaveItsColumnMostlyEmptyOnAnIPhone() throws {
+        try SlowTests.chart.skipUnlessAsked()
         let areas = [CGSize(width: 400, height: 597), CGSize(width: 362, height: 560), CGSize(width: 320, height: 420)]
         let pageInset: CGFloat = 30
         for song in Self.bundledSongs {

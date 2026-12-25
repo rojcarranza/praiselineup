@@ -23,6 +23,8 @@ final class ChartPlanPageHeightTests: XCTestCase {
     private static let smallSizes = Array(DynamicTypeSize.allCases.prefix(6))
     private static let largeSizes = Array(DynamicTypeSize.allCases.dropFirst(6))
 
+    override func setUpWithError() throws { try SlowTests.chart.skipUnlessAsked() }
+
     // Four tests, not one: each stays inside the one minute a unit test is given.
     @MainActor func testEveryPlannedPageIsDrawnAsTallAsPlannedAtTwoXSmallSizes() { assertDrawnAsPlanned(scale: 2, typeSizes: Self.smallSizes) }
     @MainActor func testEveryPlannedPageIsDrawnAsTallAsPlannedAtTwoXLargeSizes() { assertDrawnAsPlanned(scale: 2, typeSizes: Self.largeSizes) }

@@ -25,8 +25,9 @@ final class StoreSaveLoggingTests: XCTestCase {
         }
 
         let log = try OSLogStore(scope: .currentProcessIdentifier)
-        let entries = try log.getEntries(at: log.position(date: started)).compactMap { $0 as? OSLogEntryLog }
-            .filter { $0.subsystem == "com.rojcarranza.praiselineup" && $0.category == "store" }
+        // The store filters as it reads: unfiltered, every entry the whole unit run has logged since `started` is handed over first.
+        let ours = NSPredicate(format: "subsystem == %@ AND category == %@", "com.rojcarranza.praiselineup", "store")
+        let entries = try log.getEntries(at: log.position(date: started), matching: ours).compactMap { $0 as? OSLogEntryLog }
         let failed = entries.filter { $0.composedMessage.contains("church.json could not be written") }
         XCTAssertFalse(failed.isEmpty, "the failed write is logged: \(entries.map(\.composedMessage))")
         XCTAssertFalse(entries.contains { $0.composedMessage.contains("Zebra") }, "no song words in the log")

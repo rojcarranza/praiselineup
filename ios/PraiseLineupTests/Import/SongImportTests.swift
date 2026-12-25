@@ -333,6 +333,7 @@ final class SongImportTests: XCTestCase {
     }
 
     func testAPDFThatIsAPictureOfAChordSheetIsReadOffTheImage() throws {
+        try SlowTests.imports.skipUnlessAsked()
         let font = PlatformFontForTests.monospacedSystemFont(ofSize: 40, weight: .regular)
         let bounds = CGRect(x: 0, y: 0, width: 1200, height: 900)
         let image = UIGraphicsImageRenderer(bounds: bounds).image { context in
