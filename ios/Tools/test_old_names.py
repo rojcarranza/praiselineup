@@ -65,11 +65,6 @@ class OldNames(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(
             ROOT, "ios/PraiseLineup.xcodeproj/xcshareddata/xcschemes/PraiseLineup.xcscheme")))
 
-    def test_nightly_job_has_the_praiselineup_label_and_no_old_one(self):
-        text = read("ios/Tools/nightly_install.sh")
-        self.assertIn("label=com.rojcarranza.praiselineup.nightly", text)
-        self.assertNotIn("retire_old_label", text)
-
 
 if __name__ == "__main__":
     unittest.main()

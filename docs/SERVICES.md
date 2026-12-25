@@ -262,11 +262,11 @@ Its services (Google Cloud Run, Neon Postgres, the push key, the backend's own s
   The reader scripts call the `infisical` command-line tool.
   The `dev` environment holds the three values.
   [SECRETS.md](SECRETS.md) lists them.
-  The nightly full run signs in with a machine identity of its own, read-only on the project ([SECRETS.md](SECRETS.md), "The nightly's own Infisical login").
+  The full run signs in with a machine identity of its own, read-only on the project ([SECRETS.md](SECRETS.md), "The nightly's own Infisical login").
 - **Set up from scratch:** create an account, get access to the project, install the `infisical` command-line tool, and run `infisical login`.
   Then add the three `dev` values.
   The owner's Mac is already set up.
-  A Mac that runs the nightly also needs the nightly's own login ([SECRETS.md](SECRETS.md)).
+  A Mac that runs the full run also needs the nightly's own login ([SECRETS.md](SECRETS.md)).
 
 ### GitHub
 

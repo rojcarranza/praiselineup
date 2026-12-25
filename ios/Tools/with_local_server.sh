@@ -99,8 +99,8 @@ until docker exec praiselineup-test-pg pg_isready -q -h localhost -U pl; do
 done
 docker exec praiselineup-test-pg createdb -U pl "$db" || exit 1
 
-# The build keeps its packages and artifacts in a scratch folder that outlives the backend checkout. The nightly run builds from a
-# fresh checkout each night, whose own .build is empty, so a build there fetched every package from GitHub again and failed or hung
+# The build keeps its packages and artifacts in a scratch folder that outlives the backend checkout. The full run builds from a
+# fresh checkout each time, whose own .build is empty, so a build there fetched every package from GitHub again and failed or hung
 # whenever GitHub did not answer, although no package had changed. In the shared folder the packages stay, and with an unchanged
 # Package.resolved nothing is fetched. The build also has a time limit, so a build that hangs on the network ends instead of holding
 # the run that waits for this server.

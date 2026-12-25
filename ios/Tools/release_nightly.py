@@ -1,6 +1,6 @@
-"""Which commits a passing nightly full run tested, for release.py upload (PLS-565 option B, piece 4; PLS-684; PLS-953).
+"""Which commits a passing full run tested, for release.py upload (PLS-565 option B, piece 4; PLS-684; PLS-953).
 
-The nightly run (ios/Tools/nightly_ui_tests.sh) writes `result` ("passed <commit>" or "failed <commit>") in its folder under the
+The full run (ios/Tools/nightly_ui_tests.sh) writes `result` ("passed <commit>" or "failed <commit>") in its folder under the
 nightly folder's `runs`. `upload` reads this Mac's results, and those of the Macs named in PL_NIGHTLY_REMOTES or the nightly folder's
 `remotes` file over ssh, with keys only. A run started without the person's shell variables, such as one Infinitary's secret-approval
 card starts, has no SSH_AUTH_SOCK; `use_launchd_ssh_agent` then gives it the agent launchd keeps for this Mac's login session, since
@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 NIGHTLY_HOME = os.environ.get("PL_NIGHTLY_HOME") or os.path.expanduser("~/Library/Application Support/PraiseLineup/nightly")
-# ssh destinations (space separated, such as "ci@build-mac") of other Macs whose nightly run may cover an upload: their `result` files
+# ssh destinations (space separated, such as "ci@build-mac") of other Macs whose full run may cover an upload: their `result` files
 # are read over ssh, in the same folder as here. They come from PL_NIGHTLY_REMOTES, which wins when set, else from the `remotes` file
 # in the nightly folder (so the Mac that cuts releases keeps them without an environment variable). Neither, nothing is run.
 def read_nightly_remotes(home, environ=None):
@@ -46,7 +46,7 @@ def passed_commit(text):
 
 
 def nightly_passed_commits(home):
-    """Every commit a full nightly run passed, from the `result` files in its runs folder."""
+    """Every commit a full run passed, from the `result` files in its runs folder."""
     found = []
     runs = os.path.join(home, "runs")
     for name in sorted(os.listdir(runs)) if os.path.isdir(runs) else []:
@@ -61,7 +61,7 @@ def nightly_passed_commits(home):
 
 
 def remote_passed_commits(destination):
-    """Every commit a full nightly run passed on another Mac, read over ssh (keys only, never a prompt). A Mac that cannot be
+    """Every commit a full run passed on another Mac, read over ssh (keys only, never a prompt). A Mac that cannot be
     reached, or a destination that is not a plain ssh destination, covers nothing."""
     if not SSH_DESTINATION.match(destination):
         print(f"ignoring PL_NIGHTLY_REMOTES entry {destination!r}: not an ssh destination", file=sys.stderr)
@@ -71,10 +71,10 @@ def remote_passed_commits(destination):
                                f'for f in {REMOTE_RUNS}/*/result; do cat "$f"; done'],
                               capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
-        print(f"could not read the nightly results of {destination}: {e}", file=sys.stderr)
+        print(f"could not read the full run results of {destination}: {e}", file=sys.stderr)
         return []
     if done.returncode != 0:
-        print(f"reading the nightly results of {destination} failed (ssh exit {done.returncode}): {done.stderr.strip()}", file=sys.stderr)
+        print(f"reading the full run results of {destination} failed (ssh exit {done.returncode}): {done.stderr.strip()}", file=sys.stderr)
         if not os.environ.get("SSH_AUTH_SOCK"):
             print("This run has no ssh agent: SSH_AUTH_SOCK is not set and launchd names none, so ssh can use only a key without a "
                   "passphrase (docs/RELEASING.md, step 3a).", file=sys.stderr)
@@ -82,7 +82,7 @@ def remote_passed_commits(destination):
 
 
 def all_passed_commits(home, remotes=()):
-    """Every commit a passing nightly full run tested, here or on one of the `remotes`, each place read once."""
+    """Every commit a passing full run tested, here or on one of the `remotes`, each place read once."""
     passed = set(nightly_passed_commits(home))
     for destination in remotes:
         passed.update(remote_passed_commits(destination))

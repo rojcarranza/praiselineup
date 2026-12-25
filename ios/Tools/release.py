@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release tags, build numbers, versions, change log and What's New text for the app (PLS-311 plan A; PLS-813 part 2: release the passed commit itself; PLS-879: whole build numbers and a proposed version).
 
-A build is made from a commit the nightly full run passed, never from a release commit on top of it. `upload` makes a clean
+A build is made from a commit the full run passed, never from a release commit on top of it. `upload` makes a clean
 clone of that commit (default: the newest passed commit on origin/main) in a temporary folder, stamps the build number into the
 clone's project file only, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone,
 archives the clone, uploads after the captain's yes (typed, or the --confirm text a login run is given) and tags that exact commit. The version is the one the commit's project
@@ -53,11 +53,11 @@ always typed by hand. `upload` refuses a version below the proposal.
 
 `upload` builds only a commit that is on origin/main, or on origin/release/X.Y for a version X.Y.Z (made by `fix-branch` from
 the line's newest App Store tag vX.Y.Z, or its newest upload if the line never reached the App Store, only when a released build needs a fix that cannot wait; the fix merges to main first). While origin/release/X.Y
-exists, a commit of main that is not on it cannot ship as X.Y.Z: main ships X.(Y+1).0 then. It also builds only a commit that the nightly full run passed itself
-(PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>") in its folder. A commit on top of a passed one,
+exists, a commit of main that is not on it cannot ship as X.Y.Z: main ships X.(Y+1).0 then. It also builds only a commit that the full run passed itself
+(PLS-565 option B, piece 4): the full run writes `result` ("passed <commit>") in its folder. A commit on top of a passed one,
 even with release files only, is not covered. docs/release-notes/<version>/en.txt and nl.txt must already be on that branch's newest
 commit (merged ahead, like any document). `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else
-the file `remotes` in the nightly folder, lets the `result` of another Mac's nightly run, read over ssh, count too. A run with no
+the file `remotes` in the nightly folder, lets the `result` of another Mac's full run, read over ssh, count too. A run with no
 SSH_AUTH_SOCK, such as one Infinitary's secret-approval card starts, uses the ssh agent launchd keeps for this Mac's login
 (PLS-953). The results are read in release_nightly.py.
 `upload --override "reason"` builds anyway after a second typed "override" from the captain, and writes the reason into the tag's message.
@@ -602,7 +602,7 @@ def listed(words, last):
 
 
 def newest_passed_commit(root, passed):
-    """The newest commit on origin/main in `passed`, the commits a passing nightly full run tested itself, or None."""
+    """The newest commit on origin/main in `passed`, the commits a passing full run tested itself, or None."""
     for commit in git(root, "rev-list", "origin/main").split():
         if commit in passed:
             return commit
@@ -706,7 +706,7 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
     if commit is None:
         commit = newest_passed_commit(root, passed)
         if commit is None:
-            raise ReleaseError("no commit on origin/main has a passing nightly full run (fetch origin first); nothing was built or uploaded")
+            raise ReleaseError("no commit on origin/main has a passing full run (fetch origin first); nothing was built or uploaded")
     elif subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=root, capture_output=True).returncode != 0:
         raise ReleaseError(f"{commit} is not a commit of this repository (fetch origin first); nothing was built or uploaded")
     commit = git(root, "rev-parse", f"{commit}^{{commit}}").strip()
@@ -747,17 +747,17 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
     label = f"{commit[:8]} {subject}"
     tag_message = f"PraiseLineup {version} ({build}), uploaded; switches: {describe_switches(switches)}"
     if commit in passed:
-        tag_message += f"; nightly full run passed on {commit[:8]}"
+        tag_message += f"; full run passed on {commit[:8]}"
     else:
         if not override:
             remotes_hint = f"; also read over ssh from {', '.join(nightly_remotes)}" if nightly_remotes else ""
-            raise ReleaseError(f"no passing nightly full run covers {commit[:8]} itself: nothing was built or uploaded. Build the commit "
-                               f"the nightly run passed (read its result in {nightly_home}/latest/summary.md{remotes_hint}), or ask the captain "
+            raise ReleaseError(f"no passing full run covers {commit[:8]} itself: nothing was built or uploaded. Build the commit "
+                               f"the full run passed (read its result in {nightly_home}/latest/summary.md{remotes_hint}), or ask the captain "
                                "to allow it and run upload --override \"reason\".")
         # A login run has no terminal: its --confirm text names the override, and that is the captain's tap on it.
         if not dry_run and not login and (confirm_override is None or not confirm_override(commit[:8], override)):
             raise ReleaseError("the override was not confirmed; nothing was built or uploaded")
-        tag_message += f"; override by the captain, no passing nightly full run on {commit[:8]}: {override}"
+        tag_message += f"; override by the captain, no passing full run on {commit[:8]}: {override}"
     print(f"This build holds these feature switches (technical release, new features ship off): {describe_switches(switches)}")
     if dry_run:
         print(f"Dry run: everything checked; nothing was built, uploaded or tagged. To upload, run upload --confirm \"{expected}\"")
@@ -823,7 +823,7 @@ def ask_yes(version, build, commit):
 
 def ask_override(commit, reason):
     try:
-        answer = input(f"No passing nightly full run covers {commit}. Reason given: {reason!r}. Upload anyway, with the reason in the tag? Type override: ")
+        answer = input(f"No passing full run covers {commit}. Reason given: {reason!r}. Upload anyway, with the reason in the tag? Type override: ")
     except EOFError:
         raise ReleaseError("no answer could be read (stdin is closed); nothing was built or uploaded")
     return answer.strip().lower() == "override"
@@ -844,7 +844,7 @@ def main(argv=None):
     n = sub.add_parser("notes-check")
     n.add_argument("version", nargs="?")
     u = sub.add_parser("upload")
-    u.add_argument("--commit", help="the commit the nightly full run passed (default: the newest passed commit on origin/main)")
+    u.add_argument("--commit", help="the commit the full run passed (default: the newest passed commit on origin/main)")
     u.add_argument("--version", help="optional; must be the version the commit's project file holds")
     u.add_argument("--build", metavar="N", help="a whole build number above every build tag (default: the next one)")
     u.add_argument("--release", action="store_true")
@@ -892,7 +892,7 @@ def main(argv=None):
                 signal.signal(stopping, lambda number, frame: sys.exit(1))
             for key in (*release_login.LOGIN_KEYS, release_login.ASC_PROJECT_VAR):
                 os.environ.pop(key, None)  # no program the upload starts needs them
-            release_nightly.use_launchd_ssh_agent(os.environ)  # for the nightly Macs' results and the tag push
+            release_nightly.use_launchd_ssh_agent(os.environ)  # for the other Macs' full run results and the tag push
             tags = cmd_upload(root, args.commit, args.version, args.release, ask_yes, override=args.override,
                               confirm_override=ask_override, build=args.build, login=login if login[0] else None,
                               confirm_text=args.confirm, dry_run=args.dry_run)

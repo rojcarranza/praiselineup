@@ -34,7 +34,7 @@ UI tests use the unit test command with `-only-testing:PraiseLineupUITests`, or 
   Without them they skip, which is not a pass.
 - Screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`) run in one of three modes: `PL_SHOTS_DIR=<folder>` to photograph each state once into that folder; `PL_SHOTS_BASELINES=check` to photograph each steady state in four looks (light and dark, default and largest text sizes) and compare with approved pictures in `ios/ShotBaselines`; `PL_SHOTS_BASELINES=record` to write new approved pictures there.
   Without one of these they skip.
-  The nightly run's iPhone UI stage runs the check mode.
+  The full run's iPhone UI stage runs the check mode.
   For photography, point the folder at the task's evidence folder, never the repository.
 - The Mac's crash reporter tells XCTest of a crash of the app on any of its simulators, so a crash failure can come from another run's simulator.
   Make every UI test case a `UITestCase`: it records another simulator's crash as a warning naming where it was, from the Mac's crash reports, from the app still running on the test's simulator, or, when neither places it (as after the test ended its own app), from the test simulator's own log, which shows the app ended there only on request.
@@ -55,13 +55,13 @@ Run the UI suite that covers the screen you changed, and take the pictures from 
 Run `LineupServerGroupUITests` only for a change to saving, syncing or sign-in.
 
 While building, a change runs only the UI tests it adds or edits and its own screen's suite, on the iPhone 18 Pro and the iPad Pro 11.
-Most of the nightly run's iPad failures were tests that broke at the change that edited them.
+Most of the full run's iPad failures were tests that broke at the change that edited them.
 The rest of its list, the other UI tests this section asks of it, runs once on each device, after the code review passes and before it merges.
 After a later fix, only the tests that fix can reach run again, by name.
 A test run by name must pass on its own, not only after the other tests of its class.
 An edited UI test runs three times in a row on each device, with no retries, not ten.
 A speed journey in `PerformanceUITests` is not repeated this way.
-The nightly run still runs every UI suite on both devices.
+The full run still runs every UI suite on both devices.
 
 When a scenario names a layout failure, such as a page scrolled past a box, a UI test that checks the frames is written with the first build.
 It runs on the iPhone and the iPad, with the keyboard up, before the review.
@@ -110,7 +110,7 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
   A run that only waits in a line does not count, though its command line already names the simulator, so `down` and `sweep` shut its simulator down.
 - When the script cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `run`, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this).
 - `sweep` shuts down every booted `PL-<task id>` simulator that no run is using, and `list` shows them.
-- At most two `PL-<task id>` simulators run at once on a Mac, all tasks together; the simulators of `gate_unit_tests.sh` and the nightly run do not count.
+- At most two `PL-<task id>` simulators run at once on a Mac, all tasks together; the simulators of `gate_unit_tests.sh` and the full run do not count.
   A third `run` or `up` prints `waiting in line:` with the names of the running ones, waits first come, first served, and boots once one shuts down; one whose own simulator is already booted does not wait.
   A run waiting there inside `infinitary-load-axi run` keeps the memory it declared, so a long line of simulator runs also holds up other heavy runs.
   A simulator booted with `up`, a hot reload session's included, keeps its place until `down`, so shut it down as soon as its work is done; a task that keeps one up while it starts another device can wait for itself.

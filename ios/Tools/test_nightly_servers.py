@@ -131,7 +131,7 @@ fi
 
 class TheServersSanitizerBuildKeepsItsPackages(stop.ScratchCheckouts):
     """Intent (issue #1077): the server's Thread Sanitizer stage builds in a folder that outlives the run's own backend checkout,
-    which is new each night, so a night after the first fetches no unchanged package from GitHub. Each run here is a night: a run
+    which is new each run, so a run after the first fetches no unchanged package from GitHub. Each run here has a run
     folder and a backend checkout of its own. HOME is a scratch folder, so the kept folder is never the Mac's own."""
 
     def setUp(self):

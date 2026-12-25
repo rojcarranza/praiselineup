@@ -36,8 +36,8 @@ test_nightly_summary.py owns how the bundle and the log are read.
 
 Intent (PLS-684, the captain's words: "Move the nightly run to rojs-air now", issue #716): the run fits a Mac with 24 GB of memory
 and keeps its folder small. Each UI stage uses one simulator by default (an iPhone's and an iPad's, PL_NIGHTLY_UI_WORKERS
-more), so memory does not sit at the warning level for hours; the scheduled job fast-forwards its own clean clone of main before each
-check, when no run holds the lock, and starts again from the new files when the tools changed, so a Mac never runs an older script than
+more), so memory does not sit at the warning level for hours; a full run fast-forwards its own clean clone of main first,
+when no run holds the lock, and starts again from the new files when the tools changed, so a Mac never runs an older script than
 main has; every run deletes its derived data when it ends and the next run deletes what a killed one left, and a run older than 14 days
 keeps only its result (which release.py upload reads) and its summary.
 
@@ -270,7 +270,7 @@ class ScratchCheckouts(unittest.TestCase):
                      "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)
         tools = {}
-        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "nightly_pick.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py"):
+        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "mac_quiet.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py"):
             with open(os.path.join(TOOLS, n)) as f:
                 tools[f"ios/Tools/{n}"] = f.read()
         tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN
@@ -328,11 +328,11 @@ class ScratchCheckouts(unittest.TestCase):
 
 
 class SkipsATestedVersion(ScratchCheckouts):
-    """Intent (PLS-675, part 1; the captain's words: "Approve, let's follow kun's advise"): the scheduled run of origin/main stops
+    """Intent (PLS-675, part 1; the captain's words: "Approve, let's follow kun's advise"): a run of origin/main stops
     early, writing no new result, when that commit already has a result file (passed or failed); --again runs it anyway."""
     only = "tsan"
 
-    def scheduled(self, *args):
+    def full_run(self, *args):
         proc = subprocess.run(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), *args], env=self.env,
                               capture_output=True, text=True, timeout=240)
         return proc.returncode, proc.stdout + proc.stderr
@@ -351,7 +351,7 @@ class SkipsATestedVersion(ScratchCheckouts):
 
     def test_a_commit_with_a_failed_result_is_skipped_and_writes_nothing(self):
         self.put_result("failed", self.newest())
-        status, out = self.scheduled()
+        status, out = self.full_run()
         self.assertEqual(status, 0, out)
         self.assertIn("already has a nightly result", out)
         self.assertEqual(self.runs(), ["2026-11-22-000000"])
@@ -359,38 +359,45 @@ class SkipsATestedVersion(ScratchCheckouts):
 
     def test_a_commit_with_a_passed_result_is_skipped(self):
         self.put_result("passed", self.newest())
-        status, out = self.scheduled()
+        status, out = self.full_run()
         self.assertEqual(status, 0, out)
         self.assertEqual(self.runs(), ["2026-11-22-000000"])
 
     def test_a_newer_commit_than_the_result_runs(self):
         self.put_result("passed", "0" * 40)
-        self.scheduled()
+        self.full_run()
         self.assertEqual(len(self.runs()), 2)
 
     def test_a_ref_or_only_trial_of_a_tested_commit_never_skips(self):
         self.put_result("passed", self.newest())
         # A run folder is named by the second it started in, so each run's folder is renamed to keep the next one apart.
         for n, args in enumerate((["--ref", "origin/main", "--only", "tsan"], ["--only", "tsan"]), start=1):
-            self.scheduled(*args)
+            self.full_run(*args)
             self.assertEqual(len(self.runs()), n + 1, f"{args} skipped")
             for name in self.runs():
                 if name != "2026-11-22-000000" and not name.startswith("kept-"):
                     os.rename(os.path.join(self.home, "runs", name), os.path.join(self.home, "runs", f"kept-{n}"))
 
+    def test_the_start_a_removed_launchd_job_made_is_refused_and_writes_nothing(self):
+        # PL-61, the captain's choice "never on a schedule": a Mac whose job was not turned off starts no run.
+        status, out = self.full_run("--scheduled")
+        self.assertEqual(status, 2, out)
+        self.assertFalse(os.path.exists(os.path.join(self.home, "runs")), "a run was made")
+        self.assertEqual(self.marks_seen(), [], "a stage ran")
+
     def test_again_runs_the_tested_commit_anyway(self):
         self.put_result("passed", self.newest())
-        self.scheduled("--again")
+        self.full_run("--again")
         self.assertEqual(len(self.runs()), 2)
 
 
 class FastForwardsItsClone(ScratchCheckouts):
-    """Intent (PLS-684, issue #716): the scheduled job runs the scripts of its own clone against the newest main, so a Mac whose clone
-    nobody updated ran the script of an older commit (one behind main on the first trial). Before each check the job fast-forwards
+    """Intent (PLS-684, issue #716): a full run uses the scripts of its own clone against the newest main, so a Mac whose clone
+    nobody updated ran the script of an older commit (one behind main on the first trial). Before it starts, a full run fast-forwards
     that clone, only when it is clean, on main and no run holds the lock; a trial never moves it."""
 
     only = "tsan"
-    scheduled = SkipsATestedVersion.scheduled
+    full_run = SkipsATestedVersion.full_run
     put_result = SkipsATestedVersion.put_result
     runs = SkipsATestedVersion.runs
 
@@ -412,11 +419,11 @@ class FastForwardsItsClone(ScratchCheckouts):
         return self.git(self.app, "rev-parse", "HEAD").strip()
 
     def check_after_new_commit(self, *args):
-        """The scheduled check with a newer main whose result is already there, so the check ends once it has looked."""
+        """A full run with a newer main whose result is already there, so it ends once it has looked."""
         before = self.head()
         newer = self.advance_origin()
         self.put_result("passed", newer)
-        status, out = self.scheduled(*args)
+        status, out = self.full_run(*args)
         self.assertEqual(status, 0, out)
         return before, newer, out
 
@@ -451,14 +458,14 @@ class FastForwardsItsClone(ScratchCheckouts):
     def test_a_trial_never_moves_the_clone(self):
         before = self.head()
         newer = self.advance_origin()
-        status, out = self.scheduled("--only", "tsan")
+        status, out = self.full_run("--only", "tsan")
         self.assertEqual(self.head(), before, out)
 
     def test_a_check_that_could_not_fast_forward_still_runs(self):
         self.advance_origin()
         self.put_result("passed", self.head())    # origin cannot be read, so the newest main is the one last fetched
         self.git(self.app, "remote", "set-url", "origin", "/nonexistent/origin.git")
-        status, out = self.scheduled()
+        status, out = self.full_run()
         self.assertEqual(status, 0, out)
         self.assertEqual(self.runs(), ["2026-11-22-000000"])
 
@@ -466,7 +473,7 @@ class FastForwardsItsClone(ScratchCheckouts):
         marker = 'echo "the script of the newer main ran" >&2\n'
         newer = self.advance_origin({"ios/Tools/nightly_ui_tests.sh": lambda old: old.replace("set -u\n", "set -u\n" + marker, 1)})
         self.put_result("passed", newer)
-        status, out = self.scheduled()
+        status, out = self.full_run()
         self.assertEqual(status, 0, out)
         self.assertEqual(self.head(), newer)
         self.assertEqual(out.count("the script of the newer main ran"), 1, out)
@@ -769,7 +776,7 @@ class StoppedUIStages(UIStagesSideBySide):
         proc = self.start(dict(self.env, PL_UI_SERVER_WORKS_FOR="60"))
         wait_for_mark(self, self.marks, "ui-iphone-server started", proc)
         wait_for_mark(self, self.marks, "ui-ipad-server started", proc)
-        os.kill(proc.pid, signal.SIGTERM)    # the script alone, as launchd stopping the job does
+        os.kill(proc.pid, signal.SIGTERM)    # the script alone, not its process group
         status, out = self.finish(proc, timeout=180)
         self.assertNotEqual(status, 0)
         rows = self.stages()
