@@ -54,6 +54,18 @@ final class ShotComparisonTests: UITestCase {
         let small = ShotGrey(width: 10, height: 10, pixels: [UInt8](repeating: 255, count: 100))
         XCTAssertFalse(ShotComparison.compare(approved: small, new: try grey(page(textSize: 22))).passes)
     }
+
+    /// The version file ends with a newline, and a simulator can report a patch release.
+    func testASimulatorOnTheApprovedIOSVersionMayCompare() {
+        XCTAssertNil(ShotRun.refusal(system: "27.3", approved: "27.3\n"))
+        XCTAssertNil(ShotRun.refusal(system: "27.3.1", approved: "27.3"))
+    }
+
+    func testASimulatorOnAnotherIOSVersionIsToldWhichOneToUse() throws {
+        let refusal = try XCTUnwrap(ShotRun.refusal(system: "27.2", approved: "27.3\n"))
+        XCTAssertTrue(refusal.contains("iOS 27.3 and this simulator runs iOS 27.2"), refusal)
+        XCTAssertTrue(refusal.contains("SimRuntime.iOS-27-3"), refusal)
+    }
 }
 
 extension Data {

@@ -10,9 +10,11 @@ enum ShotVariant: String, CaseIterable {
 
     var dark: Bool { self == .darkDefault || self == .darkLargest }
     var largest: Bool { self == .lightLargest || self == .darkLargest }
-    /// The launch arguments that put the app in this look: the appearance and a text size the person's phone would carry.
+    /// The launch arguments that put the app in this look: the appearance and a text size the person's phone would carry, in one
+    /// language and region. Without them a new simulator takes the Mac's, and the region decides which day a week starts on.
     var arguments: [String] {
         [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_GB",
             "-appearance", dark ? "Dark" : "Light",
             "-UIPreferredContentSizeCategoryName", largest ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL",
         ]
@@ -25,6 +27,9 @@ enum ShotVariant: String, CaseIterable {
 /// - `PL_SHOTS_BASELINES=check` (TEST_RUNNER_PL_SHOTS_BASELINES): photograph each steady state in all four looks and compare each with
 ///   the approved picture in `ios/ShotBaselines`; a difference fails the test, and the new picture and its difference are attached.
 /// - `PL_SHOTS_BASELINES=record`: write the approved pictures instead of comparing. Run it only for a change meant to move the layout.
+///
+/// Both need the iOS version `ios/ShotBaselines/ios-version` names: iOS versions draw a symbol or place a line a fraction of a point
+/// apart, which one set of pictures cannot pass.
 struct ShotRun {
     enum Mode { case photograph, check, record }
 
@@ -50,8 +55,28 @@ struct ShotRun {
             guard folder != nil else { throw XCTSkip("PL_SHOTS_DIR is not set; this harness only runs on request") }
             mode = .photograph
         }
+        if mode != .photograph {
+            let approved = try String(contentsOf: baselineRoot.appendingPathComponent("ios-version"), encoding: .utf8)
+            if let refusal = refusal(system: UIDevice.current.systemVersion, approved: approved) { throw WrongSystem(description: refusal) }
+        }
         if let folder { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
         return ShotRun(mode: mode, folder: folder, only: only)
+    }
+
+    struct WrongSystem: Error, CustomStringConvertible { let description: String }
+
+    /// Why a simulator on iOS `system` cannot compare or record pictures approved on iOS `approved`; nil when it can. Only the
+    /// major and minor versions count.
+    static func refusal(system: String, approved: String) -> String? {
+        func release(_ version: String) -> [Substring] {
+            Array(version.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ".").prefix(2))
+        }
+        guard release(system) != release(approved) else { return nil }
+        let wanted = release(approved).joined(separator: ".")
+        let runtime = "com.apple.CoreSimulator.SimRuntime.iOS-" + release(approved).joined(separator: "-")
+        return "The approved pictures are for iOS \(wanted) and this simulator runs iOS \(system). "
+            + "Use a simulator on that version: delete this one and make it again with PL_SIM_RUNTIME=\(runtime). "
+            + "To move the pictures to another version, change ios/ShotBaselines/ios-version and record them all again."
     }
 
     func wants(_ name: String) -> Bool { only.isEmpty || only.contains(name) }
