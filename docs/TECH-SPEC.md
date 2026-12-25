@@ -193,6 +193,7 @@ Only the account and sync code call `APIClient`.
     A member sees only their own.
   - Chart text: the app sends the song with the version it started from.
     If the server answers that a newer version exists (409), the app shows "your version or theirs".
+    A song saved again while that send is on its way keeps the newer words on the phone: an accepted answer gives only its version and the newer save goes next, and a refused one puts the newer words in the question.
     Both are kept as revisions.
     Use mine is sent as a change on the version the person was shown (`SongConflict.theirsVersion`), so a teammate's newer edit pulled while the question is up answers 409 and asks again.
     When a leader deleted the song meanwhile, or archived it while no date uses it, the question says it was removed and Bring mine back saves the person's version as a new song (`SongConflict.after(_:)`).

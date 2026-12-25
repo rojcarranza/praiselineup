@@ -40,7 +40,7 @@ CONSTANTS
     MaxEdits,          \* how many edits are saved in one behaviour, all phones together
     MaxDrops,          \* how many requests lose their answer (no network, or the app is closed)
     MayDelete,         \* TRUE: a leader may delete the song
-    KeepsNewerEdit,    \* TRUE: an answer never replaces words saved while the send was on its way
+    KeepsNewerEdit,    \* TRUE: an answer never replaces words saved while the send was on its way (as built)
     EditorAsks,        \* TRUE: the song editor's Save asks when the song changed since it opened
     KnowsOwnSave,      \* TRUE: a refusal that holds this phone's own earlier save is taken as saved
     RereadsAll         \* TRUE: after a refusal the next pull reads the whole group (as built)
@@ -205,7 +205,7 @@ LoseAnswer(p) ==
          editor' = IF closed THEN [editor EXCEPT ![p] = NoEditor] ELSE editor
     /\ UNCHANGED <<server, edits, by, lib, base, here, since, ask, last, shown, unseen>>
 
-\* 200: the phone takes the server's copy (SavedState.applySaved).
+\* 200: the phone takes the server's copy, or only its version when a newer save waits (SavedState.applySaved).
 HearSaved(p) ==
     /\ wire[p].is = "saved"
     /\ wire' = [wire EXCEPT ![p] = Idle]
