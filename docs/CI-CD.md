@@ -65,6 +65,7 @@ Lint:
 - `python3 ios/Tools/check_ui_waits.py`
 - `python3 ios/Tools/check_lazy_lists.py`
 - `python3 ios/Tools/check_settings_reads.py`
+- `python3 ios/Tools/check_specs.py`, when the change touches code a TLA+ spec covers ([state-machines/specs.md](state-machines/specs.md))
 
 The `shellcheck` command also reports findings that were in the tree before this list; compare with `main`.
 The `biome` command lints the hand-written JavaScript and fails on any error or warning; it hides Biome's style suggestions, which the frozen prototype has many of.
@@ -85,6 +86,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_slow_proxy.py`
 - `python3 ios/Tools/test_check_lazy_lists.py`
 - `python3 ios/Tools/test_check_settings_reads.py`
+- `python3 ios/Tools/test_check_specs.py`
 - `python3 ios/Tools/test_release.py`
 - `python3 ios/Tools/test_release_changelog.py`
 - `python3 ios/Tools/test_release_login.py`
