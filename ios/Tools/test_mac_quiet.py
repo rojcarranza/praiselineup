@@ -10,6 +10,7 @@ simulator booted and its xcodebuild running, and once with twelve busy processes
 """
 
 import contextlib
+import functools
 import io
 import os
 import shutil
@@ -181,7 +182,9 @@ class OnAMac(unittest.TestCase):
         """mac_quiet.py --wait 0: its exit status and the line it prints."""
         self.read(readings)
         said = io.StringIO()
-        with contextlib.redirect_stdout(said):
+        # The test's clock: the line counts the seconds since the first look, and a look at a loaded Mac can take one.
+        timed = functools.partial(mac_quiet.quiet, clock=self.night.clock, sleep=self.night.sleep)
+        with contextlib.redirect_stdout(said), mock.patch.object(mac_quiet, "quiet", timed):
             status = mac_quiet.main(["--wait", "0"])
         return status, said.getvalue().strip()
 

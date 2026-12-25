@@ -222,7 +222,8 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
         self.assertEqual(
             self.changes().splitlines(),
             [self.ASKS, f"simctl shutdown {OPEN_UDID}", f"simctl boot {UDID}",
-             f"simctl bootstatus {UDID} -b", f"xcodebuild -destination id={UDID}"],
+             f"simctl bootstatus {UDID} -b", f"simctl bootstatus {UDID} -b",
+             f"simctl uninstall {UDID} com.rojcarranza.praiselineup", f"xcodebuild -destination id={UDID}"],
         )
 
 
