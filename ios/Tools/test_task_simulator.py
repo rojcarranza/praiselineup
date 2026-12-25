@@ -15,6 +15,7 @@ for the holder a run really starts. The lists below are copied from readings of
 device.plist. Run with: python3 ios/Tools/test_task_simulator.py
 """
 
+import itertools
 import json
 import os
 import plistlib
@@ -479,23 +480,31 @@ class ClosedTaskSimulators(TaskWorkingCopy):
             self.assertNotIn(f"delete {kept}", changes)
             self.assertNotIn(f"shutdown {kept}", changes)
 
-    def test_up_keeps_an_open_task_whose_working_copy_is_in_the_window_profile(self):
-        # Issue #1310: on a Mac whose working copies are in window-profile/worktrees, beside an empty worktrees folder,
-        # every other open task read as closed and lost its simulator.
-        os.makedirs(os.path.join(self.home, "Library", "Application Support", "infinitary", "worktrees"))
-        self.open_task(OPEN_ID, "window-profile/worktrees")
-        result = self.run_script("up")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        changes = self.changes()
-        self.assertIn(f"simctl delete {CLOSED_UDID}\n", changes)
-        self.assertNotIn(f"delete {OPEN_UDID}", changes)
-
-    def test_up_deletes_a_closed_task_when_the_window_profile_holds_the_only_worktrees_folder(self):
-        # Issue #1310: closed tasks are still cleaned up where window-profile/worktrees is the only such folder.
-        self.open_task(OPEN_ID, "window-profile/worktrees")
-        result = self.run_script("up")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"simctl delete {CLOSED_UDID}\n", self.changes())
+    def test_up_deletes_a_tasks_simulator_only_when_the_task_is_closed_and_nothing_uses_it(self):
+        # Issue #1310: a working copy in window-profile/worktrees did not count, so open tasks lost their simulators.
+        # Every case of: the worktrees folder that holds the task's working copy (or none), which other worktrees folders
+        # exist, and whether a test runs on the simulator. With no folder at all, nothing says the task is closed.
+        folders = ("worktrees", "work/worktrees", "window-profile/worktrees")
+        app_data = os.path.join(self.home, "Library", "Application Support", "infinitary")
+        for holds in (None, *folders):
+            for present in itertools.product((False, True), repeat=len(folders)):
+                existing = {folder for folder, there in zip(folders, present) if there}
+                if holds is not None and holds not in existing:
+                    continue
+                for busy in (False, True):
+                    with self.subTest(holds=holds, existing=sorted(existing), busy=busy):
+                        shutil.rmtree(app_data, ignore_errors=True)
+                        for folder in existing:
+                            os.makedirs(os.path.join(app_data, folder))
+                        if holds is not None:
+                            self.open_task(OPEN_ID, holds)
+                        self.reads(LIST_LEFTOVERS)
+                        self.runs([(70001, "xcodebuild", f"xcodebuild -destination id={OPEN_UDID} test")] if busy else [])
+                        open(self.marks, "w").close()
+                        result = self.run_script("up")
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        deleted = f"simctl delete {OPEN_UDID}" in self.changes().splitlines()
+                        self.assertEqual(deleted, bool(existing) and holds is None and not busy)
 
     def test_run_deletes_the_simulator_of_a_closed_task_before_the_program_starts(self):
         self.open_task(OPEN_ID)
