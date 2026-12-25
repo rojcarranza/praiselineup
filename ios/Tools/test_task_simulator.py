@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for task_simulator.sh: how it reads the simulator list (issue #137), what counts as a run using a simulator and
-the run command (issue #635), the runtime a new simulator runs (issue #944), and the line that lets two task simulators
-run at once (issue #1287).
+the run command (issue #635), the runtime a new simulator runs (issue #944), the line that lets two task simulators
+run at once (issue #1287), and the simulator a run leaves booted for the next one.
 
 Intent (issue #137): `task_simulator.sh up`, `down` and `delete` stop with an error when the simulator list cannot
 be read, instead of acting as if the task's simulator did not exist. Under heavy load `down` printed
@@ -34,6 +34,7 @@ TASK = "5ca1ab1e"
 NAME = f"PL-{TASK} iPhone 18 Pro"
 UDID = "8103A495-CFBE-40FF-89D0-418FE5CE2685"
 NEW_UDID = "DB7A6BAA-A1E6-4D67-8D06-FF3866FE0148"
+BASE_UDID = "7C0D5E11-2B3A-4C4D-9E5F-6A7B8C9D0E1F"
 
 # A full reading with the task's simulator booted (simctl ends each device line with a space).
 LIST_BOOTED = f"""== Devices ==
@@ -63,7 +64,7 @@ LIST_NO_DEVICES = """== Devices ==
 XCRUN = """#!/bin/sh
 # Stands in for xcrun simctl: prints $PL_LIST for `simctl list devices` (or fails as simctl does when
 # $PL_LIST_STATUS is set) and $PL_RUNTIMES for `simctl list -j runtimes available`, and notes every other simctl
-# command in $PL_MARKS. create, boot and shutdown change the list as simctl's would: a new simulator is listed shut down,
+# command in $PL_MARKS. create, clone, boot and shutdown change the list as simctl's would: a new simulator is listed shut down,
 # and boot and shutdown change its state, one change at a time, as runs at the same time share the list.
 change() {
   lockf -k "$PL_LIST.lock" sh -c 'sed "$1" "$2" > "$2.new" && mv "$2.new" "$2"' sh "$1" "$PL_LIST"
@@ -88,7 +89,11 @@ esac
 echo "$*" >> "$PL_MARKS"
 case "$1 $2" in
   "simctl create")
-    echo "    $3 ($PL_NEW_UDID) (Shutdown) " >> "$PL_LIST"
+    case "$3" in "PL-base "*) made=$PL_BASE_UDID ;; *) made=$PL_NEW_UDID ;; esac
+    echo "    $3 ($made) (Shutdown) " >> "$PL_LIST"
+    echo "$made" ;;
+  "simctl clone")
+    echo "    $4 ($PL_NEW_UDID) (Shutdown) " >> "$PL_LIST"
     echo "$PL_NEW_UDID" ;;
   "simctl boot") change "s/($3) (Shutdown)/($3) (Booted)/" ;;
   "simctl shutdown") change "s/($3) (Booted)/($3) (Shutdown)/" ;;
@@ -177,6 +182,8 @@ class ScratchSimulators(unittest.TestCase):
             PL_PS=self.ps_file,
             PL_RUNTIMES=self.runtimes_file,
             PL_NEW_UDID=NEW_UDID,
+            PL_BASE_UDID=BASE_UDID,
+            PL_SIM_SETTLE="0",
             PL_SIM_POLL="0.1",
         )
         for name in ("PL_LIST_STATUS", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL",
@@ -221,6 +228,10 @@ class ScratchSimulators(unittest.TestCase):
                 },
                 f,
             )
+
+    def waiting_record(self, udid):
+        """The file that says a run left this simulator booted; its time is when that run ended."""
+        return os.path.join(self.home, "Library", "Caches", "praiselineup", "booted-simulators", udid + ".idle")
 
     def changes(self):
         with open(self.marks) as f:
@@ -310,10 +321,14 @@ class TaskSimulatorList(TaskWorkingCopy):
         self.assertEqual(result.stdout, f"{NEW_UDID}\n")
         made = self.changes().splitlines()
         self.assertEqual(
-            made[:3],
+            made[:7],
             [
-                f"simctl create {NAME} com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
+                "simctl create PL-base iOS-27-0 iPhone 18 Pro com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
                 "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
+                f"simctl boot {BASE_UDID}",
+                f"simctl bootstatus {BASE_UDID} -b",
+                f"simctl shutdown {BASE_UDID}",
+                f"simctl clone {BASE_UDID} {NAME}",
                 f"simctl boot {NEW_UDID}",
                 f"simctl bootstatus {NEW_UDID} -b",
             ],
@@ -409,9 +424,9 @@ class RunsOnTheSimulator(TaskWorkingCopy):
                 self.assertTrue(text.endswith(f"exit {code}\n"), text)
         self.assertEqual(self.changes().splitlines(),
                          [f"simctl boot {udid}", f"simctl bootstatus {udid} -b", f"simctl bootstatus {udid} -b",
-                          f"simctl uninstall {udid} com.rojcarranza.praiselineup", f"simctl shutdown {udid}"])
+                          f"simctl uninstall {udid} com.rojcarranza.praiselineup"])
 
-    def test_run_boots_the_simulator_runs_the_program_on_it_then_shuts_it_down(self):
+    def test_run_boots_the_simulator_runs_the_program_on_it_and_leaves_it_booted(self):
         # xcodebuild's exit status when a test fails, which the run must keep.
         self.env["PL_XCODEBUILD_STATUS"] = "65"
         self.reads(LIST_SHUT_DOWN)
@@ -428,18 +443,18 @@ class RunsOnTheSimulator(TaskWorkingCopy):
                 f"simctl uninstall {UDID} com.rojcarranza.praiselineup",
                 "xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup "
                 f"-destination platform=iOS Simulator,id={UDID} test",
-                f"simctl shutdown {UDID}",
             ],
         )
 
-    def test_a_run_stopped_by_a_signal_shuts_the_simulator_down(self):
+    def test_a_run_stopped_by_a_signal_leaves_its_simulator_waiting(self):
         # A task stopped mid-run: the load line passes the stop to the run's whole process group.
         self.env["PL_XCODEBUILD_SIGNAL"] = "TERM"
         self.reads(LIST_SHUT_DOWN)
         result = self.run_program("xcodebuild", "-destination", "platform=iOS Simulator,id={udid}", "test",
                                   start_new_session=True)
         self.assertEqual(result.returncode, 143, result.stderr)
-        self.assertEqual(self.changes().splitlines()[-1], f"simctl shutdown {UDID}")
+        self.assertNotIn("simctl shutdown", self.changes())
+        self.assertTrue(os.path.exists(self.waiting_record(UDID)))
 
 
 # Closed tasks' simulators (PLS-836, the captain's ask: leftover simulators of finished tasks must clean up without a task
@@ -563,7 +578,8 @@ class NewSimulatorRuntime(TaskWorkingCopy):
         self.has_runtimes(RUNTIMES_27_2)
         result = self.run_script("up")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.created(), [f"simctl create {NAME} com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
+        self.assertEqual(self.created(), ["simctl create PL-base iOS-27-2 iPhone 18 Pro "
+                                          "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
                                           "com.apple.CoreSimulator.SimRuntime.iOS-27-2"])
 
     def test_up_makes_an_iphone_duo_on_the_lowest_runtime_that_can(self):
@@ -574,7 +590,7 @@ class NewSimulatorRuntime(TaskWorkingCopy):
                 open(self.marks, "w").close()
                 result = self.run_script("up", "--device", "iPhone Duo")
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(self.created(), [f"simctl create PL-{TASK} iPhone Duo "
+                self.assertEqual(self.created(), [f"simctl create PL-base {made_on} iPhone Duo "
                                                   "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo "
                                                   f"com.apple.CoreSimulator.SimRuntime.{made_on}"])
 
@@ -594,8 +610,40 @@ class NewSimulatorRuntime(TaskWorkingCopy):
         self.env["PL_SIM_RUNTIME"] = "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
         result = self.run_script("up")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.created(), [f"simctl create {NAME} com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
+        self.assertEqual(self.created(), ["simctl create PL-base iOS-27-2 iPhone 18 Pro "
+                                          "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
                                           "com.apple.CoreSimulator.SimRuntime.iOS-27-2"])
+
+
+# New simulators are copies (the approved plan: make new task simulators as copies of a booted, settled one if that costs
+# what a later boot costs; measured 214 processor-seconds against 216, and 535 for a newly created one).
+
+
+class CopiedSimulator(TaskWorkingCopy):
+    BASE_LINE = f"    PL-base iOS-27-0 iPhone 18 Pro ({BASE_UDID}) (Shutdown) \n"
+
+    def test_a_second_new_simulator_copies_the_base_without_booting_it(self):
+        self.reads(LIST_WITHOUT)
+        self.assertEqual(self.run_script("up").returncode, 0)
+        open(self.marks, "w").close()
+        result = self.run_command("up", "--task", "bfecd984")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.changes().splitlines()[:2],
+                         [f"simctl clone {BASE_UDID} PL-bfecd984 iPhone 18 Pro", f"simctl boot {NEW_UDID}"])
+
+    def test_a_base_whose_making_was_stopped_is_made_again(self):
+        self.reads(LIST_WITHOUT + self.BASE_LINE)
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.changes().splitlines()[:2],
+                         [f"simctl shutdown {BASE_UDID}", f"simctl delete {BASE_UDID}"])
+        self.assertIn(f"simctl clone {BASE_UDID} {NAME}", self.changes())
+
+    def test_sweep_shuts_down_a_base_left_booted(self):
+        self.reads(LIST_WITHOUT + self.BASE_LINE.replace("(Shutdown)", "(Booted)"))
+        result = self.run_command("sweep")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.changes(), f"simctl shutdown {BASE_UDID}\n")
 
 
 # Two task simulators at once (issue #1287): every booted simulator holds gigabytes of the Mac's memory, and nothing kept
@@ -753,6 +801,161 @@ class TwoAtOnce(TaskWorkingCopy):
         self.reads(booted(BUSY_UDID))
         self.assertEqual(waiting.stdout.readline(), "started\n")
         self.assert_ends(waiting)
+
+
+# A simulator stays booted between runs (the captain's ask: PraiseLineup's runs took so much processor time and memory
+# that only a couple of its tasks could start; the approved plan's choice: stay booted 10 minutes after a run, still two
+# at once). A boot costs more processor time than most runs, and a booted simulator that waits costs almost none.
+
+LOAD_AXI = """#!/bin/sh
+# Stands in for infinitary-load-axi run --processors <n> --memory-mib <n> -- <program>: notes the request in $PL_MARKS,
+# the first time first boots the simulators the file $PL_TAKEN names, as runs that got their places while this one stood
+# in the Mac's line, and runs the program.
+echo "line $2 $3 $4 $5" >> "$PL_MARKS"
+taken=$(cat "$PL_TAKEN" 2> /dev/null)
+rm -f "$PL_TAKEN"
+for udid in $taken; do
+  lockf -k "$PL_LIST.lock" sh -c 'sed "$1" "$2" > "$2.new" && mv "$2.new" "$2"' sh "s/($udid) (Shutdown)/($udid) (Booted)/" "$PL_LIST"
+done
+shift 6
+exec "$@"
+"""
+
+
+class BootedBetweenRuns(TwoAtOnce):
+    PROGRAM_ENDS = ("--", "xcodebuild", "test")
+
+    def setUp(self):
+        super().setUp()
+        self.reads(LINE_LIST)
+
+    def run_ends(self, task, seconds_ago, *options):
+        """A run of this task that ended this long ago."""
+        result = self.run_command("run", "--task", task, *options, *self.PROGRAM_ENDS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        udid = {OPEN_ID: OPEN_UDID, BUSY_ID: BUSY_UDID, TASK: UDID, LAST_ID: LAST_UDID}[task]
+        ended = os.stat(self.waiting_record(udid)).st_mtime - seconds_ago
+        os.utime(self.waiting_record(udid), (ended, ended))
+        open(self.marks, "w").close()
+
+    def shutdowns(self):
+        return [line.split()[2] for line in self.changes().splitlines() if line.startswith("simctl shutdown ")]
+
+    IPAD = ("--device", "iPad Pro 11-inch (M5)")
+
+    def test_a_later_run_does_not_boot_again(self):
+        self.run_ends(TASK, 0)
+        result = self.run_command("run", "--task", TASK, *self.PROGRAM_ENDS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.boots(), [])
+        self.assertEqual(self.shutdowns(), [])
+
+    def test_the_next_run_or_up_of_any_task_shuts_down_a_simulator_that_waited_ten_minutes(self):
+        for command in (("run", "--task", TASK, *self.PROGRAM_ENDS), ("up", "--task", TASK)):
+            for seconds, expired in ((9 * 60, []), (10 * 60 + 1, [BUSY_UDID])):
+                with self.subTest(command=command[0], seconds=seconds):
+                    self.reads(LINE_LIST)
+                    self.run_ends(BUSY_ID, seconds)
+                    result = self.run_command(*command)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(self.shutdowns(), expired)
+                    self.run_command("sweep")
+
+    def test_a_tasks_own_simulator_is_used_again_however_long_it_waited(self):
+        self.run_ends(TASK, 60 * 60)
+        result = self.run_command("run", "--task", TASK, *self.PROGRAM_ENDS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.boots(), self.shutdowns()), ([], []))
+
+    def test_a_run_with_no_free_place_shuts_down_the_longest_waiting_simulator_at_once(self):
+        self.run_ends(OPEN_ID, 60, *self.IPAD)
+        self.run_ends(BUSY_ID, 120)
+        result = self.run_command("run", "--task", TASK, *self.PROGRAM_ENDS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.shutdowns(), [BUSY_UDID])
+        self.assertEqual(self.boots(), [UDID])
+        self.assertNotIn("waiting in line", result.stderr)
+
+    def test_a_simulator_a_test_runs_on_is_never_shut_down_to_make_room(self):
+        self.run_ends(OPEN_ID, 120, *self.IPAD)
+        self.run_ends(BUSY_ID, 60)
+        # Longest waiting, but an xcodebuild outside the script has since started on it.
+        self.runs([(70001, "xcodebuild", f"xcodebuild -destination id={OPEN_UDID} test")])
+        result = self.run_command("run", "--task", TASK, *self.PROGRAM_ENDS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.shutdowns(), [BUSY_UDID])
+
+    def test_a_simulator_up_booted_keeps_its_place_through_runs_and_time(self):
+        # A hot reload session, or work by hand between commands, with a run on the same simulator meanwhile.
+        for command in (("up", "--task", BUSY_ID), ("run", "--task", BUSY_ID, *self.PROGRAM_ENDS)):
+            self.assertEqual(self.run_command(*command).returncode, 0)
+        self.run_ends(OPEN_ID, 60, *self.IPAD)
+        open(self.marks, "w").close()
+        result = self.run_command("run", "--task", TASK, *self.PROGRAM_ENDS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.shutdowns(), [OPEN_UDID])
+
+    def test_after_down_a_run_leaves_the_simulator_waiting_again(self):
+        for command in ("up", "down"):
+            self.assertEqual(self.run_command(command, "--task", BUSY_ID).returncode, 0)
+        self.run_ends(BUSY_ID, 11 * 60)
+        result = self.run_command("up", "--task", TASK)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.shutdowns(), [BUSY_UDID])
+
+
+class PlaceBeforeTheMacsLine(TwoAtOnce):
+    """run --processors --memory-mib (the approved plan: a run that waits for a simulator place holds no memory in the
+    Mac's line; a run held 8,000 MiB there while two others used both places)."""
+
+    SIZES = ("--processors", "4", "--memory-mib", "4000")
+    ASKS = "line --processors 4 --memory-mib 4000"
+
+    def setUp(self):
+        super().setUp()
+        path = os.path.join(self.tmp.name, "bin", "infinitary-load-axi")
+        with open(path, "w") as f:
+            f.write(LOAD_AXI)
+        os.chmod(path, 0o755)
+        self.env["PL_TAKEN"] = os.path.join(self.tmp.name, "taken.txt")
+
+    def test_a_run_joins_the_macs_line_only_once_a_simulator_place_is_free(self):
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        waiting = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
+        self.assertIn("these are running", waiting.stderr.readline())
+        self.assertEqual(self.changes(), "")
+        self.shuts_down(OPEN_UDID)
+        self.assertEqual(waiting.stdout.readline(), "started\n")
+        self.assertEqual(self.changes().splitlines()[:2], [self.ASKS, f"simctl boot {UDID}"])
+        self.assert_ends(waiting)
+
+    def test_a_run_that_lost_its_place_in_the_macs_line_leaves_that_line_to_wait(self):
+        self.reads(LINE_LIST)
+        with open(self.env["PL_TAKEN"], "w") as f:
+            f.write(f"{OPEN_UDID} {BUSY_UDID}")
+        waiting = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
+        self.assertIn("leaving the Mac's line", waiting.stderr.readline())
+        self.assertIn("these are running", waiting.stderr.readline())
+        self.assertEqual(self.changes(), self.ASKS + "\n")
+        self.shuts_down(OPEN_UDID)
+        self.assertEqual(waiting.stdout.readline(), "started\n")
+        self.assertEqual(self.changes().splitlines()[1:3], [self.ASKS, f"simctl boot {UDID}"])
+        self.assert_ends(waiting)
+
+    def test_it_makes_room_only_once_the_macs_line_let_it_start(self):
+        self.reads(booted(BUSY_UDID))
+        self.assertEqual(self.run_command("run", "--task", OPEN_ID, "--device", "iPad Pro 11-inch (M5)", "--", "xcodebuild",
+                                          "test").returncode, 0)
+        open(self.marks, "w").close()
+        self.env["PL_XCODEBUILD_STATUS"] = "65"
+        result = self.run_command("run", "--task", TASK, *self.SIZES, "--", "xcodebuild", "-destination", "id={udid}")
+        self.assertEqual(result.returncode, 65, result.stderr)
+        self.assertEqual(
+            self.changes().splitlines(),
+            [self.ASKS, f"simctl shutdown {OPEN_UDID}", f"simctl boot {UDID}",
+             f"simctl bootstatus {UDID} -b", f"simctl bootstatus {UDID} -b",
+             f"simctl uninstall {UDID} com.rojcarranza.praiselineup", f"xcodebuild -destination id={UDID}"],
+        )
 
 
 if __name__ == "__main__":

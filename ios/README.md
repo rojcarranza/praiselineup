@@ -10,7 +10,7 @@ The build automatically fetches the Google and Spotify client ids from Infisical
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-# boots your own simulator for this run only, then shuts it down (AGENTS.md, "Simulators per task")
+# boots your own simulator and leaves it booted for the next run (AGENTS.md, "Simulators per task")
 sh ios/Tools/task_simulator.sh run -- xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
   -destination 'platform=iOS Simulator,id={udid}' test
 ```
@@ -416,13 +416,15 @@ The full run does it on a Mac that holds the file `mac-smoke-signing` in its nig
 A Mac that cannot run it ends with exit 3, and the run's summary shows its `not run:` reason, such as which part of signing is missing; the stage still fails the run.
 It does not click, so it does not cover what only a tap does: an alert, a system sheet, a permission question or a gesture.
 
-The rebuild loop, the time one look takes without stoke (edit, build, install and launch on the screen), is the figure a screen task's Hot session line compares with: about 27 s when each look boots and shuts down the simulator, as `task_simulator.sh run` does and AGENTS.md runs it, which is the figure the line uses; 11 to 13 s with the simulator kept on (timed on 11 December 2026 on a 12-core Mac with Xcode 27.2 and an iPhone 18 Pro on iOS 27.0, Settings screen).
+The rebuild loop, the time one look takes without stoke (edit, build, install and launch on the screen), is the figure a screen task's Hot session line compares with: 11 to 13 s with the simulator kept on, as `task_simulator.sh run` leaves it and AGENTS.md runs it, which is the figure the line uses; about 27 s when a look has to boot the simulator first (timed on 11 December 2026 on a 12-core Mac with Xcode 27.2 and an iPhone 18 Pro on iOS 27.0, Settings screen).
 A stoke reload of a text edit took 1.6 to 1.9 s there, a cold start about 100 s and a warm start 15 to 32 s.
-To time it again on another Mac or Xcode, build once (`xcodebuild ... -destination 'platform=iOS Simulator,id={udid}' build` inside `task_simulator.sh run`); then three times change a word in a screen's body and time one `task_simulator.sh run -- sh -c 'xcodebuild ... build && xcrun simctl install "$1" <app> && xcrun simctl launch "$1" com.rojcarranza.praiselineup -plRoute settings' sh {udid}` for the booting figure, or the same three steps on a simulator kept up with `task_simulator.sh up` for the kept-on figure; for stoke, run a session and read `hot_reload.sh totals`.
+To time it again on another Mac or Xcode, build once (`xcodebuild ... -destination 'platform=iOS Simulator,id={udid}' build` inside `task_simulator.sh run`); then three times change a word in a screen's body and time one `task_simulator.sh run -- sh -c 'xcodebuild ... build && xcrun simctl install "$1" <app> && xcrun simctl launch "$1" com.rojcarranza.praiselineup -plRoute settings' sh {udid}` for the kept-on figure, or the same after `task_simulator.sh down` for the booting figure; for stoke, run a session and read `hot_reload.sh totals`.
 Write the new figures here with their date and Mac.
 
 `task_simulator.sh run` and `up` delete the simulators of closed tasks (a `PL-<8 hex digits>` simulator with no working copy in `~/Library/Application Support/infinitary/worktrees/<id>`, `.../work/worktrees/<id>` or `.../window-profile/worktrees/<id>`, that no build or test is using), and change nothing when none of those folders exists or the simulator list cannot be read in full; they read the task id from the working copy's folder name, else its `fm/task-<id>` branch.
-At most two of these simulators run at once on a Mac: a third `run` or `up` waits in line until one shuts down (the `ios-tests` skill has the details).
+`run` leaves its simulator booted, and the next `run` or `up` of any task shuts down one that has waited 10 minutes.
+At most two of these simulators run at once on a Mac: a third `run` or `up` shuts down the one that has waited longest, or waits in line until one is free (the `ios-tests` skill has the details).
+A new simulator is a copy of `PL-base <runtime> <device>`, which the script makes once on a Mac (created, booted, left two minutes to settle, shut down), since a copy first boots at the cost of a later boot and a newly created simulator at about twice it; delete the base with `xcrun simctl delete` to have it made again.
 A new simulator runs the lowest iOS runtime the Mac has, iOS 27.0 or later, that can make its device: iOS 27.0 where it is installed, else the next one up (iOS 27.2 on a Mac with only the 27.2 runtimes), and for an iPhone Duo one of its own runtimes, iOS 27.1 or its iOS 27.2, since iOS 27.0 cannot make one.
 On a Mac with none they stop before making anything, and `PL_SIM_RUNTIME` names another runtime.
 
