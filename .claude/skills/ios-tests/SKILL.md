@@ -69,8 +69,10 @@ It runs on the iPhone and the iPad, with the keyboard up, before the review.
 The exact command, one suite at a time or the suites together with more `-only-testing` options; one test by name is `-only-testing:PraiseLineupUITests/<Suite>/<test>`:
 
 ```sh
-sh ios/Tools/task_simulator.sh run --device "iPad Pro 11-inch (M5)" -- xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination 'platform=iOS Simulator,id={udid}' -only-testing:PraiseLineupUITests/<Suite> test
+sh ios/Tools/task_simulator.sh run --device "iPad Pro 11-inch (M5)" -- xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -jobs 4 -destination 'platform=iOS Simulator,id={udid}' -only-testing:PraiseLineupUITests/<Suite> test
 ```
+
+In the Mac's line, a run declares the figures of the table in AGENTS.md, "Build and test".
 
 A suite that `ios/README.md` or its own file's top comment says runs only on an iPhone (for instance `ChartEditUITests`) stays on the iPhone.
 
