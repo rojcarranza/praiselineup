@@ -107,14 +107,17 @@ final class ChartStateScreenshots: UITestCase {
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
                 if shot.imports { args += ["-plImport", importFiles] + (shot.save ? ["-plImportSave"] : []) }
                 var arguments: [String] = args
-                let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
-                let landmark =
-                    shot.route == "library"
-                    ? app.buttons["Add song"]
-                    : shot.route == "combine"
-                        ? app.buttons["Save"]
-                        : shot.route == "import" ? app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save'")).firstMatch : app.buttons["Display"]
-                _ = landmark.waitForExistence(timeout: 30)
+                let landmark: (XCUIApplication) -> XCUIElement = { app in
+                    switch shot.route {
+                    case "library": app.buttons["Add song"]
+                    case "combine": app.buttons["Save"]
+                    case "import": app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save'")).firstMatch
+                    default: app.buttons["Display"]
+                    }
+                }
+                guard let app = launchForPicture(landmark, launch: { launch(LaunchScenario(arguments: arguments, freshRoot: true)) }) else {
+                    continue
+                }
                 for tap in [shot.tap, shot.tap2, shot.tap3].compactMap({ $0 }) {
                     let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", tap)).firstMatch
                     _ = button.waitForExistence(timeout: 5)

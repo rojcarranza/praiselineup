@@ -149,3 +149,34 @@ struct ShotRun {
         return ShotGrey.reduce(png: png, statusBarPoints: pad ? 28 : 64, keyboardTopPoints: keyboardTop, scale: UIScreen.main.scale)
     }
 }
+
+extension UITestCase {
+    /// Launches a picture's app and waits for `landmark`, an element of the screen its route names.
+    ///
+    /// The first launch of a picture run has come up on Welcome, which a routed launch skips, and the launches after it in that run did
+    /// not (issue #1336, cause unknown). So a launch on Welcome is made once more, and its screen and arguments are kept with the result.
+    /// Welcome both times fails and returns nil: record mode would otherwise approve it as the screen's picture. Only for a route past
+    /// first run.
+    func launchForPicture(_ landmark: (XCUIApplication) -> XCUIElement, timeout: TimeInterval = 30, launch: () -> XCUIApplication)
+        -> XCUIApplication?
+    {
+        func shown() -> (app: XCUIApplication, welcome: Bool) {
+            let app = launch()
+            let arrived = landmark(app).waitForExistence(timeout: timeout)
+            return (app, !arrived && app.buttons["Get started"].exists)
+        }
+        let first = shown()
+        guard first.welcome else { return first.app }
+        let note = XCTAttachment(string: "\(first.app.launchArguments)\n\(first.app.debugDescription)")
+        note.name = "launch that came up on Welcome"
+        note.lifetime = .keepAlways
+        add(note)
+        print("warning: a picture's launch came up on Welcome and was made again: \(first.app.launchArguments)")
+        first.app.terminate()
+        let second = shown()
+        guard second.welcome else { return second.app }
+        XCTFail("the app came up on Welcome twice: \(second.app.launchArguments)")
+        second.app.terminate()
+        return nil
+    }
+}
