@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for how nightly_summary.py reads a Thread Sanitizer stage's log.
+"""Tests for how nightly_summary.py reads a stage's log: the Thread Sanitizer stages and a Mac smoke check that did not run.
 
 Intent (the nightly run passes every stage, or each stage that still fails has a known cause): the app unit tests under the
 Thread Sanitizer passed every night, yet the stage read as failed, its detail the xcodebuild command line. The summary took
@@ -11,6 +11,9 @@ Intent (a stage's Failed count includes every test xcodebuild lists under Failin
 each ended the test process, and xcodebuild listed both tests under "Failing tests:". The row read 1098 passed and 0 failed, from
 the log's last "Executed N tests" line, which covers only the last test process. The stage now keeps its result bundle and takes
 its counts from it, as the other xcodebuild stages do.
+
+Intent (praiselineup issue 1290): when mac_smoke.py ends with exit 3, "not run", the summary shows the check's reason, not only
+"exit 3", which made a Mac with no signing profile read as a failed test. The stage still fails the night.
 
 The logs below are excerpts of real ones: the clean night of 18 November 2026, the report the sanitizer wrote for a race in
 the app's unit tests, from a probe test (eight threads add to one number with no lock) run once on an iPhone simulator and not
@@ -171,6 +174,22 @@ def stage_row(log_text, status=0, bundle=None):
         out = subprocess.run(args, capture_output=True, text=True, check=True, env=env).stdout
     name, result, passed, failed, skipped, detail = out.rstrip("\n").split("\t")
     return result, int(passed), int(failed), int(skipped), detail
+
+
+# mac-smoke.log of the nightly runs of 22, 23 and 25 December 2026, whole: the check ended before it built the app, with exit 3.
+MAC_NOT_RUN = "Mac smoke check not run: no wildcard development profile matches an Apple Development certificate in the keychain\n"
+
+
+class MacSmokeStage(unittest.TestCase):
+    def test_a_check_that_did_not_run_says_why(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = os.path.join(tmp, "mac-smoke.log")
+            with open(log, "w") as out:
+                out.write(MAC_NOT_RUN)
+            row = subprocess.run([sys.executable, SUMMARY, "archive", "Mac smoke check", log, "3"],
+                                 capture_output=True, text=True, check=True).stdout.rstrip("\n").split("\t")
+        self.assertEqual(row, ["Mac smoke check", "failed", "0", "1", "0",
+                               "not run: no wildcard development profile matches an Apple Development certificate in the keychain"])
 
 
 class ThreadSanitizerStage(unittest.TestCase):

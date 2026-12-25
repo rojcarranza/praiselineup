@@ -387,6 +387,7 @@ The nightly run does it for every change; run it by hand only when changing the 
 It signs with this Mac's Apple Development certificate and a wildcard development profile, so it reads the login keychain (an agent asks the owner first), and the app's windows show on the screen for some minutes.
 The copy has its own bundle id (`com.rojcarranza.praiselineup.macsmoke`), no app group or push rights and a server address nothing answers, so an installed PraiseLineup and its data stay as they are; macOS keeps the copy's data folder in `~/Library/Containers`.
 The nightly run does it on a Mac that holds the file `mac-smoke-signing` in its nightly folder (`~/Library/Application Support/PraiseLineup/nightly`), and `nightly_ui_tests.sh --only mac` runs it there by hand.
+A Mac that cannot run it ends with exit 3, and the nightly summary shows its `not run:` reason, such as which part of signing is missing; the stage still fails the night.
 It does not click, so it does not cover what only a tap does: an alert, a system sheet, a permission question or a gesture.
 
 The rebuild loop, the time one look takes without stoke (edit, build, install and launch on the screen), is the figure a screen task's Hot session line compares with: about 27 s when each look boots and shuts down the simulator, as `task_simulator.sh run` does and AGENTS.md runs it, which is the figure the line uses; 11 to 13 s with the simulator kept on (timed on 11 December 2026 on a 12-core Mac with Xcode 27.2 and an iPhone 18 Pro on iOS 27.0, Settings screen).
