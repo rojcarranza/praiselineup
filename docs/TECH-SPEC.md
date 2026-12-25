@@ -887,7 +887,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   Remove the switch and its check within two releases after it is on for everyone.
   Stage mode's existing behaviour is never put behind a switch, and payment code is left alone.
   A switch's minimum version, set in Owner admin, beats both settings: an app older than it reads the switch as off, in a group the owner turned it on for too (`Domain/AppVersion.swift` compares versions as the server does).
-  Version 0.6.0 and older builds do not check it, and the server sends every switch whatever version asks, so on those builds a minimum does nothing.
+  Version 0.6.0 and older builds do not check it themselves, so a minimum holds on them only where the server sends the switch as off to an app that old.
   The last values read are kept on the phone (`plLastKnownSwitches` in user defaults) and used offline and at the next launch before the read finishes; a failed read keeps them, a 404 or a sign-out clears them.
   Switches reach signed-in people only: a feature for signed-out people uses a build-time switch such as `Payments.releaseEnabled`.
   Every switched feature is described in `docs/app-store/review-notes.md`, the one file pasted into Notes for Review, with a section each (a `## <switch>` section for a switch); `release.py notes-check` and `release.py upload` refuse a build whose code holds a switch with no section (Apple's guideline 2.3.1 asks for new features to be "described with specificity").
