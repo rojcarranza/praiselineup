@@ -270,6 +270,7 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `LightThemePickerUITests`
 - `LineNoteUITests`
 - `LineupServerGroupUITests`
+- `LineupServerTests`
 - `LineupStageUITests`
 - `ListenStripUITests`
 - `MetronomeSoundUITests`
@@ -494,6 +495,8 @@ The page above the keys, and where the keys start, are still compared.
 `sh ios/Tools/app_store_screenshots.sh [folder]` runs it in both languages on the task's own iPhone 18 Pro, iPhone 18 Pro Max and iPad Pro 13-inch (M5) simulators with a 9:41 status bar, and checks each picture has the size App Store Connect takes; `docs/app-store/screenshots.md` says which sizes and how to upload them.
 
 `PraiseLineupUITests/LineupServerGroupUITests` runs on request against a local server (`ios/Tools/with_local_server.sh` starts the backend's server on a throwaway database): a leader creates a church, adds starter hymns in the lineup editor and edits, reorders, publishes, reopens and relaunches, checking each sync against the server's own answer.
+The test's own requests are in `LineupServer`: a sign-in or read of its own that fails ends the test at once, naming the request with its status or error, and a wait that runs out names the church songs, setlists and lineup the server held.
+`LineupServerTests` checks this with made faults and needs no server.
 Two more tests cover a slow connection: the song's sheet open when the sync renames the hymn, and a hymn added while the lineup is being saved.
 Two more hold a song's first save past the app's 20-second timeout: the repeat leaves one church song, and an edit made after the phone gave up reaches that song.
 Two more do the same to a new Sunday's first save: the repeat leaves one Sunday that publishing reaches, and a script note typed after the phone gave up reaches that Sunday.
@@ -559,6 +562,7 @@ It tests `origin/main` of the app and of the backend in checkouts of its own (`-
 The UI suites, the live sync tests and the journey run against a server of the run's own, started through `with_local_server.sh` and stopped at the end, never the shared test server; `FirstRunUITests`, `LineupServerGroupUITests`, `OwnerAdminUITests` and `LicensedCatalogUITests` among the UI suites take its address.
 When both UI stages run, the iPad's has a second server of its own, started the same way once the first has built the backend, because one server has one owner account, licensed catalog, announcement list and set of switches: on 4 and 5 December 2026 the iPad's `OwnerAdminUITests` deleted the owner's account while the iPhone's `LicensedCatalogUITests` was signed in to it, so both catalog tests failed (when that server does not start, a failed row says so and the iPad's server suites skip).
 Beside each stage's server the run starts what 12 more UI tests need and skipped before (PLS-835): `slow_proxy.py` in front of it for each UI stage, with an empty rules file of its own in the run's folder, so a hold one stage's test sets never delays the other's requests (`TEST_RUNNER_PL_LINEUP_SERVER` is the stage's proxy and `TEST_RUNNER_PL_SLOW_RULES` its file, which the 9 slow-connection tests of `LineupServerGroupUITests` write their holds to; with no rule the proxy forwards every request unchanged, so that suite's other tests run through it too); an owner id (`TEST_RUNNER_PL_OWNER_ID`, which `with_local_server.sh` passes to the server as `OWNER_APPLE_USER_ID=test:<id>`) for the 2 `OwnerAdminUITests` and the `LicensedCatalogUITests`, which need an owner; and a web server of the saved chord page (`TEST_RUNNER_PL_SHARE_PAGE_URL`, as `with_share_page.sh` serves it) for `ShareFromSafariUITests`.
+The run's folder keeps each proxy's log (`slow-proxy-<stage>.log`) and each server's own log (`server-requests.log`, `ipad-server-requests.log`) until the run's folder is trimmed; `with_local_server.sh` writes its server's log to the file `PL_SERVER_LOG` names, and without it keeps the log only when its command fails.
 A stage's proxy stops when the stage ends, and the page's server stops with the local server.
 The other 17 never-run tests need things a Mac cannot supply by itself (lrclib.net, Apple's push key, the microphone, a Spotify sign-in, the owner's chord sheet folder).
 `test_nightly_stop.py` checks the settings reach the UI stages, and `test_nightly_servers.py` that each stage reaches only its own server.

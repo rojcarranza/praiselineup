@@ -10,6 +10,8 @@
 # PL_BACKEND_DIR names a checkout to run as it is instead. It runs the command with the server's
 # address in TEST_RUNNER_PL_SYNC_SERVER, TEST_RUNNER_PL_FIRSTRUN_SERVER, TEST_RUNNER_PL_LINEUP_SERVER and TEST_RUNNER_PL_JOURNEY_SERVER,
 # then stops the server and drops the database, whatever the command did, and exits with the command's status.
+# The server's log is written to the file PL_SERVER_LOG names, which stays. Without it the log is a temporary file, kept and named only
+# when the command fails: a server test's failure often cannot be explained without it.
 #
 #   sh ios/Tools/with_local_server.sh xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
 #     -destination 'platform=iOS Simulator,id=<udid>' -only-testing:PraiseLineupTests/SyncLiveTests test
@@ -80,12 +82,14 @@ if ! docker info > /dev/null 2>&1; then
 fi
 
 db="pl_live_$$_$(date +%s)"
-log="$(mktemp -t pl-local-server)"
+log="${PL_SERVER_LOG:-$(mktemp -t pl-local-server)}"
 pid=""
 cleanup() {
+  status=$?
   [ -z "$pid" ] || { kill "$pid" 2> /dev/null; wait "$pid" 2> /dev/null; }
   docker exec praiselineup-test-pg dropdb -U pl --if-exists "$db" > /dev/null 2>&1
-  rm -f "$log"
+  [ -z "${PL_SERVER_LOG:-}" ] || return 0
+  if [ -n "$pid" ] && [ "$status" -ne 0 ]; then echo "The server's log is kept in $log" >&2; else rm -f "$log"; fi
 }
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM

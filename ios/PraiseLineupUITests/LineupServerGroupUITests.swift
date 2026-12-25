@@ -23,77 +23,16 @@ final class LineupServerGroupUITests: UITestCase {
 
     // MARK: The server's own answer
 
-    @discardableResult
-    private func api(_ method: String, _ path: String, token: String? = nil, body: Any? = nil) -> (Int, Any?) {
-        var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 30)
-        request.httpMethod = method
-        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        if let body {
-            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        }
-        let done = DispatchSemaphore(value: 0)
-        var out: (Int, Any?) = (0, nil)
-        URLSession.shared.dataTask(with: request) { data, response, _ in
-            out = ((response as? HTTPURLResponse)?.statusCode ?? 0, data.flatMap { try? JSONSerialization.jsonObject(with: $0) })
-            done.signal()
-        }.resume()
-        done.wait()
-        return out
-    }
+    private var requests: LineupServer { LineupServer(address: server) }
 
-    private func token(_ id: String, name: String) -> String {
-        (api("POST", "auth/test", body: ["appleUserID": id, "displayName": name]).1 as? [String: Any])?["token"] as? String ?? ""
-    }
+    private func token(_ id: String, name: String) throws -> String { try requests.signIn(id, name: name) }
 
-    /// The church this leader made, its songs by id and this Sunday's lineup as the server keeps it.
-    private struct Remote {
-        var church = ""
-        var songs: [String: String] = [:]
-        var tempos: [String: Int] = [:]
-        var lineup: [(id: String, songID: String, title: String, tempo: Int?)] = []
-        var published = false
-        var sundayID = ""
-        var sundays: [(songs: Int, published: Bool, scriptNote: String)] = []
-    }
-
-    private func remote(_ token: String) -> Remote {
-        var out = Remote()
-        let me = api("GET", "me", token: token).1 as? [String: Any]
-        let churches = (me?["churches"] as? [[String: Any]]) ?? (api("GET", "churches", token: token).1 as? [[String: Any]]) ?? []
-        guard let church = (churches.first?["id"] as? String) ?? ((churches.first?["church"] as? [String: Any])?["id"] as? String) else { return out }
-        out.church = church
-        for song in (api("GET", "churches/\(church)/songs", token: token).1 as? [[String: Any]]) ?? [] {
-            if let id = song["id"] as? String, let title = song["title"] as? String {
-                out.songs[id] = title
-                out.tempos[id] = song["tempo"] as? Int
-            }
-        }
-        let sundays = (api("GET", "churches/\(church)/sundays", token: token).1 as? [[String: Any]]) ?? []
-        out.sundays = sundays.map { (($0["songs"] as? [[String: Any]])?.count ?? 0, $0["publishedAt"] is String, $0["scriptNote"] as? String ?? "") }
-        guard let sunday = sundays.first else { return out }
-        out.published = sunday["publishedAt"] is String
-        out.sundayID = sunday["id"] as? String ?? ""
-        let lines = ((sunday["songs"] as? [[String: Any]]) ?? []).sorted { ($0["position"] as? Int ?? 0) < ($1["position"] as? Int ?? 0) }
-        out.lineup = lines.map { line in
-            let id = line["songID"] as? String ?? ""
-            return (line["id"] as? String ?? "", id, out.songs[id] ?? "unknown song \(id)", line["tempo"] as? Int)
-        }
-        return out
-    }
+    private func remote(_ token: String) throws -> LineupServer.Holdings { try requests.holdings(token) }
 
     private func waitForServer(
-        _ token: String, _ what: String, timeout: TimeInterval = 60, file: StaticString = #filePath, line: UInt = #line,
-        until: (Remote) -> Bool
-    ) {
-        let end = Date.now.addingTimeInterval(timeout)
-        var last = Remote()
-        while Date.now < end {
-            last = remote(token)
-            if until(last) { return }
-            Thread.sleep(forTimeInterval: 1)
-        }
-        XCTFail("the server never had \(what); it has \(last.lineup.map(\.title))", file: file, line: line)
+        _ token: String, _ what: String, timeout: TimeInterval = 60, until: (LineupServer.Holdings) throws -> Bool
+    ) throws {
+        try requests.wait(token, what, timeout: timeout, until: until)
     }
 
     // MARK: The phone
@@ -160,7 +99,7 @@ final class LineupServerGroupUITests: UITestCase {
     }
 
     /// The row of the song titled `title` once the sync has run: its id names the church song's server id, as `server`'s lineup has it.
-    private func syncedRow(_ app: XCUIApplication, _ title: String, _ server: Remote) -> XCUIElement {
+    private func syncedRow(_ app: XCUIApplication, _ title: String, _ server: LineupServer.Holdings) -> XCUIElement {
         app.buttons["lineup-\(server.lineup.first { $0.title == title }?.songID.uppercased() ?? "missing from the server: \(title)")"]
     }
 
@@ -198,7 +137,10 @@ final class LineupServerGroupUITests: UITestCase {
     }
 
     private func deleteAccount(_ id: String) {
-        addTeardownBlock { [self] in api("DELETE", "me", token: token(id, name: "Anna Visser")) }
+        addTeardownBlock { [self] in
+            // Cleanup only: a fault here says nothing about what the test checked.
+            _ = try? requests.change("DELETE", "me", token: token(id, name: "Anna Visser"))
+        }
     }
 
     /// The song rows on screen whose title starts with `title`: an iPad shows more than the open library's rows.
@@ -240,11 +182,11 @@ final class LineupServerGroupUITests: UITestCase {
 
     // MARK: The journey
 
-    func testAStarterHymnKeepsItsRowThroughEverySyncAndStaysEditable() {
+    func testAStarterHymnKeepsItsRowThroughEverySyncAndStaysEditable() throws {
         let id = "lineup-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
-        let session = token(id, name: "Anna Visser")
+        let session = try token(id, name: "Anna Visser")
 
         // Add a starter hymn: its row shows at once, under its bundled id.
         add("add-all-hail", titled: "All Hail the Power", app)
@@ -252,12 +194,12 @@ final class LineupServerGroupUITests: UITestCase {
         shoot("1-just-added")
 
         // The sync runs: the hymn is a church song on the server and the row now carries that song's id.
-        waitForServer(session, "All Hail the Power of Jesus' Name as a church song in the lineup") {
+        try waitForServer(session, "All Hail the Power of Jesus' Name as a church song in the lineup") {
             $0.lineup.map(\.title) == ["All Hail the Power of Jesus' Name"]
         }
         let row = rowWithServerID(app)
         wait(row, 30, "the row did not take the church song's id; before PREB-27's fix it disappeared here")
-        XCTAssertEqual(row.identifier, "lineup-\(remote(session).lineup[0].songID.uppercased())", "the row is the server's church song")
+        XCTAssertEqual(row.identifier, "lineup-\(try remote(session).lineup[0].songID.uppercased())", "the row is the server's church song")
         XCTAssertTrue(app.buttons["Remove All Hail the Power of Jesus' Name"].exists, "the row's controls are there")
         XCTAssertTrue(app.staticTexts["All Hail the Power of Jesus' Name"].isHittable, "the row is on screen")
         shoot("2-after-first-sync")
@@ -275,19 +217,19 @@ final class LineupServerGroupUITests: UITestCase {
         shoot("4-editing-after-sync")
         app.buttons["Save for this Sunday"].tap()
         wait(app.staticTexts["92 BPM"], 10, "the row did not show this Sunday's tempo")
-        waitForServer(session, "this Sunday's tempo 92") { $0.lineup.first?.tempo == 92 }
+        try waitForServer(session, "this Sunday's tempo 92") { $0.lineup.first?.tempo == 92 }
         XCTAssertTrue(app.staticTexts["92 BPM"].exists, "the tempo went away after the sync")
 
         // A second starter hymn into a Sunday the server already knows, moved above the first.
         add("add-mighty-fortress", titled: "A Mighty Fortress", app)
         wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
-        waitForServer(session, "both songs") { $0.lineup.count == 2 }
+        try waitForServer(session, "both songs") { $0.lineup.count == 2 }
         // Both rows now carry their church songs' ids, not the bundled lineup-mighty-fortress and lineup-all-hail.
-        let both = remote(session)
+        let both = try remote(session)
         let fortress = syncedRow(app, "A Mighty Fortress Is Our God", both)
         wait(fortress, 10, "the second song's row took the church song's id")
         fortress.press(forDuration: 1.0, thenDragTo: syncedRow(app, "All Hail the Power of Jesus' Name", both), withVelocity: .slow, thenHoldForDuration: 0.5)
-        waitForServer(session, "the new order") { $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God", "All Hail the Power of Jesus' Name"] }
+        try waitForServer(session, "the new order") { $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God", "All Hail the Power of Jesus' Name"] }
         XCTAssertTrue(
             app.staticTexts["A Mighty Fortress Is Our God"].frame.minY < app.staticTexts["All Hail the Power of Jesus' Name"].frame.minY,
             "the rows follow the server's order")
@@ -296,7 +238,7 @@ final class LineupServerGroupUITests: UITestCase {
         // Remove and add back: the hymn is now a church song and is offered under its server id.
         app.buttons["Remove All Hail the Power of Jesus' Name"].tap()
         wait(app.staticTexts["Songs · 1"], 10, "the song came out")
-        waitForServer(session, "one song") { $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God"] }
+        try waitForServer(session, "one song") { $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God"] }
         app.buttons["Add from library"].tap()
         // The sheet draws only the rows near its top, so the church's copy is found by searching for its title.
         let search = app.textFields["Title, artist or key"]
@@ -307,16 +249,16 @@ final class LineupServerGroupUITests: UITestCase {
         wait(offered, 15, "the church's copy of the hymn is offered")
         offered.tap()
         wait(app.staticTexts["Songs · 2"], 10, "the song came back")
-        waitForServer(session, "both songs again") { $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God", "All Hail the Power of Jesus' Name"] }
+        try waitForServer(session, "both songs again") { $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God", "All Hail the Power of Jesus' Name"] }
         XCTAssertEqual(
-            Set(remote(session).songs.values), ["A Mighty Fortress Is Our God", "All Hail the Power of Jesus' Name"], "no duplicate church song was made")
+            Set(try remote(session).songs.values), ["A Mighty Fortress Is Our God", "All Hail the Power of Jesus' Name"], "no duplicate church song was made")
 
         // Publish; the rows stay through the sync that follows.
         let publish = app.buttons["Publish and notify the team"]
         if !publish.isHittable { app.swipeUp() }
         publish.tap()
         wait(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published to your church'")).firstMatch, 10, "the lineup is published")
-        waitForServer(session, "the published lineup") { $0.published }
+        try waitForServer(session, "the published lineup") { $0.published }
         Thread.sleep(forTimeInterval: 3)
         for _ in 0..<3 where !app.staticTexts["Songs · 2"].isHittable { app.swipeDown() }
         XCTAssertTrue(
@@ -357,7 +299,7 @@ final class LineupServerGroupUITests: UITestCase {
         let id = "lineup-sheet-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
-        let session = token(id, name: "Anna Visser")
+        let session = try token(id, name: "Anna Visser")
         try hold("\(Self.firstSave) until-released")
         add("add-all-hail", titled: "All Hail the Power", app)
         let row = element(app, "lineup-all-hail")
@@ -365,12 +307,12 @@ final class LineupServerGroupUITests: UITestCase {
         try waitUntilHeld(Self.firstSave, "the hymn's first save")
         row.tap()
         wait(app.buttons["Save for this Sunday"], 15, "the song's sheet opens")
-        XCTAssertTrue(remote(session).lineup.isEmpty, "the sheet opened before the hymn's first save reached the server")
+        XCTAssertTrue(try remote(session).lineup.isEmpty, "the sheet opened before the hymn's first save reached the server")
         app.buttons["Increase"].tap()
         shoot("sheet-1-open-before-rename")
         try hold("")
-        waitForServer(session, "the church song in the lineup") { $0.lineup.map(\.title) == ["All Hail the Power of Jesus' Name"] }
-        let lineupSong = remote(session).lineup[0].id
+        try waitForServer(session, "the church song in the lineup") { $0.lineup.map(\.title) == ["All Hail the Power of Jesus' Name"] }
+        let lineupSong = try remote(session).lineup[0].id
         Thread.sleep(forTimeInterval: 2)
         shoot("sheet-2-open-after-rename")
         XCTAssertTrue(app.buttons["Save for this Sunday"].exists, "the open sheet emptied when the sync renamed the hymn")
@@ -378,8 +320,8 @@ final class LineupServerGroupUITests: UITestCase {
         shoot("sheet-3-edited-after-rename")
         app.buttons["Save for this Sunday"].tap()
         wait(app.staticTexts["92 BPM"], 10, "the edit made across the rename was lost")
-        waitForServer(session, "this Sunday's tempo 92") { $0.lineup.first?.tempo == 92 }
-        XCTAssertEqual(remote(session).lineup.first?.id, lineupSong, "the song keeps its place in the lineup, which ready marks name")
+        try waitForServer(session, "this Sunday's tempo 92") { $0.lineup.first?.tempo == 92 }
+        XCTAssertEqual(try remote(session).lineup.first?.id, lineupSong, "the song keeps its place in the lineup, which ready marks name")
         XCTAssertTrue(app.buttons["Remove All Hail the Power of Jesus' Name"].exists, "the row is there after the save")
         shoot("sheet-4-saved")
     }
@@ -390,7 +332,7 @@ final class LineupServerGroupUITests: UITestCase {
         let id = "lineup-add-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
-        let session = token(id, name: "Anna Visser")
+        let session = try token(id, name: "Anna Visser")
         let lineupSave = "PUT /churches/[^/]+/sundays/[^/]+/songs$"
         try hold("\(lineupSave) until-released")
         add("add-all-hail", titled: "All Hail the Power", app)
@@ -399,7 +341,7 @@ final class LineupServerGroupUITests: UITestCase {
         try waitUntilHeld(lineupSave, "the lineup's save")
         add("add-mighty-fortress", titled: "A Mighty Fortress", app)
         wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
-        XCTAssertTrue(remote(session).lineup.isEmpty, "the second hymn went in before the first save reached the server")
+        XCTAssertTrue(try remote(session).lineup.isEmpty, "the second hymn went in before the first save reached the server")
         shoot("add-1-second-hymn-during-save")
         // The held save answers. The next lineup save, with both hymns, is held 17 seconds, so the rows are read between the two answers.
         try hold("\(lineupSave) 17")
@@ -407,7 +349,7 @@ final class LineupServerGroupUITests: UITestCase {
         shoot("add-2-after-first-save")
         XCTAssertTrue(app.staticTexts["Songs · 2"].exists, "the hymn added during the save went away")
         XCTAssertTrue(app.buttons["Remove A Mighty Fortress Is Our God"].exists, "the hymn added during the save has no row")
-        waitForServer(session, "both songs") { $0.lineup.map(\.title) == ["All Hail the Power of Jesus' Name", "A Mighty Fortress Is Our God"] }
+        try waitForServer(session, "both songs") { $0.lineup.map(\.title) == ["All Hail the Power of Jesus' Name", "A Mighty Fortress Is Our God"] }
         Thread.sleep(forTimeInterval: 3)
         XCTAssertTrue(
             app.staticTexts["Songs · 2"].exists && app.buttons["Remove A Mighty Fortress Is Our God"].exists, "the rows stay after the second save's pull")
@@ -419,16 +361,16 @@ final class LineupServerGroupUITests: UITestCase {
     /// Intent (issue #1195): once a leader has edited a published setlist and taps Publish changes, the app takes them back to the page
     /// they opened the editor from. Only a church on a server offers Publish changes: there an edit to a published setlist waits until the
     /// leader publishes it again.
-    func testPublishChangesTakesTheLeaderBackToThisSunday() {
+    func testPublishChangesTakesTheLeaderBackToThisSunday() throws {
         let id = "lineup-republish-\(UUID().uuidString.prefix(8))"
-        let (app, session) = leaderAfterTheFirstPublish(id)
+        let (app, session) = try leaderAfterTheFirstPublish(id)
 
         // Back on This Sunday, the leader opens the published setlist again to change it.
         app.buttons["BackButton"].tap()
         let editSetlist = app.buttons["Edit setlist"]
         wait(editSetlist, 15, "This Sunday offers Edit setlist")
         editSetlist.tap()
-        let publishChanges = takeOutAllHail(app, session)
+        let publishChanges = try takeOutAllHail(app, session)
         shoot("republish-1-edited")
 
         // Publish changes publishes the edit and goes back to This Sunday, where the editor was opened.
@@ -438,7 +380,7 @@ final class LineupServerGroupUITests: UITestCase {
         XCTAssertTrue(closed, "Publish changes left the leader on the setlist editor")
         XCTAssertTrue(editSetlist.exists, "This Sunday did not come back after the editor closed")
         XCTAssertFalse(app.staticTexts["All Hail the Power of Jesus' Name"].exists, "This Sunday still lists the song the edit took out")
-        waitForServer(session, "the edited setlist published") { $0.published && $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God"] }
+        try waitForServer(session, "the edited setlist published") { $0.published && $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God"] }
 
         // Opened again, the editor shows the edited setlist published.
         editSetlist.tap()
@@ -449,10 +391,10 @@ final class LineupServerGroupUITests: UITestCase {
 
     /// The same intent from a date's page, the other page the editor opens from: a leader of one church reaches it from a push about
     /// that date, and its Edit setlist shows the editor over the page itself.
-    func testPublishChangesTakesTheLeaderBackToTheDatesPage() {
+    func testPublishChangesTakesTheLeaderBackToTheDatesPage() throws {
         let id = "lineup-republish-date-\(UUID().uuidString.prefix(8))"
-        let (editor, session) = leaderAfterTheFirstPublish(id)
-        let sunday = remote(session).sundayID
+        let (editor, session) = try leaderAfterTheFirstPublish(id)
+        let sunday = try remote(session).sundayID
         editor.terminate()
 
         // The same data root keeps the leader's session, so the next launch opens signed in and the push can open its page.
@@ -463,7 +405,7 @@ final class LineupServerGroupUITests: UITestCase {
         let editSetlist = app.buttons["edit-setlist"]
         wait(editSetlist, 10, "the date's page offers Edit setlist")
         editSetlist.tap()
-        let publishChanges = takeOutAllHail(app, session)
+        let publishChanges = try takeOutAllHail(app, session)
         shoot("republish-date-1-edited")
 
         // Publish changes publishes the edit and goes back to the date's page.
@@ -474,25 +416,25 @@ final class LineupServerGroupUITests: UITestCase {
         XCTAssertTrue(datePage.exists && editSetlist.exists, "the date's page did not come back after the editor closed")
         let edited = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Setlist · 1 song'")).firstMatch
         XCTAssertTrue(edited.exists, "the date's page does not show the edited setlist")
-        waitForServer(session, "the edited setlist published") { $0.published && $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God"] }
+        try waitForServer(session, "the edited setlist published") { $0.published && $0.lineup.map(\.title) == ["A Mighty Fortress Is Our God"] }
     }
 
     /// A leader of a new church on the server, still on the editor after publishing a setlist of two hymns, and their session. The first
     /// publish keeps the editor open, with its note.
-    private func leaderAfterTheFirstPublish(_ id: String) -> (XCUIApplication, String) {
+    private func leaderAfterTheFirstPublish(_ id: String) throws -> (XCUIApplication, String) {
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
-        let session = token(id, name: "Anna Visser")
+        let session = try token(id, name: "Anna Visser")
         add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the first song is counted")
         add("add-mighty-fortress", titled: "A Mighty Fortress", app)
         wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
-        waitForServer(session, "both songs") { $0.lineup.count == 2 }
+        try waitForServer(session, "both songs") { $0.lineup.count == 2 }
         let publish = app.buttons["Publish and notify the team"]
         if !publish.isHittable { app.swipeUp() }
         publish.tap()
         wait(publishedNote(app), 15, "the first publish did not show its note on the editor")
-        waitForServer(session, "the published setlist") { $0.published }
+        try waitForServer(session, "the published setlist") { $0.published }
         return (app, session)
     }
 
@@ -502,13 +444,13 @@ final class LineupServerGroupUITests: UITestCase {
 
     /// On the editor of the published setlist, the leader takes out All Hail. The edit keeps the editor open and waits for Publish
     /// changes, which this returns.
-    private func takeOutAllHail(_ app: XCUIApplication, _ session: String) -> XCUIElement {
+    private func takeOutAllHail(_ app: XCUIApplication, _ session: String) throws -> XCUIElement {
         let remove = app.buttons["Remove All Hail the Power of Jesus' Name"]
         wait(remove, 15, "Edit setlist opens the published setlist")
         remove.tap()
         let publishChanges = app.buttons["Publish changes"]
         wait(publishChanges, 10, "the edit to the published setlist did not offer Publish changes")
-        waitForServer(session, "the edit waiting") { !$0.published && $0.lineup.count == 1 }
+        try waitForServer(session, "the edit waiting") { !$0.published && $0.lineup.count == 1 }
         XCTAssertTrue(app.buttons["Add from library"].exists, "the edit closed the editor")
         if !publishChanges.isHittable { app.swipeUp() }
         return publishChanges
@@ -544,17 +486,17 @@ final class LineupServerGroupUITests: UITestCase {
         let id = "lineup-repeat-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
-        let session = token(id, name: "Anna Visser")
+        let session = try token(id, name: "Anna Visser")
         try hold(Self.pastTheTimeout)
         add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
-        waitForServer(session, "the hymn's first save", timeout: 60) { $0.songs.values.contains("All Hail the Power of Jesus' Name") }
-        XCTAssertTrue(remote(session).lineup.isEmpty, "the phone already has the answer to its first save")
+        try waitForServer(session, "the hymn's first save", timeout: 60) { $0.songs.values.contains("All Hail the Power of Jesus' Name") }
+        XCTAssertTrue(try remote(session).lineup.isEmpty, "the phone already has the answer to its first save")
         shoot("repeat-1-first-save-stored-phone-gave-up")
 
         // The next try is answered at once. A try already at the proxy still reaches the server first, so this can be the third save.
         try hold("")
-        waitForServer(session, "the hymn in the lineup", timeout: 120) { $0.lineup.map(\.title) == ["All Hail the Power of Jesus' Name"] }
+        try waitForServer(session, "the hymn in the lineup", timeout: 120) { $0.lineup.map(\.title) == ["All Hail the Power of Jesus' Name"] }
         try waitUntilHeldRequestsReachedTheServer()
         wait(app.buttons["Remove All Hail the Power of Jesus' Name"], 30, "the row is there after the sync")
 
@@ -562,7 +504,7 @@ final class LineupServerGroupUITests: UITestCase {
         openChurchSongs(app)
         app.waitForSyncRound()
         shoot("repeat-2-library")
-        let after = remote(session)
+        let after = try remote(session)
         XCTAssertEqual(after.songs.values.sorted(), ["All Hail the Power of Jesus' Name"], "the repeated save made another church song")
         XCTAssertEqual(after.lineup.first.map(\.songID), after.songs.keys.first, "the lineup uses the one church song")
         XCTAssertEqual(songRows(app, titled: "All Hail").count, 1, "the Library lists the church's song more than once")
@@ -574,15 +516,15 @@ final class LineupServerGroupUITests: UITestCase {
         let id = "lineup-edit-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
-        let session = token(id, name: "Anna Visser")
+        let session = try token(id, name: "Anna Visser")
         openChurchSongs(app)
         typeEveningHymn(app)
 
         try hold(Self.pastTheTimeout)
         app.buttons["Save"].tap()
         wait(app.buttons["Key, G"], 15, "the new song's chart opens")
-        waitForServer(session, "the song's first save", timeout: 60) { $0.songs.values.contains("Evening Hymn") }
-        XCTAssertEqual(remote(session).tempos.values.first, 72, "the first save has the tempo as first typed")
+        try waitForServer(session, "the song's first save", timeout: 60) { $0.songs.values.contains("Evening Hymn") }
+        XCTAssertEqual(try remote(session).tempos.values.first, 72, "the first save has the tempo as first typed")
 
         // The phone has given up on that save. The leader edits the song, then the next try is answered at once.
         app.openTextEditor()
@@ -591,9 +533,9 @@ final class LineupServerGroupUITests: UITestCase {
         shoot("edit-1-edited-after-phone-gave-up")
         try hold("")
 
-        waitForServer(session, "the edited tempo", timeout: 120) { $0.tempos.values.contains(73) }
+        try waitForServer(session, "the edited tempo", timeout: 120) { $0.tempos.values.contains(73) }
         try waitUntilHeldRequestsReachedTheServer()
-        let after = remote(session)
+        let after = try remote(session)
         XCTAssertEqual(after.songs.values.sorted(), ["Evening Hymn"], "the repeated save made another church song")
         XCTAssertEqual(after.tempos.values.sorted(), [73], "the server's older copy replaced the edit")
 
@@ -628,16 +570,16 @@ final class LineupServerGroupUITests: UITestCase {
         let id = "lineup-sunday-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
-        let session = token(id, name: "Anna Visser")
+        let session = try token(id, name: "Anna Visser")
         try hold(Self.sundayPastTheTimeout)
         add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
-        waitForServer(session, "the Sunday's first save", timeout: 60) { !$0.sundays.isEmpty }
-        XCTAssertEqual(remote(session).sundays.map(\.songs), [0], "the phone already has the answer to its first save")
+        try waitForServer(session, "the Sunday's first save", timeout: 60) { !$0.sundays.isEmpty }
+        XCTAssertEqual(try remote(session).sundays.map(\.songs), [0], "the phone already has the answer to its first save")
 
         // The next try is answered at once. A try already at the proxy still reaches the server first, so this can be the third save.
         try hold("")
-        waitForServer(session, "the hymn in the lineup", timeout: 120) { $0.sundays.contains { $0.songs == 1 } }
+        try waitForServer(session, "the hymn in the lineup", timeout: 120) { $0.sundays.contains { $0.songs == 1 } }
         try waitUntilHeldRequestsReachedTheServer()
         wait(app.buttons["Remove All Hail the Power of Jesus' Name"], 30, "the row is there after the sync")
 
@@ -645,14 +587,14 @@ final class LineupServerGroupUITests: UITestCase {
         for _ in 0..<4 where !publish.isHittable { app.swipeUp() }
         publish.tap()
         wait(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published to your church'")).firstMatch, 10, "the lineup is published")
-        waitForServer(session, "the published lineup") { $0.sundays.contains(where: \.published) }
+        try waitForServer(session, "the published lineup") { $0.sundays.contains(where: \.published) }
 
         // What a person sees: the Schedule lists this Sunday once. The round after the sync brings any other copy.
         app.navigationBars.buttons.firstMatch.tap()
         openSchedule(app)
         app.waitForSyncRound()
         shoot("sunday-repeat-schedule")
-        let after = remote(session).sundays
+        let after = try remote(session).sundays
         XCTAssertEqual(after.count, 1, "the repeated save made another Sunday: \(after)")
         XCTAssertEqual(after.first?.songs, 1, "the one Sunday has the lineup")
         XCTAssertEqual(after.first?.published, true, "publishing reached the one Sunday")
@@ -665,12 +607,12 @@ final class LineupServerGroupUITests: UITestCase {
         let id = "lineup-sunday-note-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
-        let session = token(id, name: "Anna Visser")
+        let session = try token(id, name: "Anna Visser")
         try hold(Self.sundayPastTheTimeout)
         add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
-        waitForServer(session, "the Sunday's first save", timeout: 60) { !$0.sundays.isEmpty }
-        XCTAssertEqual(remote(session).sundays.map(\.scriptNote), [""], "the first save went before the note")
+        try waitForServer(session, "the Sunday's first save", timeout: 60) { !$0.sundays.isEmpty }
+        XCTAssertEqual(try remote(session).sundays.map(\.scriptNote), [""], "the first save went before the note")
 
         // The phone has given up on that save. The leader types a note, then the next try is answered at once.
         let note = element(app, "Pray after the second song, then keys pad into the next.")
@@ -679,7 +621,7 @@ final class LineupServerGroupUITests: UITestCase {
         note.typeText("Pray first")
         try hold("")
 
-        waitForServer(session, "the script note", timeout: 120) { $0.sundays.contains { $0.scriptNote == "Pray first" } }
+        try waitForServer(session, "the script note", timeout: 120) { $0.sundays.contains { $0.scriptNote == "Pray first" } }
         try waitUntilHeldRequestsReachedTheServer()
 
         // What a person sees: This Sunday keeps the note through the round after the sync, and the Schedule lists this Sunday once.
@@ -691,7 +633,8 @@ final class LineupServerGroupUITests: UITestCase {
         openSchedule(app)
         shoot("sunday-note-schedule")
         XCTAssertEqual(
-            remote(session).sundays.map(\.scriptNote), ["Pray first"], "the repeated save made another Sunday, or the server's older copy replaced the note")
+            try remote(session).sundays.map(\.scriptNote), ["Pray first"],
+            "the repeated save made another Sunday, or the server's older copy replaced the note")
         XCTAssertEqual(scheduleCards(app), 1, "the Schedule lists the Sunday more than once")
     }
 
@@ -705,16 +648,16 @@ final class LineupServerGroupUITests: UITestCase {
 
     /// The chart opens under the song's local id, and the first save's answer gives the song the server's id. No slow connection is
     /// needed. The chart stays, its dock saves this person's setting on the church song, and Edit changes that one song.
-    func testATypedSongKeepsItsChartAfterItsFirstSave() {
+    func testATypedSongKeepsItsChartAfterItsFirstSave() throws {
         let id = "lineup-chart-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
-        let session = token(id, name: "Anna Visser")
+        let session = try token(id, name: "Anna Visser")
         openChurchSongs(app)
         typeEveningHymn(app)
         app.buttons["Save"].tap()
         // On a good connection the answer comes within seconds of Save, as soon as this test can look at the chart.
-        waitForServer(session, "the song's first save") { $0.songs.values.contains("Evening Hymn") }
+        try waitForServer(session, "the song's first save") { $0.songs.values.contains("Evening Hymn") }
         let blank = app.staticTexts["Song not found"].waitForExistence(timeout: 5)
         shoot("chart-1-after-first-save")
         XCTAssertFalse(blank, "the chart went blank when the first save's answer gave the song the server's id")
@@ -723,8 +666,8 @@ final class LineupServerGroupUITests: UITestCase {
 
         app.buttons["Lyrics"].tap()
         wait(app.staticTexts["Lyrics only"], 5, "the chart shows lyrics only")
-        waitForServer(session, "the lyrics-only setting") { server in
-            (api("GET", "churches/\(server.church)/songs/\(server.songs.keys.first ?? "")/prefs", token: session).1 as? [String: Any])?["lyricsOnly"] as? Bool
+        try waitForServer(session, "the lyrics-only setting") { server in
+            try requests.readObject("churches/\(server.church)/songs/\(server.songs.keys.first ?? "")/prefs", token: session)["lyricsOnly"] as? Bool
                 == true
         }
 
@@ -732,8 +675,8 @@ final class LineupServerGroupUITests: UITestCase {
         raiseTheTempoAndSave(app)
         wait(app.staticTexts["John Newton · 3/4 · 73 BPM"], 15, "the edit shows on the chart")
         shoot("chart-2-edited")
-        waitForServer(session, "the edited tempo") { $0.tempos.values.contains(73) }
-        XCTAssertEqual(remote(session).songs.values.sorted(), ["Evening Hymn"], "the edit made another church song")
+        try waitForServer(session, "the edited tempo") { $0.tempos.values.contains(73) }
+        XCTAssertEqual(try remote(session).songs.values.sorted(), ["Evening Hymn"], "the edit made another church song")
         XCTAssertTrue(app.staticTexts["Lyrics only"].exists, "the chart lost this person's setting")
 
         if !isPad { app.navigationBars.buttons.firstMatch.tap() }
@@ -750,7 +693,7 @@ final class LineupServerGroupUITests: UITestCase {
         let id = "lineup-open-editor-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
-        let session = token(id, name: "Anna Visser")
+        let session = try token(id, name: "Anna Visser")
         openChurchSongs(app)
         typeEveningHymn(app)
         try hold("\(Self.firstSave) until-released")
@@ -759,18 +702,18 @@ final class LineupServerGroupUITests: UITestCase {
         try waitUntilHeld(Self.firstSave, "the song's first save")
         app.openTextEditor()
         wait(app.textViews["chart-editor"], 15, "the song editor opens")
-        XCTAssertTrue(remote(session).songs.isEmpty, "the editor opened after the first save reached the server")
+        XCTAssertTrue(try remote(session).songs.isEmpty, "the editor opened after the first save reached the server")
 
         try hold("")
-        waitForServer(session, "the song's first save") { $0.songs.values.contains("Evening Hymn") }
+        try waitForServer(session, "the song's first save") { $0.songs.values.contains("Evening Hymn") }
         Thread.sleep(forTimeInterval: 2)  // the answer reaches the phone
         shoot("editor-1-open-after-first-save")
         raiseTheTempoAndSave(app)
         wait(app.staticTexts["John Newton · 3/4 · 73 BPM"], 15, "the edit shows on the chart")
         shoot("editor-2-saved")
-        waitForServer(session, "the edited tempo") { $0.tempos.values.contains(73) }
+        try waitForServer(session, "the edited tempo") { $0.tempos.values.contains(73) }
         Thread.sleep(forTimeInterval: 3)  // a second song would have followed in the same round
-        let after = remote(session)
+        let after = try remote(session)
         XCTAssertEqual(after.songs.values.sorted(), ["Evening Hymn"], "the open editor's Save made another church song")
         XCTAssertEqual(after.tempos.values.sorted(), [73], "the edit did not reach the one song")
     }
@@ -782,7 +725,7 @@ final class LineupServerGroupUITests: UITestCase {
         let id = "lineup-sunday-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
-        let session = token(id, name: "Anna Visser")
+        let session = try token(id, name: "Anna Visser")
         try hold("\(Self.firstSave) until-released")
         add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
@@ -792,10 +735,10 @@ final class LineupServerGroupUITests: UITestCase {
         wait(row, 15, "This Sunday lists the hymn")
         row.tap()
         wait(app.buttons["Key, G"], 15, "the hymn's chart opens")
-        XCTAssertTrue(remote(session).songs.isEmpty, "the chart opened after the first save reached the server")
+        XCTAssertTrue(try remote(session).songs.isEmpty, "the chart opened after the first save reached the server")
 
         try hold("")
-        waitForServer(session, "the hymn's first save") { $0.songs.values.contains("All Hail the Power of Jesus' Name") }
+        try waitForServer(session, "the hymn's first save") { $0.songs.values.contains("All Hail the Power of Jesus' Name") }
         let blank = app.staticTexts["Song not found"].waitForExistence(timeout: 5)
         shoot("sunday-chart-after-first-save")
         XCTAssertFalse(blank, "the chart went blank when the first save's answer gave the hymn the church song's id")
@@ -814,10 +757,11 @@ final class LineupServerGroupUITests: UITestCase {
         try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-pull-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
-        let session = token(id, name: "Anna Visser")
-        api("PATCH", "me", token: session, body: ["ageConfirmed16": true])
+        let session = try token(id, name: "Anna Visser")
+        try requests.change("PATCH", "me", token: session, body: ["ageConfirmed16": true])
         _ = try XCTUnwrap(
-            (api("POST", "churches", token: session, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1
+            (try requests.change(
+                "POST", "churches", token: session, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"])
                 as? [String: Any])?["id"] as? String)
         let app = launch(id, reset: true)
         wait(app.buttons["I have an invite code"], 30, "a fresh app opens on Welcome")

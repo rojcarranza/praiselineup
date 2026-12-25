@@ -597,10 +597,10 @@ lane_rows() {
 
 # --- A server of this run's own, started while the app builds: with_local_server.sh holds it up until server.stop appears ---
 # It builds the server from the backend's source first, which took 2 to 14 minutes on November 2026 nights.
-# serve <name>: starts a server in the background, its log in $run/<name>.log and its address in $run/<name>.url once it answers;
-# with_local_server.sh holds it up until $run/<name>.stop appears. $! is its pid.
+# serve <name>: starts a server in the background, the script's log in $run/<name>.log, the server's own in $run/<name>-requests.log and
+# its address in $run/<name>.url once it answers; with_local_server.sh holds it up until $run/<name>.stop appears. $! is its pid.
 serve() {
-  sh "$here/with_local_server.sh" sh -c 'echo "$TEST_RUNNER_PL_SYNC_SERVER" > "$1"; while [ ! -e "$2" ]; do sleep 2; done' sh "$run/$1.url" "$run/$1.stop" \
+  PL_SERVER_LOG="$run/$1-requests.log" sh "$here/with_local_server.sh" sh -c 'echo "$TEST_RUNNER_PL_SYNC_SERVER" > "$1"; while [ ! -e "$2" ]; do sleep 2; done' sh "$run/$1.url" "$run/$1.stop" \
     > "$run/$1.log" 2>&1 &
 }
 # address_of <name> <pid>: prints the server's address once it answers, or nothing when it ended first or after 15 minutes.
