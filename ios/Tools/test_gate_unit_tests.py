@@ -70,13 +70,17 @@ exit 0
 """
 XCODEBUILD = '#!/bin/sh\necho "xcodebuild $*" >> "$FAKE/log"\nexit ${FAKE_XCODEBUILD_STATUS:-0}\n'
 CAFFEINATE = "#!/bin/sh\nexit 0\n"
-# A stand-in swift that logs its arguments and prints $FAKE/swift-output, where a line "SLEEP <seconds>" waits instead.
+# A stand-in swift that logs its arguments and prints $FAKE/swift-output, where a line "SLEEP <seconds>" waits instead. As the real
+# `swift test` does when it writes to a pipe, it holds every line until it ends unless NSUnbufferedIO is YES.
 SWIFT = """#!/bin/sh
 echo "swift $*" >> "$FAKE/log"
-if [ -f "$FAKE/swift-output" ]; then
+say() {
   while IFS= read -r line; do
     case $line in "SLEEP "*) sleep "${line#SLEEP }" ;; *) printf '%s\\n' "$line" ;; esac
   done < "$FAKE/swift-output"
+}
+if [ -f "$FAKE/swift-output" ]; then
+  if [ "$NSUnbufferedIO" = YES ]; then say; else held=$(say); printf '%s\\n' "$held"; fi
 fi
 exit ${FAKE_SWIFT_STATUS:-0}
 """

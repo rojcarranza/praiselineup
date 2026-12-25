@@ -77,8 +77,10 @@ def plan(args, known):
 
 def watch(command, limit, out=sys.stdout):
     """Runs the command and passes its output on; stops it when a test runs over `limit` seconds. Returns (status, the test stopped)."""
+    # Into a pipe, XCTest and Swift Testing hold their output until the run ends, so a test that hangs would never be seen to start.
+    live = dict(os.environ, NSUnbufferedIO="YES")
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
-                               start_new_session=True)
+                               start_new_session=True, env=live)
     lines = queue.Queue()
 
     def read():
