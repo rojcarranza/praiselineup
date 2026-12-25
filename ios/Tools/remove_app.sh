@@ -5,5 +5,6 @@
 # data root of its own.
 set -e
 udid=$1
+. "$(dirname "$0")/ios_project.sh"
 xcrun simctl bootstatus "$udid" -b > /dev/null
-xcrun simctl uninstall "$udid" com.rojcarranza.praiselineup
+xcrun simctl uninstall "$udid" "${bundle_id:?}"

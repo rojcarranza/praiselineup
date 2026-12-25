@@ -23,6 +23,7 @@ python3 ios/Tools/package_tests.py   # every package
 ```
 
 The app's builds stay in the checkout, in `DerivedData/` at its root (git ignores it), so removing a checkout removes its builds; Xcode's own default is a folder per checkout in `~/Library/Developer/Xcode/DerivedData` that nothing removes.
+The app's names, devices and lowest iOS are in `ios/Tools/ios_project.sh`, which the build and simulator scripts read; `docs/IOS-RUNS.md` has what runs cost and how another app takes the scripts.
 `ios/Tools/build_in_checkout.sh` sets this in the checkout's own Xcode settings of the project, and `gate_unit_tests.sh`, `task_simulator.sh run` and `up`, `compare_screenshots.sh`, `with_local_server.sh` and `with_share_page.sh` run it first (`python3 ios/Tools/test_build_in_checkout.py` tests this with the real `xcodebuild`).
 Run it by hand once in a new checkout before a bare `xcodebuild` or before opening the project in Xcode.
 A build that names `-derivedDataPath`, as the full run and the release scripts do, still goes there, and a build location you chose in Xcode stays.

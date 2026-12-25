@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check run by hand (docs/CI-CD.md), and the writer of the lists the code owns (PLS-1234, repeat-patch area 6).
 
-Why it exists: a document that copies a list the code owns (the launch arguments, the UI suites)
+Why it exists: a document that copies a list the code owns (the launch arguments, the UI suites, the line requests)
 is wrong the day the list changes. The documents carry each such list between two markers, and this script is the only thing that writes it:
 
     <!-- generated:ui-suites by ios/Tools/doc_blocks.py; run it with --write -->
@@ -10,8 +10,8 @@ is wrong the day the list changes. The documents carry each such list between tw
 
   doc_blocks.py            fail for each block whose text differs from what the script writes
   doc_blocks.py --write    rewrite every block of every document (the documents check_doc_facts.py reads); fails on an unknown or unpaired one
-Blocks: launch-arguments (the -pl words written in ios/PraiseLineup) and ui-suites
-(the classes of ios/PraiseLineupUITests). A marker pair with a name this script does not know fails too.
+Blocks: launch-arguments (the -pl words written in ios/PraiseLineup), ui-suites
+(the classes of ios/PraiseLineupUITests) and line-requests (the table of heavy-run sizes in AGENTS.md). A marker pair with a name this script does not know fails too.
 Stdlib only, so it needs nothing installed.
 """
 
@@ -60,7 +60,14 @@ def ui_suites(root):
     return "".join(f"- `{name}`\n" for name in sorted(found))
 
 
-MAKERS = {"launch-arguments": launch_arguments, "ui-suites": ui_suites}
+def line_requests(root):
+    table = re.search(r"^\| Run \| `--processors` \| `--memory-mib` \|\n(?:\|.*\n)+", read(root, "AGENTS.md"), re.M)
+    if not table:
+        sys.exit("AGENTS.md: no table that starts `| Run | `--processors` | `--memory-mib` |`, which block `line-requests` copies")
+    return table.group(0)
+
+
+MAKERS = {"launch-arguments": launch_arguments, "ui-suites": ui_suites, "line-requests": line_requests}
 
 
 def document_paths(root):
