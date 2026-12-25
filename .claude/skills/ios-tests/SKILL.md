@@ -81,7 +81,7 @@ A change that only touches the domain or import logic needs unit tests alone.
 
 ## The approved pictures
 
-`ios/ShotBaselines` holds pictures of the chart, the stage view, This Sunday, the Schedule and the editors, and the full run compares the app with them.
+`ios/ShotBaselines` holds pictures of the app's screens, among them the chart, the stage view and the editors, and the full run compares the app with them.
 A change that moves what they show fails that run, and so blocks an upload, until the pictures are recorded again.
 Unit tests and the screen's own UI suite do not compare them.
 
