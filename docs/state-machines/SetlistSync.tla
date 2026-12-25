@@ -37,7 +37,7 @@ CONSTANTS
     MaxReady,          \* how many times a person taps Ready
     MaxDrops,          \* how many requests lose their answer
     TempoGoesAlone,    \* TRUE: a tempo a leader saves is sent as a tempo, not with the whole setlist
-    SkipKeepsPlace,    \* TRUE: a pull that skipped the date is asked for again
+    SkipKeepsPlace,    \* TRUE: a pull that skipped the date is asked for again (as built)
     EditLeavesBadge    \* TRUE: an edit to a published setlist leaves it Edited (as built)
 
 People == Leaders \cup Members

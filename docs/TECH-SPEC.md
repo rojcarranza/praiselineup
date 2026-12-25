@@ -236,6 +236,7 @@ Only the account and sync code call `APIClient`.
     It runs on launch, on returning, on pull-to-refresh, Sync now, a push (while the app is open or when tapped, piece 7), a group switch, and as the loop's round once 5 minutes have passed since the last one.
     A muted kind sends no push, so its feed waits up to 5 minutes.
   - `/changes` lags 2 seconds, so rows can arrive twice and merging is idempotent.
+    A date with a change still waiting on the phone is left out of the answer, and `since` then stays where it was, so the next pull brings that date again.
     The app reads `/starter-songs`, the team feed and `/blocks` on each full refresh.
   - The server's starter library is empty, so a bundled hymn becomes a church song the first time a lineup uses it; one of the eight retired starter songs (PLS-445) becomes an ordinary, listed church song the same way.
     The Sunday link is kept in the server's `notes`.

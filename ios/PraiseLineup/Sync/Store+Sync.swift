@@ -287,10 +287,13 @@ extension Store {
         if let queued { enqueue(.song(queued)) }
     }
 
-    func applyChanges(_ changes: ChangesDTO) {
+    @discardableResult
+    func applyChanges(_ changes: ChangesDTO) -> Bool {
         let charts = chartsWithMarks()
-        mutate { $0.applyChanges(changes) }
+        var leftOutDate = false
+        mutate { leftOutDate = $0.applyChanges(changes) }
         matchMarks(to: charts)
+        return leftOutDate
     }
     func applyDateHistory(_ dtos: [DateDTO]) { mutate { $0.applyDateHistory(dtos) } }
     func applyEventList(_ dtos: [GroupEventDTO]) { mutate { $0.applyEventList(dtos) } }
