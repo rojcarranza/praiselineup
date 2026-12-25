@@ -101,7 +101,7 @@ A heavy run that waits in the Mac's line declares its size from this table, with
 
 Each task runs on its own simulator, named `PL-<task id> <device>`, so parallel runs never share one.
 It stays booted after a run, since a boot costs several cores for most of a minute and a booted simulator that waits costs almost no processor time, though it holds its memory.
-The next `run` or `up` of any task shuts down a simulator that has waited 10 minutes.
+The next `run` or `up` of any task, or the full run's speed stage before it measures, shuts down a simulator that has waited 10 minutes.
 At most two task simulators run at once on a Mac: a third `run` or `up` shuts down the one that has waited longest, or, when none waits, waits in line.
 `ios/Tools/task_simulator.sh` does the work:
 
@@ -112,7 +112,7 @@ At most two task simulators run at once on a Mac: a third `run` or `up` shuts do
 2. A run that needs the Mac's processors and memory line gives `run` its sizes, and is never put inside `infinitary-load-axi run` itself: `sh ios/Tools/task_simulator.sh run --processors <n> --memory-mib <n> -- xcodebuild ...`.
    The script waits for a simulator place first and only then in the line, so it holds no memory there while another task has the place.
    The sizes are those of the table in "Build and test", which count the simulator.
-3. Leave the simulator when the task finishes; it goes once it has waited 10 minutes and another run starts, and a later task deletes it.
+3. Leave the simulator when the task finishes; it goes once it has waited 10 minutes and another run starts or the full run measures a speed, and a later task deletes it.
    The script never shuts down or deletes a simulator a build or test is using, and never shuts down one `up` booted to make room: run `down` when the work by hand is done.
    Never shut down, delete or run tests on `PL-gate iPhone 18 Pro` or the stock simulators.
 

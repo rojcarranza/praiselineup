@@ -694,6 +694,8 @@ class LineOfRuns(TaskWorkingCopy):
 
     # A run's program here says it started, then runs until the test closes its input.
     PROGRAM = ("--", "sh", "-c", "echo started; cat")
+    # One that ends at once.
+    PROGRAM_ENDS = ("--", "xcodebuild", "test")
 
     def start(self, command, task, *options):
         process = subprocess.Popen(["sh", self.script, command, "--task", task, *options], env=self.env, text=True,
@@ -723,6 +725,20 @@ class LineOfRuns(TaskWorkingCopy):
         """Closes the program's input, so it ends, and checks the command ended well."""
         errors = process.communicate(timeout=60)[1]
         self.assertEqual(process.returncode, 0, errors)
+
+    def run_ends(self, task, seconds_ago, *options):
+        """A run of this task that ended this long ago."""
+        result = self.run_command("run", "--task", task, *options, *self.PROGRAM_ENDS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        udid = {OPEN_ID: OPEN_UDID, BUSY_ID: BUSY_UDID, TASK: UDID, LAST_ID: LAST_UDID}[task]
+        ended = os.stat(self.waiting_record(udid)).st_mtime - seconds_ago
+        os.utime(self.waiting_record(udid), (ended, ended))
+        open(self.marks, "w").close()
+
+    def shutdowns(self):
+        return [line.split()[2] for line in self.changes().splitlines() if line.startswith("simctl shutdown ")]
+
+    IPAD = ("--device", "iPad Pro 11-inch (M5)")
 
 class TwoAtOnce(LineOfRuns):
     def test_a_third_run_waits_while_two_run_and_starts_when_one_ends(self):

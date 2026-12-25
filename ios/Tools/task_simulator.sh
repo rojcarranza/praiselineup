@@ -31,7 +31,7 @@
 # can make iOS open the app by itself in the place of a test's launch, without its arguments (issue #1297).
 # A simulator a build or test run is using is never shut down or deleted. See AGENTS.md, "Simulators per task", and .claude/skills/ios-tests/SKILL.md.
 # A simulator a run left booted is waiting: a boot costs several cores for most of a minute, and a waiting one almost no
-# processor time. The next run or up of any task, or the nightly run's next look at the Mac (expire), shuts it down once it
+# processor time. The next run or up of any task, or the full run's speed stage before it measures (expire), shuts it down once it
 # has waited $idle_limit seconds, and a run or up that finds no free place shuts down the longest-waiting one at once.
 # At most two PL-<id> simulators run at once on this Mac, for all its tasks together. run and up boot theirs only once fewer
 # than two others run; until then they wait in one line, first come, first served, and name the simulators they wait for.

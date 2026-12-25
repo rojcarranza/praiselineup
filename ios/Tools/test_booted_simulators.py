@@ -5,14 +5,13 @@ heavy-run line.
 They run the script as test_task_simulator.py does, with its stand-ins. Run with: python3 ios/Tools/test_booted_simulators.py
 """
 import os
-import shutil
 import subprocess
 import time
 import unittest
 
-from test_task_simulator import (BASE_UDID, BUSY_ID, BUSY_UDID, LAST_ID, LAST_UDID, LINE_LIST, LIST_WITHOUT, OPEN_ID, OPEN_UDID, TASK, TOOLS, UDID, LineOfRuns, booted)
+from test_task_simulator import (BASE_UDID, BUSY_ID, BUSY_UDID, LAST_ID, LAST_UDID, LINE_LIST, LIST_WITHOUT, OPEN_ID, OPEN_UDID, TASK, UDID, LineOfRuns, booted)
 
-# A simulator stays booted between runs (the captain's ask: PraiseLineup's runs took so much processor time and memory
+# A simulator stays booted between runs (the owner's ask: PraiseLineup's runs took so much processor time and memory
 # that only a couple of its tasks could start; the approved plan's choice: stay booted 10 minutes after a run, still two
 # at once). A boot costs more processor time than most runs, and a booted simulator that waits costs almost none.
 
@@ -32,25 +31,9 @@ exec "$@"
 
 
 class BootedBetweenRuns(LineOfRuns):
-    PROGRAM_ENDS = ("--", "xcodebuild", "test")
-
     def setUp(self):
         super().setUp()
         self.reads(LINE_LIST)
-
-    def run_ends(self, task, seconds_ago, *options):
-        """A run of this task that ended this long ago."""
-        result = self.run_command("run", "--task", task, *options, *self.PROGRAM_ENDS)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        udid = {OPEN_ID: OPEN_UDID, BUSY_ID: BUSY_UDID, TASK: UDID, LAST_ID: LAST_UDID}[task]
-        ended = os.stat(self.waiting_record(udid)).st_mtime - seconds_ago
-        os.utime(self.waiting_record(udid), (ended, ended))
-        open(self.marks, "w").close()
-
-    def shutdowns(self):
-        return [line.split()[2] for line in self.changes().splitlines() if line.startswith("simctl shutdown ")]
-
-    IPAD = ("--device", "iPad Pro 11-inch (M5)")
 
     def test_a_later_run_does_not_boot_again(self):
         self.run_ends(TASK, 0)
@@ -172,25 +155,19 @@ class BootedBetweenRuns(LineOfRuns):
         self.assert_ends(up)
         self.assertFalse(os.path.exists(self.waiting_record(UDID)), "another command would shut it down as waiting")
 
-    def test_the_nightlys_reading_of_the_mac_first_shuts_down_what_waited_ten_minutes(self):
-        tools = os.path.dirname(self.script)
-        for script in ("nightly_pick.py", "nightly_summary.py"):
-            shutil.copy(os.path.join(TOOLS, script), tools)
-        top = os.path.join(self.tmp.name, "bin", "top")
-        with open(top, "w") as f:
-            f.write("#!/bin/sh\n")
-        os.chmod(top, 0o755)
-        self.run_ends(OPEN_ID, 9 * 60, *self.IPAD)
-        self.run_ends(BUSY_ID, 10 * 60 + 1)
-        result = subprocess.run(["python3", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import nightly_pick; nightly_pick.reading()",
-                                 tools], env=self.env, capture_output=True, text=True, timeout=60)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.shutdowns(), [BUSY_UDID])
-
-    def test_after_down_a_run_leaves_the_simulator_waiting_again(self):
-        for command in ("up", "down"):
-            self.assertEqual(self.run_command(command, "--task", BUSY_ID).returncode, 0)
-        self.run_ends(BUSY_ID, 11 * 60)
+    def test_a_down_refused_while_a_run_holds_the_simulator_still_lets_it_expire(self):
+        self.env["PL_PS_REAL"] = "1"
+        self.assertEqual(self.run_command("up", "--task", BUSY_ID).returncode, 0)
+        run = self.start("run", BUSY_ID, *self.PROGRAM)
+        self.assertEqual(run.stdout.readline(), "started\n")
+        result = self.run_command("down", "--task", BUSY_ID)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("left running", result.stderr)
+        self.assert_ends(run)
+        self.assertTrue(os.path.exists(self.waiting_record(BUSY_UDID)), "the run left it as one up booted")
+        ended = os.stat(self.waiting_record(BUSY_UDID)).st_mtime - (10 * 60 + 1)
+        os.utime(self.waiting_record(BUSY_UDID), (ended, ended))
+        open(self.marks, "w").close()
         result = self.run_command("up", "--task", TASK)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.shutdowns(), [BUSY_UDID])

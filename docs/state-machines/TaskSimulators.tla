@@ -132,7 +132,7 @@ TenMinutesPass(t) ==
   /\ old' = [old EXCEPT ![t] = TRUE]
   /\ UNCHANGED <<on, idle, mark, pinned, pc, kind, seen, line>>
 
-\* Another command, the nightly's reading among them, shuts down a simulator that waited ten minutes.
+\* Another command, the full run's look at the Mac among them, shuts down a simulator that waited ten minutes.
 Expire(t) ==
   /\ idle[t] /\ old[t] /\ on[t] /\ ~InUse(t)
   /\ on' = [on EXCEPT ![t] = FALSE]

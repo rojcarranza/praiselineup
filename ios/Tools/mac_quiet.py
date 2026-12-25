@@ -24,6 +24,7 @@ NEED_MEMORY_GIB = 8
 MIN_IDLE_PERCENT = 50
 CPU_SAMPLE_SECONDS = 10
 # A booted simulator or one of these running is another task's build or test, which would share the Mac with the measurement.
+# A task's run also leaves its simulator booted afterwards: reading() has task_simulator.sh shut down those that waited their 10 minutes.
 BUILD_TOOLS = ("xcodebuild", "swift-build", "swift-test")
 
 
@@ -38,6 +39,7 @@ def command(args, timeout=60):
 
 def reading():
     """This Mac's load now, from the system's own tools. A tool that gives nothing leaves its field None."""
+    command(["sh", os.path.join(os.path.dirname(os.path.abspath(__file__)), "task_simulator.sh"), "expire"])
     booted = None
     listed = command(["xcrun", "simctl", "list", "devices", "booted", "-j"])
     try:

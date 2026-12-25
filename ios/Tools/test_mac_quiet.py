@@ -12,6 +12,8 @@ simulator booted and its xcodebuild running, and once with twelve busy processes
 import contextlib
 import io
 import os
+import shutil
+import subprocess
 import tempfile
 import time
 import unittest
@@ -19,6 +21,7 @@ from unittest import mock
 
 import mac_quiet
 from test_nightly_stop import ScratchCheckouts, write
+from test_task_simulator import BUSY_ID, BUSY_UDID, LINE_LIST, OPEN_ID, TOOLS, LineOfRuns
 
 # top -l 2 -n 0 -s 3 on the 64 GB Mac; the second sample is the one that covers time.
 TOP_QUIET = """Processes: 1129 total, 14 running, 1115 sleeping, 5689 threads
@@ -166,7 +169,7 @@ class OnAMac(unittest.TestCase):
         os.mkdir(bins)
         for name, body in READERS.items():
             write(os.path.join(bins, name), body)
-        env = mock.patch.dict(os.environ, {"PATH": bins + ":" + os.environ["PATH"], "PL_READINGS": self.readings})
+        env = mock.patch.dict(os.environ, {"PATH": bins + ":" + os.environ["PATH"], "PL_READINGS": self.readings, "HOME": tmp.name})
         env.start()
         self.addCleanup(env.stop)
         self.night = Clock()
@@ -212,6 +215,22 @@ class OnAMac(unittest.TestCase):
         self.assertEqual(self.quiet(BUSY, 900), (1, "the Mac was still busy after 900 s: 1 simulator is booted "
                                                     "(PL-be4b9f3c iPad Pro 11-inch (M5)); xcodebuild running"))
         self.assertEqual(self.night.now - self.night.start, 900, "the wait must end at its limit")
+
+
+class SimulatorsThatWaited(LineOfRuns):
+    """The reading of the Mac in front of the simulators tasks' runs left booted (at most 10 minutes: the plan that keeps them)."""
+
+    def test_the_reading_first_shuts_down_what_waited_ten_minutes(self):
+        self.reads(LINE_LIST)
+        tools = os.path.dirname(self.script)
+        shutil.copy(os.path.join(TOOLS, "mac_quiet.py"), tools)
+        write(os.path.join(self.tmp.name, "bin", "top"), "#!/bin/sh\n")
+        self.run_ends(OPEN_ID, 9 * 60, *self.IPAD)
+        self.run_ends(BUSY_ID, 10 * 60 + 1)
+        result = subprocess.run(["python3", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import mac_quiet; mac_quiet.reading()",
+                                 tools], env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.shutdowns(), [BUSY_UDID])
 
 
 # speed_baseline.py check in front of the tested commit's results: a passing row whose detail is its fifth argument, the words the run
