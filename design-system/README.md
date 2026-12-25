@@ -152,7 +152,7 @@ These files are ahead of the Claude Design page, which still has to be brought i
   At the default sizes the title row and the song row are as drawn.
   Mark ready (`PLReadyCheck`) keeps its words on one line at the default text size, also in the song page's narrow chart column; from the accessibility sizes it may wrap between words.
 - Source buttons (issue #1260): `components/lists/SourceFilter.prompt.md` and `source-filter.card.html` come from the Claude Design page, where they were designed first, with two pointers to them in `GroupChips.prompt.md` and `combine-song-sheet.card.html`.
-  The app builds them in `Screens/Library/SongPickerList.swift`; the Claude Design page's own status line still says not built, and has to be brought in line.
+  The app builds them in `Screens/Library/SongPickerList.swift`.
 - Combine songs' song pickers (the songs read model task): the app opens a large sheet with one search and every listed song as song rows, drawn lazily, instead of a dropdown with an entry for every song.
   `delivered/components/lists/combine-song-sheet.card.html` draws the sheet, and `ui_kits/ios/MergeScreen.jsx`'s `SongPick` opens it, built from the kit's own `Sheet` (large, grabber, X), `SearchField`, `ListGroup` and `SongRow`.
   A row reads title, then artist, time signature and tempo, with the key as a chip, and the list includes the song in the other slot, as in the app.
