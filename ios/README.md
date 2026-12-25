@@ -209,6 +209,8 @@ Test set-up is compiled by configuration: the seeds that fill the store for a pi
 `ios/Tools/check_archive.py` fails an archive whose binary or dSYM holds one of those names.
 `AppDependencies.make()` (`App/AppDependencies.swift`) reads `LaunchState` and `LaunchRoute` once at start-up, builds the store, models and services (live or with a test's stand-ins), and gives each type what it needs (a property, a constructor argument or an environment value such as `\.songLaunch`); no file outside `App/` reads `LaunchState`, `LaunchRoute` or `CommandLine`, and `PraiseLineupApp.init` only calls it.
 A few settings outside `App/` (`-plDataRoot`, `-plServer`, `-plAnalyticsEcho`, `-plScan`, `-plDesignSystem`, `-plTiming`) are still read from user defaults where they are used.
+`ios/Tools/check_settings_reads.py` (tested by `test_check_settings_reads.py`) fails a new `UserDefaults.standard` or an `@AppStorage` on the standard defaults, which a UI test's data root does not hold: read a saved choice or a new launch argument through `DataRoot.defaults`, or take the `UserDefaults` as a parameter.
+The uses from before the check, most of them launch arguments, are on `ios/Tools/known_findings.tsv`, per file (`--all` lists them).
 
 The launch arguments the app code names (what each does is in the comment beside it, in `ios/PraiseLineup/App/LaunchState.swift` and the files that read it):
 

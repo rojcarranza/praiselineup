@@ -1,5 +1,5 @@
-"""The findings check_doc_facts.py, check_folder_order.py and check_test_actors.py let pass: known_findings.tsv holds how many
-each file had when the check was added.
+"""The findings check_doc_facts.py, check_folder_order.py, check_settings_reads.py and check_test_actors.py let pass: known_findings.tsv
+holds how many each file had when the check was added.
 
 A file with more findings than listed shows all of them, since a count cannot tell which one is new.
 """
