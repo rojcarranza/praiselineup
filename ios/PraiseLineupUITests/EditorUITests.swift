@@ -216,7 +216,8 @@ final class EditorUITests: UITestCase {
         }
         editor.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3)).tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
-        let bar = app.navigationBars["Song editor"]
+        // Read once: a bar the simulator leaves out of the page for a moment measures as zero, and a box behind it would then pass.
+        let barEnd = app.navigationBars["Song editor"].frame.maxY
         let box = element(app, "chart-box")
         // The suggestion bar is the keyboard's top edge; the keyboard's own frame leaves it out. The system names it one way when the keys first
         // come up and the other once a Command key has folded them away and back.
@@ -231,11 +232,11 @@ final class EditorUITests: UITestCase {
             // The page moves once the keys have stopped, a few looks after they stand in place.
             let placed = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in
-                    box.frame.minY >= bar.frame.maxY + clear - 0.5 && box.frame.maxY <= keysTop - clear + 0.5
+                    box.frame.minY >= barEnd + clear - 0.5 && box.frame.maxY <= keysTop - clear + 0.5
                 }, object: nil)
             XCTAssertEqual(
                 XCTWaiter.wait(for: [placed], timeout: 10), .completed,
-                "after \(after) the box's border, \(box.frame.minY) to \(box.frame.maxY), is not \(clear) points inside \(bar.frame.maxY) to \(keysTop)")
+                "after \(after) the box's border, \(box.frame.minY) to \(box.frame.maxY), is not \(clear) points inside \(barEnd) to \(keysTop)")
             XCTAssertEqual(box.frame.height, 316, accuracy: 1, "the box is not its 300 points of chart with 8 points above and below")
         }
         // A simulator loses a Command key now and then, and an iPad folds its keys away on one and brings them back: pressed twice a round, until
@@ -255,11 +256,11 @@ final class EditorUITests: UITestCase {
 
         // Dragged in the page's margin beside the box, and never onto the keys, which a drag takes down.
         func dragPage(from y: CGFloat, by points: CGFloat) {
-            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: editor.frame.minX - 8, dy: bar.frame.maxY + y))
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: editor.frame.minX - 8, dy: barEnd + y))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: points)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         dragPage(from: 250, by: -200)
-        XCTAssertLessThan(box.frame.minY, bar.frame.maxY, "the drag did not take the box's top behind the top bar")
+        XCTAssertLessThan(box.frame.minY, barEnd, "the drag did not take the box's top behind the top bar")
         editor.typeText("Q")
         shoot("box-after-drag-up-typed", app)
         assertWholeBorderShows("a key typed with the page dragged up")
