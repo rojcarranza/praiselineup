@@ -7,9 +7,10 @@
 (* leader, and the owner's answer who_leads in build-plan.md):             *)
 (*                                                                         *)
 (*   LeadStaysTaken       A leader who tapped Lead the team keeps the lead *)
-(*                        until another leader taps it or they leave: the  *)
-(*                        page turns of the leader they took it from do    *)
-(*                        not take it back.                                *)
+(*                        until another leader taps it later or they       *)
+(*                        leave: neither the page turns of the leader they *)
+(*                        took it from nor an earlier tap that arrives     *)
+(*                        late takes it back.                              *)
 (*   EndsOnlyTheirOwn     A leader's exit does not end another leader's    *)
 (*                        set.                                             *)
 (*   OneLeader            Once both phones heard from the server after the *)
@@ -19,7 +20,8 @@
 (*                                                                         *)
 (* It covers FollowState.handle and LeaderFollow                           *)
 (* (ios/PraiseLineup/Screens/Stage), the queued end (OutboxOp.liveEnd) and *)
-(* the server's one position per date, the last write winning.             *)
+(* the server's one position per date, which keeps who leads and when they *)
+(* took the lead (the backend's live route).                               *)
 (*                                                                         *)
 (* Left out: a teammate who only follows; stepping out to another song; a  *)
 (* first ask that fails, after which the leader's next turn takes the lead *)
@@ -35,8 +37,10 @@ CONSTANTS
     MaxTaps,           \* how many times Lead the team is tapped
     MaxOpens,          \* how many times stage mode is opened
     MaxDrops,          \* how many requests lose their answer
-    ServerKnowsLeader, \* TRUE: the server keeps who leads: it refuses another leader's turn that is no
-                       \* tap on Lead the team, clears only the leader's own set, and says whose it is
+    ServerKnowsLeader, \* TRUE (as built): the server keeps who leads: it refuses another leader's
+                       \* turn, clears only the leader's own set, and says whose position it holds
+    ServerOrdersTaps,  \* TRUE (as built): it also refuses a tap on Lead the team made before the
+                       \* holder took the lead
     AsksFirst          \* TRUE: a leader who opens asks who leads before sending anything (as built)
 
 Pages == 1..2
@@ -44,9 +48,9 @@ Nobody == "nobody"
 Other(page) == 3 - page
 
 VARIABLES
-    live,      \* the server's position: [by, page, stamp, tap]; only a server that knows reads by, and only a rule
-               \* reads tap: whether its leader tapped Lead the team
-    clock,     \* the server's last stamp
+    live,      \* the server's position: [by, page, stamp, taken, tapped]; only a server that knows reads by and
+               \* taken (when its holder took the lead), and only a rule reads tapped: when its holder tapped
+    clock,     \* one order over taps and the server's writes; the server's stamps come from it
     phase,     \* per phone: FollowState.Phase, "closed" when no run is open
     page,      \* per phone: the page it shows
     sent,      \* per phone: the last position it put on the server: [page, stamp], stamp 0 until read back
@@ -57,7 +61,7 @@ VARIABLES
     ending,    \* per phone: the queued end: "none", "waiting", "sent" or "done"
     taps, turns, opens, drops,
     \* What only the rules read:
-    claim,     \* per phone: this phone's next send follows a tap on Lead the team
+    claim,     \* per phone: when it tapped Lead the team, while the server has not accepted it, else 0
     cleared,   \* per phone: since it opened, the server said nobody leads, or the person tapped or turned
     heard,     \* per phone: the server's stamp when the last answer it took left
     changes,   \* counts every change of the server's position
@@ -66,8 +70,8 @@ VARIABLES
 vars == <<live, clock, phase, page, sent, latest, putting, asking, mixed, ending, taps, turns, opens, drops,
           claim, cleared, heard, changes, stolen, endedOther, openedOver>>
 
-NoLive  == [by |-> Nobody, page |-> 0, stamp |-> 0, tap |-> FALSE]
-NoPut   == [is |-> "none", page |-> 0, take |-> FALSE]
+NoLive  == [by |-> Nobody, page |-> 0, stamp |-> 0, taken |-> 0, tapped |-> 0]
+NoPut   == [is |-> "none", page |-> 0, take |-> 0]
 NoAsk   == [is |-> "none", by |-> Nobody, page |-> 0, stamp |-> 0, at |-> 0]
 NotSent == [page |-> 0, stamp |-> 0]
 
@@ -78,7 +82,7 @@ Init ==
     /\ putting = [p \in Leaders |-> NoPut] /\ asking = [p \in Leaders |-> NoAsk]
     /\ mixed = [p \in Leaders |-> FALSE] /\ ending = [p \in Leaders |-> "none"]
     /\ taps = 0 /\ turns = 0 /\ opens = 0 /\ drops = 0
-    /\ claim = [p \in Leaders |-> FALSE] /\ cleared = [p \in Leaders |-> FALSE] /\ heard = [p \in Leaders |-> 0]
+    /\ claim = [p \in Leaders |-> 0] /\ cleared = [p \in Leaders |-> FALSE] /\ heard = [p \in Leaders |-> 0]
     /\ stolen = FALSE /\ endedOther = FALSE /\ openedOver = FALSE
 
 IsLeading(p) == phase[p] \in {"leading", "leadingOffline"}
@@ -119,9 +123,10 @@ TakeLead(p) ==
     /\ taps' = taps + 1
     /\ phase' = [phase EXCEPT ![p] = "leadingOffline"]
     /\ sent' = [sent EXCEPT ![p] = NotSent]
-    /\ latest' = [latest EXCEPT ![p] = page[p]] /\ claim' = [claim EXCEPT ![p] = TRUE]
+    /\ latest' = [latest EXCEPT ![p] = page[p]]
+    /\ clock' = clock + 1 /\ claim' = [claim EXCEPT ![p] = clock + 1]
     /\ cleared' = [cleared EXCEPT ![p] = TRUE]
-    /\ UNCHANGED <<live, clock, page, putting, asking, mixed, ending, turns, opens, drops, heard, changes,
+    /\ UNCHANGED <<live, page, putting, asking, mixed, ending, turns, opens, drops, heard, changes,
                    stolen, endedOther, openedOver>>
 
 \* The hold that leaves stage mode.  A leader who leads queues the end, after a send on its way.
@@ -129,7 +134,7 @@ Leave(p) ==
     /\ phase[p] # "closed"
     /\ ending' = IF IsLeading(p) THEN [ending EXCEPT ![p] = "waiting"] ELSE ending
     /\ phase' = [phase EXCEPT ![p] = "closed"] /\ latest' = [latest EXCEPT ![p] = 0]
-    /\ asking' = [asking EXCEPT ![p] = NoAsk] /\ claim' = [claim EXCEPT ![p] = FALSE]
+    /\ asking' = [asking EXCEPT ![p] = NoAsk] /\ claim' = [claim EXCEPT ![p] = 0]
     /\ UNCHANGED <<live, clock, page, sent, putting, mixed, taps, turns, opens, drops, cleared, heard, changes,
                    stolen, endedOther, openedOver>>
 
@@ -144,18 +149,23 @@ Put(p) ==
     /\ UNCHANGED <<live, clock, phase, page, sent, latest, asking, mixed, ending, taps, turns, opens, drops,
                    claim, cleared, heard, changes, stolen, endedOther>>
 
-Refused(p) == ServerKnowsLeader /\ live.by \notin {Nobody, p} /\ ~putting[p].take
+Refused(p) ==
+    /\ ServerKnowsLeader /\ live.by \notin {Nobody, p}
+    /\ \/ putting[p].take = 0
+       \/ ServerOrdersTaps /\ live.taken > putting[p].take
 
 ServerPut(p) ==
     /\ putting[p].is = "sent"
     /\ IF Refused(p)
        THEN /\ putting' = [putting EXCEPT ![p].is = "refused"]
             /\ UNCHANGED <<live, clock, changes, stolen>>
-       ELSE /\ putting' = [putting EXCEPT ![p].is = "taken"]
+       ELSE LET take == putting[p].take IN
+            /\ putting' = [putting EXCEPT ![p].is = "taken"]
             /\ clock' = clock + 1 /\ changes' = changes + 1
             /\ live' = [by |-> p, page |-> putting[p].page, stamp |-> clock + 1,
-                        tap |-> putting[p].take \/ (live.by = p /\ live.tap)]
-            /\ stolen' = (stolen \/ (live.tap /\ live.by # p /\ ~putting[p].take))
+                        taken |-> IF take # 0 THEN take ELSE IF live.by = p THEN live.taken ELSE clock + 1,
+                        tapped |-> IF take # 0 THEN take ELSE IF live.by = p THEN live.tapped ELSE 0]
+            /\ stolen' = (stolen \/ (live.by # p /\ live.tapped > take))
     /\ UNCHANGED <<phase, page, sent, latest, asking, mixed, ending, taps, turns, opens, drops, claim, cleared, heard,
                    endedOther, openedOver>>
 
@@ -165,18 +175,17 @@ HearPut(p) ==
     /\ latest' = [latest EXCEPT ![p] = IF @ = putting[p].page THEN 0 ELSE @]
     /\ sent' = [sent EXCEPT ![p] = [page |-> putting[p].page, stamp |-> 0]]
     /\ phase' = [phase EXCEPT ![p] = IF @ = "leadingOffline" THEN "leading" ELSE @]
-    /\ mixed' = [mixed EXCEPT ![p] = TRUE] /\ claim' = [claim EXCEPT ![p] = FALSE]
+    /\ mixed' = [mixed EXCEPT ![p] = TRUE] /\ claim' = [claim EXCEPT ![p] = 0]
     /\ UNCHANGED <<live, clock, page, asking, ending, taps, turns, opens, drops, cleared, heard, changes,
                    stolen, endedOther, openedOver>>
 
-\* The planned server says somebody else leads: this phone follows them.
+\* The server says somebody else leads: this phone follows them.  An end already waiting stays; the server ignores it.
 HearRefused(p) ==
     /\ putting[p].is = "refused"
     /\ putting' = [putting EXCEPT ![p] = NoPut] /\ latest' = [latest EXCEPT ![p] = 0]
     /\ phase' = [phase EXCEPT ![p] = IF @ = "closed" THEN @ ELSE "following"]
-    /\ ending' = [ending EXCEPT ![p] = IF @ = "waiting" THEN "none" ELSE @]
-    /\ claim' = [claim EXCEPT ![p] = FALSE]
-    /\ UNCHANGED <<live, clock, page, sent, asking, mixed, taps, turns, opens, drops, cleared, heard, changes,
+    /\ claim' = [claim EXCEPT ![p] = 0]
+    /\ UNCHANGED <<live, clock, page, sent, asking, mixed, ending, taps, turns, opens, drops, cleared, heard, changes,
                    stolen, endedOther, openedOver>>
 
 \* No network: the page stays the newest to send, and goes again.
@@ -218,7 +227,8 @@ HearAsk(p) ==
                          /\ UNCHANGED <<page, sent>>
                     ELSE phase' = [phase EXCEPT ![p] = "leaderGone"] /\ cleared' = [cleared EXCEPT ![p] = TRUE]
                          /\ UNCHANGED <<page, sent, latest>>
-               ELSE IF phase[p] = "leadingOffline" THEN UNCHANGED <<phase, page, sent, latest, cleared>>
+               ELSE IF phase[p] = "leadingOffline" /\ (~ServerKnowsLeader \/ Mine(p))
+               THEN UNCHANGED <<phase, page, sent, latest, cleared>>
                ELSE IF phase[p] = "leading" /\ Mine(p)
                THEN sent' = [sent EXCEPT ![p] = [page |-> a.page, stamp |-> a.stamp]]
                     /\ UNCHANGED <<phase, page, latest, cleared>>

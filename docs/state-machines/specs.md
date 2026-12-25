@@ -43,9 +43,6 @@ Each has an issue that holds the test.
 | `SetlistSync`, PhonesAgree | Fixed: a person taps Ready while a leader's change to that date is on its way, and their phone did not show that change until somebody changed the date again. | [#1350](https://github.com/rojcarranza/praiselineup/issues/1350) |
 | `PushRegistration`, PushesFollowPerson | A second person signs in while the first one's register is on its way: the phone goes on getting the first person's pushes. | [#1351](https://github.com/rojcarranza/praiselineup/issues/1351) |
 | `PushRegistration`, SignOutStops | Two people sign in and out within one slow register: the first person's pushes keep coming to a signed-out phone. | [#1352](https://github.com/rojcarranza/praiselineup/issues/1352) |
-| `FollowTheLeader`, LeadStaysTaken | A page turn that waited for the network takes the lead back from the leader who took it over. | [#1353](https://github.com/rojcarranza/praiselineup/issues/1353) |
-| `FollowTheLeader`, EndsOnlyTheirOwn | A leader's exit that waited for the network ends the next leader's set for the whole team. | [#1354](https://github.com/rojcarranza/praiselineup/issues/1354) |
-| `FollowTheLeader`, OneLeader | A leader takes the lead on the page the other leader is on: both phones say Leading. | [#1355](https://github.com/rojcarranza/praiselineup/issues/1355) |
 | `SessionGroups`, OnlyTheirOwn | An answer the last person asked for arrives after the next person signed in: its groups, role and song settings become theirs. | [#1356](https://github.com/rojcarranza/praiselineup/issues/1356) |
 | `SessionGroups`, SignInStays | The server refuses a late request of the last person: the next person is signed out. | [#1357](https://github.com/rojcarranza/praiselineup/issues/1357) |
 | `SessionGroups`, JoinedStays | A person joins a group while an older list of their groups is on its way: the joined group leaves the phone until the next full sync. | [#1358](https://github.com/rojcarranza/praiselineup/issues/1358) |
@@ -53,6 +50,7 @@ Each has an issue that holds the test.
 
 `AddSongIntake` came with the change that built what it plans, so its `today` runs show Add song as it was before.
 `SoundSession` broke none of its rules.
+The three faults `FollowTheLeader` found ([#1353](https://github.com/rojcarranza/praiselineup/issues/1353), [#1354](https://github.com/rojcarranza/praiselineup/issues/1354), [#1355](https://github.com/rojcarranza/praiselineup/issues/1355)) are fixed in the app and the server's live route: the spec now shows them as `broken-*` runs, each with a guard taken out.
 
 These orders look like faults and are not:
 

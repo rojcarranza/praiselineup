@@ -8,9 +8,18 @@ struct LivePosition: Codable, Equatable, Sendable {
     var index: Int
     var page: Int
     var updatedAt: Date? = nil
+    /// The server's word that this sign-in sent the position it holds; nil from a server that does not keep who leads.
+    var mine: Bool? = nil
 
     /// The song and page alone: the server stamps `updatedAt` on what a phone sent, so a phone knows its own position by place.
     var place: LivePosition { LivePosition(songID: songID, index: index, page: page) }
+}
+
+/// How a send asks for the lead. The server refuses a `turn` while another leader holds it, and a `tap` on Lead the team made before that
+/// leader took it, so `age` is the seconds since the tap: the phone's clock and the server's need not agree.
+enum LiveLead: Equatable, Sendable {
+    case turn
+    case tap(age: Double)
 }
 
 /// What a leader's phone sends: the position without the server's own stamp.
@@ -18,21 +27,35 @@ private struct LiveBody: Encodable {
     var songID: String
     var index: Int
     var page: Int
+    var lead: String
+    var tapAge: Double?
+
+    init(_ position: LivePosition, lead: LiveLead) {
+        songID = position.songID
+        index = position.index
+        page = position.page
+        switch lead {
+        case .turn: self.lead = "turn"
+        case .tap(let age): (self.lead, tapAge) = ("tap", age)
+        }
+    }
 }
 
 /// The server's one live position for a published date (`PUT` and `GET churches/{id}/sundays/{id}/live`; the end is `DELETE`, sent from the outbox as `OutboxOp.liveEnd`; backend task). A server
 /// that has no such route answers 404 and the date simply has no leader to follow.
 protocol LiveLink: Sendable {
-    func send(_ position: LivePosition) async throws
+    /// Throws an `APIError` with `leadHeldStatus` when another leader holds the lead.
+    func send(_ position: LivePosition, lead: LiveLead) async throws
     func read() async throws -> LivePosition?
 }
 
 struct ServerLiveLink: LiveLink {
     let api: APIClient
     let path: String
+    static let leadHeldStatus = 412
 
-    func send(_ position: LivePosition) async throws {
-        try await api.run(.put, path, body: LiveBody(songID: position.songID, index: position.index, page: position.page))
+    func send(_ position: LivePosition, lead: LiveLead) async throws {
+        try await api.run(.put, path, body: LiveBody(position, lead: lead))
     }
 
     func read() async throws -> LivePosition? {
@@ -65,6 +88,11 @@ final class LeaderFollow {
     private var sendingAtEnd: Task<Void, Never>?
     /// Counts accepted sends, so an ask that started before one does not read this phone's own older position as another leader's.
     private var sendsAccepted = 0
+    /// Counts refused sends, so an ask that started before one does not move this phone back to what the server held then.
+    private var sendsRefused = 0
+    /// When this leader tapped Lead the team, until the server has accepted it.
+    private var tappedAt: ContinuousClock.Instant?
+    private let now: @MainActor () -> ContinuousClock.Instant
 
     var role: Role { state.role }
     /// A leader to follow, or turns that reach the team: what the top bar's pill says. Nothing shows until the server has answered.
@@ -80,8 +108,9 @@ final class LeaderFollow {
     /// before it was sent is the same leader, so followers keep their place.
     init(
         role: Role, link: any LiveLink, interval: Duration = .seconds(2), queueEnd: @escaping @MainActor () -> Void = {},
-        cancelEnd: @MainActor () -> Bool = { false }
+        cancelEnd: @MainActor () -> Bool = { false }, now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
     ) {
+        self.now = now
         state = FollowState(role: role)
         self.link = link
         self.interval = interval
@@ -92,7 +121,7 @@ final class LeaderFollow {
     /// The run's own place for a leader's position: the same place when that song is still there, else the nearest copy of the song,
     /// else nothing. Another phone fits its pages by its own text size and part, so a page past this phone's last stays on its last.
     nonisolated static func target(for position: LivePosition, songIDs: [String], now: Date = Date()) -> (index: Int, page: Int)? {
-        if let stamp = position.updatedAt, now.timeIntervalSince(stamp) > freshFor { return nil }
+        if isStale(position, now: now) { return nil }
         if songIDs.indices.contains(position.index), songIDs[position.index] == position.songID {
             return (position.index, max(position.page, 0))
         }
@@ -101,9 +130,15 @@ final class LeaderFollow {
         return (nearest, max(position.page, 0))
     }
 
+    private nonisolated static func isStale(_ position: LivePosition, now: Date) -> Bool {
+        position.updatedAt.map { now.timeIntervalSince($0) > freshFor } ?? false
+    }
+
     /// The one place a move is made: the event goes through the machine and the effects it answers with run here.
     private func apply(_ event: FollowState.Event, session: StageSession? = nil, songIDs: [String] = []) {
-        for effect in state.handle(event) {
+        let effects = state.handle(event)
+        if !state.isLeading { tappedAt = nil }
+        for effect in effects {
             switch effect {
             case .send(let position):
                 latest = position
@@ -130,7 +165,8 @@ final class LeaderFollow {
 
     /// A leader taps Lead the team: this phone's place goes to everyone.
     func takeLead(session: StageSession, songIDs: [String]) {
-        guard let here = Self.here(session, songIDs) else { return }
+        guard state.canTakeLead, let here = Self.here(session, songIDs) else { return }
+        tappedAt = now()
         apply(.takeLead(here: here))
     }
 
@@ -138,20 +174,27 @@ final class LeaderFollow {
     func rejoin() { apply(.rejoin) }
 
     /// Only the newest position is kept for sending, one send at a time, so a quick run of turns goes as one call; an offline phone tries
-    /// again until the network is back, and a server that refuses the position drops it.
+    /// again until the network is back, and a server that refuses the position drops it. A refusal because another leader holds the lead also
+    /// makes this phone follow them.
     private func pump() {
         guard sending == nil else { return }
         sending = Task { [weak self] in
             var sent: LivePosition?
             while let self, !Task.isCancelled, let next = self.latest, next != sent {
+                let lead = self.tappedAt.map { LiveLead.tap(age: (self.now() - $0) / .seconds(1)) } ?? .turn
                 do {
-                    try await self.link.send(next)
+                    try await self.link.send(next, lead: lead)
                     sent = next
+                    self.tappedAt = nil
                     self.sendsAccepted += 1
                     self.apply(.sendAccepted(next))
                 } catch let error as APIError where error.isOffline {
                     self.apply(.sendFailed)
                     try? await Task.sleep(for: self.interval)
+                } catch let error as APIError where error.status == ServerLiveLink.leadHeldStatus {
+                    self.latest = nil
+                    self.sendsRefused += 1
+                    self.apply(.takenOver)
                 } catch {
                     sent = next
                     self.apply(.sendFailed)
@@ -177,6 +220,7 @@ final class LeaderFollow {
     func pollOnce(_ session: StageSession, songIDs: [String], now: Date = Date()) async {
         guard state.asks else { return }
         let accepted = sendsAccepted
+        let refused = sendsRefused
         let read: LivePosition?
         do { read = try await link.read() } catch {
             apply(.readFailed, session: session, songIDs: songIDs)
@@ -184,10 +228,14 @@ final class LeaderFollow {
         }
         // A leader who leads reads only when no send was on its way or landed meanwhile: such an answer can hold their own older place.
         if state.isLeading, sending != nil || accepted != sendsAccepted { return }
+        if refused != sendsRefused { return }
         // The person's place now, after the wait: turns made while the ask was on its way count.
         let here = Self.here(session, songIDs)
         if let position = read, let target = Self.target(for: position, songIDs: songIDs, now: now) {
             apply(.read(.leader(position, index: target.index, page: target.page)), session: session, songIDs: songIDs)
+        } else if state.isLeading, let position = read, position.mine == false, !Self.isStale(position, now: now) {
+            // Another leader is on a song this phone does not have: nothing to move to, but the lead is theirs.
+            apply(.takenOver)
         } else {
             apply(.read(.nobody(here: here)), session: session, songIDs: songIDs)
         }
