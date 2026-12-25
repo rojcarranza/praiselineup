@@ -138,6 +138,9 @@ final class PlusModel {
             } catch let error as APIError where error.isOffline {
                 offline = true
                 break
+            } catch is SignInChanged {
+                // What the earlier requests brought is the last person's too: nothing is merged.
+                return
             } catch {
                 refusal = refusal ?? Self.refusal(error)
             }

@@ -201,7 +201,10 @@ final class AppStatusModel {
         } catch let error as APIError where error.isNotFound {
             guard stillSignedIn(as: me) else { return }
             if ownerID == me { setOwner(nil) }
-        } catch {}
+        } catch {
+            // Also how a read that outlived its sign-in ends, and a signed-out phone is cleared then.
+            guard stillSignedIn(as: me) else { return }
+        }
     }
 
     private func setOwner(_ id: UUID?) {

@@ -100,23 +100,29 @@ final class SyncEngine {
     /// A light round: send the queue and ask only for changes.
     func syncLight() async { await sync(full: false) }
 
-    /// One round: the group it is for, and whether it is a full refresh.
+    /// One round: the group it is for, the sign-in it started with, and whether it is a full refresh.
     private struct Round {
         let group: UUID
+        let signIn: String?
         let full: Bool
     }
 
     private func sync(full: Bool) async {
         // A seeded test state (`-plState groups=2`) has no session on any server: a round would be refused and sign it out.
         guard store.isSynced, !hasNoServer, let group = store.account?.church?.id else { return }
+        let signIn = api.token()
         while let busy = current { await busy.value }
         // The round clears `current` itself, before it completes, so a waiter that wakes never sees a finished round and spins.
         let round = Task {
-            await self.round(Round(group: group, full: full))
+            await self.round(Round(group: group, signIn: signIn, full: full))
             self.current = nil
         }
         current = round
         await round.value
+    }
+
+    private func scope(_ id: UUID, in round: Round) -> GroupScope {
+        GroupScope(store: store, id: id) { [api] in api.token() == round.signIn }
     }
 
     /// The round keeps the group that was open when it started: what it sends, asks for and writes belongs to that group, whichever group is
@@ -125,13 +131,13 @@ final class SyncEngine {
     private func round(_ round: Round) async {
         status.after(.roundStarted)
         refusedInRound = false
-        let own = GroupScope(store: store, id: round.group)
+        let own = scope(round.group, in: round)
         do {
             // A blocked group holds its unsent changes: only the server's list can say the block is over, so ask that and nothing else.
             if own.on({ $0.openGroupBlocked }) == true {
                 try await account.refreshGroupList()
                 if own.on({ $0.openGroupBlocked }) == true {
-                    try await flushOthers(besides: round.group)
+                    try await flushOthers(in: round)
                     status.after(.roundEnded(.idle))
                     return
                 }
@@ -144,8 +150,9 @@ final class SyncEngine {
                 await account.refreshGroups()
             }
             try await pull(own, full: round.full)
-            if round.full { lastFull = clock.now }
-            try await flushOthers(besides: round.group)
+            // A round whose sign-in left wrote nothing, so the next person's full refresh is still due.
+            if round.full, api.token() == round.signIn { lastFull = clock.now }
+            try await flushOthers(in: round)
             if !refusedInRound { own.on { $0.clearRefusal() } }
             status.after(.roundEnded(.idle))
         } catch let error as APIError {
@@ -155,7 +162,7 @@ final class SyncEngine {
             } else if error.isGroupBlocked {
                 own.on { $0.openGroupRefused() }
                 // A block on this group holds only this group's changes: the others still go.
-                do { try await flushOthers(besides: round.group) } catch {
+                do { try await flushOthers(in: round) } catch {
                     PLLog.sync.error("The other groups' changes were not sent: \(PLLog.describe(error), privacy: .public)")
                 }
                 status.after(.roundEnded(.idle))
@@ -164,6 +171,8 @@ final class SyncEngine {
             } else {
                 status.after(.roundEnded(error.isOffline ? .offline : .failed(error.message)))
             }
+        } catch is SignInChanged {
+            status.after(.roundEnded(.idle))
         } catch {
             status.after(.roundEnded(.failed(error.localizedDescription)))
         }
@@ -174,11 +183,11 @@ final class SyncEngine {
     /// Sends every other group's waiting changes. What goes wrong there (offline, a server fault, a refusal, a block) ends only that group's
     /// send, with its changes kept: it never changes how the round of the group the person is in ended. Only a sign-out or an update the app
     /// needs stops the round, as it does anywhere.
-    private func flushOthers(besides group: UUID) async throws {
-        for id in store.groupsWithWaitingChanges where id != group {
-            do { try await flush(GroupScope(store: store, id: id), countsForRound: false) } catch let error as APIError
+    private func flushOthers(in round: Round) async throws {
+        for id in store.groupsWithWaitingChanges where id != round.group {
+            do { try await flush(scope(id, in: round), countsForRound: false) } catch let error as APIError
                 where error.isUnauthorized || error.isUpdateRequired
-            { throw error } catch let error as APIError where error.isGroupBlocked { GroupScope(store: store, id: id).on { $0.openGroupRefused() } } catch {
+            { throw error } catch let error as APIError where error.isGroupBlocked { scope(id, in: round).on { $0.openGroupRefused() } } catch {
                 continue
             }
         }

@@ -397,6 +397,7 @@ final class AccountModel {
 
     /// The cheap part of a refresh for the groups that are not open: the server's list, and each one's coming dates for Lineup.
     func refreshGroups() async {
+        let signIn = storage.token
         guard let me = snapshot?.user.id, store.holdsParkedGroups,
             let churches: [GroupDTO] = try? await client.value(.get, "churches")
         else { return }
@@ -411,6 +412,8 @@ final class AccountModel {
                 store.applyParkedEvents(events, to: group.id)
             }
             guard let sundays: [DateDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
+            // `me` is who asked for the list of groups: once that sign-in has left, the dates are not theirs to mark.
+            guard storage.token == signIn else { return }
             let marks = store.parkedReadyMarks(group.id)
             store.applyDates(
                 sundays.filter { $0.deletedAt == nil }.map { dto in
@@ -650,6 +653,8 @@ final class AccountModel {
             if error.isUnauthorized, snapshot != nil { signOut() }
             failure = error.message
             return false
+        } catch is SignInChanged {
+            return false
         } catch {
             failure = error.localizedDescription
             return false
@@ -727,8 +732,18 @@ final class AccountModel {
     /// or, keeping songs, only the account and every group's rows (the person's own songs stay).
     @discardableResult
     func deleteAccount(_ leaving: LeaveChoice = .erase) async -> Bool {
-        let done = await perform { try await self.client.run(.delete, "me") }
-        if done {
+        // Asked with one fixed sign-in: another request's 401 may end it while this waits, and the phone still has to be cleared.
+        let asking = storage.token
+        var deleting = client
+        deleting.token = { asking }
+        let done = await perform {
+            do { try await deleting.run(.delete, "me") } catch let error as APIError where error.isUnauthorized && self.storage.token != asking {
+                // Not the phone's sign-in any more, so its refusal signs nobody out.
+                throw SignInChanged()
+            }
+        }
+        // Someone who signed in meanwhile keeps their phone as it is.
+        if done, storage.token == nil || storage.token == asking {
             if storage.token != nil { _ = onSessionEnd?(.gone) }
             storage.token = nil
             photos.eraseAll()
@@ -755,6 +770,9 @@ final class AccountModel {
         } catch let error as APIError {
             if error.isUnauthorized, snapshot != nil { signOut() }
             failure = error.message
+            return false
+        } catch is SignInChanged {
+            // Whoever asked has left: there is nobody to tell.
             return false
         } catch {
             failure = error.localizedDescription
