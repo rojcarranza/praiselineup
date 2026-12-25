@@ -35,8 +35,6 @@ Each has an issue that holds the test.
 
 | Spec and rule | What happens | Issue |
 | --- | --- | --- |
-| `SongSync`, LastWordsStay | A leader saves a song again while its first save is on its way: the answer puts the first words back, and the second are left only in that phone's list of versions. | [#1345](https://github.com/rojcarranza/praiselineup/issues/1345) |
-| `SongSync`, AskHoldsLastWords | The same while the server refuses the first save: the question "your version or theirs" offers the first words, and the second are left only in that phone's list of versions. | [#1346](https://github.com/rojcarranza/praiselineup/issues/1346) |
 | `SongSync`, NoUnseenOverwrite | A teammate's version arrives while the song editor is open: Save replaces it without asking. | [#1347](https://github.com/rojcarranza/praiselineup/issues/1347) |
 | `SongSync`, AsksAboutOthers | A save reaches the server and its answer is lost: the app asks the leader to choose between their own words and their own words. | [#1348](https://github.com/rojcarranza/praiselineup/issues/1348) |
 | `SetlistSync`, TempoChangesTempo | Fixed: a leader saved a tempo for the team before their phone had read another leader's setlist edit, and that edit was taken back. | [#1349](https://github.com/rojcarranza/praiselineup/issues/1349) |

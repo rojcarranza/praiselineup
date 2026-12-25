@@ -245,7 +245,13 @@ extension SavedState {
             renameSong(localID, to: id)
             sync?.firstSave(.answered, for: localID)
         }
-        upsertSong(dto)
+        // A save of this song queued behind the one the server just took holds newer words than `dto`: they stay, and go as a change on
+        // this version. A first save is left to its caller, which compares the words (`keepEdit`).
+        if localID == id, sync?.outbox.waiting.contains(.song(id)) == true {
+            sync?.songVersions[id] = dto.version
+        } else {
+            upsertSong(dto)
+        }
     }
 
     /// The server answered a first save with an older copy than the song here: my words stay, as a change on the version that save made.
@@ -336,7 +342,11 @@ extension SavedState {
     }
 
     /// My edit and the server's newer copy, side by side. The server's copy is in the library now; both are kept as revisions.
-    mutating func recordConflict(mine: Song, theirs: SongDTO) {
+    mutating func recordConflict(mine sent: Song, theirs: SongDTO) {
+        // "Your version" is the song as the phone holds it now, which may be newer than the refused save. A save queued behind that one
+        // waits for the person's pick: sent now, it would only send theirs back as a new version.
+        let mine = customSong(sent.id) ?? sent
+        sync?.move(.discard { $0 == .song(sent.id) })
         let conflict = SongConflict(mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version)
         sync?.record(conflict)
         keepBoth(conflict)
