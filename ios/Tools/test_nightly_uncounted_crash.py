@@ -10,13 +10,17 @@ trapped the test runner, which xcodebuild recorded. The bundle summaries are tho
 Run with: python3 ios/Tools/test_nightly_uncounted_crash.py
 """
 
+import itertools
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
+import nightly_summary
+import speed_baseline
 import test_nightly_stop as stop
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -106,6 +110,42 @@ class StageRow(unittest.TestCase):
         _, result, _, _, _, detail = row(RUNNER_CRASH_RECORDED, 65, 0, RECORDED_BUNDLE)
         self.assertEqual(result, "failed")
         self.assertEqual(detail, "testTheRunnerTrapsOnce(): Crash: PraiseLineupUITests-Runner at _XCTRunnerRunTests")
+
+
+class EveryVerdict(unittest.TestCase):
+    """The rule: a stage that runs xcodebuild passes only when its logs show no test process started again, and such a log changes no
+    other verdict. Every combination below, run on the real row and speed check; only the reading of result bundles is stood in for."""
+
+    def test_every_row_of_an_xcodebuild_stage(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ):
+            os.environ.pop("PL_NIGHTLY_FAILURES", None)
+            clean, died = os.path.join(tmp, "clean.log"), os.path.join(tmp, "died.log")
+            stop.write(clean, "** TEST EXECUTE SUCCEEDED **\n")
+            stop.write(died, RUNNER_CRASH_PASSED)
+            for status, passed, failed, skipped, expected, log in itertools.product(
+                    (0, 65), (0, 1, 2), (0, 1), (0, 1), (0, -1, 1), (clean, died)):
+                bundle = {"passedTests": passed, "failedTests": failed, "skippedTests": skipped, "testFailures": []}
+                with mock.patch.object(nightly_summary, "summary", lambda path: bundle):
+                    verdict = nightly_summary.row("stage", "stage.xcresult", log, status, expected)[1]
+                counts = {0: passed > 0, -1: passed > 0 and skipped == 0, 1: passed == 1 and skipped == 0}[expected]
+                good = log == clean and status == 0 and failed == 0 and counts
+                self.assertEqual(verdict, "passed" if good else "failed", (status, passed, failed, skipped, expected, log))
+
+    def test_every_speed_row(self):
+        with open(os.path.join(TOOLS, "speed_baseline.json")) as f:
+            saved = json.load(f)
+        at_baseline = {name: {"median": each["median"], "unit": each["unit"]} for name, each in saved.items()}
+        too_slow = dict(at_baseline, **{"Stage opening": {"median": saved["Stage opening"]["median"] * 2, "unit": "s"}})
+        with tempfile.TemporaryDirectory() as tmp:
+            clean, died = os.path.join(tmp, "clean.log"), os.path.join(tmp, "died.log")
+            stop.write(clean, "** TEST EXECUTE SUCCEEDED **\n")
+            stop.write(died, UNIT_CRASH_PASSED)
+            for status, found, first, second in itertools.product((0, 65), (at_baseline, too_slow), (clean, died), (clean, died)):
+                with mock.patch.object(speed_baseline, "measurements", lambda paths: found):
+                    verdict = speed_baseline.check("speed.xcresult", os.path.join(TOOLS, "speed_baseline.json"), str(status), "",
+                                                   first, second)[1]
+                good = status == 0 and found is at_baseline and first == clean and second == clean
+                self.assertEqual(verdict, "passed" if good else "failed", (status, found is at_baseline, first, second))
 
 
 with open(os.path.join(TOOLS, "speed_baseline.py")) as source:
