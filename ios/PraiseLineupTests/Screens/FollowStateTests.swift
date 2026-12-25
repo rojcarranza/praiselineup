@@ -118,6 +118,28 @@ final class FollowStateTests: XCTestCase {
         XCTAssertEqual(state.handle(.runEnded), [], "so their exit does not end the new leader's set")
     }
 
+    /// Intent (issues #1353 and #1355): who leads is the server's word when it gives one.
+    func testTheServersWordOnWhoseAPositionIsDecidesWhetherALeaderStillLeads() {
+        var (state, _) = run(.leader, [.read(.nobody(here: holy)), .sendAccepted(holy)])
+        var own = oceans
+        own.mine = true
+        XCTAssertEqual(state.handle(.read(.leader(own, index: 2, page: 1))), [], "their own, though not the place they sent last")
+        XCTAssertEqual(state.phase, .leading)
+        var theirs = holy
+        theirs.mine = false
+        XCTAssertEqual(state.handle(.read(.leader(theirs, index: 0, page: 0))), [.jump(index: 0, page: 0)], "theirs, though at the same place")
+        XCTAssertEqual(state.phase, .following)
+    }
+
+    /// Intent (issue #1353): a leader the server turns away follows, and their exit leaves the new leader's set.
+    func testALeaderTheServerTurnsAwayFollowsAndEndsNothing() {
+        var (state, _) = run(.leader, [.read(.nobody(here: holy)), .sendFailed, .takenOver])
+        XCTAssertEqual(state.phase, .following)
+        XCTAssertTrue(state.canTakeLead)
+        XCTAssertEqual(state.handle(.turned(oceans)), [], "their turns go nowhere now")
+        XCTAssertEqual(state.handle(.runEnded), [])
+    }
+
     /// Intent (PLS-492 change 25): the usual takeover is at the same place, since the later leader was following there.
     func testALeaderWhoLeadsSeesATakeoverAtTheirOwnPlace() {
         var (state, _) = run(.leader, [.read(.nobody(here: holy)), .sendAccepted(holy)])

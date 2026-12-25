@@ -5,6 +5,7 @@ import Foundation
 ///
 /// - A teammate starts `listening`, and a leader too: the first answer says whether somebody already leads.
 /// - The first leader in leads. A later leader follows, with a Lead the team button.
+/// - A leader whom the server says another leader holds the lead over follows them.
 /// - A follower who turns a page inside the leader's song keeps following; moving to another song steps out until Rejoin.
 struct FollowState: Equatable {
     enum Role: Equatable { case leader, follower }
@@ -49,6 +50,8 @@ struct FollowState: Equatable {
         case sendAccepted(LivePosition)
         /// A send did not reach the server: offline, or refused.
         case sendFailed
+        /// The server says another leader holds the lead, by refusing a send or in an answer with no song to move to.
+        case takenOver
         case runEnded
     }
 
@@ -65,8 +68,8 @@ struct FollowState: Equatable {
     private(set) var phase: Phase = .listening
     /// The last leader position this phone moved to (a teammate), so the same position is not applied twice.
     private(set) var applied: LivePosition?
-    /// The last position a send put on the server, with the server's stamp once read back. A leader who leads and then reads another
-    /// place, or the same place with another stamp, knows another leader took over.
+    /// The last position a send put on the server, with the server's stamp once read back. On a server that does not say whose position it
+    /// holds, a leader who leads and then reads another place, or the same place with another stamp, knows another leader took over.
     private(set) var sent: LivePosition?
 
     init(role: Role) { self.role = role }
@@ -81,6 +84,12 @@ struct FollowState: Equatable {
     mutating func handle(_ event: Event) -> [Effect] {
         if phase == .ending { return [] }
         switch event {
+        case .takenOver:
+            guard isLeading else { return [] }
+            phase = .following
+            applied = nil
+            sent = nil
+            return []
         case .runEnded:
             let leading = isLeading
             phase = .ending
@@ -121,9 +130,15 @@ struct FollowState: Equatable {
         switch reading {
         case .leader(let position, let index, let page):
             switch phase {
-            case .steppedOut, .leadingOffline:
+            case .steppedOut:
                 return []
-            case .leading where position.place == sent?.place && (sent?.updatedAt == nil || sent?.updatedAt == position.updatedAt):
+            case .leadingOffline where position.mine != false:
+                return []
+            case .leading where position.mine == true:
+                sent = position
+                return []
+            case .leading
+            where position.mine == nil && position.place == sent?.place && (sent?.updatedAt == nil || sent?.updatedAt == position.updatedAt):
                 sent = position
                 return []
             case .following where position.place == applied?.place:

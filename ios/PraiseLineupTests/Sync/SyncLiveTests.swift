@@ -6,7 +6,8 @@
 // server and on a member's phone, a drawing over 16 KB following the leader to another device and reaching a member
 // when shared until unshared, and a member's report reaching the leader's review list, where Keep and Remove reach
 // the server, and two people who sign in without a name each seeing their own part, only their own post as theirs and
-// a block for the other account alone; skipped when no local server is named or it is unreachable; it never uses the
+// a block for the other account alone, and three leaders in stage mode on one date, where a late page turn, tap or exit neither takes over nor
+// ends the next leader's set; skipped when no local server is named or it is unreachable; it never uses the
 // shared test server)
 
 import PencilKit
@@ -53,6 +54,104 @@ final class SyncLiveTests: XCTestCase {
         let store = Store(directory: dir)
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: Self.server)
         return Person(store: store, account: account, engine: SyncEngine(store: store, account: account))
+    }
+
+    /// One phone's way to the live route, which can lose its network.
+    @MainActor
+    private final class Network: LiveLink {
+        var offline = false
+        private let server: ServerLiveLink
+        init(_ server: ServerLiveLink) { self.server = server }
+        func send(_ position: LivePosition, lead: LiveLead) async throws {
+            if offline { throw APIError(status: nil, message: "offline") }
+            try await server.send(position, lead: lead)
+        }
+        func read() async throws -> LivePosition? { try await server.read() }
+    }
+
+    /// Intent (docs/state-machines/FollowTheLeader.tla, issues #1353, #1354 and #1355): a late page turn, tap or exit never takes over or
+    /// ends the next leader's set, and two phones never both say they lead. Three phones signed in as one leader are three leaders to the
+    /// server, which tells them apart by sign-in.
+    func testALateTurnTapOrExitLeavesTheNextLeaderLeading() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let anna = person("anna")
+        let ben = person("ben")
+        let cara = person("cara")
+        await anna.account.signInForTest(id: "live-leader-\(run)", name: "Lea Leader")
+        let created = await anna.account.createGroup(name: "Stage check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, anna.account.failure ?? "")
+        await anna.engine.syncNow()
+        anna.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: anna.store.nextDate.id, publish: true)
+        await anna.engine.syncNow()
+        XCTAssertEqual(anna.store.outbox, [], anna.store.lastRefusal ?? "")
+        for other in [ben, cara] {
+            await other.account.signInForTest(id: "live-leader-\(run)", name: "Lea Leader")
+            await other.engine.syncNow()
+        }
+        let church = try XCTUnwrap(anna.store.state.account?.church?.id.uuidString)
+        let date = anna.store.nextDate.id
+        let songs = anna.store.lineup.map(\.id)
+
+        func stage(_ phone: Person) -> (follow: LeaderFollow, network: Network, session: StageSession) {
+            let network = Network(ServerLiveLink(api: phone.account.api, path: "churches/\(church)/sundays/\(date)/live"))
+            let follow = LeaderFollow(
+                role: .leader, link: network, interval: .milliseconds(50), queueEnd: { phone.store.enqueue(.liveEnd(date)) })
+            return (follow, network, StageSession(count: songs.count))
+        }
+        func place(_ index: Int) -> LivePosition { LivePosition(songID: songs[index], index: index, page: 0) }
+        let a = stage(anna)
+        let b = stage(ben)
+        let c = stage(cara)
+
+        await a.follow.pollOnce(a.session, songIDs: songs)
+        await a.follow.settled()
+        await b.follow.pollOnce(b.session, songIDs: songs)
+        XCTAssertTrue(a.follow.isLeadingLive)
+        XCTAssertTrue(b.follow.following)
+
+        // A page turn made offline, before the next leader's tap.
+        a.network.offline = true
+        a.session.go(to: 1)
+        a.follow.turned(place(1))
+        b.follow.takeLead(session: b.session, songIDs: songs)
+        await b.follow.settled()
+        a.network.offline = false
+        await a.follow.settled()
+        await b.follow.pollOnce(b.session, songIDs: songs)
+        XCTAssertTrue(b.follow.isLeadingLive, "the late turn did not take the lead back")
+        XCTAssertFalse(a.follow.isLeadingLive, "two phones never both say they lead")
+        XCTAssertTrue(a.follow.following)
+        await a.follow.pollOnce(a.session, songIDs: songs)
+        XCTAssertEqual(a.session.index, 0)
+
+        // A tap made offline, before another leader's tap.
+        await c.follow.pollOnce(c.session, songIDs: songs)
+        a.network.offline = true
+        a.follow.takeLead(session: a.session, songIDs: songs)
+        try await Task.sleep(for: .seconds(1))
+        c.session.go(to: 1)
+        c.follow.turned(place(1))
+        c.follow.takeLead(session: c.session, songIDs: songs)
+        await c.follow.settled()
+        a.network.offline = false
+        await a.follow.settled()
+        await c.follow.pollOnce(c.session, songIDs: songs)
+        XCTAssertTrue(c.follow.isLeadingLive, "the earlier tap did not take the lead from the later one")
+        XCTAssertFalse(a.follow.isLeadingLive)
+
+        // An end that is sent after the next leader took the lead.
+        c.follow.stop()
+        while !cara.store.outbox.contains(.liveEnd(date)) { await Task.yield() }
+        await b.follow.pollOnce(b.session, songIDs: songs)
+        b.follow.takeLead(session: b.session, songIDs: songs)
+        await b.follow.settled()
+        await cara.engine.syncNow()
+        XCTAssertEqual(cara.store.outbox, [], cara.store.lastRefusal ?? "")
+        let held = try await a.network.read()
+        XCTAssertEqual(held?.index, b.session.index, "the next leader's set is still there for the team")
+
+        _ = await anna.account.deleteAccount()
     }
 
     func testALeadersPublishedLineupReachesAMemberAndTheirReadyMarksAndPostsComeBack() async throws {
