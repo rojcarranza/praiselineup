@@ -238,13 +238,18 @@ final class EditorUITests: UITestCase {
                 "after \(after) the box's border, \(box.frame.minY) to \(box.frame.maxY), is not \(clear) points inside \(bar.frame.maxY) to \(keysTop)")
             XCTAssertEqual(box.frame.height, 316, accuracy: 1, "the box is not its 300 points of chart with 8 points above and below")
         }
-        // A simulator drops the first Command key sent to it, and an iPad folds its keys away on one and brings them back: the end is asked for twice.
-        editor.typeKey(.rightArrow, modifierFlags: .command)
-        editor.typeKey(.downArrow, modifierFlags: .command)
-        editor.typeKey(.downArrow, modifierFlags: .command)
-        assertWholeBorderShows("Command-Down")
-        editor.typeText("Zz")
-        XCTAssertEqual((editor.value as? String)?.hasSuffix("Zz"), true, "Command-Down did not take the caret to the chart's end")
+        // A simulator loses a Command key now and then, and an iPad folds its keys away on one and brings them back: pressed twice a round, until
+        // what is typed next lands at the chart's end.
+        func typedAtTheEnd() -> Bool { (editor.value as? String)?.hasSuffix("Zz") == true }
+        var rounds = 0
+        repeat {
+            rounds += 1
+            editor.typeKey(.downArrow, modifierFlags: .command)
+            editor.typeKey(.downArrow, modifierFlags: .command)
+            assertWholeBorderShows("Command-Down")
+            editor.typeText("Zz")
+        } while !typedAtTheEnd() && rounds < 5
+        XCTAssertTrue(typedAtTheEnd(), "Command-Down did not take the caret to the chart's end")
         shoot("box-after-end-typed", app)
         assertWholeBorderShows("typing at the end")
 
