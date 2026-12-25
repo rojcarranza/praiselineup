@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// What screens and sync ask of the store that used to be read off `store.state`, each registering only the areas it reads (`StoreAreas.swift`),

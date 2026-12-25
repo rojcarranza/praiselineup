@@ -4,6 +4,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-125 item 7): the server's tests save one real answer per route the app calls (`Contract/*.json`, recorded by the

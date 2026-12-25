@@ -3,10 +3,12 @@
 // chord and puts a slash chord's bass lowest, and with a capo the keyboard shows the chord as it sounds)
 
 import Foundation
+import StarterSongs
 import Testing
 
 @testable import ChordDiagrams
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-332, the captain's pick from the market research): "Tapping a chord shows the keyboard or ukulele shape as well as guitar,

@@ -2,6 +2,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PRE-9 piece 2, done when): "a practice tempo leaves the team tempo unchanged"; Mark ready and song settings are kept

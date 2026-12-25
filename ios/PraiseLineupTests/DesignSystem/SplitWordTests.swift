@@ -1,8 +1,10 @@
+import StarterSongs
 import SwiftUI
 import UIKit
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (issue #1124): where a chord inside a word is wider than its syllable, the rest of the word stood past a bare gap ("A    lone"),

@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// Icon and color (PLS-89): this person's own icon and colour for one group. Save keeps the pick, Cancel changes nothing.

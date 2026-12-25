@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// A date's identity across sync (PLS-400): a page opened before a date's first save was answered keeps the local id the server then

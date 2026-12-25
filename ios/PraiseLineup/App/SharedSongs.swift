@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 // The app's half of the share import (PLS-649): it tells the share panel what to offer in Add to, and it adds the songs the panel saved.

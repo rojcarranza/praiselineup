@@ -22,6 +22,7 @@
     "python3 ios/Tools/test_release_login.py",
     "python3 ios/Tools/test_hot_reload.py",
     "python3 ios/Tools/test_gate_unit_tests.py",
+    "python3 ios/Tools/package_tests.py --changed",
     "python3 ios/Tools/test_mac_smoke.py",
     "python3 ios/Tools/test_check_doc_facts.py",
     "python3 ios/Tools/test_doc_blocks.py"
@@ -46,7 +47,8 @@
   "test_picker": "baseline tests",
   "picker": {
     "test_files": [
-      "ios/PraiseLineupTests/*Tests.swift"
+      "ios/PraiseLineupTests/*Tests.swift",
+      "ios/Packages/*/Tests/*Tests.swift"
     ],
     "run": "sh ios/Tools/gate_unit_tests.sh {only}",
     "run_all": "sh ios/Tools/gate_unit_tests.sh",

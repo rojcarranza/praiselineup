@@ -1,6 +1,7 @@
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-171, the captain's ask): "i want to add chords but i cant" - a chord such as F#m added over a word of the song, on the person's own

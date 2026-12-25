@@ -1,6 +1,7 @@
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (issue #1001, the bug this fixes): players write the minor keys on C sharp and G sharp as C♯m and G♯m, and the app named them D♭m and A♭m

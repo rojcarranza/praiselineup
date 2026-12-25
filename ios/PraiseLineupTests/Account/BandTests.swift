@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-11, PRD K "Bands as a kind of group"): "Start your band: band name, your part, I am 16 or older. No country and no

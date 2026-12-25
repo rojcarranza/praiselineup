@@ -3,9 +3,8 @@
 
 Why it exists: the app is one Swift module, so the compiler allows any folder to use any type. Without a check, the folders that hold the
 rules grow references to the folders that hold screens and services, and they cannot be moved into a package of their own (item 5 of PLS-1091).
-ChordKit, ChordDiagrams and PracticeAudio are packages now (ios/Packages), under every folder here, and the compiler refuses a reference from
-them to the app; Domain, the next folder up, stays in the app until it moves too. ORDER below is the order of the folders left in the app,
-lowest first; the same list is in the document.
+ChordKit, ChordDiagrams, PracticeAudio and Domain are packages now (ios/Packages), under every folder here, and the compiler refuses a
+reference from them to the app. ORDER below is the order of the folders left in the app, lowest first; the same list is in the document.
 
 A reference is a name declared at the top of a file in another folder (a struct, class, enum, protocol, actor, typealias, function,
 constant or variable that is not private) and written in code, not in a comment or a string, in a file of a folder below it. Each file
@@ -28,7 +27,6 @@ ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=Tr
 APP = "ios/PraiseLineup"
 # Lowest first: a folder may use the folders before it in this list, never the ones after it.
 ORDER = [
-    "Domain",
     "Import", "Account", "Diagnostics", "Purchase", "DesignSystem", "Store", "Listen", "Sync", "Notifications", "KeyFinder", "Analytics",
     "Screens", "App",
 ]

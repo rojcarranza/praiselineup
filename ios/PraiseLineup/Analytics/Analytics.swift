@@ -1,4 +1,5 @@
 import CryptoKit
+import Domain
 import Foundation
 
 /// The only anonymous usage signals the app sends (PRD 10, tech spec 14). A signal is one of these cases and nothing else: the

@@ -8,3 +8,6 @@ DerivedData/
 .env
 # stoke keeps each hot reload session here, beside .stoke.json (ios/Tools/hot_reload.sh).
 .stoke/
+# swift build and swift test keep each package's build here (ios/Packages/*/.build).
+.build/
+.swiftpm/

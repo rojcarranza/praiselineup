@@ -4,6 +4,7 @@
 import AVFoundation
 import XCTest
 
+@testable import Domain
 @testable import PracticeAudio
 @testable import PraiseLineup
 

@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// Stage mode's row for a Spotify recording of the song on stage (design: Spotify on stage and in Listen). Stage covers the song page and its

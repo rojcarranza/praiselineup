@@ -5,6 +5,7 @@
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-328, the captain's pick from the market research): "Keys saved per singer. A song keeps "Anna: G, Ruth: B♭"; the setlist

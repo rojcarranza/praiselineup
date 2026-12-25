@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-267, captain: "use New Life Church, but we display only New Life in the library"): a church's short name drops a final

@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// What the read model is built from: a copy of the store's state and the few answers that need the store itself, taken on the main thread

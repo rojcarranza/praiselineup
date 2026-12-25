@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-399, from the PLS-374 audit and the PLS-492 plan): one value, `Session`, says who is signed in and which group is open,

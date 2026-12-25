@@ -1,6 +1,7 @@
 import EventKit
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (captain's backend plan, piece 7): notification settings with each kind muted on its own, push that reaches the server,

@@ -1,3 +1,4 @@
+import Domain
 import PracticeAudio
 import SwiftUI
 
@@ -60,7 +61,7 @@ struct AppDependencies {
         PlayAlongLeftovers.removeOnce()
         let recordings = RecordingSession()
         let chordTimer = makeChordTimer()
-        let recentlyOpened = RecentlyOpened()
+        let recentlyOpened = RecentlyOpened(defaults: DataRoot.defaults)
         store.onSongRenamed = { old, new in recordings.handle(.songRenamed(from: old, to: new)) }
         let (spotify, playback) = makeSpotify(launch, route: route, recordings: recordings)
         let appleMusic = makeAppleMusic(launch, route: route, recordings: recordings)

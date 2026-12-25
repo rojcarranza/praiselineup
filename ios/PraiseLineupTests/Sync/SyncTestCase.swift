@@ -2,6 +2,7 @@ import PencilKit
 import XCTest
 import os
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Shared setup for the sync test classes: a scratch directory, the ids the canned server answers use, the canned server

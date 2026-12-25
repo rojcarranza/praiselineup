@@ -1,21 +1,34 @@
 {
   "name": "Local Swift packages",
-  "about": "The three logic folders the app and the share extension link as local Swift packages, so the compiler refuses a reference upward.",
+  "about": "The four logic folders the app and the share extension link as local Swift packages, so the compiler refuses a reference upward.",
   "groups": [
     { "name": "Packages", "why": "Each is a Swift package with its own Package.swift, built before the app" }
   ],
   "parts": [
     { "name": "ChordKit", "path": "ios/Packages/ChordKit", "about": "Reads and writes ChordPro, transposes, times a chart to a recording; uses nothing else", "group": "Packages" },
     { "name": "ChordDiagrams", "path": "ios/Packages/ChordDiagrams", "about": "Guitar, ukulele and piano shapes for a chord, with the chord shapes as package resources", "group": "Packages" },
-    { "name": "Practice audio", "path": "ios/Packages/PracticeAudio", "about": "Click, pad, tuner and the one audio session", "group": "Packages" }
+    { "name": "Practice audio", "path": "ios/Packages/PracticeAudio", "about": "Click, pad, tuner and the one audio session", "group": "Packages" },
+    { "name": "Domain", "path": "ios/Packages/Domain", "about": "The church's songs, dates, lineups and groups as models and rules, with no store, server or screen; its StarterSongs target holds the starter songs", "group": "Packages" }
   ],
   "outside": [
-    { "name": "iOS audio", "about": "The system's audio session, shared with other apps" }
+    { "name": "iOS audio", "about": "The system's audio session, shared with other apps" },
+    { "name": "App shell", "about": "Launch, the root view and where a person is; a folder of the app", "path": "ios/PraiseLineup/App" },
+    { "name": "Account", "about": "Sign-in, the session and the server client; a folder of the app", "path": "ios/PraiseLineup/Account" },
+    { "name": "Store", "about": "The store of the church's songs, dates and settings; a folder of the app", "path": "ios/PraiseLineup/Store" },
+    { "name": "Sync", "about": "Sends waiting changes and pulls the server's; a folder of the app", "path": "ios/PraiseLineup/Sync" },
+    { "name": "Song page", "about": "A song's chart, drawing, Edit chart and the click beside it; a folder of the app", "path": "ios/PraiseLineup/Screens/Song" }
   ],
   "links": [
     { "from": "ChordDiagrams", "to": "ChordKit", "why": "reads a chord's notes and quality" },
     { "from": "Practice audio", "to": "ChordKit", "why": "reads the chart's chords for the band" },
-    { "from": "Practice audio", "to": "iOS audio", "why": "claims and releases the audio session" }
+    { "from": "Practice audio", "to": "iOS audio", "why": "claims and releases the audio session" },
+    { "from": "Domain", "to": "ChordKit", "why": "reads and writes a song's chart" },
+    { "from": "Domain", "to": "Practice audio", "why": "keeps a song's band choices in the band's own styles and parts" },
+    { "from": "App shell", "to": "Domain", "why": "opens first run and asks before the song editor loses typed work" },
+    { "from": "Account", "to": "Domain", "why": "ends first run when sign-in or a join finds a group" },
+    { "from": "Store", "to": "Domain", "why": "holds the models and rules it saves and changes" },
+    { "from": "Sync", "to": "Domain", "why": "moves a setlist, the drawing steps, the ready marks, who can make it and a post's or event's delivery as the server answers" },
+    { "from": "Song page", "to": "Domain", "why": "records the drawing steps and the ready marks" }
   ],
   "machines": [
     {
@@ -128,6 +141,157 @@
         { "from": "result", "to": "result", "why": "a new strum replaces the result", "by": "Practice audio" },
         { "from": "waiting", "to": "off", "why": "Auto was chosen, a string was tapped to tune on its own, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" },
         { "from": "result", "to": "off", "why": "Auto was chosen, a string was tapped to tune on its own, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" }
+      ]
+    },
+    {
+      "name": "first run",
+      "in": "Domain",
+      "about": "Which page of first run is up, and the one way out of it. FirstRunFlow.handle is the only place a page changes.",
+      "states": ["closed", "welcome", "choose", "instrument", "join", "create", "made", "invite"],
+      "moves": [
+        { "from": "closed", "to": "welcome", "why": "the app opens with nothing set up, the person signs out, or Welcome is opened from the app", "by": "App shell" },
+        { "from": "closed", "to": "choose", "why": "the app opens or is signed out still signed in with no group, or Groups opens it", "by": "App shell" },
+        { "from": "closed", "to": "join", "why": "an invite link is tapped, or the app opens or signs out with a link's code waiting", "by": "App shell" },
+        { "from": "closed", "to": "create", "why": "a launch route or the app opens Create", "by": "App shell" },
+        { "from": "welcome", "to": "choose", "why": "the person chooses to continue, or signs in with no group", "by": "Domain" },
+        { "from": "welcome", "to": "join", "why": "the person has a code, or an invite link is tapped", "by": "Domain" },
+        { "from": "welcome", "to": "closed", "why": "sign-in found the person's groups, or Just me from the app", "by": "Account" },
+        { "from": "choose", "to": "instrument", "why": "the person picks Just me on a new install", "by": "Domain" },
+        { "from": "choose", "to": "join", "why": "the person picks to join with a code, or an invite link is tapped", "by": "Domain" },
+        { "from": "choose", "to": "create", "why": "the person picks to make a church or band", "by": "Domain" },
+        { "from": "choose", "to": "welcome", "why": "Back on a new install", "by": "Domain" },
+        { "from": "choose", "to": "closed", "why": "Back or Just me from the app, or sign-in found the person's groups", "by": "Domain" },
+        { "from": "instrument", "to": "choose", "why": "Back", "by": "Domain" },
+        { "from": "instrument", "to": "closed", "why": "the person starts Just me", "by": "Domain" },
+        { "from": "join", "to": "closed", "why": "the join worked and a group is open, or Back from the app", "by": "Account" },
+        { "from": "join", "to": "welcome", "why": "Back on a new install", "by": "Domain" },
+        { "from": "join", "to": "choose", "why": "sign-in found no group", "by": "Account" },
+        { "from": "join", "to": "join", "why": "another invite link is tapped", "by": "App shell" },
+        { "from": "create", "to": "made", "why": "the server made the group", "by": "Account" },
+        { "from": "create", "to": "choose", "why": "Back on a new install", "by": "Domain" },
+        { "from": "create", "to": "closed", "why": "Back from the app, or sign-in found the person's groups", "by": "Account" },
+        { "from": "made", "to": "invite", "why": "the group loaded on the phone, or the launch refresh opened that same group", "by": "Account" },
+        { "from": "made", "to": "choose", "why": "Back on a new install", "by": "Domain" },
+        { "from": "made", "to": "closed", "why": "Back from the app", "by": "Domain" },
+        { "from": "invite", "to": "closed", "why": "the person is done with the invite", "by": "Domain" },
+        { "from": "invite", "to": "join", "why": "a link's code was waiting", "by": "Domain" }
+      ]
+    },
+    {
+      "name": "setlist",
+      "in": "Domain",
+      "about": "Where one date's setlist stands: whether the team sees it, and teamSees answers that. SetlistPhase.after is the one function every move goes through.",
+      "states": ["none", "draft", "publishing", "published", "edit waiting", "publishing edit"],
+      "moves": [
+        { "from": "none", "to": "draft", "why": "a leader adds songs, or the server's copy arrives unpublished with songs", "by": "Store" },
+        { "from": "none", "to": "published", "why": "the server's copy arrives published", "by": "Sync" },
+        { "from": "draft", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Store" },
+        { "from": "draft", "to": "publishing", "why": "Publish is tapped", "by": "Store" },
+        { "from": "draft", "to": "published", "why": "the server's copy arrives published", "by": "Sync" },
+        { "from": "publishing", "to": "published", "why": "the server took the publish, or its copy arrives published", "by": "Sync" },
+        { "from": "publishing", "to": "draft", "why": "the server refused the publish for good", "by": "Sync" },
+        { "from": "publishing", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Store" },
+        { "from": "published", "to": "draft", "why": "a leader edits the setlist on a phone with no group on the server", "by": "Store" },
+        { "from": "published", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Store" },
+        { "from": "published", "to": "edit waiting", "why": "a leader edits the setlist in a group on the server, or the server's copy arrives with an edit waiting", "by": "Store" },
+        { "from": "edit waiting", "to": "published", "why": "the leader's publish is taken, or the server's copy arrives published", "by": "Sync" },
+        { "from": "edit waiting", "to": "publishing edit", "why": "Publish changes is tapped", "by": "Store" },
+        { "from": "publishing edit", "to": "published", "why": "the server took the publish, or its copy arrives published", "by": "Sync" },
+        { "from": "publishing edit", "to": "edit waiting", "why": "the server refused the publish for good", "by": "Sync" },
+        { "from": "edit waiting", "to": "none", "why": "a leader removes the last song", "by": "Store" },
+        { "from": "none", "to": "edit waiting", "why": "the server's copy arrives with an edit waiting, on a new phone or a second leader's", "by": "Sync" },
+        { "from": "edit waiting", "to": "draft", "why": "the server's copy arrives with no first publish", "by": "Sync" },
+        { "from": "publishing edit", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Store" },
+        { "from": "draft", "to": "edit waiting", "why": "the server's copy arrives with an edit waiting", "by": "Sync" },
+        { "from": "published", "to": "publishing", "why": "Publish is tapped again", "by": "Store" }
+      ]
+    },
+    {
+      "name": "drawing undo",
+      "in": "Domain",
+      "about": "The Undo, Redo and Clear steps of one drawing (one song, key, capo and view), kept until the song page closes. Store.keepInkSteps is the only write and InkSteps.record, undo and redo are the moves.",
+      "states": ["none", "stepping", "void"],
+      "moves": [
+        { "from": "none", "to": "stepping", "why": "the person draws, erases or clears in that key, capo and view", "by": "Song page" },
+        { "from": "stepping", "to": "stepping", "why": "a tool, Clear, Undo or Redo takes one step; a key, capo or Lyrics change keeps the steps where they are", "by": "Song page" },
+        { "from": "stepping", "to": "void", "why": "the drawing changed from elsewhere (another device, a chord edit), so the steps no longer describe it", "by": "Sync" },
+        { "from": "void", "to": "stepping", "why": "the next change starts steps again from what is stored", "by": "Song page" },
+        { "from": "stepping", "to": "none", "why": "the song page closes", "by": "Song page" },
+        { "from": "void", "to": "none", "why": "the song page closes", "by": "Song page" }
+      ]
+    },
+    {
+      "name": "song editor sitting",
+      "in": "Domain",
+      "about": "Whether the song editor holds typed changes, and the questions it asks before it loses them or makes a new song. SongEditorSession.handle is the only place the phase changes; LeaveGate asks the same question for Back, an iPad Library, sidebar, Sunday song, name card or Settings avatar tap, a tapped push or Getting started step that changes the iPad section or opens a page, and an arriving import review.",
+      "states": ["pristine", "edited", "asking to restore", "asking to save as new", "saved"],
+      "moves": [
+        { "from": "pristine", "to": "edited", "why": "the person types or picks something that differs from the draft the editor opened with", "by": "App shell" },
+        { "from": "edited", "to": "pristine", "why": "the draft is back to the one the editor opened with", "by": "App shell" },
+        { "from": "edited", "to": "asking to restore", "why": "Restore is tapped over typed changes", "by": "App shell" },
+        { "from": "asking to restore", "to": "edited", "why": "the person restores the version, or keeps editing", "by": "App shell" },
+        { "from": "pristine", "to": "asking to save as new", "why": "Save is tapped for a song that was removed while the editor was open", "by": "App shell" },
+        { "from": "edited", "to": "asking to save as new", "why": "Save is tapped for a song that was removed while the editor was open", "by": "App shell" },
+        { "from": "asking to save as new", "to": "edited", "why": "the person saves it as a new song, or keeps editing", "by": "App shell" },
+        { "from": "asking to save as new", "to": "pristine", "why": "the person keeps editing a draft still the same as the one the editor opened with", "by": "App shell" },
+        { "from": "pristine", "to": "saved", "why": "the song is written", "by": "App shell" },
+        { "from": "edited", "to": "saved", "why": "the song is written", "by": "App shell" }
+      ]
+    },
+    {
+      "name": "ready marks",
+      "in": "Domain",
+      "about": "Whether a song is marked ready for one date, kept for each date and song. ReadyMarks.after is the only place a mark moves, and ReadyMarks.byDate is private(set). Whether a mark has reached the server is the outbox's to say.",
+      "states": ["not ready", "ready"],
+      "moves": [
+        { "from": "not ready", "to": "ready", "why": "the person ticks Mark ready on a song of This Sunday, or a pull finds their mark on that date's song", "by": "Song page" },
+        { "from": "ready", "to": "not ready", "why": "the person unticks it, a pull finds it taken off, the date ends or is removed, or the song is forgotten", "by": "Sync" }
+      ]
+    },
+    {
+      "name": "who can make it",
+      "in": "Domain",
+      "about": "Where one person stands on one date: free, playing, away, can't make it, or a part with away or can't make it. Rota.standing(of:) is the one function that says it, and the badges count Rota's people with a part, so the badge and the role rows agree. Rota holds no state of its own; it is built from the date's parts, the notices and the away dates.",
+      "states": ["free", "playing", "away", "can't make it", "playing away", "playing can't make it"],
+      "moves": [
+        { "from": "free", "to": "playing", "why": "a leader gives the person a part", "by": "Store" },
+        { "from": "playing", "to": "free", "why": "a leader takes the part away", "by": "Store" },
+        { "from": "free", "to": "can't make it", "why": "the server's list names a team member with no part", "by": "Sync" },
+        { "from": "playing", "to": "playing can't make it", "why": "the person says they can't make it, or the leader's list names them", "by": "Sync" },
+        { "from": "playing can't make it", "to": "playing", "why": "the person takes it back, or the date moved and the server cleared the answers", "by": "Sync" },
+        { "from": "playing can't make it", "to": "can't make it", "why": "a leader moves the part to someone else", "by": "Store" },
+        { "from": "free", "to": "away", "why": "the person marks the day away", "by": "Store" },
+        { "from": "playing", "to": "playing away", "why": "the person marks the day away", "by": "Store" },
+        { "from": "playing away", "to": "playing can't make it", "why": "the person says they can't make it, which takes precedence", "by": "Sync" }
+      ]
+    },
+    {
+      "name": "post delivery",
+      "in": "Domain",
+      "about": "A post's way to the team. PostDelivery.after is the one function every move goes through; a post holds the value privately and Post.move is the only writer. A new post starts queued; a send that stops without an answer leaves it sending, since the server may have it. A post saved before this existed reads a server id as sent and a local id as queued.",
+      "states": ["queued", "sending", "sent", "refused", "withdrawn"],
+      "moves": [
+        { "from": "queued", "to": "sending", "why": "the round starts to send it", "by": "Sync" },
+        { "from": "sending", "to": "sent", "why": "the server took it and gave it its own id", "by": "Sync" },
+        { "from": "sending", "to": "refused", "why": "the server turned it down for good: it stays on the author's feed, marked, with Try again and Delete", "by": "Sync" },
+        { "from": "refused", "to": "queued", "why": "the author taps Try again", "by": "Store" },
+        { "from": "queued", "to": "withdrawn", "why": "the author deletes it before it goes: the post and its queued send are dropped", "by": "Store" },
+        { "from": "refused", "to": "withdrawn", "why": "the author deletes a refused post", "by": "Store" }
+      ]
+    },
+    {
+      "name": "event delivery",
+      "in": "Domain",
+      "about": "A church event's way to the church. EventDelivery.after is the one function every move goes through; an event holds the value privately and GroupEvent.move is the only writer. An event saved before this existed reads a server id as sent and a local id as queued. A refusal only marks an event the server never took; one it has goes back to the server's copy with the pull.",
+      "states": ["queued", "sending", "sent", "refused"],
+      "moves": [
+        { "from": "queued", "to": "sending", "why": "the first save starts to be sent", "by": "Sync" },
+        { "from": "sending", "to": "sent", "why": "the server took it and gave it its own id", "by": "Sync" },
+        { "from": "sending", "to": "refused", "why": "the server turned it down for good: it stays on the leader's Schedule, marked Not sent, with Edit and Delete", "by": "Sync" },
+        { "from": "refused", "to": "queued", "why": "the leader edits it, which sends it again", "by": "Store" },
+        { "from": "refused", "to": "sending", "why": "an edit queued while the refused save was on its way starts to be sent", "by": "Sync" },
+        { "from": "refused", "to": "sent", "why": "the server took the edit queued behind the refused save", "by": "Sync" },
+        { "from": "refused", "to": "refused", "why": "the server turned down the queued edit too: the mark shows its new words", "by": "Sync" }
       ]
     }
   ]

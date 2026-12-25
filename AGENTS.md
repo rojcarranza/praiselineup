@@ -5,11 +5,12 @@ The app's name is PraiseLineup (bundle id `com.rojcarranza.praiselineup`).
 The Xcode project, module and targets are `PraiseLineup`, `PraiseLineupTests`, `PraiseLineupUITests`, `PraiseLineupWidget`, `PraiseLineupNotifications` and `PraiseLineupShare`; the design-system prefix is `PL`, the helpers are `pl` (such as `plText`), settings are `PL_` and simulators are `PL-`.
 The old names (Jubal, JB, the lower-case `pe` helpers, Praise Everywhere, Play Skillfully) must not come back: `ios/Tools/test_old_names.py` checks.
 What each test suite checks is in the comment at the top of its file in `ios/PraiseLineupTests` and `ios/PraiseLineupUITests`, and how to run them is in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
-Unit test files sit in folders that mirror the top folders of `ios/PraiseLineup` and the three packages in `ios/Packages` (`PraiseLineupTests/Sync` tests `PraiseLineup/Sync`, `PraiseLineupTests/ChordKit` tests `Packages/ChordKit`); shared helpers sit in `Support`; `Contract`, `Fixtures` and `PushPayloads` stay where the tests read them.
+Unit test files sit in folders that mirror the top folders of `ios/PraiseLineup` and the four packages in `ios/Packages` (`PraiseLineupTests/Sync` tests `PraiseLineup/Sync`, `PraiseLineupTests/ChordKit` tests `Packages/ChordKit`); shared helpers sit in `Support`; `Contract`, `Fixtures` and `PushPayloads` stay where the tests read them.
+A test that needs only a package and the packages below it goes in that package's own test target (`ios/Packages/Domain/Tests/DomainTests`), which `swift test` runs on the Mac with no simulator; only a test that needs the app stays in `PraiseLineupTests`.
 A new unit test is written in Swift Testing, with `@Test(arguments:)` where cases repeat, when its code needs no main actor.
 Main-actor code is tested in XCTest or in a `.serialized` Swift Testing suite, because Swift Testing starts tests together and each time limit runs while a test waits for the main actor.
 `ios/Tools/check_test_actors.py` (a lint step) fails a new unit test file that uses XCTest with no main-actor test; today's files are on `.baseline-lint-known`.
-The app's folders have an order, lowest first (`docs/ARCHITECTURE.md`, "Folder order"): a folder uses only folders below it, and `ios/Tools/check_folder_order.py` (a lint step) fails a new reference to a folder above; `ChordKit`, `ChordDiagrams` and `PracticeAudio` are local Swift packages in `ios/Packages/`, which the compiler holds to use nothing above them, and `Domain` uses nothing above it.
+The app's folders have an order, lowest first (`docs/ARCHITECTURE.md`, "Folder order"): a folder uses only folders below it, and `ios/Tools/check_folder_order.py` (a lint step) fails a new reference to a folder above; `ChordKit`, `ChordDiagrams`, `PracticeAudio` and `Domain` are local Swift packages in `ios/Packages/`, which the compiler holds to use nothing above them, and `Domain` imports no UI framework.
 
 Before you judge or build a change, read `VISION.md`: it says what PraiseLineup accepts and resists.
 A review that returns findings, a verdict or a risk assessment is a judgement too: read `VISION.md` before you write one, not only the diff and the tests.
@@ -127,7 +128,7 @@ The rebuild loop is the time one look takes without stoke as this file runs it, 
 Saved is looks x (rebuild loop - median reload) - (waited + restarts), in minutes, and may be negative.
 
 Reloads: bodies of computed properties and functions on non-generic top-level types, `private` ones included, so values, colors and text in a view, added and removed modifiers, conditions and view model logic.
-Needs a rebuild (exit 2): stored properties (design tokens among them), enum cases, new or nested types, added or removed members, signatures, generics, top-level code and new files.
+Needs a rebuild (exit 2): stored properties (design tokens among them), enum cases, new or nested types, added or removed members, signatures, generics, top-level code, new files and any file of a package in `ios/Packages` (`Domain`'s models and rules among them).
 Assets, string catalogs and project settings are not reloaded: run `start` again after changing one.
 After a reload the app goes back to the launched route and closes open sheets; launch on the screen you need.
 

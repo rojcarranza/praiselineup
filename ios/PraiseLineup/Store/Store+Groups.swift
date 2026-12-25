@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// Everything one group owns on this phone besides who is in it: the one list that opening, parking, leaving and signing out all read.

@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-327, the captain's words): "Away dates. Members mark dates they can't serve ahead of time; the leader sees them while

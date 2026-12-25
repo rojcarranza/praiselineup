@@ -10,9 +10,11 @@
 // shared test server)
 
 import PencilKit
+import StarterSongs
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (captain's backend plan, piece 6): with two people online, a ready mark reaches the leader and a published lineup reaches the

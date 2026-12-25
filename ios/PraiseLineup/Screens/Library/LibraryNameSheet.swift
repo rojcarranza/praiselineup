@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// Rename the tab of the person's own songs (PLS-524). Reached by holding the tab in Library and from Settings.

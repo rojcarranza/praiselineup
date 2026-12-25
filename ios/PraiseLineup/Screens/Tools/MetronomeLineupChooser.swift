@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// The date whose lineup the metronome plays, under the Lineup | Free switch: its day, what it is and how many songs it has, and a Change

@@ -4,6 +4,7 @@
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-1091 item 6, first half): before the store's rows are held one way for every group, each area's behaviour is pinned so the move

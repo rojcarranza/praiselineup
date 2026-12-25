@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// Church events (PLS-309): what a leader or church admin adds for the whole church, kept on this device for offline use and sent through

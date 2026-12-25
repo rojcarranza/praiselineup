@@ -1,4 +1,6 @@
+import Domain
 import Foundation
+import StarterSongs
 
 /// A person's settings on the starter songs the app carries itself: key, capo, chord marks, added chords and the rest of `PrefBody`.
 /// The server holds no row for those songs, so their settings do not go through a group's queue: the server keeps one row per person

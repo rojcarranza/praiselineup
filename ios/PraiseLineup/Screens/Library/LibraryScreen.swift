@@ -1,4 +1,5 @@
 import ChordKit
+import Domain
 import PhotosUI
 import SwiftUI
 

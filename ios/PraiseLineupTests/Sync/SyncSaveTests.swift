@@ -1,6 +1,7 @@
 import PencilKit
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Sync tests for saves the phone gave up on: a song or a new Sunday sent once, lost to a timeout, and sent again.

@@ -6,6 +6,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-85 piece 1, the captain's ask): a group can add a role the default list lacks, such as Devotion, that shows on every date;

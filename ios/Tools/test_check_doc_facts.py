@@ -23,6 +23,7 @@ SOURCES = {
     "ios/PraiseLineupTests/Store/StoreTests.swift": "@Suite struct StoreTests {\n    @Test func keepsSongsInOrder() {}\n}\n",
     "ios/PraiseLineup/Domain/FirstSongs.swift": "struct FirstSongs {}\n",
     "ios/PraiseLineupUITests/BandUITests.swift": "final class BandUITests: UITestCase {\n    func testBandPage() {}\n}\n",
+    "ios/Packages/Domain/Tests/DomainTests/PadTests.swift": "final class PadTests: XCTestCase {\n    func testPadHoldsTheKey() {}\n}\n",
 }
 
 
@@ -110,6 +111,17 @@ class FactTests(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn("test method `StoreTests/keepsSongsInOrderNow`", found[0])
         self.assertEqual(stale("`SyncTests.swift`\n"), [])
+
+    def test_a_package_test_is_checked_as_an_app_test_is(self):
+        # Issue #1262 moved tests that need only a package into its own Tests folder (ios/Packages/<package>/Tests/<package>Tests).
+        self.assertEqual(stale("`PadTests` and `PadTests/testPadHoldsTheKey`\n"), [])
+        found = stale("`PadTests/testPadLosesTheKey`\n")
+        self.assertEqual(len(found), 1)
+        self.assertIn("test method `PadTests/testPadLosesTheKey`", found[0])
+
+    def test_a_packages_tests_folder_is_not_a_test_target(self):
+        # TECH-SPEC section 16 names the backend's `Tests/AppTests/PushPayloads`, a folder in another repository, which is no test class.
+        self.assertEqual(stale("`Tests/AppTests/PushPayloads`\n"), [])
 
     def test_a_git_ignored_file_is_not_a_finding(self):
         self.assertEqual(stale("`ios/Config/Google.local.xcconfig`\n"), [])

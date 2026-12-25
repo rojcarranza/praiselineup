@@ -6,6 +6,7 @@ import PencilKit
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-461, the captain: "i can't revert into clean state, let's have a feature to undo what i draw"): Undo, Redo and Clear take back

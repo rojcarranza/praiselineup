@@ -1,6 +1,7 @@
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-750, the captain's words): "I can see the order of the song for example intro -> verse 1 -> chorus -> verse 2 -> chorus ->

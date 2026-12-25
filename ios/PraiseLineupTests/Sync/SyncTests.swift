@@ -7,6 +7,7 @@
 import PencilKit
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (captain's backend plan, piece 6): the app reads and writes through an offline store with an outbox, and fetches on launch,

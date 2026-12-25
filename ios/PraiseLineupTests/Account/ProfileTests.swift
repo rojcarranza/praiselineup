@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-569, the captain's ask "introduce profile to edit their name"): a person changes their own name, and nothing this phone

@@ -1,4 +1,5 @@
 import AVFoundation
+import Domain
 import Observation
 import PracticeAudio
 import UniformTypeIdentifiers

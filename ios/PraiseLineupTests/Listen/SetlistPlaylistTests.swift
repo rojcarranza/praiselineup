@@ -5,6 +5,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// PLS-333: "One tap makes an Apple Music playlist of a date's songs in the person's own account. Builds on PLS-302." A stand-in plays the

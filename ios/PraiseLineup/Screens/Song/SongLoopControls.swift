@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// The offer, or the panel while a loop plays, over the chart on the dock's side (PLS-751). `PracticeLoop` decides; this draws what it says.

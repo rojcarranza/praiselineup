@@ -1,7 +1,9 @@
 import Observation
+import StarterSongs
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-567): switching tabs took 0.6 to 1.1 s in a church of 400 songs. Three parts of the fix change what the app answers, so they

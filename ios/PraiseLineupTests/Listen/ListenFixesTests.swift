@@ -21,8 +21,10 @@
 // (PLS-786), and that a drummer's full tempo panel, opened over the strip at the default text size, draws Show
 // chords, Sound and Display on its own card (issue #1004).
 
+import StarterSongs
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// PLS-492 change 28 (Listen fixes): Listen's device-only picks follow a song's or date's id when it is renamed, the Spotify wake limit

@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// What Edit chart asks of the page around the chart: its title and its way out (Done, which asks about unsaved changes), the Save your

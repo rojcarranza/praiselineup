@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 32, the captain's answer post_refused = marked): a post's way to the team is one value on the post. A post

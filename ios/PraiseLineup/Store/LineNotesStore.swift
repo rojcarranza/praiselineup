@@ -1,4 +1,5 @@
 import ChordKit
+import Domain
 import Foundation
 
 // The part of the line notes that lives in the store: kept apart from LineNotes.swift so the share extension compiles that file alone.

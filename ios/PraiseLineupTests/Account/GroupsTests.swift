@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-12, PRD L "Several groups, one Lineup, joining and leaving"): one person in any number of groups; the app keeps each

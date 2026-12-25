@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// What a practice-started signal says about when practice happens (PLS-751 part 1): the kind of group open, and how many days are left

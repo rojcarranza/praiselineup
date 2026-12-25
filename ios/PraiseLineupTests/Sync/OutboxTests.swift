@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 3, Outbox value): one value holds the changes waiting for the server and names the one on its way, so finishing or

@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 import os
 
@@ -33,7 +34,7 @@ enum StoreFile {
         do {
             return .read(try JSONDecoder().decode(SavedState.self, from: data))
         } catch {
-            let reason = describe(error)
+            let reason = PLLog.describe(error)
             guard let kept = keepAside(file, now: now, files: files) else {
                 log.fault("church.json could not be decoded (\(reason, privacy: .public)) nor moved aside; left in place, nothing saved this launch")
                 return .leftInPlace
@@ -48,25 +49,6 @@ enum StoreFile {
         let folder = file.deletingLastPathComponent()
         let names = (try? files.contentsOfDirectory(atPath: folder.path)) ?? []
         return names.filter { $0.hasPrefix(keptPrefix) && $0.hasSuffix(".json") }.sorted().map { folder.appendingPathComponent($0) }
-    }
-
-    /// Which field failed and why, such as `typeMismatch at prefs.hymn-1.capo: Expected to decode Int but found a string instead.`
-    /// It is logged as public so it can be read from a device's logs: the path holds key names and song or group ids, and Foundation's
-    /// descriptions name types and enum values, not the words of a song or a person's name.
-    static func describe(_ error: Error) -> String {
-        guard let error = error as? DecodingError else { return error.localizedDescription }
-        let kind: String
-        let context: DecodingError.Context
-        switch error {
-        case .typeMismatch(_, let c): (kind, context) = ("typeMismatch", c)
-        case .valueNotFound(_, let c): (kind, context) = ("valueNotFound", c)
-        case .keyNotFound(let key, let c): (kind, context) = ("keyNotFound \(key.stringValue)", c)
-        case .dataCorrupted(let c): (kind, context) = ("dataCorrupted", c)
-        @unknown default: return String(describing: error)
-        }
-        let keys = context.codingPath.map(\.stringValue)
-        let place = keys.isEmpty ? "the top level" : keys.joined(separator: ".")
-        return "\(kind) at \(place): \(context.debugDescription)"
     }
 
     /// Moves the file to the first free kept name for this second; nil when it cannot be moved.

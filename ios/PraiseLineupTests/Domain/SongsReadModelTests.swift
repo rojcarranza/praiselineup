@@ -1,6 +1,8 @@
+import StarterSongs
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-743, piece 1): at 5,000 songs search and the first Library open are as quick as at 400, and nothing looks different. A song

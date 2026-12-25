@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// One coming date of one group, as Lineup lists it.

@@ -4,6 +4,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-277 / PRD 6.1 B): "A leader can delete a group song, and anyone can delete their own song, from Library or the song page; a song a

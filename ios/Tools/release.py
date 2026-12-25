@@ -92,7 +92,8 @@ CHANGELOG = "CHANGELOG.md"
 NOTES_DIR = "docs/release-notes"
 LANGUAGES = ("en", "nl")
 REVIEW_NOTES = "docs/app-store/review-notes.md"
-APP_SOURCE = "ios/PraiseLineup"
+# The Swift folders the app is built from that can hold a feature switch: the app's own folder and the Domain package (SongLicence).
+APP_SOURCES = ("ios/PraiseLineup", "ios/Packages/Domain/Sources")
 SWITCH_LINE = re.compile(r'static\s+let\s+(switchKey\s*=\s*"([^"]+)"|releaseEnabled\s*=\s*(true|false))')
 TYPE_LINE = re.compile(r"^\s*(?:(?:public|private|fileprivate|internal|final)\s+)*(?:enum|struct|class)\s+(\w+)")
 NOTES_LIMIT = 4000  # App Store Connect's What's New and TestFlight's What to Test both stop at 4,000 characters.
@@ -120,9 +121,10 @@ SECTIONS = (("breaking", "Changed (breaking)"), ("feat", "Added"), ("fix", "Fixe
 BUILD_SCOPES = {"gate", "ci", "e2e", "install", "nightly", "release"}
 # `tools` names both the developer tools in ios/Tools and the app's Tools tab (the metronome), so the files a commit of that scope
 # changes decide it: it counts only when it changes a file in a folder the app's targets build from (the project's synchronized
-# folders, minus the test targets).
+# folders, minus the test targets, and the Domain package's sources).
 TOOLS_SCOPE = "tools"
-APP_FOLDERS = ("ios/PraiseLineup/", "ios/PraiseLineupWidget/", "ios/PraiseLineupNotifications/", "ios/PraiseLineupShare/", "ios/Shared/")
+APP_FOLDERS = ("ios/PraiseLineup/", "ios/PraiseLineupWidget/", "ios/PraiseLineupNotifications/", "ios/PraiseLineupShare/", "ios/Shared/",
+               "ios/Packages/Domain/Sources/")
 UNRELEASED = "## [Unreleased]"
 HEADER = ("# Change log\n\nEvery version of the PraiseLineup app, newest first. Each section is drafted by "
           "`ios/Tools/release.py changelog` from the commit subjects and then edited by hand.\n\n")
@@ -609,16 +611,17 @@ def newest_passed_commit(root, passed):
 def swift_sources(root, ref=None):
     """(path, text) of each Swift file of the app: from the working copy, or from `ref` (a commit or branch) in git."""
     if ref:
-        listing = git(root, "ls-tree", "-r", "--name-only", ref, "--", APP_SOURCE).split("\n")
+        listing = git(root, "ls-tree", "-r", "--name-only", ref, "--", *APP_SOURCES).split("\n")
         for rel in sorted(p for p in listing if p.endswith(".swift")):
             shown = subprocess.run(["git", "show", f"{ref}:{rel}"], cwd=root, capture_output=True, text=True)
             yield rel, shown.stdout
     else:
-        for folder, _, names in sorted(os.walk(os.path.join(root, APP_SOURCE))):
-            for name in sorted(names):
-                if name.endswith(".swift"):
-                    path = os.path.join(folder, name)
-                    yield os.path.relpath(path, root), read(path)
+        for source in APP_SOURCES:
+            for folder, _, names in sorted(os.walk(os.path.join(root, source))):
+                for name in sorted(names):
+                    if name.endswith(".swift"):
+                        path = os.path.join(folder, name)
+                        yield os.path.relpath(path, root), read(path)
 
 
 def build_switches(root, ref=None):

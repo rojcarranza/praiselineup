@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// A gig's or rehearsal's place as a small fact under its date (PRD 7.3 screens 26 and 28).

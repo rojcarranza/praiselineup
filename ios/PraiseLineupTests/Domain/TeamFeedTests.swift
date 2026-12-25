@@ -2,6 +2,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (captain's plan PRE-9, piece 4): report and block hide posts; joining with a 6-character code; who you are survives a

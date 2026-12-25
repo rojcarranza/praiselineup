@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// The offline store's side of syncing (backend piece 6): every edit is saved here first and queued in the outbox; what the server

@@ -1,3 +1,4 @@
+import Domain
 import UIKit
 
 /// Where stage mode is in the lineup and on the page and what the pedal keys do (tech spec 10); `ScreenAwake` keeps the screen on.

@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-524, the captain: "hide or remove mine tab if there's nothing in the list ... but can be added once user added file but I let the

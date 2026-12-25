@@ -4,6 +4,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (captain's ask, PLS-469 piece 2): while planning, each song shows when it was last in an earlier setlist of the group, amber

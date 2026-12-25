@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// Lineup's Earlier list under Coming up (and the end of Schedule for a person in one group): each group's last two dates before today,

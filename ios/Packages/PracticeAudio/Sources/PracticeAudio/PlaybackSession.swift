@@ -22,21 +22,26 @@ public enum AudioSessionState: Equatable, Sendable {
 /// `systemResumed(shouldResume:)`), so every sound follows `AudioRun`'s one rule after a call.
 @MainActor
 public final class PlaybackSession {
-    public static let shared = PlaybackSession(
-        activate: { mixesWithOthers in
-            let session = AVAudioSession.sharedInstance()
-            // Errors are ignored: the simulator has no real session and the sound still renders.
-            try? session.setCategory(.playback, mode: .default, options: mixesWithOthers ? [.mixWithOthers] : [])
-            try? session.setActive(true)
-        },
-        deactivate: {
-            try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
-        },
-        listen: {
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.record, mode: .measurement, options: [])
-            try? session.setActive(true)
-        }, observesInterruptions: true)
+    #if os(iOS)
+        public static let shared = PlaybackSession(
+            activate: { mixesWithOthers in
+                let session = AVAudioSession.sharedInstance()
+                // Errors are ignored: the simulator has no real session and the sound still renders.
+                try? session.setCategory(.playback, mode: .default, options: mixesWithOthers ? [.mixWithOthers] : [])
+                try? session.setActive(true)
+            },
+            deactivate: {
+                try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+            },
+            listen: {
+                let session = AVAudioSession.sharedInstance()
+                try? session.setCategory(.record, mode: .measurement, options: [])
+                try? session.setActive(true)
+            }, observesInterruptions: true)
+    #else
+        /// macOS, where only the package's tests run, has no audio session to claim.
+        public static let shared = PlaybackSession(activate: { _ in }, deactivate: {})
+    #endif
 
     /// Each playing holder, and whether it lets other apps' audio play along (the click does; the tuner's reference tone does not).
     private var holders: [ObjectIdentifier: Bool] = [:]
@@ -54,21 +59,24 @@ public final class PlaybackSession {
         self.activate = activate
         self.deactivate = deactivate
         self.listen = listen
-        if observesInterruptions {
-            interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) {
-                [weak self] note in
-                let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init(rawValue:))
-                let options = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt).map(AVAudioSession.InterruptionOptions.init(rawValue:)) ?? []
-                MainActor.assumeIsolated {
-                    switch type {
-                    case .began?: self?.interruptionBegan()
-                    case .ended?: self?.interruptionEnded(shouldResume: options.contains(.shouldResume))
-                    case nil: break
-                    @unknown default: break
+        #if os(iOS)
+            if observesInterruptions {
+                interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) {
+                    [weak self] note in
+                    let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init(rawValue:))
+                    let options =
+                        (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt).map(AVAudioSession.InterruptionOptions.init(rawValue:)) ?? []
+                    MainActor.assumeIsolated {
+                        switch type {
+                        case .began?: self?.interruptionBegan()
+                        case .ended?: self?.interruptionEnded(shouldResume: options.contains(.shouldResume))
+                        case nil: break
+                        @unknown default: break
+                        }
                     }
                 }
             }
-        }
+        #endif
     }
 
     deinit { if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) } }

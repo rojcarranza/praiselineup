@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// An event on Lineup, with the church it belongs to.

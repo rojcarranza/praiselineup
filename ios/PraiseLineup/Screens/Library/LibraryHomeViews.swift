@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// A library's tile: a group's own mark, or the icon of Mine, the catalog and the Songbook, read aloud by the library's name.

@@ -2,6 +2,7 @@ import StoreKit
 import StoreKitTest
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PRD 6.2 N, piece 6 acceptance): "StoreKit tests: a purchase, a restore and a refund each change Plus as expected" and

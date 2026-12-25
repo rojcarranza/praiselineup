@@ -1,9 +1,11 @@
 // the song page's chart: every page the fit plans is drawn exactly as tall as the plan says, at both display scales and every text size
 
+import StarterSongs
 import SwiftUI
 import UIKit
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (the owner's goal for the chart plan: "the chart fit and the chart drawing disagreeing" caused nine fixes): for each chart the fit
