@@ -245,11 +245,11 @@ final class MetronomeSoundTests: XCTestCase {
     // PLS-825: nor does a held main thread cost a stick. The test runner held it about half a second after a run's first
     // click started, while it recorded the audio session's main-thread warning, and on a busy Mac the second stick was lost.
     @MainActor func testLiveCountInReachesTheOutputInFull() throws {
-        // A Mac in a dark wake takes no sound in: opening its output aborts the app 9 s later (PLS-826). The scheme's pre-action
-        // (Tools/audio_output_probe.py) sets this when a silent clip on the Mac did not finish; the in-memory twin below still runs.
+        // A Mac in a dark wake takes no sound in, so a live engine there plays nothing a tap could hear (PLS-826). package_tests.py sets
+        // this when a silent clip on the Mac did not finish (audio_output_probe.py); the in-memory twin below still runs.
         try XCTSkipIf(
-            UserDefaults.standard.bool(forKey: "plMacOutputStalled"),
-            "the Mac's audio output takes nothing in (a dark wake): opening it would abort the app after 9 s")
+            ProcessInfo.processInfo.environment["PL_MAC_OUTPUT_STALLED"] != nil,
+            "the Mac's audio output takes nothing in (a dark wake), so the live engine would play nothing")
         assertCountInReachesTheTap(makeEngine: { AVAudioEngine() }, managesSession: true)
     }
 

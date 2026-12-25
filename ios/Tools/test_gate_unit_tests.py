@@ -72,10 +72,13 @@ exit 0
 """
 XCODEBUILD = '#!/bin/sh\necho "xcodebuild $*" >> "$FAKE/log"\nexit ${FAKE_XCODEBUILD_STATUS:-0}\n'
 CAFFEINATE = "#!/bin/sh\nexit 0\n"
+# A stand-in afplay: the silent clip audio_output_probe.py plays ends at once, or fails with $FAKE_AFPLAY_STATUS.
+AFPLAY = '#!/bin/sh\nexit ${FAKE_AFPLAY_STATUS:-0}\n'
 # A stand-in swift that logs its arguments and prints $FAKE/swift-output, where a line "SLEEP <seconds>" waits instead. As the real
 # `swift test` does when it writes to a pipe, it holds every line until it ends unless NSUnbufferedIO is YES.
 SWIFT = """#!/bin/sh
 echo "swift $*" >> "$FAKE/log"
+echo "${PL_MAC_OUTPUT_STALLED:-unset}" >> "$FAKE/stalled"
 say() {
   while IFS= read -r line; do
     case $line in "SLEEP "*) sleep "${line#SLEEP }" ;; *) printf '%s\\n' "$line" ;; esac
@@ -96,7 +99,7 @@ class GateFixture(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.scratch, True)
         self.bin = os.path.join(self.scratch, "bin")
         os.makedirs(self.bin)
-        for name, text in (("xcrun", XCRUN), ("xcodebuild", XCODEBUILD), ("caffeinate", CAFFEINATE), ("swift", SWIFT)):
+        for name, text in (("xcrun", XCRUN), ("xcodebuild", XCODEBUILD), ("caffeinate", CAFFEINATE), ("afplay", AFPLAY), ("swift", SWIFT)):
             self.program(name, text)
         self.fake = os.path.join(self.scratch, "fake")
         os.makedirs(self.fake)
@@ -105,7 +108,7 @@ class GateFixture(unittest.TestCase):
         # The script runs from its own repository's root, so a copy of the tools folder keeps the real project untouched.
         self.repo = os.path.join(self.scratch, "repo")
         os.makedirs(os.path.join(self.repo, "ios", "Tools"))
-        for name in ("gate_unit_tests.sh", "make_gate_simulator.sh", "package_tests.py", "tsan_unit_tests.sh"):
+        for name in ("gate_unit_tests.sh", "make_gate_simulator.sh", "package_tests.py", "audio_output_probe.py", "tsan_unit_tests.sh"):
             shutil.copy(os.path.join(TOOLS, name), os.path.join(self.repo, "ios", "Tools", name))
         for package in ("ChordKit", "Domain"):
             os.makedirs(os.path.join(self.repo, "ios", "Packages", package, "Tests", package + "Tests"))
@@ -341,6 +344,17 @@ class GatePackages(GateFixture):
         # By hand comes after the gates and only once: under a real gate, a run by hand in this test belongs to that gate.
         self.run_script(self.CHANGED.split())
         self.assertEqual(self.swift_calls().count(whole), 3, "a run by hand runs what a gate ran")
+
+    def test_the_package_tests_are_told_when_the_macs_audio_output_takes_nothing(self):
+        """The captain's choice on PLS-826: "the real-player check while the Mac's sound works". That check moved to the Domain package, where
+        the scheme's pre-action that told it no longer runs, so in the night's runs it would open an output that takes nothing."""
+        def told(**extra):
+            done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:DomainTests/MetronomeSoundTests"], **extra)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            with open(os.path.join(self.fake, "stalled")) as f:
+                return f.read().split()[-1]
+        self.assertEqual(told(), "unset")
+        self.assertEqual(told(FAKE_AFPLAY_STATUS="1"), "1")
 
     def output(self, *lines):
         with open(os.path.join(self.fake, "swift-output"), "w") as f:

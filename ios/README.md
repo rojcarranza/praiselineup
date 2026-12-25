@@ -422,7 +422,7 @@ A simulator app that starts the audio output waits for its first audio cycle, an
 Apparently deadlocked.
 Aborting now.").
 So no test opens the audio output, except one: `MetronomeSoundTests.testLiveCountInReachesTheOutputInFull`, because the count 1 that never sounded showed only on a live engine (starting its nodes into memory is too fast for beat 0 to be late).
-The scheme's third test pre-action, `Tools/audio_output_probe.py` (checked by `python3 ios/Tools/test_audio_output_probe.py`), plays a one-second silent clip on the Mac with a 4-second limit and sets `plMacOutputStalled` in the simulator's global settings when it does not finish (it clears it when it does); the live test then skips, with the 9-second abort in its message.
+That test runs on the Mac with the Domain package, so `ios/Tools/package_tests.py` first plays a one-second silent clip with a 4-second limit (`Tools/audio_output_probe.py`, checked by `python3 ios/Tools/test_audio_output_probe.py`) and sets `PL_MAC_OUTPUT_STALLED` for the tests when it does not finish; the live test then skips and says why.
 Its twin `testSilentCountInReachesTheOutputInFull` runs the same body on the in-memory engine every run.
 Other unit tests render the metronome, the pad and the player offline, on an engine passed in with `managesSession: false`.
 The tuner's unit tests feed it windows with no microphone; the tuner reads its engine's input node, which makes the audio unit, only when it opens the microphone, and closing takes the tap off the node it was put on (`Tuner.closeInput`), so leaving a tuner a test marked as listening makes none.

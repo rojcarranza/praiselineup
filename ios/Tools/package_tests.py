@@ -18,6 +18,10 @@ takes that long hangs, and without a limit the gate would wait on it until the p
 and ends ("Test Case '-[DomainTests.PadTests testX]' started."); Swift Testing does too ("◇ Test x() started.", "✔ Test x() passed
 after 0.1 seconds."), running several at once, so each test is timed from its own start line.
 
+The packages' tests play on the Mac itself, whose audio output takes in nothing while it is in a dark wake, as in the gate's night runs. So
+a silent clip is played first (audio_output_probe.py), and when it does not finish, PL_MAC_OUTPUT_STALLED is set for the tests and the one
+test that opens the output skips.
+
 The exit status is 0 only when every package's run passed.
 """
 
@@ -31,6 +35,8 @@ import sys
 import tempfile
 import threading
 import time
+
+from audio_output_probe import mac_output_takes_sound
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PACKAGES = os.path.join("ios", "Packages")
@@ -132,10 +138,11 @@ def plan(args, known):
     return [(name, filters) for name, filters in sorted(chosen.items())]
 
 
-def watch(command, limit, out=sys.stdout):
-    """Runs the command and passes its output on; stops it when a test runs over `limit` seconds. Returns (status, the test stopped)."""
+def watch(command, limit, extra, out=sys.stdout):
+    """Runs the command, with the `extra` environment, and passes its output on; stops it when a test runs over `limit` seconds.
+    Returns (status, the test stopped)."""
     # Into a pipe, XCTest and Swift Testing hold their output until the run ends, so a test that hangs would never be seen to start.
-    live = dict(os.environ, NSUnbufferedIO="YES")
+    live = dict(os.environ, NSUnbufferedIO="YES", **extra)
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
                                start_new_session=True, env=live)
     lines = queue.Queue()
@@ -195,12 +202,17 @@ def main(argv=None, root=ROOT):
             print(f"package_tests.py: already passed whole in this gate: {', '.join(done)}", flush=True)
         known = [name for name in known if name not in done]
     failed = []
-    for name, filters in plan(only, known):
+    runs = plan(only, known)
+    extra = {}
+    if runs and not mac_output_takes_sound():
+        extra["PL_MAC_OUTPUT_STALLED"] = "1"
+        print("package_tests.py: the Mac's audio output takes nothing in (dark wake?): the live count-in test will skip", flush=True)
+    for name, filters in runs:
         command = ["swift", "test", "--package-path", os.path.join(root, PACKAGES, name)]
         command += [word for pattern in filters for word in ("--filter", pattern)]
         command += ["--sanitize", args.sanitize] if args.sanitize else []
         print(f"package_tests.py: {name}: {' '.join(command[1:])}", flush=True)
-        status, stopped = watch(command, args.limit)
+        status, stopped = watch(command, args.limit, extra)
         if stopped:
             print(f"error: {stopped} ran longer than {args.limit:g} seconds, so the {name} run was stopped", flush=True)
         if status != 0:
