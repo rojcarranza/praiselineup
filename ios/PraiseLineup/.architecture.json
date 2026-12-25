@@ -575,7 +575,7 @@
         { "from": "sent", "to": "removing", "why": "the person signs out with a live session: the unregister goes before the session ends", "by": "Account" },
         { "from": "sending", "to": "removing", "why": "the person signs out; the unregister goes once the register lands", "by": "Account" },
         { "from": "removing", "to": "removing", "why": "the unregister could not reach the server: it is queued until the app is active again", "by": "Notifications" },
-        { "from": "removing", "to": "unsent", "why": "the server took the unregister or refused it for good, or a new sign-in replaces one that waits", "by": "Notifications" },
+        { "from": "removing", "to": "unsent", "why": "the unregister is taken or refused for good, or a sign-in registers instead", "by": "Notifications" },
         { "from": "sent", "to": "unsent", "why": "the server ended the session or the account was deleted: nothing can be unregistered", "by": "Account" }
       ]
     },
