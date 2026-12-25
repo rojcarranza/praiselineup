@@ -9,13 +9,17 @@ struct ShotGrey {
     let height: Int
     var pixels: [UInt8]
 
-    /// The grey every pixel under the status bar takes, so the clock and the signal never decide a result.
+    /// The grey every pixel left out of the comparison takes, such as the status bar's, so the clock and the signal never decide a result.
     static let masked: UInt8 = 128
     static let factor = 4
 
     /// Reduces a PNG of the whole screen. `statusBarPoints` is the height of the status bar and `homeIndicatorPoints` the band the home
     /// indicator sits in at the bottom (it changes grey between runs), both in points; `scale` is the screen's scale.
-    static func reduce(png: Data, statusBarPoints: CGFloat, homeIndicatorPoints: CGFloat = 22, scale: CGFloat) -> ShotGrey? {
+    /// `keyboardTopPoints` leaves out everything from there down: the system draws the on-screen keys, and which keyboards a simulator
+    /// has decides whether they carry a globe key and a language label.
+    static func reduce(
+        png: Data, statusBarPoints: CGFloat, homeIndicatorPoints: CGFloat = 22, keyboardTopPoints: CGFloat? = nil, scale: CGFloat
+    ) -> ShotGrey? {
         guard let source = CGImageSourceCreateWithData(png as CFData, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
         let w = image.width
         let h = image.height
@@ -36,7 +40,9 @@ struct ShotGrey {
         let maskedRows = Int((statusBarPoints * scale / CGFloat(f)).rounded(.up))
         var out = [UInt8](repeating: masked, count: rw * rh)
         let bottomRows = Int((homeIndicatorPoints * scale / CGFloat(f)).rounded(.up))
-        for y in maskedRows..<max(maskedRows, rh - bottomRows) {
+        var end = rh - bottomRows
+        if let keyboardTopPoints { end = min(end, Int(keyboardTopPoints * scale / CGFloat(f))) }
+        for y in maskedRows..<max(maskedRows, end) {
             for x in 0..<rw {
                 var sum = 0
                 for dy in 0..<f { for dx in 0..<f { sum += Int(full[(y * f + dy) * w + x * f + dx]) } }

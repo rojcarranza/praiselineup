@@ -44,6 +44,46 @@ final class ShotComparisonTests: UITestCase {
         XCTAssertFalse(verdict.passes, verdict.summary)
     }
 
+    /// The same page over on-screen keys from 560 points down, with or without the globe key a second keyboard adds.
+    private func typingPage(textSize: CGFloat, globe: Bool) throws -> Data {
+        let image = try XCTUnwrap(UIImage(data: page(textSize: textSize)))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+            image.draw(in: CGRect(origin: .zero, size: size))
+            UIColor.lightGray.setFill()
+            context.fill(CGRect(x: 0, y: 560, width: size.width, height: size.height - 560))
+            UIColor.black.setFill()
+            if globe { context.fill(CGRect(x: 24, y: 800, width: 40, height: 40)) }
+        }
+    }
+
+    private func typingGrey(textSize: CGFloat = 22, globe: Bool, keyboardTop: CGFloat?) throws -> ShotGrey {
+        let png = try typingPage(textSize: textSize, globe: globe)
+        return try XCTUnwrap(ShotGrey.reduce(png: png, statusBarPoints: 64, keyboardTopPoints: keyboardTop, scale: 3))
+    }
+
+    func testAnotherSetOfKeyboardsPassesWhenTheKeysAreLeftOut() throws {
+        let whole = ShotComparison.compare(
+            approved: try typingGrey(globe: true, keyboardTop: nil), new: try typingGrey(globe: false, keyboardTop: nil))
+        XCTAssertFalse(whole.passes, "the globe key is large enough to fail a whole-screen comparison: \(whole.summary)")
+        let above = ShotComparison.compare(
+            approved: try typingGrey(globe: true, keyboardTop: 560), new: try typingGrey(globe: false, keyboardTop: 560))
+        XCTAssertEqual(above.changed, 0, above.summary)
+    }
+
+    func testALayoutChangeAboveTheKeysStillFails() throws {
+        let verdict = ShotComparison.compare(
+            approved: try typingGrey(globe: true, keyboardTop: 560), new: try typingGrey(textSize: 30, globe: true, keyboardTop: 560))
+        XCTAssertFalse(verdict.passes, verdict.summary)
+    }
+
+    func testKeysThatStandElsewhereFail() throws {
+        let verdict = ShotComparison.compare(
+            approved: try typingGrey(globe: false, keyboardTop: 560), new: try typingGrey(globe: false, keyboardTop: 500))
+        XCTAssertFalse(verdict.passes, verdict.summary)
+    }
+
     func testAnApprovedPictureSurvivesBeingWrittenAndRead() throws {
         let original = try grey(page(textSize: 22))
         let read = try XCTUnwrap(ShotGrey.read(png: try XCTUnwrap(original.png())))

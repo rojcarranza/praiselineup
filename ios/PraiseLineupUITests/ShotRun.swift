@@ -96,7 +96,8 @@ struct ShotRun {
     }
 
     /// Takes the picture of the screen in front and keeps, compares or records it. `legacyName` is the file the harness has always written.
-    func take(_ test: XCTestCase, name: String, harness: String, legacyName: String, variant: ShotVariant?) throws {
+    /// With the on-screen keys up, `keyboardTop` is their top edge in points; a compared or recorded picture ends there.
+    func take(_ test: XCTestCase, name: String, harness: String, legacyName: String, variant: ShotVariant?, keyboardTop: CGFloat? = nil) throws {
         let screenshot = XCUIScreen.main.screenshot()
         let png = screenshot.pngRepresentation
         switch mode {
@@ -106,7 +107,7 @@ struct ShotRun {
             guard let variant else { return }
             let key = "\(harness)-\(name)-\(variant.rawValue)"
             let url = Self.baselineRoot.appendingPathComponent(Self.deviceKey, isDirectory: true).appendingPathComponent("\(key).png")
-            guard let grey = Self.reduce(png) else { return XCTFail("\(key): the picture could not be read") }
+            guard let grey = Self.reduce(png, keyboardTop: keyboardTop) else { return XCTFail("\(key): the picture could not be read") }
             if mode == .record {
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 guard let pngData = grey.png() else { return XCTFail("\(key): the reduced picture could not be encoded to PNG") }
@@ -143,8 +144,8 @@ struct ShotRun {
         return "\(idiom)-\(Int(min(bounds.width, bounds.height)))x\(Int(max(bounds.width, bounds.height)))"
     }
 
-    static func reduce(_ png: Data) -> ShotGrey? {
+    static func reduce(_ png: Data, keyboardTop: CGFloat?) -> ShotGrey? {
         let pad = UIDevice.current.userInterfaceIdiom == .pad
-        return ShotGrey.reduce(png: png, statusBarPoints: pad ? 28 : 64, scale: UIScreen.main.scale)
+        return ShotGrey.reduce(png: png, statusBarPoints: pad ? 28 : 64, keyboardTopPoints: keyboardTop, scale: UIScreen.main.scale)
     }
 }
