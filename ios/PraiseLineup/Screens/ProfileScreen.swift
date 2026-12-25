@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// A person's own name as the Profile page and the Add your name prompt take it (PLS-569): trimmed, 1 to 80 characters, and it may match

@@ -2,6 +2,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PRD Q17, "a leader can share a note with the team on a setlist song"): a typed note on a group's song goes up as a song note only its

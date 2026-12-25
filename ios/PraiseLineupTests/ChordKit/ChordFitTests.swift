@@ -1,6 +1,7 @@
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// What a phone works out for a song by itself from a recording's timed lyrics (PLS-706 part 2, PLS-767 parts 2 and 3): the beats and play order

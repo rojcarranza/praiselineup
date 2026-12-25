@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// The server's three roles. A church admin is also a leader in everything the app shows.

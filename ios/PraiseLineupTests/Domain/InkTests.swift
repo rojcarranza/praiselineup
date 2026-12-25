@@ -7,6 +7,7 @@ import PencilKit
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// PLS-107: ink drawn on a chart stays beside the word it was drawn by, whatever the layout does, and belongs to the key it was drawn in.

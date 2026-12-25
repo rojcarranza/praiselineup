@@ -1,6 +1,7 @@
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// PLS-767 part 3: each phone times a song by itself when it shows and ahead of time for the next lineup, keeps what it found on the phone only,

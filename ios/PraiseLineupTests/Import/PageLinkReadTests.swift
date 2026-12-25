@@ -5,6 +5,7 @@
 import Foundation
 import Testing
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-1190 pasted-link): "Typed work is never replaced without the person's tap (model rule 7)" and "Without a connection, or when the

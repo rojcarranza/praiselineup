@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// The card that starts or joins a group (PRD screens 25 and 32), the same words on Practice, Groups and Groups for a Just me player (PLS-447).

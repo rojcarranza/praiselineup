@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 import Observation
 import os
@@ -209,7 +210,7 @@ final class AppStatusModel {
             do {
                 defaults.set(try JSONEncoder().encode(KeptSwitches(flags: flags, groupFlags: groupFlags)), forKey: Self.switchesKey)
             } catch {
-                PLLog.account.error("The kept switches could not be encoded, so they were not saved: \(StoreFile.describe(error), privacy: .public)")
+                PLLog.account.error("The kept switches could not be encoded, so they were not saved: \(PLLog.describe(error), privacy: .public)")
             }
         }
     }

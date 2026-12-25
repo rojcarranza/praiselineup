@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-418, from the PLS-492 plan): one sync round owns every group's sync rows. The round keeps the group it started with; a full round

@@ -98,13 +98,15 @@ class Tree:
                 self.methods |= funcs
                 for name in re.findall(r"^class[ \t]+(\w+)", text, re.M):
                     self.types.setdefault(name, set()).update(funcs)
-            if p.endswith(".swift") and any("Tests" in part for part in p.split("/")[:3]):
+            if p.endswith(".swift") and any("Tests" in part for part in p.split("/")[:-1]):
                 names = set(TYPE_DECLARATION.findall(text))
                 funcs = set(FUNCTION.findall(text))
                 self.methods |= funcs
                 for name in names:
                     self.types.setdefault(name, set()).update(funcs)
-        self.targets = {d.rsplit("/", 1)[-1] for d in self.directories if d.endswith("Tests")}
+        # A package's Tests folder holds its test targets (ios/Packages/<package>/Tests/<package>Tests) but is not one, so a path such as the
+        # backend's Tests/AppTests/PushPayloads is still read as a path.
+        self.targets = {d.rsplit("/", 1)[-1] for d in self.directories if d.endswith("Tests")} - {"Tests"}
 
     def has_path(self, doc, word):
         """Whether the word names a file or folder: from the root, from the folder of the document, or as the end of a path (a document

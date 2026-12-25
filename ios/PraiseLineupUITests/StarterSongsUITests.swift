@@ -10,7 +10,7 @@ import XCTest
 /// the US), so the test launches the app in a US region and expects the US style.
 final class StarterSongsUITests: UITestCase {
     private static let songbook = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("PraiseLineup/Domain/StarterLibrary.json")
+        .appendingPathComponent("Packages/Domain/Sources/StarterSongs/StarterLibrary.json")
     private static let region = Locale(identifier: "en_US")
 
     override func setUpWithError() throws { continueAfterFailure = false }

@@ -77,6 +77,20 @@ class CheckTestActorsTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("ios/PraiseLineupTests/Domain/PlantedTests.swift:1:", out.getvalue())
 
+    def test_the_command_reads_a_packages_tests_too(self):
+        # Issue 1262 moved the tests that need no app into the local packages' test targets; the rule follows them there.
+        with tempfile.TemporaryDirectory() as repo:
+            folder = os.path.join(repo, "ios", "Packages", "Domain", "Tests", "DomainTests")
+            os.makedirs(folder)
+            os.makedirs(os.path.join(repo, "ios", "PraiseLineupTests"))
+            with open(os.path.join(folder, "PlantedTests.swift"), "w", encoding="utf-8") as fh:
+                fh.write(PLAIN_XCTEST)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = actors.main(repo)
+        self.assertEqual(code, 1)
+        self.assertIn("ios/Packages/Domain/Tests/DomainTests/PlantedTests.swift:1:", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

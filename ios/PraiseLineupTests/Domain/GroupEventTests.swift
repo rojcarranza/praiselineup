@@ -3,6 +3,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Church events (PLS-309, direction 1): what a leader or church admin adds for the whole church, which every member of a church group sees

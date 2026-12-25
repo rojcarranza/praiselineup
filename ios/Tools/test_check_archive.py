@@ -12,6 +12,9 @@ with PlugIns/*.appex) and the app's own Release entitlements and switch lines; t
 Intent (PLS-868): on the runner Mac every full run failed this stage, because it had no Infisical sign-in and nothing said so. The owner
 chose a login of the nightly's own, a read-only Infisical machine identity kept in the nightly folder, which build exchanges for a token
 before the id writers run. Those tests run the real writers against a stand-in `infisical` that gives Infisical CLI 0.45.15's own answers.
+Intent (issue #1262): Domain became a local package, so the starter songs moved from the app's own resources into the resource bundle
+of the package's StarterSongs target, read through Bundle.module; the archive check now looks for that bundle as it does for the chord
+shapes.
 Run with: python3 ios/Tools/test_check_archive.py
 """
 
@@ -57,6 +60,9 @@ class Fixture(unittest.TestCase):
         self.chords = os.path.join(self.app, "Frameworks", "ChordDiagrams.framework", check_archive.CHORD_BUNDLE)
         for name in check_archive.CHORD_RESOURCES:
             put(os.path.join(self.chords, name), b"{}")
+        self.starter = os.path.join(self.app, check_archive.STARTER_BUNDLE)
+        for name in check_archive.STARTER_RESOURCES:
+            put(os.path.join(self.starter, name), b"{}")
         for name in check_archive.EXTENSIONS:
             appex = os.path.join(self.app, "PlugIns", f"{name}.appex")
             put_plist(os.path.join(appex, "Info.plist"), {"CFBundleExecutable": name})
@@ -148,6 +154,16 @@ class ChordResources(Fixture):
     def test_the_bundle_beside_the_app_binary_counts_too(self):
         shutil.move(self.chords, os.path.join(self.app, check_archive.CHORD_BUNDLE))
         self.assertEqual(self.problems(), [])
+
+
+class StarterResources(Fixture):
+    def test_an_app_without_the_starter_songs_bundle_fails(self):
+        shutil.rmtree(self.starter)
+        self.assertEqual(self.problems(), ["the app holds no Domain_StarterSongs.bundle, so the Songbook lists no songs"])
+
+    def test_a_bundle_without_the_starter_songs_names_them(self):
+        os.remove(os.path.join(self.starter, "StarterLibrary.json"))
+        self.assertEqual(self.problems(), ["the app's Domain_StarterSongs.bundle lacks StarterLibrary.json"])
 
 
 class Extensions(Fixture):

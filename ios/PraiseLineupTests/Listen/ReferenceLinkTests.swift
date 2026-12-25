@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (the task's goal, PRD 6.1 D): each song in a setlist carries Spotify, Apple Music and YouTube links that open in those apps.

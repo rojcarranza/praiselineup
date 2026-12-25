@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 // The area stores: each answers the reads of one part of the church's state and registers only the areas it reads (`StoreAreas.swift`), so a

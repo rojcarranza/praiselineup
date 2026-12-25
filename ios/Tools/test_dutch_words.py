@@ -187,8 +187,9 @@ def keys_for(text):
 
 
 def swift_files(folder="ios/PraiseLineup/"):
+    """The folder's Swift files a person's words can come from: a package's own tests (ios/Packages/<package>/Tests) show nothing."""
     out = subprocess.run(["git", "ls-files", "-z", folder], capture_output=True, check=True, cwd=ROOT).stdout
-    return [f for f in out.decode().split("\0") if f.endswith(".swift") and not f.startswith(ALLOWED_FILES)]
+    return [f for f in out.decode().split("\0") if f.endswith(".swift") and not f.startswith(ALLOWED_FILES) and "/Tests/" not in f]
 
 
 def user_facing(path):

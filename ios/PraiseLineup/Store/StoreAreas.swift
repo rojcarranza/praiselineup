@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// The areas the store's observed values are split into, so a write in one area redraws only the screens that read it (PLS-1091 item 6).

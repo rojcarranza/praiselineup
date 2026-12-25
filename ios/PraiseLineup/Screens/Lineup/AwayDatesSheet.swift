@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// The Schedule's row into this person's away dates (PLS-327), with the next range or how many there are.

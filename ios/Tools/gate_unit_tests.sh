@@ -22,14 +22,53 @@
 # (baseline tests, .baseline/profile.json) passes -only-testing:PraiseLineupTests/<class> for the classes a change reaches. Without an
 # -only-testing argument the run takes the whole PraiseLineupTests target; with one, only what it names, since xcodebuild runs the union.
 #
+# The local packages in ios/Packages test on the Mac with `swift test`, with no app and no simulator (package_tests.py). An -only-testing
+# argument that names a package's test target, such as -only-testing:DomainTests/PadTests, goes there instead of to xcodebuild, and a run
+# whose arguments name only packages copies no simulator and builds no app. A run with no -only-testing argument runs every package's
+# tests and then the whole PraiseLineupTests target. Under -enableThreadSanitizer YES the packages build with --sanitize thread too.
+# The exit status is 0 only when both the packages' run and the app's passed.
+#
 # Each test may run PL_TEST_TIME_ALLOWANCE seconds, 60 by default: a unit test stays in memory, so one that takes longer hangs.
-# xcodebuild rounds the allowance up to whole minutes. 0 sets no limit, which tsan_unit_tests.sh asks for: the Thread Sanitizer slows
-# every test by a factor no fixed allowance fits, and the nightly run bounds the whole stage instead.
+# xcodebuild rounds the allowance up to whole minutes; package_tests.py holds a package's test to the seconds as given. 0 sets no limit,
+# which tsan_unit_tests.sh asks for: the Thread Sanitizer slows every test by a factor no fixed allowance fits, and the nightly run bounds
+# the whole stage instead.
 set -u
 
 caffeinate -i -s -t 7200 -w $$ < /dev/null > /dev/null 2>&1 &
 
 cd "$(dirname "$0")/../.." || exit 1
+
+# The package arguments are gathered apart; every other argument is kept, in its order, for xcodebuild. The names in them hold no space.
+packages=
+app_only=
+everything=yes
+tsan=
+n=$#
+for arg in "$@"; do
+  case $arg in
+    -only-testing:*)
+      everything=
+      target=${arg#-only-testing:}
+      target=${target%%/*}
+      if [ "${target%Tests}" != "$target" ] && [ -d "ios/Packages/${target%Tests}/Tests" ]; then
+        packages="$packages $arg"
+        continue
+      fi
+      app_only=yes ;;
+    -enableThreadSanitizer) tsan=yes ;;
+  esac
+  set -- "$@" "$arg"
+done
+shift "$n"
+
+limit=${PL_TEST_TIME_ALLOWANCE:-60}
+status=0
+if [ -n "$everything" ] || [ -n "$packages" ]; then
+  # shellcheck disable=SC2086 # split on purpose: one word for each package argument
+  python3 ios/Tools/package_tests.py --limit "$limit" ${tsan:+--sanitize thread} $packages || status=1
+fi
+[ -n "$everything" ] || [ -n "$app_only" ] || exit "$status"
+
 sh ios/Tools/make_gate_simulator.sh || exit 1
 
 # Whether process $1 is `baseline tests`: the program itself, or an interpreter running a path that ends in /baseline. The whole command
@@ -73,17 +112,14 @@ udid=$(xcrun simctl clone "$source" "PL-gate run $$ iPhone 18 Pro") || exit 1
 trap 'xcrun simctl shutdown "$udid" 2> /dev/null; xcrun simctl delete "$udid"' EXIT
 trap 'exit 1' HUP INT TERM
 
-limit=${PL_TEST_TIME_ALLOWANCE:-60}
 [ "$limit" = 0 ] && limit=
-target=-only-testing:PraiseLineupTests
-for arg in "$@"; do
-  case "$arg" in -only-testing:*) target= ;; esac
-done
+target=
+[ -n "$everything" ] && target=-only-testing:PraiseLineupTests
 destination="platform=iOS Simulator,id=$udid"
 set -- ${limit:+-test-timeouts-enabled YES -default-test-execution-time-allowance "$limit"} ${target:+"$target"} "$@"
 if [ -z "$gate" ]; then
-  xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" "$@" test
-  exit $?
+  xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" "$@" test || status=1
+  exit "$status"
 fi
 
 # The build goes to the project's usual derived data, so it stays incremental from one gate to the next.
@@ -92,5 +128,5 @@ if [ ! -f "$marker" ]; then
   xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" build-for-testing || exit 1
   : > "$marker"
 fi
-xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" "$@" test-without-building
-exit $?
+xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" "$@" test-without-building || status=1
+exit "$status"

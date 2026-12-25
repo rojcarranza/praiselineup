@@ -2,8 +2,7 @@
 """Tests ios/Tools/check_folder_order.py, the lint step behind the folder order (docs/ARCHITECTURE.md, "Folder order"; item 5 of PLS-1091).
 
 Intent: a new reference from a folder to a folder above it fails the lint; a reference downward, a name in a comment or a string, a private
-name and a name two folders declare pass; Domain, the bottom of the order, references nothing above
-it; the document lists the folders in the order the script checks. Run with: python3 ios/Tools/test_check_folder_order.py
+name and a name two folders declare pass; the document lists the folders in the order the script checks. Run with: python3 ios/Tools/test_check_folder_order.py
 """
 
 import contextlib
@@ -41,25 +40,25 @@ def run(root, args=()):
 
 class FolderOrderTests(unittest.TestCase):
     def test_a_reference_up_the_order_fails_and_names_file_line_and_folders(self):
-        status, out = run(tree({"Domain/Song.swift": SONG, "Screens/SongScreen.swift": SCREEN, "Domain/Practice.swift": PLANTED}))
+        status, out = run(tree({"Import/Song.swift": SONG, "Screens/SongScreen.swift": SCREEN, "Import/Practice.swift": PLANTED}))
         self.assertEqual(status, 1)
-        self.assertIn("ios/PraiseLineup/Domain/Practice.swift:4: Domain uses SongScreen from Screens, which is above it", out)
+        self.assertIn("ios/PraiseLineup/Import/Practice.swift:4: Import uses SongScreen from Screens, which is above it", out)
 
     def test_a_reference_down_the_order_passes(self):
-        status, out = run(tree({"Domain/Song.swift": SONG, "Screens/SongScreen.swift": SCREEN}))
+        status, out = run(tree({"Import/Song.swift": SONG, "Screens/SongScreen.swift": SCREEN}))
         self.assertEqual((status, out), (0, "\n"))
 
     def test_a_name_in_a_comment_or_a_string_is_no_reference(self):
         text = 'let note = "SongScreen draws it"\n// SongScreen draws it\n/* SongScreen\n   draws it */\nstruct Practice {}\n'
-        status, _ = run(tree({"Screens/SongScreen.swift": SCREEN, "Domain/Practice.swift": text}))
+        status, _ = run(tree({"Screens/SongScreen.swift": SCREEN, "Import/Practice.swift": text}))
         self.assertEqual(status, 0)
 
     def test_a_private_declaration_is_no_target(self):
-        status, _ = run(tree({"Screens/Hidden.swift": "private struct SongScreen {}\n", "Domain/Practice.swift": PLANTED}))
+        status, _ = run(tree({"Screens/Hidden.swift": "private struct SongScreen {}\n", "Import/Practice.swift": PLANTED}))
         self.assertEqual(status, 0)
 
     def test_a_name_declared_in_two_folders_is_skipped(self):
-        status, _ = run(tree({"Screens/A.swift": SCREEN, "App/B.swift": SCREEN, "Domain/Practice.swift": PLANTED}))
+        status, _ = run(tree({"Screens/A.swift": SCREEN, "App/B.swift": SCREEN, "Import/Practice.swift": PLANTED}))
         self.assertEqual(status, 0)
 
     def test_a_folder_outside_the_order_fails(self):
@@ -68,15 +67,9 @@ class FolderOrderTests(unittest.TestCase):
         self.assertIn("folder Widgets is not in the folder order", out)
 
     def test_the_report_counts_each_pair_of_folders(self):
-        _, out = run(tree({"Screens/SongScreen.swift": SCREEN, "Domain/Practice.swift": PLANTED}), ["--report"])
-        self.assertIn("1  Domain -> Screens", out)
+        _, out = run(tree({"Screens/SongScreen.swift": SCREEN, "Import/Practice.swift": PLANTED}), ["--report"])
+        self.assertIn("1  Import -> Screens", out)
         self.assertIn("1  upward references in 1 pairs of folders", out)
-
-    def test_the_bottom_of_the_order_reaches_nothing_above_it(self):
-        bottom = {"Domain"}
-        self.assertEqual(order.ORDER[:1], ["Domain"])
-        bad = [line for line in order.findings(order.read_app(order.ROOT)) if line.split("/")[2] in bottom]
-        self.assertEqual(bad, [])
 
     def test_every_folder_of_the_app_is_in_the_order(self):
         self.assertEqual([line for line in order.findings(order.read_app(order.ROOT)) if "is not in the folder order" in line], [])

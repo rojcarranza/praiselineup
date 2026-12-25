@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-374, the captain's decision): when a leader edits a published setlist, it returns to draft until the leader publishes

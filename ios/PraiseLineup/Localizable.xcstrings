@@ -145,7 +145,9 @@
         }
       }
     },
-    " ": {},
+    " ": {
+      "extractionState": "manual"
+    },
     " ›": {},
     "%@ %@": {},
     "%@ (bass)": {
@@ -1608,6 +1610,7 @@
       }
     },
     "Band": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -1917,6 +1920,7 @@
       }
     },
     "Church": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -2433,6 +2437,7 @@
       }
     },
     "Edit parts": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -2474,6 +2479,7 @@
       }
     },
     "Edit who plays": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -2671,6 +2677,7 @@
       }
     },
     "Gig": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -2681,6 +2688,7 @@
       }
     },
     "Gigs": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -3241,6 +3249,7 @@
       }
     },
     "Leader": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -3445,6 +3454,7 @@
       }
     },
     "Member": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -3715,6 +3725,7 @@
       }
     },
     "Next gig": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -3990,6 +4001,7 @@
       }
     },
     "Not the band's key": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -4000,6 +4012,7 @@
       }
     },
     "Not the team key": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -4010,6 +4023,7 @@
       }
     },
     "Note": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -4072,6 +4086,7 @@
       }
     },
     "Nothing in the feed yet. Share a devotion, a prayer request or anything else with the team.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -4082,6 +4097,7 @@
       }
     },
     "Nothing in the feed yet. Share a note with the band, or a leader can pin an announcement.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -5039,6 +5055,7 @@
       }
     },
     "Rehearsal": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -5101,6 +5118,7 @@
       }
     },
     "Remove gig": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -5121,6 +5139,7 @@
       }
     },
     "Remove rehearsal": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -5131,6 +5150,7 @@
       }
     },
     "Remove service": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -5162,6 +5182,7 @@
       }
     },
     "Remove this gig": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -5182,6 +5203,7 @@
       }
     },
     "Remove this rehearsal": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -5192,6 +5214,7 @@
       }
     },
     "Remove this service": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -5538,6 +5561,7 @@
       }
     },
     "Service": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -5548,6 +5572,7 @@
       }
     },
     "Set %lld": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -5701,6 +5726,7 @@
       }
     },
     "Share a note with your band": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -5742,6 +5768,7 @@
       }
     },
     "Share with your team": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -6337,6 +6364,7 @@
       "extractionState": "manual"
     },
     "Sunday": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -6441,6 +6469,7 @@
       }
     },
     "Team": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -6731,6 +6760,7 @@
       }
     },
     "This Sunday": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -7312,6 +7342,7 @@
       }
     },
     "band": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -7322,6 +7353,7 @@
       }
     },
     "church": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -7353,6 +7385,7 @@
       }
     },
     "team": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -7394,6 +7427,7 @@
       }
     },
     "this Sunday": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -7404,6 +7438,7 @@
       }
     },
     "this gig": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -7446,6 +7481,7 @@
       }
     },
     "“Sing to him a new song; play skillfully, and shout for joy.” Psalm 33:3": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -7776,6 +7812,7 @@
       }
     },
     "This event has a word that is not allowed. Change it and try again.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -8386,6 +8423,7 @@
       }
     },
     "%lld of 1 song ready": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -8396,6 +8434,7 @@
       }
     },
     "%lld of %lld songs ready": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -8406,6 +8445,7 @@
       }
     },
     "You're ready: the song": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -8416,6 +8456,7 @@
       }
     },
     "You're ready: all %lld songs": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -8986,6 +9027,7 @@
       }
     },
     "Keys": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9276,6 +9318,7 @@
       }
     },
     "Post": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9286,6 +9329,7 @@
       }
     },
     "Announcement": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9296,6 +9340,7 @@
       }
     },
     "Now": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9306,6 +9351,7 @@
       }
     },
     "%lldm": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9316,6 +9362,7 @@
       }
     },
     "%lldh": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9326,6 +9373,7 @@
       }
     },
     "Yesterday": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9406,6 +9454,7 @@
       }
     },
     "A teammate": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9426,6 +9475,7 @@
       }
     },
     "Run-through at 9:15. Ruth, the click is on in-ears this week.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9436,6 +9486,7 @@
       }
     },
     "Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9446,6 +9497,7 @@
       }
     },
     "Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9456,6 +9508,7 @@
       }
     },
     "Please pray for my mum's surgery on Thursday.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9466,6 +9519,7 @@
       }
     },
     "A thought for this week as we learn Be Thou My Vision together.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -9476,6 +9530,7 @@
       }
     },
     "“Behold, I am making all things new.” Revelation 21:5": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13042,6 +13097,7 @@
       }
     },
     "Cross": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13052,6 +13108,7 @@
       }
     },
     "Dove": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13062,6 +13119,7 @@
       }
     },
     "Bible": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13072,6 +13130,7 @@
       }
     },
     "Praise": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13082,6 +13141,7 @@
       }
     },
     "Flame": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13092,6 +13152,7 @@
       }
     },
     "Heart": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13122,6 +13183,7 @@
       }
     },
     "Sunrise": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13132,6 +13194,7 @@
       }
     },
     "Star": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13142,6 +13205,7 @@
       }
     },
     "House": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13152,6 +13216,7 @@
       }
     },
     "Leaf": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13162,6 +13227,7 @@
       }
     },
     "Mountain": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13172,6 +13238,7 @@
       }
     },
     "Water": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13182,6 +13249,7 @@
       }
     },
     "Music note": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13192,6 +13260,7 @@
       }
     },
     "Microphone": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13202,6 +13271,7 @@
       }
     },
     "Guitars": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13212,6 +13282,7 @@
       }
     },
     "Wave": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13222,6 +13293,7 @@
       }
     },
     "Your mark on %@ was removed: the team changed it to %@.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13232,6 +13304,7 @@
       }
     },
     "Your mark on %@ was removed: the team took that chord out.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13242,6 +13315,7 @@
       }
     },
     "Your marks on %@ and %@ were removed: the team changed those chords.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -13252,6 +13326,7 @@
       }
     },
     "This post has a word that is not allowed in a group feed. Change it and try again.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -14766,6 +14841,7 @@
       }
     },
     "Song request": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -15126,6 +15202,7 @@
       }
     },
     "Use letters, numbers, spaces and ' ’ - . , & ( ) only.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -15136,6 +15213,7 @@
       }
     },
     "Use %lld characters or fewer.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -15146,6 +15224,7 @@
       }
     },
     "Include at least one letter or number.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -15156,6 +15235,7 @@
       }
     },
     "Another tab already has this name.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -15226,6 +15306,7 @@
       }
     },
     "%@ to %@": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -15766,6 +15847,7 @@
       }
     },
     "This name has a word that is not allowed in a group. Change it and try again.": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -16196,6 +16278,7 @@
       }
     },
     "Catalog": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -16206,6 +16289,7 @@
       }
     },
     "Licensed from %@ for churches using PraiseLineup": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -16216,6 +16300,7 @@
       }
     },
     "Licensed from %@ for churches using PraiseLineup until %@": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -17575,6 +17660,7 @@
       }
     },
     "%@ %lld times": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -17585,6 +17671,7 @@
       }
     },
     "Song order: %@": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -17655,6 +17742,7 @@
       }
     },
     "Learning": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -17665,6 +17753,7 @@
       }
     },
     "Can play": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
@@ -17675,6 +17764,7 @@
       }
     },
     "By heart": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {

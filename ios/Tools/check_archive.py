@@ -47,6 +47,9 @@ TEST_ONLY_NAMES = ("seedAppleMusicLink", "seedSharedInk", "seedGroupEvents", "se
 # The ChordDiagrams package's resource bundle and what it must hold (ios/Packages/ChordDiagrams/Package.swift lists the same resources).
 CHORD_BUNDLE = "ChordDiagrams_ChordDiagrams.bundle"
 CHORD_RESOURCES = ("ChordShapes.json", "UkuleleShapes.json", "chords-db-LICENSE.txt")
+# The resource bundle of the Domain package's StarterSongs target, which holds the starter songs (ios/Packages/Domain/Package.swift).
+STARTER_BUNDLE = "Domain_StarterSongs.bundle"
+STARTER_RESOURCES = ("StarterLibrary.json",)
 DSYM = "dSYMs"
 # The nightly's own Infisical login (a machine identity with Universal Auth, read-only on the app's project), kept in the nightly folder
 # as one KEY=value line for each of IDENTITY_KEYS, the names `infisical login --method=universal-auth` reads them under.
@@ -102,14 +105,24 @@ def check_privacy_manifest(archive):
     return [f"the app's PrivacyInfo.xcprivacy lacks {', '.join(missing)}"] if missing else []
 
 
-def check_chord_resources(archive):
-    """The chord shapes and their licence ship in the ChordDiagrams package's resource bundle, which Bundle.module reads. Where Xcode puts the
-    bundle depends on how it links the package (in the app, or inside a framework), so it is looked for under the whole app."""
+def check_bundle(archive, bundle, resources, absent):
+    """A package's resource bundle, which Bundle.module reads, and what it must hold. Where Xcode puts the bundle depends on how it links the
+    package (in the app, or inside a framework), so it is looked for under the whole app."""
     for folder, _, _ in os.walk(os.path.join(archive, APP)):
-        if os.path.basename(folder) == CHORD_BUNDLE:
-            missing = [name for name in CHORD_RESOURCES if not os.path.isfile(os.path.join(folder, name))]
-            return [f"the app's {CHORD_BUNDLE} lacks {', '.join(missing)}"] if missing else []
-    return [f"the app holds no {CHORD_BUNDLE}, so the chord diagrams find no shapes"]
+        if os.path.basename(folder) == bundle:
+            missing = [name for name in resources if not os.path.isfile(os.path.join(folder, name))]
+            return [f"the app's {bundle} lacks {', '.join(missing)}"] if missing else []
+    return [f"the app holds no {bundle}, so {absent}"]
+
+
+def check_chord_resources(archive):
+    """The chord shapes and their licence ship in the ChordDiagrams package's resource bundle."""
+    return check_bundle(archive, CHORD_BUNDLE, CHORD_RESOURCES, "the chord diagrams find no shapes")
+
+
+def check_starter_resources(archive):
+    """The starter songs ship in the resource bundle of the Domain package's StarterSongs target."""
+    return check_bundle(archive, STARTER_BUNDLE, STARTER_RESOURCES, "the Songbook lists no songs")
 
 
 def check_extensions(archive):
@@ -175,7 +188,7 @@ def check_switches(source):
 def check(archive, source):
     """Every failed check of the archive, as one sentence each."""
     return (check_ids(archive) + check_live_server(archive, source) + check_privacy_manifest(archive)
-            + check_chord_resources(archive) + check_extensions(archive) + check_test_only_code(archive) + check_switches(source))
+            + check_chord_resources(archive) + check_starter_resources(archive) + check_extensions(archive) + check_test_only_code(archive) + check_switches(source))
 
 
 def identity_env(nightly_home):

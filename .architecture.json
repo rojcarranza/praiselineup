@@ -8,7 +8,7 @@
     { "name": "app", "path": "ios/PraiseLineup", "about": "The app: screens, songs, dates, sync and audio", "group": "On the phone" },
     { "name": "widget", "path": "ios/PraiseLineupWidget", "about": "The widget and Live Activity for this Sunday", "group": "On the phone" },
     { "name": "notification extension", "path": "ios/PraiseLineupNotifications", "about": "Fetches a date's details when a push arrives", "group": "On the phone" },
-    { "name": "packages", "path": "ios/Packages", "about": "ChordKit, ChordDiagrams and PracticeAudio, local Swift packages the app builds on; they share one map, ios/Packages/.architecture.json", "group": "On the phone" },
+    { "name": "packages", "path": "ios/Packages", "about": "ChordKit, ChordDiagrams, PracticeAudio and Domain, local Swift packages the app builds on; they share one map, ios/Packages/.architecture.json", "group": "On the phone" },
     { "name": "share extension", "path": "ios/PraiseLineupShare", "about": "The share sheet entry that reads a chord page and hands the song to the app", "group": "On the phone" }
   ],
   "outside": [
@@ -22,11 +22,11 @@
     { "from": "app", "to": "Apple and Google sign-in", "why": "gets a token the server trades for a session" },
     { "from": "app", "to": "Spotify and Apple Music", "why": "plays a song's recording" },
     { "from": "app", "to": "Calendar", "why": "writes the person's services as events" },
-    { "from": "app", "to": "packages", "why": "reads and writes charts, draws chord shapes and plays the click, pad and tuner" },
+    { "from": "app", "to": "packages", "why": "keeps its models and rules, reads and writes charts, draws chord shapes and plays the click, pad and tuner" },
     { "from": "app", "to": "widget", "why": "shares this Sunday through the app group" },
     { "from": "notification extension", "to": "app", "why": "reads and writes the shared reminder files" },
     { "from": "share extension", "to": "app", "why": "hands a saved song over through the app group and reads what the app offers in Add to" },
-    { "from": "share extension", "to": "packages", "why": "reads a chord page into a song with ChordKit" },
+    { "from": "share extension", "to": "packages", "why": "reads a chord page into a song with ChordKit and Domain" },
     { "from": "notification extension", "to": "server", "why": "fetches the date a push names" }
   ]
 }

@@ -4,6 +4,7 @@
 import Foundation
 import Testing
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-1097, saved fields decode a missing key as their default): the fixture is what the unchanged build (commit 013190a9, before this

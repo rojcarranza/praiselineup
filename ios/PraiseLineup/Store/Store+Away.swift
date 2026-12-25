@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// Away dates (PLS-327) in the store: this person's own list, one for every group, which goes to the server whole; and for a leader

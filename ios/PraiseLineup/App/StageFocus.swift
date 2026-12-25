@@ -1,4 +1,5 @@
 import AppIntents
+import Domain
 import SwiftUI
 import UserNotifications
 

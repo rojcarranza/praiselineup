@@ -56,11 +56,11 @@ flowchart LR
 ```
 ios/                 the iOS app, its extensions, tests and build and release scripts
   PraiseLineup/      the app target
-  Packages/          local Swift packages: ChordKit, ChordDiagrams and PracticeAudio
+  Packages/          local Swift packages, each with its own tests (swift test): ChordKit, ChordDiagrams, PracticeAudio and Domain
   PraiseLineupWidget/          the This Sunday widget and Live Activity
   PraiseLineupNotifications/   the reminder notification extension
   PraiseLineupShare/           the share extension that imports a chord page shared from Safari or Chrome
-  PraiseLineupTests/           unit tests
+  PraiseLineupTests/           unit tests that need the app
   PraiseLineupUITests/         UI tests
   Tools/             build, install, test, release and secret-scan scripts
   Config/            git-ignored client ids, written from Infisical

@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// Where a stage-mode song stands in a gig: its set and its place in that set (PRD 7.3 screen 9, "Set 1 · Song 1 of 5").

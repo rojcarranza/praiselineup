@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-492, change Conflict choice, answer conflict_deleted = bring-back): "Use mine never silently replaces a teammate's newer

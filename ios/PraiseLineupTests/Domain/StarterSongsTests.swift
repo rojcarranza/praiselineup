@@ -1,5 +1,7 @@
+import StarterSongs
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-21, the captain's words): "remove all the starter songs ... have a way to feature toggle the starter ... so i have

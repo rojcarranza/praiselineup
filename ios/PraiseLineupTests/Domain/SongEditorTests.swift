@@ -4,6 +4,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (captain's plan PRE-9, piece 6 done-when): "pasting the Amazing Grace text from PRD 7.5 and filling the credits saves a

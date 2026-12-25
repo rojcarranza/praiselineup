@@ -1,4 +1,5 @@
 import ChordKit
+import Domain
 import Foundation
 import Observation
 
@@ -452,13 +453,13 @@ final class Store {
         do {
             data = try encoder.encode(held)
         } catch {
-            StoreFile.log.fault("church.json could not be encoded, nothing saved: \(StoreFile.describe(error), privacy: .public)")
+            StoreFile.log.fault("church.json could not be encoded, nothing saved: \(PLLog.describe(error), privacy: .public)")
             return
         }
         do {
             try data.write(to: fileURL, options: .atomic)
         } catch {
-            StoreFile.log.error("church.json could not be written: \(StoreFile.describe(error), privacy: .public)")
+            StoreFile.log.error("church.json could not be written: \(PLLog.describe(error), privacy: .public)")
         }
     }
 

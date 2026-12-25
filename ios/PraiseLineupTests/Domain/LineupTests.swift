@@ -2,6 +2,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (captain's plan PRE-9, piece 6 done-when): "a lineup can be built, reordered and published, and a lineup tempo leaves

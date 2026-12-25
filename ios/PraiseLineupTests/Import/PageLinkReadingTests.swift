@@ -4,6 +4,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-1190, "Read this page"): when the chart box holds only a web address, the page is read on the device with the share panel's own

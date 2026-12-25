@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 // A group's mark (PLS-89): the icon and colour a person gave it. Colour never stands alone: the icon and the name always sit with it,

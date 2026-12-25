@@ -1,5 +1,7 @@
+import Domain
 import Foundation
 import Observation
+import StarterSongs
 
 /// Sends the outbox and fetches what changed (backend piece 6, tech spec 6). The store is always the source the screens read; this only
 /// moves it to and from the server: queued changes go first, in order, then one `/changes` call. A full refresh adds the members, the
@@ -154,7 +156,7 @@ final class SyncEngine {
                 own.on { $0.openGroupRefused() }
                 // A block on this group holds only this group's changes: the others still go.
                 do { try await flushOthers(besides: round.group) } catch {
-                    PLLog.sync.error("The other groups' changes were not sent: \(StoreFile.describe(error), privacy: .public)")
+                    PLLog.sync.error("The other groups' changes were not sent: \(PLLog.describe(error), privacy: .public)")
                 }
                 status.after(.roundEnded(.idle))
             } else if error.isUpdateRequired {

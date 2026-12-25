@@ -4,6 +4,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-587): two members of one group who share a name, such as two people the server named "Member" because their sign-in

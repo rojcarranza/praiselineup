@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-751 part 1, measure practice): each practice start says the kind of group open and how many days are left to the person's

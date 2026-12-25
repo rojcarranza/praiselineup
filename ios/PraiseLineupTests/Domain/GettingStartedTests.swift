@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-435, the captain: "i think we need to have like a guide on how to use the app like other apps like guiding how to navigate and

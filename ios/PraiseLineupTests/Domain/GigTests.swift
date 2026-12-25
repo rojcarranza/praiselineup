@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-4 piece 9, PRD M "Gigs, rehearsals and sets"): a date has a kind, a place and sets with a typed length;

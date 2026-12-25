@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-751's approved plan, part Today's practice): the first tab shows one or two songs to practise today, spread over the days left

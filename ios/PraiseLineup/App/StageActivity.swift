@@ -1,4 +1,5 @@
 import ActivityKit
+import Domain
 import Foundation
 
 /// Starts, updates and ends the "now and next" Live Activity for a running stage mode (PRD 6.3). It never prompts, makes no sound and

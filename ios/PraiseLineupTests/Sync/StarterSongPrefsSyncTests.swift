@@ -1,5 +1,7 @@
+import StarterSongs
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (the captain's words): "A person's key, capo, chord marks and added chords on a starter song reach their other phones and iPads,

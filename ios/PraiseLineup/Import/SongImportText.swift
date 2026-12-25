@@ -1,5 +1,6 @@
 import ChordKit
 import CoreGraphics
+import Domain
 import Foundation
 
 // The part of song import that reads chord text and groups songs for the review. It holds no file, PDF or picture code, so the share extension

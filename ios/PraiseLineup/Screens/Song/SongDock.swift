@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// The five-button dock under the chart (Key, Capo, Click, Lyrics or Chords, Display).

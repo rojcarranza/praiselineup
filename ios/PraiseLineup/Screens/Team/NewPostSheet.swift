@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// New post (design TeamScreen sheet): the words, and for the leader whether they are a post or an announcement, which pins to the top

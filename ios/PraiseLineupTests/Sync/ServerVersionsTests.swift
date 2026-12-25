@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-277, the captain's plan): "A song's Versions list reads the server's revision history (GET songs/{id}/revisions), so a leader

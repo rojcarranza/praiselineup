@@ -46,7 +46,8 @@
   "test_picker": "baseline tests",
   "picker": {
     "test_files": [
-      "ios/PraiseLineupTests/*Tests.swift"
+      "ios/PraiseLineupTests/*Tests.swift",
+      "ios/Packages/*/Tests/*Tests.swift"
     ],
     "run": "sh ios/Tools/gate_unit_tests.sh {only}",
     "run_all": "sh ios/Tools/gate_unit_tests.sh",

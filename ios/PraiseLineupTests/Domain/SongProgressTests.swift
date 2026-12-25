@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-975, from the owner's approved plan PLS-751): a private progress mark per song (Learning, Can play, By heart) that follows the

@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PRD 6.2 I, piece 1 acceptance): "Adding a 31st song of your own offers Plus instead of saving; a song added to a group

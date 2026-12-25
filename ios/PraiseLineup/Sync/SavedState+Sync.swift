@@ -1,5 +1,7 @@
 import ChordKit
+import Domain
 import Foundation
+import StarterSongs
 
 /// How the saved church state merges with the server's answers (backend piece 6). These are plain functions on the state, so the store
 /// changes it in one step and the tests can feed them real server answers without a network.

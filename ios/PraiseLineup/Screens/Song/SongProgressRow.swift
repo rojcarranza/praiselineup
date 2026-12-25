@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// The person's progress mark at the end of the song page's chart (PLS-975), above Mark ready, so the fitted chart keeps its room: the three

@@ -3,6 +3,7 @@
 import UIKit
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PRE-9 piece 3, done when): "a tap never leaves stage mode" and "arrow and page keys, which Bluetooth pedals send,

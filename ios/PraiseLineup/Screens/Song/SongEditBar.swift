@@ -1,4 +1,5 @@
 import ChordKit
+import Domain
 import SwiftUI
 
 /// The bar under the chart while editing: Undo, Redo and Revert, what stands unsaved, and Save on an `EditRowFit`, which keeps each of

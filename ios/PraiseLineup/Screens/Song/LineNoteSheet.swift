@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// A typed note on a line or a section's heading (PRD Q17): the person's own, which only they see, and what a leader shared there. A leader

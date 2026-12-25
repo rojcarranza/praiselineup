@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// What a test launch changes about `Store`, set by `AppDependencies` at start-up and empty for the app a person holds, so no

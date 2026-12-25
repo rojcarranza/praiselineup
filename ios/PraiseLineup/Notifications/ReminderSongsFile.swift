@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// Keeps `ReminderSongs` current for the notification extension that names a day-before reminder's songs (PLS-331): the titles of
@@ -19,7 +20,7 @@ enum ReminderSongsFile {
         do {
             try songs.write()
         } catch {
-            PLLog.notifications.error("The song names for the practice reminder could not be written: \(StoreFile.describe(error), privacy: .public)")
+            PLLog.notifications.error("The song names for the practice reminder could not be written: \(PLLog.describe(error), privacy: .public)")
         }
     }
 }

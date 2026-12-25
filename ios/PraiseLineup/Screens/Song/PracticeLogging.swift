@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// Logs practice on the song page while its click or band plays (Today's practice, PRD 6.2): the time played goes to this device's practice

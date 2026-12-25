@@ -3,6 +3,7 @@
 import OSLog
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-1097): "Log with os.Logger ... when Store.save() cannot encode or write ... never song words". The write is made to fail

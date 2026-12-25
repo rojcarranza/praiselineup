@@ -35,10 +35,10 @@ class ReleaseTests(ReleaseCase):
         self.assertEqual(release.check_notes(self.root, "1.0.0"), [])
 
     # PLS-822 (the captain chose "Switched off, on later (dark launch)"): every upload is a technical release, so the build's switches
-    # are named before the yes and in the tag, and a switch App Review is not told about stops the upload.
+    # are named before the yes and in the tag, and a switch App Review is not told about stops the upload; one in the Domain package counts.
     SWITCH_SOURCES = {
         "ios/PraiseLineup/Listen/ChordTimingMachine.swift": 'struct ChordTimingMachine: Equatable {\n    static let switchKey = "chord-timing"\n}\n',
-        "ios/PraiseLineup/Domain/LibraryHome.swift": 'enum LibraryHome {\n    static let switchKey = "library-home"\n    static let releaseEnabled = false\n}\n',
+        "ios/Packages/Domain/Sources/Domain/LibraryHome.swift": 'public enum LibraryHome {\n    public static let switchKey = "library-home"\n    public static let releaseEnabled = false\n}\n',
         "ios/PraiseLineup/Purchase/Payments.swift": 'enum Payments {\n    /// A later release sets releaseEnabled to true.\n    static let releaseEnabled = false\n}\n',
     }
     ALL_NOTES = "# Notes for Review\n\nIntro.\n\n## chord-timing\n\nTimes songs.\n\n## library-home\n\nLibraries first.\n\n## `LibraryHome.releaseEnabled`\n\nOff.\n\n## Payments.releaseEnabled\n\nNothing to buy.\n"

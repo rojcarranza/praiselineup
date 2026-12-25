@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// The team feed and this person's identity (PRD 6.1 G, 7.3 screens 18 to 21), kept in the church store on this device.

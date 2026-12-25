@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// The first save of one new song, date or event, by its local id (PLS-610, folded into PLS-418). A first save may reach the server

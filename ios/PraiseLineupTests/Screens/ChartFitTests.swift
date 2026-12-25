@@ -1,11 +1,13 @@
 // chart fit and wrapping (every hymn breaks only between words, the fit's row count against the chart drawn on a 3x and a 2x
 // screen, a set size stopping where every word fits its column, a word wider than its column wrapping inside it)
 
+import StarterSongs
 import SwiftUI
 import UIKit
 import XCTest
 
 @testable import ChordKit
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PRE-9 piece 2, done when): "each hymn fits one iPad screen held sideways at 14 pt and hiding notes reruns the fit".

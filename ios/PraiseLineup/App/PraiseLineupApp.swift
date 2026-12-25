@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 import UIKit
 
@@ -65,6 +66,11 @@ private struct SharedObjects: ViewModifier {
             .environment(\.songLaunch, deps.songLaunch)
             .environment(\.songEditorDemo, deps.songEditorDemo)
     }
+}
+
+extension PracticeModel {
+    /// The one practice model of this launch, kept in the launch's data root.
+    static let shared = PracticeModel(defaults: DataRoot.defaults)
 }
 
 /// Large titles in Newsreader Medium, inline titles in Figtree, on the linen background.

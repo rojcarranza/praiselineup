@@ -1,5 +1,7 @@
+import StarterSongs
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-765, the approved plan from PLS-764): Library opens on the person's libraries with one search across them, behind a switch

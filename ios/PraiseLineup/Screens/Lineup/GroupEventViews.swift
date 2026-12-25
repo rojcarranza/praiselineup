@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// A church event among the dates (PLS-309): a card marked Church event with its title, time and place, and no setlist. A tap opens its page.

@@ -1,4 +1,5 @@
 import AuthenticationServices
+import Domain
 import SwiftUI
 
 /// First run (PRD 7.3 screens 1 to 4): Welcome with no sign-in, How will you play? (Just me, a church team or a code), then

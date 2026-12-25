@@ -4,6 +4,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-649, "Import a chord page shared from Safari or Chrome"): the share panel waits for Save, hands the song to the app through

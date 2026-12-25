@@ -7,6 +7,12 @@ that the script build once per gate (PLS-1165). A fresh simulator copy for each 
 run alone still proves a test leans on no other test's setup. The runs below are the real script with stand-in xcrun, xcodebuild and
 caffeinate programs that log their arguments, and a stand-in `baseline` as the gate above the script.
 
+Issue #1262 ("Let logic tests run without the app on a simulator"): the local packages' tests run with `swift test` on the Mac. The
+GatePackages tests run the script with a stand-in `swift` too: an -only-testing argument naming a package's test target goes to swift
+test and copies no simulator, a full run tests every package and the app, and a package test that hangs is stopped at the allowance the
+gate gives a test (60 seconds, profile.json's unit_time_limit), as xcodebuild stops an app test. The stand-in prints lines XCTest and
+Swift Testing printed in a real `swift test` run of the Domain package.
+
 Run with: python3 ios/Tools/test_gate_unit_tests.py
 """
 
@@ -15,6 +21,7 @@ import shutil
 import stat
 import subprocess
 import tempfile
+import time
 import unittest
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -63,17 +70,27 @@ exit 0
 """
 XCODEBUILD = '#!/bin/sh\necho "xcodebuild $*" >> "$FAKE/log"\nexit ${FAKE_XCODEBUILD_STATUS:-0}\n'
 CAFFEINATE = "#!/bin/sh\nexit 0\n"
+# A stand-in swift that logs its arguments and prints $FAKE/swift-output, where a line "SLEEP <seconds>" waits instead.
+SWIFT = """#!/bin/sh
+echo "swift $*" >> "$FAKE/log"
+if [ -f "$FAKE/swift-output" ]; then
+  while IFS= read -r line; do
+    case $line in "SLEEP "*) sleep "${line#SLEEP }" ;; *) printf '%s\\n' "$line" ;; esac
+  done < "$FAKE/swift-output"
+fi
+exit ${FAKE_SWIFT_STATUS:-0}
+"""
 # Two runs one after the other, as the picker plans for a change that edits two test files.
 BASELINE = '#!/bin/sh\nsh ios/Tools/gate_unit_tests.sh -only-testing:PraiseLineupTests/ASomeTests\nsh ios/Tools/gate_unit_tests.sh -only-testing:PraiseLineupTests/BSomeTests\n'
 
 
-class GateUnitTests(unittest.TestCase):
+class GateFixture(unittest.TestCase):
     def setUp(self):
         self.scratch = os.path.realpath(tempfile.mkdtemp(prefix="gate-unit-"))
         self.addCleanup(shutil.rmtree, self.scratch, True)
         self.bin = os.path.join(self.scratch, "bin")
         os.makedirs(self.bin)
-        for name, text in (("xcrun", XCRUN), ("xcodebuild", XCODEBUILD), ("caffeinate", CAFFEINATE)):
+        for name, text in (("xcrun", XCRUN), ("xcodebuild", XCODEBUILD), ("caffeinate", CAFFEINATE), ("swift", SWIFT)):
             self.program(name, text)
         self.fake = os.path.join(self.scratch, "fake")
         os.makedirs(self.fake)
@@ -82,8 +99,12 @@ class GateUnitTests(unittest.TestCase):
         # The script runs from its own repository's root, so a copy of the tools folder keeps the real project untouched.
         self.repo = os.path.join(self.scratch, "repo")
         os.makedirs(os.path.join(self.repo, "ios", "Tools"))
-        for name in ("gate_unit_tests.sh", "make_gate_simulator.sh"):
+        for name in ("gate_unit_tests.sh", "make_gate_simulator.sh", "package_tests.py", "tsan_unit_tests.sh"):
             shutil.copy(os.path.join(TOOLS, name), os.path.join(self.repo, "ios", "Tools", name))
+        for package in ("ChordKit", "Domain"):
+            os.makedirs(os.path.join(self.repo, "ios", "Packages", package, "Tests", package + "Tests"))
+            with open(os.path.join(self.repo, "ios", "Packages", package, "Package.swift"), "w") as f:
+                f.write("// swift-tools-version: 6.2\n")
         self.tmp = os.path.join(self.scratch, "tmp")
         os.makedirs(self.tmp)
 
@@ -100,7 +121,7 @@ class GateUnitTests(unittest.TestCase):
         return env
 
     def run_script(self, command, **extra):
-        return subprocess.run(command, cwd=self.repo, env=self.env(**extra), capture_output=True, text=True, timeout=60)  # baseline:allow-test-process: the script under test is a shell script
+        return subprocess.run(command, cwd=self.repo, env=self.env(**extra), capture_output=True, text=True, timeout=120)  # baseline:allow-test-process: the script under test is a shell script
 
     def log(self):
         with open(os.path.join(self.fake, "log")) as f:
@@ -118,6 +139,8 @@ class GateUnitTests(unittest.TestCase):
         os.makedirs(folder)
         return self.run_script(["sh", self.program("baseline", BASELINE, folder), word], **extra)
 
+
+class GateUnitTests(GateFixture):
     def test_runs_of_one_gate_build_once(self):
         done = self.under_baseline("tests")
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -192,6 +215,83 @@ class GateUnitTests(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertEqual(os.listdir(os.path.join(self.tmp, "PL-gate-build")), [])
         self.assertEqual(len(self.calls("build-for-testing")), 2, "the next run builds again")
+
+
+class GatePackages(GateFixture):
+    """The local packages' tests run with `swift test`, never on a simulator (issue #1262)."""
+
+    def swift_calls(self):
+        return [line for line in self.log() if line.startswith("swift ")]
+
+    def package(self, name):
+        return os.path.join(self.repo, "ios", "Packages", name)
+
+    def test_a_run_naming_only_package_tests_copies_no_simulator_and_builds_no_app(self):
+        done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:DomainTests/PadTests"])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('Domain')} --filter ^DomainTests\\.PadTests(/|$)"])
+        self.assertFalse([line for line in self.log() if line.startswith(("xcodebuild", "xcrun simctl clone"))])
+
+    def test_a_full_run_tests_every_package_whole_and_the_app_target(self):
+        done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('ChordKit')}",
+                                              f"swift test --package-path {self.package('Domain')}"])
+        runs = [line for line in self.log() if line.startswith("xcodebuild") and line.endswith(" test")]
+        self.assertEqual(len(runs), 1)
+        self.assertIn("-only-testing:PraiseLineupTests ", runs[0])
+
+    def test_package_and_app_arguments_each_reach_only_their_own_runner(self):
+        done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:ChordKitTests",
+                                "-only-testing:PraiseLineupTests/SyncTests", "-only-testing:DomainTests/PadTests/testPadHoldsTheKey"])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('ChordKit')} --filter ^ChordKitTests\\.",
+                                              f"swift test --package-path {self.package('Domain')} --filter "
+                                              "^DomainTests\\.PadTests/testPadHoldsTheKey(\\(\\))?$"])
+        runs = [line for line in self.log() if line.startswith("xcodebuild") and line.endswith(" test")]
+        self.assertEqual(len(runs), 1)
+        self.assertIn("-only-testing:PraiseLineupTests/SyncTests", runs[0])
+        self.assertNotIn("DomainTests", runs[0])
+        self.assertNotIn("-only-testing:PraiseLineupTests ", runs[0])
+
+    def test_a_failed_package_run_fails_the_run_though_the_app_passed(self):
+        done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"], FAKE_SWIFT_STATUS="1")
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual(len([line for line in self.log() if line.startswith("xcodebuild") and line.endswith(" test")]), 1)
+
+    def test_the_thread_sanitizer_run_builds_the_packages_with_it_and_sets_no_limit(self):
+        done = self.run_script(["sh", "ios/Tools/tsan_unit_tests.sh"])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.swift_calls()[0], f"swift test --package-path {self.package('ChordKit')} --sanitize thread")
+        self.assertIn("-enableThreadSanitizer YES", [line for line in self.log() if line.startswith("xcodebuild")][0])
+
+    def output(self, *lines):
+        with open(os.path.join(self.fake, "swift-output"), "w") as f:
+            f.write("".join(line + "\n" for line in lines))
+
+    def test_a_package_test_that_runs_over_the_allowance_is_stopped_and_named(self):
+        self.output("Test Case '-[DomainTests.PadTests testPadHoldsTheKey]' started.", "SLEEP 30")
+        started = time.monotonic()
+        done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:DomainTests/PadTests"], PL_TEST_TIME_ALLOWANCE="1")
+        self.assertLess(time.monotonic() - started, 20)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("error: -[DomainTests.PadTests testPadHoldsTheKey] ran longer than 1 seconds, so the Domain run was stopped", done.stdout)
+
+    def test_a_swift_testing_case_line_starts_no_clock_of_its_own(self):
+        """A parameterized test's cases print a start but no end; their test's end stops the clock."""
+        self.output("◇ Test aSongsKeyGivesASoftPadOnItsRootWithNoThird(key:) started.",
+                    "◇ Test case passing 1 argument key → \"A\" to aSongsKeyGivesASoftPadOnItsRootWithNoThird(key:) started.",
+                    "✔ Test aSongsKeyGivesASoftPadOnItsRootWithNoThird(key:) with 17 test cases passed after 2.670 seconds.",
+                    "◇ Test theLoopPlaysOnWithoutAClick() started.", "✔ Test theLoopPlaysOnWithoutAClick() passed after 0.330 seconds.",
+                    "SLEEP 3", "✔ Test run with 5 tests in 1 suite passed after 3.612 seconds.")
+        done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:DomainTests/PadTests"], PL_TEST_TIME_ALLOWANCE="1")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_a_swift_testing_test_that_runs_over_the_allowance_is_stopped(self):
+        self.output("◇ Test theLoopPlaysOnWithoutAClick() started.", "SLEEP 30")
+        done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:DomainTests/PadTests"], PL_TEST_TIME_ALLOWANCE="1")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("error: theLoopPlaysOnWithoutAClick() ran longer than 1 seconds", done.stdout)
 
 
 class GateSimulatorRuntime(unittest.TestCase):

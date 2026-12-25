@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// The controls on the song page, around the chart: the Listen strip and the dock (or a drummer's tempo panel, or Edit chart's bar) under it,

@@ -4,6 +4,7 @@ import ChordKit
 import Observation
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-1091 item 6, second half): "Stop a write in one area redrawing screens that read another", as PLS-1086's program measured it with

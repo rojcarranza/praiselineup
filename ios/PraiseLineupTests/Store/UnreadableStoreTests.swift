@@ -2,6 +2,7 @@ import Foundation
 import OSLog
 import Testing
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (issue #1181): a `church.json` this build cannot decode or read is kept as it was and the failure is logged, instead of an empty

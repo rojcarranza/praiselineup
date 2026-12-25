@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// The song page's top bar: the full-screen button, giving the song to a group, sharing it as text, the more menu, Draw with its Undo, Redo

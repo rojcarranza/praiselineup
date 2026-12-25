@@ -2,6 +2,7 @@
 
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-1102, the captain's choice "Add a unit test that writes each field and expects a redraw"): every stored field of `SavedState`,

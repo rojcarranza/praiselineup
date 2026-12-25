@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// Screen 23, for the owner's account only: counts, announcements, the maintenance message and minimum version, feature switches, the

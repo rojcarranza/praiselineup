@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// The share panel: the song PraiseLineup read from the page, where it will go, and Save. Built from the app's own parts (sheet header, list rows,

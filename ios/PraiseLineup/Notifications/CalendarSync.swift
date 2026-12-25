@@ -1,3 +1,4 @@
+import Domain
 import EventKit
 import Foundation
 import Observation
@@ -261,7 +262,7 @@ final class CalendarSync {
             defaults.set(try JSONEncoder().encode(written), forKey: "calendarWritten")
         } catch {
             PLLog.notifications.error(
-                "The calendar events written could not be encoded, so they were not saved: \(StoreFile.describe(error), privacy: .public)"
+                "The calendar events written could not be encoded, so they were not saved: \(PLLog.describe(error), privacy: .public)"
             )
         }
     }

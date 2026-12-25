@@ -1,10 +1,11 @@
+import Domain
 import MusicKit
 import SwiftUI
 
 /// Listen for everyone who has not connected Spotify: the song's recording from the person's own Apple Music, played here with the chart on screen.
 /// Same pick-once flow as Spotify: search the title, up to 10 results with the performer, the pick is remembered on this device.
 struct AppleMusicListen: View {
-    let song: Song
+    let song: Domain.Song
     /// Which of the song's two picks this shows: the recording, or its sing-along version.
     var mode: RecordingMode = .recording
     var chartKey = ""
@@ -21,7 +22,7 @@ struct AppleMusicListen: View {
     private let store = RememberedRecordings()
 
     init(
-        song: Song, mode: RecordingMode = .recording, chartKey: String = "", singerKeys: [String] = [], startsChanging: Bool = false,
+        song: Domain.Song, mode: RecordingMode = .recording, chartKey: String = "", singerKeys: [String] = [], startsChanging: Bool = false,
         onClose: @escaping () -> Void
     ) {
         self.song = song

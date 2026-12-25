@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-492 plan, change 14 Import run; build-plan.md): an import can be cancelled, a second run is refused while one is going, a late

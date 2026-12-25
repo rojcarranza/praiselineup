@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 22, "Ready marks are kept for each date's song ... old marks show on new setlists"): a ready mark belongs to

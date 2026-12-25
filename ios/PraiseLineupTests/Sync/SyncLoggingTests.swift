@@ -3,6 +3,7 @@
 import OSLog
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-1097): "Log ... when sync cannot decode or send ... Log key names, ids and error kinds as public; never song words, names or post text".

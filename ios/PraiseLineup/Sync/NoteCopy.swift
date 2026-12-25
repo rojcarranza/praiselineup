@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 // The server's copy of one of this person's song notes (PLS-422, from the PLS-400 check). A drawing layer and a typed note are the same

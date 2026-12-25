@@ -8,9 +8,10 @@ Swift Testing suite. A file that uses XCTest and holds no main-actor test has no
 .baseline-lint-known lists it (the files written before the rule).
 
 A file passes when it names no XCTest class, or when it marks code `@MainActor`, or when it extends a test class the folder's
-other files mark `@MainActor` (SyncTestCase). Folders under PraiseLineupTests are all read.
+other files mark `@MainActor` (SyncTestCase). Folders under PraiseLineupTests are all read, and so is each local package's Tests folder
+(ios/Packages/<package>/Tests), whose tests `swift test` runs on the Mac.
 
-  check_test_actors.py     check the working copy's Swift files in ios/PraiseLineupTests
+  check_test_actors.py     check the working copy's Swift files in ios/PraiseLineupTests and ios/Packages/*/Tests
 Stdlib only, so the gate needs nothing installed.
 """
 
@@ -22,6 +23,7 @@ import sys
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True,
                       cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
 FOLDER = "ios/PraiseLineupTests/"
+PACKAGES = "ios/Packages/"
 CLASS = re.compile(r"\bclass\s+(\w+)\s*:\s*([^{]*)")
 MAIN_ACTOR_CLASS = re.compile(r"@MainActor\s+(?:(?:open|public|internal|final)\s+)*class\s+(\w+)")
 MAIN_ACTOR = re.compile(r"@MainActor\b")
@@ -67,14 +69,22 @@ def findings(files):
     return bad
 
 
+def test_folders(root):
+    """The app's unit test folder and each local package's Tests folder."""
+    packages = os.path.join(root, PACKAGES)
+    names = sorted(os.listdir(packages)) if os.path.isdir(packages) else []
+    return [os.path.join(root, FOLDER)] + [os.path.join(packages, name, "Tests") for name in names]
+
+
 def read_folder(root):
-    """Every Swift file under the unit test folder of a working copy, by path from its top."""
+    """Every Swift file under the unit test folders of a working copy, by path from its top."""
     files = {}
-    for folder, _, names in os.walk(os.path.join(root, FOLDER)):
-        for name in names:
-            if name.endswith(".swift"):
-                with open(os.path.join(folder, name), encoding="utf-8") as fh:
-                    files[os.path.relpath(os.path.join(folder, name), root).replace(os.sep, "/")] = fh.read()
+    for top in test_folders(root):
+        for folder, _, names in os.walk(top):
+            for name in names:
+                if name.endswith(".swift"):
+                    with open(os.path.join(folder, name), encoding="utf-8") as fh:
+                        files[os.path.relpath(os.path.join(folder, name), root).replace(os.sep, "/")] = fh.read()
     return files
 
 

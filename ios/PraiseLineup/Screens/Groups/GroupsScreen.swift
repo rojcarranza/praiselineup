@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// The fourth tab for a person in two or more groups (PRD 7.3 screen 32): their groups, and ways to play with others.

@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-214 piece 3, the captain's "Follow the design"): Welcome says "Make a joyful noise." under the lockup and no longer

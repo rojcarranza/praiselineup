@@ -3,6 +3,7 @@
 import XCTest
 import os
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (captain's backend plan, piece 5): real sign-in, create church, join by code or link, members, hand-over and

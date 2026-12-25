@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// Where the app talks to. Debug builds use the test server, Release builds (TestFlight, App Store) the live one;
@@ -131,7 +132,7 @@ struct APIClient: Sendable {
         let data = try await raw(method, path, body)
         do { return try Self.decoder.decode(R.self, from: data) } catch {
             PLLog.sync.error(
-                "\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) answer not decoded: \(StoreFile.describe(error), privacy: .public)"
+                "\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) answer not decoded: \(PLLog.describe(error), privacy: .public)"
             )
             throw APIError(status: nil, message: "The server answered in a way this version cannot read.", unreadable: true)
         }
@@ -153,7 +154,7 @@ struct APIClient: Sendable {
         let answer = try await raw(method, path, nil, sending: (data, contentType))
         do { return try Self.decoder.decode(R.self, from: answer) } catch {
             PLLog.sync.error(
-                "\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) answer not decoded: \(StoreFile.describe(error), privacy: .public)"
+                "\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) answer not decoded: \(PLLog.describe(error), privacy: .public)"
             )
             throw APIError(status: nil, message: "The server answered in a way this version cannot read.")
         }
@@ -178,7 +179,7 @@ struct APIClient: Sendable {
         let response: URLResponse
         do { (data, response) = try await session.data(for: request) } catch {
             PLLog.sync.error(
-                "\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) was not sent: \(StoreFile.describe(error), privacy: .public)"
+                "\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) was not sent: \(PLLog.describe(error), privacy: .public)"
             )
             throw APIError(status: nil, message: "You are offline, or the server cannot be reached.")
         }

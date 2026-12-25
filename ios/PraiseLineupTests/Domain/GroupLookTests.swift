@@ -3,6 +3,7 @@
 import UIKit
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (captain, PLS-89): "I want to be able to change icons of the churches and change colors so I don't confuse the churches." Each person
