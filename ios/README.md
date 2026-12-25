@@ -22,6 +22,11 @@ swift test --package-path ios/Packages/Domain
 python3 ios/Tools/package_tests.py   # every package, as the gate runs them
 ```
 
+The app's builds stay in the checkout, in `DerivedData/` at its root (git ignores it), so removing a checkout removes its builds; Xcode's own default is a folder per checkout in `~/Library/Developer/Xcode/DerivedData` that nothing removes.
+`ios/Tools/build_in_checkout.sh` sets this in the checkout's own Xcode settings of the project, and `gate_unit_tests.sh`, `task_simulator.sh run` and `up`, `compare_screenshots.sh`, `with_local_server.sh` and `with_share_page.sh` run it first (`python3 ios/Tools/test_build_in_checkout.py` tests this with the real `xcodebuild`).
+Run it by hand once in a new checkout before a bare `xcodebuild` or before opening the project in Xcode.
+A build that names `-derivedDataPath`, as the nightly run and the release scripts do, still goes there, and a build location you chose in Xcode stays.
+
 The app, unit-test and UI-test targets build in Swift 6 language mode (`SWIFT_VERSION = 6.0` on each target in the project file), so the compiler refuses data races it can see.
 The unit tests' `SyncStub` route closures belong to the main actor: the URL loading thread waits on the main actor to run each one, so a route must not block on the main queue itself.
 `StubServer` and `SyncStub` each keep their routes, their log of requests and the rest of their state behind one lock, since a test and the URL loading threads both read and write them; a `SyncStub` route runs outside the lock.

@@ -18,6 +18,7 @@ set -u
 
 [ "$#" -gt 0 ] || { echo "usage: with_local_server.sh <command> [arguments]" >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
+sh "$here/build_in_checkout.sh" || exit 1
 if [ -n "${PL_BACKEND_DIR:-}" ]; then
   # A checkout named by the caller (the nightly run's own checkout of origin/main, a backend change under test) is run as it is.
   backend="$PL_BACKEND_DIR"

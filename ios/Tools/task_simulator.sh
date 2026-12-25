@@ -27,6 +27,7 @@
 # At most two PL-<id> simulators run at once on this Mac, for all its tasks together. run and up boot theirs only once fewer
 # than two others run; until then they wait in one line, first come, first served, and name the simulators they wait for.
 # A simulator up booted keeps its place until down, or until a waiting run finds its task closed.
+# run and up also set the checkout's builds to stay inside it (build_in_checkout.sh), so they go when the checkout goes.
 # A simulator list that cannot be read stops every command with an error and changes nothing: under heavy load
 # simctl can print a list that leaves out a simulator, and that must never read as "there is no such simulator". Only a
 # command already waiting in the line keeps its place and reads the list again.
@@ -303,6 +304,7 @@ boot_named() {
 
 cmd_up() {
   find_named
+  sh "$here/build_in_checkout.sh"
   take_place
   boot_named
   echo "$udid"
@@ -322,6 +324,7 @@ finish_run() {
 
 cmd_run() {
   find_named
+  sh "$here/build_in_checkout.sh"
   # Before the traps: a run stopped while it waits has no simulator to shut down.
   take_place
   trap finish_run EXIT

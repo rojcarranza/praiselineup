@@ -11,6 +11,7 @@
 set -u
 [ "$#" -gt 0 ] || { echo "usage: with_share_page.sh <command> [arguments]" >&2; exit 2; }
 here="$(cd "$(dirname "$0")/.." && pwd)"
+sh "$here/Tools/build_in_checkout.sh" || exit 1
 port=$(python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
 python3 -I -m http.server "$port" --bind 127.0.0.1 --directory "$here/PraiseLineupTests/Fixtures" > /dev/null 2>&1 &
 server=$!

@@ -55,8 +55,8 @@ Set the toolchain first: `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/
 Unit tests, as `ios/Tools/gate_unit_tests.sh` runs them, on a simulator of your own:
 
 ```sh
-xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
-  -destination 'platform=iOS Simulator,id=<udid>' -only-testing:PraiseLineupTests test
+sh ios/Tools/task_simulator.sh run -- xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
+  -destination 'platform=iOS Simulator,id={udid}' -only-testing:PraiseLineupTests test
 ```
 
 UI tests use the same command with `-only-testing:PraiseLineupUITests`, or one suite, on an iPhone 18 Pro; read the `ios-tests` skill before running them.
@@ -71,6 +71,8 @@ A plan that needs a whole stage before merge says why and how many hours it take
 The nightly run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on an Apple silicon Mac.
 A change to the check itself, or a task chasing a failed Mac row of the nightly, runs it by hand: it signs with the Mac's development certificate, so ask the owner first (`ios/README.md`, "The Mac smoke check").
 
+- A checkout's app builds stay in its own `DerivedData/`, so removing the checkout removes them: the scripts that build run `ios/Tools/build_in_checkout.sh`, which sets that for the checkout.
+  Before a bare `xcodebuild` in a checkout where none of them has run, run it yourself; without it the build goes to `~/Library/Developer/Xcode/DerivedData`, where nothing removes it.
 - Run through the scheme, never a bare `-xctestrun`: the scheme's pre-actions set the simulator up, and without them the UI results are wrong.
 - Never pick `PL-gate iPhone 18 Pro` or a `PL-gate run` copy: the gate runs each unit test run on its own copy of the first (`ios/Tools/make_gate_simulator.sh`) and deletes the copies.
 

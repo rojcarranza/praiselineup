@@ -70,6 +70,7 @@ fi
 [ -n "$everything" ] || [ -n "$app_only" ] || exit "$status"
 
 sh ios/Tools/make_gate_simulator.sh || exit 1
+sh ios/Tools/build_in_checkout.sh || exit 1
 
 # Whether process $1 is `baseline tests`: the program itself, or an interpreter running a path that ends in /baseline. The whole command
 # line is matched, not split into words, because a path may hold a space, such as under a folder named Application Support. A shell
@@ -122,7 +123,7 @@ if [ -z "$gate" ]; then
   exit "$status"
 fi
 
-# The build goes to the project's usual derived data, so it stays incremental from one gate to the next.
+# The build stays in the checkout's DerivedData/ (build_in_checkout.sh), so it is incremental from one gate to the next.
 marker=$builds/$gate
 if [ ! -f "$marker" ]; then
   xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" build-for-testing || exit 1

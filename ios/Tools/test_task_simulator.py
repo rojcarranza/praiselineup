@@ -226,9 +226,9 @@ class ScratchSimulators(unittest.TestCase):
             return f.read()
 
     def copy_scripts(self, tools):
-        """Copies the script, and the two it runs on a new simulator, to tools; returns the script's path there."""
+        """Copies the script and the ones it runs to tools; returns the script's path there."""
         os.makedirs(tools)
-        for script in ("task_simulator.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh"):
+        for script in ("task_simulator.sh", "build_in_checkout.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh"):
             shutil.copy(os.path.join(TOOLS, script), tools)
         return os.path.join(tools, "task_simulator.sh")
 
