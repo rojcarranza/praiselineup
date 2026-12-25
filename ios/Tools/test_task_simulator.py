@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for task_simulator.sh: how it reads the simulator list (issue #137), what counts as a run using a simulator and
-the run command (issue #635), and the runtime a new simulator runs (issue #944).
+the run command (issue #635), the runtime a new simulator runs (issue #944), and the line that lets two task simulators
+run at once (issue #1287).
 
 Intent (issue #137): `task_simulator.sh up`, `down` and `delete` stop with an error when the simulator list cannot
 be read, instead of acting as if the task's simulator did not exist. Under heavy load `down` printed
@@ -18,8 +19,10 @@ import json
 import os
 import plistlib
 import shutil
+import signal
 import subprocess
 import tempfile
+import threading
 import unittest
 import uuid
 from datetime import datetime, timezone
@@ -60,7 +63,10 @@ XCRUN = """#!/bin/sh
 # Stands in for xcrun simctl: prints $PL_LIST for `simctl list devices` (or fails as simctl does when
 # $PL_LIST_STATUS is set) and $PL_RUNTIMES for `simctl list -j runtimes available`, and notes every other simctl
 # command in $PL_MARKS. create, boot and shutdown change the list as simctl's would: a new simulator is listed shut down,
-# and boot and shutdown change its state.
+# and boot and shutdown change its state, one change at a time, as runs at the same time share the list.
+change() {
+  lockf -k "$PL_LIST.lock" sh -c 'sed "$1" "$2" > "$2.new" && mv "$2.new" "$2"' sh "$1" "$PL_LIST"
+}
 case "$1 $2 $3" in
   "simctl list devices")
     if [ -n "$PL_LIST_STATUS" ]; then
@@ -83,10 +89,8 @@ case "$1 $2" in
   "simctl create")
     echo "    $3 ($PL_NEW_UDID) (Shutdown) " >> "$PL_LIST"
     echo "$PL_NEW_UDID" ;;
-  "simctl boot")
-    sed "s/($3) (Shutdown)/($3) (Booted)/" "$PL_LIST" > "$PL_LIST.new" && mv "$PL_LIST.new" "$PL_LIST" ;;
-  "simctl shutdown")
-    sed "s/($3) (Booted)/($3) (Shutdown)/" "$PL_LIST" > "$PL_LIST.new" && mv "$PL_LIST.new" "$PL_LIST" ;;
+  "simctl boot") change "s/($3) (Shutdown)/($3) (Booted)/" ;;
+  "simctl shutdown") change "s/($3) (Booted)/($3) (Shutdown)/" ;;
   "simctl spawn") case "$*" in *"launchctl print"*) exit 1 ;; esac ;;
 esac
 exit 0
@@ -172,14 +176,17 @@ class ScratchSimulators(unittest.TestCase):
             PL_PS=self.ps_file,
             PL_RUNTIMES=self.runtimes_file,
             PL_NEW_UDID=NEW_UDID,
+            PL_SIM_POLL="0.1",
         )
         for name in ("PL_LIST_STATUS", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL",
                      "PL_PS_REAL", "PL_SIM_RUNTIME"):
             self.env.pop(name, None)
 
     def reads(self, text):
-        with open(self.list_file, "w") as f:
+        # Moved into place whole, as a run waiting in the line reads the list meanwhile.
+        with open(self.list_file + ".next", "w") as f:
             f.write(text)
+        os.replace(self.list_file + ".next", self.list_file)
 
     def has_runtimes(self, runtimes):
         with open(self.runtimes_file, "w") as f:
@@ -233,11 +240,12 @@ class TaskWorkingCopy(ScratchSimulators):
         super().setUp()
         self.script = self.copy_scripts(os.path.join(self.tmp.name, "clone", "ios", "Tools"))
 
+    def run_command(self, *words, **options):
+        return subprocess.run(["sh", self.script, *words], env=self.env, capture_output=True, text=True, timeout=60,
+                              **options)
+
     def run_script(self, command, *options):
-        return subprocess.run(
-            ["sh", self.script, command, "--task", TASK, *options], env=self.env, capture_output=True, text=True,
-            timeout=60
-        )
+        return self.run_command(command, "--task", TASK, *options)
 
 
 class TaskSimulatorList(TaskWorkingCopy):
@@ -352,11 +360,10 @@ class RunsOnTheSimulator(TaskWorkingCopy):
     """What counts as a run using the task's simulator, and run, which boots it only for its program."""
 
     def run_sweep(self):
-        return subprocess.run(["sh", self.script, "sweep"], env=self.env, capture_output=True, text=True, timeout=60)
+        return self.run_command("sweep")
 
     def run_program(self, *program, **options):
-        return subprocess.run(["sh", self.script, "run", "--task", TASK, "--", *program], env=self.env,
-                              capture_output=True, text=True, timeout=60, **options)
+        return self.run_command("run", "--task", TASK, "--", *program, **options)
 
     def test_down_and_sweep_shut_down_a_simulator_whose_run_only_waits_in_the_line(self):
         self.runs(WAITING)
@@ -474,8 +481,7 @@ class ClosedTaskSimulators(TaskWorkingCopy):
 
     def test_run_deletes_the_simulator_of_a_closed_task_before_the_program_starts(self):
         self.open_task(OPEN_ID)
-        result = subprocess.run(["sh", self.script, "run", "--task", TASK, "--", "xcodebuild", "x"], env=self.env,
-                                capture_output=True, text=True, timeout=60)
+        result = self.run_script("run", "--", "xcodebuild", "x")
         self.assertEqual(result.returncode, 0, result.stderr)
         marks = self.changes().splitlines()
         self.assertLess(marks.index(f"simctl delete {CLOSED_UDID}"), marks.index("xcodebuild x"))
@@ -559,6 +565,163 @@ class NewSimulatorRuntime(TaskWorkingCopy):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.created(), [f"simctl create {NAME} com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
                                           "com.apple.CoreSimulator.SimRuntime.iOS-27-2"])
+
+
+# Two task simulators at once (issue #1287): every booted simulator holds gigabytes of the Mac's memory, and nothing kept
+# many tasks from booting one each. At most two PL-<task id> simulators run at once now; a third run waits in a line, first
+# come, first served, and starts when one ends.
+
+LAST_ID, LAST_UDID = "9fd58f4a", "6A537B22-3A99-489B-985F-7CA842899011"
+LINE_LIST = f"""== Devices ==
+-- iOS 27.0 --
+    iPhone 18 Pro (A925741C-8F0D-47ED-8031-5527B831ECCD) (Shutdown)
+    {NAME} ({UDID}) (Shutdown)
+    PL-{CLOSED_ID} iPhone 18 Pro ({CLOSED_UDID}) (Shutdown)
+    PL-{OPEN_ID} iPad Pro 11-inch (M5) ({OPEN_UDID}) (Shutdown)
+    PL-{BUSY_ID} iPhone 18 Pro ({BUSY_UDID}) (Shutdown)
+    PL-{LAST_ID} iPhone 18 Pro ({LAST_UDID}) (Shutdown)
+    PL-gate iPhone 18 Pro (834A1AC5-C8C5-4557-BAE7-C074F6A24F18) (Shutdown)
+    PL-gate run 91293 iPhone 18 Pro (1DC11047-7A63-4FEF-B759-268D230A24BC) (Shutdown)
+"""
+
+
+def booted(*udids):
+    """LINE_LIST with these simulators booted."""
+    text = LINE_LIST
+    for udid in udids:
+        text = text.replace(f"({udid}) (Shutdown)", f"({udid}) (Booted)")
+    return text
+
+
+class TwoAtOnce(TaskWorkingCopy):
+    # A run's program here says it started, then runs until the test closes its input.
+    PROGRAM = ("--", "sh", "-c", "echo started; cat")
+
+    def start(self, command, task, *options):
+        process = subprocess.Popen(["sh", self.script, command, "--task", task, *options], env=self.env, text=True,
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   start_new_session=True)
+        # A command that never says what a test waits for is killed, so the test reads "" and fails instead of hanging.
+        limit = threading.Timer(30, self.stop, [process])
+        limit.start()
+        self.addCleanup(process.communicate)
+        self.addCleanup(self.stop, process)
+        self.addCleanup(limit.cancel)
+        return process
+
+    def stop(self, process):
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+
+    def shuts_down(self, udid):
+        """Another task's simulator shuts down, while no command here changes the list."""
+        with open(self.list_file) as f:
+            self.reads(f.read().replace(f"({udid}) (Booted)", f"({udid}) (Shutdown)"))
+
+    def boots(self):
+        return [line.split()[2] for line in self.changes().splitlines() if line.startswith("simctl boot ")]
+
+    def assert_ends(self, process):
+        """Closes the program's input, so it ends, and checks the command ended well."""
+        errors = process.communicate(timeout=60)[1]
+        self.assertEqual(process.returncode, 0, errors)
+
+    def test_a_third_run_waits_while_two_run_and_starts_when_one_ends(self):
+        self.reads(LINE_LIST)
+        first = self.start("run", OPEN_ID, "--device", "iPad Pro 11-inch (M5)", *self.PROGRAM)
+        self.assertEqual(first.stdout.readline(), "started\n")
+        second = self.start("run", BUSY_ID, *self.PROGRAM)
+        self.assertEqual(second.stdout.readline(), "started\n")
+        third = self.start("run", TASK, *self.PROGRAM)
+        self.assertEqual(third.stderr.readline(),
+                         "waiting in line: at most 2 task simulators run at once on this Mac, and these are running: "
+                         f"PL-{OPEN_ID} iPad Pro 11-inch (M5), PL-{BUSY_ID} iPhone 18 Pro\n")
+        self.assertEqual(self.boots(), [OPEN_UDID, BUSY_UDID])
+        self.assert_ends(first)
+        self.assertEqual(third.stdout.readline(), "started\n")
+        marks = self.changes().splitlines()
+        self.assertLess(marks.index(f"simctl shutdown {OPEN_UDID}"), marks.index(f"simctl boot {UDID}"))
+        self.assertNotIn(f"simctl shutdown {BUSY_UDID}", marks)
+        self.assert_ends(second)
+        self.assert_ends(third)
+
+    def test_runs_in_the_line_start_one_at_a_time_in_the_order_they_came(self):
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        front = self.start("run", TASK, *self.PROGRAM)
+        self.assertIn("these are running", front.stderr.readline())
+        line = [front]
+        for task_id in (CLOSED_ID, LAST_ID):
+            line.append(self.start("run", task_id, *self.PROGRAM))
+            self.assertEqual(line[-1].stderr.readline(), "waiting in line: another run is ahead\n")
+        # Two places come free one after the other, the third when the run at the front ends.
+        for place, frees in enumerate((OPEN_UDID, BUSY_UDID, None)):
+            if frees:
+                self.shuts_down(frees)
+            else:
+                self.assert_ends(front)
+            self.assertEqual(line[place].stdout.readline(), "started\n")
+            self.assertEqual(self.boots(), [UDID, CLOSED_UDID, LAST_UDID][:place + 1])
+        for process in line[1:]:
+            self.assert_ends(process)
+
+    def test_a_stopped_run_leaves_the_line_and_changes_nothing(self):
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        front = self.start("run", TASK, *self.PROGRAM)
+        self.assertIn("these are running", front.stderr.readline())
+        behind = self.start("up", CLOSED_ID)
+        self.assertIn("another run is ahead", behind.stderr.readline())
+        os.killpg(front.pid, signal.SIGTERM)
+        self.assertEqual(front.wait(timeout=60), -signal.SIGTERM)
+        self.assertEqual(self.changes(), "")
+        self.assertIn("these are running", behind.stderr.readline())
+        self.shuts_down(OPEN_UDID)
+        self.assertEqual(behind.stdout.readline(), f"{CLOSED_UDID}\n")
+        self.assertEqual(self.boots(), [CLOSED_UDID])
+        self.assert_ends(behind)
+
+    def test_up_waits_too_unless_its_simulator_already_runs(self):
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        waiting = self.start("up", TASK)
+        self.assertIn("these are running", waiting.stderr.readline())
+        result = self.run_script("up", "--task", BUSY_ID)
+        self.assertEqual((result.returncode, result.stdout), (0, f"{BUSY_UDID}\n"), result.stderr)
+        self.assertNotIn("waiting", result.stderr)
+        self.assertEqual(self.boots(), [])
+
+    def test_the_gates_simulators_take_no_place(self):
+        self.reads(booted(OPEN_UDID, "834A1AC5-C8C5-4557-BAE7-C074F6A24F18", "1DC11047-7A63-4FEF-B759-268D230A24BC"))
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("waiting", result.stderr)
+
+    def test_a_closed_tasks_simulator_gives_up_its_place(self):
+        for task_id in (OPEN_ID, BUSY_ID, LAST_ID):
+            os.makedirs(os.path.join(self.home, "Library", "Application Support", "infinitary", "worktrees", task_id))
+        self.reads(booted(OPEN_UDID, CLOSED_UDID))
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("waiting", result.stderr)
+        self.assertEqual(self.changes().splitlines()[:3],
+                         [f"simctl shutdown {CLOSED_UDID}", f"simctl delete {CLOSED_UDID}", f"simctl boot {UDID}"])
+
+    def test_a_running_simulator_the_list_left_out_keeps_its_place(self):
+        # Under heavy load simctl can leave a simulator out of its list; its record in the device set still says it runs.
+        self.record(OPEN_UDID, f"PL-{OPEN_ID} iPad Pro 11-inch (M5)", 3)
+        self.reads("".join(line for line in booted(BUSY_UDID).splitlines(True) if OPEN_UDID not in line))
+        waiting = self.start("up", TASK)
+        self.assertIn(f"PL-{OPEN_ID} iPad Pro 11-inch (M5)", waiting.stderr.readline())
+        self.assertEqual(self.changes(), "")
+
+    def test_a_list_that_cannot_be_read_keeps_a_waiting_run_in_the_line(self):
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        waiting = self.start("run", TASK, *self.PROGRAM)
+        self.assertIn("these are running", waiting.stderr.readline())
+        self.reads("")
+        self.assertIn("could not read the simulator list", waiting.stderr.readline())
+        self.assertEqual(self.changes(), "")
+        self.reads(booted(BUSY_UDID))
+        self.assertEqual(waiting.stdout.readline(), "started\n")
+        self.assert_ends(waiting)
 
 
 if __name__ == "__main__":

@@ -19,22 +19,32 @@
 # own runtime for an iPhone Duo. PL_SIM_RUNTIME names another runtime.
 # Only PL-<8 hex digits> simulators are touched, so PL-gate, the stock simulators and other names stay as they are.
 #
-# run and up first delete the simulators of closed tasks (prune_closed_tasks), so no task has to clean up
-# its own: a task's last simulator goes when the next task starts one on this Mac.
+# run and up first delete the simulators of closed tasks (prune_closed_tasks), and again while they wait in the line, so no
+# task has to clean up its own: a task's last simulator goes when the next task starts one on this Mac.
 # A simulator a build or test run is using is never shut down or deleted. See AGENTS.md, "Simulators per task", and .claude/skills/ios-tests/SKILL.md.
 # run boots the simulator only when it starts, so a run that first waits in a line for the Mac's processors and memory, as
 # infinitary-load-axi run ... -- sh ios/Tools/task_simulator.sh run -- xcodebuild ... does, keeps none booted while it waits.
+# At most two PL-<id> simulators run at once on this Mac, for all its tasks together. run and up boot theirs only once fewer
+# than two others run; until then they wait in one line, first come, first served, and name the simulators they wait for.
+# A simulator up booted keeps its place until down, or until a waiting run finds its task closed.
 # A simulator list that cannot be read stops every command with an error and changes nothing: under heavy load
-# simctl can print a list that leaves out a simulator, and that must never read as "there is no such simulator".
+# simctl can print a list that leaves out a simulator, and that must never read as "there is no such simulator". Only a
+# command already waiting in the line keeps its place and reads the list again.
 set -e
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 # The app's lowest iOS, IPHONEOS_DEPLOYMENT_TARGET in the project: a runtime below it cannot run the app.
 lowest_ios=27.0
+# Each booted simulator holds gigabytes of the Mac's memory.
+most_running=2
+# Seconds between two looks at the simulator list by the command first in the line.
+poll=${PL_SIM_POLL:-5}
 
 new=""
 holder=""
+said=""
+ticket=""
 
 usage() {
   cat >&2 <<'EOF'
@@ -45,20 +55,20 @@ EOF
   exit 2
 }
 
-# Reads `xcrun simctl list devices` into $list, once per command, and stops the script when simctl fails or prints
-# no device list. Call it directly, never inside $( ), so that its exit ends the script and not only a subshell.
+# Reads `xcrun simctl list devices` into $list, and fails when simctl fails or prints no device list. Call it as a plain
+# command, never inside $( ), so that set -e ends the script with it.
 read_list() {
   status=0
   list=$(xcrun simctl list devices) || status=$?
   if [ "$status" -ne 0 ]; then
     echo "could not read the simulator list: xcrun simctl list devices failed (exit $status); nothing was changed, try again" >&2
-    exit 1
+    return 1
   fi
   case $list in
     "== Devices =="*) ;;
     *)
       echo "could not read the simulator list: xcrun simctl list devices printed no device list; nothing was changed, try again" >&2
-      exit 1
+      return 1
       ;;
   esac
 }
@@ -97,17 +107,17 @@ record_named() {
   done
 }
 
-# Reads the list and sets $udid to the id of the simulator named $name, or to nothing when there is none. Stops the
-# script when the list left out a simulator of that name that the device set holds: then the list was not read in
-# full, and acting on it would leave that simulator booted, or make a second one with the same name.
+# Reads the list and sets $udid to the id of the simulator named $name, or to nothing when there is none. Fails, as
+# read_list does, also when the list left out a simulator of that name that the device set holds: then the list was not
+# read in full, and acting on it would leave that simulator booted, or make a second one with the same name.
 find_named() {
-  read_list
+  read_list || return 1
   udid=$(udid_named "$name")
   [ -z "$udid" ] || return 0
   record=$(record_named "$name")
   if [ -n "$record" ]; then
     echo "could not read the simulator list in full: it left out $name, which the device set holds ($record); nothing was changed, try again" >&2
-    exit 1
+    return 1
   fi
 }
 
@@ -204,13 +214,85 @@ create_named() {
   echo "created $name on $runtime" >&2
 }
 
-# Boots the simulator find_named found, or creates it when $udid is empty, leaving its id in $udid.
-boot_named() {
+# Prints the name of each task simulator that is running, the one named $name aside: those $list shows, and those it left
+# out whose record in the device set says they run (state 1 is shut down, 0 being made).
+others_running() {
+  printf '%s\n' "$list" |
+    sed -nE 's/^    (PL-[0-9a-f]{8} .*) \([0-9A-F-]{36}\) \((Booted|Booting|Shutting Down)\).*/\1/p' | grep -vxF -- "$name" || true
+  for plist in "$HOME"/Library/Developer/CoreSimulator/Devices/*/device.plist; do
+    [ -f "$plist" ] || continue
+    id=${plist%/device.plist}
+    case $list in *"(${id##*/})"*) continue ;; esac
+    other=$(plutil -extract name raw -o - "$plist" 2> /dev/null || true)
+    printf '%s\n' "$other" | grep -qE '^PL-[0-9a-f]{8} ' && [ "$other" != "$name" ] || continue
+    [ "$(plutil -extract isDeleted raw -o - "$plist" 2> /dev/null)" != true ] || continue
+    case $(plutil -extract state raw -o - "$plist" 2> /dev/null) in 2 | 3 | 4) echo "$other" ;; esac
+  done
+}
+
+# Prints $1 once, not at every look, while the command waits in the line.
+say_waiting() {
+  [ "$1" = "$said" ] || echo "waiting in line: $1" >&2
+  said=$1
+}
+
+# Joins the end of the line and returns at its front. Each command in the line has a numbered ticket file, locked on
+# descriptor 8 until leave_line, and waits for every ticket ahead of its own to be let go. The Mac lets a lock go when its
+# holder ends, however it ends, so a stopped command never blocks the line. One lock that all wait for would not do:
+# lockf lets its waiters in out of order.
+join_line() {
+  line="$HOME/Library/Caches/praiselineup/task-simulators"
+  mkdir -p "$line"
+  exec 9>> "$line/lock"
+  lockf -s 9
+  ahead=$(find "$line" -name '[0-9]*' -exec basename {} \; | sort -n)
+  ticket=$(($(printf '%s\n' "$ahead" | tail -n 1) + 1))
+  exec 8>> "$line/$ticket"
+  lockf -s 8
+  exec 9>&-
+  for number in $ahead; do
+    if ! lockf -k -n -s -t 0 "$line/$number" true && [ -e "$line/$number" ]; then
+      say_waiting "another run is ahead"
+      lockf -k -n -s "$line/$number" true || true
+    fi
+    rm -f "$line/$number"
+  done
+}
+
+leave_line() {
+  [ -n "$ticket" ] || return 0
+  rm -f "$line/$ticket"
+  exec 8>&-
+}
+
+# Deletes closed tasks' simulators, then returns once the simulator named $name may boot: it runs already, or fewer than
+# $most_running others do. The command stays at the front of the line until leave_line, after its boot, so no two commands
+# count the same free place.
+take_place() {
   prune_closed_tasks
+  [ "$(state_of "$udid")" != Booted ] || return 0
+  join_line
+  while :; do
+    if ! find_named 2> /dev/null; then
+      say_waiting "could not read the simulator list, reading it again"
+    else
+      [ "$(state_of "$udid")" != Booted ] || return 0
+      running=$(others_running)
+      [ "$(printf '%s\n' "$running" | grep -c .)" -ge "$most_running" ] || return 0
+      say_waiting "at most $most_running task simulators run at once on this Mac, and these are running: $(printf '%s\n' "$running" | paste -s -d , - | sed 's/,/, /g')"
+      prune_closed_tasks
+    fi
+    sleep "$poll"
+  done
+}
+
+# Boots the simulator take_place let in, or creates it when $udid is empty, leaving its id in $udid.
+boot_named() {
   [ -n "$udid" ] || create_named
   if [ -n "$new" ] || [ "$(state_of "$udid")" != Booted ]; then
     xcrun simctl boot "$udid"
   fi
+  leave_line
   xcrun simctl bootstatus "$udid" -b > /dev/null
   if [ -n "$new" ]; then
     # A new simulator needs the pasteboard link closed and the keyboard kept on screen before the tests can run.
@@ -221,6 +303,7 @@ boot_named() {
 
 cmd_up() {
   find_named
+  take_place
   boot_named
   echo "$udid"
 }
@@ -239,14 +322,16 @@ finish_run() {
 
 cmd_run() {
   find_named
+  # Before the traps: a run stopped while it waits has no simulator to shut down.
+  take_place
   trap finish_run EXIT
   trap 'exit 129' HUP
   trap 'exit 130' INT
   trap 'exit 143' TERM
   [ -n "$udid" ] || create_named
   # Marks the simulator as in use from its boot until the run shuts it down, steps between programs included, and ends
-  # by itself within a second if the run is killed.
-  sh -c 'while kill -0 "$1" 2> /dev/null; do sleep 1; done' "task_simulator.sh run holds $udid" "$$" &
+  # by itself within a second if the run is killed. It lets go of descriptor 8, or it would hold the line for the whole run.
+  sh -c 'while kill -0 "$1" 2> /dev/null; do sleep 1; done' "task_simulator.sh run holds $udid" "$$" 8>&- &
   holder=$!
   boot_named
   echo "running on $name ($udid)" >&2

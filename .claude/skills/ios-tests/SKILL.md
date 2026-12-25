@@ -109,3 +109,8 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
   A run that only waits in a line does not count, though its command line already names the simulator, so `down` and `sweep` shut its simulator down.
 - When the script cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `run`, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this).
 - `sweep` shuts down every booted `PL-<task id>` simulator that no run is using, and `list` shows them.
+- At most two `PL-<task id>` simulators run at once on a Mac, all tasks together; the gate's and the nightly run's simulators do not count.
+  A third `run` or `up` prints `waiting in line:` with the names of the running ones, waits first come, first served, and boots once one shuts down; one whose own simulator is already booted does not wait.
+  A run waiting there inside `infinitary-load-axi run` keeps the memory it declared, so a long line of simulator runs also holds up other heavy runs.
+  A simulator booted with `up`, a hot reload session's included, keeps its place until `down`, so shut it down as soon as its work is done; a task that keeps one up while it starts another device can wait for itself.
+  A list that cannot be read does not end a wait: the command reads it again.

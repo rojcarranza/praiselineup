@@ -77,6 +77,7 @@ A change to the check itself, or a task chasing a failed Mac row of the nightly,
 
 Each task runs on its own simulator, named `PL-<task id> <device>`, so parallel runs never share one.
 It is booted only while a build or test runs on it, since every booted simulator holds gigabytes of the Mac's memory.
+At most two task simulators run at once on a Mac: a third `run` or `up` waits in line and boots when one shuts down.
 `ios/Tools/task_simulator.sh` does the work:
 
 1. Run each build or test through `sh ios/Tools/task_simulator.sh run -- <command>`, writing `{udid}` where the command takes the simulator's id, as in `-destination 'platform=iOS Simulator,id={udid}'`.
