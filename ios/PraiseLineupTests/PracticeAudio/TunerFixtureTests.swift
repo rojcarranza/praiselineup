@@ -175,7 +175,8 @@ final class TunerFixtureTests: XCTestCase {
     static let levels: [(label: String, peak: Float?)] = [("recorded", nil), ("-30 dBFS", 0.0316), ("-42 dBFS", 0.00794)]
 
     /// PLS-844 done-when: no wrong string shows while the string sounds, and the screen is blank for under 5% of the time the strings ring.
-    func testNoWrongStringAndLittleBlankTimeAtEachLevel() {
+    func testNoWrongStringAndLittleBlankTimeAtEachLevel() throws {
+        try SlowTests.tuner.skipUnlessAsked()
         XCTAssertEqual(Self.notes.count, 27)
         for (label, peak) in Self.levels {
             var tally = Tally()
@@ -258,6 +259,7 @@ final class TunerFixtureTests: XCTestCase {
     }
 
     func testEachStringOfEachTuningReadsItselfInAuto() throws {
+        try SlowTests.tuner.skipUnlessAsked()
         for tuning in Tuning.catalog {
             for (index, midi) in tuning.notes.enumerated() {
                 let hz = Tuning.frequency(midi: midi, a4: 440)

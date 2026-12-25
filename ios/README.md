@@ -39,6 +39,19 @@ A run that failed only by that crash, as the stack in its log or its crash repor
 That holds for a run xcodebuild passes too: when the app's process dies before xcodebuild heard which test had started, it runs that test again and fails none.
 Once Xcode has the fix, remove the workaround: `ios/Tools/sanitizer_crash.py` says how to tell.
 
+The slowest unit tests run only when their code changes, and in every full run.
+The unit test command (`AGENTS.md`, "Build and test") sets `TEST_RUNNER_PL_SLOW_TESTS` from `ios/Tools/slow_tests.py`, which compares the branch with `origin/main` and names the groups whose paths it touches:
+
+- `chart`: the fits over every bundled song in `ChartFitTests` and all of `ChartPlanPageHeightTests`; brought back by the chart fit, the chart component, the design tokens and fonts, `ChordKit`, the song, ink and sample models and the starter songs.
+- `tuner`: the runs over every tuning and recording in `TunerFixtureTests` and `TunerInstrumentTests`; brought back by `PracticeAudio`, `ChordKit`, the tuner tests and their recordings.
+- `imports`: the picture-only PDF in `SongImportTests`; brought back by the importer, `ChordKit`, the song and CCLI number models and that suite.
+
+The script holds the exact paths; a change to it or to `Support/SlowTests.swift` brings every group back.
+A skipped test shows as skipped, not passed.
+To run one by name, set `TEST_RUNNER_PL_SLOW_TESTS=all`.
+`ios/Tools/gate_unit_tests.sh` picks the same way, and `tsan_unit_tests.sh` asks for `all`.
+`python3 ios/Tools/test_slow_tests.py` tests the selection.
+
 Push a branch (AGENTS.md, "Pushing"): run the checks your change reaches (`docs/CI-CD.md`, "Checks run by hand"), commit, then `git push origin <branch>`.
 The Swift code is formatted with swift-format and the rules in `.swift-format` (`xcrun swift-format format --in-place --parallel --recursive ios`), and `xcrun swift-format lint --strict --parallel --recursive ios` allows no finding.
 `.git-blame-ignore-revs` lists the commits that reformatted code and fixed what the formatter flagged: run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in each clone so `git blame` skips them (GitHub reads the file by itself).

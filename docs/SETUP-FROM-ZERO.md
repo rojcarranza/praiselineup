@@ -147,6 +147,8 @@ sh ios/Tools/task_simulator.sh run -- xcodebuild -project ios/PraiseLineup.xcode
   -destination 'platform=iOS Simulator,id={udid}' -only-testing:PraiseLineupTests test
 ```
 
+This skips the slowest tests; put `TEST_RUNNER_PL_SLOW_TESTS=all` before the command to run them too (`AGENTS.md`, "Build and test").
+
 Debug builds talk to the **test** server.
 The test sign-in only works in debug builds.
 
