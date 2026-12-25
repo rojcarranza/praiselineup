@@ -329,6 +329,7 @@ Only the account and sync code call `APIClient`.
 - Sign out and Delete my account each ask what stays: keep songs (own songs, setlist and settings stay; every group's songs, dates and feed leave) or erase (clears the local store and the Keychain, App Store rule 5.1.1(v), source 6).
   Delete also calls `DELETE /me` to remove the person and revoke their Apple sign-in on the server (source 6); a group where they are the only member is deleted with its songs, and the delete dialog says so (the server side is unverified here).
   Sign out tells the server to end the session with `DELETE me/session` (the session runs out on its own offline).
+  An answer to a request whose sign-in has left the phone by then, a refusal included, is dropped (`APIClient`, `SignInChanged`), and a sync round writes no group's rows after its sign-in changed (`GroupScope`), so nothing of one person reaches the next or signs them out.
   Just me players with nobody signed in have Start over, which erases the device and shows Welcome again.
   Erasing (Start over, or erase on sign-out or delete; `Store.wipe`) leaves none of the person's choices on the device, as the Start over question and the privacy page say.
   The store first deletes the copies of an unreadable store file it kept aside, and a file it left in place unread (`Store.eraseFiles`, section 6).

@@ -79,6 +79,10 @@ struct APIError: Error, Equatable, LocalizedError {
     }
 }
 
+/// The phone's sign-in changed while a request was on its way, so its answer, a refusal included, belongs to nobody here (#1356, #1357).
+/// Deliberately not an `APIError`: nothing that reads the server's answers must see it.
+struct SignInChanged: Error {}
+
 /// The body of a 426: the server's reason and the oldest app version it still serves.
 struct UpdateRequired: Decodable, Equatable {
     var reason: String?
@@ -86,6 +90,8 @@ struct UpdateRequired: Decodable, Equatable {
 }
 
 /// A thin JSON client for the PraiseLineup API: bearer token, ISO 8601 dates, the server's `{"reason": ...}` errors.
+/// A request sent with a sign-in throws `SignInChanged` when `token` no longer gives that sign-in once it is answered or fails. A request that
+/// must be heard whatever the phone does meanwhile takes a copy whose `token` gives one fixed sign-in.
 struct APIClient: Sendable {
     var baseURL: URL
     var session: URLSession = .shared
@@ -167,7 +173,8 @@ struct APIClient: Sendable {
         if fresh { request.cachePolicy = .reloadIgnoringLocalCacheData }
         request.httpMethod = method.rawValue
         if let appVersion { request.setValue(appVersion, forHTTPHeaderField: "X-App-Version") }
-        if let token = token() { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        let sentWith = token()
+        if let token = sentWith { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try Self.encoder.encode(body)
@@ -178,11 +185,13 @@ struct APIClient: Sendable {
         let data: Data
         let response: URLResponse
         do { (data, response) = try await session.data(for: request) } catch {
+            try checkSignIn(sentWith)
             PLLog.sync.error(
                 "\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) was not sent: \(PLLog.describe(error), privacy: .public)"
             )
             throw APIError(status: nil, message: "You are offline, or the server cannot be reached.")
         }
+        try checkSignIn(sentWith)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             PLLog.sync.error("\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) was refused with status \(status, privacy: .public)")
@@ -190,6 +199,10 @@ struct APIClient: Sendable {
             throw APIError(status: status, message: Self.words(status: status, reason: failure?.reason), body: data, code: failure?.code)
         }
         return data
+    }
+
+    private func checkSignIn(_ sentWith: String?) throws {
+        if let sentWith, token() != sentWith { throw SignInChanged() }
     }
 
     /// The server's reason when it gave one; otherwise a plain sentence for the status.

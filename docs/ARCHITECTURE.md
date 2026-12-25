@@ -155,6 +155,7 @@ Release must not ship before 13 December 2026, as #314 records.
 - **Sign in with Apple:** AuthenticationServices.
   The app sends Apple's identity token, a random nonce (Apple receives its SHA-256 hex) and the authorization code to `POST /auth/apple`.
   The server returns its own session token, which the app keeps in the Keychain.
+  An answer asked with a sign-in the phone no longer holds is dropped (`APIClient`, `GroupScope`).
 - **Google:** no Google SDK.
   The app opens Google's sign-in page in SwiftUI's web sign-in sheet (`https://accounts.google.com/o/oauth2/v2/auth`), scope `openid profile`, with PKCE (S256).
   Google returns to the iOS client's reversed id URL scheme, the app trades the code at `https://oauth2.googleapis.com/token`, then sends Google's ID token and the nonce to `POST /auth/google`.

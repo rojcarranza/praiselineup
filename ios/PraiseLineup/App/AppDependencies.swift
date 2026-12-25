@@ -76,7 +76,13 @@ struct AppDependencies {
         let plus = makePlus(store: store, account: account)
         let push = PushModel()
         push.onPush = { [weak sync] in await sync?.syncNow() }
-        push.client = { account.api }
+        // Push keeps track of whose phone this is by itself and has to hear how its request ended: its client keeps the sign-in it was taken with.
+        push.client = {
+            var client = account.api
+            let signIn = client.token()
+            client.token = { signIn }
+            return client
+        }
         account.onSessionEnd = { [weak push] end in
             Task {
                 switch end {
