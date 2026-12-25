@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for a test process that died in a stage xcodebuild passed.
 
-Intent (PL-72's goal): each stage of the full run that runs the app's tests with xcodebuild fails when a process ended in a crash and
+Intent (issue #1330): each stage of the full run that runs the app's tests with xcodebuild fails when a process ended in a crash and
 xcodebuild recorded no failed test for it, not only the race-check stage (test_sanitizer_crash.py owns that one).
 
 The logs are excerpts of real ones, Xcode 27.3 on an iPhone simulator, 25 December 2026, each from a temporary test that was not kept:
