@@ -65,7 +65,13 @@ final class TeamToolsScreenshots: UITestCase {
                     field.typeText(text)
                 }
                 Thread.sleep(forTimeInterval: shot.delay)
-                try run.take(self, name: shot.name, harness: "team", legacyName: shot.name, variant: variant)
+                var keyboardTop: CGFloat?
+                if shot.type != nil {
+                    let keys = app.otherElements.matching(identifier: "inputView").firstMatch
+                    XCTAssertTrue(keys.waitForExistence(timeout: 5), "\(shot.name): no on-screen keys after typing")
+                    if keys.exists { keyboardTop = keys.frame.minY }
+                }
+                try run.take(self, name: shot.name, harness: "team", legacyName: shot.name, variant: variant, keyboardTop: keyboardTop)
                 app.terminate()
             }
         }

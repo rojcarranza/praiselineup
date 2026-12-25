@@ -483,6 +483,8 @@ Use `sh ios/Tools/compare_screenshots.sh check|record <udid> [harnesses...]` as 
 `-only-testing:PraiseLineupUITests/GigUITests` plans a gig, builds its setlist and stages it across two sets on `-plState band=1`, photographing each screen into the `PL_SHOTS_DIR` folder.
 States that move on their own (playing, count-in, the Files picker, imports from files) and dark states (whose light twin covers them) are not checked or recorded.
 Pictures are reduced to a quarter screen in grey with the status bar masked, so layout changes show as test failures while clock changes and anti-aliasing do not.
+A picture with the on-screen keys up (the Join page) is masked from the keys' top edge down too: the system draws them, and a simulator's keyboards decide whether they show a globe key and a language label.
+The page above the keys, and where the keys start, are still compared.
 `ShotComparisonTests` checks the comparison logic itself without the app.
 `PL_IMPORT_FILES=<path>|<path>` feeds the import states (the review and imported charts); without it they are skipped.
 
