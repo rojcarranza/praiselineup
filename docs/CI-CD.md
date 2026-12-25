@@ -51,7 +51,7 @@ flowchart TD
   (Fact: `AGENTS.md`, "Pushing".)
 - `baseline gate` runs no AI review: it runs `baseline lint .`, then the `extra_tests` list in `.baseline/profile.json` beside the picker.
   `baseline tests` picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh`: the app's on a gate simulator copy of the run's own, the gate's runs sharing one build, and the local packages' with `swift test` on the Mac (`ios/Tools/package_tests.py`); every class when the change touches shared set-up.
-  Beside it, `python3 ios/Tools/package_tests.py --changed` runs the whole tests of each local package the change touches, since the picker takes only the tests that name a changed file.
+  Beside it, `python3 ios/Tools/package_tests.py --changed` runs the whole tests of each local package the change touches that the picker did not already run whole, since the picker takes only the tests that name a changed file.
 
 The `extra_tests` list, in the order the gate runs it:
 

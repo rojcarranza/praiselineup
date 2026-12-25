@@ -11,8 +11,9 @@ Issue #1262 ("Let logic tests run without the app on a simulator"): the local pa
 GatePackages tests run the script with a stand-in `swift` too: an -only-testing argument naming a package's test target goes to swift
 test and copies no simulator, a full run tests every package and the app, and a package test that hangs is stopped at the allowance the
 gate gives a test (60 seconds, profile.json's unit_time_limit), as xcodebuild stops an app test. The issue's step 4 ("maps a changed file
-to its package's tests"): package_tests.py --changed, in the gate's extra_tests, runs the package of every changed file whole. The stand-in prints lines XCTest and
-Swift Testing printed in a real `swift test` run of the Domain package.
+to its package's tests"): package_tests.py --changed, in the gate's extra_tests, runs the package of every changed file whole, unless the
+same gate's picker already did: measured on ten changes, four ran Domain's two minutes of tests twice, and the issue asks for a faster
+gate. The stand-in prints lines XCTest and Swift Testing printed in a real `swift test` run of the Domain package.
 
 Run with: python3 ios/Tools/test_gate_unit_tests.py
 """
@@ -304,6 +305,42 @@ class GatePackages(GateFixture):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('ChordKit')}",
                                               f"swift test --package-path {self.package('Domain')}"])
+
+    def gate(self, *commands, **extra):
+        """`baseline gate` running these commands in turn, as it runs the picker and then each of the extra_tests."""
+        folder = os.path.join(self.scratch, "gate-" + str(len(os.listdir(self.scratch))), "Application Support")
+        os.makedirs(folder)
+        return self.run_script(["sh", self.program("baseline", "#!/bin/sh\n" + "\n".join(commands) + "\n", folder), "gate", "."], **extra)
+
+    PICKER_RUNS_ALL = "sh ios/Tools/gate_unit_tests.sh"
+    CHANGED = "python3 ios/Tools/package_tests.py --changed"
+
+    def test_a_changed_package_the_same_gate_already_ran_whole_is_not_run_again(self):
+        self.change("ios/Packages/Domain/Sources/Domain/SavedField.swift")
+        done = self.gate(self.PICKER_RUNS_ALL, self.CHANGED)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('ChordKit')}",
+                                              f"swift test --package-path {self.package('Domain')}"])
+        self.assertIn("already passed whole in this gate: Domain", done.stdout)
+
+    def test_a_changed_package_runs_whole_when_its_gate_ran_only_some_of_its_tests_or_they_failed(self):
+        self.change("ios/Packages/Domain/Sources/Domain/SavedField.swift")
+        whole = f"swift test --package-path {self.package('Domain')}"
+        self.gate(self.PICKER_RUNS_ALL + " -only-testing:DomainTests/PadTests", self.CHANGED)
+        self.assertEqual(self.swift_calls(), [whole + " --filter ^DomainTests\\.PadTests(/|$)", whole])
+        os.remove(os.path.join(self.fake, "log"))
+        self.assertEqual(self.gate(self.PICKER_RUNS_ALL, self.CHANGED, FAKE_SWIFT_STATUS="1").returncode, 1)
+        self.assertEqual(self.swift_calls().count(whole), 2)
+
+    def test_a_package_that_passed_whole_outside_this_gate_is_run_again(self):
+        self.change("ios/Packages/Domain/Sources/Domain/SavedField.swift")
+        whole = f"swift test --package-path {self.package('Domain')}"
+        self.gate(self.PICKER_RUNS_ALL)
+        self.gate(self.CHANGED)
+        self.assertEqual(self.swift_calls().count(whole), 2, "the second gate runs what the first gate ran")
+        # By hand comes after the gates and only once: under a real gate, a run by hand in this test belongs to that gate.
+        self.run_script(self.CHANGED.split())
+        self.assertEqual(self.swift_calls().count(whole), 3, "a run by hand runs what a gate ran")
 
     def output(self, *lines):
         with open(os.path.join(self.fake, "swift-output"), "w") as f:
