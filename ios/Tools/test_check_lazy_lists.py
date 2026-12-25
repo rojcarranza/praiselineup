@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests ios/Tools/check_lazy_lists.py, the lint step behind PLList (docs/ARCHITECTURE.md, "Songs read model"; PLS-1234 part 3).
+"""Tests ios/Tools/check_lazy_lists.py, the check behind PLList (docs/ARCHITECTURE.md, "Songs read model"; PLS-1234 part 3).
 
 Intent: a ForEach over a collection the store keeps fails the lint, in a stack, a PLListGroup or a Menu alike; a ForEach over a screen's own
 short list, one named in a comment or a string, and PLList's own file pass. Run with: python3 ios/Tools/test_check_lazy_lists.py

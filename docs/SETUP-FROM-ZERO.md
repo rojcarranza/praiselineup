@@ -68,8 +68,7 @@ Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
    **(unverified)** the install commands; use the official pages for each tool.
 2. Install the GitHub command-line tool `gh` and `gh-axi` if you use GitHub from a terminal, and sign in with `gh auth login`.
    Everything else goes through `gh-axi`, which runs `gh` underneath and reads its sign-in; `gh auth` is the one plain `gh` command.
-3. Install `baseline` from its own repository with its `install.sh`.
-   Its gate is the check before every push, see [SERVICES.md](SERVICES.md), baseline gate.
+3. Install `shellcheck` and Node (for `npx`), which the lint commands in [CI-CD.md](CI-CD.md) use, and run `git config core.hooksPath .githooks` in each clone.
 
 ## 6. Get access to the secrets
 
@@ -191,10 +190,9 @@ Follow [iphone-and-testflight.md](iphone-and-testflight.md), part 2, and [RELEAS
 
 ## 14. Check your set-up
 
-Run the quick check, `baseline lint .`, and the tests that `baseline gate` runs (the `extra_tests` list in `docs/CI-CD.md`), from the repository root.
-Each one should pass.
+Run the checks in `docs/CI-CD.md`, "Checks run by hand", from the repository root.
 
-Run the quick check, `baseline lint .`, commit, run `baseline gate`, then push with `git push origin <branch>`; `.githooks/pre-push` refuses a branch with no gate record for its tree, `main`, `release/*` and every other ref but a branch or a new `v*` tag.
+Run the checks your change reaches, commit, then push with `git push origin <branch>`; `.githooks/pre-push` refuses `main`, `release/*` and every other ref but a branch or a new `v*` tag.
 Open the pull request yourself with `Closes #<issue number>` in its text.
 
 ## 15. Run the nightly full run on a Mac (optional)
@@ -231,5 +229,5 @@ Each Mac's job claims the newest `main` on GitHub before it runs, as a commit st
 - **The phone does not show up:** [iphone-and-testflight.md](iphone-and-testflight.md) lists the fixes in order.
 - **A nightly summary does not reach the results issue:** `sh ios/Tools/nightly_install.sh status` prints why under the newest run's result.
   When `gh-axi` is not on PATH, run `install` again from a shell where `gh-axi` works; when gh's sign-in no longer works, run `gh auth login` on that Mac (the one plain `gh` command).
-- **The gate refuses a push:** read which check failed.
+- **A check fails:** read which one.
   A secret in a file triggers the secret scan, see [SECRETS.md](SECRETS.md).

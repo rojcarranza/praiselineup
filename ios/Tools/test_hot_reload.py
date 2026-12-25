@@ -79,7 +79,7 @@ class HotReloadLauncherTests(unittest.TestCase):
         if os.path.exists(self.marks):
             os.remove(self.marks)
         script = os.path.join(self.copy, "ios", "Tools", "hot_reload.sh")
-        done = subprocess.run(["sh", script, *args], env={**self.env, **env}, capture_output=True, text=True)  # baseline:allow-test-process: the launcher is a shell script
+        done = subprocess.run(["sh", script, *args], env={**self.env, **env}, capture_output=True, text=True)
         marks = []
         if os.path.exists(self.marks):
             with open(self.marks) as file:

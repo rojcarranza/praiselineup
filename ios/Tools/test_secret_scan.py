@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for secret_scan.py, the gate's secret scan.
+"""Tests for secret_scan.py, the project's secret scan.
 
 Intent (PLS-125 item 10, the captain's words): "Scan each push for keys and passwords before it
 leaves this Mac. A test server password was printed once already (PLS-56)." So the cases are the

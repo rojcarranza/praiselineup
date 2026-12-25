@@ -177,7 +177,7 @@ class BackendCloneBehindItsOrigin(unittest.TestCase):
                         PL_MARKS=self.marks, PL_ENGINE_UP=self.engine_up)
 
     def git(self, cwd, *args):
-        return subprocess.run(["git", *args], cwd=cwd, env=self.git_env, capture_output=True, text=True, check=True).stdout  # baseline:allow-test-process: a scratch git repository
+        return subprocess.run(["git", *args], cwd=cwd, env=self.git_env, capture_output=True, text=True, check=True).stdout
 
     def commit(self, repo, name):
         with open(os.path.join(repo, name), "w") as f:
@@ -192,7 +192,7 @@ class BackendCloneBehindItsOrigin(unittest.TestCase):
         self.git(other, "push", "--quiet", "origin", "main")
 
     def run_script(self, **env):
-        proc = subprocess.run(["/bin/sh", SCRIPT, "true"], env=dict(self.env, **env), capture_output=True, text=True, timeout=60)  # baseline:allow-test-process: the script under test is a shell script
+        proc = subprocess.run(["/bin/sh", SCRIPT, "true"], env=dict(self.env, **env), capture_output=True, text=True, timeout=60)
         with open(self.marks) as f:
             return proc, f.read()
 
@@ -242,7 +242,7 @@ class PinnedBackend(unittest.TestCase):
         self.env = dict(env, PL_BACKEND_PIN_FILE=self.pin_file, PL_BACKEND_SOURCE=self.backend, PL_BACKEND_CHECKOUTS=self.checkouts)
 
     def run_script(self, **env):
-        proc = subprocess.run(["/bin/sh", SCRIPT, "true"], env=dict(self.env, **env), capture_output=True, text=True, timeout=60)  # baseline:allow-test-process: the script under test is a shell script
+        proc = subprocess.run(["/bin/sh", SCRIPT, "true"], env=dict(self.env, **env), capture_output=True, text=True, timeout=60)
         with open(self.marks) as f:
             return proc, f.read()
 

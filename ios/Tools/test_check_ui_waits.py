@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests ios/Tools/check_ui_waits.py, the lint step behind the fixed-wait rule (TECH-SPEC section 16, PLS-1234's UI launch part).
+"""Tests ios/Tools/check_ui_waits.py, the check behind the fixed-wait rule (TECH-SPEC section 16, PLS-1234's UI launch part).
 
 Intent: the 25 and 35 second sleeps of the server suites do not come back, and no UI test launches the app with arguments of its own: a UI
 test file with a fixed wait over 10 seconds or a launchArguments assignment fails the lint; short waits, waits for a condition and comments pass. Run with: python3 ios/Tools/test_check_ui_waits.py

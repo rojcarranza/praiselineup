@@ -187,7 +187,7 @@ with open(os.environ["PL_GITHUB"], "r+") as f:
     elif args[0] == "api" and "/statuses?" in args[1] and args[2] == "--jq":
         commit = args[1].split("/commits/")[1].split("/")[0]
         listed = sorted(store["statuses"].get(commit, []), key=lambda s: -s["id"])
-        done = subprocess.run([os.environ["PL_JQ"], "-r", args[3]], input=json.dumps(listed), text=True)  # baseline:allow-test-process: jq, as gh-axi's --jq
+        done = subprocess.run([os.environ["PL_JQ"], "-r", args[3]], input=json.dumps(listed), text=True)
         sys.exit(done.returncode)
     else:
         print("error: the stand-in GitHub does not answer this call")
@@ -394,7 +394,7 @@ class TwoMacsAtOneAM(ScratchCheckouts):
         env = dict(self.env, PL_MAC=name, PL_NIGHTLY_HOME=home, PL_MARKS=marks,
                    PL_READINGS=put_readings(os.path.join(self.tmp.name, f"readings-{name}"), readings), **env)
         start = ["/bin/sh", os.path.join(app, "ios/Tools/nightly_ui_tests.sh"), "--scheduled"]    # as launchd starts it
-        proc = subprocess.Popen(start, env=env, start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)  # baseline:allow-test-process
+        proc = subprocess.Popen(start, env=env, start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         self.addCleanup(end_group, proc.pid)
         return proc, home
 

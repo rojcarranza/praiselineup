@@ -1,24 +1,27 @@
 #!/usr/bin/env python3
-"""Lint step run by `baseline lint .`: a unit test file that uses XCTest must have a main-actor test (TECH-SPEC section 16).
+"""Check run by hand (docs/CI-CD.md): a unit test file that uses XCTest must have a main-actor test (TECH-SPEC section 16).
 
 Why it exists: Swift Testing starts tests together, and each test's time limit runs while the test waits for the main actor, so a
 test of main-actor code can time out with no fault of its own. Code that needs no main actor is written in Swift Testing, with
 @Test(arguments:) where cases repeat. XCTest runs one test at a time, so main-actor code stays in XCTest or in a `.serialized`
 Swift Testing suite. A file that uses XCTest and holds no main-actor test has no reason to: it fails here, unless
-.baseline-lint-known lists it (the files written before the rule).
+ios/Tools/known_findings.tsv lists it (the files written before the rule).
 
 A file passes when it names no XCTest class, or when it marks code `@MainActor`, or when it extends a test class the folder's
 other files mark `@MainActor` (SyncTestCase). Folders under PraiseLineupTests are all read, and so is each local package's Tests folder
 (ios/Packages/<package>/Tests), whose tests `swift test` runs on the Mac.
 
   check_test_actors.py     check the working copy's Swift files in ios/PraiseLineupTests and ios/Packages/*/Tests
-Stdlib only, so the gate needs nothing installed.
+Stdlib only, so it needs nothing installed.
 """
 
 import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from known_findings import new_findings  # noqa: E402
 
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True,
                       cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
@@ -89,7 +92,7 @@ def read_folder(root):
 
 
 def main(root=ROOT):
-    bad = findings(read_folder(root))
+    bad = new_findings(root, "test-actors", findings(read_folder(root)))
     print("\n".join(bad))
     return 1 if bad else 0
 

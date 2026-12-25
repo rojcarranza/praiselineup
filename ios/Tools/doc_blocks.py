@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""Lint step run by `baseline lint .`, and the writer of the lists the code owns (PLS-1234, repeat-patch area 6).
+"""Check run by hand (docs/CI-CD.md), and the writer of the lists the code owns (PLS-1234, repeat-patch area 6).
 
-Why it exists: a document that copies a list the code owns (the tests the gate runs, the lint steps, the launch arguments, the UI suites)
+Why it exists: a document that copies a list the code owns (the launch arguments, the UI suites)
 is wrong the day the list changes. The documents carry each such list between two markers, and this script is the only thing that writes it:
 
-    <!-- generated:extra-tests by ios/Tools/doc_blocks.py; run it with --write -->
+    <!-- generated:ui-suites by ios/Tools/doc_blocks.py; run it with --write -->
     ...
-    <!-- /generated:extra-tests -->
+    <!-- /generated:ui-suites -->
 
-  doc_blocks.py            fail for each block whose text differs from what the script writes (the lint step)
+  doc_blocks.py            fail for each block whose text differs from what the script writes
   doc_blocks.py --write    rewrite every block of every document (the documents check_doc_facts.py reads); fails on an unknown or unpaired one
-Blocks: extra-tests and lint-steps (from .baseline/profile.json), launch-arguments (the -pl words written in ios/PraiseLineup) and ui-suites
+Blocks: launch-arguments (the -pl words written in ios/PraiseLineup) and ui-suites
 (the classes of ios/PraiseLineupUITests). A marker pair with a name this script does not know fails too.
-Stdlib only, so the gate needs nothing installed.
+Stdlib only, so it needs nothing installed.
 """
 
-import json
 import os
 import re
 import subprocess
@@ -45,16 +44,6 @@ def swift_files(root, folder):
                 yield os.path.join(base, name)
 
 
-def extra_tests(root):
-    profile = json.loads(read(root, ".baseline", "profile.json"))
-    return "\n".join(f"- `{command}`" for command in profile["extra_tests"]) + "\n"
-
-
-def lint_steps(root):
-    steps = json.loads(read(root, ".baseline", "profile.json"))["lint_steps"]
-    return "\n".join(f"- `{name}`: `{command}`" for name, command in steps.items()) + "\n"
-
-
 def launch_arguments(root):
     found = set()
     for path in swift_files(root, "ios/PraiseLineup"):
@@ -71,7 +60,7 @@ def ui_suites(root):
     return "".join(f"- `{name}`\n" for name in sorted(found))
 
 
-MAKERS = {"extra-tests": extra_tests, "lint-steps": lint_steps, "launch-arguments": launch_arguments, "ui-suites": ui_suites}
+MAKERS = {"launch-arguments": launch_arguments, "ui-suites": ui_suites}
 
 
 def document_paths(root):

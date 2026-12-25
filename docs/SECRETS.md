@@ -10,7 +10,7 @@ It never holds a value.
 - Never commit a secret, never write one into a file under git, and never put one on a command line.
   The reader scripts pass the value straight from Infisical into a git-ignored file, and do not print it.
   They write only the value: when Infisical answers with anything but one line shaped like the id, such as the welcome it prints ahead of the value when it signs in again after its session expired, they write nothing and stop with a one-line message (`ios/Tools/infisical_id.sh`).
-- `baseline lint .` scans for secrets: `ios/Tools/secret_scan.py` fails a change that adds a key, token or password.
+- `python3 ios/Tools/secret_scan.py`, run by hand before a push, fails a change that adds a key, token or password.
   The file `.secret-scan-allow` lists the few reviewed exceptions: test stand-ins and one sentence of prose in this file.
 
 ## The app's secrets

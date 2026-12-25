@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Lint step run by `baseline lint .`: no UI test waits a fixed time over 10 seconds, and none sets launch arguments itself (TECH-SPEC section 16).
+"""Check run by hand (docs/CI-CD.md): no UI test waits a fixed time over 10 seconds, and none sets launch arguments itself (TECH-SPEC section 16).
 
 Why it exists: the server suites slept 25 and 35 seconds to let a save or a sync round finish, which made every run slow and still
 raced on a loaded Mac. A UI test waits for what it needs instead: `waitUntilIdle()` and `waitForSyncRound()` read the app's
 `pl-idle` element, and a request the slow proxy held is waited for through the proxy's `.inflight` file. A fixed wait of 10 seconds
-or less, for a screen to settle, stays allowed. A longer one fails here, unless .baseline-lint-known lists it.
+or less, for a screen to settle, stays allowed. A longer one fails here.
 
 A UI test starts the app only through `UITestCase.launch(LaunchScenario)`, which gives it its own data root: an assignment to
 `launchArguments` or `launchEnvironment` in any file but LaunchScenario.swift fails here too, so a launch cannot skip the root.
 
 A fixed wait is `Thread.sleep(forTimeInterval:)`, `sleep(`, `usleep(`, `Task.sleep` and a run loop run until a time that many seconds on.
   check_ui_waits.py     check the working copy's Swift files in ios/PraiseLineupUITests
-Stdlib only, so the gate needs nothing installed.
+Stdlib only, so it needs nothing installed.
 """
 
 import os

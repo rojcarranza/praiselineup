@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
 """Runs the local packages' tests on the Mac with `swift test`, no simulator: package_tests.py [--limit S] [--sanitize thread] [--changed | ARG...]
 
-gate_unit_tests.sh hands this script the gate's -only-testing arguments that name a package's test target (<Package>Tests, the
-target of ios/Packages/<Package>/Tests), as the test picker writes them for Xcode: -only-testing:DomainTests,
+gate_unit_tests.sh hands this script its -only-testing arguments that name a package's test target (<Package>Tests, the
+target of ios/Packages/<Package>/Tests), written as for Xcode: -only-testing:DomainTests,
 -only-testing:DomainTests/PadTests or -only-testing:DomainTests/PadTests/testName. Each becomes a `swift test --filter` of its package,
 and every package named runs once. With no argument every package under ios/Packages that has a Tests folder runs whole.
 
-With --changed, each package holding a file this branch changed runs whole, and no other. The gate runs that beside the picker
-(extra_tests in .baseline/profile.json), because the picker runs only the tests that name a changed file, and many of a package's files
-are named by no test. The change is read as the picker reads it: against the default branch, uncommitted and new files included.
-The picker's run comes first and may already have run a package whole on the same files, so a package that passed whole earlier in the
-same `baseline gate` is not run again: Domain's tests take about two minutes.
+With --changed, each package holding a file this branch changed runs whole, and no other: a change is read against the default branch,
+uncommitted and new files included.
 
 xcodebuild stops a test that runs over its allowance (-default-test-execution-time-allowance); `swift test` has no such limit, so this
 script reads the run's output and stops the run when one test has run --limit seconds without finishing (0: no limit). A unit test that
-takes that long hangs, and without a limit the gate would wait on it until the picker's budget ends. XCTest names a test as it starts
+takes that long hangs, and without a limit the run would never end. XCTest names a test as it starts
 and ends ("Test Case '-[DomainTests.PadTests testX]' started."); Swift Testing does too ("◇ Test x() started.", "✔ Test x() passed
 after 0.1 seconds."), running several at once, so each test is timed from its own start line.
 
-The packages' tests play on the Mac itself, whose audio output takes in nothing while it is in a dark wake, as in the gate's night runs. So
+The packages' tests play on the Mac itself, whose audio output takes in nothing while it is in a dark wake, as in night runs. So
 a silent clip is played first (audio_output_probe.py), and when it does not finish, PL_MAC_OUTPUT_STALLED is set for the tests and the one
 test that opens the output skips.
 
@@ -32,7 +29,6 @@ import re
 import signal
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 
@@ -86,34 +82,6 @@ def changed_packages(root, known):
     if files is None:
         return known
     return [name for name in known if any(path.startswith(f"ios/Packages/{name}/") for path in files)]
-
-
-def gate_record():
-    """The file naming the packages that passed whole in the `baseline gate` above this run, or None outside a gate.
-
-    The gate runs on a committed tree, so its files stay the same from its first command to its last. The file is named for the gate's
-    process and its start time, because the Mac gives a finished gate's process id to a later program.
-    """
-    def shown(field, pid):
-        return subprocess.run(["ps", "-o", field + "=", "-p", pid], capture_output=True, text=True).stdout.strip()
-
-    pid = str(os.getppid())
-    while pid.isdigit() and int(pid) > 1:
-        # As gate_unit_tests.sh finds `baseline tests`: a path may hold a space, and a shell's -c text may only name the gate.
-        before, named, _ = (" " + shown("command", pid)).replace("/baseline gate", " baseline gate").partition(" baseline gate")
-        if named and " -c " not in before + " ":
-            started = re.sub(r"\W+", "-", shown("lstart", pid))
-            return os.path.join(tempfile.gettempdir(), "PL-package-tests", f"{pid}-{started}")
-        pid = shown("ppid", pid)
-    return None
-
-
-def passed_whole(record):
-    """The packages the record names; none outside a gate or before the first."""
-    if record is None or not os.path.isfile(record):
-        return []
-    with open(record) as f:
-        return f.read().split()
 
 
 def test_filter(arg):
@@ -193,14 +161,9 @@ def main(argv=None, root=ROOT):
     if args.changed and only:
         parser.error("--changed takes no -only-testing argument")
     known = packages(root)
-    record = gate_record()
     if args.changed:
         known = changed_packages(root, known)
         print(f"package_tests.py: changed packages: {', '.join(known) or 'none'}", flush=True)
-        done = [name for name in known if name in passed_whole(record)]
-        if done:
-            print(f"package_tests.py: already passed whole in this gate: {', '.join(done)}", flush=True)
-        known = [name for name in known if name not in done]
     failed = []
     runs = plan(only, known)
     extra = {}
@@ -217,10 +180,6 @@ def main(argv=None, root=ROOT):
             print(f"error: {stopped} ran longer than {args.limit:g} seconds, so the {name} run was stopped", flush=True)
         if status != 0:
             failed.append(name)
-        elif record and not filters and not args.sanitize:
-            os.makedirs(os.path.dirname(record), exist_ok=True)
-            with open(record, "a") as f:
-                f.write(name + "\n")
     if failed:
         print(f"package_tests.py: failed: {', '.join(failed)}", flush=True)
     return 1 if failed else 0

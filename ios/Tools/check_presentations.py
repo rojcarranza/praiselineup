@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Presentation check run by `baseline lint .`: every sheet and full-screen cover goes through the design system.
+"""Presentation check run by hand (docs/CI-CD.md): every sheet and full-screen cover goes through the design system.
 
 Why it exists: an iPad app running on a Mac draws a sheet's or full-screen cover's content without the objects its presenter has in
 the environment, and the first panel that reads one stops the app (PLS-922: Add a song of your own, Build a setlist and stage mode).
@@ -8,7 +8,7 @@ the environment, and the first panel that reads one stops the app (PLS-922: Add 
 them, which no simulator shows. This lists each such line in the Swift files git tracks and fails when there is one.
 
   check_presentations.py     check the working copy's tracked Swift files
-Stdlib only, so the gate needs nothing installed.
+Stdlib only, so it needs nothing installed.
 """
 
 import os

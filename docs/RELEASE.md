@@ -16,7 +16,7 @@ Apple's pages win where they disagree with this file; the step-by-step for archi
 | Server | The backend repository (`praiselineup-backend`) | Deployed and rolled back from the owner's Mac with scripts in that repository (backend PR #100) |
 
 There is no hosted CI for releases.
-Changes reach `main` only as a pull request pushed after `baseline gate` passed (see `AGENTS.md`); a release is cut from a `main` the nightly run passed.
+Changes reach `main` only as a pull request (see `AGENTS.md`); a release is cut from a `main` the nightly run passed.
 
 ## Versions, change log and What's New
 
@@ -39,7 +39,7 @@ Changes reach `main` only as a pull request pushed after `baseline gate` passed 
 
 1. Pick a commit on `origin/main` that the nightly full run passed (`latest/summary.md`).
    `main` may move on: the passed commit itself is built, in a clean clone.
-2. The unit tests pass (`ios/Tools/gate_unit_tests.sh`); the gate already ran them for each merged change.
+2. The unit tests pass (`ios/Tools/gate_unit_tests.sh`).
 3. Run the two tests `docs/TECH-SPEC.md` section 16 requires before each TestFlight build: the stage mode UI test with networking off, and the onboarding UI test with an invite code.
 4. Run the release steps in [RELEASING.md](RELEASING.md): the What's New text is already merged to `main` (`notes-check`), then `upload` on a passed commit; the change log is drafted after the upload.
 5. Check that Infisical is signed in on this Mac (`infisical login`), or that the upload runs with the release login ([SECRETS.md](SECRETS.md), "The release login"), which needs no sign-in.

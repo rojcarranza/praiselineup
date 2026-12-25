@@ -1,9 +1,9 @@
 #!/bin/sh
 # The unit tests under the Thread Sanitizer, for the nightly run: tsan_unit_tests.sh
 #
-# Same simulator copy and sleep assertion as the gate's run (gate_unit_tests.sh), with -enableThreadSanitizer YES. The app and its unit
+# Same simulator copy and sleep assertion as gate_unit_tests.sh, with -enableThreadSanitizer YES. The app and its unit
 # tests build in Swift 6 language mode, so the compiler already refuses data races it can see; this run catches the ones it cannot, at run
-# time, such as in state marked nonisolated(unsafe) or @unchecked Sendable. It is slower than the gate's run and is not part of the gate.
+# time, such as in state marked nonisolated(unsafe) or @unchecked Sendable. It is slower than a plain unit test run.
 # A reported race fails the run. No single test has a time limit here; the nightly run bounds the whole stage.
 # Extra arguments go to xcodebuild: the nightly run passes -resultBundlePath, so its summary counts every test, those a race report crashed too.
 cd "$(dirname "$0")/../.." || exit 1

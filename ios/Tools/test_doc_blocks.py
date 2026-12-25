@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Tests ios/Tools/doc_blocks.py, which writes the lists the code owns into the documents and fails when a block differs (PLS-1234, area 6).
 
-Intent: each kind of block (extra-tests, lint-steps, launch-arguments, ui-suites) holds exactly what the tree says; a block edited by hand
+Intent: each kind of block (launch-arguments, ui-suites) holds exactly what the tree says; a block edited by hand
 or left behind by a change to the tree fails the lint with its line; --write repairs it and a second run passes; an unknown block name and
 an unpaired marker fail; text outside a block is never touched. Run with: python3 ios/Tools/test_doc_blocks.py
 """
 
 import contextlib
 import io
-import json
 import os
 import subprocess
 import sys
@@ -18,9 +17,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import doc_blocks as blocks  # noqa: E402
 
-PROFILE = {"extra_tests": ["python3 a/test_one.py", "python3 b/test_two.py"], "lint_steps": {"biome": "npx biome lint x.js", "scan": "python3 scan.py"}}
 SOURCES = {
-    ".baseline/profile.json": json.dumps(PROFILE),
     "ios/PraiseLineup/App/LaunchState.swift": "/// `-plRoute` opens a page, `-plState a=1` sets state.\nlet x = \"-plResetStore\"\n",
     "ios/PraiseLineupUITests/BandUITests.swift": "final class BandUITests: UITestCase {}\n",
     "ios/PraiseLineupUITests/AdminUITests.swift": "final class AdminUITests: XCTestCase {}\nfinal class Helper {}\n",
@@ -33,7 +30,7 @@ def marked(name, body):
 
 def tree(document, sources=None):
     root = tempfile.mkdtemp()
-    subprocess.run(["git", "init", "-q"], cwd=root, check=True)  # baseline:allow-test-process the lint reads the tree through git
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
     for path, text in {**SOURCES, "README.md": document, **(sources or {})}.items():
         full = os.path.join(root, path)
         os.makedirs(os.path.dirname(full), exist_ok=True)
@@ -55,8 +52,6 @@ def readme(root):
 
 
 RIGHT = {
-    "extra-tests": "- `python3 a/test_one.py`\n- `python3 b/test_two.py`\n",
-    "lint-steps": "- `biome`: `npx biome lint x.js`\n- `scan`: `python3 scan.py`\n",
     "launch-arguments": "- `-plResetStore`\n- `-plRoute`\n- `-plState`\n",
     "ui-suites": "- `AdminUITests`\n- `BandUITests`\n",
 }
@@ -77,9 +72,9 @@ class BlockTests(unittest.TestCase):
                 self.assertIn(f"README.md:3: block `{name}` differs from the tree", out)
 
     def test_a_list_the_tree_changed_makes_its_block_stale(self):
-        root = tree(marked("extra-tests", RIGHT["extra-tests"]))
-        with open(os.path.join(root, ".baseline/profile.json"), "w", encoding="utf-8") as fh:
-            json.dump({**PROFILE, "extra_tests": PROFILE["extra_tests"] + ["python3 c/test_three.py"]}, fh)
+        root = tree(marked("ui-suites", RIGHT["ui-suites"]))
+        with open(os.path.join(root, "ios/PraiseLineupUITests/GigUITests.swift"), "w", encoding="utf-8") as fh:
+            fh.write("final class GigUITests: UITestCase {}\n")
         self.assertEqual(run(root)[0], 1)
 
     def test_write_repairs_a_block_and_leaves_the_rest(self):

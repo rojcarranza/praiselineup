@@ -14,7 +14,7 @@ Every statement is marked:
 
 - **No hosted checks.**
   GitHub runs no checks on pull requests here.
-  Infinitary's own review and checks come first, and `.githooks/pre-push` asks for a `baseline gate` record before a push.
+  Infinitary's own review and checks come first, and `.githooks/pre-push` keeps `main` and `release/*` from being pushed to.
   (Fact: `.github/workflows` holds one workflow, which runs no check.)
 - **One GitHub workflow.** `.github/workflows/close-batched-issues.yml` closes the issues named by a change that merged through a batch pull request.
   It runs on comments, not on pushes.
@@ -33,10 +33,9 @@ Every statement is marked:
 
 ```mermaid
 flowchart TD
-    task["Task branch inf/... or fm/...<br/>one change"] --> quick["Quick check<br/>baseline lint ."]
-    quick --> gate["baseline gate<br/>lint and the tests the change reaches"]
-    gate --> prepush{"pre-push: a branch other than main and release/*<br/>with a gate record for its tree?"}
-    prepush -- "no" --> fix["Refused: fix and run the gate again"]
+    task["Task branch inf/... or fm/...<br/>one change"] --> checks["The checks the change reaches,<br/>run by hand"]
+    checks --> prepush{"pre-push: a branch other than main and release/*?"}
+    prepush -- "no" --> fix["Refused"]
     prepush -- "yes" --> branch["git push origin branch<br/>its sender opens the pull request"]
     branch --> closes["Pull request text carries<br/>Closes #N"]
     closes --> ghnochecks["GitHub runs no checks"]
@@ -45,22 +44,38 @@ flowchart TD
 
 **Facts**
 
-- `.githooks/pre-push` refuses a push to any remote other than `origin`, and takes two kinds of push to `origin`: a branch other than `main` and `release/*` whose tree has a `baseline gate` record (a `tmp/` branch and a commit already on `origin`'s default branch need none), and a new `refs/tags/v*` tag.
+- `.githooks/pre-push` refuses a push to any remote other than `origin`, and takes two kinds of push to `origin`: a branch other than `main` and `release/*`, and a new `refs/tags/v*` tag.
   (Fact: `.githooks/pre-push`.)
-- A crew push is the quick check, `baseline gate`, then `git push origin <branch>`: the gate runs the lint and the tests the change reaches and writes a record named for the tree in the clone's shared git folder (`baseline/gate-records/`), which the hook reads.
+- Nothing runs the checks below before a push or a merge: the sender runs the ones the change reaches, from the repository root, then `git push origin <branch>`.
   (Fact: `AGENTS.md`, "Pushing".)
-- `baseline gate` runs no AI review: it runs `baseline lint .`, then the `extra_tests` list in `.baseline/profile.json` beside the picker.
-  `baseline tests` picks the unit test classes the change reaches and runs them with `ios/Tools/gate_unit_tests.sh`: the app's on a gate simulator copy of the run's own, the gate's runs sharing one build, and the local packages' with `swift test` on the Mac (`ios/Tools/package_tests.py`); every class when the change touches shared set-up.
-  Beside it, `python3 ios/Tools/package_tests.py --changed` runs the whole tests of each local package the change touches that the picker did not already run whole, since the picker takes only the tests that name a changed file.
 
-The `extra_tests` list, in the order the gate runs it:
+### Checks run by hand
 
-<!-- generated:extra-tests by ios/Tools/doc_blocks.py; run it with --write -->
-- `python3 scripts/test_gate_guard_clone.py`
+Lint:
+
+- `xcrun swift-format lint --strict --parallel --recursive ios`
+- `git ls-files -z -- '*.sh' | xargs -0 shellcheck --format=gcc`
+- `npx --yes @biomejs/biome@2.6.8 lint --max-diagnostics=500 ios/PraiseLineupShare/SharePage.js docs/prototype/screens.js docs/prototype/flows.js`
+- `python3 ios/Tools/secret_scan.py`
+- `python3 ios/Tools/check_presentations.py`
+- `python3 ios/Tools/check_test_actors.py`
+- `python3 ios/Tools/check_folder_order.py`
+- `python3 ios/Tools/check_doc_facts.py`
+- `python3 ios/Tools/doc_blocks.py`
+- `python3 ios/Tools/check_ui_waits.py`
+- `python3 ios/Tools/check_lazy_lists.py`
+
+The `shellcheck` and `biome` commands also report findings that were in the tree before this list; compare with `main`.
+The test actors, folder order and doc facts checks pass the findings in `ios/Tools/known_findings.tsv`.
+
+Tests of the scripts:
+
+- `python3 scripts/test_pre_push_hook.py`
 - `python3 ios/Tools/test_task_simulator.py`
 - `python3 ios/Tools/test_old_names.py`
 - `python3 ios/Tools/test_check_archive.py`
 - `python3 ios/Tools/test_dutch_words.py`
+- `python3 ios/Tools/test_known_findings.py`
 - `python3 ios/Tools/test_check_test_actors.py`
 - `python3 ios/Tools/test_check_folder_order.py`
 - `python3 ios/Tools/test_check_ui_waits.py`
@@ -71,31 +86,13 @@ The `extra_tests` list, in the order the gate runs it:
 - `python3 ios/Tools/test_release_login.py`
 - `python3 ios/Tools/test_hot_reload.py`
 - `python3 ios/Tools/test_gate_unit_tests.py`
-- `python3 ios/Tools/package_tests.py --changed`
 - `python3 ios/Tools/test_build_in_checkout.py`
 - `python3 ios/Tools/test_mac_smoke.py`
 - `python3 ios/Tools/test_check_doc_facts.py`
 - `python3 ios/Tools/test_doc_blocks.py`
-<!-- /generated:extra-tests -->
 
-  (Fact: `.baseline/profile.json`.)
-- The `lint` command is `baseline lint .`: the steps below (what each checks is in the top comment of its script, or the tool's own help), the baseline's own secret scan, and a file-size limit of 1000 lines (files over it are listed in `.baseline-long-files` and may not grow).
+The app and package tests: the unit test command in `AGENTS.md`, "Build and test", and `python3 ios/Tools/package_tests.py --changed` for the local packages the branch touches.
 
-<!-- generated:lint-steps by ios/Tools/doc_blocks.py; run it with --write -->
-- `swift-format`: `xcrun swift-format lint --strict --parallel --recursive ios`
-- `biome`: `npx --yes @biomejs/biome@2.6.8 lint --max-diagnostics=500 ios/PraiseLineupShare/SharePage.js docs/prototype/screens.js docs/prototype/flows.js`
-- `shellcheck`: `git ls-files -z -- '*.sh' | xargs -0 shellcheck --format=gcc`
-- `secret-scan`: `python3 ios/Tools/secret_scan.py`
-- `presentations`: `python3 ios/Tools/check_presentations.py`
-- `test-actors`: `python3 ios/Tools/check_test_actors.py`
-- `folder-order`: `python3 ios/Tools/check_folder_order.py`
-- `doc-facts`: `python3 ios/Tools/check_doc_facts.py`
-- `doc-blocks`: `python3 ios/Tools/doc_blocks.py`
-- `ui-waits`: `python3 ios/Tools/check_ui_waits.py`
-- `lazy-lists`: `python3 ios/Tools/check_lazy_lists.py`
-<!-- /generated:lint-steps -->
-
-(Fact: `.baseline/profile.json`.)
 - A task's sender pushes the branch, opens the pull request and writes its description.
   (Fact: `AGENTS.md`, "Pushing".)
 
@@ -343,8 +340,6 @@ flowchart TD
 These are outside this repository, or were not read in full.
 They are inference or unverified:
 
-- **`baseline`.**
-  The `baseline` program that runs the lint and picks the unit tests comes from its own repository (its `install.sh`), not this one.
 - **The batch and queue.**
   The task runner that forms batches, orders approved changes and decides when a batch is ready is not in this repository.
   Only the workflow's header describes its effect on GitHub.
@@ -355,4 +350,4 @@ They are inference or unverified:
 
 ## Keeping this page current
 
-A change to a gate step, a workflow, a release script, a nightly stage or a deploy script updates this page in the same change, the same way `README.md` and `docs/RELEASE.md` are kept up to date (`AGENTS.md`, "Keep the technical documentation current").
+A change to a check, a workflow, a release script, a nightly stage or a deploy script updates this page in the same change, the same way `README.md` and `docs/RELEASE.md` are kept up to date (`AGENTS.md`, "Keep the technical documentation current").

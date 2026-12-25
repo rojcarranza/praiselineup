@@ -9,7 +9,7 @@
 #
 # Xcode takes a build folder's place only from the person's own settings of a project (xcuserdata, which git ignores), never from the
 # shared ones in xcshareddata (tried on Xcode 27.3), so no committed file can say it. A place the person chose in Xcode stays.
-# The folder is outside ios/, because the swift-format lint step reads every Swift file under ios/, a build's generated ones too.
+# The folder is outside ios/, because the swift-format lint reads every Swift file under ios/, a build's generated ones too.
 set -eu
 
 root=$(cd "$(dirname "$0")/../.." && pwd)

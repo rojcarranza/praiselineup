@@ -86,7 +86,7 @@ class BuildsStayInTheCheckout(unittest.TestCase):
         self.git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", "the project")
 
     def git(self, *arguments):
-        return subprocess.run(["git", "-C", self.clone, *arguments], env=self.env, check=True, capture_output=True, text=True).stdout  # baseline:allow-test-process: the checkout under test is a git worktree
+        return subprocess.run(["git", "-C", self.clone, *arguments], env=self.env, check=True, capture_output=True, text=True).stdout
 
     def checkout(self):
         path = tempfile.mkdtemp(prefix="checkout-", dir=self.scratch)
@@ -94,7 +94,7 @@ class BuildsStayInTheCheckout(unittest.TestCase):
         return path
 
     def run_in(self, checkout, *command):
-        return subprocess.run(command, cwd=checkout, env=self.env, capture_output=True, text=True, timeout=120)  # baseline:allow-test-process: the scripts under test are shell scripts
+        return subprocess.run(command, cwd=checkout, env=self.env, capture_output=True, text=True, timeout=120)
 
     def left_on_the_mac(self):
         """The PraiseLineup build folders in the home folder's DerivedData."""

@@ -9,8 +9,8 @@ Unit test files sit in folders that mirror the top folders of `ios/PraiseLineup`
 A test that needs only a package and the packages below it goes in that package's own test target (`ios/Packages/Domain/Tests/DomainTests`), which `swift test` runs on the Mac with no simulator; only a test that needs the app stays in `PraiseLineupTests`.
 A new unit test is written in Swift Testing, with `@Test(arguments:)` where cases repeat, when its code needs no main actor.
 Main-actor code is tested in XCTest or in a `.serialized` Swift Testing suite, because Swift Testing starts tests together and each time limit runs while a test waits for the main actor.
-`ios/Tools/check_test_actors.py` (a lint step) fails a new unit test file that uses XCTest with no main-actor test; today's files are on `.baseline-lint-known`.
-The app's folders have an order, lowest first (`docs/ARCHITECTURE.md`, "Folder order"): a folder uses only folders below it, and `ios/Tools/check_folder_order.py` (a lint step) fails a new reference to a folder above; `ChordKit`, `ChordDiagrams`, `PracticeAudio` and `Domain` are local Swift packages in `ios/Packages/`, which the compiler holds to use nothing above them, and `Domain` imports no UI framework.
+`ios/Tools/check_test_actors.py` fails a new unit test file that uses XCTest with no main-actor test; the files that predate it are on `ios/Tools/known_findings.tsv`.
+The app's folders have an order, lowest first (`docs/ARCHITECTURE.md`, "Folder order"): a folder uses only folders below it, and `ios/Tools/check_folder_order.py` fails a new reference to a folder above; `ChordKit`, `ChordDiagrams`, `PracticeAudio` and `Domain` are local Swift packages in `ios/Packages/`, which the compiler holds to use nothing above them, and `Domain` imports no UI framework.
 
 Before you judge or build a change, read `VISION.md`: it says what PraiseLineup accepts and resists.
 A review that returns findings, a verdict or a risk assessment is a judgement too: read `VISION.md` before you write one, not only the diff and the tests.
@@ -39,7 +39,7 @@ Facts come from the code, the project files and the scripts, and each one is che
 Never write a secret value into a document; name where it is kept (Infisical project, environment and key name).
 Mark any fact you could not check as unverified.
 A document points to where a number, a list or a name lives (the file, the setting, the script) rather than restating it.
-A list the code owns (the `extra_tests`, the lint steps, the launch arguments, the UI suites) sits in a generated block between `<!-- generated:... -->` markers, which `python3 ios/Tools/doc_blocks.py --write` writes and the `doc-blocks` lint step checks; `ios/Tools/check_doc_facts.py` (lint step `doc-facts`) fails a code span that names a path, a test, a `-pl` launch argument or a `PL_` setting the tree lacks, and a finding left on purpose goes on `.baseline-lint-known`.
+A list the code owns (the launch arguments, the UI suites) sits in a generated block between `<!-- generated:... -->` markers, which `python3 ios/Tools/doc_blocks.py --write` writes and `python3 ios/Tools/doc_blocks.py` checks; `ios/Tools/check_doc_facts.py` fails a code span that names a path, a test, a `-pl` launch argument or a `PL_` setting the tree lacks, and a finding left on purpose goes on `ios/Tools/known_findings.tsv`.
 
 Secrets live in Infisical, already set up on the Mac: read them from it when building or testing, and never commit one or put one on a command line.
 
@@ -52,7 +52,7 @@ State machines: where one thing has a few named states, follow the four rules of
 
 Set the toolchain first: `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 
-Unit tests, as `ios/Tools/gate_unit_tests.sh` runs them, on a simulator of your own:
+Unit tests, on a simulator of your own:
 
 ```sh
 sh ios/Tools/task_simulator.sh run -- xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
@@ -74,7 +74,7 @@ A change to the check itself, or a task chasing a failed Mac row of the nightly,
 - A checkout's app builds stay in its own `DerivedData/`, so removing the checkout removes them: the scripts that build run `ios/Tools/build_in_checkout.sh`, which sets that for the checkout.
   Before a bare `xcodebuild` in a checkout where none of them has run, run it yourself; without it the build goes to `~/Library/Developer/Xcode/DerivedData`, where nothing removes it.
 - Run through the scheme, never a bare `-xctestrun`: the scheme's pre-actions set the simulator up, and without them the UI results are wrong.
-- Never pick `PL-gate iPhone 18 Pro` or a `PL-gate run` copy: the gate runs each unit test run on its own copy of the first (`ios/Tools/make_gate_simulator.sh`) and deletes the copies.
+- Never pick `PL-gate iPhone 18 Pro` or a `PL-gate run` copy: `ios/Tools/gate_unit_tests.sh` runs on its own copy of the first (`ios/Tools/make_gate_simulator.sh`) and deletes the copy.
 
 ## Simulators per task
 
@@ -137,21 +137,9 @@ After a reload the app goes back to the launched route and closes open sheets; l
 
 ## Pushing
 
-Infinitary's own review and `baseline gate` replace the no-mistakes gate: never run `no-mistakes` (its init, gate or daemon) and never push with `--no-verify`.
-Run the quick check first: `baseline lint .`, a few seconds.
-Then commit and run `baseline gate`, which runs the lint and the tests the change reaches on the committed tree and, on a pass, writes a record for that tree.
-Then `git push origin <branch>`; `.githooks/pre-push` lets `origin` take a branch other than `main` and `release/*` only when the gate has a record for its tree (a `tmp/` branch and a commit already on `origin`'s default branch need none), and new `v*` release tags.
-A failing check comes back to you to fix, commit and run the gate again.
+Infinitary's own review and checks replace the no-mistakes gate: never run `no-mistakes` (its init, gate or daemon) and never push with `--no-verify`.
+Nothing runs the project's checks for you before a push: run the ones your change reaches by hand (`docs/CI-CD.md`, "Checks run by hand").
+Then commit and `git push origin <branch>`; `.githooks/pre-push` lets `origin` take a branch other than `main` and `release/*`, and new `v*` release tags.
 Open an issue that describes the problem first; the pull request's text carries a plain `Closes #<n>`.
+No code file over 1,000 lines.
 The `gate-push` skill has the rest.
-
-<!-- baseline:start v2 - kept current by baseline -->
-## Working rules
-- Find or create the issue first. Name the branch `<type>/<short-topic>`.
-- Run the quick check, then `baseline gate`, then `git push origin <branch>`. Never run no-mistakes: `baseline gate` replaces it.
-- Secrets live in Infisical. Never commit one or put one on a command line.
-- No code file over 1,000 lines.
-- Keep the README and documents current in the same pull request.
-- Read VISION.md before judging what is worth building, once it exists.
-- Write and fix tests by the test rules in `~/.baseline/rules/test-rules.md`.
-<!-- baseline:end -->

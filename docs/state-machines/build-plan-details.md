@@ -5149,7 +5149,7 @@ What to build:
   - [duplicated-rule, na] The rule is written six times with differences: deleteMe refuses, removeAccount picks an heir, leave and changeRole refuse, transfer swaps, and the app's LeaveRule guesses from a member list.
     Where: backend:Sources/App/Handlers/Routes.swift:263-269, 288, 420, 444-458, 486-490; ios/PraiseLineup/Screens/Groups/GroupsScreen.swift:111-120
 - Shape after: type GroupRoles.verdict(for move: RoleMove, members: [Membership]) -> Verdict, run in one transaction after locking the group's membership rows. | states has admin; sole admin with others; sole member; empty | events leave; demote; remove; deleteAccount; appleAccountDeleted; transfer | home backend:Sources/App/Handlers/GroupRoles.swift (new) | removes Five copies of the admin count, the check-then-write race, and groups left with members and no admin.
-- First fix: Run leave, changeRole, removeMember, deleteMe and transfer in one transaction that first locks the group's membership rows (SELECT ... FOR UPDATE), then checks for another admin. <!-- baseline:allow-one-sentence -->
+- First fix: Run leave, changeRole, removeMember, deleteMe and transfer in one transaction that first locks the group's membership rows (SELECT ... FOR UPDATE), then checks for another admin.
 - Second reader's summary: Every admin check runs before its write with no lock, so two admins acting at the same moment can leave members and no admin, and nothing repairs it.
   Correction: only that race reaches the no-admin state; no single request does.
   The rule is copied in five routes and LeaveRule.
@@ -5158,7 +5158,7 @@ What to build:
   The Apple notice's heir pick inside removeAccount is a sixth path with its own rule.
   LeaveRule reads a member list that can be stale.
 - Shape holds: A pure verdict removes the copies.
-  Locking the church row (SELECT ... FOR UPDATE on churches) serializes every move on a group, joins included, more simply than membership rows. deleteMe must not hold a lock across Apple's revoke; check again inside the transaction, and lock several groups in id order. <!-- baseline:allow-one-sentence -->
+  Locking the church row (SELECT ... FOR UPDATE on churches) serializes every move on a group, joins included, more simply than membership rows. deleteMe must not hold a lock across Apple's revoke; check again inside the transaction, and lock several groups in id order.
 - Break risk (finder): FlowTests lines 107, 125, 176 and 203 and AppleAccountTests line 277 pin today's answers; the verdicts stay the same.
   Older apps see the same 409 words.
   No stored rows change and no migration.

@@ -7,7 +7,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// How the song page's fit keeps a paged chart clear of the page dots (#1047). These tests stand apart from `ChartFitTests`, whose sweep over
-/// the whole library takes minutes, so the gate's repeat runs of an edited test file repeat only these.
+/// the whole library takes minutes, so repeat runs of an edited test file repeat only these.
 final class ChartPageDotsTests: XCTestCase {
     /// Intent (#1047, the owner's goal): on an iPhone at Accessibility XXXL every line of a paged song chart stands clear of the page dots, as
     /// it does at Accessibility XXL. The areas are the iPhone 18 Pro song page's under Amazing Grace's title, read from the simulator: its pages

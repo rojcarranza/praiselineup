@@ -47,7 +47,7 @@ class SlowProxyTests(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.shutdown)
         self.port = free_port()
-        self.proxy = subprocess.Popen([sys.executable, PROXY, str(self.port), str(server.server_port), self.rules])  # baseline:allow-test-process (the proxy is a script run as a process; its files are what the tests read)
+        self.proxy = subprocess.Popen([sys.executable, PROXY, str(self.port), str(server.server_port), self.rules])
         self.addCleanup(self.proxy.kill)
         self.until(lambda: self.listening())
 

@@ -19,7 +19,7 @@ The local packages' tests run on the Mac with no simulator, one package at a tim
 
 ```sh
 swift test --package-path ios/Packages/Domain
-python3 ios/Tools/package_tests.py   # every package, as the gate runs them
+python3 ios/Tools/package_tests.py   # every package
 ```
 
 The app's builds stay in the checkout, in `DerivedData/` at its root (git ignores it), so removing a checkout removes its builds; Xcode's own default is a folder per checkout in `~/Library/Developer/Xcode/DerivedData` that nothing removes.
@@ -33,40 +33,35 @@ The unit tests' `SyncStub` route closures belong to the main actor: the URL load
 `StubServer.waitUntilHeld` fails the test when the held request has not come within 30 seconds.
 A test ends only after its own requests have: one still running when the next test resets the stub reaches that test's server.
 `ios/Tools/tsan_unit_tests.sh` runs the unit tests under the Thread Sanitizer (`-enableThreadSanitizer YES`, and `swift test --sanitize thread` for the packages) for the nightly run; a reported race fails it.
-It is slower than the gate, so the gate does not run it.
+It is slower than the unit tests.
 
-Push a branch (AGENTS.md, "Pushing"): run the quick check `baseline lint .`, commit, run `baseline gate` (lint and the tests the change reaches; a pass writes a record for the tree), then `git push origin <branch>`.
-The Swift code is formatted with swift-format and the rules in `.swift-format` (`xcrun swift-format format --in-place --parallel --recursive ios`), and `baseline lint .` runs it in strict mode with no finding allowed.
+Push a branch (AGENTS.md, "Pushing"): run the checks your change reaches (`docs/CI-CD.md`, "Checks run by hand"), commit, then `git push origin <branch>`.
+The Swift code is formatted with swift-format and the rules in `.swift-format` (`xcrun swift-format format --in-place --parallel --recursive ios`), and `xcrun swift-format lint --strict --parallel --recursive ios` allows no finding.
 `.git-blame-ignore-revs` lists the commits that reformatted code and fixed what the formatter flagged: run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in each clone so `git blame` skips them (GitHub reads the file by itself).
 The sender opens the pull request, with a plain `Closes #<issue number>` in the text so GitHub links the issue.
-`.githooks/pre-push` refuses any push whose remote is not `origin`, and takes only two kinds of ref there: a branch other than `main` and `release/*` whose tree has a gate record (a `tmp/` branch or a commit already on `origin`'s default branch needs none), and new `refs/tags/v*` tags, which `ios/Tools/release.py upload` makes (`docs/RELEASING.md`); turn it on once in each clone with `git config core.hooksPath .githooks`.
-`baseline gate` runs its tests in two parts: the `extra_tests` list in `.baseline/profile.json` runs the tests listed in `docs/CI-CD.md`, and `baseline tests` picks the unit test classes a change reaches (`.baseline/profile.json`, `picker`) and runs them with `ios/Tools/gate_unit_tests.sh`, each test allowed 60 seconds, every class when the change touches shared set-up.
-The picker's test files are the app's (`ios/PraiseLineupTests`) and the packages' (`ios/Packages/<name>/Tests`), so a change to a package file picks the package tests that name it as it picks the app's.
-The picker matches by name, and many package files are named by no test, so `python3 ios/Tools/package_tests.py --changed` in the `extra_tests` list also runs the whole tests of each package the branch changed, except a package that already passed whole earlier in the same `baseline gate`.
+`.githooks/pre-push` refuses any push whose remote is not `origin`, and takes only two kinds of ref there: a branch other than `main` and `release/*`, and new `refs/tags/v*` tags, which `ios/Tools/release.py upload` makes (`docs/RELEASING.md`); turn it on once in each clone with `git config core.hooksPath .githooks`.
 `gate_unit_tests.sh` hands an `-only-testing` argument that names a package's test target (`-only-testing:DomainTests/PadTests`) to `ios/Tools/package_tests.py`, which runs it as a `swift test --filter` of that package on the Mac; a run that names only package tests copies no simulator and builds no app, and a run with no `-only-testing` argument runs every package's tests and then the whole `PraiseLineupTests` target.
 `swift test` has no time limit of its own, so `package_tests.py` stops a run when one test has gone on for the allowance without finishing, as xcodebuild does.
-The runs of one gate (the `baseline tests` process, which `baseline gate` starts and which is the nearest ancestor of `gate_unit_tests.sh`) share one build: the first run builds with `build-for-testing` and leaves a marker named for the gate in `$TMPDIR/PL-gate-build`, and each run tests with `test-without-building`; the next run that finds the gate gone deletes the marker.
-A run with no such gate above it, such as one by hand or the nightly run's, runs one `xcodebuild test` (`python3 ios/Tools/test_gate_unit_tests.py` tests this).
 Each unit test run goes on its own copy of `PL-gate iPhone 18 Pro`, named `PL-gate run <the run's process id> iPhone 18 Pro` and deleted when the run ends, so every run starts with the app's data fresh; `ios/Tools/make_gate_simulator.sh` makes the simulator it copies the first time, on the lowest iOS runtime at or above 27.0 as `task_simulator.sh` picks it, so the nightly's iPhone stage, which clones it, runs on the runtime the approved screenshot pictures were recorded on (a simulator on another runtime is replaced): the unit tests run inside the app, and on a simulator another run uses at the same time, that run's own app can come to the front and leave this one in the background, where `ScreenAwakeTests` rightly finds auto-lock back on.
 Run your own tests on another simulator.
 `PlusTests` finish on a new simulator: they buy with the StoreKit test session's `buyProduct`, because `Product.purchase()` in the launch that first loads `Plus.storekit` asks to sign in to a sandbox Apple Account and waits, so `make_gate_simulator.sh` readies nothing before the simulator takes the gate's name.
 The unit test run keeps the Mac awake while it runs (`caffeinate -i -s`): a run that starts while the Mac sleeps runs in the short wakes macOS takes for background work, where the idle-sleep assertion xcodebuild holds does not stop the Mac going back to sleep.
 It lets go after two hours at most.
 
-Versions, the change log, What's New text and release tags: `docs/RELEASING.md`; `python3 ios/Tools/test_release.py` tests `ios/Tools/release.py`, `python3 ios/Tools/test_release_changelog.py` tests which commits its change log draft and proposed version read, and `python3 ios/Tools/test_release_login.py` tests its release login (`release_login.py`) and the environment a one-tap run starts with; all three run in `baseline gate` (the `extra_tests` list).
+Versions, the change log, What's New text and release tags: `docs/RELEASING.md`; `python3 ios/Tools/test_release.py` tests `ios/Tools/release.py`, `python3 ios/Tools/test_release_changelog.py` tests which commits its change log draft and proposed version read, and `python3 ios/Tools/test_release_login.py` tests its release login (`release_login.py`) and the environment a one-tap run starts with.
 `PL_REAL_CLONE_ARCHIVE=1 python3 ios/Tools/test_release.py RealCloneArchiveTests` also archives a clean clone of this repository with the real Xcode (unsigned, a few minutes, stand-in Infisical and Apple); it skips without the variable, so run it when `upload`'s clone path changes.
 
 Dutch: `python3 ios/Tools/test_dutch_words.py` fails on a catalog entry with no Dutch or a user-facing Swift text that is not in the catalog (`docs/TECH-SPEC.md` section 10a).
 Settings has a Language row that opens iOS's per-app Language page.
 
 
-`baseline lint .` also runs `ios/Tools/secret_scan.py`, which fails a push that adds a key, token or password.
+`python3 ios/Tools/secret_scan.py`, run by hand before a push, fails a change that adds a key, token or password.
 It reads the lines each commit of the push adds (so a secret added and then removed in the same push is still found) and the names of added key files (`.p8`, `.p12`, `.pem`, `.env`), and it prints the first four characters of a finding, never the secret.
 Secrets belong in Infisical.
 If a finding is not a secret, put `secret-scan:allow` on its line or add `<rule> <fingerprint>` to `.secret-scan-allow`.
 `python3 ios/Tools/secret_scan.py --all` audits the whole history; `python3 ios/Tools/test_secret_scan.py` runs its tests.
 `praiselineup-backend` carries the same script.
-The lint step also runs `ios/Tools/check_presentations.py`, which fails a sheet or full-screen cover opened without `plSheet` or `plFullScreenCover` (see `Navigation.swift` below).
+`ios/Tools/check_presentations.py` fails a sheet or full-screen cover opened without `plSheet` or `plFullScreenCover` (see `Navigation.swift` below).
 
 - `PraiseLineup/DesignSystem/Tokens` – tokens generated from the delivered CSS (`python3 ios/Tools/generate_tokens.py`), colour, spacing, motion and type helpers.
 - `PraiseLineup/DesignSystem/Components` – the 35 design-system components.
@@ -90,7 +85,7 @@ The lint step also runs `ios/Tools/check_presentations.py`, which fails a sheet 
   `plSheet` (`Navigation.swift`) presents every sheet, and in it a press that turns into a scroll of the sheet's list, or into a drag through that list that makes the sheet taller, ends without acting, as on a page: SwiftUI cancels a button's press when a page's list starts scrolling but not in a sheet (iOS 27.0), so the sheet's `ScrollEndsPresses` cancels it there (#969).
   `plSheet` and `plFullScreenCover` also give the presented content the objects its presenter has in the environment (`PLPresentationCarry`): an iPad app running on a Mac presents a sheet or full-screen cover without them, and a panel that reads one, such as Add song reading `Store`, stopped the app (PLS-922).
   `PraiseLineupApp` and `RootView` each add a layer with the objects they put in the environment, and a place that puts an object there that a sheet or cover below reads adds a layer of its own.
-  No simulator shows this fault, so `ios/Tools/check_presentations.py`, a lint step, fails a plain `.sheet(`, `.fullScreenCover(`, `.popover(` or `.inspector(` outside `Navigation.swift`.
+  No simulator shows this fault, so `ios/Tools/check_presentations.py` fails a plain `.sheet(`, `.fullScreenCover(`, `.popover(` or `.inspector(` outside `Navigation.swift`.
 - `PraiseLineup/DesignSystem/Fonts` – Newsreader Medium (display and wordmark, plus scripture italics), Figtree and JetBrains Mono with their SIL OFL texts.
 - `Packages/ChordKit` (a local Swift package, `ios/Packages/ChordKit/Sources/ChordKit`; the app, the share extension and the unit tests link it) – note spelling, chords, letter-true transposition, capo shapes and the ChordPro parser/writer.
 - `Packages/ChordDiagrams` (a local package that uses ChordKit; the two shape files are package resources read through `Bundle.module`) – guitar and ukulele shapes compacted from chords-db (MIT, `Packages/ChordDiagrams/Sources/ChordDiagrams/chords-db-LICENSE.txt`; regenerate with `python3 ios/Tools/generate_chords.py guitar|ukulele <chords-db>/lib/<instrument>.json <chords-db>/LICENSE`), then corrected and extended by `python3 ios/Tools/patch_chords.py <chords-db master>/lib/guitar.json <chords-db master>/lib/ukulele.json` (PLS-463; safe to run twice, `--check` changes nothing; it drops fingerings that sound notes outside their chord, adds the 5, add11, sus2sus4 and maj7sus2 kinds and the missing major and minor slash chords on guitar and a power chord on ukulele, works out finger numbers, and fails when any fingering sounds the wrong notes; the fixes are listed in `ios/Tools/chord_fixes.json`), and the piano keyboard worked out from each chord (`PianoChord.swift`).
@@ -168,11 +163,11 @@ The lint step also runs `ios/Tools/check_presentations.py`, which fails a sheet 
   A test that needs only a package, and the packages below it, sits in that package's own test target (`ios/Packages/<name>/Tests/<name>Tests`) and runs with `swift test` on the Mac; a test that needs the app (`@testable import PraiseLineup`: the store, a screen, the app's sample data or a helper in `Support`) stays in `PraiseLineupTests`.
   A new unit test is written in Swift Testing, with `@Test(arguments:)` where cases repeat, when the code needs no main actor.
   Main-actor code is tested in XCTest or in a `.serialized` Swift Testing suite: Swift Testing starts tests together, and each test's time limit runs while it waits for the main actor.
-  `ios/Tools/check_test_actors.py` (tested by `test_check_test_actors.py`) is a lint step that fails a unit test file that uses XCTest and has no main-actor test; the files written before the rule are on `.baseline-lint-known`.
-  `ios/Tools/check_folder_order.py` (tested by `test_check_folder_order.py`) is a lint step that fails a new reference from a folder of `ios/PraiseLineup` to a folder above it in the order in `docs/ARCHITECTURE.md` ("Folder order"); the references from before the rule are on `.baseline-lint-known`, per file, and `python3 ios/Tools/check_folder_order.py --report` counts them for each pair of folders.
-  `ios/Tools/check_doc_facts.py` (tested by `test_check_doc_facts.py`) is a lint step that fails a code span in a document that names a path, a test class or method, a `-pl` launch argument or a `PL_` setting the tree lacks.
+  `ios/Tools/check_test_actors.py` (tested by `test_check_test_actors.py`) fails a unit test file that uses XCTest and has no main-actor test; the files written before the rule are on `ios/Tools/known_findings.tsv`.
+  `ios/Tools/check_folder_order.py` (tested by `test_check_folder_order.py`) fails a new reference from a folder of `ios/PraiseLineup` to a folder above it in the order in `docs/ARCHITECTURE.md` ("Folder order"); the references from before the rule are on `ios/Tools/known_findings.tsv`, per file, and `python3 ios/Tools/check_folder_order.py --report` counts them for each pair of folders.
+  `ios/Tools/check_doc_facts.py` (tested by `test_check_doc_facts.py`) fails a code span in a document that names a path, a test class or method, a `-pl` launch argument or a `PL_` setting the tree lacks.
   `ios/Tools/doc_blocks.py` (tested by `test_doc_blocks.py`) writes the generated lists in the documents (`--write`) and fails when one differs.
-  The misses from before the rules are on `.baseline-lint-known`.
+  The misses from before the rules are on `ios/Tools/known_findings.tsv`.
   The UI suites also include four screenshot harnesses.
   Suites that need set-up:
   - `MicrophoneListenUITests` listens through the Mac's microphone, so it runs only with `TEST_RUNNER_PL_LIVE_MICROPHONE=1` and skips otherwise.
@@ -357,7 +352,7 @@ Playing through the real Spotify app needs an iPhone with Spotify Premium; the a
 Sign in with Google (`PraiseLineup/Account/GoogleSignIn.swift`): the suites are described in the comments at the top of their test files, starting with `GoogleSignInTests.swift`.
 A real Google sign-in needs the app to be built from a clean copy of `main` with the install scripts, which fetch the iOS client id from Infisical automatically, and a server with the same id.
 
-Run the UI tests on an iOS 27.0 simulator: the iPhone 18 Pro is the gate device.
+Run the UI tests on an iOS 27.0 simulator: the iPhone 18 Pro is the reference device.
 While building, a change runs only the UI tests it adds or edits and its own screen's suite, on the iPhone 18 Pro and the iPad Pro 11, the latter with `sh ios/Tools/task_simulator.sh run --device "iPad Pro 11-inch (M5)" -- xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination 'platform=iOS Simulator,id={udid}' -only-testing:PraiseLineupUITests/<Suite> test`.
 The rest of its list runs once on each device after the code review passes and before it merges.
 The `ios-tests` skill has the rest of the rule: what runs again after a fix, which accessibility and server tests a change needs, and the repeats.
@@ -378,7 +373,7 @@ The script downloads the release, refuses another checksum and runs it on the ta
 stoke builds the app in its own folder (`.stoke/`) with Swift's replacement flags and `PL_HOT_RELOAD`, and inserts its loader at launch, so no target links anything and normal Debug and Release builds are unchanged.
 The app's one part is `PraiseLineup/App/HotReloadRedraw.swift`, compiled only with `PL_HOT_RELOAD`: before new code loads it takes the root's content off the screen, and after it builds the content again, so the replaced bodies run.
 With the content left on screen, as stoke 0.2.0's redraw-only hook did, an added or removed modifier ended the app on iOS 27.0.
-`ios/Tools/test_hot_reload.py` tests the script in `baseline gate`'s `extra_tests` list.
+`ios/Tools/test_hot_reload.py` tests the script.
 
 ## The Mac smoke check
 
@@ -423,7 +418,7 @@ So the app's debug build on a simulator, while XCTest runs in it, also counts ea
 `PadLibrarySearchUITests` reads the tempo on the dock's Click, not the click bar's Stop click, which hides 3 seconds after the count-in.
 A test that must act while a save is on its way still holds that save until released rather than for some seconds (`LineupServerGroupUITests`, below).
 
-While the Mac is in a dark wake (its display off, awake only for background work, as during the gate's night runs), its audio output takes in nothing.
+While the Mac is in a dark wake (its display off, awake only for background work, as during night runs), its audio output takes in nothing.
 A simulator app that starts the audio output waits for its first audio cycle, and the simulator's audio client aborts the app 9 seconds later ("Cleanup: RPC timeout.
 Apparently deadlocked.
 Aborting now.").
@@ -584,7 +579,7 @@ Other work on the Mac slows the readings too: a clone past its first-boot work r
 So once its clone has settled, each of the two measurements also waits for the Mac to be free of other work, by the reading the scheduled start uses, the run's own clones aside (`nightly_pick.py quiet`: no other simulator booted, no `xcodebuild`, `swift-build` or `swift-test` running, at least half the CPU idle over 10 s, 8 GiB of memory available at normal pressure), for at most `PL_NIGHTLY_QUIET_WAIT` seconds (900); a Mac still busy then is measured anyway, and the speed row's detail opens with why it was busy, with the verdict unchanged.
 On 6 December 2026 a run on request measured while other tasks loaded the Mac: the first open read 0.587 and 0.641 s at 2,000 and 5,000 songs and each tab switch twice its usual time, where on the idle Mac main read 0.229 s at both sizes, with a Songbook of 402 songs and of 1,013 alike (`test_nightly_pick.py` checks the wait, `test_speed_baseline.py` the row).
 Library builds its list, tabs, tags and search text once per edit of the store, and again once a listed catalog song's licence ends (`Store.library`, `SongsReadModel`), and a song keeps its own tags, read from its chart when the chart is set; before, the tag cache held 4,096 charts and past that every redraw parsed every chart again (5,000 songs: 0.85 s a letter, 1.9 s the first open).
-Every list of songs asks that one model for ids and one count (`docs/ARCHITECTURE.md`, "The songs read model"), `PLList` draws every list that grows with the church, and `python3 ios/Tools/check_lazy_lists.py` (a lint step, tested by `test_check_lazy_lists.py`) fails a `ForEach` over a store collection, or a local set from one, outside it.
+Every list of songs asks that one model for ids and one count (`docs/ARCHITECTURE.md`, "The songs read model"), `PLList` draws every list that grows with the church, and `python3 ios/Tools/check_lazy_lists.py` (run by hand, tested by `test_check_lazy_lists.py`) fails a `ForEach` over a store collection, or a local set from one, outside it.
 A Debug build is several times slower, so run the test on Release when trying it by hand.
 `nightly_ui_tests.sh --here --save-speed-baseline` runs only that stage and rewrites the baseline from that one run: do it after a change that moves a speed on purpose, and commit the file.
 The nightly Mac's launch time moves with its other work (4.5, 5.9 and 6.0 s in three runs one afternoon, 5.3 to 5.7 s in the nightly trials, against 4.078 s from one quiet run: issue #740), so there record the baseline from several runs under its ordinary load: run `nightly_ui_tests.sh --here --only speed --no-post` three times (with `PL_NIGHTLY_HOME` set to a scratch folder), then `python3 ios/Tools/speed_baseline.py save <run>/speed.xcresult,<run>/speed-tabs.xcresult ... ios/Tools/speed_baseline.json`, one pair of bundles for each run; each measurement is the median of the runs' medians (`python3 ios/Tools/test_speed_baseline.py` checks this).
