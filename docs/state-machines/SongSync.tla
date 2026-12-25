@@ -25,9 +25,9 @@
 (*                                                                         *)
 (* It covers Outbox.after, SongConflict.after, SyncEngine.sync and         *)
 (* sendSong, SavedState.applySaved, recordConflict, resolve and            *)
-(* applyChanges (ios/PraiseLineup/Sync), Store.saveEdited and saveChart    *)
-(* (ios/PraiseLineup/Store) and the song editor's Save                     *)
-(* (Screens/Library/SongEditorScreen.swift).                               *)
+(* applyChanges and Store.saveFromEditor (ios/PraiseLineup/Sync),          *)
+(* Store.saveEdited and saveChart (ios/PraiseLineup/Store) and the song    *)
+(* editor's Save (Screens/Library/SongEditorScreen.swift).                 *)
 (*                                                                         *)
 (* Left out: a song's first save, marks and ink, which other machines      *)
 (* hold; a request that reaches the server after its phone already sent    *)
@@ -41,7 +41,7 @@ CONSTANTS
     MaxDrops,          \* how many requests lose their answer (no network, or the app is closed)
     MayDelete,         \* TRUE: a leader may delete the song
     KeepsNewerEdit,    \* TRUE: an answer never replaces words saved while the send was on its way (as built)
-    EditorAsks,        \* TRUE: the song editor's Save asks when the song changed since it opened
+    EditorAsks,        \* TRUE: the song editor's Save asks when the song changed since it opened (as built)
     KnowsOwnSave,      \* TRUE: a refusal that holds this phone's own earlier save is taken as saved
     RereadsAll         \* TRUE: after a refusal the next pull reads the whole group (as built)
 

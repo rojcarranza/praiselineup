@@ -35,7 +35,6 @@ Each has an issue that holds the test.
 
 | Spec and rule | What happens | Issue |
 | --- | --- | --- |
-| `SongSync`, NoUnseenOverwrite | A teammate's version arrives while the song editor is open: Save replaces it without asking. | [#1347](https://github.com/rojcarranza/praiselineup/issues/1347) |
 | `SongSync`, AsksAboutOthers | A save reaches the server and its answer is lost: the app asks the leader to choose between their own words and their own words. | [#1348](https://github.com/rojcarranza/praiselineup/issues/1348) |
 | `SetlistSync`, TempoChangesTempo | Fixed: a leader saved a tempo for the team before their phone had read another leader's setlist edit, and that edit was taken back. | [#1349](https://github.com/rojcarranza/praiselineup/issues/1349) |
 | `SetlistSync`, PhonesAgree | Fixed: a person taps Ready while a leader's change to that date is on its way, and their phone did not show that change until somebody changed the date again. | [#1350](https://github.com/rojcarranza/praiselineup/issues/1350) |

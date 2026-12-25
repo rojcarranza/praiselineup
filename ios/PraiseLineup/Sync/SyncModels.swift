@@ -3,7 +3,7 @@ import Foundation
 
 // The server's shapes for songs, Sundays, ready marks and the feed (backend openapi + docs/TECH-SPEC.md 3b and 3c).
 
-struct SongBody: Encodable {
+struct SongBody: Encodable, Equatable {
     var title: String
     var artist: String?
     var writers: String?
