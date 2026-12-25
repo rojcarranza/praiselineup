@@ -10,7 +10,7 @@
    boot a simulator that is not running, and stay at its front until theirs has booted. A simulator a run left booted has an
    idle record; it may be shut down once it has waited ten minutes (Expire), or for room when two others run.
    Not modelled: programs run outside the script, a command killed outright, deleted simulators, sweep and the heavy-run line.
-   Run it with check_task_simulators.sh. *)
+   Run it with python3 ios/Tools/check_specs.py TaskSimulators. *)
 EXTENDS Naturals, Sequences, FiniteSets, TLC
 
 CONSTANTS Tasks, Commands, TaskOf, Broken
