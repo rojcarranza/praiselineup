@@ -144,14 +144,14 @@ final class AccessibilityAuditTests: UITestCase {
             let app = launch(route: route, extra: (state.map { ["-plState", $0] } ?? []))
             // A song chart fits itself after its first layout; audit the settled page, not the one before the fit.
             if route == "song-edit" {
-                XCTAssertTrue(app.staticTexts["chord G7"].firstMatch.waitForExistence(timeout: 10), "\(route) did not open the chart for editing")
+                XCTAssertTrue(app.staticTexts["chord G7"].firstMatch.appears(within: 10), "\(route) did not open the chart for editing")
             } else if route.hasPrefix("song-") {
                 XCTAssertTrue(
-                    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Key, '")).firstMatch.waitForExistence(timeout: 10),
+                    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Key, '")).firstMatch.appears(within: 10),
                     "\(route) did not show its dock")
             }
-            if route == "combine" { XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 10), "combine did not show its Save button") }
-            if route.hasPrefix("stage") { XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "\(route) did not open stage mode") }
+            if route == "combine" { XCTAssertTrue(app.buttons["Save"].appears(within: 10), "combine did not show its Save button") }
+            if route.hasPrefix("stage") { XCTAssertTrue(app.buttons["Hold to exit"].appears(within: 10), "\(route) did not open stage mode") }
             try XCTContext.runActivity(named: "Audit \(route)") { _ in
                 let findings = try Self.audit(app, route: route, types: Self.auditTypes(route))
                 XCTAssertTrue(findings.isEmpty, "\(route): \(findings.joined(separator: "; "))")
@@ -223,7 +223,7 @@ final class AccessibilityAuditTests: UITestCase {
     func testTheSongEditorPassesTheAuditAtItsOriginalKey() throws {
         let app = launch(route: "song-editor", extra: ["-plState", "editor=sample"])
         let lookUp = app.descendants(matching: .any)["editor-original-key-lookup"].firstMatch
-        XCTAssertTrue(lookUp.waitForExistence(timeout: 10), "the sample song's editor has no Look it up link")
+        XCTAssertTrue(lookUp.appears(within: 10), "the sample song's editor has no Look it up link")
         for _ in 0..<8 where !lookUp.isHittable { app.swipeUp() }
         XCTAssertTrue(lookUp.isHittable, "the Look it up link did not scroll into view")
         let findings = try Self.audit(app, route: "song-editor at its original key", types: Self.auditTypes("song-editor"))
@@ -259,9 +259,9 @@ final class AccessibilityAuditTests: UITestCase {
                 extra: ["-plTestSignIn", "ui-audit", "-appearance", look]
                     + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
             let open = app.buttons["Sign in"]
-            XCTAssertTrue(open.waitForExistence(timeout: 10), "Join did not offer Sign in")
+            XCTAssertTrue(open.appears(within: 10), "Join did not offer Sign in")
             open.tap()
-            XCTAssertTrue(app.buttons["sign-in-google"].waitForExistence(timeout: 5), "the sign-in sheet did not open")
+            XCTAssertTrue(app.buttons["sign-in-google"].appears(within: 5), "the sign-in sheet did not open")
             let name = "sign-in sheet in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
             try XCTContext.runActivity(named: "Audit \(name)") { _ in
                 let findings = try Self.audit(app, route: name, types: .all.subtracting(.textClipped))
@@ -280,7 +280,7 @@ final class AccessibilityAuditTests: UITestCase {
                 route: "tools-tuner",
                 extra: ["-plState", "tuner=demo-strum", "-appearance", look]
                     + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
-            XCTAssertTrue(app.descendants(matching: .any)["tuner-strum-results"].waitForExistence(timeout: 10), "the strum result did not show")
+            XCTAssertTrue(app.descendants(matching: .any)["tuner-strum-results"].appears(within: 10), "the strum result did not show")
             let name = "tuner strum result in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
             try XCTContext.runActivity(named: "Audit \(name)") { _ in
                 // On the iPad at accessibility XL the sidebar's name card reads as text that does not grow, as in
@@ -308,16 +308,16 @@ final class AccessibilityAuditTests: UITestCase {
                 extra: ["-plState", "tuner=demo", "-appearance", look]
                     + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
             let open = app.descendants(matching: .any)["tuner-instrument"]
-            XCTAssertTrue(open.waitForExistence(timeout: 10), "the tuner did not offer its instrument row")
+            XCTAssertTrue(open.appears(within: 10), "the tuner did not offer its instrument row")
             open.tap()
-            XCTAssertTrue(app.descendants(matching: .any)["tuner-kind-ukulele"].waitForExistence(timeout: 5), "the picker did not open")
+            XCTAssertTrue(app.descendants(matching: .any)["tuner-kind-ukulele"].appears(within: 5), "the picker did not open")
             var name = "tuner picker in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
             try XCTContext.runActivity(named: "Audit \(name)") { _ in
                 let findings = try Self.audit(app, route: name, types: types)
                 XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
             }
             app.descendants(matching: .any)["tuner-kind-bass4"].tap()
-            XCTAssertTrue(app.descendants(matching: .any)["tuner-tuning-bass4.dropD"].waitForExistence(timeout: 5), "the bass tunings page did not open")
+            XCTAssertTrue(app.descendants(matching: .any)["tuner-tuning-bass4.dropD"].appears(within: 5), "the bass tunings page did not open")
             name = "tuner tunings in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
             try XCTContext.runActivity(named: "Audit \(name)") { _ in
                 let findings = try Self.audit(app, route: name, types: types)
@@ -339,14 +339,14 @@ final class AccessibilityAuditTests: UITestCase {
                 extra: ["-plState", "appleMusic=demo", "-appearance", look]
                     + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
             let toggle = app.buttons["strip-switch"]
-            XCTAssertTrue(toggle.waitForExistence(timeout: 10), "the strip has no switch")
+            XCTAssertTrue(toggle.appears(within: 10), "the strip has no switch")
             let tag = size.isEmpty ? look : "accessibility XL"
             try XCTContext.runActivity(named: "Audit the strip in \(tag)") { _ in
                 let findings = try Self.audit(app, route: "strip in \(tag)", types: Self.auditTypes("song-grace"))
                 XCTAssertTrue(findings.isEmpty, "strip in \(tag): \(findings.joined(separator: "; "))")
             }
             toggle.tap()
-            XCTAssertTrue(app.buttons["listen-result"].firstMatch.waitForExistence(timeout: 10), "the sing-along versions did not list")
+            XCTAssertTrue(app.buttons["listen-result"].firstMatch.appears(within: 10), "the sing-along versions did not list")
             let pageBehind: XCUIAccessibilityAuditType = UIDevice.current.userInterfaceIdiom == .pad ? .elementDetection : []
             try XCTContext.runActivity(named: "Audit the Sing-along choice in \(tag)") { _ in
                 let findings = try Self.audit(app, route: "sing-along choice in \(tag)", types: .all.subtracting(.textClipped).subtracting(pageBehind))
@@ -365,7 +365,7 @@ final class AccessibilityAuditTests: UITestCase {
                 route: "song-grace",
                 extra: ["-plState", "spotify=lost", "-appearance", look]
                     + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
-            XCTAssertTrue(app.descendants(matching: .any)["strip-note"].waitForExistence(timeout: 10), "the launch did not show the lost-link bar")
+            XCTAssertTrue(app.descendants(matching: .any)["strip-note"].appears(within: 10), "the launch did not show the lost-link bar")
             XCTAssertEqual(app.buttons["strip-toggle"].label, "Play", "the bar is not the lost-link bar")
             let tag = size.isEmpty ? look : "accessibility XL"
             try XCTContext.runActivity(named: "Audit the lost-link bar in \(tag)") { _ in
@@ -389,9 +389,9 @@ final class AccessibilityAuditTests: UITestCase {
                 extra: ["-plState", "me=member,away=Daniel Bakker:2036-12-20:2036-12-27", "-appearance", look]
                     + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
             let open = app.buttons["away-dates"]
-            XCTAssertTrue(open.waitForExistence(timeout: 10), "the Schedule did not offer Away dates")
+            XCTAssertTrue(open.appears(within: 10), "the Schedule did not offer Away dates")
             open.tap()
-            XCTAssertTrue(app.buttons["away-add"].waitForExistence(timeout: 5), "the Away dates sheet did not open")
+            XCTAssertTrue(app.buttons["away-add"].appears(within: 5), "the Away dates sheet did not open")
             let name = "Away dates sheet in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
             let pageBehind: XCUIAccessibilityAuditType = UIDevice.current.userInterfaceIdiom == .pad ? .elementDetection : []
             try XCTContext.runActivity(named: "Audit \(name)") { _ in
@@ -427,11 +427,11 @@ final class AccessibilityAuditTests: UITestCase {
                     NSPredicate(
                         format: "identifier BEGINSWITH %@ AND label CONTAINS 'Church'",
                         passed ? "earlier-date-" : "lineup-date-"))
-                XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 10), "Lineup did not open")
+                XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 10), "Lineup did not open")
                 for _ in 0..<6 where !rows.firstMatch.isHittable { app.swipeUp() }
                 XCTAssertTrue(rows.firstMatch.isHittable, "Lineup did not show a \(passed ? "passed" : "coming") New Life Sunday")
                 rows.firstMatch.tap()
-                XCTAssertTrue(app.buttons["remove-service"].waitForExistence(timeout: 5), "the \(page) did not open as a leader's")
+                XCTAssertTrue(app.buttons["remove-service"].appears(within: 5), "the \(page) did not open as a leader's")
                 XCTAssertEqual(app.buttons["edit-date"].exists, !passed, "only the coming date's page offers Edit")
                 let name = "\(page) in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
                 if let shots {
@@ -458,12 +458,12 @@ final class AccessibilityAuditTests: UITestCase {
                 extra: ["-plState", "sheet=sound", "-appearance", look]
                     + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
             let band = app.switches["band-switch"]
-            XCTAssertTrue(band.waitForExistence(timeout: 10), "the Sound sheet did not offer the Band choice")
+            XCTAssertTrue(band.appears(within: 10), "the Sound sheet did not offer the Band choice")
             // At the largest sizes the sheet's content scrolls: bring the switch up, then the players under it.
             if !size.isEmpty { drag(from: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)), by: -250) }
             band.tap()
             if !size.isEmpty { drag(from: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)), by: -400) }
-            XCTAssertTrue(app.switches["band-pad"].waitForExistence(timeout: 5), "the band's players did not show")
+            XCTAssertTrue(app.switches["band-pad"].appears(within: 5), "the band's players did not show")
             let name = "Band choice in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
             // The sheet floats over the chart, whose words the element check reads from a picture with no element, as with the Away dates sheet.
             let pageBehind: XCUIAccessibilityAuditType = .elementDetection
@@ -514,20 +514,20 @@ final class AccessibilityAuditTests: UITestCase {
             Page(
                 name: "add song import", route: "library", extra: [],
                 open: { app in
-                    XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
+                    XCTAssertTrue(app.buttons["Add song"].appears(within: 10), "the Library did not open")
                     app.buttons["Add song"].tap()
                     let opener = app.buttons["add-song-import"]
-                    XCTAssertTrue(opener.waitForExistence(timeout: 10), "Add song did not offer Import a chord sheet")
+                    XCTAssertTrue(opener.appears(within: 10), "Add song did not offer Import a chord sheet")
                     opener.tap()
                     return row(app, "Paste")
                 }, rows: ["Import a chord sheet", "Files", "Photos", "Scan with the camera", "Paste"], scrolls: true, rises: true),
             Page(
                 name: "add song create", route: "library", extra: [],
                 open: { app in
-                    XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
+                    XCTAssertTrue(app.buttons["Add song"].appears(within: 10), "the Library did not open")
                     app.buttons["Add song"].tap()
                     let opener = app.buttons["add-song-create"]
-                    XCTAssertTrue(opener.waitForExistence(timeout: 10), "Add song did not offer Create a song")
+                    XCTAssertTrue(opener.appears(within: 10), "Add song did not offer Create a song")
                     opener.tap()
                     return row(app, "Combine songs")
                 }, rows: ["Create a song", "Write it", "Combine songs"], scrolls: true, rises: true),
@@ -536,9 +536,9 @@ final class AccessibilityAuditTests: UITestCase {
                 name: "leave", route: "team", extra: ["-plState", "groups=2"],
                 open: { app in
                     let band = app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"]
-                    XCTAssertTrue(band.waitForExistence(timeout: 10), "Groups did not open")
+                    XCTAssertTrue(band.appears(within: 10), "Groups did not open")
                     band.tap()
-                    XCTAssertTrue(app.buttons["Members"].waitForExistence(timeout: 5), "the band did not open")
+                    XCTAssertTrue(app.buttons["Members"].appears(within: 5), "the band did not open")
                     app.buttons["Members"].tap()
                     let leave = app.buttons["Leave The Wanderers"]
                     for _ in 0..<4 where !leave.isHittable { app.swipeUp() }
@@ -550,12 +550,12 @@ final class AccessibilityAuditTests: UITestCase {
                 name: "chord menu", route: "song-grace", extra: ["-plState", "edit=me"],
                 open: { app in
                     let chord = app.staticTexts["chord G7"].firstMatch
-                    XCTAssertTrue(chord.waitForExistence(timeout: 10), "Edit chart did not open")
+                    XCTAssertTrue(chord.appears(within: 10), "Edit chart did not open")
                     chord.tap()
-                    XCTAssertTrue(app.buttons["Hide for me"].waitForExistence(timeout: 5), "the chord's menu did not open")
+                    XCTAssertTrue(app.buttons["Hide for me"].appears(within: 5), "the chord's menu did not open")
                     app.buttons["Hide for me"].tap()
                     let hidden = app.staticTexts["chord G7, hidden for you"].firstMatch
-                    XCTAssertTrue(hidden.waitForExistence(timeout: 5), "the chord was not hidden")
+                    XCTAssertTrue(hidden.appears(within: 5), "the chord was not hidden")
                     hidden.tap()
                     return row(app, "Back to the team's chord")
                 }, rows: ["Strike through for me", "Back to the team's chord"]),
@@ -568,7 +568,7 @@ final class AccessibilityAuditTests: UITestCase {
             let mode = dark ? "dark" : "light"
             for page in pages {
                 let app = launch(route: page.route, extra: ["-appearance", dark ? "Dark" : "Light"] + page.extra)
-                XCTAssertTrue(page.open(app).waitForExistence(timeout: 10), "\(page.name) did not open")
+                XCTAssertTrue(page.open(app).appears(within: 10), "\(page.name) did not open")
                 // A sheet's rows are read once it has risen.
                 Thread.sleep(forTimeInterval: 1)
                 // A sheet that opens part way cuts its lowest row at its edge: on the iPad, Add song showed only the tops of the camera
@@ -643,7 +643,7 @@ final class AccessibilityAuditTests: UITestCase {
             defer { app.terminate() }
             let key = app.buttons["Key, G"]
             // A cold launch on a busy Mac can take longer than 10 seconds to show the song page; the wait ends as soon as the dock shows.
-            XCTAssertTrue(key.waitForExistence(timeout: 30), "the song page did not show its dock at \(category)")
+            XCTAssertTrue(key.appears(within: 30), "the song page did not show its dock at \(category)")
             return key.frame.height
         }
         XCTAssertGreaterThan(
@@ -664,7 +664,7 @@ final class AccessibilityAuditTests: UITestCase {
         let app = launch(route: "gallery-forms")
         defer { app.terminate() }
         let chordPro = app.textFields.matching(NSPredicate(format: "value BEGINSWITH '{title'")).firstMatch
-        XCTAssertTrue(chordPro.waitForExistence(timeout: 10))
+        XCTAssertTrue(chordPro.appears(within: 10))
         let opened = chordPro.frame.height
         try app.performAccessibilityAudit(for: .dynamicType) { _ in true }
         XCTAssertTrue(reaches(chordPro, height: opened), "the field opened at \(opened) and came back at \(chordPro.frame.height)")
@@ -676,7 +676,7 @@ final class AccessibilityAuditTests: UITestCase {
         let app = launch(route: "gallery-forms")
         defer { app.terminate() }
         let chordPro = app.textFields.matching(NSPredicate(format: "value BEGINSWITH '{title'")).firstMatch
-        XCTAssertTrue(chordPro.waitForExistence(timeout: 10))
+        XCTAssertTrue(chordPro.appears(within: 10))
         let opened = chordPro.frame.height
         chordPro.tap()
         chordPro.typeText("\n[G]Amazing [C]grace\n[G]how sweet\n[D]the sound\n[G]that saved\n")
@@ -701,7 +701,7 @@ final class AccessibilityAuditTests: UITestCase {
             let app = launch(route: "sunday", extra: ["-UIPreferredContentSizeCategoryName", category])
             defer { app.terminate() }
             let text = app.staticTexts["Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella."]
-            XCTAssertTrue(text.waitForExistence(timeout: 10))
+            XCTAssertTrue(text.appears(within: 10))
             return text.frame.height
         }
         let small = titleHeight("UICTContentSizeCategorySmall")

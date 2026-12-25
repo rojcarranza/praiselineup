@@ -14,7 +14,7 @@ extension XCUIApplication {
 
     private func search(for text: String, in placeholder: String, file: StaticString, line: UInt) {
         let field = textFields[placeholder]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "the sheet has its search", file: file, line: line)
+        XCTAssertTrue(field.appears(within: 5), "the sheet has its search", file: file, line: line)
         field.tap()
         if let typed = field.value as? String, !typed.isEmpty, typed != placeholder {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count))
@@ -26,7 +26,7 @@ extension XCUIApplication {
     func pickForSetlist(_ id: String, titled title: String, file: StaticString = #filePath, line: UInt = #line) {
         searchSongSheet(title, file: file, line: line)
         let row = buttons["setlist-pick-\(id)"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "the Setlist sheet does not offer \(title)", file: file, line: line)
+        XCTAssertTrue(row.appears(within: 5), "the Setlist sheet does not offer \(title)", file: file, line: line)
         row.tap()
     }
 }

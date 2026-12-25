@@ -32,12 +32,12 @@ final class SettingsRowsUITests: UITestCase {
     private func open(_ title: String, from parent: String, in app: XCUIApplication, _ way: String, inside: () -> Void = {}) {
         // A row reads its title, then whatever else it shows: "Notifications, Off", "Feed, PostCard".
         let row = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, "\(title), ")).firstMatch
-        guard row.waitForExistence(timeout: 10) else {
+        guard row.appears(within: 10) else {
             problems.append("\(way): \(parent) has no \(title) row")
             return
         }
         row.tap()
-        guard app.navigationBars[title].waitForExistence(timeout: 10) else {
+        guard app.navigationBars[title].appears(within: 10) else {
             shoot("\(way)-\(title)-did-not-open")
             problems.append("\(way): \(title) did not open")
             return
@@ -45,17 +45,17 @@ final class SettingsRowsUITests: UITestCase {
         shoot("\(way)-\(title)")
         inside()
         app.buttons["BackButton"].tap()
-        if !app.navigationBars[parent].waitForExistence(timeout: 10) { problems.append("\(way): Back from \(title) did not reach \(parent)") }
+        if !app.navigationBars[parent].appears(within: 10) { problems.append("\(way): Back from \(title) did not reach \(parent)") }
     }
 
     private func walkTheRows(in app: XCUIApplication, _ way: String) {
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+        XCTAssertTrue(app.navigationBars["Settings"].appears(within: 15), "Settings did not open")
         open("Notifications", from: "Settings", in: app, way) {
-            if !app.switches["Setlist published"].waitForExistence(timeout: 5) { problems.append("\(way): the Notifications page shows no switches") }
+            if !app.switches["Setlist published"].appears(within: 5) { problems.append("\(way): the Notifications page shows no switches") }
         }
         // Task goal: Settings > Contact and privacy opens a page with the contact address, the privacy policy and the takedown address.
         open("Contact and privacy", from: "Settings", in: app, way) {
-            for id in ["contact-address", "takedown-address"] where !app.buttons[id].waitForExistence(timeout: 5) {
+            for id in ["contact-address", "takedown-address"] where !app.buttons[id].appears(within: 5) {
                 problems.append("\(way): Contact and privacy shows no \(id) row")
             }
             open("Privacy policy", from: "Contact and privacy", in: app, way)
@@ -81,7 +81,7 @@ final class SettingsRowsUITests: UITestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = launch("team")
         let sidebar = app.collectionViews["Sidebar"]
-        XCTAssertTrue(sidebar.waitForExistence(timeout: 15), "the sidebar did not show")
+        XCTAssertTrue(sidebar.appears(within: 15), "the sidebar did not show")
         sidebar.staticTexts["Settings"].tap()
         walkTheRows(in: app, "on-its-side")
         XCTAssertEqual(problems, [], "a Settings row did not open its page")
@@ -91,19 +91,19 @@ final class SettingsRowsUITests: UITestCase {
     func testARowOpensItsPageOnceAfterLeavingSettingsWithThePageOpen() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "the sidebar is the iPad's")
         let app = launch("settings")
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+        XCTAssertTrue(app.navigationBars["Settings"].appears(within: 15), "Settings did not open")
         let notifications = app.buttons.matching(NSPredicate(format: "label == 'Notifications' OR label BEGINSWITH 'Notifications, '")).firstMatch
         notifications.tap()
-        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 10), "Notifications did not open")
+        XCTAssertTrue(app.navigationBars["Notifications"].appears(within: 10), "Notifications did not open")
         let sidebar = app.collectionViews["Sidebar"]
         sidebar.staticTexts["Team"].tap()
-        XCTAssertTrue(app.navigationBars["Sunday band"].waitForExistence(timeout: 10), "Team did not open")
+        XCTAssertTrue(app.navigationBars["Sunday band"].appears(within: 10), "Team did not open")
         sidebar.staticTexts["Settings"].tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "coming back did not show Settings")
+        XCTAssertTrue(app.navigationBars["Settings"].appears(within: 10), "coming back did not show Settings")
         notifications.tap()
-        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 10), "Notifications did not open again")
+        XCTAssertTrue(app.navigationBars["Notifications"].appears(within: 10), "Notifications did not open again")
         app.buttons["BackButton"].tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "one Back did not return to Settings")
+        XCTAssertTrue(app.navigationBars["Settings"].appears(within: 10), "one Back did not return to Settings")
     }
 
     /// Intent (issue #1422): "Settings stays where the person scrolled it when the iPhone switches between light and dark mode". A church
@@ -148,7 +148,7 @@ final class SettingsRowsUITests: UITestCase {
     /// tapped, brings iOS Settings to the front, where iOS keeps the per-app Language choice.
     func testTheLanguageRowOpensIOSSettings() {
         let app = launch("settings")
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+        XCTAssertTrue(app.navigationBars["Settings"].appears(within: 15), "Settings did not open")
         let row = app.buttons["language-row"]
         for _ in 0..<6 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.exists, "Settings shows no Language row")

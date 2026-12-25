@@ -74,22 +74,22 @@ final class SongTagsUITests: UITestCase {
         // Amazing Grace is the editor's sample; one tag goes in with the return key, one with Add.
         let app = launch(route: "song-editor", state: state)
         let field = app.textFields["Add a tag"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "the song editor has no tag field")
+        XCTAssertTrue(field.appears(within: 10), "the song editor has no tag field")
         reveal(field, in: app)
         field.tap()
         field.typeText("Communion\n")
-        XCTAssertTrue(element(app, "editor-tag-Communion").waitForExistence(timeout: 5), "the return key did not add the tag")
+        XCTAssertTrue(element(app, "editor-tag-Communion").appears(within: 5), "the return key did not add the tag")
         reveal(field, in: app)
         field.tap()
         app.type("Slow", into: field)
         element(app, "editor-tag-add").tap()
-        XCTAssertTrue(element(app, "editor-tag-Slow").waitForExistence(timeout: 5), "Add did not add the tag")
+        XCTAssertTrue(element(app, "editor-tag-Slow").appears(within: 5), "Add did not add the tag")
         field.typeText("\n")
         for _ in 0..<3 { app.swipeUp() }
         shoot("editor-tags")
         try audit(app, page: "song editor")
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the tagged song's chart did not open")
+        XCTAssertTrue(app.buttons["Key, G"].appears(within: 10), "the tagged song's chart did not open")
         return app
     }
 
@@ -100,22 +100,22 @@ final class SongTagsUITests: UITestCase {
         let search = app.librarySearch
         if !search.exists {
             let back = app.buttons["BackButton"]
-            if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
+            if back.appears(within: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
         }
-        XCTAssertTrue(search.waitForExistence(timeout: 5), "the Library did not show")
+        XCTAssertTrue(search.appears(within: 5), "the Library did not show")
         let communion = element(app, "tag-filter-Communion")
-        XCTAssertTrue(communion.waitForExistence(timeout: 5), "the Library offers no Communion tag")
+        XCTAssertTrue(communion.appears(within: 5), "the Library offers no Communion tag")
         XCTAssertTrue(element(app, "tag-filter-Slow").exists)
         XCTAssertTrue(element(app, "song-own-1").exists, "an own song shows before a tag is picked")
         shoot("library-tags")
         communion.tap()
-        XCTAssertTrue(element(app, "song-typed-amazinggrace").waitForExistence(timeout: 5), "the tagged song is not listed under its tag")
-        XCTAssertFalse(element(app, "song-own-1").exists, "an untagged song is listed under the tag")
+        XCTAssertTrue(element(app, "song-typed-amazinggrace").appears(within: 5), "the tagged song is not listed under its tag")
+        XCTAssertTrue(element(app, "song-own-1").waitForNonExistence(timeout: 5), "an untagged song is listed under the tag")
         XCTAssertTrue(communion.isSelected, "the picked tag does not read as selected")
         shoot("library-communion")
         try audit(app, page: "Library")
         communion.tap()
-        XCTAssertTrue(element(app, "song-own-1").waitForExistence(timeout: 5), "taking the tag off did not show every song again")
+        XCTAssertTrue(element(app, "song-own-1").appears(within: 5), "taking the tag off did not show every song again")
         app.terminate()
         XCTAssertEqual(findings, [], "the accessibility audit found problems on the pages with tags")
     }
@@ -127,19 +127,19 @@ final class SongTagsUITests: UITestCase {
 
         // Planning: the setlist editor's Add from library offers the same tag and adds the tagged song.
         let planner = launch(route: "lineup-editor", reset: false)
-        XCTAssertTrue(planner.staticTexts["Songs · 5"].waitForExistence(timeout: 10), "the setlist editor did not open on this Sunday's five songs")
+        XCTAssertTrue(planner.staticTexts["Songs · 5"].appears(within: 10), "the setlist editor did not open on this Sunday's five songs")
         planner.buttons["Add from library"].tap()
         let sheetTag = element(planner, "tag-filter-Communion")
-        XCTAssertTrue(sheetTag.waitForExistence(timeout: 5), "Add from library offers no Communion tag")
+        XCTAssertTrue(sheetTag.appears(within: 5), "Add from library offers no Communion tag")
         XCTAssertTrue(element(planner, "add-a-brighter-dawn-is-breaking").exists, "an untagged song shows before a tag is picked")
         sheetTag.tap()
         let tagged = element(planner, "add-typed-amazinggrace")
-        XCTAssertTrue(tagged.waitForExistence(timeout: 5), "the tagged song is not offered under its tag")
-        XCTAssertFalse(element(planner, "add-a-brighter-dawn-is-breaking").exists, "an untagged song is offered under the tag")
+        XCTAssertTrue(tagged.appears(within: 5), "the tagged song is not offered under its tag")
+        XCTAssertTrue(element(planner, "add-a-brighter-dawn-is-breaking").waitForNonExistence(timeout: 5), "an untagged song is offered under the tag")
         shoot("add-from-library-communion")
         try audit(planner, page: "Add from library", sheetBesideChart: true)
         tagged.tap()
-        XCTAssertTrue(planner.staticTexts["Songs · 6"].waitForExistence(timeout: 5), "the tagged song was not added to the setlist")
+        XCTAssertTrue(planner.staticTexts["Songs · 6"].appears(within: 5), "the tagged song was not added to the setlist")
         planner.terminate()
         XCTAssertEqual(findings, [], "the accessibility audit found problems on the pages with tags")
     }

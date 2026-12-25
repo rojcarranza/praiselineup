@@ -30,15 +30,15 @@ final class DeviceWordsUITests: UITestCase {
 
     func testThePrivacyPolicyNamesNoDevice() {
         let app = launch("settings")
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+        XCTAssertTrue(app.navigationBars["Settings"].appears(within: 15), "Settings did not open")
         // A row reads its title, then whatever else it shows.
         let contact = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Contact and privacy", "Contact and privacy, ")).firstMatch
-        XCTAssertTrue(contact.waitForExistence(timeout: 10), "Settings has no Contact and privacy row")
+        XCTAssertTrue(contact.appears(within: 10), "Settings has no Contact and privacy row")
         contact.tap()
         let policy = app.buttons["privacy-policy"]
-        XCTAssertTrue(policy.waitForExistence(timeout: 10), "Contact and privacy has no Privacy policy row")
+        XCTAssertTrue(policy.appears(within: 10), "Contact and privacy has no Privacy policy row")
         policy.tap()
-        XCTAssertTrue(app.navigationBars["Privacy policy"].waitForExistence(timeout: 10), "Privacy policy did not open")
+        XCTAssertTrue(app.navigationBars["Privacy policy"].appears(within: 10), "Privacy policy did not open")
         shoot("privacy-policy")
         XCTAssertTrue(app.staticTexts["Just me stays on your device"].exists, "the policy says Just me stays on your device")
         XCTAssertTrue(app.words("Start over erases everything on this device.").firstMatch.exists, "the policy says Start over erases this device")

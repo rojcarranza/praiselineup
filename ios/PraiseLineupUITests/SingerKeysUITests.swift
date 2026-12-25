@@ -32,47 +32,47 @@ final class SingerKeysUITests: UITestCase {
         reveal(add, in: app)
         add.tap()
         let name = app.buttons[person]
-        XCTAssertTrue(name.waitForExistence(timeout: 5), "the menu does not offer \(person)")
+        XCTAssertTrue(name.appears(within: 5), "the menu does not offer \(person)")
         name.tap()
         let pick = app.buttons[key]
-        XCTAssertTrue(pick.waitForExistence(timeout: 5), "the menu does not offer \(person) the key \(key)")
+        XCTAssertTrue(pick.appears(within: 5), "the menu does not offer \(person) the key \(key)")
         pick.tap()
-        XCTAssertTrue(element(app, "editor-singer-key-\(person)").waitForExistence(timeout: 5), "\(person)'s key did not show in the editor")
+        XCTAssertTrue(element(app, "editor-singer-key-\(person)").appears(within: 5), "\(person)'s key did not show in the editor")
     }
 
     func testASongKeepsEachSingersKeyAndTheSetlistEditorOffersTheLeadersKey() {
         // The leader writes Amazing Grace (in G) and saves Anna's key, A, and Esther's, B♭.
         let app = launch(route: "song-editor", state: "editor=sample", reset: true)
-        XCTAssertTrue(app.textViews["chart-editor"].waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(app.textViews["chart-editor"].appears(within: 10), "the song editor did not open")
         addSingerKey("Anna Visser", "A", in: app)
         addSingerKey("Esther de Vries", "B♭", in: app)
         XCTAssertEqual(element(app, "editor-singer-key-Anna Visser").label, "Key for Anna Visser, A")
         XCTAssertEqual(element(app, "editor-singer-key-Esther de Vries").label, "Key for Esther de Vries, B♭")
         shoot("after-song-editor", app)
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the new song's chart did not open")
+        XCTAssertTrue(app.buttons["Key, G"].appears(within: 10), "the new song's chart did not open")
 
         // Opened again, the editor reads both keys back from the saved song.
         app.openTextEditor()
         let anna = element(app, "editor-singer-key-Anna Visser")
-        XCTAssertTrue(anna.waitForExistence(timeout: 10), "the saved song lost Anna's key")
+        XCTAssertTrue(anna.appears(within: 10), "the saved song lost Anna's key")
         XCTAssertEqual(anna.label, "Key for Anna Visser, A")
         XCTAssertEqual(element(app, "editor-singer-key-Esther de Vries").label, "Key for Esther de Vries, B♭")
         app.terminate()
 
         // This Sunday is Anna's to lead. The setlist editor adds the song, still in G, and its row names Anna's key.
         let editor = launch(route: "lineup-editor", reset: false)
-        XCTAssertTrue(editor.staticTexts["Songs · 5"].waitForExistence(timeout: 10), "the setlist editor did not open on this Sunday")
+        XCTAssertTrue(editor.staticTexts["Songs · 5"].appears(within: 10), "the setlist editor did not open on this Sunday")
         editor.buttons["Add from library"].tap()
         let search = editor.textFields["Title, artist or key"]
-        XCTAssertTrue(search.waitForExistence(timeout: 5), "the library sheet did not open")
+        XCTAssertTrue(search.appears(within: 5), "the library sheet did not open")
         search.tap()
         search.typeText("Amazing")
         let add = element(editor, "add-typed-amazinggrace")
-        XCTAssertTrue(add.waitForExistence(timeout: 5), "the library sheet does not list the saved song")
+        XCTAssertTrue(add.appears(within: 5), "the library sheet does not list the saved song")
         add.tap()
         let row = element(editor, "lineup-typed-amazinggrace")
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "the song did not join the setlist")
+        XCTAssertTrue(row.appears(within: 5), "the song did not join the setlist")
         reveal(row, in: editor)
         XCTAssertTrue(row.label.hasSuffix("key G, 3/4, 72 BPM, Anna sings it in A"), "the row reads: \(row.label)")
         XCTAssertTrue(editor.staticTexts["Anna: A"].exists, "the row does not show Anna's key")
@@ -80,10 +80,10 @@ final class SingerKeysUITests: UITestCase {
 
         // The song's sheet offers Anna's key first, marked as hers to lead, then Esther's.
         row.tap()
-        XCTAssertTrue(editor.buttons["Save for this Sunday"].waitForExistence(timeout: 5), "the song's sheet did not open")
+        XCTAssertTrue(editor.buttons["Save for this Sunday"].appears(within: 5), "the song's sheet did not open")
         let annas = element(editor, "singer-key-Anna Visser")
         let esthers = element(editor, "singer-key-Esther de Vries")
-        XCTAssertTrue(annas.waitForExistence(timeout: 5), "the sheet does not offer Anna's key")
+        XCTAssertTrue(annas.appears(within: 5), "the sheet does not offer Anna's key")
         XCTAssertEqual(annas.label, "Anna, A, leads this date")
         XCTAssertEqual(esthers.label, "Esther, B♭")
         XCTAssertTrue(annas.frame.minX < esthers.frame.minX || annas.frame.minY < esthers.frame.minY, "the leader's key is not first")
@@ -98,8 +98,8 @@ final class SingerKeysUITests: UITestCase {
         XCTAssertTrue(sheet.buttons["A"].isSelected, "the key grid does not show A chosen")
         shoot("after-setlist-sheet-chosen", editor)
         editor.buttons["Save for this Sunday"].tap()
-        XCTAssertTrue(editor.staticTexts["Key A · was G"].waitForExistence(timeout: 5), "the row does not play the song in Anna's key")
-        XCTAssertFalse(editor.staticTexts["Anna: A"].exists, "the row still offers a key the setlist already uses")
+        XCTAssertTrue(editor.staticTexts["Key A · was G"].appears(within: 5), "the row does not play the song in Anna's key")
+        XCTAssertTrue(editor.staticTexts["Anna: A"].waitForNonExistence(timeout: 5), "the row still offers a key the setlist already uses")
         XCTAssertFalse(row.label.contains("sings it in"), "the row still offers a key the setlist already uses: \(row.label)")
         shoot("after-setlist-chosen", editor)
         editor.terminate()

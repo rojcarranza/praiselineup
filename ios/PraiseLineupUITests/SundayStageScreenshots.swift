@@ -76,12 +76,12 @@ final class SundayStageScreenshots: UITestCase {
                 let landmark =
                     shot.route == "stage"
                     ? app.buttons["Hold to exit"] : shot.route == "schedule" ? app.staticTexts["Schedule"] : app.buttons["Start stage mode"]
-                _ = landmark.waitForExistence(timeout: 10)
+                _ = landmark.appears(within: 10)
                 if let open = shot.open { app.buttons[open].tap() }
                 if let tap = shot.tap { app.descendants(matching: .any)[tap].firstMatch.tap() }
                 if let then = shot.thenTap {
                     let next = app.descendants(matching: .any)[then].firstMatch
-                    _ = next.waitForExistence(timeout: 5)
+                    _ = next.appears(within: 5)
                     next.tap()
                 }
                 Thread.sleep(forTimeInterval: shot.delay)
@@ -103,11 +103,11 @@ final class SundayStageScreenshots: UITestCase {
                     "-plState", "announce=0,readySongs=holy+fount",
                 ], freshRoot: true))
         let start = app.buttons["Start stage mode"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertTrue(start.appears(within: 10))
         Thread.sleep(forTimeInterval: 1.5)
         start.tap()
         let hold = app.buttons["Hold to exit"]
-        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        XCTAssertTrue(hold.appears(within: 5))
         Thread.sleep(forTimeInterval: 1.5)
         for _ in 0..<3 {
             app.buttons["stage-next"].tap()
@@ -120,7 +120,7 @@ final class SundayStageScreenshots: UITestCase {
         hold.press(forDuration: 0.3)
         Thread.sleep(forTimeInterval: 0.8)
         hold.press(forDuration: 1.3)
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(start.appears(within: 5))
         Thread.sleep(forTimeInterval: 1.5)
         app.terminate()
     }

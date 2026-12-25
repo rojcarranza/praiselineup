@@ -25,7 +25,7 @@ final class LightThemePickerUITests: UITestCase {
         }
         let app = launch(
             LaunchScenario(arguments: ["-plRoute", "settings", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", appearance] + extra))
-        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 15), "Settings did not open")
+        XCTAssertTrue(app.navigationBars[title].appears(within: 15), "Settings did not open")
         return app
     }
 
@@ -65,7 +65,7 @@ final class LightThemePickerUITests: UITestCase {
         // tile's left edge and the tile sits centred on its height. The element tree also lists the title and the subtitle under it, each
         // starting right of the tile: a query for the title alone finds the title and samples its words, not the tile.
         let row = app.staticTexts["Smallest text size, Charts never shrink below this"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "Settings shows no Smallest text size row")
+        XCTAssertTrue(row.appears(within: 5), "Settings shows no Smallest text size row")
         // The row sits below the theme tiles; scroll until it is clear of the navigation bar and the tab bar.
         for _ in 0..<8 where !(row.isHittable && row.frame.minY > 150 && row.frame.maxY < 680) {
             if row.exists, row.frame.minY <= 150 { app.swipeDown() } else { app.swipeUp() }

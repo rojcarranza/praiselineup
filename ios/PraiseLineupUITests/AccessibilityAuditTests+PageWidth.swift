@@ -13,18 +13,18 @@ extension AccessibilityAuditTests {
 
         // The leader adds the song and changes the key, tempo and note of the one before it at the default size, and the page opens with them at the largest. With that row above it, a title that left its height to the row lost its last word on an iPhone 18 Pro, though the row's frame was the same.
         let opened = launch(route: "lineup-editor", extra: ["-plImport", songFile.path, "-plImportSave"])
-        XCTAssertTrue(opened.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
+        XCTAssertTrue(opened.buttons["Add from library"].appears(within: 10), "the lineup editor did not open")
         let page = opened.buttons["Add from library"].frame
         opened.buttons["Add from library"].tap()
         let offered = importedSongRow(in: opened, searching: "King of Creation")
-        XCTAssertTrue(offered.waitForExistence(timeout: 5), "the library did not offer the song from the file")
+        XCTAssertTrue(offered.appears(within: 5), "the library did not offer the song from the file")
         offered.tap()
-        XCTAssertTrue(opened.staticTexts["Songs · 6"].waitForExistence(timeout: 5), "the song did not join the lineup")
+        XCTAssertTrue(opened.staticTexts["Songs · 6"].appears(within: 5), "the song did not join the lineup")
         let grace = opened.buttons["lineup-grace"]
         for _ in 0..<6 where !grace.isHittable { opened.swipeUp() }
         grace.tap()
         let save = opened.buttons["Save for this Sunday"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's settings did not open")
+        XCTAssertTrue(save.appears(within: 5), "the song's settings did not open")
         opened.buttons["A♭"].firstMatch.tap()
         opened.buttons["Increase"].tap()
         let note = opened.textFields.matching(NSPredicate(format: "placeholderValue == 'Start soft, build on verse 3.'")).firstMatch
@@ -32,13 +32,13 @@ extension AccessibilityAuditTests {
         note.tap()
         opened.typeText("Start soft, build on verse 3, then all in on the last chorus.")
         save.tap()
-        XCTAssertFalse(save.waitForExistence(timeout: 2), "the song's settings did not close")
+        XCTAssertTrue(save.waitForNonExistence(timeout: 2), "the song's settings did not close")
         opened.terminate()
 
         let app = launch(route: "lineup-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], reset: false)
         defer { app.terminate() }
         let add = app.buttons["Add from library"]
-        XCTAssertTrue(add.waitForExistence(timeout: 10), "the lineup editor did not open")
+        XCTAssertTrue(add.appears(within: 10), "the lineup editor did not open")
         XCTAssertTrue(app.staticTexts["Songs · 6"].exists, "the song did not stay in the lineup")
 
         let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
@@ -73,7 +73,7 @@ extension AccessibilityAuditTests {
         let app = launch(
             route: "song-grace", extra: ["-plState", "lyricsOnly=1,key=A", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
-        XCTAssertTrue(app.buttons["Not the team key. Back to G"].waitForExistence(timeout: 10), "the song did not open in another key")
+        XCTAssertTrue(app.buttons["Not the team key. Back to G"].appears(within: 10), "the song did not open in another key")
         let shown = try wordsOnScreen()
         XCTAssertTrue(shown.contains("Grace"), "the song's title was cut; the screen showed: \(shown)")
         // The picture can join the badge's last words ("backto G" on an iPad Pro 11), so the spaces between them are not compared; a cut badge still lacks the key.
@@ -102,7 +102,7 @@ extension AccessibilityAuditTests {
             let app = launch(route: "sunday", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             defer { app.terminate() }
             let start = app.buttons["Start stage mode"]
-            XCTAssertTrue(start.waitForExistence(timeout: 10), "This Sunday did not open")
+            XCTAssertTrue(start.appears(within: 10), "This Sunday did not open")
             let (left, right) = sundayColumn(in: app)
             let page = app.scrollViews.containing(.button, identifier: "Start stage mode").firstMatch
             let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
@@ -157,13 +157,13 @@ extension AccessibilityAuditTests {
         defer { app.terminate() }
         if !pad {
             let mine = app.descendants(matching: .any)["library-Mine"].firstMatch
-            XCTAssertTrue(mine.waitForExistence(timeout: 15), "the Library did not list its libraries")
+            XCTAssertTrue(mine.appears(within: 15), "the Library did not list its libraries")
             mine.tap()
         }
         let ownSearch = NSPredicate(format: "placeholderValue BEGINSWITH 'Search ' AND placeholderValue != 'Search all libraries'")
         let search = app.textFields.matching(ownSearch).firstMatch
         // A cold launch on a busy Mac can take longer than 10 seconds to show the song page (testDockGrowsWithSystemTextSize).
-        XCTAssertTrue(search.waitForExistence(timeout: 30), pad ? "the Library did not stay beside the song" : "the library did not open")
+        XCTAssertTrue(search.appears(within: 30), pad ? "the Library did not stay beside the song" : "the library did not open")
         if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
             let name = pad ? "library-filters-beside-a-song.png" : "library-filters.png"
             try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent(name))
@@ -171,7 +171,7 @@ extension AccessibilityAuditTests {
         let all = app.buttons["A to Z"].firstMatch
         for name in ["A to Z", "Recently added"] {
             let filter = app.buttons[name].firstMatch
-            XCTAssertTrue(filter.waitForExistence(timeout: 5), "the library did not show \(name)")
+            XCTAssertTrue(filter.appears(within: 5), "the library did not show \(name)")
             XCTAssertGreaterThanOrEqual(filter.frame.minX, app.frame.minX, "\(name) starts past the screen's edge: \(filter.frame)")
             XCTAssertLessThanOrEqual(filter.frame.maxX, search.frame.maxX + 1, "\(name) runs past the column's edge at \(search.frame.maxX): \(filter.frame)")
             XCTAssertEqual(filter.frame.height, all.frame.height, accuracy: 2, "\(name) broke across lines")
@@ -187,7 +187,7 @@ extension AccessibilityAuditTests {
             let app = launch(route: "sunday", extra: ["-plState", state])
             defer { app.terminate() }
             let start = app.buttons["Start stage mode"]
-            XCTAssertTrue(start.waitForExistence(timeout: 10), "This Sunday did not open with \(state)")
+            XCTAssertTrue(start.appears(within: 10), "This Sunday did not open with \(state)")
             let (left, right) = sundayColumn(in: app)
             let page = app.scrollViews.containing(.button, identifier: "Start stage mode").firstMatch
             let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
@@ -217,7 +217,7 @@ extension AccessibilityAuditTests {
             }
             if edit.exists {
                 edit.tap()
-                XCTAssertTrue(app.navigationBars["Schedule"].waitForExistence(timeout: 10), "Edit team did not open the Schedule with \(state)")
+                XCTAssertTrue(app.navigationBars["Schedule"].appears(within: 10), "Edit team did not open the Schedule with \(state)")
             }
         }
     }
@@ -236,7 +236,7 @@ extension AccessibilityAuditTests {
             let app = launch(
                 route: page.route, extra: ["-plState", page.state, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             defer { app.terminate() }
-            XCTAssertTrue(app.staticTexts[page.title].firstMatch.waitForExistence(timeout: 10), "\(page.route) did not open")
+            XCTAssertTrue(app.staticTexts[page.title].firstMatch.appears(within: 10), "\(page.route) did not open")
             // An iPad's sidebar lists the same song, so the song's page is the scroll view furthest right that holds its title.
             let scroll = try XCTUnwrap(
                 app.scrollViews.containing(.staticText, identifier: page.title).allElementsBoundByIndex.max { $0.frame.minX < $1.frame.minX })
@@ -272,12 +272,12 @@ extension AccessibilityAuditTests {
             extra: ["-plState", "fit=0,size=30,sheet=display", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
         let size = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' points'")).firstMatch
-        XCTAssertTrue(size.waitForExistence(timeout: 10), "the Display sheet did not open")
+        XCTAssertTrue(size.appears(within: 10), "the Display sheet did not open")
         let drawn = try XCTUnwrap(Int(size.label.prefix { $0.isNumber }))
         XCTAssertLessThan(drawn, 30, "the sheet says the set size, not the one the chart draws")
         XCTAssertFalse(app.buttons["Bigger text"].isEnabled, "A+ goes past the size where every word fits")
         app.buttons["Smaller text"].tap()
-        XCTAssertTrue(app.staticTexts["\(drawn - 2) points"].waitForExistence(timeout: 5), "A− did not make the chart smaller")
+        XCTAssertTrue(app.staticTexts["\(drawn - 2) points"].appears(within: 5), "A− did not make the chart smaller")
         XCTAssertTrue(app.buttons["Bigger text"].isEnabled, "A+ can go back up")
     }
 
@@ -287,7 +287,7 @@ extension AccessibilityAuditTests {
     func testReferenceLinkKeepsItsWordAndAddressAtTheLargestTextSize() throws {
         let editor = launch(route: "lineup-editor")
         let field = editor.textFields.matching(NSPredicate(format: "placeholderValue == 'https://'")).firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "the lineup editor did not open")
+        XCTAssertTrue(field.appears(within: 10), "the lineup editor did not open")
         let form = editor.scrollViews.containing(.button, identifier: "Add from library").firstMatch
         for _ in 0..<10 where !field.isHittable || field.frame.maxY > editor.frame.height * 0.6 { form.swipeUp(velocity: .slow) }
         field.tap()
@@ -296,7 +296,7 @@ extension AccessibilityAuditTests {
 
         let app = launch(route: "sunday", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], reset: false)
         defer { app.terminate() }
-        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10), "This Sunday did not open")
+        XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 10), "This Sunday did not open")
         let row = app.links["Reference link, open.spotify.com"]
         XCTAssertTrue(row.exists, "This Sunday did not show the link")
         // Most of a screen at a time, in the margin beside the rows, to the foot of the page.
@@ -334,7 +334,7 @@ extension AccessibilityAuditTests {
                 defer { app.terminate() }
                 let bar = app.navigationBars["Schedule"]
                 let page = app.scrollViews.containing(.any, identifier: "service-n1").firstMatch
-                XCTAssertTrue(page.waitForExistence(timeout: 10), "the Schedule did not open")
+                XCTAssertTrue(page.appears(within: 10), "the Schedule did not open")
                 // The column's bar runs under the sidebar where the sidebar shows, so the sidebar gives the left edge there.
                 let sidebar = app.collectionViews["Sidebar"]
                 let left = sidebar.exists ? max(bar.frame.minX, sidebar.frame.maxX) : bar.frame.minX

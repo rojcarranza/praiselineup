@@ -23,9 +23,9 @@ final class SourceFilterUITests: UITestCase {
     private func openFirstSong(size: String? = nil) -> XCUIApplication {
         let app = open("combine", size: size)
         let first = app.buttons["First song"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 20), "Combine songs did not open")
+        XCTAssertTrue(first.appears(within: 20), "Combine songs did not open")
         first.tap()
-        XCTAssertTrue(app.buttons["source-all"].waitForExistence(timeout: 10), "the song sheet shows no source buttons")
+        XCTAssertTrue(app.buttons["source-all"].appears(within: 10), "the song sheet shows no source buttons")
         return app
     }
 
@@ -33,21 +33,21 @@ final class SourceFilterUITests: UITestCase {
     private func openSetlistSheet(_ state: String, size: String? = nil) -> XCUIApplication {
         let app = open("sunday", state, size: size)
         let build = app.buttons["build-setlist"]
-        XCTAssertTrue(build.waitForExistence(timeout: 20), "Practice did not open")
+        XCTAssertTrue(build.appears(within: 20), "Practice did not open")
         for _ in 0..<14 where !build.isHittable { app.swipeUp() }
         build.tap()
-        XCTAssertTrue(app.textFields["Title, artist or key"].waitForExistence(timeout: 10), "the Setlist sheet has no search")
+        XCTAssertTrue(app.textFields["Title, artist or key"].appears(within: 10), "the Setlist sheet has no search")
         return app
     }
 
     /// Opens the setlist editor of the first date on Lineup whose row names `group`, and its Add from library.
     private func openAddFromLibrary(forADateOf group: String, in app: XCUIApplication) {
         let date = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS %@", group)).firstMatch
-        XCTAssertTrue(date.waitForExistence(timeout: 20), "Lineup shows no date of \(group)")
+        XCTAssertTrue(date.appears(within: 20), "Lineup shows no date of \(group)")
         for _ in 0..<6 where !date.isHittable { app.swipeUp() }
         date.tap()
         let edit = app.buttons["edit-setlist"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 10), "a leader cannot edit the setlist of \(group)'s date")
+        XCTAssertTrue(edit.appears(within: 10), "a leader cannot edit the setlist of \(group)'s date")
         for _ in 0..<8 where !edit.isHittable { app.swipeUp() }
         edit.tap()
         addFromLibrary(in: app)
@@ -55,10 +55,10 @@ final class SourceFilterUITests: UITestCase {
 
     private func addFromLibrary(in app: XCUIApplication) {
         let add = app.buttons["Add from library"]
-        XCTAssertTrue(add.waitForExistence(timeout: 10), "the setlist editor did not open")
+        XCTAssertTrue(add.appears(within: 10), "the setlist editor did not open")
         for _ in 0..<8 where !add.isHittable { app.swipeUp() }
         add.tap()
-        XCTAssertTrue(app.buttons["source-all"].waitForExistence(timeout: 10), "Add from library shows no source buttons")
+        XCTAssertTrue(app.buttons["source-all"].appears(within: 10), "Add from library shows no source buttons")
     }
 
     private func rows(_ prefix: String, in app: XCUIApplication) -> [String] {
@@ -83,7 +83,7 @@ final class SourceFilterUITests: UITestCase {
         XCTAssertTrue(mixed.allSatisfy { $0.hasSuffix(", New Life Church") }, "the date's own group comes first, each row ending with its library: \(mixed)")
 
         app.buttons["source-mine"].tap()
-        XCTAssertTrue(app.buttons["add-own-perf-0"].waitForExistence(timeout: 5), "Mine does not show a song of hers")
+        XCTAssertTrue(app.buttons["add-own-perf-0"].appears(within: 5), "Mine does not show a song of hers")
         XCTAssertEqual(sources(in: app).picked, ["Mine"])
         let mine = rows("add-", in: app)
         XCTAssertTrue(mine.allSatisfy { $0.hasPrefix("My ") || $0.hasPrefix("Wayfaring") }, "Mine shows a song that is not hers: \(mine)")
@@ -98,7 +98,7 @@ final class SourceFilterUITests: UITestCase {
 
         // Another group's date: that group's button in the first place, All picked, and no song of the church.
         // Back from the editor to the date's page, and from there to Lineup.
-        for _ in 0..<2 where !app.buttons["lineup-date-gig-perf-100"].waitForExistence(timeout: 3) { app.buttons["BackButton"].firstMatch.tap() }
+        for _ in 0..<2 where !app.buttons["lineup-date-gig-perf-100"].appears(within: 3) { app.buttons["BackButton"].firstMatch.tap() }
         openAddFromLibrary(forADateOf: "The Wanderers", in: app)
         XCTAssertEqual(sources(in: app).names, ["All", "The Wanderers", "Mine", "Songbook"])
         XCTAssertEqual(sources(in: app).picked, ["All"], "another date starts on All")
@@ -111,30 +111,30 @@ final class SourceFilterUITests: UITestCase {
         let app = openFirstSong()
         app.buttons["source-mine"].tap()
         app.searchSongSheet("Brighter Dawn")
-        XCTAssertTrue(app.staticTexts["No Mine songs match “Brighter Dawn”."].waitForExistence(timeout: 5), "the line does not name the library searched")
+        XCTAssertTrue(app.staticTexts["No Mine songs match “Brighter Dawn”."].appears(within: 5), "the line does not name the library searched")
         app.buttons["search-every-source"].tap()
         let found = app.buttons["combine-pick-a-brighter-dawn-is-breaking"]
-        XCTAssertTrue(found.waitForExistence(timeout: 5), "Search every source did not keep the search")
+        XCTAssertTrue(found.appears(within: 5), "Search every source did not keep the search")
         XCTAssertTrue(found.label.hasSuffix(", Songbook"), found.label)
         XCTAssertEqual(sources(in: app).picked, ["All"])
         app.searchSongSheet("zzzzqq")
-        XCTAssertTrue(app.staticTexts["No songs match “zzzzqq”."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No songs match “zzzzqq”."].appears(within: 5))
         XCTAssertFalse(app.buttons["search-every-source"].exists, "All already searches every library")
     }
 
     func testTheTagsAreThoseOfThePickedSourceAndAPickedTagItLacksIsLetGo() {
         let app = openFirstSong()
         let tag = app.buttons["tag-filter-Response"]
-        XCTAssertTrue(tag.waitForExistence(timeout: 5), "a tag of the church's songs is not offered under All")
+        XCTAssertTrue(tag.appears(within: 5), "a tag of the church's songs is not offered under All")
         app.buttons["source-group"].tap()
         tag.tap()
         XCTAssertTrue(tag.isSelected)
         let tagged = rows("combine-pick-", in: app)
         app.buttons["source-songbook"].tap()
-        XCTAssertTrue(app.buttons["combine-pick-a-brighter-dawn-is-breaking"].waitForExistence(timeout: 5), "the tag still narrows a library without it")
-        XCTAssertFalse(tag.exists, "a tag no Songbook song has is offered")
+        XCTAssertTrue(app.buttons["combine-pick-a-brighter-dawn-is-breaking"].appears(within: 5), "the tag still narrows a library without it")
+        XCTAssertTrue(tag.waitForNonExistence(timeout: 5), "a tag no Songbook song has is offered")
         app.buttons["source-group"].tap()
-        XCTAssertTrue(tag.waitForExistence(timeout: 5))
+        XCTAssertTrue(tag.appears(within: 5))
         XCTAssertFalse(tag.isSelected, "the tag that was let go came back picked")
         XCTAssertLessThan(tagged.count, rows("combine-pick-", in: app).count, "the tag and the library did not narrow the songs together")
     }

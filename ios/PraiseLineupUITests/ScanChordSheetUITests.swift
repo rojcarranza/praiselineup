@@ -25,21 +25,21 @@ final class ScanChordSheetUITests: UITestCase {
                     "-plRoute", "library", "-smallestTextSize", "14", "-appearance", "Light",
                     "-plState", "justMe=1", "-plScan", sheet,
                 ], freshRoot: true))
-        XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Add song"].appears(within: 30))
         app.buttons["Add song"].tap()
 
         let opener = app.buttons["add-song-import"]
-        XCTAssertTrue(opener.waitForExistence(timeout: 5), "Add song offers Import a chord sheet")
+        XCTAssertTrue(opener.appears(within: 5), "Add song offers Import a chord sheet")
         opener.tap()
         let scan = app.buttons["add-song-scan"]
-        XCTAssertTrue(scan.waitForExistence(timeout: 5), "Import a chord sheet offers Scan with the camera")
+        XCTAssertTrue(scan.appears(within: 5), "Import a chord sheet offers Scan with the camera")
         XCTAssertTrue(scan.label.hasPrefix("Scan with the camera"), scan.label)
         for _ in 0..<3 where !scan.isHittable { app.scrollViews.containing(.button, identifier: "add-song-scan").firstMatch.swipeUp() }
         shoot(app, "1-add-song")
         scan.tap()
 
         // Reading two pages on the simulator takes a while, and the first read after install longer.
-        XCTAssertTrue(app.buttons["check-looks-right"].waitForExistence(timeout: 180), "the scanned song opens on the check page")
+        XCTAssertTrue(app.buttons["check-looks-right"].appears(within: 180), "the scanned song opens on the check page")
         XCTAssertTrue(app.navigationBars["Check song"].exists, "both pages are one song, so there is one song to check")
         XCTAssertEqual(
             app.images.matching(NSPredicate(format: "label == %@", "The picture the song was read from")).count, 2, "the check page shows both scanned pages")
@@ -49,12 +49,12 @@ final class ScanChordSheetUITests: UITestCase {
         shoot(app, "4-check-chart")
         app.buttons["check-looks-right"].tap()
 
-        XCTAssertTrue(app.buttons["Save 1 song"].waitForExistence(timeout: 10), "the review saves one song from the two pages")
+        XCTAssertTrue(app.buttons["Save 1 song"].appears(within: 10), "the review saves one song from the two pages")
         shoot(app, "5-review")
         app.buttons["Save 1 song"].tap()
-        XCTAssertTrue(app.librarySearch.waitForExistence(timeout: 10), "the library opens after the save")
+        XCTAssertTrue(app.librarySearch.appears(within: 10), "the library opens after the save")
         let song = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch
-        XCTAssertTrue(song.waitForExistence(timeout: 10), "the library holds the scanned song")
+        XCTAssertTrue(song.appears(within: 10), "the library holds the scanned song")
         shoot(app, "6-library")
     }
 }

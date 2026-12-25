@@ -37,15 +37,15 @@ final class GroupsUITests: UITestCase {
     /// A tab on iPhone, a sidebar row on iPad.
     private func section(_ name: String, in app: XCUIApplication) -> XCUIElement {
         let tab = app.tabBars.buttons[name]
-        return tab.waitForExistence(timeout: 2) ? tab : app.collectionViews["Sidebar"].staticTexts[name]
+        return tab.appears(within: 2) ? tab : app.collectionViews["Sidebar"].staticTexts[name]
     }
 
     func testLineupListsBothGroupsDatesSoonestFirstWithTheirKinds() {
         let app = launch()
-        XCTAssertTrue(section("Lineup", in: app).waitForExistence(timeout: 8), "the first tab is Lineup")
-        XCTAssertTrue(section("Groups", in: app).waitForExistence(timeout: 3), "the fourth tab is Groups")
+        XCTAssertTrue(section("Lineup", in: app).appears(within: 8), "the first tab is Lineup")
+        XCTAssertTrue(section("Groups", in: app).appears(within: 3), "the fourth tab is Groups")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "This week")).firstMatch.exists)
-        XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 3))
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-'"))
         XCTAssertEqual(rows.count, 5, "three Wanderers dates and two New Life Sundays")
         let labels = (0..<rows.count).map { rows.element(boundBy: $0).label }
@@ -64,23 +64,23 @@ final class GroupsUITests: UITestCase {
                     "-plRoute", "sunday", "-plState", "groups=2,earlier=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light",
                     "-showStarterSongs", "1",
                 ], freshRoot: true))
-        XCTAssertTrue(app.staticTexts["Earlier"].waitForExistence(timeout: 8), "an Earlier list sits under Coming up")
+        XCTAssertTrue(app.staticTexts["Earlier"].appears(within: 8), "an Earlier list sits under Coming up")
         app.swipeUp()
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'"))
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(rows.firstMatch.appears(within: 3))
         XCTAssertEqual(rows.count, 3, "New Life's last two Sundays and the band's last gig")
         XCTAssertTrue(rows.element(boundBy: 0).label.contains("1 song"), rows.element(boundBy: 0).label)
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-'")).count, 5, "Coming up is unchanged")
         shoot("earlier-list")
         app.buttons["earlier-all"].tap()
-        XCTAssertTrue(app.navigationBars["All earlier dates"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["All earlier dates"].appears(within: 5))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'")).count, 4, "every past date")
         shoot("earlier-all")
         let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'")).element(boundBy: 0)
         // The seed gives the band's gig the second song and each past Sunday the first.
         let expected = first.identifier.contains("gig-past-1") ? "House of the Rising Sun" : "Great Is Thy Faithfulness"
         first.tap()
-        XCTAssertTrue(app.staticTexts["Passed"].waitForExistence(timeout: 5), "the page says it has passed")
+        XCTAssertTrue(app.staticTexts["Passed"].appears(within: 5), "the page says it has passed")
         XCTAssertTrue(app.staticTexts[expected].exists, "the tapped date's setlist shows")
         XCTAssertFalse(app.buttons["date-stage"].exists, "no Start stage mode")
         XCTAssertFalse(app.buttons["edit-date"].exists)
@@ -91,9 +91,9 @@ final class GroupsUITests: UITestCase {
         let practise = app.buttons["date-practise"]
         XCTAssertTrue(practise.exists, "Practise in stage mode sits on a passed date")
         practise.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["stage-mode"].waitForExistence(timeout: 5), "stage mode opens on the date's songs")
+        XCTAssertTrue(app.descendants(matching: .any)["stage-mode"].appears(within: 5), "stage mode opens on the date's songs")
         XCTAssertTrue(app.descendants(matching: .any)["stage-practice"].exists, "the top bar says Practice")
-        XCTAssertFalse(app.descendants(matching: .any)["stage-following"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["stage-following"].appears(within: 1))
         shoot("earlier-date-practice")
     }
 
@@ -114,11 +114,11 @@ final class GroupsUITests: UITestCase {
             // The band's dates are first under Coming up and, on a Saturday or a Sunday, under Earlier (issue #857).
             let rows = app.buttons.matching(
                 NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS 'Church'", passed ? "earlier-date-" : "lineup-date-"))
-            XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 8), "Lineup did not open")
+            XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 8), "Lineup did not open")
             for _ in 0..<6 where !rows.firstMatch.isHittable { app.swipeUp() }
             rows.firstMatch.tap()
             let parts = app.staticTexts["Who plays what"]
-            XCTAssertTrue(parts.waitForExistence(timeout: 5), "the \(page) New Life Sunday's page did not open")
+            XCTAssertTrue(parts.appears(within: 5), "the \(page) New Life Sunday's page did not open")
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch.exists, "the \(page) Sunday has no songs")
             let headings = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Setlist'")).allElementsBoundByIndex
             XCTAssertEqual(headings.count, 1, "the \(page) page's Setlist headings: \(headings.map(\.label))")
@@ -140,24 +140,24 @@ final class GroupsUITests: UITestCase {
                     "-plRoute", "sunday", "-plState", "groups=2,earlier=1,events=leader", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance",
                     "Light", "-showStarterSongs", "1",
                 ], freshRoot: true))
-        XCTAssertTrue(app.staticTexts["Earlier"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Earlier"].appears(within: 8))
         app.swipeUp()
         // The person leads only the church. Earlier lists the newest date first, which on a Saturday or a Sunday is the band's past
         // Friday gig, where they only drum and see no Remove (issue #857).
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-' AND label CONTAINS 'Church'"))
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(rows.firstMatch.appears(within: 3))
         shoot("remove-before-earlier")
         let id = rows.element(boundBy: 0).identifier
         rows.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["Passed"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Passed"].appears(within: 5))
         let remove = app.buttons["remove-service"]
         if !remove.exists { app.swipeUp() }
-        XCTAssertTrue(remove.waitForExistence(timeout: 3), "a leader sees Remove on a passed date")
+        XCTAssertTrue(remove.appears(within: 3), "a leader sees Remove on a passed date")
         shoot("remove-button")
         remove.tap()
-        XCTAssertTrue(app.buttons["Remove for good"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Remove for good"].appears(within: 5))
         app.buttons["Remove for good"].tap()
-        XCTAssertTrue(app.staticTexts["Earlier"].waitForExistence(timeout: 8), "the page closed back to the list")
+        XCTAssertTrue(app.staticTexts["Earlier"].appears(within: 8), "the page closed back to the list")
         XCTAssertTrue(app.buttons[id].waitForNonExistence(timeout: 5), "the removed date is still under Earlier")
         shoot("remove-after-earlier")
     }
@@ -173,11 +173,11 @@ final class GroupsUITests: UITestCase {
                 ], freshRoot: true))
         // The first New Life Sunday on Lineup (the band's Friday gig is sooner).
         let sunday = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS 'Church'")).firstMatch
-        XCTAssertTrue(sunday.waitForExistence(timeout: 8))
+        XCTAssertTrue(sunday.appears(within: 8))
         sunday.tap()
-        XCTAssertTrue(app.buttons["edit-setlist"].waitForExistence(timeout: 5), "a leader can edit the next Sunday's setlist")
+        XCTAssertTrue(app.buttons["edit-setlist"].appears(within: 5), "a leader can edit the next Sunday's setlist")
         app.buttons["edit-setlist"].tap()
-        XCTAssertTrue(app.buttons["Add from library"].waitForExistence(timeout: 10), "the setlist editor opened")
+        XCTAssertTrue(app.buttons["Add from library"].appears(within: 10), "the setlist editor opened")
         app.buttons["Add from library"].tap()
         let fount = app.buttons["add-11111111-1111-1111-1111-111111111111"]
         let wayfaring = app.buttons["add-own-wayfaring"]
@@ -185,37 +185,37 @@ final class GroupsUITests: UITestCase {
         let search = app.textFields["Title, artist or key"]
         search.tap()
         search.typeText("Wayfaring")
-        XCTAssertTrue(wayfaring.waitForExistence(timeout: 5))
+        XCTAssertTrue(wayfaring.appears(within: 5))
         XCTAssertTrue(wayfaring.label.contains("Last used"), wayfaring.label)
         // Narrowed to the two marked songs so a picture shows them: "Wayfaring" is grey, "Great Is Thy Faithfulness" amber.
         shoot("last-used-add-grey")
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 9))
         search.typeText("Great Is Thy")
-        XCTAssertTrue(fount.waitForExistence(timeout: 5))
+        XCTAssertTrue(fount.appears(within: 5))
         XCTAssertTrue(fount.label.contains("Last used"), fount.label)
         shoot("last-used-add")
         fount.tap()
         let row = app.buttons["lineup-11111111-1111-1111-1111-111111111111"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.appears(within: 5))
         XCTAssertTrue(row.label.contains("last used"), "VoiceOver reads the mark with the row: \(row.label)")
         shoot("last-used-editor")
     }
 
     func testTappingALineupDateOpensThatDatesOwnPageAndTheCardShowsProgressAndKind() {
         let app = launch()
-        XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 8))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] ' · Gig'")).firstMatch.exists, "the next card names the kind")
         XCTAssertTrue(app.otherElements["lineup-progress"].exists || app.staticTexts["lineup-progress"].exists, "the next card shows practice progress")
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-'"))
         XCTAssertTrue((1...3).contains { rows.element(boundBy: $0).label.contains("Rehearsal") })
         rows.element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["date-stage"].waitForExistence(timeout: 5), "a date opens its own page, not the group's first page")
+        XCTAssertTrue(app.buttons["date-stage"].appears(within: 5), "a date opens its own page, not the group's first page")
         shoot("lineup-date-page")
     }
 
     func testGroupsListsMyGroupsAndOpeningOneShowsItsOwnFeedWithLeave() {
         let app = launch("team")
-        XCTAssertTrue(app.staticTexts["Church · 2 people · drums"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Church · 2 people · drums"].appears(within: 8))
         XCTAssertTrue(app.staticTexts["Band · 4 people · drums"].exists)
         XCTAssertTrue(app.buttons["Start a group"].exists)
         XCTAssertFalse(app.buttons["Start a band"].exists || app.buttons["Create a church team"].exists, "the card names no kind")
@@ -223,14 +223,14 @@ final class GroupsUITests: UITestCase {
         shoot("groups")
         app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"].tap()
         shoot("group-opened")
-        XCTAssertTrue(app.buttons["Members"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Members"].appears(within: 5))
         app.buttons["Members"].tap()
-        XCTAssertTrue(app.staticTexts["4 members"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["4 members"].appears(within: 3))
         let leave = app.buttons["Leave The Wanderers"]
         for _ in 0..<4 where !leave.isHittable { app.swipeUp() }
-        XCTAssertTrue(leave.waitForExistence(timeout: 3))
+        XCTAssertTrue(leave.appears(within: 3))
         leave.tap()
-        XCTAssertTrue(app.staticTexts["Leave The Wanderers?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Leave The Wanderers?"].appears(within: 3))
         XCTAssertTrue(app.staticTexts["Your own songs stay yours"].exists)
         XCTAssertTrue(app.staticTexts["Join again any time with a new code."].exists)
         shoot("leave")
@@ -247,17 +247,17 @@ final class GroupsUITests: UITestCase {
         try XCTSkipUnless(isPad, "only the iPad has the sidebar")
         let app = launch()
         let sidebar = app.collectionViews["Sidebar"]
-        XCTAssertTrue(sidebar.staticTexts["Lineup"].waitForExistence(timeout: 8))
+        XCTAssertTrue(sidebar.staticTexts["Lineup"].appears(within: 8))
         XCTAssertTrue(sidebar.staticTexts["Library"].exists && sidebar.staticTexts["Tools"].exists)
         XCTAssertTrue(sidebar.staticTexts["New Life Church"].firstMatch.exists, "the church is listed by name")
         let band = sidebar.staticTexts["The Wanderers"].firstMatch
         XCTAssertTrue(band.exists, "the band is listed by name")
         shoot("pad-sidebar-before-tap")
         band.tap()
-        XCTAssertTrue(app.buttons["Members"].waitForExistence(timeout: 5), "the group opens its own page")
+        XCTAssertTrue(app.buttons["Members"].appears(within: 5), "the group opens its own page")
         XCTAssertTrue(app.buttons["Schedule"].exists && app.buttons["Feed"].exists)
         app.buttons["Members"].tap()
-        XCTAssertTrue(app.staticTexts["4 members"].waitForExistence(timeout: 3), "it is The Wanderers' page")
+        XCTAssertTrue(app.staticTexts["4 members"].appears(within: 3), "it is The Wanderers' page")
         shoot("pad-sidebar-group")
     }
 
@@ -266,11 +266,11 @@ final class GroupsUITests: UITestCase {
     func testHoldingAGroupOpensIconAndColorAndASavedPickIsKept() {
         let app = launch("team")
         let band = app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"]
-        XCTAssertTrue(band.waitForExistence(timeout: 8))
+        XCTAssertTrue(band.appears(within: 8))
         shoot("look-groups-before")
         band.press(forDuration: 1.2)
         app.buttons["Icon and color"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Icon and color"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Icon and color"].appears(within: 3))
         XCTAssertEqual(app.buttons["look-color-gold"].isSelected, true, "a first band starts gold")
         XCTAssertEqual(app.buttons["look-icon-wave"].isSelected, true, "and with the wave")
         app.buttons["look-color-berry"].tap()
@@ -280,16 +280,16 @@ final class GroupsUITests: UITestCase {
         app.buttons["look-cancel"].tap()
         band.press(forDuration: 1.2)
         app.buttons["Icon and color"].firstMatch.tap()
-        XCTAssertEqual(app.buttons["look-color-gold"].waitForExistence(timeout: 3) && app.buttons["look-color-gold"].isSelected, true, "Cancel changed nothing")
+        XCTAssertEqual(app.buttons["look-color-gold"].appears(within: 3) && app.buttons["look-color-gold"].isSelected, true, "Cancel changed nothing")
         app.buttons["look-color-berry"].tap()
         app.buttons["look-icon-cross"].tap()
         app.buttons["look-save"].tap()
-        XCTAssertTrue(app.buttons["Start a group"].waitForExistence(timeout: 3), "Save closes the sheet")
+        XCTAssertTrue(app.buttons["Start a group"].appears(within: 3), "Save closes the sheet")
         shoot("look-groups-after")
         band.press(forDuration: 1.2)
         app.buttons["Icon and color"].firstMatch.tap()
         XCTAssertEqual(
-            app.buttons["look-color-berry"].waitForExistence(timeout: 3) && app.buttons["look-color-berry"].isSelected, true,
+            app.buttons["look-color-berry"].appears(within: 3) && app.buttons["look-color-berry"].isSelected, true,
             "the saved colour is the one shown")
         XCTAssertEqual(app.buttons["look-icon-cross"].isSelected, true, "and the saved icon")
     }
@@ -302,10 +302,10 @@ final class GroupsUITests: UITestCase {
     func testLibraryHasARowForEachGroupAndAddSongAsksWhereItGoes() {
         let app = launch("library")
         for name in ["Mine", "New Life Church", "The Wanderers", "Songbook"] {
-            XCTAssertTrue(libraryRow(name, in: app).waitForExistence(timeout: 8), "library \(name)")
+            XCTAssertTrue(libraryRow(name, in: app).appears(within: 8), "library \(name)")
         }
         libraryRow("The Wanderers", in: app).tap()
-        XCTAssertTrue(app.staticTexts["House of the Rising Sun"].waitForExistence(timeout: 3), "the band's song shows in its library")
+        XCTAssertTrue(app.staticTexts["House of the Rising Sun"].appears(within: 3), "the band's song shows in its library")
         XCTAssertFalse(app.staticTexts["Great Is Thy Faithfulness"].exists, "New Life's song does not")
         shoot("library-band")
         if app.buttons["library-back"].exists { app.buttons["library-back"].tap() }
@@ -315,11 +315,11 @@ final class GroupsUITests: UITestCase {
         // The list builds a row as it scrolls near the screen (PLS-567), so a song far down is found by scrolling to it. The swipe is on
         // the Library list itself: on an iPad the middle of the screen is the song pane beside it, which does not scroll the list.
         for _ in 0..<25 where !faithfulness.exists { list.swipeUp(velocity: .fast) }
-        XCTAssertTrue(faithfulness.waitForExistence(timeout: 3), "the list scrolls to Great Is Thy Faithfulness")
+        XCTAssertTrue(faithfulness.appears(within: 3), "the list scrolls to Great Is Thy Faithfulness")
         // A member does not lead New Life Church, so its library has no Add song; Library's home has one.
         app.buttons["library-back"].tap()
         app.buttons["Add song"].tap()
-        XCTAssertTrue(app.staticTexts["Add to"].waitForExistence(timeout: 3), "Add song asks where the song goes")
+        XCTAssertTrue(app.staticTexts["Add to"].appears(within: 3), "Add song asks where the song goes")
         XCTAssertTrue(app.buttons["Mine"].exists || app.staticTexts["Mine"].exists)
         app.buttons["add-song-import"].tap()
         shoot("add-song")
@@ -335,30 +335,30 @@ final class GroupsUITests: UITestCase {
     func testACombinedSongGoesWhereAddToStoodWhenCombineOpenedEvenAfterThePlusButtonChangedIt() throws {
         try XCTSkipUnless(isPad, "Combine songs stays open beside the Library only on an iPad")
         let app = launch("library", state: "groups=2,repro=leads")
-        XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Add song"].appears(within: 10))
         let groupRows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'add-to-' AND identifier != 'add-to-mine'"))
         app.buttons["Add song"].tap()
-        XCTAssertTrue(app.buttons["add-to-mine"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["add-to-mine"].appears(within: 5))
         let group = groupRows.firstMatch
-        XCTAssertTrue(group.waitForExistence(timeout: 5), "the person leads a group, so Add song offers it")
+        XCTAssertTrue(group.appears(within: 5), "the person leads a group, so Add song offers it")
         let groupName = group.label.components(separatedBy: ",").first ?? group.label
         group.tap()
         app.buttons["add-song-create"].tap()
         app.buttons["add-song-combine"].tap()
         let name = app.textFields["Song name"]
-        XCTAssertTrue(name.waitForExistence(timeout: 10), "Combine songs opened beside the Library")
+        XCTAssertTrue(name.appears(within: 10), "Combine songs opened beside the Library")
         name.tap()
         name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (name.value as? String ?? "").count) + "Pinned Medley")
         // The Library's plus button sets Add to back to Mine while Combine songs stays open.
         app.buttons["Add song"].tap()
         app.buttons["add-to-mine"].tap()
         app.buttons["Close"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Save"].appears(within: 5))
         app.buttons["Save"].tap()
         // Library's home counts each library's songs: the group had one and Mine had one, so the group now has two and Mine still one.
         app.section("Library").tap()
         let groupRow = libraryRow(groupName, in: app)
-        XCTAssertTrue(groupRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(groupRow.appears(within: 5))
         XCTAssertTrue(groupRow.label.contains("2 songs"), "the song is in \(groupName), where Add to stood: \(groupRow.label)")
         XCTAssertTrue(
             libraryRow("Mine", in: app).label.contains("1 song"), "the song did not follow the plus button into Mine: \(libraryRow("Mine", in: app).label)")
@@ -369,21 +369,21 @@ final class GroupsUITests: UITestCase {
     func testCombineSongsPicksASongFromTheSheetByASearch() {
         let app = launch("combine", state: "groups=2")
         let first = app.buttons["First song"]
-        XCTAssertTrue(first.waitForExistence(timeout: 10), "Combine songs shows its first song picker")
+        XCTAssertTrue(first.appears(within: 10), "Combine songs shows its first song picker")
         first.tap()
         let search = app.textFields["Title, artist or key"]
-        XCTAssertTrue(search.waitForExistence(timeout: 5), "the picker opens a sheet with a search")
+        XCTAssertTrue(search.appears(within: 5), "the picker opens a sheet with a search")
         shoot("combine-sheet")
         search.tap()
         search.typeText("zzzzqq")
-        XCTAssertTrue(app.staticTexts["No songs match “zzzzqq”."].waitForExistence(timeout: 5), "a search that finds nothing says so")
+        XCTAssertTrue(app.staticTexts["No songs match “zzzzqq”."].appears(within: 5), "a search that finds nothing says so")
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6))
         search.typeText("Dove Divine")
         let dove = app.descendants(matching: .any)["combine-pick-come-holy-spirit-dove-divine"].firstMatch
-        XCTAssertTrue(dove.waitForExistence(timeout: 5), "the search finds Come, Holy Spirit, Dove Divine")
+        XCTAssertTrue(dove.appears(within: 5), "the search finds Come, Holy Spirit, Dove Divine")
         XCTAssertFalse(app.descendants(matching: .any)["combine-pick-ah-holy-jesus"].firstMatch.exists, "the search leaves out a song that does not match")
         dove.tap()
-        XCTAssertFalse(search.waitForExistence(timeout: 2), "picking a song closes the sheet")
+        XCTAssertTrue(search.waitForNonExistence(timeout: 2), "picking a song closes the sheet")
         XCTAssertTrue(app.staticTexts["Come, Holy Spirit, Dove Divine"].firstMatch.exists, "the first slot now holds the picked song")
         shoot("combine-picked")
     }
@@ -394,10 +394,10 @@ final class GroupsUITests: UITestCase {
 
     func testLineupAndGroupsPassTheAccessibilityAudit() throws {
         let app = launch()
-        XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 8))
         try app.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast, .dynamicType]))
         let again = launch("team")
-        XCTAssertTrue(again.buttons["Start a group"].waitForExistence(timeout: 8))
+        XCTAssertTrue(again.buttons["Start a group"].appears(within: 8))
         try again.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast, .dynamicType]))
     }
 }

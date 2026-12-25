@@ -29,7 +29,7 @@ final class MicrophoneListenUITests: UITestCase {
         app = launch(LaunchScenario(route: "tools-tuner", arguments: ["-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         allowTheMicrophone()
         let status = app.descendants(matching: .any)["tuner-status"]
-        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        XCTAssertTrue(status.appears(within: 5))
         let listening = NSPredicate(format: "label != %@", "Not listening")
         XCTAssertEqual(
             XCTWaiter.wait(for: [expectation(for: listening, evaluatedWith: status)], timeout: 5), .completed,
@@ -41,7 +41,7 @@ final class MicrophoneListenUITests: UITestCase {
         shoot("tuner-listening")
         XCTAssertNotEqual(status.label, "Not listening", "the Tuner is still listening")
         app.buttons["Metronome"].tap()
-        XCTAssertTrue(app.buttons["Start click"].waitForExistence(timeout: 3), "leaving the tuner returns to the metronome")
+        XCTAssertTrue(app.buttons["Start click"].appears(within: 3), "leaving the tuner returns to the metronome")
     }
 
     /// The key finder counts the seconds its tap has heard, so the count reaching three shows the tap ran on the audio thread.
@@ -54,14 +54,14 @@ final class MicrophoneListenUITests: UITestCase {
         for _ in 0..<6 where !(find.exists && find.isHittable) { app.swipeUp() }
         find.tap()
         let listen = app.descendants(matching: .any)["key-detect-listen"].firstMatch
-        XCTAssertTrue(listen.waitForExistence(timeout: 5))
+        XCTAssertTrue(listen.appears(within: 5))
         listen.tap()
         allowTheMicrophone()
-        XCTAssertTrue(app.staticTexts["Listening… 3 seconds"].waitForExistence(timeout: 10), "the key finder hears the microphone")
+        XCTAssertTrue(app.staticTexts["Listening… 3 seconds"].appears(within: 10), "the key finder hears the microphone")
         shoot("key-finder-listening")
         XCTAssertEqual(app.state, .runningForeground)
         app.buttons["Cancel"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["key-detect-listen"].firstMatch.waitForExistence(timeout: 3), "Cancel stops listening")
+        XCTAssertTrue(app.descendants(matching: .any)["key-detect-listen"].firstMatch.appears(within: 3), "Cancel stops listening")
     }
 
     /// With `TEST_RUNNER_PL_SHOTS_DIR` set, keeps a picture of the screen for the change's evidence.
@@ -73,7 +73,7 @@ final class MicrophoneListenUITests: UITestCase {
 
     private func allowTheMicrophone() {
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 5), "the app asks for the microphone")
+        XCTAssertTrue(alert.appears(within: 5), "the app asks for the microphone")
         XCTAssertTrue(alert.staticTexts.allElementsBoundByIndex.contains { $0.label.localizedCaseInsensitiveContains("microphone") })
         // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
         alert.buttons["Allow"].firstMatch.tap()

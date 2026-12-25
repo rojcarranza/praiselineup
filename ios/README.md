@@ -265,6 +265,7 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `DeviceWordsUITests`
 - `EditorScreenshots`
 - `EditorUITests`
+- `ElementWaitUITests`
 - `FirstRunUITests`
 - `FirstSongsUITests`
 - `FixedDateUITests`
@@ -351,6 +352,8 @@ Launch arguments (used by tests and screenshots): every Debug launch with `-plDa
   `UITestCase.launch(_:)` takes a `LaunchScenario` (route, state, server, arguments, `freshRoot`) and is the only way a UI test starts the app; `app.waitUntilIdle()` and `app.waitForSyncRound()` read `pl-idle`, so a test never sleeps for a save or the 30-second sync loop (`ios/Tools/check_ui_waits.py` fails a fixed wait over 10 seconds).
   Every launch and relaunch also reads it for the test's own data root and fails at once when the app runs without it: something else opened the app, such as a Live Activity an earlier run left, so it has none of the test's launch settings.
   A launch with `-plDataRoot` uses stand-in Live Activities, which start, read and end none, and `task_simulator.sh run` and the full run remove the app before the first launch, which ends any that an earlier run left.
+- A UI test waits for an element with `appears(within:)` (`PraiseLineupUITests/ElementWait.swift`), never `waitForExistence`, which `check_ui_waits.py` fails: XCTest's wait looks first a second after it is called, and `appears(within:)` looks at once and then every tenth of a second (issue #1293).
+  It can return while the screen is still moving, so a test then waits for the next thing it checks: `waitForNonExistence(timeout:)` for an element that has to go, `XCTAssertFalse(element.appears(within: 1))` for one that must not come up.
 - A UI test presses a key with `press(_:modifiers:until:reached:)` (`PraiseLineupUITests/KeyPresses.swift`), never `typeKey`, which `check_ui_waits.py` fails: it sends a harmless key first, since the simulator can lose the first one, and waits for the effect the test names.
   Start over and an erasing sign-out or delete forget the same, and every other choice the person made on this device (`Store.wipe` runs `DeviceErase`; `docs/TECH-SPEC.md` section 7).
 - `-plSilentAudio` plays the click and the pad into memory at real speed instead of through the audio output, for UI tests and pictures (see the dark wake note below).

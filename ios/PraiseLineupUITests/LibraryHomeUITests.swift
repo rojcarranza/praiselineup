@@ -43,14 +43,14 @@ final class LibraryHomeUITests: UITestCase {
 
     func testTwoGroupsOpenOnTheirLibrariesAndEachLibraryOpensAndComesBack() {
         let app = launch(state: "groups=2")
-        XCTAssertTrue(app.textFields["Search all libraries"].waitForExistence(timeout: 15), "Library opens on the home with one search across libraries")
+        XCTAssertTrue(app.textFields["Search all libraries"].appears(within: 15), "Library opens on the home with one search across libraries")
         let mine = library("Mine", in: app)
-        XCTAssertTrue(mine.waitForExistence(timeout: 10), "Mine is one of the libraries")
+        XCTAssertTrue(mine.appears(within: 10), "Mine is one of the libraries")
         XCTAssertTrue(library("Starter", in: app).exists, "the Songbook is one of them while its switch is on")
         shoot(app, "1-home")
 
         mine.tap()
-        XCTAssertTrue(app.buttons["A to Z"].waitForExistence(timeout: 10), "a library opens on its own list")
+        XCTAssertTrue(app.buttons["A to Z"].appears(within: 10), "a library opens on its own list")
         XCTAssertTrue(app.buttons["Recently added"].exists)
         XCTAssertTrue(app.buttons["library-back"].exists, "a way back to the libraries")
         shoot(app, "2-mine")
@@ -58,8 +58,8 @@ final class LibraryHomeUITests: UITestCase {
         let starter = library("Starter", in: app)
         app.buttons["library-back"].tap()
         starter.tap()
-        XCTAssertTrue(app.buttons["A to Z"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["A"].waitForExistence(timeout: 5), "A to Z puts songs under their first letter")
+        XCTAssertTrue(app.buttons["A to Z"].appears(within: 10))
+        XCTAssertTrue(app.staticTexts["A"].appears(within: 5), "A to Z puts songs under their first letter")
         shoot(app, "3-songbook-a-to-z")
         app.buttons["Recently added"].tap()
         shoot(app, "4-songbook-recently-added")
@@ -69,11 +69,11 @@ final class LibraryHomeUITests: UITestCase {
     func testOneSearchReadsEveryLibraryAndSeeAllOpensTheLibraryWithTheSearchKept() {
         let app = launch(state: "groups=2")
         let search = app.textFields["Search all libraries"]
-        XCTAssertTrue(search.waitForExistence(timeout: 15), "the home has one search for every library")
+        XCTAssertTrue(search.appears(within: 15), "the home has one search for every library")
         search.tap()
         search.typeText("a")
         let seeAll = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'see-all-'")).firstMatch
-        XCTAssertTrue(seeAll.waitForExistence(timeout: 10), "a library with more than four matches ends its songs with See all")
+        XCTAssertTrue(seeAll.appears(within: 10), "a library with more than four matches ends its songs with See all")
         shoot(app, "5-search")
         // PLS-1194: a library's header and the See all row under it write the same number, in the same format (1,136 or 1.136, never 1136).
         let seeAllRows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'see-all-'"))
@@ -87,10 +87,10 @@ final class LibraryHomeUITests: UITestCase {
         let underLibrary = Self.count(in: seeAll.label)
         XCTAssertNotNil(underLibrary, "See all names how many songs match: \(seeAll.label)")
         seeAll.tap()
-        XCTAssertTrue(app.buttons["A to Z"].waitForExistence(timeout: 10), "See all opens that library")
+        XCTAssertTrue(app.buttons["A to Z"].appears(within: 10), "See all opens that library")
         XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'a'")).count, 1, "its search keeps what was typed")
         let opened = app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9][0-9.,]* songs?$'")).firstMatch
-        XCTAssertTrue(opened.waitForExistence(timeout: 5), "the opened library says how many songs its search finds")
+        XCTAssertTrue(opened.appears(within: 5), "the opened library says how many songs its search finds")
         XCTAssertEqual(Self.count(in: opened.label), underLibrary, "the opened library finds as many songs as the count under it said")
         app.terminate()
     }
@@ -100,12 +100,12 @@ final class LibraryHomeUITests: UITestCase {
         try XCTSkipIf(!isPad, "the title that once took this tap is the iPad's")
         let app = launch(state: "groups=2")
         let songbook = library("Starter", in: app)
-        XCTAssertTrue(songbook.waitForExistence(timeout: 15), "the Songbook is one of the libraries")
+        XCTAssertTrue(songbook.appears(within: 15), "the Songbook is one of the libraries")
         songbook.tap()
         let search = app.textFields["Search Songbook"]
-        XCTAssertTrue(search.waitForExistence(timeout: 10), "the Songbook opens on its own search")
+        XCTAssertTrue(search.appears(within: 10), "the Songbook opens on its own search")
         search.tap()
-        let keys = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        let keys = app.keyboards.firstMatch.appears(within: 5)
         shoot(app, "6-songbook-search-from-home")
         XCTAssertTrue(keys, "a tap on the Songbook's search brought up no keys")
         search.typeText("Mighty")
@@ -116,13 +116,13 @@ final class LibraryHomeUITests: UITestCase {
     func testPlayingAloneOpensStraightOnMine() {
         let app = launch(state: nil)
         // A fresh store has no account yet: the first run asks how the person plays, which this test skips by choosing Just me.
-        if app.buttons["Get started"].waitForExistence(timeout: 5) {
+        if app.buttons["Get started"].appears(within: 5) {
             app.buttons["Get started"].tap()
             app.buttons["choice-just-me"].tap()
             app.buttons["instrument-skip"].tap()
             app.tabBars.buttons["Library"].tap()
         }
-        XCTAssertTrue(app.buttons["A to Z"].waitForExistence(timeout: 15), "Just me opens on Mine, not the home")
+        XCTAssertTrue(app.buttons["A to Z"].appears(within: 15), "Just me opens on Mine, not the home")
         XCTAssertFalse(app.textFields["Search all libraries"].exists)
         app.terminate()
     }

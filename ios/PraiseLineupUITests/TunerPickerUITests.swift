@@ -18,10 +18,10 @@ final class TunerPickerUITests: UITestCase {
 
     private func choose(_ app: XCUIApplication, kind: String, tuning: String? = nil, file: StaticString = #filePath, line: UInt = #line) {
         element(app, "tuner-instrument").tap()
-        XCTAssertTrue(element(app, "tuner-kind-\(kind)").waitForExistence(timeout: 5), "the sheet lists \(kind)", file: file, line: line)
+        XCTAssertTrue(element(app, "tuner-kind-\(kind)").appears(within: 5), "the sheet lists \(kind)", file: file, line: line)
         element(app, "tuner-kind-\(kind)").tap()
         if let tuning {
-            XCTAssertTrue(element(app, "tuner-tuning-\(tuning)").waitForExistence(timeout: 3), "\(kind) shows its tunings", file: file, line: line)
+            XCTAssertTrue(element(app, "tuner-tuning-\(tuning)").appears(within: 3), "\(kind) shows its tunings", file: file, line: line)
             element(app, "tuner-tuning-\(tuning)").tap()
         }
         XCTAssertTrue(waitForGone(element(app, "tuner-picker"), timeout: 5), "the sheet closes on a choice", file: file, line: line)
@@ -34,7 +34,7 @@ final class TunerPickerUITests: UITestCase {
 
     func testChoosingAnInstrumentAndATuningChangesTheStringsAndTheRow() {
         let app = launch()
-        XCTAssertTrue(element(app, "tuner-instrument").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "tuner-instrument").appears(within: 5))
         XCTAssertTrue(
             element(app, "tuner-instrument").label.hasPrefix("Guitar, acoustic, Standard"),
             "starts on an acoustic guitar: \(element(app, "tuner-instrument").label)")
@@ -67,7 +67,7 @@ final class TunerPickerUITests: UITestCase {
         choose(app, kind: "bass4", tuning: "bass4.halfDown")
         app.terminate()
         app = launch(reset: false)
-        XCTAssertTrue(element(app, "tuner-instrument").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "tuner-instrument").appears(within: 5))
         XCTAssertTrue(element(app, "tuner-instrument").label.hasPrefix("Bass, 4 strings, Half step down"), element(app, "tuner-instrument").label)
     }
 
@@ -75,34 +75,34 @@ final class TunerPickerUITests: UITestCase {
         let app = launch()
         element(app, "tuner-instrument").tap()
         element(app, "tuner-kind-bass5").tap()
-        XCTAssertTrue(element(app, "tuner-tuning-bass5.standard").waitForExistence(timeout: 5), "Bass 5 shows its one tuning")
+        XCTAssertTrue(element(app, "tuner-tuning-bass5.standard").appears(within: 5), "Bass 5 shows its one tuning")
         element(app, "tuner-tuning-bass5.standard").tap()
         XCTAssertTrue(waitForGone(element(app, "tuner-picker"), timeout: 5))
         XCTAssertTrue(element(app, "tuner-instrument").label.hasPrefix("Bass, 5 strings, Standard"), element(app, "tuner-instrument").label)
         element(app, "tuner-instrument").tap()
         element(app, "tuner-kind-bass5").tap()
-        XCTAssertTrue(element(app, "tuner-hear-4").waitForExistence(timeout: 5), "once in use, its page has a speaker on each of its five strings")
+        XCTAssertTrue(element(app, "tuner-hear-4").appears(within: 5), "once in use, its page has a speaker on each of its five strings")
     }
 
     func testAMovedA4IsStillThereAfterTheAppIsOpenedAgain() {
         var app = launch()
         element(app, "tuner-instrument").tap()
-        XCTAssertTrue(element(app, "tuner-reference-plus").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "tuner-reference-plus").appears(within: 5))
         for _ in 0..<2 { element(app, "tuner-reference-minus").tap() }
         XCTAssertEqual(element(app, "tuner-reference-value").label, "A4 is 438 hertz")
         app.terminate()
         app = launch(reset: false)
-        XCTAssertTrue(element(app, "tuner-instrument").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "tuner-instrument").appears(within: 5))
         XCTAssertTrue(element(app, "tuner-instrument").label.hasSuffix("A4 = 438 Hz"), element(app, "tuner-instrument").label)
     }
 
     func testTheTunerStartsOnWhatMyPartPlays() {
         let uke = launch(plays: "Ukulele")
-        XCTAssertTrue(element(uke, "tuner-instrument").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(uke, "tuner-instrument").appears(within: 5))
         XCTAssertTrue(element(uke, "tuner-instrument").label.hasPrefix("Ukulele, Standard"), element(uke, "tuner-instrument").label)
         uke.terminate()
         let bass = launch(plays: "Bass")
-        XCTAssertTrue(element(bass, "tuner-instrument").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(bass, "tuner-instrument").appears(within: 5))
         XCTAssertTrue(element(bass, "tuner-instrument").label.hasPrefix("Bass, 4 strings"), element(bass, "tuner-instrument").label)
     }
 
@@ -111,20 +111,20 @@ final class TunerPickerUITests: UITestCase {
     func testAResetLaunchStartsOnTheGuitarWhateverAnEarlierTestChose() {
         let settings = launch(LaunchScenario(arguments: ["-plRoute", "settings", "-smallestTextSize", "14"]))
         let ukulele = settings.buttons["my-part-ukulele"]
-        XCTAssertTrue(ukulele.waitForExistence(timeout: 10), "Settings shows My part")
+        XCTAssertTrue(ukulele.appears(within: 10), "Settings shows My part")
         ukulele.tap()
         XCTAssertTrue(ukulele.isSelected, "My part is on Ukulele")
         settings.terminate()
 
         let app = launch()
-        XCTAssertTrue(element(app, "tuner-instrument").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "tuner-instrument").appears(within: 5))
         XCTAssertTrue(element(app, "tuner-instrument").label.hasPrefix("Guitar, acoustic, Standard"), element(app, "tuner-instrument").label)
     }
 
     func testReferencePitchMovesByAHertzStaysBetween430And450AndResets() {
         let app = launch()
         element(app, "tuner-instrument").tap()
-        XCTAssertTrue(element(app, "tuner-reference-plus").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "tuner-reference-plus").appears(within: 5))
         for _ in 0..<3 { element(app, "tuner-reference-plus").tap() }
         XCTAssertEqual(element(app, "tuner-reference-value").label, "A4 is 443 hertz")
         element(app, "tuner-reference-value").tap()
@@ -138,7 +138,7 @@ final class TunerPickerUITests: UITestCase {
         let app = launch()
         element(app, "tuner-instrument").tap()
         element(app, "tuner-kind-acousticGuitar").tap()
-        XCTAssertTrue(element(app, "tuner-hear-1").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "tuner-hear-1").appears(within: 5))
         element(app, "tuner-hear-1").tap()
         XCTAssertTrue(element(app, "tuner-hear-1").isSelected, "the A is playing")
         XCTAssertTrue(app.staticTexts["Playing A 2. Listening is paused until it stops."].exists)
@@ -150,7 +150,7 @@ final class TunerPickerUITests: UITestCase {
         let app = launch()
         app.buttons["tuner-auto"].tap()
         app.buttons["tuner-strum-open"].tap()
-        XCTAssertTrue(element(app, "tuner-strum-results").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "tuner-strum-results").appears(within: 5))
         XCTAssertEqual(element(app, "tuner-strum-1").label, "A string, waiting for a strum")
         XCTAssertTrue(app.buttons["tuner-strum"].exists, "an Auto and Strum switch takes the pill's place")
         element(app, "tuner-strum-1").tap()
@@ -165,7 +165,7 @@ final class TunerPickerUITests: UITestCase {
             LaunchScenario(arguments: [
                 "-plRoute", "tools-tuner", "-plState", "tuner=demo-strum", "-myPart", "Chords", "-smallestTextSize", "14", "-plSilentAudio",
             ]))
-        XCTAssertTrue(element(app, "tuner-strum-results").waitForExistence(timeout: 10), "the strum result shows")
+        XCTAssertTrue(element(app, "tuner-strum-results").appears(within: 10), "the strum result shows")
         XCTAssertEqual(element(app, "tuner-strum-1").label, "A string, 27 cents flat")
         XCTAssertEqual(element(app, "tuner-strum-3").label, "G string, not heard")
         XCTAssertEqual(element(app, "tuner-strum-0").label, "low E string, in tune")

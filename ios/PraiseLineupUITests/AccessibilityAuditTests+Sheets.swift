@@ -17,10 +17,10 @@ extension AccessibilityAuditTests {
                 let app = launch(route: "schedule", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibility\(size)"])
                 defer { app.terminate() }
                 let edit = app.buttons["Edit Sunday 1 November"]
-                XCTAssertTrue(edit.waitForExistence(timeout: 10), "the Schedule did not open")
+                XCTAssertTrue(edit.appears(within: 10), "the Schedule did not open")
                 edit.tap()
                 let save = app.buttons["Save and notify team"]
-                XCTAssertTrue(save.waitForExistence(timeout: 5), "the assign sheet did not open")
+                XCTAssertTrue(save.appears(within: 5), "the assign sheet did not open")
                 let list = app.scrollViews.containing(.any, identifier: "assign-Leader").firstMatch
 
                 func missing(from words: Set<String>) throws -> Set<String> {
@@ -61,7 +61,7 @@ extension AccessibilityAuditTests {
                 save.tap()
                 XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
                 for pick in picks {
-                    XCTAssertTrue(app.descendants(matching: .any)[pick].firstMatch.waitForExistence(timeout: 5), "the Schedule did not show \(pick)")
+                    XCTAssertTrue(app.descendants(matching: .any)[pick].firstMatch.appears(within: 5), "the Schedule did not show \(pick)")
                 }
             }
         }
@@ -81,12 +81,12 @@ extension AccessibilityAuditTests {
             for size in ["XL", "XXL", "XXXL"] {
                 let app = launch(route: "lineup-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibility\(size)"])
                 defer { app.terminate() }
-                XCTAssertTrue(app.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
+                XCTAssertTrue(app.buttons["Add from library"].appears(within: 10), "the lineup editor did not open")
                 let row = app.buttons["lineup-fount"]
                 for _ in 0..<12 where !row.isHittable { app.swipeUp() }
                 row.tap()
                 let save = app.buttons["Save for this Sunday"]
-                XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open")
+                XCTAssertTrue(save.appears(within: 5), "the song's sheet did not open")
                 let list = app.scrollViews.containing(.button, identifier: "½ step down").firstMatch
 
                 let cutFromButton = try wordsCut(from: save, of: app)
@@ -126,7 +126,7 @@ extension AccessibilityAuditTests {
                 let note = list.textFields.matching(NSPredicate(format: "placeholderValue == 'Start soft, build on verse 3.'")).firstMatch
                 bring(note, into: list)
                 note.tap()
-                XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keys did not come up")
+                XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5), "the keys did not come up")
                 let typedNote = list.textFields.matching(NSPredicate(format: "value == %@", typed)).firstMatch
                 app.type(typed, into: typedNote)
                 let cutWithKeysUp = try wordsCut(from: save, of: app)
@@ -139,7 +139,7 @@ extension AccessibilityAuditTests {
                 XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
                 XCTAssertTrue(row.label.hasSuffix("Come Thou Fount, key A, 4/4, 92 BPM"), "the row did not show what was set: \(row.label)")
                 row.tap()
-                XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open again")
+                XCTAssertTrue(save.appears(within: 5), "the song's sheet did not open again")
                 XCTAssertEqual(list.textFields.matching(NSPredicate(format: "value == %@", typed)).count, 1, "the note did not save")
             }
         }
@@ -156,19 +156,19 @@ extension AccessibilityAuditTests {
         for size in ["L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL"] {
             let app = launch(route: "lineup-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
             defer { app.terminate() }
-            XCTAssertTrue(app.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
+            XCTAssertTrue(app.buttons["Add from library"].appears(within: 10), "the lineup editor did not open")
             let row = app.buttons["lineup-well"]
             // A swipe can carry a row this tall past the short page between the bar and the tab bar, so slow drags of under half of it.
             let page = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
             for _ in 0..<16 where !row.isHittable { drag(from: page, by: -app.frame.height * 0.3) }
             row.tap()
             let save = app.buttons["Save for this Sunday"]
-            XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open")
+            XCTAssertTrue(save.appears(within: 5), "the song's sheet did not open")
             let list = app.scrollViews.containing(.button, identifier: "½ step down").firstMatch
             let empty = list.textFields.matching(NSPredicate(format: "placeholderValue == 'Start soft, build on verse 3.'")).firstMatch
             bring(empty, into: list)
             empty.tap()
-            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keys did not come up")
+            XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5), "the keys did not come up")
 
             let note = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Start soft'")).firstMatch
             for (typed, last) in [
@@ -183,7 +183,7 @@ extension AccessibilityAuditTests {
             save.tap()
             XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
             row.tap()
-            XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open again")
+            XCTAssertTrue(save.appears(within: 5), "the song's sheet did not open again")
             XCTAssertEqual(
                 app.textFields.matching(NSPredicate(format: "value ENDSWITH 'until the pastor stands'")).count, 1, "at \(size) the note did not save")
         }
@@ -204,12 +204,12 @@ extension AccessibilityAuditTests {
                 let app = launch(route: "lineup-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibility\(size)"])
                 defer { app.terminate() }
                 if turned { XCUIDevice.shared.orientation = .landscapeLeft }
-                XCTAssertTrue(app.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
+                XCTAssertTrue(app.buttons["Add from library"].appears(within: 10), "the lineup editor did not open")
                 let row = app.buttons["lineup-well"]
                 for _ in 0..<12 where !row.isHittable { app.swipeUp() }
                 row.tap()
                 let save = app.buttons["Save for this Sunday"]
-                XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open")
+                XCTAssertTrue(save.appears(within: 5), "the song's sheet did not open")
                 let list = app.scrollViews.containing(.button, identifier: "½ step down").firstMatch
                 let endOfCaption = NSPredicate(format: "label ENDSWITH 'BPM.'")
                 let caption = app.staticTexts.matching(endOfCaption).firstMatch
@@ -278,7 +278,7 @@ extension AccessibilityAuditTests {
                 save.tap()
                 XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
                 row.tap()
-                XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open again")
+                XCTAssertTrue(save.appears(within: 5), "the song's sheet did not open again")
                 XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value == %@", typed)).count, 1, "at \(size) the note did not save")
             }
         }

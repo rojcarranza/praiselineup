@@ -31,9 +31,9 @@ final class SheetPressUITests: UITestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = launch(route: "schedule")
         let edit = app.buttons["Edit Sunday 1 November"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+        XCTAssertTrue(edit.appears(within: 10))
         edit.tap()
-        XCTAssertTrue(app.buttons["Save and notify team"].waitForExistence(timeout: 5), "the assign sheet did not open")
+        XCTAssertTrue(app.buttons["Save and notify team"].appears(within: 5), "the assign sheet did not open")
         let list = app.scrollViews.containing(.any, identifier: "assign-Leader").firstMatch
         let area = list.frame
         let roles = list.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'assign-'")).allElementsBoundByIndex
@@ -46,9 +46,9 @@ final class SheetPressUITests: UITestCase {
         XCTAssertLessThan(role.frame.minY, before.minY - 100, "the drag did not scroll the list")
         // An open role shows its people as chips, the last one Unassigned.
         let unassigned = app.buttons["Unassigned"]
-        XCTAssertFalse(unassigned.waitForExistence(timeout: 2), "\(role.identifier) opened when the finger lifted after scrolling the list")
+        XCTAssertFalse(unassigned.appears(within: 2), "\(role.identifier) opened when the finger lifted after scrolling the list")
         role.tap()
-        XCTAssertTrue(unassigned.waitForExistence(timeout: 2), "a tap on \(role.identifier) did not open it")
+        XCTAssertTrue(unassigned.appears(within: 2), "a tap on \(role.identifier) did not open it")
     }
 
     func testAKeyRestedOnAndDraggedAwayFromIsNotPickedAndATapPicksIt() throws {
@@ -56,7 +56,7 @@ final class SheetPressUITests: UITestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the iPad's Key sheet does not move or scroll under a drag")
         XCUIDevice.shared.orientation = .portrait
         let app = launch(route: "song-grace", state: "sheet=key")
-        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 10), "the Key sheet did not open")
+        XCTAssertTrue(app.buttons["Close"].appears(within: 10), "the Key sheet did not open")
         let bottom = app.frame.maxY
         // An unpicked key low in the sheet, so the drag has room to make the sheet taller.
         guard let key = keys(app).last(where: { !$0.isSelected && $0.frame.maxY < bottom - 60 }) else {

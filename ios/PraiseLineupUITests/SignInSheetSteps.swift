@@ -5,7 +5,7 @@ extension XCUIApplication {
     /// it, and this taps one. A test run (`-plTestSignIn`) answers either with the server's test-only sign-in.
     func chooseSignIn(_ provider: String = "apple", file: StaticString = #filePath, line: UInt = #line) {
         let button = buttons["sign-in-\(provider)"]
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "the sign-in sheet offers sign-in-\(provider)", file: file, line: line)
+        XCTAssertTrue(button.appears(within: 10), "the sign-in sheet offers sign-in-\(provider)", file: file, line: line)
         button.tap()
     }
 
@@ -18,7 +18,7 @@ extension XCUIApplication {
         let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
         XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 20), .completed, "the invite code field has the keyboard", file: file, line: line)
         let signIn = buttons["Sign in"]
-        XCTAssertTrue(signIn.waitForExistence(timeout: 10), "Join with a code offers Sign in", file: file, line: line)
+        XCTAssertTrue(signIn.appears(within: 10), "Join with a code offers Sign in", file: file, line: line)
         // The page has moved when the button holds one place for two reads in a row.
         var last = signIn.frame
         for _ in 0..<20 {

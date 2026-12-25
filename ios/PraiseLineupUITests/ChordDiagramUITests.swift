@@ -28,7 +28,7 @@ final class ChordDiagramUITests: UITestCase {
     /// Taps a chord's name on the chart: each piece reads "chord <name> <syllable>", with the chord drawn above the syllable.
     private func tapChord(_ name: String, in app: XCUIApplication) {
         let piece = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "chord \(name) ")).firstMatch
-        XCTAssertTrue(piece.waitForExistence(timeout: 10), "no \(name) on the chart")
+        XCTAssertTrue(piece.appears(within: 10), "no \(name) on the chart")
         piece.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.2)).tap()
     }
 
@@ -38,14 +38,14 @@ final class ChordDiagramUITests: UITestCase {
 
     private func close(_ app: XCUIApplication) {
         app.buttons["Close"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Display"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Display"].appears(within: 5))
     }
 
     func testATappedChordShowsItsUkuleleShapeAndKeyboardAndTheChoiceIsKept() {
         var app = launch()
         tapChord("G7", in: app)
         let guitar = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'G7 chord diagram. '")).firstMatch
-        XCTAssertTrue(guitar.waitForExistence(timeout: 5), "the chord sheet did not open on the guitar")
+        XCTAssertTrue(guitar.appears(within: 5), "the chord sheet did not open on the guitar")
         XCTAssertTrue(guitar.label.contains("Starts at fret 1."), "the guitar diagram does not say its starting fret: \(guitar.label)")
         XCTAssertEqual(guitar.label.components(separatedBy: "; ").count, 6, "the guitar diagram does not have six strings")
         XCTAssertTrue(guitar.label.contains("finger"), "the guitar diagram does not say which finger plays a string: \(guitar.label)")
@@ -53,43 +53,43 @@ final class ChordDiagramUITests: UITestCase {
 
         app.buttons["Ukulele"].tap()
         let ukulele = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'G7 chord diagram. '")).firstMatch
-        XCTAssertTrue(ukulele.waitForExistence(timeout: 5), "no ukulele diagram for G7")
+        XCTAssertTrue(ukulele.appears(within: 5), "no ukulele diagram for G7")
         XCTAssertEqual(ukulele.label.components(separatedBy: "; ").count, 4, "the ukulele diagram does not have four strings")
         shot(app, "sheet-ukulele")
 
         app.buttons["Piano"].tap()
-        XCTAssertTrue(element("G7 on piano: G, B, D, F", in: app).waitForExistence(timeout: 5), "no keyboard with G B D F for G7")
+        XCTAssertTrue(element("G7 on piano: G, B, D, F", in: app).appears(within: 5), "no keyboard with G B D F for G7")
         XCTAssertTrue(app.staticTexts["G · B · D · F"].exists, "the keyboard's notes are not named under it")
         shot(app, "sheet-piano")
 
         // The next chord tapped opens on the piano too.
         close(app)
         tapChord("C", in: app)
-        XCTAssertTrue(element("C on piano: C, E, G", in: app).waitForExistence(timeout: 5), "the next chord did not open on the piano")
+        XCTAssertTrue(element("C on piano: C, E, G", in: app).appears(within: 5), "the next chord did not open on the piano")
 
         // And so does a chord after a relaunch, with no instrument named at launch.
         app.terminate()
         app = launch(instrument: nil, reset: false)
         tapChord("D", in: app)
-        XCTAssertTrue(element("D on piano: D, F♯, A", in: app).waitForExistence(timeout: 5), "the piano was not kept across a relaunch")
+        XCTAssertTrue(element("D on piano: D, F♯, A", in: app).appears(within: 5), "the piano was not kept across a relaunch")
     }
 
     func testTheStripFollowsTheInstrumentAndThePianoShowsTheChordAsItSoundsUnderACapo() {
         // Amazing Grace in A with capo 2: the chart shows G shapes, which sound as A.
         let app = launch(state: "key=A,capo=2,diagrams=1", instrument: "Piano")
         let strip = app.descendants(matching: .any)["chord-diagram-strip"]
-        XCTAssertTrue(strip.waitForExistence(timeout: 10), "no diagram strip")
+        XCTAssertTrue(strip.appears(within: 10), "no diagram strip")
         let first = app.buttons["A piano diagram"]
-        XCTAssertTrue(first.waitForExistence(timeout: 5), "the strip does not show the G shape as the A it sounds on the piano")
+        XCTAssertTrue(first.appears(within: 5), "the strip does not show the G shape as the A it sounds on the piano")
         shot(app, "strip-piano-capo")
         first.tap()
-        XCTAssertTrue(element("A on piano: A, C♯, E", in: app).waitForExistence(timeout: 5), "the sheet does not show the A that the G shape sounds")
+        XCTAssertTrue(element("A on piano: A, C♯, E", in: app).appears(within: 5), "the sheet does not show the A that the G shape sounds")
         XCTAssertTrue(app.staticTexts["Capo 2: the G shape sounds as A."].exists, "the sheet does not say why the piano shows A")
         shot(app, "sheet-piano-capo")
 
         app.buttons["Ukulele"].tap()
         close(app)
-        XCTAssertTrue(app.buttons["G ukulele diagram"].waitForExistence(timeout: 5), "the strip did not follow the ukulele picked in the sheet")
+        XCTAssertTrue(app.buttons["G ukulele diagram"].appears(within: 5), "the strip did not follow the ukulele picked in the sheet")
         shot(app, "strip-ukulele-capo")
     }
 }

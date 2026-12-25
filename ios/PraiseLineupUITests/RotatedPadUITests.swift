@@ -20,15 +20,15 @@ final class RotatedPadUITests: UITestCase {
                     "-plRoute", "library", "-plDesignSystem", "1", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "editor=sample",
                 ], freshRoot: true))
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
+        XCTAssertTrue(app.buttons["Add song"].appears(within: 10), "the Library did not open")
         app.openWriteIt()
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 15), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 15), "the song editor did not open")
         // At the end of the chart, so the line typed leaves the song as it was.
         editor.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.98)).tap()
         editor.typeText("\n")
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 15), "the new song's chart did not open")
+        XCTAssertTrue(app.buttons["Key, G"].appears(within: 15), "the new song's chart did not open")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "the keyboard stayed up over the chart")
         return app
     }
@@ -48,7 +48,7 @@ final class RotatedPadUITests: UITestCase {
         XCTAssertEqual(result, .completed, "the Key sheet opened with no room for its controls")
         XCTAssertTrue(app.buttons["A"].isHittable, "the Key sheet opened with no room for its keys")
         halfStepUp.tap()
-        XCTAssertTrue(app.buttons["Key, A♭"].waitForExistence(timeout: 5), "the half step did not reach the dock")
+        XCTAssertTrue(app.buttons["Key, A♭"].appears(within: 5), "the half step did not reach the dock")
     }
 
     func testTheDockAndChartTextKeepTheirPlaceAfterTheEditorCloses() {
@@ -56,15 +56,15 @@ final class RotatedPadUITests: UITestCase {
         let dock = app.buttons["Key, G"]
         // Each chart segment reads "chord <name> <lyric>", and its height follows the fitted text size.
         let segment = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'chord G7 '")).firstMatch
-        XCTAssertTrue(segment.waitForExistence(timeout: 5), "the chart shows no G7")
+        XCTAssertTrue(segment.appears(within: 5), "the chart shows no G7")
         let segmentHeight = segment.frame.height
 
         app.openTextEditor()
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 15), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 15), "the song editor did not open")
         app.buttons["Save"].tap()
         XCTAssertTrue(editor.waitForNonExistence(timeout: 15), "the song editor did not close")
-        XCTAssertTrue(dock.waitForExistence(timeout: 5), "the chart lost its dock")
+        XCTAssertTrue(dock.appears(within: 5), "the chart lost its dock")
         shoot("chart-after-editor")
 
         XCTAssertLessThan(app.frame.maxY - dock.frame.maxY, dock.frame.height, "the dock left the bottom of the screen")
@@ -93,13 +93,13 @@ final class RotatedPadUITests: UITestCase {
             sidebar.staticTexts[section].tap()
             // Library opens on the person's own library, titled with its name, so it is known by its Add song button.
             let shown = title.map { app.navigationBars[$0] } ?? app.buttons["Add song"]
-            if !shown.waitForExistence(timeout: 10) { problems.append("\(section) did not open") }
+            if !shown.appears(within: 10) { problems.append("\(section) did not open") }
             check(section)
         }
         func push(_ button: String, title: String) {
             // A Settings row reads its title, then whatever else it shows: "Notifications, Off".
             app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", button, "\(button), ")).firstMatch.tap()
-            if !app.navigationBars[title].waitForExistence(timeout: 10) { problems.append("\(title) did not open") }
+            if !app.navigationBars[title].appears(within: 10) { problems.append("\(title) did not open") }
             check(title)
             app.buttons["BackButton"].tap()
         }
@@ -128,7 +128,7 @@ final class RotatedPadUITests: UITestCase {
     func testTheScriptNoteRisesAboveTheKeyboardOnAnIPadRotatedAfterLaunch() {
         let app = chartOfASongTypedAfterRotating()
         app.collectionViews["Sidebar"].staticTexts["Sunday"].tap()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 10), "This Sunday did not open")
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 10), "This Sunday did not open")
         app.buttons["Edit setlist"].tap()
         typeInTheScriptNote(app)
     }
@@ -142,20 +142,20 @@ final class RotatedPadUITests: UITestCase {
                     "-plRoute", "sunday", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "announce=0",
                 ], freshRoot: true))
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 15), "This Sunday did not open")
+        XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 15), "This Sunday did not open")
         app.buttons["Edit setlist"].tap()
         let note = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Pray after'")).firstMatch
-        XCTAssertTrue(note.waitForExistence(timeout: 15), "the lineup editor did not show the Script note")
+        XCTAssertTrue(note.appears(within: 15), "the lineup editor did not show the Script note")
         note.tap()
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
         let up = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in keyboard.exists && keyboard.frame.minY < app.frame.maxY }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [up], timeout: 10), .completed, "no on-screen keyboard came up for the Script note")
         app.buttons["BackButton"].tap()
-        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10), "did not return to This Sunday")
+        XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 10), "did not return to This Sunday")
         app.buttons["Start stage mode"].tap()
-        XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")
+        XCTAssertTrue(app.buttons["Hold to exit"].appears(within: 10), "stage mode did not open")
         let next = app.buttons["stage-next-song"]
-        XCTAssertTrue(next.waitForExistence(timeout: 10), "stage mode showed no next song")
+        XCTAssertTrue(next.appears(within: 10), "stage mode showed no next song")
         let gapBelowTheFooter = app.frame.maxY - next.frame.maxY
         shoot("stage-mode-after-keyboard")
         XCTAssertLessThan(gapBelowTheFooter, 60, "stage mode's footer ends \(gapBelowTheFooter) pt above the bottom of the screen")
@@ -165,7 +165,7 @@ final class RotatedPadUITests: UITestCase {
     /// own element leaves out the bar above its keys; `inputView` holds the bar too.
     private func typeInTheScriptNote(_ app: XCUIApplication) {
         let note = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Pray after'")).firstMatch
-        XCTAssertTrue(note.waitForExistence(timeout: 15), "the lineup editor did not show the Script note")
+        XCTAssertTrue(note.appears(within: 15), "the lineup editor did not show the Script note")
         note.tap()
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
         let label = app.staticTexts["Script note"]
@@ -200,13 +200,13 @@ final class RotatedPadUITests: UITestCase {
         XCUIDevice.shared.orientation = turnedAfterLaunch ? .portrait : .landscapeLeft
         let app = launch(LaunchScenario(arguments: ["-plRoute", "team", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         if turnedAfterLaunch { XCUIDevice.shared.orientation = .landscapeLeft }
-        XCTAssertTrue(app.buttons["New post"].waitForExistence(timeout: 10), "the Team tab did not open")
+        XCTAssertTrue(app.buttons["New post"].appears(within: 10), "the Team tab did not open")
         app.buttons["New post"].tap()
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
         let title = app.staticTexts["New post"]
         let field = app.descendants(matching: .any)["post-text"].firstMatch
         let post = app.buttons["Post to Sunday band"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "New post did not show its field")
+        XCTAssertTrue(field.appears(within: 10), "New post did not show its field")
         XCTAssertTrue(app.buttons["Announcement"].exists, "the leader's New post does not offer Announcement")
         func place() -> [CGFloat] { [title.frame.minY, field.frame.minY, field.frame.maxY, post.frame.minY, post.frame.maxY, keyboard.frame.minY] }
         /// Settled: the keyboard's keys are on screen and the sheet has stopped moving for a moment.
@@ -247,10 +247,10 @@ final class RotatedPadUITests: UITestCase {
     func testAPostTypedWithTheKeyboardUpReachesTheFeedOnAnIPadOnItsSide() {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = launch(LaunchScenario(arguments: ["-plRoute", "team", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
-        XCTAssertTrue(app.buttons["New post"].waitForExistence(timeout: 10), "the Team tab did not open")
+        XCTAssertTrue(app.buttons["New post"].appears(within: 10), "the Team tab did not open")
         app.buttons["New post"].tap()
         let text = app.textViews["post-text"].exists ? app.textViews["post-text"] : app.textFields["post-text"]
-        XCTAssertTrue(text.waitForExistence(timeout: 10), "New post did not open")
+        XCTAssertTrue(text.appears(within: 10), "New post did not open")
         text.tap()
         text.typeText("Please pray for my exam on Thursday.")
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
@@ -261,7 +261,7 @@ final class RotatedPadUITests: UITestCase {
         let post = app.buttons["Post to Sunday band"]
         XCTAssertTrue(post.isHittable, "Post is out of reach at y \(post.frame.minY), with the keyboard at y \(keyboard.frame.minY)")
         post.tap()
-        XCTAssertTrue(app.staticTexts["Please pray for my exam on Thursday."].waitForExistence(timeout: 5), "the post did not reach the feed")
+        XCTAssertTrue(app.staticTexts["Please pray for my exam on Thursday."].appears(within: 5), "the post did not reach the feed")
     }
 
     /// The colour of a point of the app's screen, near enough to compare by eye. An iPad on its side still takes its picture upright,

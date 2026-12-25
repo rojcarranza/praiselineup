@@ -26,7 +26,7 @@ final class PlusUITests: UITestCase {
         app.buttons["Add song"].tap()
         app.buttons["add-song-create"].tap()
         app.buttons["add-song-write"].tap()
-        XCTAssertTrue(app.buttons["buy-plus"].waitForExistence(timeout: 5), "the Plus sheet opens")
+        XCTAssertTrue(app.buttons["buy-plus"].appears(within: 5), "the Plus sheet opens")
     }
 
     func testBuyingPlusAtThirtyOfThirtyThenTheThirtyFirstSongSaves() {
@@ -36,8 +36,8 @@ final class PlusUITests: UITestCase {
         XCTAssertTrue(app.buttons["restore-plus"].exists)
         shoot(app, "plus-1-offer")
         app.buttons["buy-plus"].tap()
-        XCTAssertTrue(app.staticTexts["Plus bought"].waitForExistence(timeout: 5), "the sheet says Plus is bought")
-        XCTAssertFalse(app.buttons["buy-plus"].exists, "nothing left to buy")
+        XCTAssertTrue(app.staticTexts["Plus bought"].appears(within: 5), "the sheet says Plus is bought")
+        XCTAssertTrue(app.buttons["buy-plus"].waitForNonExistence(timeout: 5), "nothing left to buy")
         shoot(app, "plus-2-bought")
         app.buttons["plus-done"].tap()
         app.buttons["Add song"].tap()
@@ -52,7 +52,7 @@ final class PlusUITests: UITestCase {
         let app = launch(store: "empty", route: "library", state: "justMe=1,own=30")
         openPlusFromThirtyOfThirty(app)
         app.buttons["restore-plus"].tap()
-        XCTAssertTrue(app.staticTexts["Nothing to restore"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Nothing to restore"].appears(within: 5))
         XCTAssertTrue(app.buttons["buy-plus"].exists, "still on offer")
         shoot(app, "plus-4-nothing-to-restore")
     }
@@ -61,17 +61,17 @@ final class PlusUITests: UITestCase {
         let app = launch(store: "offline", route: "library", state: "justMe=1,own=30")
         openPlusFromThirtyOfThirty(app)
         app.buttons["buy-plus"].tap()
-        XCTAssertTrue(app.staticTexts["No network"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No network"].appears(within: 5))
         XCTAssertTrue(app.buttons["buy-plus"].isEnabled, "the person can try again")
         shoot(app, "plus-5-no-network")
     }
 
     func testSettingsHasThePlusRowAndRestoreBringsPlusBack() {
         let app = launch(store: "ok", route: "settings", state: "justMe=1")
-        XCTAssertTrue(app.buttons["plus-row"].waitForExistence(timeout: 10) || app.staticTexts["PraiseLineup Plus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["plus-row"].appears(within: 10) || app.staticTexts["PraiseLineup Plus"].appears(within: 5))
         shoot(app, "plus-6-settings")
         app.buttons["restore-plus-settings"].tap()
-        XCTAssertTrue(app.staticTexts["Plus bought"].waitForExistence(timeout: 5), "Restore purchase in Settings turns Plus on")
+        XCTAssertTrue(app.staticTexts["Plus bought"].appears(within: 5), "Restore purchase in Settings turns Plus on")
         shoot(app, "plus-7-settings-bought")
     }
 }

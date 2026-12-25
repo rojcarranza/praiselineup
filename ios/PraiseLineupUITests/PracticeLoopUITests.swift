@@ -31,21 +31,21 @@ final class PracticeLoopUITests: UITestCase {
     }
 
     private func startLooping(_ app: XCUIApplication, _ name: String = "Verse 2", clickBarShows: Bool = true) {
-        if clickBarShows { XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start") }
+        if clickBarShows { XCTAssertTrue(app.buttons["Stop click"].appears(within: 10), "the click did not start") }
         let tag = tag(app, name)
-        XCTAssertTrue(tag.waitForExistence(timeout: 5), "\(name)'s tag is not on the chart")
+        XCTAssertTrue(tag.appears(within: 5), "\(name)'s tag is not on the chart")
         tag.tap()
         let offer = element(app, "loop-offer")
-        let offered = offer.waitForExistence(timeout: 3)
+        let offered = offer.appears(within: 3)
         if !offered { shot(app, "no-offer-\(name)") }
         XCTAssertTrue(offered, "a tag tap while the click plays offered no loop: \(tag.label) \(tag.frame) hittable \(tag.isHittable)")
         XCTAssertEqual(offer.label, "Loop \(name)")
         shot(app, "loop-offer")
         offer.tap()
-        XCTAssertTrue(element(app, "loop-panel").waitForExistence(timeout: 3), "Loop showed no loop panel")
+        XCTAssertTrue(element(app, "loop-panel").appears(within: 3), "Loop showed no loop panel")
         // The panel grows in over the dock; a tap before it settles lands where its switch is not yet.
         let ladder = element(app, "loop-ladder")
-        XCTAssertTrue(ladder.waitForExistence(timeout: 3))
+        XCTAssertTrue(ladder.appears(within: 3))
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: ladder)
         XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 3), .completed, "the loop panel's ladder switch never came into reach")
     }
@@ -57,20 +57,20 @@ final class PracticeLoopUITests: UITestCase {
         shot(app, "loop-panel")
         element(app, "loop-ladder").tap()
         let tempo = element(app, "loop-tempo")
-        XCTAssertTrue(tempo.waitForExistence(timeout: 3), "the ladder showed no tempo")
+        XCTAssertTrue(tempo.appears(within: 3), "the ladder showed no tempo")
         XCTAssertEqual(tempo.label, "58 BPM, climbing to 72", "the ladder starts at 80% of the song's 72 BPM")
         let again = element(app, "loop-again")
         XCTAssertEqual(again.label, "Again: play 58 once more")
         shot(app, "loop-ladder")
         // A pass of Verse 2 at 58 BPM is about 37 s; the loop starts at the next bar, so the climb comes within 50 s.
         let climbed = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'loop-tempo' AND label BEGINSWITH '60 BPM'")).firstMatch
-        XCTAssertTrue(climbed.waitForExistence(timeout: 50), "the tempo did not rise 2 BPM after a pass: \(tempo.label)")
+        XCTAssertTrue(climbed.appears(within: 50), "the tempo did not rise 2 BPM after a pass: \(tempo.label)")
         XCTAssertTrue(element(app, "loop-head").label.hasPrefix("Looping Verse 2, pass 2"), element(app, "loop-head").label)
         shot(app, "loop-climbed")
         again.tap()
         XCTAssertTrue(
             app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'loop-again' AND label == 'Again, on: 60 plays once more'"))
-                .firstMatch.waitForExistence(timeout: 3), "Again did not hold the tempo")
+                .firstMatch.appears(within: 3), "Again did not hold the tempo")
         shot(app, "loop-again-held")
         element(app, "loop-close").tap()
         XCTAssertTrue(element(app, "loop-panel").waitForNonExistence(timeout: 3), "closing left the loop panel up")
@@ -84,10 +84,10 @@ final class PracticeLoopUITests: UITestCase {
         let app = launch()
         startLooping(app)
         element(app, "loop-ladder").tap()
-        XCTAssertTrue(element(app, "loop-ladder-settings").waitForExistence(timeout: 3))
+        XCTAssertTrue(element(app, "loop-ladder-settings").appears(within: 3))
         element(app, "loop-ladder-settings").tap()
         let start = element(app, "ladder-start")
-        XCTAssertTrue(start.waitForExistence(timeout: 3), "Ladder settings opened no sheet")
+        XCTAssertTrue(start.appears(within: 3), "Ladder settings opened no sheet")
         shot(app, "ladder-settings")
         app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(start.waitForNonExistence(timeout: 3))
@@ -99,7 +99,7 @@ final class PracticeLoopUITests: UITestCase {
             extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         // On an iPhone at this size a page would be too short for one of the song's lines, so the chart scrolls. The click's bar covers nearly
         // all of the chart until it hides 3 s after the count-in; once it is gone, Verse 1's tag at the top takes a finger tap like at any other size.
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
+        XCTAssertTrue(app.buttons["Stop click"].appears(within: 10), "the click did not start")
         if UIDevice.current.userInterfaceIdiom == .phone {
             // While the click plays, the scrolling chart follows the chord sounding and moves up a row at a time, the first about 2 s after
             // the bar hides. A move between XCTest reading the tag's place and its touch landing puts a chord or a lyric line there, which
@@ -113,7 +113,7 @@ final class PracticeLoopUITests: UITestCase {
         startLooping(app, "Verse 1", clickBarShows: false)
         let ladder = element(app, "loop-ladder")
         ladder.tap()
-        XCTAssertTrue(element(app, "loop-again").waitForExistence(timeout: 10), "the ladder switch showed no Again button")
+        XCTAssertTrue(element(app, "loop-again").appears(within: 10), "the ladder switch showed no Again button")
         XCTAssertTrue(element(app, "loop-close").isHittable, "the close button is off the screen at the largest text size")
         shot(app, "loop-ladder-largest-text")
         // Past half the page the panel scrolls; Again is reached in it.
@@ -122,7 +122,7 @@ final class PracticeLoopUITests: UITestCase {
         again.tap()
         XCTAssertTrue(
             app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'loop-again' AND label BEGINSWITH 'Again, on'"))
-                .firstMatch.waitForExistence(timeout: 3), "Again could not be pressed at the largest text size")
+                .firstMatch.appears(within: 3), "Again could not be pressed at the largest text size")
         shot(app, "loop-again-largest-text")
         app.terminate()
     }
@@ -131,7 +131,7 @@ final class PracticeLoopUITests: UITestCase {
         let app = launch()
         startLooping(app)
         element(app, "loop-ladder").tap()
-        XCTAssertTrue(element(app, "loop-again").waitForExistence(timeout: 3))
+        XCTAssertTrue(element(app, "loop-again").appears(within: 3))
         // On the iPad the Library sits beside the song, left of the panel's column. The Library's own audit (route library) skips the
         // text-clipped check, which reads its search field's placeholder as cut although it draws whole, so that column is left to it.
         let panel = element(app, "loop-panel").frame
@@ -150,7 +150,7 @@ final class PracticeLoopUITests: UITestCase {
         let app = launch()
         // A touch on the bar once the count-in is over keeps it up for 3 s more, so the tag is tapped while it shows.
         let caption = playingCaption(app)
-        XCTAssertTrue(caption.waitForExistence(timeout: 15), "the count-in did not end")
+        XCTAssertTrue(caption.appears(within: 15), "the count-in did not end")
         caption.tap()
         let touched = Date()
         XCTAssertTrue(app.buttons["Stop click"].exists, "the click's bar is not up when the tag is tapped")
@@ -162,16 +162,16 @@ final class PracticeLoopUITests: UITestCase {
     /// own 3 s are over.
     func testTheLoopOfferStaysWhenTheBarIsBroughtBack() {
         let app = launch()
-        XCTAssertTrue(playingCaption(app).waitForExistence(timeout: 15), "the count-in did not end")
+        XCTAssertTrue(playingCaption(app).appears(within: 15), "the count-in did not end")
         tag(app, "Verse 2").tap()
-        XCTAssertTrue(element(app, "loop-offer").waitForExistence(timeout: 3), "a tag tap while the click plays offered no loop")
+        XCTAssertTrue(element(app, "loop-offer").appears(within: 3), "a tag tap while the click plays offered no loop")
         let bar = app.buttons["Stop click"]
         XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "the click's bar did not hide")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Click'")).firstMatch.tap()
         let touched = Date()
         // The offer's 5 s start again, so it outlasts the steps until its place is read.
         tag(app, "Verse 2").tap()
-        XCTAssertTrue(bar.waitForExistence(timeout: 3), "the dock's Click button did not bring the click's bar back")
+        XCTAssertTrue(bar.appears(within: 3), "the dock's Click button did not bring the click's bar back")
         let frame = settledFrame(element(app, "loop-offer"))
         shot(app, "offer-with-bar-brought-back-appeared")
         assertOfferStays(app, at: frame, pastTheBarsTimeFrom: touched, "offer-with-bar-brought-back")
@@ -186,7 +186,7 @@ final class PracticeLoopUITests: UITestCase {
     private func offerVerse(_ app: XCUIApplication, _ name: String) -> CGRect {
         tag(app, "Verse 2").tap()
         let offer = element(app, "loop-offer")
-        XCTAssertTrue(offer.waitForExistence(timeout: 3), "a tag tap while the click plays offered no loop")
+        XCTAssertTrue(offer.appears(within: 3), "a tag tap while the click plays offered no loop")
         let frame = settledFrame(offer)
         shot(app, "\(name)-appeared")
         return frame
@@ -218,7 +218,7 @@ final class PracticeLoopUITests: UITestCase {
         XCTAssertEqual(offer.frame, frame, "Loop moved while it showed")
         XCTAssertEqual(result, .completed, "Loop moved or left for a moment while it showed")
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
-        XCTAssertTrue(element(app, "loop-panel").waitForExistence(timeout: 3), "a tap where Loop appeared started no loop")
+        XCTAssertTrue(element(app, "loop-panel").appears(within: 3), "a tap where Loop appeared started no loop")
         app.terminate()
     }
 }

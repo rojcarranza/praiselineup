@@ -36,11 +36,11 @@ final class GigUITests: UITestCase {
     /// later date's card is unfolded first.
     private func openDate(_ label: String, in app: XCUIApplication) {
         XCTAssertTrue(
-            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch.waitForExistence(timeout: 10), "the Schedule shows no date")
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch.appears(within: 10), "the Schedule shows no date")
         let open = app.buttons[label].firstMatch
         let folded = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'service-'")).firstMatch
         if !open.exists, folded.exists { folded.tap() }
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "the Schedule has no \(label) button")
+        XCTAssertTrue(open.appears(within: 5), "the Schedule has no \(label) button")
         for _ in 0..<4 where !open.isHittable { app.swipeUp() }
         open.tap()
     }
@@ -49,7 +49,7 @@ final class GigUITests: UITestCase {
     private func openVision(from label: String, in app: XCUIApplication) -> XCUIElement {
         openDate(label, in: app)
         let row = element(app, "song-vision")
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the date's setlist does not list Be Thou My Vision")
+        XCTAssertTrue(row.appears(within: 10), "the date's setlist does not list Be Thou My Vision")
         row.tap()
         return row
     }
@@ -58,9 +58,9 @@ final class GigUITests: UITestCase {
 
     func testPlanAGigBuildTheSetlistAndStageAcrossTwoSets() {
         let app = launch(route: "schedule")
-        XCTAssertTrue(element(app, "plan-a-gig").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "plan-a-gig").appears(within: 10))
         element(app, "plan-a-gig").tap()
-        XCTAssertTrue(element(app, "save-date").waitForExistence(timeout: 10), "New date did not open")
+        XCTAssertTrue(element(app, "save-date").appears(within: 10), "New date did not open")
         Thread.sleep(forTimeInterval: 1)
         shoot("new-date")
         element(app, "save-date").tap()
@@ -70,7 +70,7 @@ final class GigUITests: UITestCase {
 
     func testTheNextGigShowsItsSetsAndSetlist() {
         let app = launch(route: "sunday")
-        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 10))
         Thread.sleep(forTimeInterval: 1)
         shoot("next-gig")
     }
@@ -78,9 +78,9 @@ final class GigUITests: UITestCase {
     func testStageShowsTheSetAndSongOfTheGig() {
         let app = launch(route: "sunday")
         let start = app.buttons["Start stage mode"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertTrue(start.appears(within: 10))
         start.tap()
-        XCTAssertTrue(app.staticTexts["SET 1 · SONG 1 OF 3"].waitForExistence(timeout: 10), "stage did not name the set and song")
+        XCTAssertTrue(app.staticTexts["SET 1 · SONG 1 OF 3"].appears(within: 10), "stage did not name the set and song")
         Thread.sleep(forTimeInterval: 1)
         shoot("stage-set-1")
         for _ in 0..<3 {
@@ -88,18 +88,18 @@ final class GigUITests: UITestCase {
             Thread.sleep(forTimeInterval: 0.6)
         }
         XCTAssertTrue(
-            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'SET 2'")).firstMatch.waitForExistence(timeout: 5), "stage did not reach Set 2")
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'SET 2'")).firstMatch.appears(within: 5), "stage did not reach Set 2")
         shoot("stage-set-2")
     }
 
     func testTheDatePageShowsPlaceAndSets() {
         let app = launch(route: "schedule")
         let open = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 10))
+        XCTAssertTrue(open.appears(within: 10))
         Thread.sleep(forTimeInterval: 1)
         shoot("schedule-band")
         open.tap()
-        XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].waitForExistence(timeout: 10) || app.staticTexts["Studio 4"].exists)
+        XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].appears(within: 10) || app.staticTexts["Studio 4"].exists)
         Thread.sleep(forTimeInterval: 1)
         shoot("date-page")
     }
@@ -108,22 +108,22 @@ final class GigUITests: UITestCase {
     func testTheTeamSchedulesOpenGigOpensTheDatePage() {
         let app = launch(route: "team-schedule")
         let open = app.buttons["Open gig"]
-        XCTAssertTrue(open.waitForExistence(timeout: 10), "the Team tab's Schedule shows no Open gig")
+        XCTAssertTrue(open.appears(within: 10), "the Team tab's Schedule shows no Open gig")
         open.tap()
-        XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].waitForExistence(timeout: 10), "Open gig did not open the gig's date page")
+        XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].appears(within: 10), "Open gig did not open the gig's date page")
     }
 
     /// Intent (PLS-655, the captain's "Tapping a song in a date page's setlist opens it for practice"): a song in a date page's setlist opens its chart.
     func testATapOnASongOfTheDatePageOpensItsChart() {
         let app = launch(route: "schedule")
         let gig = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch
-        XCTAssertTrue(gig.waitForExistence(timeout: 10))
+        XCTAssertTrue(gig.appears(within: 10))
         gig.tap()
         let song = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch
-        XCTAssertTrue(song.waitForExistence(timeout: 10), "the date page lists no song")
+        XCTAssertTrue(song.appears(within: 10), "the date page lists no song")
         shoot("date-page-setlist")
         song.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["song-dock"].waitForExistence(timeout: 10), "the tapped song did not open")
+        XCTAssertTrue(app.descendants(matching: .any)["song-dock"].appears(within: 10), "the tapped song did not open")
         Thread.sleep(forTimeInterval: 1)
         shoot("date-song-opened")
     }
@@ -134,13 +134,13 @@ final class GigUITests: UITestCase {
     func testASongOfALaterDateOpensAsThatDatePlaysIt() {
         var app = launch(route: "schedule", state: Self.rehearsal)
         _ = openVision(from: "Open gig", in: app)
-        XCTAssertTrue(app.buttons["Key, D"].waitForExistence(timeout: 10), "the gig's chart is not in the library's key")
+        XCTAssertTrue(app.buttons["Key, D"].appears(within: 10), "the gig's chart is not in the library's key")
         XCTAssertTrue(app.staticTexts["Traditional Irish · 3/4 · 84 BPM"].exists, "the gig's chart is not at the library's time and tempo")
         app.terminate()
 
         app = launch(route: "schedule", state: Self.rehearsal)
         _ = openVision(from: "Open rehearsal", in: app)
-        XCTAssertTrue(app.buttons["Key, E"].waitForExistence(timeout: 10), "the rehearsal's chart did not open in the rehearsal's key")
+        XCTAssertTrue(app.buttons["Key, E"].appears(within: 10), "the rehearsal's chart did not open in the rehearsal's key")
         XCTAssertTrue(app.staticTexts["Traditional Irish · 6/8 · 92 BPM"].exists, "the rehearsal's chart is not at the rehearsal's time and tempo")
         XCTAssertTrue(pieces(app, startingWith: "chord E").firstMatch.exists, "the chords were not moved to E")
         XCTAssertEqual(pieces(app, startingWith: "chord D").count, 0, "a chord of the library's key is left on the chart")
@@ -152,7 +152,7 @@ final class GigUITests: UITestCase {
         app = launch(route: "schedule", state: Self.rehearsal, part: "Drums")
         _ = openVision(from: "Open rehearsal", in: app)
         XCTAssertTrue(
-            app.staticTexts["Try it in E for Lotte. Brushes all the way through."].waitForExistence(timeout: 10),
+            app.staticTexts["Try it in E for Lotte. Brushes all the way through."].appears(within: 10),
             "the drummer does not read the rehearsal's note")
         XCTAssertFalse(app.staticTexts["Pray after this song. Keys hold a pad into It Is Well."].exists, "the drummer reads the song's own note")
         Thread.sleep(forTimeInterval: 1)
@@ -166,29 +166,29 @@ final class GigUITests: UITestCase {
         let app = launch(route: "schedule", state: Self.rehearsal, extra: ["-lastEditScope", "Just for me"])
         // This Sunday's first song, Holy, Holy, Holy, is open beside the Schedule. One chord hidden in Edit chart is a change not saved.
         let edit = app.buttons["song-edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 10), "no chart is open beside the Schedule")
+        XCTAssertTrue(edit.appears(within: 10), "no chart is open beside the Schedule")
         edit.tap()
         let chord = pieces(app, startingWith: "chord D").firstMatch
-        XCTAssertTrue(chord.waitForExistence(timeout: 5), "Edit chart did not open on Holy, Holy, Holy")
+        XCTAssertTrue(chord.appears(within: 5), "Edit chart did not open on Holy, Holy, Holy")
         chord.tap()
-        XCTAssertTrue(app.buttons["Hide for me"].waitForExistence(timeout: 5), "the chord's menu did not open")
+        XCTAssertTrue(app.buttons["Hide for me"].appears(within: 5), "the chord's menu did not open")
         app.buttons["Hide for me"].tap()
-        XCTAssertTrue(pieces(app, startingWith: "chord D, hidden for you").firstMatch.waitForExistence(timeout: 5), "the chord was not hidden")
+        XCTAssertTrue(pieces(app, startingWith: "chord D, hidden for you").firstMatch.appears(within: 5), "the chord was not hidden")
 
         let row = openVision(from: "Open rehearsal", in: app)
         let asks = app.alerts["Discard your changes?"]
-        XCTAssertTrue(asks.waitForExistence(timeout: 5), "the date's song took the chart's place without asking about the unsaved change")
+        XCTAssertTrue(asks.appears(within: 5), "the date's song took the chart's place without asking about the unsaved change")
         Thread.sleep(forTimeInterval: 0.5)
         shoot("later-date-song-asks")
         asks.buttons["Keep editing"].tap()
-        XCTAssertTrue(app.buttons["edit-done"].waitForExistence(timeout: 5), "Keep editing left Edit chart")
+        XCTAssertTrue(app.buttons["edit-done"].appears(within: 5), "Keep editing left Edit chart")
         XCTAssertTrue(pieces(app, startingWith: "chord D, hidden for you").firstMatch.exists, "Keep editing lost the change")
 
         row.tap()
-        XCTAssertTrue(asks.waitForExistence(timeout: 5), "the second tap did not ask")
+        XCTAssertTrue(asks.appears(within: 5), "the second tap did not ask")
         asks.buttons["Discard changes"].tap()
         let key = app.buttons["Key, E"]
-        XCTAssertTrue(key.waitForExistence(timeout: 10), "the rehearsal's chart did not open in the rehearsal's key")
+        XCTAssertTrue(key.appears(within: 10), "the rehearsal's chart did not open in the rehearsal's key")
         XCTAssertTrue(app.staticTexts["Traditional Irish · 6/8 · 92 BPM"].exists, "the rehearsal's chart is not at the rehearsal's time and tempo")
         // The date page stays in its column, and the chart is in the column beside it.
         XCTAssertTrue(row.isHittable, "the chart covered the date page")
@@ -206,9 +206,9 @@ final class GigUITests: UITestCase {
         openDate("Open gig", in: app)
         // The gig's first set is Holy, Holy, Holy, Come Thou Fount and Be Thou My Vision: the middle row has no corner of the card's own.
         let fount = element(app, "song-fount")
-        XCTAssertTrue(fount.waitForExistence(timeout: 10), "the gig's setlist does not list Come Thou Fount")
+        XCTAssertTrue(fount.appears(within: 10), "the gig's setlist does not list Come Thou Fount")
         fount.tap()
-        XCTAssertTrue(app.staticTexts["Come Thou Fount"].waitForExistence(timeout: 10), "Come Thou Fount did not open beside the date page")
+        XCTAssertTrue(app.staticTexts["Come Thou Fount"].appears(within: 10), "Come Thou Fount did not open beside the date page")
         let row = fount.frame
         let shut = element(app, "song-vision").frame
         let reading = try ScreenColors(XCUIScreen.main.screenshot(), of: app).rowTint(row, from: row.minX, to: row.maxX, shut: shut)
@@ -221,7 +221,7 @@ final class GigUITests: UITestCase {
     /// Intent (PLS-442): a band's Next gig shows the Getting started card in the band's words: "Plan a gig" for a leader, five steps.
     func testBandLeaderGuideSpeaksOfTheBandAndAGig() {
         let app = launch(route: "sunday", state: "band=1,announce=0,guide=1")
-        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["guide-count"].appears(within: 10))
         XCTAssertTrue(app.staticTexts["guide-count"].label.hasSuffix("of 5 done"))
         XCTAssertTrue(element(app, "guide-planDate").exists, "a band plans a gig")
         XCTAssertFalse(element(app, "guide-choosePlayers").exists)

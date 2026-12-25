@@ -15,15 +15,15 @@ final class WelcomeStatusBarUITests: UITestCase {
             let look = "Appearance \(setting) on a phone in light appearance"
             let app = launch(LaunchScenario(arguments: ["-plRoute", "welcome", "-appearance", setting], freshRoot: true))
             let logo = app.images["PraiseLineup"]
-            XCTAssertTrue(logo.waitForExistence(timeout: 8), "Welcome did not open")
+            XCTAssertTrue(logo.appears(within: 8), "Welcome did not open")
             try expectClockReads(above: logo.frame.minY, on: "Welcome", look: look, in: app)
             app.buttons["Get started"].tap()
             let back = app.buttons["Back"]
-            XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 5), "Get started did not open How will you play?")
-            XCTAssertTrue(back.waitForExistence(timeout: 5), "How will you play? shows no Back button")
+            XCTAssertTrue(app.staticTexts["How will you play?"].appears(within: 5), "Get started did not open How will you play?")
+            XCTAssertTrue(back.appears(within: 5), "How will you play? shows no Back button")
             try expectClockReads(above: back.frame.minY, on: "How will you play?", look: look, in: app)
             back.tap()
-            XCTAssertTrue(logo.waitForExistence(timeout: 5), "Back did not return to Welcome")
+            XCTAssertTrue(logo.appears(within: 5), "Back did not return to Welcome")
             try expectClockReads(above: logo.frame.minY, on: "Welcome again", look: look, in: app)
             app.terminate()
         }

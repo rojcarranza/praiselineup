@@ -48,7 +48,7 @@ extension XCUIApplication {
         let back = buttons["library-back"]
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            if row.waitForExistence(timeout: 1) {
+            if row.appears(within: 1) {
                 row.tap()
                 return true
             }
@@ -64,7 +64,7 @@ extension XCUIApplication {
         _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 10)
         for _ in 0..<4 {
             field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            if keyboards.firstMatch.waitForExistence(timeout: 5), field.value(forKey: "hasKeyboardFocus") as? Bool == true { break }
+            if givesKeys(to: field, within: 5) { break }
         }
         field.typeText(text)
     }
@@ -458,10 +458,10 @@ extension XCUIApplication {
     func openWriteIt() {
         buttons["Add song"].tap()
         let create = buttons["add-song-create"]
-        XCTAssertTrue(create.waitForExistence(timeout: 10), "Add song did not offer Create a song")
+        XCTAssertTrue(create.appears(within: 10), "Add song did not offer Create a song")
         create.tap()
         let write = buttons["add-song-write"]
-        XCTAssertTrue(write.waitForExistence(timeout: 5), "Create a song did not offer Write it")
+        XCTAssertTrue(write.appears(within: 5), "Create a song did not offer Write it")
         write.tap()
     }
 }

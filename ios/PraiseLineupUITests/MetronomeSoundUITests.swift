@@ -15,7 +15,7 @@ final class MetronomeSoundUITests: UITestCase {
         let click = app.buttons["Click"]
         let drums = app.buttons["Drum beat"]
         let soft = app.buttons["Soft drum beat"]
-        XCTAssertTrue(click.waitForExistence(timeout: 10), "the metronome did not offer the Click sound")
+        XCTAssertTrue(click.appears(within: 10), "the metronome did not offer the Click sound")
         XCTAssertTrue(drums.exists && soft.exists, "the metronome did not offer both drum beats")
         click.tap()
         XCTAssertTrue(selected(click))
@@ -30,12 +30,12 @@ final class MetronomeSoundUITests: UITestCase {
 
         // The click plays in the chosen sound: starting and stopping works with a drum beat.
         app.buttons["Start click"].tap()
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Stop click"].appears(within: 5))
         drums.tap()
         XCTAssertTrue(selected(drums))
         XCTAssertTrue(app.buttons["Stop click"].exists, "changing the sound stopped the metronome")
         app.buttons["Stop click"].tap()
-        XCTAssertTrue(app.buttons["Start click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Start click"].appears(within: 5))
 
         // Put the phone's choice back so other tests start from the default.
         click.tap()
@@ -46,12 +46,12 @@ final class MetronomeSoundUITests: UITestCase {
     func testSongMetronomeBarOpensTheSoundSheet() {
         let app = launch(
             LaunchScenario(arguments: ["-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
-        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Key, G"].appears(within: 10))
         app.buttons["Click"].tap()
         let sound = app.buttons["Sound"]
-        XCTAssertTrue(sound.waitForExistence(timeout: 5), "the metronome bar has no Sound button")
+        XCTAssertTrue(sound.appears(within: 5), "the metronome bar has no Sound button")
         sound.tap()
-        XCTAssertTrue(app.staticTexts["Metronome sound"].waitForExistence(timeout: 5), "the Sound button did not open the sheet")
+        XCTAssertTrue(app.staticTexts["Metronome sound"].appears(within: 5), "the Sound button did not open the sheet")
         let drums = app.buttons["Drum beat"]
         XCTAssertTrue(drums.exists)
         drums.tap()

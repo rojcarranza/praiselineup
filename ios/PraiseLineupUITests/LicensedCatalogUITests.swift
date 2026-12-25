@@ -56,13 +56,13 @@ final class LicensedCatalogUITests: UITestCase {
 
     /// Library opens on the church's own library, whose back button goes to Library's home, where Mine is always listed.
     private func libraryShows(_ app: XCUIApplication, timeout: TimeInterval) -> Bool {
-        app.buttons["library-back"].waitForExistence(timeout: timeout) || app.descendants(matching: .any)["library-Mine"].exists
+        app.buttons["library-back"].appears(within: timeout) || app.descendants(matching: .any)["library-Mine"].exists
     }
 
     private func openLibrary(_ app: XCUIApplication) {
         if isPad {
             let row = app.section("Library")
-            XCTAssertTrue(row.waitForExistence(timeout: 10), "the sidebar offers the Library")
+            XCTAssertTrue(row.appears(within: 10), "the sidebar offers the Library")
             row.tap()
         } else {
             for _ in 0..<4 where !app.tabBars.buttons["Library"].isHittable { app.navigationBars.buttons.firstMatch.tap() }
@@ -84,22 +84,22 @@ final class LicensedCatalogUITests: UITestCase {
         if isPad {
             // An iPad's sidebar opens Settings on its first page each time, so Owner admin is never still open there.
             let settings = app.section("Settings")
-            XCTAssertTrue(settings.waitForExistence(timeout: 30), "the sidebar offers Settings")
+            XCTAssertTrue(settings.appears(within: 30), "the sidebar offers Settings")
             settings.tap()
         } else {
             for _ in 0..<4 where !app.tabBars.buttons.firstMatch.isHittable { app.navigationBars.buttons.firstMatch.tap() }
             app.tabBars.buttons.element(boundBy: 0).tap()
             // The Sunday tab keeps its pages, so Owner admin is still open there when the test comes back to it.
-            if app.navigationBars["Owner admin"].waitForExistence(timeout: 3) { return }
+            if app.navigationBars["Owner admin"].appears(within: 3) { return }
             let settings = app.buttons["Settings, \(name)"]
-            XCTAssertTrue(settings.waitForExistence(timeout: 30))
+            XCTAssertTrue(settings.appears(within: 30))
             settings.tap()
         }
         let row = app.buttons["owner-admin"]
-        XCTAssertTrue(row.waitForExistence(timeout: 30), "the owner's Settings has the admin row")
+        XCTAssertTrue(row.appears(within: 30), "the owner's Settings has the admin row")
         for _ in 0..<8 where !row.isHittable { app.swipeUp() }
         row.tap()
-        XCTAssertTrue(app.navigationBars["Owner admin"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Owner admin"].appears(within: 10))
     }
 
     private func scroll(to element: XCUIElement, in app: XCUIApplication) {
@@ -173,11 +173,11 @@ final class LicensedCatalogUITests: UITestCase {
                     "-plTestName", ownerName, "-appearance", "Light",
                 ], freshRoot: true))
         let invite = app.buttons["I have an invite code"]
-        XCTAssertTrue(invite.waitForExistence(timeout: 15))
+        XCTAssertTrue(invite.appears(within: 15))
         invite.tap()
         app.signInFromInviteCode()
         // The church's first page comes in after the sign-in sheet goes; until then an iPad shows no sidebar and no button to bring it out.
-        XCTAssertTrue(app.buttons["Settings, \(ownerName)"].waitForExistence(timeout: 30), "the owner is signed in to their church")
+        XCTAssertTrue(app.buttons["Settings, \(ownerName)"].appears(within: 30), "the owner is signed in to their church")
         return app
     }
 
@@ -191,7 +191,7 @@ final class LicensedCatalogUITests: UITestCase {
         // The owner adds a second song from Owner admin, pasting its chart.
         openOwnerAdmin(app, name: name)
         let add = app.buttons["admin-catalog-add"]
-        XCTAssertTrue(add.waitForExistence(timeout: 20), "Owner admin has the licensed catalog")
+        XCTAssertTrue(add.appears(within: 20), "Owner admin has the licensed catalog")
         scroll(to: add, in: app)
         XCTAssertTrue(app.staticTexts["River of Mercy"].exists, "and lists the song added before")
         shoot(app, "owner-catalog")
@@ -207,7 +207,7 @@ final class LicensedCatalogUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["admin-catalog-reading"].label.hasPrefix("Reads as Morning Light"), "the sheet reads the pasted chart")
         shoot(app, "owner-catalog-add")
         app.buttons["admin-catalog-save"].tap()
-        XCTAssertTrue(app.staticTexts["Morning Light"].waitForExistence(timeout: 20), "the added song is listed")
+        XCTAssertTrue(app.staticTexts["Morning Light"].appears(within: 20), "the added song is listed")
         for item in (api("GET", "admin/catalog/songs", token: owner).1 as? [[String: Any]]) ?? [] where item["title"] as? String == "Morning Light" {
             if let id = item["id"] as? String { cleanup.append { self.api("DELETE", "admin/catalog/songs/\(id)", token: owner) } }
         }
@@ -218,8 +218,8 @@ final class LicensedCatalogUITests: UITestCase {
         refreshInFull(app)
         let morning = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Morning Light")).firstMatch
         XCTAssertTrue(app.openLibrary("Catalog", timeout: 60), "the church's Library has a Catalog library")
-        XCTAssertTrue(morning.waitForExistence(timeout: 30), "the full refresh brings the added song to the Library")
-        XCTAssertTrue(app.buttons["song-\(riverID.uppercased())"].waitForExistence(timeout: 10), "the Catalog library lists the catalog songs")
+        XCTAssertTrue(morning.appears(within: 30), "the full refresh brings the added song to the Library")
+        XCTAssertTrue(app.buttons["song-\(riverID.uppercased())"].appears(within: 10), "the Catalog library lists the catalog songs")
         XCTAssertTrue(morning.exists)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Amazing Grace")).firstMatch.exists, "and only those")
         shoot(app, "library-catalog")
@@ -227,7 +227,7 @@ final class LicensedCatalogUITests: UITestCase {
         let credit = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@", "Licensed from Example Music Publishing for churches using PraiseLineup until")
         ).firstMatch
-        XCTAssertTrue(credit.waitForExistence(timeout: 10), "the chart says who licensed it and until when")
+        XCTAssertTrue(credit.appears(within: 10), "the chart says who licensed it and until when")
         scroll(to: credit, in: app)
         shoot(app, "song-credit")
         // An iPad opens the chart beside the Library, with no page to go back from.
@@ -258,7 +258,7 @@ final class LicensedCatalogUITests: UITestCase {
             predicate: NSPredicate { _, _ in catalog.exists && catalog.label.hasSuffix(", 1 song licensed for churches") }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 60), .completed, "the song whose licence ended leaves the Library")
         XCTAssertTrue(app.openLibrary("Catalog"), "the Catalog library is still there")
-        XCTAssertTrue(morning.waitForExistence(timeout: 10), "the running one stays")
+        XCTAssertTrue(morning.appears(within: 10), "the running one stays")
         XCTAssertFalse(river.exists, "and the ended one is gone")
         shoot(app, "library-after-end")
     }
@@ -293,27 +293,27 @@ final class LicensedCatalogUITests: UITestCase {
         let app = launchSignedInAsTheOwner()
         let grace = app.buttons["song-\(setup.graceID.uppercased())"]
         let river = app.buttons["song-\(setup.riverID.uppercased())"]
-        XCTAssertTrue(grace.waitForExistence(timeout: 40), "This Sunday's setlist plays the church's own song")
-        XCTAssertTrue(river.waitForExistence(timeout: 20), "and the catalog song it holds, on a phone that never held it")
+        XCTAssertTrue(grace.appears(within: 40), "This Sunday's setlist plays the church's own song")
+        XCTAssertTrue(river.appears(within: 20), "and the catalog song it holds, on a phone that never held it")
         XCTAssertTrue(app.staticTexts["Setlist · 2 songs"].exists, "the setlist counts both")
         shoot(app, "new-phone-date")
         river.tap()
         let credit = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@", "Licensed from Example Music Publishing for churches using PraiseLineup until")
         ).firstMatch
-        XCTAssertTrue(credit.waitForExistence(timeout: 10), "the chart opens, with its licence under it")
+        XCTAssertTrue(credit.appears(within: 10), "the chart opens, with its licence under it")
         scroll(to: credit, in: app)
         shoot(app, "new-phone-chart")
         if !isPad { app.navigationBars.buttons.firstMatch.tap() }
 
         openLibrary(app)
         XCTAssertTrue(
-            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Amazing Grace")).firstMatch.waitForExistence(timeout: 20),
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Amazing Grace")).firstMatch.appears(within: 20),
             "Library lists the church's song")
-        XCTAssertFalse(river.exists, "nor the catalog song")
+        XCTAssertFalse(river.appears(within: 1), "nor the catalog song")
         app.buttons["library-back"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["library-Mine"].waitForExistence(timeout: 10), "Library's home lists the person's libraries")
-        XCTAssertFalse(app.descendants(matching: .any)["library-Catalog"].exists, "and offers no catalog while the switch is off")
+        XCTAssertTrue(app.descendants(matching: .any)["library-Mine"].appears(within: 10), "Library's home lists the person's libraries")
+        XCTAssertFalse(app.descendants(matching: .any)["library-Catalog"].appears(within: 1), "and offers no catalog while the switch is off")
         shoot(app, "new-phone-library")
     }
 
@@ -327,7 +327,7 @@ final class LicensedCatalogUITests: UITestCase {
         app.buttons["library-back"].tap()
         let mine = app.descendants(matching: .any)["library-Mine"].firstMatch
         let catalog = app.descendants(matching: .any)["library-Catalog"].firstMatch
-        XCTAssertTrue(catalog.waitForExistence(timeout: 10))
+        XCTAssertTrue(catalog.appears(within: 10))
         shoot(app, "minimum-none")
 
         // No element exists while refreshInFull has the app away, so the catalog's absence counts only beside Mine, which is always listed.
@@ -340,7 +340,7 @@ final class LicensedCatalogUITests: UITestCase {
 
         setMinimum("0.1", token: setup.owner)
         refreshInFull(app)
-        XCTAssertTrue(catalog.waitForExistence(timeout: 60), "an app the minimum allows offers it again")
+        XCTAssertTrue(catalog.appears(within: 60), "an app the minimum allows offers it again")
         shoot(app, "minimum-below-this-app")
     }
 

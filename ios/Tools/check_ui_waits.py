@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Check run by hand (docs/CI-CD.md): no UI test waits a fixed time over 10 seconds, sets launch arguments itself or presses a key with
-`typeKey` (TECH-SPEC section 16).
+"""Check run by hand (docs/CI-CD.md): no UI test waits a fixed time over 10 seconds, sets launch arguments itself, presses a key with
+`typeKey` or waits for an element with `waitForExistence` (TECH-SPEC section 16).
 
 Why it exists: the server suites slept 25 and 35 seconds to let a save or a sync round finish, which made every run slow and still
 raced on a loaded Mac. A UI test waits for what it needs instead: `waitUntilIdle()` and `waitForSyncRound()` read the app's
@@ -12,6 +12,9 @@ A UI test starts the app only through `UITestCase.launch(LaunchScenario)`, which
 
 A UI test presses a key only through `XCUIElement.press` (KeyPresses.swift), which sends a harmless key first and waits for the effect:
 a `typeKey` in any other file fails, since a simulator loses a key press now and then (issue #1297).
+
+A UI test waits for an element only through `XCUIElement.appears(within:)` (ElementWait.swift), which looks at once: XCTest's
+`waitForExistence` looks first a second after it is called, so any use of it fails (issue #1293).
 
 A fixed wait is `Thread.sleep(forTimeInterval:)`, `sleep(`, `usleep(`, `Task.sleep` and a run loop run until a time that many seconds on.
   check_ui_waits.py     check the working copy's Swift files in ios/PraiseLineupUITests
@@ -31,6 +34,7 @@ LAUNCH_FILE = "ios/PraiseLineupUITests/LaunchScenario.swift"
 LAUNCH_SETTING = re.compile(r"\blaunch(?:Arguments|Environment)\b\s*(?:\[[^\]]*\]\s*)?(?:=|\+=|\.(?:append|removeAll|insert|remove)\b)")
 KEY_FILE = "ios/PraiseLineupUITests/KeyPresses.swift"
 KEY_PRESS = re.compile(r"\btypeKey\b")
+LATE_LOOK = re.compile(r"\bwaitForExistence\b")
 NUMBER = r"(\d+(?:_\d+)*(?:\.\d+)?)"
 # Each pattern captures the wait as a number, with the factor that turns it into seconds.
 PATTERNS = [
@@ -61,6 +65,8 @@ def findings(files):
                 bad.append(f"{path}:{number}: sets launch arguments itself; start the app with UITestCase.launch(LaunchScenario(...)) so it gets its own data root (TECH-SPEC section 16)")
             if path != KEY_FILE and KEY_PRESS.search(line):
                 bad.append(f"{path}:{number}: presses a key with typeKey; use press(_:modifiers:until:reached:) (KeyPresses.swift), which sends a harmless key first and waits for the effect (TECH-SPEC section 16)")
+            if LATE_LOOK.search(line):
+                bad.append(f"{path}:{number}: waits with waitForExistence, which looks first after a second; use appears(within:) (ElementWait.swift), which looks at once (TECH-SPEC section 16)")
             for entry in PATTERNS:
                 for match in entry[0].finditer(line):
                     if seconds(entry, match) > LIMIT_SECONDS:

@@ -56,7 +56,7 @@ extension UITestCase {
         guard let flag = app.launchArguments.firstIndex(of: "-plDataRoot") else { return }
         let root = app.launchArguments[flag + 1]
         let readout = app.descendants(matching: .any)["pl-idle"].firstMatch
-        let shown = readout.waitForExistence(timeout: 30) ? readout.label : nil
+        let shown = readout.appears(within: 30) ? readout.label : nil
         guard shown?.contains(" root=\(root) ") != true else { return }
         continueAfterFailure = false
         XCTFail(

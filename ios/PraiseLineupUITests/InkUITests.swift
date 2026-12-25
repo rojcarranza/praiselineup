@@ -50,9 +50,9 @@ final class InkUITests: UITestCase {
     func testDrawingIsKeptHidesInAnotherKeyAndShowsOnStage() {
         var app = launch(route: "song-grace", reset: true)
         let draw = app.buttons["song-draw"]
-        XCTAssertTrue(draw.waitForExistence(timeout: 10), "the song page has no Draw button")
+        XCTAssertTrue(draw.appears(within: 10), "the song page has no Draw button")
         let ink = app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch
-        XCTAssertFalse(ink.exists, "ink on a chart nobody drew on")
+        XCTAssertFalse(ink.appears(within: 1), "ink on a chart nobody drew on")
         shot(app, "ink-before")
 
         // A finger does not draw until Draw is tapped; with Draw on it does.
@@ -60,7 +60,7 @@ final class InkUITests: UITestCase {
         XCTAssertEqual(draw.label, "Done drawing")
         scribble(app, from: CGVector(dx: 0.2, dy: 0.45), to: CGVector(dx: 0.5, dy: 0.5))
         scribble(app, from: CGVector(dx: 0.25, dy: 0.55), to: CGVector(dx: 0.6, dy: 0.5))
-        XCTAssertTrue(ink.waitForExistence(timeout: 5), "the stroke did not draw")
+        XCTAssertTrue(ink.appears(within: 5), "the stroke did not draw")
         XCTAssertEqual(ink.value as? String, "2 strokes")
         shot(app, "ink-drawing")
         draw.tap()
@@ -71,7 +71,7 @@ final class InkUITests: UITestCase {
         app.buttons["Display"].firstMatch.tap()
         app.buttons["Bigger text"].tap()
         app.buttons["Close"].tap()
-        XCTAssertTrue(ink.waitForExistence(timeout: 5), "the drawing did not follow the chart to a bigger text size")
+        XCTAssertTrue(ink.appears(within: 5), "the drawing did not follow the chart to a bigger text size")
         XCTAssertEqual(ink.value as? String, "2 strokes")
         shot(app, "ink-bigger")
 
@@ -83,7 +83,7 @@ final class InkUITests: UITestCase {
         app.buttons["Display"].firstMatch.tap()
         app.switches["Show notes"].tap()
         app.buttons["Close"].tap()
-        XCTAssertTrue(ink.waitForExistence(timeout: 5), "the drawing did not come back with the notes")
+        XCTAssertTrue(ink.appears(within: 5), "the drawing did not come back with the notes")
 
         // With Draw off a finger goes through to the chart: a chord still opens its diagram.
         // Another key hides the drawing and offers the way back; one tap brings it back.
@@ -91,26 +91,26 @@ final class InkUITests: UITestCase {
         app.buttons["A"].firstMatch.tap()
         app.buttons["Close"].tap()
         let badge = app.buttons["song-ink-badge"]
-        XCTAssertTrue(badge.waitForExistence(timeout: 5), "no badge for the drawing in the other key")
+        XCTAssertTrue(badge.appears(within: 5), "no badge for the drawing in the other key")
         XCTAssertFalse(ink.exists, "the drawing shows in a key it was not drawn in")
         shot(app, "ink-other-key")
         badge.tap()
-        XCTAssertTrue(ink.waitForExistence(timeout: 5), "the badge did not bring the drawing back")
+        XCTAssertTrue(ink.appears(within: 5), "the badge did not bring the drawing back")
         XCTAssertTrue(app.buttons["Key, G"].exists)
         app.terminate()
 
         // Kept on the device: a new launch of the same store still has it.
         app = launch(route: "song-grace", reset: false)
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForExistence(timeout: 10), "the drawing was not kept")
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.appears(within: 10), "the drawing was not kept")
         app.terminate()
 
         // Stage mode shows it, and a finger on the chart does not draw.
         app = launch(route: "stage", state: "stageSong=5", reset: false)
-        _ = app.staticTexts["SONG 5 OF 5"].waitForExistence(timeout: 10)
+        _ = app.staticTexts["SONG 5 OF 5"].appears(within: 10)
         sleep(2)
         shot(app, "ink-stage")
         XCTAssertTrue(
-            app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForExistence(timeout: 10), "stage mode did not show the drawing")
+            app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.appears(within: 10), "stage mode did not show the drawing")
         app.terminate()
     }
 
@@ -140,14 +140,14 @@ final class InkUITests: UITestCase {
     func testTheDockStaysInReachAboveTheDrawingTools() {
         let app = launch(route: "song-grace", reset: true)
         let draw = app.buttons["song-draw"]
-        XCTAssertTrue(draw.waitForExistence(timeout: 10))
+        XCTAssertTrue(draw.appears(within: 10))
         let key = app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH 'Key'")).firstMatch
-        XCTAssertTrue(key.waitForExistence(timeout: 5))
+        XCTAssertTrue(key.appears(within: 5))
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(key.frame.minY, window.midY, "the dock is not under the chart before Draw")
         draw.tap()
         let anyTools = app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch
-        XCTAssertTrue(anyTools.waitForExistence(timeout: 5), "Draw did not show Apple's drawing tools")
+        XCTAssertTrue(anyTools.appears(within: 5), "Draw did not show Apple's drawing tools")
         // Looked for by its own type from here on: each look for an element of any type reads the whole page, which on a busy Mac has taken
         // over ten seconds, and the checks below look many times.
         let tools = app.descendants(matching: anyTools.elementType).matching(identifier: "Drawing-Palette").firstMatch
@@ -184,7 +184,7 @@ final class InkUITests: UITestCase {
         }
         let app = launch(route: "song-grace", reset: true)
         let draw = app.buttons["song-draw"]
-        guard draw.waitForExistence(timeout: 10) else { return XCTFail("the song page has no Draw button") }
+        guard draw.appears(within: 10) else { return XCTFail("the song page has no Draw button") }
         func dockButton(_ label: String) -> XCUIElement {
             app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH %@", label)).firstMatch
         }
@@ -193,7 +193,7 @@ final class InkUITests: UITestCase {
             let window = app.windows.firstMatch.frame
             let first = dockButton("Key")
             let last = dockButton("Display")
-            guard first.waitForExistence(timeout: 5), last.exists else { return XCTFail("no dock \(place)") }
+            guard first.appears(within: 5), last.exists else { return XCTFail("no dock \(place)") }
             let dock = first.frame.union(last.frame).insetBy(dx: -5, dy: -5)
             let left = dock.minX - column.minX
             let right = column.maxX - dock.maxX
@@ -207,7 +207,7 @@ final class InkUITests: UITestCase {
         checkDock("under the chart")
         draw.tap()
         XCTAssertTrue(
-            app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch.waitForExistence(timeout: 5),
+            app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch.appears(within: 5),
             "Draw did not show Apple's drawing tools")
         XCTAssertLessThan(dockButton("Key").frame.maxY, app.windows.firstMatch.frame.midY, "Draw did not move the dock under the top bar")
         shot(app, "dock-margins-drawing")
@@ -235,14 +235,14 @@ final class InkUITests: UITestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad shows a sidebar, not a tab bar")
         let app = launch(route: "song-grace", reset: true)
         let draw = app.buttons["song-draw"]
-        XCTAssertTrue(draw.waitForExistence(timeout: 10))
+        XCTAssertTrue(draw.appears(within: 10))
         let tabs = ["Sunday", "Library", "Tools", "Team"].map { app.tabBars.buttons[$0] }
         let sunday = tabs[0]
-        XCTAssertTrue(sunday.waitForExistence(timeout: 5), "no Sunday tab")
+        XCTAssertTrue(sunday.appears(within: 5), "no Sunday tab")
         let whole = sunday.frame
         draw.tap()
         let pen = app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch
-        XCTAssertTrue(pen.waitForExistence(timeout: 5), "Draw did not show Apple's drawing tools")
+        XCTAssertTrue(pen.appears(within: 5), "Draw did not show Apple's drawing tools")
         // The bar steps aside once the pen button is up, and back once it goes; a person sees it settled.
         func clear(_ tab: XCUIElement) -> Bool { settles { tab.exists && pen.exists && !tab.frame.intersects(pen.frame) && tab.isHittable } }
         // A person can drag the button to the other bottom corner, and PencilKit keeps it there across launches: start from the left.
@@ -277,10 +277,10 @@ final class InkUITests: UITestCase {
 
         // Sunday, tapped while drawing, opens This Sunday, and the bar there is whole.
         draw.tap()
-        XCTAssertTrue(pen.waitForExistence(timeout: 5))
+        XCTAssertTrue(pen.appears(within: 5))
         XCTAssertTrue(clear(sunday), "on Draw again Sunday is under the pen button")
         sunday.tap()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 5), "Sunday did not open This Sunday")
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 5), "Sunday did not open This Sunday")
         XCTAssertTrue(pen.waitForNonExistence(timeout: 5), "the drawing tools stayed up after leaving the song")
         shot(app, "ink-tabs-after-sunday")
         XCTAssertTrue(settles { sunday.frame == whole }, "the tab bar stayed narrow after leaving the song")
@@ -293,26 +293,26 @@ final class InkUITests: UITestCase {
     func testALeaderSharesADrawingOnALineupSongAndATeammateSeesItUnderTheirOwn() {
         var app = launch(route: "lineup-song-grace", state: "sharedInk=1", reset: true)
         let draw = app.buttons["song-draw"]
-        XCTAssertTrue(draw.waitForExistence(timeout: 10), "the song page has no Draw button")
+        XCTAssertTrue(draw.appears(within: 10), "the song page has no Draw button")
         draw.tap()
         scribble(app, from: CGVector(dx: 0.2, dy: 0.45), to: CGVector(dx: 0.5, dy: 0.5))
         let ink = app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch
-        XCTAssertTrue(ink.waitForExistence(timeout: 5), "the stroke did not draw")
+        XCTAssertTrue(ink.appears(within: 5), "the stroke did not draw")
         draw.tap()
         app.buttons["Display"].firstMatch.tap()
         let share = app.switches["Share drawing with the team"]
-        XCTAssertTrue(share.waitForExistence(timeout: 5), "the leader has no Share drawing switch on a lineup song")
+        XCTAssertTrue(share.appears(within: 5), "the leader has no Share drawing switch on a lineup song")
         // The row is the sheet's last and the sheet opens at its medium height: drag the sheet up to its full height so the row shows whole.
         let close = app.buttons["Close"].firstMatch
         close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
             forDuration: 0.3, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
         let hint = app.staticTexts["Everyone playing this Sunday sees it"]
-        XCTAssertTrue(hint.waitForExistence(timeout: 5) && hint.isHittable, "the sheet did not open to its full height")
+        XCTAssertTrue(hint.appears(within: 5) && hint.isHittable, "the sheet did not open to its full height")
         shot(app, "ink-share-switch")
         share.tap()
         app.buttons["Close"].tap()
         let sharedBadge = app.descendants(matching: .any).matching(identifier: "song-ink-shared-badge").firstMatch
-        XCTAssertTrue(sharedBadge.waitForExistence(timeout: 5), "the page does not say the drawing is shared")
+        XCTAssertTrue(sharedBadge.appears(within: 5), "the page does not say the drawing is shared")
         shot(app, "ink-shared")
         app.buttons["Display"].firstMatch.tap()
         share.tap()
@@ -323,19 +323,19 @@ final class InkUITests: UITestCase {
         // A teammate opens the same song from This Sunday: Anna's drawing shows with her name, their own goes over it, and the switch is not theirs.
         app = launch(route: "lineup-song-grace", state: "me=member,sharedInk=1", reset: true)
         let theirs = app.descendants(matching: .any).matching(identifier: "song-ink-shared").firstMatch
-        XCTAssertTrue(theirs.waitForExistence(timeout: 10), "the teammate does not see the shared drawing")
+        XCTAssertTrue(theirs.appears(within: 10), "the teammate does not see the shared drawing")
         XCTAssertEqual(theirs.value as? String, "1 stroke")
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink-teammate-badge").firstMatch.exists, "no badge names who drew it")
         XCTAssertTrue(app.staticTexts["Anna's drawing"].exists)
         shot(app, "ink-teammate")
         app.buttons["song-draw"].tap()
         scribble(app, from: CGVector(dx: 0.2, dy: 0.62), to: CGVector(dx: 0.5, dy: 0.64))
-        XCTAssertTrue(ink.waitForExistence(timeout: 5), "the teammate could not draw their own")
+        XCTAssertTrue(ink.appears(within: 5), "the teammate could not draw their own")
         XCTAssertEqual(theirs.value as? String, "1 stroke", "the leader's drawing is left as it was")
         app.buttons["song-draw"].tap()
         shot(app, "ink-teammate-own")
         app.buttons["Display"].firstMatch.tap()
-        XCTAssertTrue(app.switches["Show notes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["Show notes"].appears(within: 5))
         XCTAssertFalse(app.switches["Share drawing with the team"].exists, "only a leader shares")
         app.buttons["Close"].tap()
         app.terminate()
@@ -351,11 +351,11 @@ final class InkUITests: UITestCase {
     private func drawThreeLines(_ app: XCUIApplication) {
         for (i, y) in [0.40, 0.48, 0.56].enumerated() {
             scribble(app, from: CGVector(dx: 0.15, dy: y), to: CGVector(dx: 0.85, dy: y + 0.01))
-            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.appears(within: 5))
             let want = i == 0 ? "1 stroke" : "\(i + 1) strokes"
             XCTAssertTrue(
-                app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == %@", want)).firstMatch.waitForExistence(
-                    timeout: 5), "line \(i + 1)")
+                app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == %@", want)).firstMatch.appears(
+                    within: 5), "line \(i + 1)")
         }
     }
 
@@ -364,7 +364,7 @@ final class InkUITests: UITestCase {
     func testUndoRedoAndClearTakeBackADrawing() {
         let app = launch(route: "song-grace", reset: true)
         let draw = app.buttons["song-draw"]
-        XCTAssertTrue(draw.waitForExistence(timeout: 10))
+        XCTAssertTrue(draw.appears(within: 10))
         let undo = app.buttons["song-ink-undo"]
         let redo = app.buttons["song-ink-redo"]
         let clear = app.buttons["song-ink-clear"]
@@ -384,29 +384,29 @@ final class InkUITests: UITestCase {
         shot(app, "ink-undo-three")
         undo.tap()
         XCTAssertTrue(
-            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '2 strokes'")).firstMatch.waitForExistence(
-                timeout: 5), "Undo did not take back one line")
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '2 strokes'")).firstMatch.appears(
+                within: 5), "Undo did not take back one line")
         XCTAssertTrue(redo.isEnabled)
         redo.tap()
         XCTAssertTrue(
-            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(
-                timeout: 5), "Redo did not bring the line back")
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.appears(
+                within: 5), "Redo did not bring the line back")
 
         // The chart laid out again (the phone turns and turns back) keeps the steps.
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
         XCUIDevice.shared.orientation = .portrait
         sleep(2)
-        XCTAssertTrue(undo.waitForExistence(timeout: 5) && undo.isEnabled, "the turn of the phone lost the steps")
+        XCTAssertTrue(undo.appears(within: 5) && undo.isEnabled, "the turn of the phone lost the steps")
         undo.tap()
         XCTAssertTrue(
-            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '2 strokes'")).firstMatch.waitForExistence(
-                timeout: 5), "Undo after the turn did not step")
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '2 strokes'")).firstMatch.appears(
+                within: 5), "Undo after the turn did not step")
         redo.tap()
 
         // Clear asks first; Cancel keeps the drawing; Clear drawing removes all of it, and Undo brings it back.
         clear.tap()
-        XCTAssertTrue(app.alerts["Clear your drawing?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts["Clear your drawing?"].appears(within: 5))
         shot(app, "ink-clear-alert")
         app.alerts.buttons["Cancel"].tap()
         XCTAssertEqual(strokeCount(app), "3 strokes")
@@ -416,13 +416,13 @@ final class InkUITests: UITestCase {
         XCTAssertFalse(clear.isEnabled)
         undo.tap()
         XCTAssertTrue(
-            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(
-                timeout: 5), "Undo did not bring the cleared drawing back")
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.appears(
+                within: 5), "Undo did not bring the cleared drawing back")
 
         // Done puts the other buttons back, and the steps stay for the next Draw.
         draw.tap()
-        XCTAssertTrue(app.buttons["song-listen"].waitForExistence(timeout: 5))
-        XCTAssertFalse(undo.exists)
+        XCTAssertTrue(app.buttons["song-listen"].appears(within: 5))
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
         app.terminate()
     }
 
@@ -431,7 +431,7 @@ final class InkUITests: UITestCase {
     func testUndoSurvivesAKeyRoundTrip() {
         let app = launch(route: "song-grace", reset: true)
         let draw = app.buttons["song-draw"]
-        XCTAssertTrue(draw.waitForExistence(timeout: 10))
+        XCTAssertTrue(draw.appears(within: 10))
         let undo = app.buttons["song-ink-undo"]
         let clear = app.buttons["song-ink-clear"]
         draw.tap()
@@ -445,28 +445,28 @@ final class InkUITests: UITestCase {
         app.buttons["Key, G"].firstMatch.tap()
         app.buttons["A"].firstMatch.tap()
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons["Key, A"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Key, A"].firstMatch.appears(within: 5))
         scribble(app, from: CGVector(dx: 0.15, dy: 0.45), to: CGVector(dx: 0.85, dy: 0.46))
         XCTAssertTrue(
-            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '1 stroke'")).firstMatch.waitForExistence(
-                timeout: 5), "no line in A")
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '1 stroke'")).firstMatch.appears(
+                within: 5), "no line in A")
         shot(app, "roundtrip-2-drawn-in-A")
         app.buttons["Not the team key. Back to G"].tap()
-        XCTAssertTrue(app.buttons["Key, G"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Key, G"].firstMatch.appears(within: 5))
+        XCTAssertTrue(undo.appears(within: 5))
         shot(app, "roundtrip-3-back-in-G-before-undo")
         XCTAssertTrue(undo.isEnabled, "the key round trip lost the Clear step")
         undo.tap()
         XCTAssertTrue(
-            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(
-                timeout: 5), "Undo after the key round trip did not bring the cleared drawing back")
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.appears(
+                within: 5), "Undo after the key round trip did not bring the cleared drawing back")
         shot(app, "roundtrip-4-undo-brought-back-in-G")
 
         // A keeps its own steps.
         app.buttons["Key, G"].firstMatch.tap()
         app.buttons["A"].firstMatch.tap()
         app.buttons["Close"].tap()
-        XCTAssertTrue(undo.waitForExistence(timeout: 5) && undo.isEnabled, "A lost its steps")
+        XCTAssertTrue(undo.appears(within: 5) && undo.isEnabled, "A lost its steps")
         undo.tap()
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForNonExistence(timeout: 5), "Undo in A did not take back A's line")

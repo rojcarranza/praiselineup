@@ -56,10 +56,10 @@ final class EditorScreenshots: UITestCase {
                     : shot.route == "lineup-editor"
                         ? app.buttons["Add from library"]
                         : shot.route == "library" ? app.buttons["Add song"] : app.buttons["Start stage mode"]
-                _ = landmark.waitForExistence(timeout: 30)
+                _ = landmark.appears(within: 30)
                 for tap in shot.taps {
                     let target = app.descendants(matching: .any)[tap].firstMatch
-                    _ = target.waitForExistence(timeout: 5)
+                    _ = target.appears(within: 5)
                     for _ in 0..<20 where !target.isHittable { Thread.sleep(forTimeInterval: 0.25) }
                     target.tap()
                     Thread.sleep(forTimeInterval: 0.5)

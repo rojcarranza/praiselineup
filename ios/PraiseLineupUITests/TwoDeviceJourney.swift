@@ -126,7 +126,7 @@ final class TwoDeviceJourney: UITestCase {
         for (i, id) in ids.enumerated() {
             app.descendants(matching: .any)[id].firstMatch.tap()
             var turns = 0
-            while !mark.waitForExistence(timeout: 2), turns < 8 {
+            while !mark.appears(within: 2), turns < 8 {
                 if page.exists { page.swipeLeft() }
                 turns += 1
             }
@@ -154,7 +154,7 @@ final class TwoDeviceJourney: UITestCase {
         team.terminate()
 
         let settings = launch(memberID, name: memberName, reset: false, route: "notifications")
-        XCTAssertFalse(settings.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "the app remembers the member's session")
+        XCTAssertFalse(settings.staticTexts["Your songs, in your key, ready to play."].appears(within: 5), "the app remembers the member's session")
         allowNotifications(settings, picture: "b6-member-notifications-on")
     }
 
@@ -164,7 +164,7 @@ final class TwoDeviceJourney: UITestCase {
         try phase("C")
         try resumeRoot("leader")
         let app = launch(leaderID, name: leaderName, reset: false)
-        XCTAssertFalse(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "the app remembers the leader's session")
+        XCTAssertFalse(app.staticTexts["Your songs, in your key, ready to play."].appears(within: 5), "the app remembers the leader's session")
         wait(app.staticTexts["1 of 2 teammates ready"], 60, "the member's ready marks reach the leader")
         shoot("c1-leader-teammate-ready")
         app.terminate()
@@ -192,7 +192,7 @@ final class TwoDeviceJourney: UITestCase {
         try phase("D")
         try resumeRoot("member")
         let app = launch(memberID, name: memberName, reset: false, route: "team")
-        XCTAssertFalse(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "the app remembers the member's session")
+        XCTAssertFalse(app.staticTexts["Your songs, in your key, ready to play."].appears(within: 5), "the app remembers the member's session")
         wait(app.staticTexts[request], 20, "the member's own post is in the feed")
         mark("member-waiting")
         let banner = springboard.descendants(matching: .any)
@@ -242,7 +242,7 @@ final class TwoDeviceJourney: UITestCase {
     private func keepSignedIn(_ id: String, name: String) {
         let app = launch(id, name: name, reset: false)
         let returning = app.buttons["welcome-sign-in"]
-        if returning.waitForExistence(timeout: 4) {
+        if returning.appears(within: 4) {
             returning.tap()
             app.chooseSignIn()
         }
@@ -260,7 +260,8 @@ final class TwoDeviceJourney: UITestCase {
     private func allowNotifications(_ app: XCUIApplication, picture: String) {
         let access = app.descendants(matching: .any)["notifications-access"].firstMatch
         wait(access, 20, "the Notifications screen shows the access row")
-        if app.staticTexts["Turn on notifications"].exists {
+        // The row offers to turn them on until the app has read that they are allowed already.
+        if !app.staticTexts["Notifications are on"].appears(within: 1) {
             access.tap()
             let allow = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Allow'")).firstMatch
             wait(allow, systemQuestionWait, "the system asks about notifications")
@@ -275,7 +276,7 @@ final class TwoDeviceJourney: UITestCase {
     }
 
     private func wait(_ element: XCUIElement, _ timeout: TimeInterval, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: timeout), message, file: file, line: line)
+        XCTAssertTrue(element.appears(within: timeout), message, file: file, line: line)
     }
 
     /// The whole screen, banners included, into `TEST_RUNNER_PL_SHOTS_DIR`.
