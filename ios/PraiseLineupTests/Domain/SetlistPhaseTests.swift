@@ -134,8 +134,8 @@ final class SetlistPhaseTests: SyncTestCase {
     }
 
     /// Intent (the follow-up to the server's rule that an edited published setlist returns to draft, PLSB-74): a leader's tempo or key
-    /// saved for the team from a chart keeps a published setlist published, with no second publish to put it back. A key goes in a lineup
-    /// save that says `keepPublished`; a tempo goes alone, with no lineup save (issue #1349).
+    /// saved for the team from a chart keeps a published setlist published, with no second publish to put it back. Each goes alone, with no
+    /// lineup save (issue #1349).
     func testATempoOrKeySavedForTheTeamFromAChartAsksTheServerToKeepItPublished() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
@@ -146,6 +146,12 @@ final class SetlistPhaseTests: SyncTestCase {
             (
                 200,
                 #"{"notes":"","tempo":90,"songID":"\#(self.song)","id":"\#(self.lineupSong)","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"}"#
+            )
+        }
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/key"] = { _ in
+            (
+                200,
+                #"{"notes":"","tempo":90,"songID":"\#(self.song)","id":"\#(self.lineupSong)","links":[],"key":"E","arrangement":[],"position":0,"timeSignature":"4\/4"}"#
             )
         }
         // Each save also clears the leader's own practice tempo or key for the song, which goes as their preferences.
@@ -159,8 +165,10 @@ final class SetlistPhaseTests: SyncTestCase {
             tempoSent.filter { $0.contains("/sundays/") && !$0.hasPrefix("GET ") },
             ["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/tempo"], "the date takes the tempo and nothing else")
         store.setLineupKey("E", for: song, on: store.nextDate.id)
-        _ = await assertKeptPublished(store, engine, "a key saved for the team")
-        XCTAssertEqual(try lineupSave()["keepPublished"] as? Bool, true)
+        let keySent = await assertKeptPublished(store, engine, "a key saved for the team")
+        XCTAssertEqual(
+            keySent.filter { $0.contains("/sundays/") && !$0.hasPrefix("GET ") },
+            ["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/key"], "the date takes the key and nothing else")
     }
 
     private func assertKeptPublished(_ store: Store, _ engine: SyncEngine, _ what: String) async -> [String] {

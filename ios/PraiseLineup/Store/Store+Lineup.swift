@@ -45,7 +45,7 @@ extension Store {
         if let service = all.first(where: { $0.id == serviceID }) { lineup.entries = lineup.ordered(bySets: service.setCount) }
         if let i = all.firstIndex(where: { $0.id == serviceID }) {
             let count = lineup.entries.count
-            // A tweak to one song of a setlist (a key saved for the team, a set clamped) leaves a published setlist published, so
+            // A tweak to a setlist (a set clamped) leaves a published setlist published, so
             // it stays visible to the team. Its lineup save then tells the server to keep it published (`keepPublished`, SyncEngine.sendLineup),
             // so nothing is published again.
             var phase = all[i].lineup.after(tweak ? .tweaked(songCount: count) : .edited(songCount: count, keptForTeam: isSynced))
@@ -70,6 +70,7 @@ extension Store {
 
     /// A leader's "For the team" on a chart opened from a date's setlist: the key for that date's lineup, as the setlist editor sets it.
     /// The song in the library keeps its own key, and the leader's own key for the song is cleared so the chart shows the team's.
+    /// Only the key goes to the server, as a saved tempo does (`writeDateTempo`), and the setlist's phase stays as it is.
     func setLineupKey(_ key: String, for songID: String, on dateID: String) {
         let serviceID = state.currentServiceID(dateID)
         var current = lineup(for: serviceID)
@@ -77,7 +78,12 @@ extension Store {
         let played = KeyNames.inMode(key, of: library.key)
         current.entries[i].key = played == library.key ? nil : played
         update(songID) { $0.key = nil }
-        saveLineup(current, for: serviceID, tweak: true)
+        mutate { state in
+            var lineups = state.lineups ?? [:]
+            lineups[serviceID] = current
+            state.lineups = lineups
+        }
+        if isSynced { enqueue(.key(serviceID, songID)) }
     }
 
     // MARK: Song editor
