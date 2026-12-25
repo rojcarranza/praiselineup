@@ -25,7 +25,8 @@
 #      After it, on a Mac that holds the file mac-smoke-signing in PL_NIGHTLY_HOME, the Mac smoke check (ios/Tools/mac_smoke.py):
 #      the app as a Mac runs it, every page and panel, failing on a crash no simulator shows. It signs with that Mac's development
 #      certificate, so the file is its owner's yes to that; a Mac without it has no such row. --only mac runs it without the file.
-#   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
+#   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh), then, without it, the chart fit test that takes
+#      only one song in five under it, on every song,
 #   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh, built in the kept folder PL_TEST_SCRATCH,
 #      default ~/Library/Caches/PraiseLineup/server-tests), and
 #   7. every UI suite on an iPhone 18 Pro and then, once that has ended, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
@@ -827,6 +828,23 @@ if wanted tsan; then
   # The counts come from the result bundle: the log's own totals leave out every test of a test process a race report ended.
   bounded "$run/tsan-app.log" sh "$src/ios/Tools/tsan_unit_tests.sh" -resultBundlePath "$run/tsan-app.xcresult"
   record_script "App unit tests, Thread Sanitizer" "$run/tsan-app.log" "$run/tsan-app.xcresult"
+  # Under the sanitizer ChartFitTests' fit on every measured screen takes a sample of the songs, so it runs once more here, on every
+  # song, from the run's own build.
+  chart_row="Chart fit on every song, no sanitizer"
+  if [ $built -eq 0 ]; then
+    log "chart fit on every song"
+    chart_sim=$(new_sim chartfit "$phone_base" 'iPhone 18 Pro')
+    remove_app "$chart_sim"
+    export TEST_RUNNER_PL_SLOW_TESTS=all
+    xcb "$run/chart-fit.xcresult" "$run/chart-fit.log" "$chart_sim" test-without-building \
+      -only-testing:PraiseLineupTests/ChartFitTests/testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen
+    unset TEST_RUNNER_PL_SLOW_TESTS
+    # Exactly one passed and none skipped: a renamed or skipped test must not pass the stage.
+    record "$chart_row" "$run/chart-fit.xcresult" "$run/chart-fit.log" 1
+    shut_down "$chart_sim"
+  else
+    printf '%s\tnot run\t0\t0\t0\tthe app or its tests did not build\n' "$chart_row" >> "$rows"
+  fi
   if [ -f "$backend_src/scripts/test-tsan.sh" ]; then
     log "server tests under the Thread Sanitizer"
     # The run's backend checkout is new each run and its own .build empty, so a build there fetched every package from GitHub again.

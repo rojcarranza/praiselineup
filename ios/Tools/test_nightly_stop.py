@@ -489,8 +489,8 @@ class PassingRunCleansUp(ScratchCheckouts):
         run = os.path.join(self.home, "runs", runs[0])
         with open(os.path.join(run, "stages.tsv")) as f:
             rows = [line.split("\t")[:2] for line in f.read().splitlines()]
-        self.assertEqual(rows, [["App unit tests, Thread Sanitizer", "passed"], ["Server tests, Thread Sanitizer", "passed"]],
-                         "the run recorded other rows than its two stages")
+        self.assertEqual(rows, [["App unit tests, Thread Sanitizer", "passed"], ["Chart fit on every song, no sanitizer", "passed"],
+                                ["Server tests, Thread Sanitizer", "passed"]], "the run recorded other rows than its three stages")
         with open(os.path.join(run, "summary.md")) as f:
             self.assertTrue(f.read().startswith("Nightly passed"))
         self.assertEqual(status, 0, out)
@@ -743,7 +743,7 @@ class ShortStagesFirst(UIStagesSideBySide):
         status, out = self.finish(self.start(self.env))
         self.assertEqual([r[:2] for r in self.stages()],
                          [["Live sync tests, iPhone 18 Pro", "passed"], ["App unit tests, Thread Sanitizer", "passed"],
-                          ["Server tests, Thread Sanitizer", "passed"], *[[row, "passed"] for row in UI_ROWS]], out)
+                          ["Chart fit on every song, no sanitizer", "passed"], ["Server tests, Thread Sanitizer", "passed"], *[[row, "passed"] for row in UI_ROWS]], out)
         self.assertEqual(status, 0, out)
         marks = self.marks_seen()
         first_ui = min(marks.index("ui-iphone started"), marks.index("ui-ipad started"))
@@ -934,7 +934,7 @@ class EachStageShutsItsClonesDown(ScratchCheckouts):
         # A clone whose app is removed before its first launch is booted for that, so it shows as booted when that launch starts.
         expected = {"build started": [], "live-sync started": ["live"], "A started": ["leader"], "B started": ["leader", "member"], "D started": ["leader", "member"],
                     "C started": ["leader", "member"], "E started": ["leader"], "speed started": ["speed"], "speed-tabs-build started": [],
-                    "speed-tabs started": ["speedtabs"], "tsan-app started": []}
+                    "speed-tabs started": ["speedtabs"], "tsan-app started": [], "chart-fit started": ["chartfit"]}
         self.assertEqual({k: booted.get(k) for k in expected}, expected, out)
         for start in ("ui-iphone started", "ui-ipad started"):  # issue #1053: both UI clones boot and settle before either stage starts
             self.assertEqual(booted[start], ["ipad", "iphone"], f"at {start} an earlier stage's clone was booted, or a UI clone was not")
@@ -948,7 +948,7 @@ class EachStageShutsItsClonesDown(ScratchCheckouts):
         status, out = self.finish(self.start(self.env), timeout=180)
         marks = self.marks_seen()
         first_launches = {"live": "live-sync", "leader": "A", "member": "B", "speed": "speed", "speedtabs": "speed-tabs",
-                          "iphone": "ui-iphone", "ipad": "ui-ipad"}
+                          "chartfit": "chart-fit", "iphone": "ui-iphone", "ipad": "ui-ipad"}
         for clone, stage in first_launches.items():
             with self.subTest(clone=clone):
                 started = next(i for i, mark in enumerate(marks) if mark.startswith(f"{stage} started"))
