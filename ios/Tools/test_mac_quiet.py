@@ -260,8 +260,9 @@ class SpeedStageOnTheMacsLoad(ScratchCheckouts):
         return row[5] if len(row) > 5 else ""
 
     def test_a_speed_measured_on_a_busy_mac_says_why(self):
-        self.assertEqual(self.speed_row(CPU_TAKEN), "speed: the Mac was still busy after 0 s: CPU 2% idle, under 50%; "
-                                                    "speed-tabs: the Mac was still busy after 0 s: CPU 2% idle, under 50%")
+        # The seconds are open: the script reads the real clock, and a look at a loaded Mac can take one or more.
+        self.assertRegex(self.speed_row(CPU_TAKEN), r"^speed: the Mac was still busy after \d+ s: CPU 2% idle, under 50%; "
+                                                    r"speed-tabs: the Mac was still busy after \d+ s: CPU 2% idle, under 50%$")
 
     def test_a_speed_measured_on_a_quiet_mac_says_nothing_of_load(self):
         self.assertEqual(self.speed_row(QUIET), "")
