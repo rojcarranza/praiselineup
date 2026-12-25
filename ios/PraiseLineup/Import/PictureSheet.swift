@@ -399,7 +399,7 @@ enum PictureSheet {
             guard page.size.width > 0 else { continue }
             let scale = 612 / page.size.width
             let pageHeight = page.size.height * scale
-            let lines = exploded(page.lines).map { repaired($0) }
+            let lines = exploded(withoutCornerLetter(page.lines)).map { repaired($0) }
             var runs = lines.flatMap { runs(of: $0, scale: scale, pageHeight: pageHeight) }
             runs.removeAll { isPageNumber($0.text) }
             guard !runs.isEmpty else { continue }
@@ -512,6 +512,23 @@ enum PictureSheet {
             }
         }
         return (text, kind, trimmed)
+    }
+
+    /// The page's lines without a letter printed large in a corner, such as the key: a lone chord name more than twice as tall as the
+    /// usual line, above every other chord of the page. Beside the title it would make the heading a row of chords, which cuts the title
+    /// from its row and puts a chord that is not on the sheet at the top of a column. Large chords further down stay: handwritten chords
+    /// can be taller than the print they stand over.
+    private static func withoutCornerLetter(_ lines: [Line]) -> [Line] {
+        let heights = lines.map { $0.maxY - $0.minY }.sorted()
+        let chords = lines.indices.filter { lines[$0].text.split(separator: " ").allSatisfy { SongSelectPDF.isChord(String($0)) } }
+            .sorted { lines[$0].minY < lines[$1].minY }
+        guard chords.count >= 2 else { return lines }
+        let usual = heights[heights.count / 2]
+        let top = lines[chords[0]]
+        guard SongSelectPDF.isChord(top.text), top.maxY - top.minY > usual * 2, top.maxY <= lines[chords[1]].minY else { return lines }
+        var kept = lines
+        kept.remove(at: chords[0])
+        return kept
     }
 
     /// An observation about twice as tall as the usual line holds two lines of writing, such as chords written above the words;
@@ -709,13 +726,18 @@ enum PictureSheet {
     /// at least `gutter` wide: the spaces between the words of a typed sheet line up down the page, but the reader's word boxes
     /// leave a point or two between words. The gutter is half a line's height, not a whole one: a handwritten sheet's lines are
     /// tall and its columns can sit closer than a line is tall.
+    /// How many may cross goes by how many start there: on a sheet of two columns the title, a chord row written past the gap and a
+    /// long handwritten line reach across it, against a whole column of starts. On a sheet of one column the chords that line up there
+    /// stand over words that cross it, about one crossing for each start.
     private static func columnBoundary(_ runs: [SongSelectPDF.Run], gutter: CGFloat) -> CGFloat? {
-        var best: (x: CGFloat, score: Int)?
+        var best: (x: CGFloat, starting: Int, crossing: Int)?
         var x: CGFloat = 612 * 0.4
         while x < 612 * 0.62 {
             let crossing = runs.filter { $0.minX < x - 2 && $0.maxX > x - gutter }.count
             let starting = runs.filter { $0.minX >= x && $0.minX < x + 25 }.count
-            if crossing <= max(1, runs.count / 40), starting >= 4, best == nil || starting > best!.score { best = (x, starting) }
+            if starting >= 4, crossing <= max(1, starting / 5), best.map({ (starting, -crossing) > ($0.starting, -$0.crossing) }) ?? true {
+                best = (x, starting, crossing)
+            }
             x += 2
         }
         return best?.x
