@@ -138,7 +138,7 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
 - When the task finishes, leave its simulator: `run` and `up` first delete every `PL-<task id>` simulator whose task has no working copy in Infinitary's worktrees folders on this Mac and that no build or test is using, so the next task to start a simulator on this Mac deletes yours once your task closes.
   `delete` still removes the simulator at once.
   The script reads the task id from the working copy's folder name, else from an `fm/task-<id>` branch.
-- A simulator counts as in use only while an xcodebuild, xctest or UI test runner program runs on it, or while a `task_simulator.sh run` holds it, from its boot until the run ends, the steps between its programs included, and the script never shuts down or deletes one that is.
+- A simulator counts as in use only while an xcodebuild, xctest or UI test runner program runs on it, or while a `task_simulator.sh run` holds it, from before its boot until the run ends, steps between programs included, or an `up` is still booting it, and the script never shuts down or deletes one that is.
   A run that only waits in a line does not count, though its command line already names the simulator, so `down` and `sweep` shut its simulator down.
 - When the script cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `run`, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this).
 - `expire` shuts down the simulators that runs left booted 10 minutes ago or longer; `nightly_pick.py` runs it before it counts the booted ones.

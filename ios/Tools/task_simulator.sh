@@ -148,7 +148,7 @@ find_named() {
 }
 
 # Succeeds when a build or test is running on the simulator with id $1: an xcodebuild, xctest or UI test runner program
-# whose command line names it, or the holder of a task_simulator.sh run on it. ps's comm is the program's own name
+# whose command line names it, or the holder of a task_simulator.sh run or booting up on it. ps's comm is the program's own name
 # (argv[0]), so only the program itself counts. A command that only names the simulator does not: a run waiting in a
 # line, such as infinitary-load-axi run ... -- xcodebuild ... id=<id>, and the shell that started it hold the same words
 # while nothing runs on the simulator, and a run still waiting in a line has not started its holder.
@@ -471,23 +471,55 @@ boot_named() {
   fi
 }
 
+# Marks the simulator as in use until release, or until this command ends: the holder ends by itself within a second if
+# the command is killed. It lets go of descriptors 8 and 9, or it would keep the line, and of the output, or a $( ) around
+# up would wait for it.
+hold() {
+  sh -c 'while kill -0 "$1" 2> /dev/null; do sleep 1; done' "task_simulator.sh run holds $udid" "$$" > /dev/null 2>&1 8>&- 9>&- &
+  holder=$!
+}
+
+release() {
+  [ -n "$holder" ] || return 0
+  kill "$holder" 2> /dev/null || true
+  wait "$holder" 2> /dev/null || true
+  holder=""
+}
+
+# Takes the claimed simulator, making it first when there is none, holds it and boots it.
+boot_held() {
+  if [ -z "$udid" ]; then
+    # Nothing can claim a simulator that is not there, and making one takes minutes that others must not wait for.
+    unlock
+    create_named
+  fi
+  hold
+  unlock
+  boot_named
+}
+
 cmd_up() {
   find_named
   sh "$here/build_in_checkout.sh"
   claim
   [ -z "$udid" ] || : > "$state/$udid.up"
-  unlock
-  boot_named
+  # Held while it boots, so a down meanwhile cannot free its place and have it boot again without one.
+  trap release EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  boot_held
+  # Again: a down, refused while this held it, may have taken the mark, and a run that ended then left it waiting.
+  lock
+  rm -f "${state:?}/${udid:?}.idle"
   : > "$state/$udid.up"
+  unlock
   echo "$udid"
 }
 
 # Records when run left the simulator booted, once its program has ended or a signal stopped it, unless up booted it.
 finish_run() {
-  if [ -n "$holder" ]; then
-    kill "$holder" 2> /dev/null || true
-    wait "$holder" 2> /dev/null || true
-  fi
+  release
   [ -n "$udid" ] || return 0
   lock
   [ -e "$state/$udid.up" ] || touch "$state/$udid.idle"
@@ -524,17 +556,8 @@ cmd_run() {
   trap 'exit 129' HUP
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  if [ -z "$udid" ]; then
-    # Nothing can claim a simulator that is not there, and making one takes minutes that others must not wait for.
-    unlock
-    create_named
-  fi
-  # Marks the simulator as in use from its boot until the run ends, steps between programs included, and ends by itself
-  # within a second if the run is killed. It lets go of descriptors 8 and 9, or it would hold the line for the whole run.
-  sh -c 'while kill -0 "$1" 2> /dev/null; do sleep 1; done' "task_simulator.sh run holds $udid" "$$" 8>&- 9>&- &
-  holder=$!
-  unlock
-  boot_named
+  # Held from before its boot until the run ends, steps between programs included.
+  boot_held
   sh "$here/remove_app.sh" "$udid"
   echo "running on $name ($udid)" >&2
   # Replaces every {udid} in the program's arguments with the simulator's id; set -- keeps each argument whole.
