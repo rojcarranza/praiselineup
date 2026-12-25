@@ -21,7 +21,7 @@
 #   4. the release archive (PLS-813, part 3): ios/Tools/check_archive.py build writes the Google, Spotify and TelemetryDeck ids from Infisical into
 #      the checkout (through the nightly's own Infisical login, infisical-identity in PL_NIGHTLY_HOME, when it is there; docs/SECRETS.md), makes an unsigned Release archive of it (CODE_SIGNING_ALLOWED=NO, no certificate) and checks it: the ids are not empty, the
 #      live server address, the privacy manifest, the three extensions, Payments.releaseEnabled is false, and no test seed or stand-in (seedTwoGroups, FakeStorefront, ...) is in the binary or its dSYM.
-#      It fails the run when a commit would reach TestFlight without them, not on upload day (0.2.1 and 0.2.2 shipped without the ids).
+#      It fails the run, so upload refuses a commit that would ship without them (0.2.1 and 0.2.2 shipped without the ids).
 #      After it, on a Mac that holds the file mac-smoke-signing in PL_NIGHTLY_HOME, the Mac smoke check (ios/Tools/mac_smoke.py):
 #      the app as a Mac runs it, every page and panel, failing on a crash no simulator shows. It signs with that Mac's development
 #      certificate, so the file is its owner's yes to that; a Mac without it has no such row. --only mac runs it without the file.
@@ -32,7 +32,7 @@
 #      Each stage is one simulator (PL_NIGHTLY_UI_WORKERS, default 1). The iPad's clone is booted and settled (settle_simulator.py) only
 #      when its stage starts. PL_NIGHTLY_UI_LANES=together runs them at the same time instead, two simulators in use at once, with both
 #      clones booted and settled one after the other before either stage starts its tests: four did not fit a 24 GB Mac (issue #716).
-# The two UI stages take about 3 hours each on the December 2026 nights, so they go last: a slow night cuts them short, never the short stages,
+# The two UI stages take about 3 hours each on the December 2026 nights, so they go last: a slow run cuts them short, never the short stages,
 # which before ran behind them and on 19 November 2026 never ran at all (issue #596).
 # They ran side by side until PLS-1154: on a Mac still loaded from the Thread Sanitizer stages, single accessibility snapshots stalled
 # 37 to 40 s and ended two iPad tests in "Timed out while evaluating UI query", though both passed alone.
@@ -223,7 +223,7 @@ post_summary() {
       --body-file "$run/summary.md" 2>&1)
     axi_status=$?
     [ $axi_status = 0 ] && { log "commented the summary on issue $PL_NIGHTLY_ISSUE"; return 0; }
-    # gh-axi's error lines (what failed, often a code, sometimes what to try) as one line for the log, the notification and status.
+    # gh-axi's error lines (what failed, often a code, sometimes what to try) as one line for the log, the notification and not-posted.
     not_posted=$(printf '%s\n' "$axi_out" | sed '/^[[:space:]]*$/d' | tr '\n' ' ' | sed 's/[[:space:]][[:space:]]*/ /g; s/ $//')
     [ -n "$not_posted" ] || not_posted="gh-axi exited with status $axi_status and said nothing"
   else
@@ -276,7 +276,7 @@ commit_range() {
   echo
   git -C "$src" log --oneline --max-count=20 "$last_passed..$full_commit" | sed 's/^/- /'
 }
-# Called at the end and, when the whole run is stopped (the total limit, a signal), from the exit trap, so a night always leaves a result.
+# Called at the end and, when the whole run is stopped (the total limit, a signal), from the exit trap, so a stopped run still leaves a result.
 finish() {
   [ -e "$run/summary.md" ] && return 0
   python3 -I "$here/nightly_summary.py" failures "$rows" "$PL_NIGHTLY_FAILURES"

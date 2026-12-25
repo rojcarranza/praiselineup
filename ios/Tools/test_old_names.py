@@ -3,7 +3,7 @@
 
 Intent (the captain's words: "we're going to change the app name again into praise lineup ... change all the repos,
 infras, chords"): the Xcode project, module and targets are PraiseLineup, the code prefix is PL, the lower-case helpers
-are pl, settings are PL_, simulators are PL-, and the nightly job is com.rojcarranza.praiselineup.nightly. A slip back
+are pl, settings are PL_ and simulators are PL-. A slip back
 to any earlier name (Praise Everywhere, praise-everywhere, Play Skillfully, Jubal, JB, the lower-case pe helpers and pe- names) fails here.
 PLS-247 piece 2 widened it and dropped the exemptions for the docs, which are now swept.
 Run with: python3 ios/Tools/test_old_names.py

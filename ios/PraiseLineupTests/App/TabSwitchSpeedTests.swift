@@ -9,7 +9,7 @@ import XCTest
 /// Intent (PLS-567): switching tabs took 0.6 to 1.1 s in a church of 400 songs. Three parts of the fix change what the app answers, so they
 /// are pinned here with the large church the speed test draws: a song found by id is the song the library holds, a chart's tags are read once
 /// and read again after an edit, and the end of a sync round redraws no screen but the one that shows its time. The speeds themselves are
-/// `PerformanceUITests.testTabSwitches`, nightly.
+/// `PerformanceUITests.testTabSwitches`, in the full run.
 /// Set from an observation's change handler, which is not on the main actor.
 final class Flag: @unchecked Sendable { var value = false }
 

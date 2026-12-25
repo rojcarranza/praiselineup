@@ -116,7 +116,7 @@ A commit that already has a `result` is not run again, so to test a failed commi
   With neither, nothing is run over ssh.
   A run's folder keeps only its `result` and `summary.md` once it is 14 days old (derived data goes when the run ends), which still counts for an upload.
 - **Override.** `release.py upload --override "reason"` builds anyway, only after the captain types `override` at a second prompt (before the usual `Type yes`), or, in a login run, when `--confirm` names it exactly (3a).
-  The tag's message then reads `override by the captain, no passing nightly full run on <commit>: <reason>`; a covered build's message names the passed commit instead.
+  The tag's message then reads `override by the captain, no passing full run on <commit>: <reason>`; a covered build's message names the passed commit instead.
   Read it with `git tag -n1 vX.Y.Z-bN`.
 - **A fix branch** (`release/X.Y`) is tested by `nightly_ui_tests.sh --ref origin/release/X.Y`, which leaves the same `result` for the branch's newest commit; without it the upload needs the override.
 - **Rhythm.**
