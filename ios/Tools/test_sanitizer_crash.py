@@ -172,7 +172,7 @@ class Stage:
                      os.path.join(self.folder, "repo/ios/Packages/Domain/Tests/DomainTests")):
             os.makedirs(path)
         self.write("repo/ios/Packages/Domain/Package.swift", "// swift-tools-version: 6.2\n")
-        for name in ("tsan_unit_tests.sh", "gate_unit_tests.sh", "make_gate_simulator.sh", "build_in_checkout.sh", "package_tests.py",
+        for name in ("tsan_unit_tests.sh", "gate_unit_tests.sh", "make_gate_simulator.sh", "build_in_checkout.sh", "ios_project.sh", "package_tests.py",
                      "audio_output_probe.py", "sanitizer_crash.py", "nightly_summary.py"):
             shutil.copy(os.path.join(TOOLS, name), tools)
         for name, text in (("xcodebuild", XCODEBUILD), ("xcrun", XCRUN_WITH_BUNDLES), ("xcrun-devices", XCRUN), ("caffeinate", CAFFEINATE),

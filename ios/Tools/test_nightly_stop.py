@@ -271,7 +271,7 @@ class ScratchCheckouts(unittest.TestCase):
                      "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)
         tools = {}
-        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "mac_quiet.py", "sanitizer_crash.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py", "remove_app.sh"):
+        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "mac_quiet.py", "sanitizer_crash.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py", "remove_app.sh", "ios_project.sh"):
             with open(os.path.join(TOOLS, n)) as f:
                 tools[f"ios/Tools/{n}"] = f.read()
         tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN
@@ -989,7 +989,7 @@ class SanitizerStageReadsItsBundle(ScratchCheckouts):
     """A run of --only tsan through the real tsan_unit_tests.sh and gate_unit_tests.sh."""
     xcodebuild = SANITIZER_XCODEBUILD
     xcrun = SANITIZER_XCRUN
-    app_files = {f"ios/Tools/{name}": read(os.path.join(TOOLS, name)) for name in ("tsan_unit_tests.sh", "gate_unit_tests.sh", "build_in_checkout.sh")}
+    app_files = {f"ios/Tools/{name}": read(os.path.join(TOOLS, name)) for name in ("tsan_unit_tests.sh", "gate_unit_tests.sh", "build_in_checkout.sh", "ios_project.sh")}
 
     def test_a_test_whose_process_a_race_report_ended_counts_as_failed(self):
         log, summary = os.path.join(self.tmp.name, "sanitizer.log"), os.path.join(self.tmp.name, "summary.json")

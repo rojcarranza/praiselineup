@@ -18,9 +18,11 @@
 #
 # --task defaults to the id in this working copy's folder name (Infinitary's <worktrees>/<8 hex digits>), else its branch
 # (fm/task-<id>). --device is a device type name as
-# `xcrun simctl list devicetypes` prints it, default "iPhone 18 Pro". A new simulator runs the lowest iOS runtime this Mac
-# has, iOS 27.0 or later, that can make the device: iOS 27.0 where it is installed, else the next one up, and the iPhone Duo's
+# `xcrun simctl list devicetypes` prints it, or iphone or ipad for the devices ios_project.sh names; the default is iphone.
+# A new simulator runs the lowest iOS runtime this Mac
+# has, lowest_ios or later, that can make the device: iOS 27.0 where it is installed, else the next one up, and the iPhone Duo's
 # own runtime for an iPhone Duo. PL_SIM_RUNTIME names another runtime.
+# The project's facts are in ios_project.sh beside this script. PL below, in names and in PL_SIM_ settings, is its prefix.
 # A new simulator is a copy of "PL-base <runtime> <type>", which is made once on this Mac: created, booted, left to settle
 # and shut down. A copy of a settled simulator first boots at the cost of a later boot, a newly created one at about twice it.
 # Only PL-<8 hex digits> and PL-base simulators are touched, so PL-gate, the stock simulators and other names stay as they are.
@@ -46,19 +48,19 @@ set -e
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-# The app's lowest iOS, IPHONEOS_DEPLOYMENT_TARGET in the project: a runtime below it cannot run the app.
-lowest_ios=27.0
+. "$here/ios_project.sh"
 # Each booted simulator holds gigabytes of the Mac's memory.
 most_running=2
 # Seconds a simulator a run left booted waits before the next run or up of any task shuts it down.
 idle_limit=600
 # Seconds between two looks at the simulator list by the command first in the line.
-poll=${PL_SIM_POLL:-5}
-line="$HOME/Library/Caches/praiselineup/task-simulators"
+eval "poll=\${${prefix}_SIM_POLL:-5}"
+eval "runtime_asked=\${${prefix}_SIM_RUNTIME:-}"
+line="$HOME/Library/Caches/$cache/task-simulators"
 # <id>.idle: a run left this simulator booted, at the file's time. <id>.up: up booted it, so it is not waiting.
 # <id>.settled: this base simulator was made to the end.
 # Beside the line's folder, never in it: every file there that starts with a digit is a place in the line.
-state="$HOME/Library/Caches/praiselineup/booted-simulators"
+state="$HOME/Library/Caches/$cache/booted-simulators"
 
 new=""
 holder=""
@@ -263,7 +265,7 @@ device_type_id() {
 # the Mac, never assumed: one Mac can lack iOS 27.0, and only the iPhone Duo's own runtimes make an iPhone Duo. Call it
 # directly, never inside $( ), so that a runtime list that cannot be read ends the script.
 pick_runtime() {
-  runtime=${PL_SIM_RUNTIME:-}
+  runtime=$runtime_asked
   [ -z "$runtime" ] || return 0
   runtimes=$(xcrun simctl list -j runtimes available)
   runtime=$(printf '%s\n' "$runtimes" | python3 -I -c '
@@ -284,9 +286,9 @@ if fits:
 prune_closed_tasks() {
   base="$HOME/Library/Application Support/infinitary"
   [ -d "$base/worktrees" ] || [ -d "$base/work/worktrees" ] || [ -d "$base/window-profile/worktrees" ] || return 0
-  printf '%s\n' "$list" | awk '
-    /^    PL-[0-9a-f]{8} / && match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) {
-      print substr($0, 8, 8), substr($0, RSTART + 2, RLENGTH - 3) }' | while read -r id old; do
+  printf '%s\n' "$list" | awk -v p="$prefix" '
+    $0 ~ ("^    " p "-[0-9a-f]{8} ") && match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) {
+      print substr($0, length(p) + 6, 8), substr($0, RSTART + 2, RLENGTH - 3) }' | while read -r id old; do
     [ "$id" != "$task" ] || continue
     [ ! -d "$base/worktrees/$id" ] || continue
     [ ! -d "$base/work/worktrees/$id" ] || continue
@@ -301,7 +303,7 @@ prune_closed_tasks() {
 # Sets $base_udid to the base simulator of $device on $runtime, making it when there is none. The command that makes it
 # is at the front of the line, so no two make one.
 ensure_base() {
-  base="PL-base ${runtime##*.} $device"
+  base="$prefix-base ${runtime##*.} $device"
   base_udid=$(udid_named "$base")
   if [ -n "$base_udid" ]; then
     [ ! -e "$state/$base_udid.settled" ] || return 0
@@ -343,13 +345,13 @@ create_named() {
 # out whose record in the device set says they run (state 1 is shut down, 0 being made).
 others_running() {
   printf '%s\n' "$list" |
-    sed -nE 's/^    (PL-[0-9a-f]{8} .*) \([0-9A-F-]{36}\) \((Booted|Booting|Shutting Down)\).*/\1/p' | grep -vxF -- "$name" || true
+    sed -nE "s/^    ($prefix-[0-9a-f]{8} .*) \([0-9A-F-]{36}\) \((Booted|Booting|Shutting Down)\).*/\1/p" | grep -vxF -- "$name" || true
   for plist in "$HOME"/Library/Developer/CoreSimulator/Devices/*/device.plist; do
     [ -f "$plist" ] || continue
     id=${plist%/device.plist}
     case $list in *"(${id##*/})"*) continue ;; esac
     other=$(plutil -extract name raw -o - "$plist" 2> /dev/null || true)
-    printf '%s\n' "$other" | grep -qE '^PL-[0-9a-f]{8} ' && [ "$other" != "$name" ] || continue
+    printf '%s\n' "$other" | grep -qE "^$prefix-[0-9a-f]{8} " && [ "$other" != "$name" ] || continue
     [ "$(plutil -extract isDeleted raw -o - "$plist" 2> /dev/null)" != true ] || continue
     case $(plutil -extract state raw -o - "$plist" 2> /dev/null) in 2 | 3 | 4) echo "$other" ;; esac
   done
@@ -611,7 +613,7 @@ cmd_sweep() {
   lock
   read_list
   # A base simulator is booted only while it is made, unless that was stopped part way.
-  printf '%s\n' "$list" | grep -E '^    PL-([0-9a-f]{8}|base) .*\(Booted\)' | while read -r line; do
+  printf '%s\n' "$list" | grep -E "^    $prefix-([0-9a-f]{8}|base) .*\(Booted\)" | while read -r line; do
     udid=$(printf '%s\n' "$line" | sed 's/.*(\([0-9A-F-]*\)) (Booted).*/\1/')
     if shut_down "$udid"; then
       rm -f "${state:?}/${udid:?}.idle" "${state:?}/${udid:?}.up"
@@ -625,14 +627,14 @@ cmd_sweep() {
 cmd_runtime() {
   type_id=$(device_type_id)
   [ -n "$type_id" ] || return 0
-  PL_SIM_RUNTIME=""
+  runtime_asked=""
   pick_runtime
   [ -z "$runtime" ] || echo "$runtime"
 }
 
 cmd_list() {
   read_list
-  printf '%s\n' "$list" | grep -E '^    PL-' || true
+  printf '%s\n' "$list" | grep -E "^    $prefix-" || true
 }
 
 [ $# -gt 0 ] || usage
@@ -644,7 +646,7 @@ case $cmd in
 esac
 
 task=""
-device="iPhone 18 Pro"
+device=iphone
 program=""
 while [ $# -gt 0 ]; do
   case $1 in
@@ -658,6 +660,10 @@ while [ $# -gt 0 ]; do
     *) usage ;;
   esac
 done
+case $device in
+  iphone) device=$iphone ;;
+  ipad) device=$ipad ;;
+esac
 if [ "$cmd" = run ] && { [ -z "$program" ] || [ $# -eq 0 ]; }; then
   usage
 fi
@@ -676,7 +682,7 @@ if [ "$cmd" = run ] || [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete
     echo "pass --task <8-character id>: this working copy's folder is not named by a task id and its branch is not fm/task-<id>" >&2
     exit 2
   fi
-  name="PL-$task $device"
+  name="$prefix-$task $device"
 fi
 
 case $cmd in

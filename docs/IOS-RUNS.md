@@ -1,0 +1,85 @@
+# iOS builds and test runs: what they cost, and how another app uses these scripts
+
+Builds of an app this size are cheap; simulator boots and a few slow tests take the Mac.
+This page holds what was measured, what a run asks of the Mac's line for heavy runs, and the steps a new iOS project takes to use the same scripts.
+
+## Measured costs
+
+Measured on 25 December 2026 on an M2 Max MacBook Pro (12 cores, 64 GB) with Xcode 27.3 and iOS 27.3, builds at four jobs.
+A processor-second is one core busy for one second.
+The figures describe PraiseLineup on that Mac: measure again with `ios/Tools/run_cost.py` for another app.
+
+| Run | Time | Processor-seconds | Cores | Memory |
+| --- | --- | --- | --- | --- |
+| Cold build of the app, its extensions, packages and tests | 72 to 106 s | 261 to 302 | | 3.7 to 5.4 GB at the peak |
+| Build with nothing changed | 3 s | | | |
+| Build after an edit to one screen | 30 s | 70 | | |
+| Build after an edit to one package | 52 s | 157 | | |
+| First boot of a newly created simulator | 85 s | 535 | 5 to 7 | |
+| A later boot | 40 s | 280 | 6 to 8 | |
+| A booted simulator that waits | | | 0.02 | 1.7 GB |
+| A simulator while a UI test runs | | | | 2.3 GB |
+| Package tests, no simulator | 184 s | 262 | | 3.9 GB at the peak |
+
+What follows from them, and what `ios/Tools/task_simulator.sh` does about each:
+
+- A boot costs more processor time than most builds, so a run leaves its simulator booted for the next one.
+- A waiting simulator holds memory, so only a few run at once and one that has waited is shut down.
+- A simulator that was never booted costs about twice a later boot the first time, so a new one is a copy of a settled base simulator.
+
+## What a run asks of the line
+
+A heavy run declares its processors and memory before it starts, so the Mac admits only what fits.
+This is PraiseLineup's table; `AGENTS.md`, "Build and test", owns it and has the rules under it.
+
+<!-- generated:line-requests by ios/Tools/doc_blocks.py; run it with --write -->
+| Run | `--processors` | `--memory-mib` |
+| --- | --- | --- |
+| A build with `-jobs 4` | 4 | 6000 |
+| A test run on a simulator that is already booted | 2 | 4000 |
+| A run that boots a simulator | 4 | 4000 |
+| Package tests (`python3 ios/Tools/package_tests.py`) | 4 | 4000 |
+<!-- /generated:line-requests -->
+
+A run that does more than one of these asks for the largest figure in each column, not their sum.
+Ask for no more than half of what the line can give on the smallest Mac that runs it, or the run waits for an empty Mac and holds up those behind it.
+
+## Measuring a run
+
+```sh
+python3 ios/Tools/run_cost.py --match "$PWD" -- <program> [arguments]
+```
+
+It adds up processor time and memory for the build tools and for each simulator's processes while the program runs, and prints one line per group.
+It reads every process on the Mac, so measure on a quiet one.
+The comment at its top says what each group holds; `python3 ios/Tools/test_run_cost.py` tests it.
+Size a line request from it, not from the line's peak-memory reading, which misses Xcode's build service and the simulator.
+
+## Using the scripts in another app
+
+The scripts need Xcode, `python3` and macOS's `lockf`, and find the checkout two folders above themselves.
+
+1. Copy these files from `ios/Tools/` into the new project's `ios/Tools/`, unchanged: `task_simulator.sh`, `build_in_checkout.sh`, `remove_app.sh`, `close_pasteboard_link.sh`, `keep_keys_on_screen.sh`, `settle_simulator.py`, `run_cost.py`, `test_run_cost.py` and `ios_project.sh`.
+2. Edit `ios_project.sh`, the one file that names the app: each setting says what it is in the comment above it.
+   Give every app its own `prefix` and `cache`.
+   The Xcode project can sit anywhere in the checkout; `project` is its path from the root.
+3. Add `DerivedData/` to `.gitignore`, so the checkout's own builds stay out of commits.
+4. Set `DEVELOPER_DIR` to the Xcode to use, then run a build or test through the script, writing `{udid}` where the command takes the simulator's id:
+
+   ```sh
+   sh ios/Tools/task_simulator.sh run -- xcodebuild -project <project> -scheme <scheme> -jobs 4 \
+     -destination 'platform=iOS Simulator,id={udid}' test
+   ```
+
+5. To cover runs from Xcode or a bare `xcodebuild` too, add to the scheme two test pre-actions that run `close_pasteboard_link.sh` and `keep_keys_on_screen.sh` with `$TARGET_DEVICE_IDENTIFIER`, as PraiseLineup's scheme does.
+6. Give the project's instructions its own line request table, started from the one above and then measured.
+
+`keep_keys_on_screen.sh` also sets a PraiseLineup setting in the simulator that another app can ignore, or read in its debug build the same way.
+
+### What to know before adopting
+
+- A task id is eight hex digits, taken from `--task`, else from the name of an Infinitary working copy's folder, else from a `fm/task-<id>` branch.
+- The script deletes the simulators of closed tasks: one of its prefix whose id names no working copy in Infinitary's worktrees folders.
+  A project that names tasks some other way loses its idle simulators on a Mac that has those folders.
+- The limit on simulators running at once counts one app's prefix only, so two apps on one Mac can each reach it.
+- `python3 ios/Tools/test_project_settings.py`, in this repository, tests that the settings file alone moves the scripts to another app.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests ios/Tools/doc_blocks.py, which writes the lists the code owns into the documents and fails when a block differs (PLS-1234, area 6).
 
-Intent: each kind of block (launch-arguments, ui-suites) holds exactly what the tree says; a block edited by hand
+Intent: each kind of block (launch-arguments, ui-suites, and line-requests, which PL-56 asks docs/IOS-RUNS.md to give) holds exactly what the tree says; a block edited by hand
 or left behind by a change to the tree fails the lint with its line; --write repairs it and a second run passes; an unknown block name and
 an unpaired marker fail; text outside a block is never touched. Run with: python3 ios/Tools/test_doc_blocks.py
 """
@@ -83,6 +83,16 @@ class BlockTests(unittest.TestCase):
         self.assertEqual(run(root, "--write"), (0, ""))
         self.assertEqual(readme(root), "Before text.\n\n" + marked("ui-suites", RIGHT["ui-suites"]) + "\nAfter text.\n")
         self.assertEqual(run(root), (0, ""))
+
+    def test_the_line_request_block_is_the_table_in_agents_md(self):
+        # PL-56: the page another app starts from gives AGENTS.md's table, which stays the one owner of its figures.
+        table = ("| Run | `--processors` | `--memory-mib` |\n| --- | --- | --- |\n| A build with `-jobs 4` | 4 | 6000 |\n"
+                 "| Package tests (`python3 ios/Tools/package_tests.py`) | 4 | 4000 |\n")
+        agents = "## Build and test\n\n" + table + "\n- A run asks for the largest figure.\n"
+        root = tree(marked("line-requests", "| stale |\n"), {"AGENTS.md": agents})
+        self.assertEqual(run(root)[0], 1)
+        self.assertEqual(run(root, "--write"), (0, ""))
+        self.assertEqual(readme(root), marked("line-requests", table))
 
     def test_an_unknown_block_name_fails(self):
         status, out = run(tree(marked("made-up", "x\n")))
