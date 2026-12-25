@@ -20,6 +20,11 @@ struct SongEditorChartTextView: UIViewRepresentable {
     let text: Binding<String>
     let shown: String
     let reveal: SongEditorChartReveal
+    /// What the box adds above and below this view, inside its border: the page is moved by the bordered box, so `SongEditorChartField` pads
+    /// by this.
+    static let boxPadding: CGFloat = 8
+    /// The room kept between the box's border and the keyboard or the top bar.
+    private static let clearance: CGFloat = 8
 
     func makeCoordinator() -> Coordinator { Coordinator(text: text, shown: shown, reveals: reveal.count) }
 
@@ -128,8 +133,8 @@ struct SongEditorChartTextView: UIViewRepresentable {
             showCaret(view)
         }
 
-        /// Keeps the caret's line and the next one in the box, then moves the page so that the whole box shows above the keyboard, or, where
-        /// the box is taller than that room, as much of it as fits with those lines in it.
+        /// Keeps the caret's line and the next one in the box, then moves the page so that the box's whole border shows between the top bar and
+        /// the keyboard, or, where the box is taller than that room, as much of it as fits with those lines in it.
         private func showCaret(_ view: UITextView) {
             guard let caretAt = view.selectedTextRange?.end else { return }
             let line = view.caretRect(for: caretAt)
@@ -148,13 +153,15 @@ struct SongEditorChartTextView: UIViewRepresentable {
             var outer = view.superview
             while let above = outer, !(above is UIScrollView) { outer = above.superview }
             guard let page = outer as? UIScrollView else { return }
-            let box = view.convert(view.bounds, to: page)
+            let box = view.convert(view.bounds, to: page).insetBy(dx: 0, dy: -SongEditorChartTextView.boxPadding)
             let lines = view.convert(seen, to: page)
             let free = page.bounds.inset(by: page.adjustedContentInset)
             // Less room than a control is a page caught mid-change, as when a Command key swaps the keyboard: moving by that sends it anywhere.
             guard free.height >= 44 else { return }
-            var part = box
-            if box.height > free.height {
+            let spare = free.height - box.height
+            // Room for the border but not for all of the clearance is shared between the two ends.
+            var part = box.insetBy(dx: 0, dy: -min(SongEditorChartTextView.clearance, max(spare, 0) / 2))
+            if spare < 0 {
                 // The screenful of the box nearest to where the page stands that holds the lines.
                 part.size.height = free.height
                 part.origin.y = min(max(free.minY, box.minY, lines.maxY - free.height), box.maxY - free.height, lines.minY)
