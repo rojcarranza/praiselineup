@@ -1,12 +1,12 @@
 // the player page, Import a chord sheet > Scan with the camera (`ScanChordSheetUITests`: the typed sheet's two pages through `-plScan` open on
-// the check page as one song with both pages and save as one song; skipped where the Not SongSelect folder is absent)
+// the check page as one song with both pages and save as one song; skipped where the Other Sources folder is absent)
 
 import XCTest
 
 /// Intent (PLS-35, the captain's approved plan): "Add song gains Choose from Photos and Scan a chord sheet" (now Import a chord sheet > Photos and Scan with the camera), "Pages scanned together are
 /// one song (hosanna's two pages → one song)" and "Every picture song opens on the check page first". The simulator has no camera, so
 /// `-plScan` hands the typed sheet's two pages to Scan with the camera as the camera would; the camera itself is proven on an iPhone.
-/// The sheet is read in place from the Not SongSelect folder, so the test is skipped where it is absent. PL_SHOTS_DIR
+/// The sheet is read in place from the Other Sources folder, so the test is skipped where it is absent. PL_SHOTS_DIR
 /// (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild) keeps a picture of each step.
 final class ScanChordSheetUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }

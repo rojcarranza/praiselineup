@@ -1018,7 +1018,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   Nothing is uploaded or kept: only the chart text is saved.
   Every picture song opens on `PictureCheckScreen` (the picture beside the read chart, chords the reader was unsure of marked, Edit opens the song editor filled in) before the import review; nothing saves until Save.
   `PictureCheckWalk` keeps the walk's songs fixed as it starts, so "Check song n of m" counts every picture song; a song the editor saves is marked Saved in the review rather than In library, and Skip to review leaves the songs not yet checked in the review, saved with it (`PictureCheckWalkTests`).
-  Measured on the two picture files of the Not SongSelect folder: the typed sheet reads 118 of 118 chords on a Mac and 116 of 118 in the simulator, none wrong, 11 sections; the handwritten photo 48 of 88 on a Mac and 19 in the simulator (the simulator's recogniser reads fewer handwritten chords).
+  Measured on the two picture files of the Other Sources folder: the typed sheet reads 118 of 118 chords on a Mac and 116 of 118 in the simulator, none wrong, 11 sections; the handwritten photo 48 of 88 on a Mac and 19 in the simulator (the simulator's recogniser reads fewer handwritten chords).
 - One import runs at a time (`Import/ImportRun.swift`; `ImportRun.handle(_:)` makes every move, listed in `ios/PraiseLineup/.architecture.json`).
   The shell holds it, so it outlives the Library screen: a second import does not start while one reads or waits, and the reading overlay's **Cancel** stops the readers between files, photos and pages and drops what was read.
   The songs go to the add target (own songs or a group) picked when the import starts.
@@ -1027,9 +1027,9 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   Songs already in the library are marked and not saved again, so importing the same files twice adds nothing.
   Save adds the new songs to `Store` with the writers, copyright, CCLI song number and licence as credits.
 - ChordPro files go through the ChordPro parser; the credits directives of section 9 become song fields and credits.
-- The owner's church songs are its Worship Chords folder of SongSelect sheets (193 files and 140 songs when the import was built; the church keeps adding sheets), imported this way; nothing in Worship Lineup is read (PRD Q12), and the backend's `scripts/worship-lineup-import` is not needed for them.
+- The owner's church songs are the SongSelect sheets in the `SongSelect` folder of its Worship Chords folder (193 files and 140 songs when the import was built; the church keeps adding sheets), imported this way; nothing in Worship Lineup is read (PRD Q12), and the backend's `scripts/worship-lineup-import` is not needed for them.
 - `SongImportTests` read that folder in place on the owner's Mac (`PL_WORSHIP_CHORDS` points elsewhere) and are skipped where it is absent.
-  The owner's chord sheets that are not SongSelect charts sit in its `Not SongSelect` folder, named once for the unit tests (`RealSheets.notSongSelect`) and once for the UI tests (`NotSongSelect.folder`); `PL_NOT_SONGSELECT` points elsewhere, and the tests that read it are skipped, naming where they looked, where it is absent.
+  The owner's chord sheets that are not SongSelect charts sit in the `Other Sources` folder beside it, named once for the unit tests (`RealSheets.notSongSelect`) and once for the UI tests (`NotSongSelect.folder`); `PL_NOT_SONGSELECT` points elsewhere, and the tests that read it are skipped, naming where they looked, where it is absent or the run cannot list it (macOS has not allowed it iCloud Drive).
   A sheet iCloud Drive keeps online-only is downloaded when a test or the app in the simulator reads it, so the first read takes longer.
   No song file, lyric or chart from either folder is committed (CCLI licence).
 

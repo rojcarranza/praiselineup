@@ -4,7 +4,7 @@
 // a long chart in its box of 300 points, where added sections and a second paste show, ready to type, with Paste level with the section
 // chips, and the box's whole border staying between the top bar and the keyboard; only Back leaving once a field has the keyboard;
 // a picture sheet with no writers or copyright line renamed and saved, and saved from its check page's Edit, over the
-// Not SongSelect folder read in place)
+// Other Sources folder read in place)
 
 import XCTest
 
@@ -452,7 +452,7 @@ final class EditorUITests: UITestCase {
     }
 
     /// Intent (PLS-46, the captain's words after scanning a sheet): "i want to change the title, i can't save to change the title of the
-    /// song". The sheet they scanned, Hosanna in the Not SongSelect folder, has no writers or copyright line. It is imported in place,
+    /// song". The sheet they scanned, Hosanna in the Other Sources folder, has no writers or copyright line. It is imported in place,
     /// renamed in the song editor and saved. Skipped where the folder is absent; no song text is printed.
     func testAnImportedSheetWithNoCreditsSavesANewTitle() throws {
         let app = launch(route: "library", state: "justMe=1,events=solo-leader", extra: ["-plImport", try NotSongSelect.hosanna(), "-plImportSave"])
