@@ -31,15 +31,19 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SPECS = os.path.join(ROOT, "docs", "state-machines")
-VERSION = "1.8.0"
+# Not the newer v1.8.0: upstream uploads that release's files again under the same tag, so a hash of one stops matching.
+VERSION = "1.7.4"
 URL = f"https://github.com/tlaplus/tlaplus/releases/download/v{VERSION}/tla2tools.jar"
-SHA256 = "9b36e67cd0e1200c7c9cb7cb33ee3b23ace9df55d15e90a9a939f04a5a771ea1"
+SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
 CACHE = os.path.expanduser("~/Library/Caches/praiselineup/tla")
 # The two largest runs, both of AddSongIntake, take about 12 minutes each on a 12-core Mac; one that passes this limit has grown past a check by hand.
 LIMIT_SECONDS = 1200
 
 EXPECT = re.compile(r"\\\* expect: (holds|(?:violates|reaches) \w+)\s*$")
-BROKEN = re.compile(r"^Error: (?:Invariant (\w+) is violated\.|Temporal property (\w+) was violated\.)", re.M)
+BROKEN = re.compile(r"^Error: Invariant (\w+) is violated\.", re.M)
+NEVER = re.compile(r"^Error: Temporal properties were violated\.", re.M)
+SECTIONS = {"SPECIFICATION", "INIT", "NEXT", "CONSTANT", "CONSTANTS", "INVARIANT", "INVARIANTS", "PROPERTY", "PROPERTIES", "CONSTRAINT",
+            "CONSTRAINTS", "ACTION_CONSTRAINT", "ACTION_CONSTRAINTS", "SYMMETRY", "VIEW", "ALIAS", "POSTCONDITION", "CHECK_DEADLOCK"}
 COUNTED = re.compile(r"^(\d+) states generated, (\d+) distinct states found, (\d+) states left on queue\.", re.M)
 COMPLETED = "Model checking completed. No error has been found."
 
@@ -50,13 +54,27 @@ def expected(cfg_text):
     return match.group(1) if match else None
 
 
-def answer(status, output):
+def properties(cfg_text):
+    """The temporal rules the settings file lists."""
+    names, inside = [], False
+    for word in re.sub(r"\\\*.*", "", cfg_text).split():
+        if word in SECTIONS:
+            inside = word in ("PROPERTY", "PROPERTIES")
+        elif inside:
+            names.append(word)
+    return names
+
+
+def answer(status, output, temporal):
     """What TLC answered, as (words, distinct states): "holds", "violates <Rule>", or None when the output gives no answer to trust."""
     counted = COUNTED.findall(output)
     states = int(counted[-1][1]) if counted else 0
     broken = BROKEN.search(output)
     if broken:
-        return f"violates {broken.group(1) or broken.group(2)}", states
+        return f"violates {broken.group(1)}", states
+    # TLC 1.7.4 does not say which temporal rule broke, so the name is certain only when the file lists a single one.
+    if NEVER.search(output) and len(temporal) == 1:
+        return f"violates {temporal[0]}", states
     # An answer that all rules hold counts only when TLC says it finished, with no order left to look at.
     if status == 0 and COMPLETED in output and states > 1 and counted[-1][2] == "0":
         return "holds", states
@@ -96,7 +114,7 @@ def run(jar, name, folder=SPECS):
     with tempfile.TemporaryDirectory(prefix="pl-tlc-") as work:
         command = ["java", "-XX:+UseParallelGC", "-Xmx3g", f"-Djava.io.tmpdir={work}", "-cp", jar, "tlc2.TLC", "-workers", "1",
                    # A spec that has reached its bounds has no next step, which is not a fault.
-                   "-deadlock", "-noGenerateSpecTE", "-metadir", work, "-config", f"{name}.cfg", f"{name.split('-')[0]}.tla"]
+                   "-deadlock", "-metadir", work, "-config", f"{name}.cfg", f"{name.split('-')[0]}.tla"]
         try:
             done = subprocess.run(command, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=LIMIT_SECONDS,
                                   check=False)
@@ -122,7 +140,8 @@ def names_in(folder, asked):
 def check(name, runner, folder=SPECS, out=None):
     """One run as (passed, the line to print)."""
     with open(os.path.join(folder, f"{name}.cfg"), encoding="utf-8") as fh:
-        want = expected(fh.read())
+        cfg_text = fh.read()
+    want = expected(cfg_text)
     if want is None:
         return False, f"{name}.cfg: the first line is not `\\* expect: holds`, `violates <Rule>` or `reaches <Rule>`"
     started = time.monotonic()
@@ -130,7 +149,7 @@ def check(name, runner, folder=SPECS, out=None):
     if out:
         with open(os.path.join(out, f"{name}.txt"), "w", encoding="utf-8") as fh:
             fh.write(output)
-    got, states = answer(status, output)
+    got, states = answer(status, output, properties(cfg_text))
     if matches(want, got):
         return True, f"ok    {name}: {want} ({states:,} states, {time.monotonic() - started:.0f} s)"
     if got is None:
