@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Runs the local packages' tests on the Mac with `swift test`, no simulator: package_tests.py [--limit S] [--sanitize thread] [ARG...]
+"""Runs the local packages' tests on the Mac with `swift test`, no simulator: package_tests.py [--limit S] [--sanitize thread] [--changed | ARG...]
 
 gate_unit_tests.sh hands this script the gate's -only-testing arguments that name a package's test target (<Package>Tests, the
 target of ios/Packages/<Package>/Tests), as the test picker writes them for Xcode: -only-testing:DomainTests,
 -only-testing:DomainTests/PadTests or -only-testing:DomainTests/PadTests/testName. Each becomes a `swift test --filter` of its package,
 and every package named runs once. With no argument every package under ios/Packages that has a Tests folder runs whole.
+
+With --changed, each package holding a file this branch changed runs whole, and no other. The gate runs that beside the picker
+(extra_tests in .baseline/profile.json), because the picker runs only the tests that name a changed file, and many of a package's files
+are named by no test. The change is read as the picker reads it: against the default branch, uncommitted and new files included.
 
 xcodebuild stops a test that runs over its allowance (-default-test-execution-time-allowance); `swift test` has no such limit, so this
 script reads the run's output and stops the run when one test has run --limit seconds without finishing (0: no limit). A unit test that
@@ -51,6 +55,28 @@ def package_of(arg, known):
     target = arg[len(ONLY):].split("/", 1)[0]
     name = target[:-len("Tests")] if target.endswith("Tests") else None
     return name if name in known else None
+
+
+def changed_files(root):
+    """The files this branch changed from the default branch, uncommitted and new ones included; None when git cannot tell."""
+    def git(*args):
+        done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+        return done.stdout if done.returncode == 0 else None
+
+    base = next((ref for ref in ("origin/HEAD", "origin/main", "main") if git("rev-parse", "--verify", "--quiet", ref + "^{commit}")), None)
+    fork = git("merge-base", "HEAD", base) if base else None
+    if fork is None:
+        return None
+    lists = [git("diff", "--name-only", "--no-renames", "-z", fork.strip()), git("ls-files", "--others", "--exclude-standard", "-z")]
+    return None if None in lists else [name for text in lists for name in text.split("\0") if name]
+
+
+def changed_packages(root, known):
+    """The packages with a changed file; every package when the change cannot be read."""
+    files = changed_files(root)
+    if files is None:
+        return known
+    return [name for name in known if any(path.startswith(f"ios/Packages/{name}/") for path in files)]
 
 
 def test_filter(arg):
@@ -117,16 +143,23 @@ def watch(command, limit, out=sys.stdout):
 
 def main(argv=None, root=ROOT):
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0],
-                                     usage="%(prog)s [--limit S] [--sanitize thread] [-only-testing:<Package>Tests[/Class[/test]] ...]")
+                                     usage="%(prog)s [--limit S] [--sanitize thread] [--changed | -only-testing:<Package>Tests[/Class[/test]] ...]")
     parser.add_argument("--limit", type=float, default=60, help="seconds one test may run; 0 sets no limit")
     parser.add_argument("--sanitize", choices=["thread"], help="build and test under the Thread Sanitizer")
+    parser.add_argument("--changed", action="store_true", help="run each package this branch changed, whole")
     # The -only-testing arguments start with a dash, so argparse reads them as options it does not know; they are taken from there.
     args, only = parser.parse_known_args(argv)
     unknown = [arg for arg in only if not arg.startswith(ONLY)]
     if unknown:
         parser.error(f"unrecognized arguments: {' '.join(unknown)}")
+    if args.changed and only:
+        parser.error("--changed takes no -only-testing argument")
+    known = packages(root)
+    if args.changed:
+        known = changed_packages(root, known)
+        print(f"package_tests.py: changed packages: {', '.join(known) or 'none'}", flush=True)
     failed = []
-    for name, filters in plan(only, packages(root)):
+    for name, filters in plan(only, known):
         command = ["swift", "test", "--package-path", os.path.join(root, PACKAGES, name)]
         command += [word for pattern in filters for word in ("--filter", pattern)]
         command += ["--sanitize", args.sanitize] if args.sanitize else []

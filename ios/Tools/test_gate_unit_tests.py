@@ -10,7 +10,8 @@ caffeinate programs that log their arguments, and a stand-in `baseline` as the g
 Issue #1262 ("Let logic tests run without the app on a simulator"): the local packages' tests run with `swift test` on the Mac. The
 GatePackages tests run the script with a stand-in `swift` too: an -only-testing argument naming a package's test target goes to swift
 test and copies no simulator, a full run tests every package and the app, and a package test that hangs is stopped at the allowance the
-gate gives a test (60 seconds, profile.json's unit_time_limit), as xcodebuild stops an app test. The stand-in prints lines XCTest and
+gate gives a test (60 seconds, profile.json's unit_time_limit), as xcodebuild stops an app test. The issue's step 4 ("maps a changed file
+to its package's tests"): package_tests.py --changed, in the gate's extra_tests, runs the package of every changed file whole. The stand-in prints lines XCTest and
 Swift Testing printed in a real `swift test` run of the Domain package.
 
 Run with: python3 ios/Tools/test_gate_unit_tests.py
@@ -268,6 +269,41 @@ class GatePackages(GateFixture):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.swift_calls()[0], f"swift test --package-path {self.package('ChordKit')} --sanitize thread")
         self.assertIn("-enableThreadSanitizer YES", [line for line in self.log() if line.startswith("xcodebuild")][0])
+
+    def change(self, *paths):
+        """A branch off main that changes these files."""
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=self.repo, env=self.env(),  # baseline:allow-test-process: the script under test reads a real repository
+                           check=True, capture_output=True)
+        git("init", "-q", "-b", "main")
+        git("add", "-A")
+        git("commit", "-q", "-m", "base")
+        git("checkout", "-q", "-b", "work")
+        for path in paths:
+            os.makedirs(os.path.dirname(os.path.join(self.repo, path)), exist_ok=True)
+            with open(os.path.join(self.repo, path), "w") as f:
+                f.write("// changed\n")
+            git("add", "-A")
+            git("commit", "-q", "-m", path)
+
+    def test_a_changed_package_file_that_no_test_names_runs_its_package_whole_and_no_other(self):
+        self.change("ios/Packages/Domain/Sources/Domain/SavedField.swift", "ios/PraiseLineup/Store/Store.swift")
+        done = self.run_script(["python3", "ios/Tools/package_tests.py", "--changed"])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('Domain')}"])
+
+    def test_a_change_outside_the_packages_runs_none_of_them(self):
+        self.change("ios/PraiseLineup/Store/Store.swift")
+        done = self.run_script(["python3", "ios/Tools/package_tests.py", "--changed"])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("changed packages: none", done.stdout)
+        self.assertFalse(os.path.exists(os.path.join(self.fake, "log")))
+
+    def test_a_change_that_cannot_be_read_runs_every_package(self):
+        done = self.run_script(["python3", "ios/Tools/package_tests.py", "--changed"])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('ChordKit')}",
+                                              f"swift test --package-path {self.package('Domain')}"])
 
     def output(self, *lines):
         with open(os.path.join(self.fake, "swift-output"), "w") as f:
