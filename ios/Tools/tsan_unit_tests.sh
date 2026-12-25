@@ -37,9 +37,6 @@ while :; do
   log=$scratch/run-$run.log
   { sh ios/Tools/gate_unit_tests.sh -enableThreadSanitizer YES "$@"; echo $? > "$scratch/run-$run.status"; } 2>&1 | tee "$log"
   status=$(cat "$scratch/run-$run.status" 2> /dev/null || echo 1)
-  # xcodebuild exits 0 although the app's process died, when that was before it heard which test had started: it runs that test again and
-  # fails none. The run still failed.
-  [ "$status" -eq 0 ] && grep -q "Restarting after unexpected exit" "$log" && status=65
   # 65 is xcodebuild's status for a failed test, and gate_unit_tests.sh gives it only when the packages' tests passed.
   { [ "$status" -eq 65 ] && [ -n "$bundle" ]; } || exit "$status"
   python3 -I ios/Tools/sanitizer_crash.py "$log" "$bundle" || exit "$status"

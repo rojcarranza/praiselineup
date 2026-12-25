@@ -14,6 +14,7 @@ stand-in prints lines XCTest and Swift Testing printed in a real `swift test` ru
 Run with: python3 ios/Tools/test_gate_unit_tests.py
 """
 
+import itertools
 import os
 import shutil
 import stat
@@ -21,6 +22,8 @@ import subprocess
 import tempfile
 import time
 import unittest
+
+from test_nightly_uncounted_crash import RUNNER_CRASH_PASSED, UNIT_CRASH_PASSED
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(TOOLS))
@@ -67,6 +70,7 @@ esac
 exit 0
 """
 XCODEBUILD = ('#!/bin/sh\necho "xcodebuild $*" >> "$FAKE/log"\necho "${TEST_RUNNER_PL_SLOW_TESTS-unset}" >> "$FAKE/slow"\n'
+              'if [ -f "$FAKE/xcodebuild-output" ]; then cat "$FAKE/xcodebuild-output"; fi\n'
               'exit ${FAKE_XCODEBUILD_STATUS:-0}\n')
 CAFFEINATE = "#!/bin/sh\nexit 0\n"
 # A stand-in afplay: the silent clip audio_output_probe.py plays ends at once, or fails with $FAKE_AFPLAY_STATUS.
@@ -190,6 +194,37 @@ class GateUnitTests(GateFixture):
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"], FAKE_XCODEBUILD_STATUS="65")
         self.assertEqual(done.returncode, 65)
         self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
+
+
+    def test_every_exit_status(self):
+        """Intent (issue #1334): a run by hand fails when a test process died and xcodebuild recorded no failed test. The rule: the script
+        passes only when the packages' tests and xcodebuild passed and xcodebuild started no test process again, and such a restart
+        changes no other exit status. 65 is what tsan_unit_tests.sh reads as a failure of the app's tests (issue #1318). Every
+        combination below runs the real script; the crash logs are test_nightly_uncounted_crash.py's."""
+        output = os.path.join(self.fake, "xcodebuild-output")
+        clean = "** TEST EXECUTE SUCCEEDED **\n"
+        selections = {"everything": [], "the app": ["-only-testing:PraiseLineupTests/SyncTests"],
+                      "a package": ["-only-testing:DomainTests/PadTests"]}
+        for selected, swift, xcodebuild, log in itertools.product(
+                selections, (0, 1), (0, 65, 70), (clean, UNIT_CRASH_PASSED, RUNNER_CRASH_PASSED)):
+            with self.subTest(selected, swift=swift, xcodebuild=xcodebuild, log=log[:40]):
+                with open(output, "w") as f:
+                    f.write(log)
+                done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh", *selections[selected]],
+                                       FAKE_SWIFT_STATUS=str(swift), FAKE_XCODEBUILD_STATUS=str(xcodebuild))
+                app_ran = selected != "a package"
+                uncounted = app_ran and xcodebuild == 0 and log != clean
+                if selected != "the app" and swift:
+                    expected = 1
+                elif not app_ran:
+                    expected = 0
+                else:
+                    expected = 65 if uncounted else xcodebuild
+                self.assertEqual(done.returncode, expected, done.stdout + done.stderr)
+                self.assertEqual("error: a test process died" in done.stdout, uncounted, done.stdout)
+                if app_ran:
+                    self.assertIn(log, done.stdout)
+                self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
 
 
 class GatePackages(GateFixture):

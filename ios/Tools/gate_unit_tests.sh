@@ -21,6 +21,8 @@
 # tests and then the whole PraiseLineupTests target. Under -enableThreadSanitizer YES the packages build with --sanitize thread too.
 # The exit status is 0 only when both the packages' run and the app's passed, xcodebuild's own (65 for a failed test) when only the
 # app's failed, and otherwise 1: tsan_unit_tests.sh reads from it that nothing but the app's tests failed.
+# The app's run also fails, with 65, when xcodebuild exits 0 but started a test process again: a process that dies before xcodebuild
+# has heard which test started fails no test (Xcode 27.3).
 #
 # Each test may run PL_TEST_TIME_ALLOWANCE seconds, 60 by default: a unit test stays in memory, so one that takes longer hangs.
 # xcodebuild rounds the allowance up to whole minutes; package_tests.py holds a package's test to the seconds as given. 0 sets no limit,
@@ -78,7 +80,8 @@ source=$(xcrun simctl list devices available | sed -n 's/^ *PL-gate iPhone 18 Pr
 # Only a shut-down simulator can be copied, and no run boots this one.
 xcrun simctl shutdown "$source" 2> /dev/null
 udid=$(xcrun simctl clone "$source" "PL-gate run $$ iPhone 18 Pro") || exit 1
-trap 'xcrun simctl shutdown "$udid" 2> /dev/null; xcrun simctl delete "$udid"' EXIT
+scratch=
+trap 'xcrun simctl shutdown "$udid" 2> /dev/null; xcrun simctl delete "$udid"; rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
 
 [ "$limit" = 0 ] && limit=
@@ -86,7 +89,14 @@ target=
 [ -n "$everything" ] && target=-only-testing:PraiseLineupTests
 destination="platform=iOS Simulator,id=$udid"
 set -- ${limit:+-test-timeouts-enabled YES -default-test-execution-time-allowance "$limit"} ${target:+"$target"} "$@"
-xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" "$@" test
-app_status=$?
+scratch=$(mktemp -d) || exit 1
+# Into a pipe xcodebuild would otherwise hold its output back in blocks, and a run by hand would show nothing for minutes.
+{ NSUnbufferedIO=YES xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" "$@" test
+  echo $? > "$scratch/status"; } 2>&1 | tee "$scratch/log"
+app_status=$(cat "$scratch/status" 2> /dev/null || echo 1)
+if [ "$app_status" -eq 0 ] && grep -q "Restarting after unexpected exit" "$scratch/log"; then
+  echo "error: a test process died and xcodebuild counted no failed test; the crash is above \"Restarting after unexpected exit\"."
+  app_status=65
+fi
 [ "$status" -eq 0 ] && status=$app_status
 exit "$status"
