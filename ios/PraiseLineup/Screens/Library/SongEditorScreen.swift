@@ -31,6 +31,8 @@ struct SongEditorScreen: View {
     @State private var draft = SongEditorDraft()
     /// This sitting: its mode is fixed when the editor opens, and it says whether typed changes are unsaved (`SongEditorSession`).
     @State private var session = SongEditorSession(mode: .new, opening: SongEditorDraft())
+    /// The song and its server version when the editor opened, so Save can tell that a teammate's newer one arrived since.
+    @State private var opened: SongEditorOpening?
     @State private var cancelling = false
     @State private var seeded = false
     /// Where a new song goes, taken when the editor opened so a plus tap beside it cannot change it.
@@ -151,6 +153,7 @@ struct SongEditorScreen: View {
         startedFor = target ?? store.addTarget
         otherTags = store.library.tags(in: .listed(besides: existing.map { [$0.id] } ?? []))
         if let existing {
+            opened = store.editorOpening(existing)
             draft = SongEditorDraft(song: existing)
         } else if let starting {
             draft = SongEditorDraft(song: starting)
@@ -232,7 +235,7 @@ struct SongEditorScreen: View {
         let song = draft.song(existing: target, id: id)
         // A new song goes where the person picked when the editor opened; an edited one keeps its place.
         if songID == nil || asNew { store.addTarget = startedFor }
-        store.saveEdited(song)
+        if target != nil, let opened { store.saveFromEditor(song, openedOn: opened) } else { store.saveEdited(song) }
         send(.written)
         if asNew {
             onSaved(song)
