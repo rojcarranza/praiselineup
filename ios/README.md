@@ -395,6 +395,7 @@ To time it again on another Mac or Xcode, build once (`xcodebuild ... -destinati
 Write the new figures here with their date and Mac.
 
 `task_simulator.sh run` and `up` delete the simulators of closed tasks (a `PL-<8 hex digits>` simulator with no working copy in `~/Library/Application Support/infinitary/worktrees/<id>` or `.../work/worktrees/<id>`, that no build or test is using), and change nothing when neither folder exists or the simulator list cannot be read in full; they read the task id from the working copy's folder name, else its `fm/task-<id>` branch.
+At most two of these simulators run at once on a Mac: a third `run` or `up` waits in line until one shuts down (the `ios-tests` skill has the details).
 A new simulator runs the lowest iOS runtime the Mac has, iOS 27.0 or later, that can make its device: iOS 27.0 where it is installed, else the next one up (iOS 27.2 on a Mac with only the 27.2 runtimes), and for an iPhone Duo one of its own runtimes, iOS 27.1 or its iOS 27.2, since iOS 27.0 cannot make one.
 On a Mac with none they stop before making anything, and `PL_SIM_RUNTIME` names another runtime.
 

@@ -139,7 +139,7 @@ Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
 The four local Swift packages in `ios/Packages/` (ChordKit, ChordDiagrams, PracticeAudio, Domain) are in the repository and need no set-up: Xcode resolves them when it opens `ios/PraiseLineup.xcodeproj`, and `swift test --package-path ios/Packages/<name>` runs a package's tests on the Mac with the Xcode set in `DEVELOPER_DIR`.
 
 Simulators are for checks and tests.
-The per-task simulator script creates one for each task and boots it only for the run, see [AGENTS.md](../AGENTS.md), "Simulators per task".
+The per-task simulator script creates one for each task and boots it only for the run, two at most at once on a Mac, see [AGENTS.md](../AGENTS.md), "Simulators per task".
 It needs an iOS simulator runtime of iOS 27.0 or later in Xcode, and makes each simulator on the lowest installed one that can make the device.
 
 ```sh
