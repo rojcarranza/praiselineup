@@ -192,6 +192,8 @@ unlock() {
 # Prints the ids of the simulators runs left booted, the longest-waiting first.
 waiting_ids() {
   [ -d "$state" ] || return 0
+  # ls, because a glob cannot order by the time a record was written; the names are simulator ids, which ls prints as they are.
+  # shellcheck disable=SC2012
   ls -tr "$state" | sed -n 's/\.idle$//p'
 }
 
