@@ -92,10 +92,13 @@ A change to how a chart is drawn or fitted runs the check before it merges: the 
 Run it after the code review passes, with the branch brought up to date with `main`, and again after a rebase that brings in another such change: two changes can each pass alone and fail together.
 
 ```sh
-sh ios/Tools/task_simulator.sh run -- env PL_SHOTS_DIR=<evidence folder> sh ios/Tools/compare_screenshots.sh check {udid} ChartStateScreenshots EditorScreenshots SundayStageScreenshots
+env PL_SHOTS_DIR=<evidence folder> sh ios/Tools/compare_screenshots.sh check --two ChartStateScreenshots EditorScreenshots SundayStageScreenshots
 ```
 
-It takes about 40 minutes.
+It builds once, then takes the light looks on the task's simulator and the dark looks on its second one, at the same time.
+It takes both task simulator places and waits in the Mac's line itself, so never put it inside `task_simulator.sh run` or `infinitary-load-axi run`; with one place free the two halves run one after the other.
+Shut down a simulator of your own that `up` holds first, such as a hot reload session's.
+It takes about 20 minutes.
 A change meant to move the layout looks at each failed picture in `<evidence folder>/failed`, records the states that moved (`PL_SHOTS_ONLY=<name>,<name>` with `record` in place of `check`), looks at the new pictures and commits them with the change.
 
 The pictures are for the iOS version `ios/ShotBaselines/ios-version` names, and the check refuses a simulator on another one.
@@ -143,6 +146,7 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
 - When the script cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `run`, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this).
 - `expire` shuts down the simulators that runs left booted 10 minutes ago or longer; `mac_quiet.py` runs it before it counts the booted ones.
 - `sweep` shuts down every booted `PL-<task id>` simulator that no run is using, and `list` shows them.
+- `--second` names the task's second simulator of a device, `PL-<task id> <device> 2`, which `compare_screenshots.sh --two` uses; it takes a place like any other.
 - At most two task simulators run at once on a Mac, all tasks of all apps that use the script together (`docs/IOS-RUNS.md`); the simulators of `gate_unit_tests.sh` and the full run do not count.
   A third `run` or `up` that finds none waiting prints `waiting in line:` with the names of the running ones, waits first come, first served, and boots once one is free; one whose own simulator is already booted does not wait.
   `run --processors <n> --memory-mib <n>` waits there before it takes the Mac's line, and keeps its turn there until its simulator has booted, so the runs behind it wait for the Mac's line too.

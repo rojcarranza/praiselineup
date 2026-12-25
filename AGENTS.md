@@ -101,6 +101,7 @@ A heavy run that waits in the Mac's line declares its size from this table, with
 
 Each task runs on its own simulator, named `PL-<task id> <device>`, so parallel runs never share one.
 The prefix, devices and other names the scripts use are in `ios/Tools/ios_project.sh`; measured costs and the steps another app takes are in `docs/IOS-RUNS.md`.
+The approved-picture check's `compare_screenshots.sh --two` also uses a second one, which counts toward the two below.
 It stays booted after a run, since a boot costs several cores for most of a minute and a booted simulator that waits costs almost no processor time, though it holds its memory.
 The next `run` or `up` of any task, or the full run's speed stage before it measures, shuts down a simulator that has waited 10 minutes.
 At most two task simulators run at once on a Mac, those of other apps that use these scripts included: a third `run` or `up` shuts down the one that has waited longest, or, when none waits, waits in line.

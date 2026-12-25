@@ -819,6 +819,26 @@ class TwoAtOnce(LineOfRuns):
         self.assertEqual(waiting.stdout.readline(), "started\n")
         self.assert_ends(waiting)
 
+    def test_a_tasks_second_simulator_takes_a_place_of_its_own(self):
+        # "Inside the limit of two task simulators per Mac": every set of the task's first and two other tasks' running.
+        first, second_name = UDID, f"{NAME} 2"
+        others = (OPEN_UDID, BUSY_UDID)
+        for size in range(4):
+            for running in itertools.combinations((first, *others), size):
+                with self.subTest(running=running):
+                    self.reads(booted(*running) + f"    {second_name} ({NEW_UDID}) (Shutdown)\n")
+                    open(self.marks, "w").close()
+                    second = self.start("up", TASK, "--second")
+                    if size < 2:
+                        self.assertEqual(second.stdout.readline(), f"{NEW_UDID}\n")
+                        self.assertEqual(self.boots(), [NEW_UDID])
+                    else:
+                        self.assertIn("at most 2 task simulators run at once", second.stderr.readline())
+                        self.assertEqual(self.boots(), [])
+                    self.stop(second)
+                    second.communicate()
+                    self.run_script("down", "--second")
+
 
 # Two apps on one Mac (issue #1400; docs/IOS-RUNS.md said of the scripts other apps copy: "two apps on one Mac can each
 # reach" the limit of two). The limit is there for the Mac's memory, so every app's simulators count, and a run may shut

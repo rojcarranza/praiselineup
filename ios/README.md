@@ -301,6 +301,7 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `SheetPressUITests`
 - `ShotComparisonTests`
 - `ShotLaunchTests`
+- `ShotLooksTests`
 - `SidebarSelectionUITests`
 - `SingerKeysUITests`
 - `SongChartUITests`
@@ -485,14 +486,15 @@ On the simulator the first GPU drawing of a run waits for a Metal pipeline the M
 `ProgressRingTests` then reads the count with Vision, which still uses the GPU but waits for it instead of giving up: with the simulator's GPU host paused, the test took ten minutes and passed.
 
 `PL_SHOTS_DIR=<folder>`, `PL_SHOTS_BASELINES=check` or `PL_SHOTS_BASELINES=record` trigger the four screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`).
-In photography mode (`PL_SHOTS_DIR`, the old mode), `xcodebuild test ... -only-testing:PraiseLineupUITests/ChartStateScreenshots` photographs every chart state once into that folder on the chosen simulator; similarly for `SundayStageScreenshots` (This Sunday, Schedule and stage mode), `TeamToolsScreenshots` (Team, Tools, Settings, Welcome and Join) and `EditorScreenshots` (song editor, lineup editor and its sheets).
-In check mode (`PL_SHOTS_BASELINES=check`), each harness photographs every steady state in four looks (light and dark, default and largest text size) and compares each with the approved picture in `ios/ShotBaselines/<device>/` (e.g. `iphone-1206x2622` for iPhone 18 Pro); a difference fails the test and attaches the new picture and a difference picture.
+In photography mode (`PL_SHOTS_DIR`, the old mode, where `testLightDefault` takes each state once and the other three tests skip), `xcodebuild test ... -only-testing:PraiseLineupUITests/ChartStateScreenshots` photographs every chart state once into that folder on the chosen simulator; similarly for `SundayStageScreenshots` (This Sunday, Schedule and stage mode), `TeamToolsScreenshots` (Team, Tools, Settings, Welcome and Join) and `EditorScreenshots` (song editor, lineup editor and its sheets).
+In check mode (`PL_SHOTS_BASELINES=check`), each harness has one test for each of four looks (light and dark, default and largest text size), such as `testDarkLargest`; each photographs every steady state in its look and compares each with the approved picture in `ios/ShotBaselines/<device>/` (e.g. `iphone-1206x2622` for iPhone 18 Pro); a difference fails the test and attaches the new picture and a difference picture.
 In record mode (`PL_SHOTS_BASELINES=record`), the harnesses write new approved pictures: run it only for a change meant to move the layout, then commit the new pictures.
 `ChartStateScreenshots` makes a launch that comes up on Welcome once more, keeping its screen and arguments with the result, and fails that picture if it comes up on Welcome again (`ShotLaunchTests`).
 Both modes need a simulator on the iOS version `ios/ShotBaselines/ios-version` names, and fail at once on another: iOS versions draw a symbol or place a line a fraction of a point apart.
 A change to how a chart is drawn or fitted runs the check before it merges (the `ios-tests` skill, "The approved pictures").
 The full run's iPhone UI stage sets `PL_SHOTS_BASELINES=check` for its pass, so a picture that no longer matches fails that stage's row and gets a fix task like any failed test; the iPad stage does not, because only the iPhone has approved pictures.
-Use `sh ios/Tools/compare_screenshots.sh check|record <udid> [harnesses...]` as a convenience wrapper that sets these environment variables and xcodebuild's `-only-testing` flags; `PL_SHOTS_ONLY=name,name` and `PL_SHOTS_DIR=<folder>` narrow it further (the folder keeps failed pictures).
+Use `sh ios/Tools/compare_screenshots.sh check|record <udid>|--two [harnesses...]` as a convenience wrapper that sets these environment variables and xcodebuild's `-only-testing` flags; `PL_SHOTS_ONLY=name,name` and `PL_SHOTS_DIR=<folder>` narrow it further (the folder keeps failed pictures).
+With a simulator's id it takes the four looks one after the other on that simulator; with `--two` it builds once and takes the light looks and the dark looks at the same time on the task's two simulators (`python3 ios/Tools/test_compare_screenshots.py` tests this).
 `-only-testing:PraiseLineupUITests/GigUITests` plans a gig, builds its setlist and stages it across two sets on `-plState band=1`, photographing each screen into the `PL_SHOTS_DIR` folder.
 States that move on their own (playing, count-in, the Files picker, imports from files) and dark states (whose light twin covers them) are not checked or recorded.
 Pictures are reduced to a quarter screen in grey with the status bar masked, so layout changes show as test failures while clock changes and anti-aliasing do not.
