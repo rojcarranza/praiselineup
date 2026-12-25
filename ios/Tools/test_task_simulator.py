@@ -479,6 +479,24 @@ class ClosedTaskSimulators(TaskWorkingCopy):
             self.assertNotIn(f"delete {kept}", changes)
             self.assertNotIn(f"shutdown {kept}", changes)
 
+    def test_up_keeps_an_open_task_whose_working_copy_is_in_the_window_profile(self):
+        # Issue #1310: on a Mac whose working copies are in window-profile/worktrees, beside an empty worktrees folder,
+        # every other open task read as closed and lost its simulator.
+        os.makedirs(os.path.join(self.home, "Library", "Application Support", "infinitary", "worktrees"))
+        self.open_task(OPEN_ID, "window-profile/worktrees")
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        changes = self.changes()
+        self.assertIn(f"simctl delete {CLOSED_UDID}\n", changes)
+        self.assertNotIn(f"delete {OPEN_UDID}", changes)
+
+    def test_up_deletes_a_closed_task_when_the_window_profile_holds_the_only_worktrees_folder(self):
+        # Issue #1310: closed tasks are still cleaned up where window-profile/worktrees is the only such folder.
+        self.open_task(OPEN_ID, "window-profile/worktrees")
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"simctl delete {CLOSED_UDID}\n", self.changes())
+
     def test_run_deletes_the_simulator_of_a_closed_task_before_the_program_starts(self):
         self.open_task(OPEN_ID)
         result = self.run_script("run", "--", "xcodebuild", "x")

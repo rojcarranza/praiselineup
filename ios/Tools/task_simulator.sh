@@ -180,18 +180,19 @@ if fits:
 ' "$type_id" "$lowest_ios")
 }
 
-# Deletes the simulators of closed tasks: a PL-<8 hex digits> simulator whose task has no working copy in either of
-# Infinitary's worktrees folders on this Mac, and that no build or test run is using. Changes nothing when neither folder
-# exists, as then a missing working copy says nothing about the task. Other names are never touched.
+# Deletes the simulators of closed tasks: a PL-<8 hex digits> simulator whose task has no working copy in any of
+# Infinitary's worktrees folders on this Mac, and that no build or test run is using. Changes nothing when none of the
+# folders exists, as then a missing working copy says nothing about the task. Other names are never touched.
 prune_closed_tasks() {
   base="$HOME/Library/Application Support/infinitary"
-  [ -d "$base/worktrees" ] || [ -d "$base/work/worktrees" ] || return 0
+  [ -d "$base/worktrees" ] || [ -d "$base/work/worktrees" ] || [ -d "$base/window-profile/worktrees" ] || return 0
   printf '%s\n' "$list" | awk '
     /^    PL-[0-9a-f]{8} / && match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) {
       print substr($0, 8, 8), substr($0, RSTART + 2, RLENGTH - 3) }' | while read -r id old; do
     [ "$id" != "$task" ] || continue
     [ ! -d "$base/worktrees/$id" ] || continue
     [ ! -d "$base/work/worktrees/$id" ] || continue
+    [ ! -d "$base/window-profile/worktrees/$id" ] || continue
     if shut_down "$old" 2> /dev/null && xcrun simctl delete "$old"; then
       echo "deleted the simulator of closed task $id" >&2
     fi
