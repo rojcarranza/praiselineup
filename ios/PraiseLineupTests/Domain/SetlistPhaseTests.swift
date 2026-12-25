@@ -134,8 +134,8 @@ final class SetlistPhaseTests: SyncTestCase {
     }
 
     /// Intent (the follow-up to the server's rule that an edited published setlist returns to draft, PLSB-74): a leader's tempo or key
-    /// saved for the team from a chart keeps a published setlist published on the server too. The lineup save says `keepPublished`, so
-    /// the server keeps it, and the app sends no second publish to put it back.
+    /// saved for the team from a chart keeps a published setlist published, with no second publish to put it back. A key goes in a lineup
+    /// save that says `keepPublished`; a tempo goes alone, with no lineup save (issue #1349).
     func testATempoOrKeySavedForTheTeamFromAChartAsksTheServerToKeepItPublished() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
@@ -154,19 +154,23 @@ final class SetlistPhaseTests: SyncTestCase {
         }
 
         store.saveTeamTempo(90, for: song, from: .nextDate)
-        try await assertKeptPublished(store, engine, "a tempo saved for the team")
+        let tempoSent = await assertKeptPublished(store, engine, "a tempo saved for the team")
+        XCTAssertEqual(
+            tempoSent.filter { $0.contains("/sundays/") && !$0.hasPrefix("GET ") },
+            ["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/tempo"], "the date takes the tempo and nothing else")
         store.setLineupKey("E", for: song, on: store.nextDate.id)
-        try await assertKeptPublished(store, engine, "a key saved for the team")
+        _ = await assertKeptPublished(store, engine, "a key saved for the team")
+        XCTAssertEqual(try lineupSave()["keepPublished"] as? Bool, true)
     }
 
-    private func assertKeptPublished(_ store: Store, _ engine: SyncEngine, _ what: String) async throws {
+    private func assertKeptPublished(_ store: Store, _ engine: SyncEngine, _ what: String) async -> [String] {
         XCTAssertEqual(store.nextDate.lineup, .published, what)
         let sent = await requests { await engine.syncNow() }
         XCTAssertFalse(sent.contains("POST churches/\(church)/sundays/\(sunday)/publish"), "\(what): nothing publishes it again")
-        XCTAssertEqual(try lineupSave()["keepPublished"] as? Bool, true, what)
         XCTAssertEqual(store.outbox, [], what)
         XCTAssertNil(store.lastRefusal, what)
         XCTAssertEqual(store.nextDate.lineup, .published, what)
+        return sent
     }
 
     /// The body of the last lineup save the phone sent.
@@ -213,7 +217,6 @@ final class SetlistPhaseTests: SyncTestCase {
         XCTAssertEqual(store.nextDate.lineup, .published)
     }
 
-    /// A drummer's tempo for the team is a tweak to one song, not an edit of the setlist: This Sunday stays visible to the team.
     /// Intent (PLS-484): a member's Save for team sends only the team tempo. The server refuses a date or lineup save from anyone but a
     /// leader, and such a refusal stayed in Settings as "The server did not take a change". The member's own copy takes the tempo.
     func testAMembersTempoSavedForTheTeamSendsOnlyTheTempoAndLeavesThePublishedSetlistPublished() async throws {

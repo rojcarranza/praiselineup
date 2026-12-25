@@ -61,7 +61,7 @@ public enum SetlistPhase: String, Codable, Sendable {
         /// A leader changed the setlist, which now holds this many songs. `keptForTeam` is whether a team on the server keeps reading the
         /// earlier setlist meanwhile; with no server there is no team, so the edit makes a draft.
         case edited(songCount: Int, keptForTeam: Bool)
-        /// A tweak to one song of the setlist (a tempo or key saved for the team, a set clamped): a published setlist stays published, since
+        /// A tweak to one song of the setlist (a key saved for the team, a set clamped): a published setlist stays published, since
         /// the lineup save tells the server to keep it so (`keepsPublishedOnSend`).
         case tweaked(songCount: Int)
         case publishTapped
