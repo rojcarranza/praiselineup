@@ -967,7 +967,7 @@ class SanitizerStageReadsItsBundle(ScratchCheckouts):
     """A run of --only tsan through the real tsan_unit_tests.sh and gate_unit_tests.sh."""
     xcodebuild = SANITIZER_XCODEBUILD
     xcrun = SANITIZER_XCRUN
-    app_files = {f"ios/Tools/{name}": read(os.path.join(TOOLS, name)) for name in ("tsan_unit_tests.sh", "gate_unit_tests.sh")}
+    app_files = {f"ios/Tools/{name}": read(os.path.join(TOOLS, name)) for name in ("tsan_unit_tests.sh", "gate_unit_tests.sh", "build_in_checkout.sh")}
 
     def test_a_test_whose_process_a_race_report_ended_counts_as_failed(self):
         log, summary = os.path.join(self.tmp.name, "sanitizer.log"), os.path.join(self.tmp.name, "summary.json")

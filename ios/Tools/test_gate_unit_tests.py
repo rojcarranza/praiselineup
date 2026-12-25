@@ -108,7 +108,8 @@ class GateFixture(unittest.TestCase):
         # The script runs from its own repository's root, so a copy of the tools folder keeps the real project untouched.
         self.repo = os.path.join(self.scratch, "repo")
         os.makedirs(os.path.join(self.repo, "ios", "Tools"))
-        for name in ("gate_unit_tests.sh", "make_gate_simulator.sh", "package_tests.py", "audio_output_probe.py", "tsan_unit_tests.sh"):
+        for name in ("gate_unit_tests.sh", "make_gate_simulator.sh", "build_in_checkout.sh", "package_tests.py", "audio_output_probe.py",
+                     "tsan_unit_tests.sh"):
             shutil.copy(os.path.join(TOOLS, name), os.path.join(self.repo, "ios", "Tools", name))
         for package in ("ChordKit", "Domain"):
             os.makedirs(os.path.join(self.repo, "ios", "Packages", package, "Tests", package + "Tests"))

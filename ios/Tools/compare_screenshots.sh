@@ -21,5 +21,6 @@ for harness in "$@"; do only="$only -only-testing:PraiseLineupUITests/$harness";
 [ -n "${PL_SHOTS_ONLY:-}" ] && export TEST_RUNNER_PL_SHOTS_ONLY=$PL_SHOTS_ONLY
 [ -n "${PL_SHOTS_DIR:-}" ] && export TEST_RUNNER_PL_SHOTS_DIR=$PL_SHOTS_DIR
 export TEST_RUNNER_PL_SHOTS_BASELINES=$mode
+sh ios/Tools/build_in_checkout.sh || exit 1
 # shellcheck disable=SC2086
 xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "platform=iOS Simulator,id=$udid" $only test

@@ -72,6 +72,7 @@ The `extra_tests` list, in the order the gate runs it:
 - `python3 ios/Tools/test_hot_reload.py`
 - `python3 ios/Tools/test_gate_unit_tests.py`
 - `python3 ios/Tools/package_tests.py --changed`
+- `python3 ios/Tools/test_build_in_checkout.py`
 - `python3 ios/Tools/test_mac_smoke.py`
 - `python3 ios/Tools/test_check_doc_facts.py`
 - `python3 ios/Tools/test_doc_blocks.py`
