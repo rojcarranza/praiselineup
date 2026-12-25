@@ -39,22 +39,19 @@ extension Store {
     }
 
     /// The tempo for a date's lineup, leaving the song's own tempo alone (PRD 6.1 D: "a drummer's saved tempo change for one lineup does not
-    /// change the song's master tempo"). A leader saves the setlist as well. A member may not (the server refuses a date or lineup save from anyone
-    /// but a leader), so their own copy takes the tempo, for their chart and stage view, and only the tempo goes to the server, which the team may save.
+    /// change the song's master tempo"). This phone's copy of the date takes it, for the chart and stage view, and only the tempo goes to the
+    /// server, from a leader too: a setlist sent along would replace the server's with this phone's, and take off a song another leader
+    /// added since this phone last asked. The setlist's phase stays as it is.
     private func writeDateTempo(_ bpm: Int, for songID: String, on dateID: String) {
         let serviceID = state.currentServiceID(dateID)
         var current = lineup(for: serviceID)
         guard let i = current.entries.firstIndex(where: { $0.songID == songID }) else { return }
         current.entries[i].bpm = bpm == song(songID)?.bpm ? nil : bpm
         update(songID) { $0.practiceBpm = nil }
-        if isLeader {
-            saveLineup(current, for: serviceID, tweak: true)
-        } else {
-            mutate { state in
-                var lineups = state.lineups ?? [:]
-                lineups[serviceID] = current
-                state.lineups = lineups
-            }
+        mutate { state in
+            var lineups = state.lineups ?? [:]
+            lineups[serviceID] = current
+            state.lineups = lineups
         }
         if isSynced { enqueue(.tempo(serviceID, songID)) }
     }

@@ -20,9 +20,9 @@
 (*   PublishSettles      With a network, Publishing does not stay for ever.*)
 (*                                                                         *)
 (* It covers SetlistPhase.after (ios/Packages/Domain, Schedule.swift),     *)
-(* Store.saveLineup, SyncEngine.sendLineup, SavedState.applyChanges and    *)
-(* hasPendingSunday, Outbox.after, and the server's side as TECH-SPEC      *)
-(* section 6 states it.                                                    *)
+(* Store.saveLineup, Store.saveTeamTempo, SyncEngine.sendLineup,          *)
+(* SavedState.applyChanges and hasPendingSunday, Outbox.after, and the     *)
+(* server's side as TECH-SPEC section 6 states it.                         *)
 (*                                                                         *)
 (* Left out: what the documents do not settle, two leaders' edits to one   *)
 (* setlist at once (the last save wins); a stale list the server refuses;  *)
@@ -36,7 +36,7 @@ CONSTANTS
     MaxTempos,         \* how many times a leader saves a tempo for the team
     MaxReady,          \* how many times a person taps Ready
     MaxDrops,          \* how many requests lose their answer
-    TempoGoesAlone,    \* TRUE: a tempo a leader saves is sent as a tempo, not with the whole setlist
+    TempoGoesAlone,    \* TRUE: a tempo a leader saves is sent as a tempo, not with the whole setlist (as built)
     SkipKeepsPlace,    \* TRUE: a pull that skipped the date is asked for again (as built)
     EditLeavesBadge    \* TRUE: an edit to a published setlist leaves it Edited (as built)
 

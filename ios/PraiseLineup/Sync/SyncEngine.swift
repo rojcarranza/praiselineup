@@ -601,7 +601,7 @@ final class SyncEngine {
     /// body leaves it out, and the server's setlist goes without it until a later save can copy it, while the phone keeps it.
     /// Answers the Sunday's server id.
     /// While the phone holds the setlist as published, the save says `keepPublished`: every edit that makes it a draft has already done
-    /// so on the phone, so what is left is a tweak (a tempo or key saved for the team from a chart, songs moved by a removed set), which
+    /// so on the phone, so what is left is a tweak (a key saved for the team from a chart, songs moved by a removed set), which
     /// the server then keeps published, with no second publish. Any other save leaves it out, and the server makes the setlist a draft too.
     @discardableResult
     private func sendLineup(_ id: String, in g: GroupScope) async throws -> String {

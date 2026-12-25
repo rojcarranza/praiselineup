@@ -45,7 +45,7 @@ extension Store {
         if let service = all.first(where: { $0.id == serviceID }) { lineup.entries = lineup.ordered(bySets: service.setCount) }
         if let i = all.firstIndex(where: { $0.id == serviceID }) {
             let count = lineup.entries.count
-            // A tweak to one song of a setlist (a tempo or key saved for the team, a set clamped) leaves a published setlist published, so
+            // A tweak to one song of a setlist (a key saved for the team, a set clamped) leaves a published setlist published, so
             // it stays visible to the team. Its lineup save then tells the server to keep it published (`keepPublished`, SyncEngine.sendLineup),
             // so nothing is published again.
             var phase = all[i].lineup.after(tweak ? .tweaked(songCount: count) : .edited(songCount: count, keptForTeam: isSynced))
