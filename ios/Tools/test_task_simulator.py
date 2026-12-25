@@ -122,6 +122,7 @@ case "$*" in
     awk -F '\\t' '{ print $3 }' "$PL_PS"
     # With $PL_PS_REAL set, the Mac's own processes too: the holder a run really starts, which no reading stands in for.
     [ -z "$PL_PS_REAL" ] || /bin/ps -axww -o args= ;;
+  "-axww -o pid=,ppid=,time=,args=") ;;
   "-ww -o args= -p "*) awk -F '\\t' -v p="$5" '$1 == p { print $3; found = 1 } END { exit !found }' "$PL_PS" ;;
   *) echo "ps stand-in: unexpected arguments: $*" >&2; exit 2 ;;
 esac
@@ -183,7 +184,6 @@ class ScratchSimulators(unittest.TestCase):
             PL_RUNTIMES=self.runtimes_file,
             PL_NEW_UDID=NEW_UDID,
             PL_BASE_UDID=BASE_UDID,
-            PL_SIM_SETTLE="0",
             PL_SIM_POLL="0.1",
         )
         for name in ("PL_LIST_STATUS", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL",
@@ -240,7 +240,8 @@ class ScratchSimulators(unittest.TestCase):
     def copy_scripts(self, tools):
         """Copies the script and the ones it runs to tools; returns the script's path there."""
         os.makedirs(tools)
-        for script in ("task_simulator.sh", "build_in_checkout.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh", "remove_app.sh"):
+        for script in ("task_simulator.sh", "build_in_checkout.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh", "remove_app.sh",
+                       "settle_simulator.py"):
             shutil.copy(os.path.join(TOOLS, script), tools)
         return os.path.join(tools, "task_simulator.sh")
 
@@ -340,8 +341,8 @@ class TaskSimulatorList(TaskWorkingCopy):
 # command line names xcodebuild and the simulator while the run only waits, and down and sweep read that as a run
 # using it, so the simulator stayed booted for hours before its run started. Booted simulators then filled the Mac's
 # memory, which kept more runs waiting. Only a program that runs on the simulator counts now, or a run's holder from its
-# boot until its shutdown, and run boots it when it starts, so a run placed after the line's -- keeps none booted while
-# it waits.
+# boot until it ends, and run boots it only once it starts, so a run placed after the line's -- boots none while it
+# waits.
 # The readings are cut from `ps -axww -o pid=,comm=` and `ps -ww -o args=` on a Mac with Xcode 27.2 while such runs
 # waited and ran, with {home} for the home folder and the task's simulator's id for the one they named.
 
@@ -373,7 +374,7 @@ LIST_SHUT_DOWN = LIST_BOOTED.replace(f"({UDID}) (Booted)", f"({UDID}) (Shutdown)
 
 
 class RunsOnTheSimulator(TaskWorkingCopy):
-    """What counts as a run using the task's simulator, and run, which boots it only for its program."""
+    """What counts as a run using the task's simulator, and run, which boots it for its program and leaves it booted."""
 
     def run_sweep(self):
         return self.run_command("sweep")
@@ -630,6 +631,21 @@ class CopiedSimulator(TaskWorkingCopy):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.changes().splitlines()[:2],
                          [f"simctl clone {BASE_UDID} PL-bfecd984 iPhone 18 Pro", f"simctl boot {NEW_UDID}"])
+
+    def test_a_new_base_is_shut_down_only_after_the_wait_for_its_processes(self):
+        self.reads(LIST_WITHOUT)
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        # The stand-in ps shows no processes, which settle_simulator.py says of the simulator it waited for.
+        self.assertIn(f"simulator {BASE_UDID}: found none of its processes", result.stderr)
+
+    def test_a_base_the_list_left_out_is_not_made_twice(self):
+        self.record(BASE_UDID, "PL-base iOS-27-0 iPhone 18 Pro", 1)
+        self.reads(LIST_WITHOUT)
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(f"left out PL-base iOS-27-0 iPhone 18 Pro, which the device set holds ({BASE_UDID}, shut down)", result.stderr)
+        self.assertEqual(self.changes(), "")
 
     def test_a_base_whose_making_was_stopped_is_made_again(self):
         self.reads(LIST_WITHOUT + self.BASE_LINE)
@@ -889,11 +905,49 @@ class BootedBetweenRuns(TwoAtOnce):
         # A hot reload session, or work by hand between commands, with a run on the same simulator meanwhile.
         for command in (("up", "--task", BUSY_ID), ("run", "--task", BUSY_ID, *self.PROGRAM_ENDS)):
             self.assertEqual(self.run_command(*command).returncode, 0)
-        self.run_ends(OPEN_ID, 60, *self.IPAD)
+        # The other one ended last, so a simulator up booted that counted as waiting would be the longest-waiting.
+        self.run_ends(OPEN_ID, 0, *self.IPAD)
         open(self.marks, "w").close()
         result = self.run_command("run", "--task", TASK, *self.PROGRAM_ENDS)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.shutdowns(), [OPEN_UDID])
+
+    def test_a_run_that_makes_a_simulator_holds_no_lock_meanwhile(self):
+        # xcrun's clone waits for the test, as making a base takes minutes; down takes the lock every claim takes.
+        gate = os.path.join(self.tmp.name, "gate")
+        os.mkfifo(gate)
+        xcrun = os.path.join(self.tmp.name, "bin", "xcrun")
+        with open(xcrun) as f:
+            stand_in = f.read()
+        with open(xcrun, "w") as f:
+            f.write(stand_in.replace("\n", '\n[ "$2" != clone ] || cat "%s" > /dev/null\n' % gate, 1))
+        self.reads(LIST_WITHOUT)
+        making = self.start("run", TASK, *self.PROGRAM)
+        while "simctl shutdown " + BASE_UDID not in self.changes():
+            self.assertIsNone(making.poll())
+        result = self.run_command("down", "--task", BUSY_ID)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        # down ran while the simulator was still being made, not once the run had been given up on.
+        self.assertIsNone(making.poll())
+        with open(gate, "w"):
+            pass
+        self.assertEqual(making.stdout.readline(), "started\n")
+        self.assert_ends(making)
+
+    def test_the_nightlys_reading_of_the_mac_first_shuts_down_what_waited_ten_minutes(self):
+        tools = os.path.dirname(self.script)
+        for script in ("nightly_pick.py", "nightly_summary.py"):
+            shutil.copy(os.path.join(TOOLS, script), tools)
+        top = os.path.join(self.tmp.name, "bin", "top")
+        with open(top, "w") as f:
+            f.write("#!/bin/sh\n")
+        os.chmod(top, 0o755)
+        self.run_ends(OPEN_ID, 9 * 60, *self.IPAD)
+        self.run_ends(BUSY_ID, 10 * 60 + 1)
+        result = subprocess.run(["python3", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import nightly_pick; nightly_pick.reading()",
+                                 tools], env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.shutdowns(), [BUSY_UDID])
 
     def test_after_down_a_run_leaves_the_simulator_waiting_again(self):
         for command in ("up", "down"):

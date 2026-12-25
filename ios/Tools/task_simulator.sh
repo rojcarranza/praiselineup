@@ -12,6 +12,7 @@
 #   task_simulator.sh down   [--task <id>] [--device <type>]   shut it down; the next up or run boots it again
 #   task_simulator.sh delete [--task <id>] [--device <type>]   shut it down and delete it, once the task is finished
 #   task_simulator.sh sweep                                    shut down every booted PL-<id> or base simulator no run is using
+#   task_simulator.sh expire                                   shut down the simulators that runs left booted $idle_limit seconds ago or longer
 #   task_simulator.sh list                                     list the PL-<id> simulators and their state
 #   task_simulator.sh runtime [--device <type>]                print the runtime a new simulator of that type gets (PL_SIM_RUNTIME ignored), or nothing
 #
@@ -22,7 +23,7 @@
 # own runtime for an iPhone Duo. PL_SIM_RUNTIME names another runtime.
 # A new simulator is a copy of "PL-base <runtime> <type>", which is made once on this Mac: created, booted, left to settle
 # and shut down. A copy of a settled simulator first boots at the cost of a later boot, a newly created one at about twice it.
-# Only PL-<8 hex digits> simulators are touched, so PL-gate, the stock simulators and other names stay as they are.
+# Only PL-<8 hex digits> and PL-base simulators are touched, so PL-gate, the stock simulators and other names stay as they are.
 #
 # run and up first delete the simulators of closed tasks (prune_closed_tasks), and again while they wait in the line, so no
 # task has to clean up its own: a task's last simulator goes when the next task starts one on this Mac.
@@ -30,8 +31,8 @@
 # can make iOS open the app by itself in the place of a test's launch, without its arguments (issue #1297).
 # A simulator a build or test run is using is never shut down or deleted. See AGENTS.md, "Simulators per task", and .claude/skills/ios-tests/SKILL.md.
 # A simulator a run left booted is waiting: a boot costs several cores for most of a minute, and a waiting one almost no
-# processor time. The next run or up of any task shuts it down once it has waited $idle_limit seconds, and a run or up that
-# finds no free place shuts down the longest-waiting one at once.
+# processor time. The next run or up of any task, or the nightly run's next look at the Mac (expire), shuts it down once it
+# has waited $idle_limit seconds, and a run or up that finds no free place shuts down the longest-waiting one at once.
 # At most two PL-<id> simulators run at once on this Mac, for all its tasks together. run and up boot theirs only once fewer
 # than two others run; until then they wait in one line, first come, first served, and name the simulators they wait for.
 # A simulator up booted is never taken as waiting: it keeps its place until down, or until a run finds its task closed.
@@ -51,8 +52,6 @@ lowest_ios=27.0
 most_running=2
 # Seconds a simulator a run left booted waits before the next run or up of any task shuts it down.
 idle_limit=600
-# Seconds a new base simulator stays booted before its shutdown, for the work only a first boot does.
-settle=${PL_SIM_SETTLE:-120}
 # Seconds between two looks at the simulator list by the command first in the line.
 poll=${PL_SIM_POLL:-5}
 line="$HOME/Library/Caches/praiselineup/task-simulators"
@@ -74,7 +73,7 @@ usage() {
   cat >&2 <<'EOF'
 usage: task_simulator.sh run [--task <id>] [--device <type>] [--processors <n> --memory-mib <n>] -- <program> [arguments]
        task_simulator.sh up|down|delete [--task <id>] [--device <type>]
-       task_simulator.sh sweep | list
+       task_simulator.sh sweep | expire | list
 EOF
   exit 2
 }
@@ -131,18 +130,21 @@ record_named() {
   done
 }
 
+# Fails when the device set holds a simulator named $1, which the list just read did not show: the list was not read in full.
+listed_in_full() {
+  record=$(record_named "$1")
+  [ -z "$record" ] && return 0
+  echo "could not read the simulator list in full: it left out $1, which the device set holds ($record); nothing was changed, try again" >&2
+  return 1
+}
+
 # Reads the list and sets $udid to the id of the simulator named $name, or to nothing when there is none. Fails, as
 # read_list does, also when the list left out a simulator of that name that the device set holds: then the list was not
 # read in full, and acting on it would leave that simulator booted, or make a second one with the same name.
 find_named() {
   read_list || return 1
   udid=$(udid_named "$name")
-  [ -z "$udid" ] || return 0
-  record=$(record_named "$name")
-  if [ -n "$record" ]; then
-    echo "could not read the simulator list in full: it left out $name, which the device set holds ($record); nothing was changed, try again" >&2
-    return 1
-  fi
+  [ -n "$udid" ] || listed_in_full "$name"
 }
 
 # Succeeds when a build or test is running on the simulator with id $1: an xcodebuild, xctest or UI test runner program
@@ -304,12 +306,14 @@ ensure_base() {
     # Its making was stopped part way.
     xcrun simctl shutdown "$base_udid" 2> /dev/null || true
     xcrun simctl delete "$base_udid"
+  else
+    listed_in_full "$base" || exit 1
   fi
   echo "making $base, once on this Mac: new simulators are copies of it" >&2
   base_udid=$(xcrun simctl create "$base" "$type_id" "$runtime")
   xcrun simctl boot "$base_udid"
-  xcrun simctl bootstatus "$base_udid" -b > /dev/null
-  sleep "$settle"
+  # A first boot goes on working after bootstatus says it booted, for minutes on a busy Mac: wait for its processes.
+  python3 -I "$here/settle_simulator.py" "$base_udid" >&2
   xcrun simctl shutdown "$base_udid"
   mkdir -p "$state"
   : > "$state/$base_udid.settled"
@@ -520,7 +524,11 @@ cmd_run() {
   trap 'exit 129' HUP
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  [ -n "$udid" ] || create_named
+  if [ -z "$udid" ]; then
+    # Nothing can claim a simulator that is not there, and making one takes minutes that others must not wait for.
+    unlock
+    create_named
+  fi
   # Marks the simulator as in use from its boot until the run ends, steps between programs included, and ends by itself
   # within a second if the run is killed. It lets go of descriptors 8 and 9, or it would hold the line for the whole run.
   sh -c 'while kill -0 "$1" 2> /dev/null; do sleep 1; done' "task_simulator.sh run holds $udid" "$$" 8>&- 9>&- &
@@ -540,6 +548,11 @@ cmd_run() {
   status=0
   "$@" || status=$?
   exit "$status"
+}
+
+cmd_expire() {
+  udid=""
+  expire_waiting
 }
 
 cmd_down() {
@@ -601,7 +614,7 @@ cmd_list() {
 cmd=$1
 shift
 case $cmd in
-  run | up | down | delete | sweep | list | runtime) ;;
+  run | up | down | delete | sweep | expire | list | runtime) ;;
   *) usage ;;
 esac
 
@@ -647,6 +660,7 @@ case $cmd in
   down) cmd_down ;;
   delete) cmd_delete ;;
   sweep) cmd_sweep ;;
+  expire) cmd_expire ;;
   list) cmd_list ;;
   runtime) cmd_runtime ;;
 esac

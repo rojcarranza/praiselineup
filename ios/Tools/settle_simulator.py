@@ -3,7 +3,7 @@
   settle_simulator.py <udid>    boots it (xcrun simctl bootstatus -b) and returns once its processes used less than QUIET_PERCENT of one
                                 core over the last WINDOW seconds, or after LIMIT seconds; prints how long that took
 
-The nightly speed stage (nightly_ui_tests.sh) measures on clones of a simulator that has never been booted. On its first boot a simulator
+task_simulator.sh waits with it before it shuts down a new base simulator. The nightly speed stage (nightly_ui_tests.sh) measures on clones of a simulator that has never been booted. On its first boot a simulator
 indexes its system apps' widgets and App Intents after `bootstatus` says it has booted: on 27 November 2026 a new iPhone 18 Pro's processes
 (STExtractionService, widget extensions, sharingd, linkd and others) used 5 to 8 of the Mac's 10 cores for the first 140 s, then under a
 third of one. That night testLibraryAt2000Songs, the first test on the Release clone, ran inside that time: its five runs read 0.43 to

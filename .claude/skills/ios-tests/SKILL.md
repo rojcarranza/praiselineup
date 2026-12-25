@@ -113,7 +113,8 @@ A change to how a screen looks starts its session as its first build and checks 
    The line's own peak line showed only 31 to 38 MiB for those starts, because Xcode's build service runs outside the run's process tree, so never size from it.
    A warm restart (after exit 2 or 3, or `stop`) builds only what changed: a sampler saw at most 1.5 cores and 1.8 GB of build processes, so give that `run` `--processors 2 --memory-mib 6000`, counting the simulator.
    `start` boots the task's simulator with `task_simulator.sh up`, so it stays booted until `stop` (`task_simulator.sh down`).
-   For an iPad, put its id in `STOKE_DEVICE` (`task_simulator.sh up --device "iPad Pro 11-inch (M5)"` prints it) and shut it down yourself afterwards.
+   For an iPad, give that `run` `--device "iPad Pro 11-inch (M5)"` too, so it waits for the iPad's place and boots no iPhone, and start inside it with `sh -c 'STOKE_DEVICE=$(sh ios/Tools/task_simulator.sh up --device "iPad Pro 11-inch (M5)") sh ios/Tools/hot_reload.sh start -- -plRoute <route>'`.
+   That `up` keeps the iPad booted for the session, and `stop` does not shut it down: run `task_simulator.sh down --device "iPad Pro 11-inch (M5)"` afterwards.
 2. Save, `hot_reload.sh wait <file> --check`, look with `hot_reload.sh shot <picture.png>`; run `start` again after exit 2 or 3.
    `--check` adds one JSON line per layout fault after an exit 0, and `hot_reload.sh tree` prints the screen's elements with their labels, identifiers and frames (AGENTS.md, "Hot reload").
 3. `hot_reload.sh stop` and drop the stop as soon as the looks are done, then `hot_reload.sh totals` for the report's Hot session line (AGENTS.md, "Hot reload").
@@ -140,6 +141,7 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
 - A simulator counts as in use only while an xcodebuild, xctest or UI test runner program runs on it, or while a `task_simulator.sh run` holds it, from its boot until the run ends, the steps between its programs included, and the script never shuts down or deletes one that is.
   A run that only waits in a line does not count, though its command line already names the simulator, so `down` and `sweep` shut its simulator down.
 - When the script cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `run`, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this).
+- `expire` shuts down the simulators that runs left booted 10 minutes ago or longer; `nightly_pick.py` runs it before it counts the booted ones.
 - `sweep` shuts down every booted `PL-<task id>` simulator that no run is using, and `list` shows them.
 - At most two `PL-<task id>` simulators run at once on a Mac, all tasks together; the simulators of `gate_unit_tests.sh` and the full run do not count.
   A third `run` or `up` that finds none waiting prints `waiting in line:` with the names of the running ones, waits first come, first served, and boots once one is free; one whose own simulator is already booted does not wait.
