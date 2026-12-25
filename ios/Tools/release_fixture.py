@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import release
 
@@ -76,6 +77,11 @@ class Repo:
 
 class ReleaseCase(unittest.TestCase):
     def setUp(self):
+        # Settings a shell hands git this way, such as an address rewrite (url.<base>.insteadOf), change what git says origin is.
+        environment = mock.patch.dict(os.environ)
+        environment.start()
+        self.addCleanup(environment.stop)
+        os.environ.pop("GIT_CONFIG_PARAMETERS", None)
         self.repo = Repo()
         self.addCleanup(self.repo.tmp.cleanup)
         # Its own temporary folder, so an upload's key cleanup never reaches a real upload's folder or another test run's.
