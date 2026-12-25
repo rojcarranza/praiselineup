@@ -10,7 +10,7 @@ afterwards, so another thread that is given the same memory in between faults in
 failed one of 1,740 tests, while Core ML loaded the text recognition model. LLVM fixed it on 21 July 2026 in llvm-project pull request
 210716; Xcode 27.3 does not have it. Remove this file and the loop in tsan_unit_tests.sh once Xcode's sanitizer has it: LLVM's own test for
 the fix, compiler-rt/test/tsan/Darwin/mach_vm_deallocate_race.c, built with `xcrun clang -fsanitize=thread`, crashes on a library without
-it and prints "Done." on one with it. Keep that script's check for a process that died in a run xcodebuild passed: it is about the app.
+it and prints "Done." on one with it. Keep gate_unit_tests.sh's check for a process that died in a run xcodebuild passed: it is about the app.
 
 The crashed function comes from the stack the sanitizer writes to the log. Its report of the crash can crash too, and the log of 24 December
 stops before the stack: then it comes from the crash report the Mac saved, which it does not do for every crash. Every doubt leaves the
