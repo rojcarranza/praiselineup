@@ -781,7 +781,8 @@ if [ $built -eq 0 ]; then
         printf 'Speed baseline saved\tfailed\t0\t1\t0\tthe speed tests did not finish or measured nothing; see speed.log and speed-tabs.log\n' >> "$rows"
       fi
     else
-      python3 -I "$here/speed_baseline.py" check "$speed_results" "$src/ios/Tools/speed_baseline.json" "$status_of_last" "$busy" >> "$rows"
+      python3 -I "$here/speed_baseline.py" check "$speed_results" "$src/ios/Tools/speed_baseline.json" "$status_of_last" "$busy" \
+        "$run/speed.log" "$run/speed-tabs.log" >> "$rows"
       tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
     fi
   fi

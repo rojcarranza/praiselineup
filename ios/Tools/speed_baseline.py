@@ -1,6 +1,6 @@
 """Compares the speed measurements of a nightly run with their saved baseline (nightly_ui_tests.sh, stage "Speed").
 
-  speed_baseline.py check <xcresult> <baseline.json> <xcodebuild exit status> [<busy>]   prints one nightly row: name, status, passed, failed, skipped, detail
+  speed_baseline.py check <xcresult> <baseline.json> <xcodebuild exit status> [<busy> [<log>...]]   prints one nightly row: name, status, passed, failed, skipped, detail
   speed_baseline.py save <xcresult>... <baseline.json>                                   writes the baseline from these results, one per run
 
 <xcresult> may name several result bundles, separated by commas: the nightly run measures the tab switches in a Speed build of their own
@@ -14,11 +14,18 @@ from the baseline, fails too, so a renamed test cannot go quiet. Only the first 
 
 <busy> is why the Mac was still busy when a measurement started (mac_quiet.py): the row's detail opens with it, so a slower
 reading on a loaded Mac reads as the load it may be. It changes no limit and no verdict.
+
+The logs are those of the xcodebuild runs that measured: a test process that died in one fails the stage, as in every stage that
+runs xcodebuild (nightly_summary.py, crashed_uncounted).
 """
 import json
+import os
 import statistics
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from nightly_summary import UNCOUNTED_CRASH, crashed_uncounted  # noqa: E402
 
 # test, metric identifier suffix, name shown, allowed slowdown in percent, and an absolute ceiling (None for no ceiling, else in the metric's
 # unit). Memory is steadier than time, so it is held tighter. A tab switch is held to 0.25 s however slow the baseline was saved: at 400 church
@@ -92,7 +99,7 @@ def save(results, baseline):
         f.write("\n")
 
 
-def check(result, baseline, status, busy=""):
+def check(result, baseline, status, busy="", *logs):
     name = "Speed: launch, memory, stage opening, tab switches, Library at 2,000 and 5,000 songs, Add from library and Build a setlist with the Songbook, typing in the song editor"
     found = measurements(result)
     try:
@@ -121,7 +128,11 @@ def check(result, baseline, status, busy=""):
         else:
             ok += 1
             notes.append("ok: " + line)
-    if int(status) != 0 and bad == 0:
+    # First in the detail: failures.tsv keeps only its start.
+    if crashed_uncounted(*logs):
+        bad += 1
+        notes.insert(0, UNCOUNTED_CRASH)
+    elif int(status) != 0 and bad == 0:
         bad = 1
         notes.append(f"xcodebuild exit {status}")
     return [name, "passed" if bad == 0 else "failed", ok, bad, 0, " | ".join(notes)]
@@ -129,6 +140,6 @@ def check(result, baseline, status, busy=""):
 
 if __name__ == "__main__":
     if sys.argv[1] == "check":
-        print("\t".join(str(c) for c in check(*sys.argv[2:6])))
+        print("\t".join(str(c) for c in check(*sys.argv[2:])))
     elif sys.argv[1] == "save":
         save(sys.argv[2:-1], sys.argv[-1])
